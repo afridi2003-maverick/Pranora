@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useLocale } from '@pranora/i18n';
-import { Card, Button, Chip } from '@pranora/ui';
+import { Card, Button } from '@pranora/ui';
 import {
   DLS_LIVESTOCK_VACCINES,
   getLivestockHospitals,
@@ -19,7 +19,7 @@ export default function LivestockServicesPage() {
   const { isBangla, locale } = useLocale();
 
   const [hospitals, setHospitals] = useState<LivestockHospitalResult[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [, setLoading] = useState(true);
   const [selectedHospitalId, setSelectedHospitalId] = useState('');
 
   // Form Fields
@@ -47,7 +47,7 @@ export default function LivestockServicesPage() {
         setLoading(true);
         const data = await getLivestockHospitals(23.7465, 90.3752);
         setHospitals(data);
-        if (data.length > 0) setSelectedHospitalId(data[0].clinicId);
+        if (data[0]) setSelectedHospitalId(data[0].clinicId);
       } catch (err) {
         console.error('Failed to load livestock hospitals:', err);
       } finally {
@@ -87,6 +87,11 @@ export default function LivestockServicesPage() {
     }
     if (!phone.trim() || phone.length < 8) {
       setErrorMsg(isBangla ? 'যোগাযোগের মোবাইল নম্বর লিখুন' : 'Enter valid phone');
+      return;
+    }
+
+    if (!selectedHospital) {
+      setErrorMsg(isBangla ? 'হাসপাতাল নির্বাচন করুন' : 'Select a hospital');
       return;
     }
 
@@ -153,7 +158,7 @@ export default function LivestockServicesPage() {
               {isBangla ? 'অন্যান্য সেবা' : 'Browse Services'}
             </Button>
             <Button
-              variant="outline"
+              variant="secondary"
               onClick={() => {
                 setSubmittedCall(null);
                 setProblemDescription('');
@@ -361,7 +366,7 @@ export default function LivestockServicesPage() {
         </Card>
 
         <div className="flex justify-end gap-3">
-          <Button type="button" variant="outline" onClick={() => router.back()}>
+          <Button type="button" variant="secondary" onClick={() => router.back()}>
             {isBangla ? 'বাতিল' : 'Cancel'}
           </Button>
           <Button type="submit" variant="primary" disabled={submitting}>

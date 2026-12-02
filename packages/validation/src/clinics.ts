@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { providerTypeSchema, speciesTypeSchema } from './map.ts';
+import { providerTypeSchema, speciesTypeSchema } from './map';
 
 /**
  * Provider / vet verification status according to schema.md

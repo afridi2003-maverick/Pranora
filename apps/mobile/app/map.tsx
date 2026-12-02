@@ -44,7 +44,7 @@ export default function MobileMapScreen() {
   const [userCoords, setUserCoords] = useState(DEFAULT_DHAKA_COORDS);
   const [search, setSearch] = useState('');
   const [filterOpenNow, setFilterOpenNow] = useState(false);
-  const [filter24h, setFilter24h] = useState(false);
+  const [filter24h] = useState(false);
   const [filterEmergency, setFilterEmergency] = useState(params.emergency === 'true');
   const [filterGovt, setFilterGovt] = useState<'all' | 'govt' | 'private'>('all');
   const [selectedSpecies] = useState<'all' | 'dog' | 'cat'>('all');

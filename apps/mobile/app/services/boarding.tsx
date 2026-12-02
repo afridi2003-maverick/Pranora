@@ -5,7 +5,6 @@ import {
   ScrollView,
   TouchableOpacity,
   TextInput,
-  ActivityIndicator,
   Alert,
   SafeAreaView,
   Switch,
@@ -26,20 +25,20 @@ export default function MobileBoardingScreen() {
   const { isBangla } = useLocale();
 
   const [hostels, setHostels] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [, setLoading] = useState(true);
   const [selectedClinicId, setSelectedClinicId] = useState('');
 
   const [roomType, setRoomType] = useState<BoardingRoomType>('deluxe_ac');
   const [petName, setPetName] = useState('');
-  const [checkInDate, setCheckInDate] = useState(() => {
+  const [checkInDate, setCheckInDate] = useState<string>(() => {
     const d = new Date();
     d.setDate(d.getDate() + 1);
-    return d.toISOString().split('T')[0];
+    return d.toISOString().split('T')[0]!;
   });
-  const [checkOutDate, setCheckOutDate] = useState(() => {
+  const [checkOutDate, setCheckOutDate] = useState<string>(() => {
     const d = new Date();
     d.setDate(d.getDate() + 4);
-    return d.toISOString().split('T')[0];
+    return d.toISOString().split('T')[0]!;
   });
 
   const [vaccinationUpToDate, setVaccinationUpToDate] = useState(true);
@@ -55,7 +54,7 @@ export default function MobileBoardingScreen() {
         setLoading(true);
         const data = await getBoardingHostels(23.7465, 90.3752);
         setHostels(data);
-        if (data.length > 0) setSelectedClinicId(data[0].clinicId);
+        if (data[0]) setSelectedClinicId(data[0].clinicId);
       } catch (err) {
         console.error('Failed to load hostels:', err);
       } finally {

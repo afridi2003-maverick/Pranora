@@ -19,7 +19,6 @@ import {
   clusterMarkers,
   autoExpandRadius,
   RADIUS_TIERS_KM,
-  type RadiusTierKm,
   saveNearbyCache,
   getNearbyCache,
 } from '@pranora/api';
@@ -303,22 +302,6 @@ export default function WebMapPage() {
   const mapClusters = useMemo(() => {
     return clusterMarkers(displayedClinics, 12, 50);
   }, [displayedClinics]);
-      const name = (isBangla ? c.nameBn : c.nameEn) || c.nameEn || '';
-      const address = (isBangla ? c.addressBn : c.addressEn) || c.addressEn || '';
-      const matchesSearch =
-        name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        address.toLowerCase().includes(searchQuery.toLowerCase());
-
-      if (!matchesSearch) return false;
-
-      if (filter24h && !c.is24h) return false;
-      if (filterGovt === 'govt' && !c.isGovernment) return false;
-      if (filterGovt === 'private' && c.isGovernment) return false;
-      if (maxFee !== null && (c.feeFrom ?? 500) > maxFee) return false;
-
-      return true;
-    });
-  }, [clinics, searchQuery, filter24h, filterGovt, maxFee, isBangla]);
 
   const selectedClinic = useMemo(() => {
     return clinics.find((c) => c.locationId === selectedClinicId) || displayedClinics[0];

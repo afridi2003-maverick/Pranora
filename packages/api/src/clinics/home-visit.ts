@@ -1,5 +1,6 @@
 import type { TypedSupabaseClient } from '../client';
-import { getAllMockClinics } from './mock.ts';
+import { calculateDistanceMeters } from '../map';
+import { getAllMockClinics } from './mock';
 
 export type HomeVisitTimeSlot = 'morning' | 'afternoon' | 'evening';
 
@@ -18,20 +19,6 @@ export interface HomeVisitRequest {
   phone: string;
   emergencyNotes?: string;
   paymentMethod: 'cash' | 'sslcommerz' | 'bkash';
-}
-
-export function calculateDistanceMeters(lat1: number, lon1: number, lat2: number, lon2: number): number {
-  const R = 6371000;
-  const dLat = ((lat2 - lat1) * Math.PI) / 180;
-  const dLon = ((lon2 - lon1) * Math.PI) / 180;
-  const a =
-    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-    Math.cos((lat1 * Math.PI) / 180) *
-      Math.cos((lat2 * Math.PI) / 180) *
-      Math.sin(dLon / 2) *
-      Math.sin(dLon / 2);
-  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-  return Math.round(R * c);
 }
 
 export function calculateHomeVisitFee(baseFee: number, distanceKm: number, maxRadiusKm: number = 10) {
@@ -105,7 +92,7 @@ export const MOCK_HOME_VISIT_BOOKINGS: HomeVisitBookingResult[] = [];
 export async function getHomeVisitClinics(
   userLat: number,
   userLng: number,
-  client?: TypedSupabaseClient | null
+  _client?: TypedSupabaseClient | null
 ): Promise<HomeVisitProviderOption[]> {
   const allClinics = getAllMockClinics();
   const homeVisitClinics = allClinics.filter((c) => c.location.offersHomeVisit);

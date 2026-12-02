@@ -25,7 +25,7 @@ export default function SuggestClinicPage() {
     'vaccination',
   ]);
   const [notes, setNotes] = useState('');
-  const [photoUrl, setPhotoUrl] = useState('');
+  const [photoUrl] = useState('');
 
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState<ClinicSuggestionResult | null>(null);
@@ -114,7 +114,7 @@ export default function SuggestClinicPage() {
               {isBangla ? 'ম্যাপে ফিরে যান' : 'Back to Map'}
             </Button>
             <Button
-              variant="outline"
+              variant="secondary"
               onClick={() => {
                 setSubmitted(null);
                 setName('');
@@ -309,7 +309,7 @@ export default function SuggestClinicPage() {
         </Card>
 
         <div className="flex justify-end gap-3">
-          <Button type="button" variant="outline" onClick={() => router.back()}>
+          <Button type="button" variant="secondary" onClick={() => router.back()}>
             {isBangla ? 'বাতিল' : 'Cancel'}
           </Button>
           <Button type="submit" variant="primary" disabled={submitting}>

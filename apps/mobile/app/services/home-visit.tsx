@@ -31,15 +31,15 @@ export default function MobileHomeVisitScreen() {
 
   const [petName, setPetName] = useState('');
   const [petSpecies, setPetSpecies] = useState<'dog' | 'cat' | 'bird' | 'rabbit' | 'livestock'>('dog');
-  const [visitDate, setVisitDate] = useState(() => {
+  const [visitDate] = useState<string>(() => {
     const tomorrow = new Date();
     tomorrow.setDate(tomorrow.getDate() + 1);
-    return tomorrow.toISOString().split('T')[0];
+    return tomorrow.toISOString().split('T')[0]!;
   });
   const [timeSlot, setTimeSlot] = useState<'morning' | 'afternoon' | 'evening'>('morning');
   const [symptoms, setSymptoms] = useState('');
   const [phone, setPhone] = useState('+880 1711223344');
-  const [paymentMethod, setPaymentMethod] = useState<'cash' | 'sslcommerz' | 'bkash'>('cash');
+  const [paymentMethod] = useState<'cash' | 'sslcommerz' | 'bkash'>('cash');
 
   const [submitting, setSubmitting] = useState(false);
   const [submittedBooking, setSubmittedBooking] = useState<HomeVisitBookingResult | null>(null);
@@ -50,7 +50,7 @@ export default function MobileHomeVisitScreen() {
         setLoading(true);
         const data = await getHomeVisitClinics(lat, lng);
         setClinics(data);
-        if (data.length > 0) {
+        if (data[0]) {
           setSelectedClinicId(data[0].clinicId);
         }
       } catch (err) {

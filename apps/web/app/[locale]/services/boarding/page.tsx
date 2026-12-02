@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useLocale } from '@pranora/i18n';
-import { Card, Button, Chip } from '@pranora/ui';
+import { Card, Button } from '@pranora/ui';
 import {
   BOARDING_ROOM_TYPES,
   calculateBoardingCost,
@@ -19,30 +19,30 @@ export default function BoardingPage() {
 
   // State
   const [hostels, setHostels] = useState<any[]>([]);
-  const [loadingHostels, setLoadingHostels] = useState(true);
+  const [, setLoadingHostels] = useState(true);
   const [selectedClinicId, setSelectedClinicId] = useState<string>('');
 
   // Form Fields
   const [roomType, setRoomType] = useState<BoardingRoomType>('deluxe_ac');
   const [petName, setPetName] = useState<string>('');
-  const [petSpecies, setPetSpecies] = useState<'dog' | 'cat' | 'rabbit' | 'other'>('dog');
+  const [petSpecies] = useState<'dog' | 'cat' | 'rabbit' | 'other'>('dog');
 
   const [checkInDate, setCheckInDate] = useState<string>(() => {
     const d = new Date();
     d.setDate(d.getDate() + 1);
-    return d.toISOString().split('T')[0];
+    return d.toISOString().split('T')[0]!;
   });
   const [checkOutDate, setCheckOutDate] = useState<string>(() => {
     const d = new Date();
     d.setDate(d.getDate() + 4); // 3 nights
-    return d.toISOString().split('T')[0];
+    return d.toISOString().split('T')[0]!;
   });
 
   const [vaccinationUpToDate, setVaccinationUpToDate] = useState<boolean>(true);
   const [dietaryInstructions, setDietaryInstructions] = useState<string>('');
   const [emergencyContact, setEmergencyContact] = useState<string>('+880 17');
   const [phone, setPhone] = useState<string>('+880 17');
-  const [paymentMethod, setPaymentMethod] = useState<'cash' | 'sslcommerz' | 'bkash'>('cash');
+  const [paymentMethod] = useState<'cash' | 'sslcommerz' | 'bkash'>('cash');
 
   const [submitting, setSubmitting] = useState(false);
   const [submittedBooking, setSubmittedBooking] = useState<BoardingBookingResult | null>(null);
@@ -54,7 +54,7 @@ export default function BoardingPage() {
         setLoadingHostels(true);
         const data = await getBoardingHostels(23.7465, 90.3752);
         setHostels(data);
-        if (data.length > 0) {
+        if (data[0]) {
           setSelectedClinicId(data[0].clinicId);
         }
       } catch (err) {
@@ -164,7 +164,7 @@ export default function BoardingPage() {
               {isBangla ? 'অন্যান্য সেবা দেখুন' : 'Browse Services'}
             </Button>
             <Button
-              variant="outline"
+              variant="secondary"
               onClick={() => {
                 setSubmittedBooking(null);
                 setPetName('');
@@ -420,7 +420,7 @@ export default function BoardingPage() {
 
         {/* Actions */}
         <div className="flex justify-end gap-3">
-          <Button type="button" variant="outline" onClick={() => router.back()}>
+          <Button type="button" variant="secondary" onClick={() => router.back()}>
             {isBangla ? 'বাতিল' : 'Cancel'}
           </Button>
           <Button type="submit" variant="primary" disabled={submitting}>

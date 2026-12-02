@@ -1,5 +1,5 @@
 import type { TypedSupabaseClient } from '../client';
-import { getAllMockClinics } from './mock.ts';
+import { getAllMockClinics } from './mock';
 
 export type GroomingPackageType = 'bath_brush' | 'full_groom' | 'medicated_bath' | 'nail_ear_care';
 export type PetSize = 'small' | 'medium' | 'large';
@@ -81,7 +81,7 @@ export function calculateGroomingPrice(
   petSize: PetSize = 'small',
   selectedAddonIds: string[] = []
 ): { basePrice: number; sizeSurcharge: number; addonsTotal: number; totalAmount: number } {
-  const pkg = GROOMING_PACKAGES.find((p) => p.id === packageId) || GROOMING_PACKAGES[0];
+  const pkg = GROOMING_PACKAGES.find((p) => p.id === packageId) || GROOMING_PACKAGES[0]!;
   const basePrice = pkg.basePrice;
 
   let sizeSurcharge = 0;
@@ -134,7 +134,7 @@ export const MOCK_GROOMING_BOOKINGS: GroomingBookingResult[] = [];
 /**
  * Retrieves salons & pet clinics offering grooming services
  */
-export async function getGroomingSalons(userLat: number, userLng: number) {
+export async function getGroomingSalons(_userLat: number, _userLng: number) {
   const allClinics = getAllMockClinics();
   // Filter clinics that offer grooming or full pet services
   return allClinics.map((c) => {
@@ -177,7 +177,7 @@ export async function submitGroomingBooking(
   }
 
   const cost = calculateGroomingPrice(input.packageType, input.petSize, input.addons ?? []);
-  const pkg = GROOMING_PACKAGES.find((p) => p.id === input.packageType) || GROOMING_PACKAGES[0];
+  const pkg = GROOMING_PACKAGES.find((p) => p.id === input.packageType) || GROOMING_PACKAGES[0]!;
   const code = `PR-GRM-${Date.now().toString().slice(-6)}`;
   const bookingId = typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `grm-${Date.now()}`;
 

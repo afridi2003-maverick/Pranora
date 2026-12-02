@@ -874,7 +874,6 @@ export default function ClinicDetailPage() {
           </div>
         </div>
       )}
-      </main>
 
       {/* REV-2: Report Modal — reason selection + submitContentReport RPC */}
       <ReportModal

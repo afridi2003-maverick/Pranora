@@ -173,64 +173,78 @@ Fonts: **Hind Siliguri** (Bangla, ~1.6 line height, never below 14 px) · **Inte
 pranora/
 ├── apps/
 │   ├── mobile/              # Expo app (Android + iOS) — features/<feature>/
-│   └── web/                 # Next.js website + /provider + /admin
+│   ├── styleguide/          # Design system showcase (Vite + React)
+│   └── web/                 # Next.js website + /provider + /shelter + /admin
 ├── packages/
 │   ├── ui/                  # design tokens, shared components
 │   ├── i18n/                # locales/{bn,en}/<namespace>.json, formatters
-│   ├── api/                 # Supabase client + query hooks
-│   ├── types/               # generated DB types
+│   ├── api/                 # Supabase client + query helpers
+│   ├── types/               # generated DB & domain types
 │   └── validation/          # Zod schemas
 ├── supabase/
 │   ├── migrations/          # <timestamp>_<area>_<name>.sql (source of truth)
 │   ├── functions/           # Edge Functions
+│   ├── tests/               # pgTAP SQL & RLS verification tests
 │   └── seed/                # locations, services, vaccines, clinics
-├── docs/                    # product, technical & team docs + feature list PDF
+├── tests/
+│   └── e2e/                 # Critical flow E2E test suites (node --experimental-strip-types)
+├── docs/                    # product, technical & team docs + release runbooks
 ├── .cursor/rules/           # Cursor rules (team ownership)
 ├── .github/CODEOWNERS       # review owners per area
 ├── .cursorrules
 └── .pranora-member.example  # copy to .pranora-member (git-ignored)
 ```
 
-> The codebase isn't scaffolded yet — see [tracker.md](docs/tracker.md) task `SET-1`.
-
 ---
 
 ## 🚀 Getting Started
 
 ### Prerequisites
-- Node.js 20+ and pnpm 9+
+- Node.js 22+ (`--experimental-strip-types` used by test runner) and `pnpm@12.18.0`
 - Docker (for local Supabase)
 - Supabase CLI
 - Expo Go app or an Android emulator / iOS simulator
-- Google Maps API key
+- Google Maps API key (optional for offline/mock mode)
 
 ### Setup
 ```bash
 git clone https://github.com/afridi2003-maverick/Pranora.git
 cd Pranora
 
-# tell your Cursor agent who you are (git-ignored): zihad | afridi | zimia | brehat | tain
-echo zihad > .pranora-member     # PowerShell: Set-Content .pranora-member zihad
-
 pnpm install
-cp .env.example .env.local      # fill in keys (see docs/trd.md §15)
+cp .env.example .env.local      # fill in keys (never commit .env.local)
 
-supabase start                  # local Postgres + PostGIS
+supabase start                  # local Postgres + PostGIS (optional; mock mode works offline)
 supabase db reset               # run migrations + seed
 pnpm db:types                   # generate TypeScript types
 
-pnpm dev                        # web on http://localhost:3000 + Expo dev server
+pnpm dev:web                    # web on http://localhost:3000
 ```
+
+### Environment Variables (`.env.example`)
+| Variable | Scope | Purpose |
+|---|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL` | Web client | Supabase project URL (defaults to local `http://127.0.0.1:54321`) |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Web client | Public anonymous key for RLS-enforced queries |
+| `EXPO_PUBLIC_SUPABASE_URL` | Mobile client | Supabase project URL for Expo app |
+| `EXPO_PUBLIC_SUPABASE_ANON_KEY` | Mobile client | Public anonymous key for Expo app |
+| `SUPABASE_SERVICE_ROLE_KEY` | Server / Edge only | Elevated service role key (never expose to client bundles) |
+| `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` | Web client | Google Maps JavaScript API key |
+| `EXPO_PUBLIC_GOOGLE_MAPS_API_KEY` | Mobile client | Google Maps SDK key for iOS/Android |
+| `SSLCOMMERZ_STORE_ID` / `SSLCOMMERZ_STORE_PASSWORD` | Server / Edge only | SSLCommerz payment gateway credentials |
+| `SMS_API_KEY` | Server / Edge only | Bangladesh SMS gateway API key |
 
 ### Useful scripts
 | Command | What it does |
 |---|---|
 | `pnpm dev` | Run web and mobile in dev mode |
-| `pnpm dev --filter web` | Web only |
-| `pnpm dev --filter mobile` | Mobile only |
-| `pnpm lint` / `pnpm typecheck` | Lint and type check all packages |
-| `pnpm test` | Unit tests |
-| `pnpm db:types` | Regenerate Supabase types |
+| `pnpm dev:web` | Run Next.js web app on `http://localhost:3000` |
+| `pnpm dev:mobile` | Run Expo mobile dev server |
+| `pnpm build` | Build all apps and packages via Turborepo |
+| `pnpm typecheck` | TypeScript `--noEmit` check across all 7 workspace packages |
+| `pnpm test` | Run E2E critical flow test suites (`tests/e2e/runner.ts`) |
+| `pnpm lint` | Lint workspace apps |
+| `pnpm db:types` | Regenerate Supabase TypeScript types |
 | `supabase migration new <area>_<name>` | Create a DB migration in your area |
 
 ---

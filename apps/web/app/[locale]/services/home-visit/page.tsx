@@ -3,13 +3,12 @@
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useLocale } from '@pranora/i18n';
-import { Card, Button, Chip } from '@pranora/ui';
+import { Card, Button } from '@pranora/ui';
 import {
   getHomeVisitClinics,
   submitHomeVisitRequest,
   type HomeVisitProviderOption,
   type HomeVisitBookingResult,
-  calculateHomeVisitFee,
 } from '@pranora/api';
 
 export default function HomeVisitPage() {
@@ -30,7 +29,7 @@ export default function HomeVisitPage() {
   const [visitDate, setVisitDate] = useState<string>(() => {
     const tomorrow = new Date();
     tomorrow.setDate(tomorrow.getDate() + 1);
-    return tomorrow.toISOString().split('T')[0];
+    return tomorrow.toISOString().split('T')[0]!;
   });
   const [timeSlot, setTimeSlot] = useState<'morning' | 'afternoon' | 'evening'>('morning');
   const [symptoms, setSymptoms] = useState<string>('');
@@ -47,7 +46,7 @@ export default function HomeVisitPage() {
         setLoadingClinics(true);
         const data = await getHomeVisitClinics(lat, lng);
         setClinics(data);
-        if (data.length > 0) {
+        if (data[0]) {
           setSelectedClinicId(data[0].clinicId);
         }
       } catch (err) {
@@ -167,7 +166,7 @@ export default function HomeVisitPage() {
               {isBangla ? 'অন্যান্য সেবা দেখুন' : 'Browse Services'}
             </Button>
             <Button
-              variant="outline"
+              variant="secondary"
               onClick={() => {
                 setSubmittedBooking(null);
                 setPetName('');
@@ -457,7 +456,7 @@ export default function HomeVisitPage() {
         <div className="flex justify-end gap-3">
           <Button
             type="button"
-            variant="outline"
+            variant="secondary"
             onClick={() => router.back()}
           >
             {isBangla ? 'বাতিল' : 'Cancel'}

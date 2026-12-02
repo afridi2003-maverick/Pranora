@@ -72,7 +72,7 @@ export default function MobileLivestockScreen() {
         setLoading(true);
         const data = await getLivestockHospitals(23.7465, 90.3752);
         setHospitals(data);
-        if (data.length > 0) setSelectedHospitalId(data[0].clinicId);
+        if (data[0]) setSelectedHospitalId(data[0].clinicId);
       } catch (err) {
         console.error('Failed to load livestock hospitals:', err);
       } finally {

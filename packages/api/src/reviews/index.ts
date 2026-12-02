@@ -318,7 +318,7 @@ export async function submitProviderReview(
   if (!MOCK_REVIEWS[input.providerId]) {
     MOCK_REVIEWS[input.providerId] = [];
   }
-  MOCK_REVIEWS[input.providerId].unshift(newReview);
+  MOCK_REVIEWS[input.providerId]?.unshift(newReview);
 
   return newReview;
 }
