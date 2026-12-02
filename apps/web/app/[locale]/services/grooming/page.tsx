@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useLocale } from '@pranora/i18n';
-import { Card, Button, Chip } from '@pranora/ui';
+import { Card, Button } from '@pranora/ui';
 import {
   GROOMING_PACKAGES,
   GROOMING_ADDONS,
@@ -21,7 +21,7 @@ export default function GroomingPage() {
 
   // State
   const [salons, setSalons] = useState<any[]>([]);
-  const [loadingSalons, setLoadingSalons] = useState(true);
+  const [, setLoadingSalons] = useState(true);
   const [selectedClinicId, setSelectedClinicId] = useState<string>('');
 
   // Form Fields
@@ -29,15 +29,15 @@ export default function GroomingPage() {
   const [petSize, setPetSize] = useState<PetSize>('small');
   const [selectedAddons, setSelectedAddons] = useState<string[]>([]);
   const [petName, setPetName] = useState<string>('');
-  const [petSpecies, setPetSpecies] = useState<'dog' | 'cat' | 'rabbit'>('dog');
+  const [petSpecies] = useState<'dog' | 'cat' | 'rabbit'>('dog');
   const [appointmentDate, setAppointmentDate] = useState<string>(() => {
     const d = new Date();
     d.setDate(d.getDate() + 1);
-    return d.toISOString().split('T')[0];
+    return d.toISOString().split('T')[0]!;
   });
   const [appointmentTime, setAppointmentTime] = useState<string>('11:30');
   const [phone, setPhone] = useState<string>('+880 17');
-  const [specialInstructions, setSpecialInstructions] = useState<string>('');
+  const [specialInstructions] = useState<string>('');
   const [paymentMethod, setPaymentMethod] = useState<'cash' | 'sslcommerz' | 'bkash'>('cash');
 
   const [submitting, setSubmitting] = useState(false);
@@ -50,7 +50,7 @@ export default function GroomingPage() {
         setLoadingSalons(true);
         const data = await getGroomingSalons(23.7465, 90.3752);
         setSalons(data);
-        if (data.length > 0) {
+        if (data[0]) {
           setSelectedClinicId(data[0].clinicId);
         }
       } catch (err) {
@@ -158,7 +158,7 @@ export default function GroomingPage() {
               {isBangla ? 'অন্যান্য সেবা দেখুন' : 'Browse Services'}
             </Button>
             <Button
-              variant="outline"
+              variant="secondary"
               onClick={() => {
                 setSubmittedBooking(null);
                 setPetName('');
@@ -441,7 +441,7 @@ export default function GroomingPage() {
 
         {/* Actions */}
         <div className="flex justify-end gap-3">
-          <Button type="button" variant="outline" onClick={() => router.back()}>
+          <Button type="button" variant="secondary" onClick={() => router.back()}>
             {isBangla ? 'বাতিল' : 'Cancel'}
           </Button>
           <Button type="submit" variant="primary" disabled={submitting}>

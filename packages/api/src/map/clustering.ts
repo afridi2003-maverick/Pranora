@@ -29,7 +29,7 @@ export function autoExpandRadius(
 
   const currentIndex = RADIUS_TIERS_KM.indexOf(currentRadiusKm as RadiusTierKm);
   if (currentIndex >= 0 && currentIndex < RADIUS_TIERS_KM.length - 1) {
-    return { nextRadiusKm: RADIUS_TIERS_KM[currentIndex + 1], didExpand: true };
+    return { nextRadiusKm: RADIUS_TIERS_KM[currentIndex + 1]!, didExpand: true };
   }
 
   // If custom radius or at max, check next higher
@@ -117,7 +117,7 @@ export function clusterMarkers<T extends { lat: number; lng: number; locationId?
     const firstItem = c.items[0];
     const id = isCluster
       ? `cluster-${idx}-${c.items.length}`
-      : firstItem.locationId || firstItem.id || `marker-${idx}`;
+      : firstItem?.locationId || firstItem?.id || `marker-${idx}`;
 
     return {
       id,

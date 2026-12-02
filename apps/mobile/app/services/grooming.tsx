@@ -5,7 +5,6 @@ import {
   ScrollView,
   TouchableOpacity,
   TextInput,
-  ActivityIndicator,
   Alert,
   SafeAreaView,
 } from 'react-native';
@@ -13,7 +12,6 @@ import { useRouter } from 'expo-router';
 import { useLocale } from '@pranora/i18n';
 import {
   GROOMING_PACKAGES,
-  GROOMING_ADDONS,
   calculateGroomingPrice,
   getGroomingSalons,
   submitGroomingBooking,
@@ -27,17 +25,17 @@ export default function MobileGroomingScreen() {
   const { isBangla } = useLocale();
 
   const [salons, setSalons] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [, setLoading] = useState(true);
   const [selectedClinicId, setSelectedClinicId] = useState('');
 
   const [packageType, setPackageType] = useState<GroomingPackageType>('bath_brush');
   const [petSize, setPetSize] = useState<PetSize>('small');
-  const [selectedAddons, setSelectedAddons] = useState<string[]>([]);
+  const [selectedAddons] = useState<string[]>([]);
   const [petName, setPetName] = useState('');
-  const [appointmentDate, setAppointmentDate] = useState(() => {
+  const [appointmentDate] = useState<string>(() => {
     const d = new Date();
     d.setDate(d.getDate() + 1);
-    return d.toISOString().split('T')[0];
+    return d.toISOString().split('T')[0]!;
   });
   const [appointmentTime, setAppointmentTime] = useState('11:30');
   const [phone, setPhone] = useState('+880 1711223344');
@@ -50,7 +48,7 @@ export default function MobileGroomingScreen() {
         setLoading(true);
         const data = await getGroomingSalons(23.7465, 90.3752);
         setSalons(data);
-        if (data.length > 0) setSelectedClinicId(data[0].clinicId);
+        if (data[0]) setSelectedClinicId(data[0].clinicId);
       } catch (err) {
         console.error('Failed to load salons:', err);
       } finally {
@@ -62,12 +60,6 @@ export default function MobileGroomingScreen() {
 
   const selectedSalon = salons.find((s) => s.clinicId === selectedClinicId) || salons[0];
   const priceInfo = calculateGroomingPrice(packageType, petSize, selectedAddons);
-
-  const toggleAddon = (id: string) => {
-    setSelectedAddons((prev) =>
-      prev.includes(id) ? prev.filter((a) => a !== id) : [...prev, id]
-    );
-  };
 
   const handleSubmit = async () => {
     if (!selectedSalon) {

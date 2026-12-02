@@ -1,5 +1,5 @@
 import type { TypedSupabaseClient } from '../client';
-import { getAllMockClinics } from './mock.ts';
+import { getAllMockClinics } from './mock';
 
 export type LivestockSpecies = 'cow' | 'goat' | 'sheep' | 'buffalo' | 'poultry';
 
@@ -129,7 +129,7 @@ export const MOCK_LIVESTOCK_CALLS: LivestockCallResult[] = [];
 export async function getLivestockHospitals(
   userLat: number,
   userLng: number,
-  species?: LivestockSpecies
+  _species?: LivestockSpecies
 ): Promise<LivestockHospitalResult[]> {
   const allClinics = getAllMockClinics();
 

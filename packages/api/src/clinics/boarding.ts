@@ -1,5 +1,5 @@
 import type { TypedSupabaseClient } from '../client';
-import { getAllMockClinics } from './mock.ts';
+import { getAllMockClinics } from './mock';
 
 export type BoardingRoomType = 'standard_kennel' | 'deluxe_ac' | 'vip_suite';
 
@@ -57,7 +57,7 @@ export function calculateBoardingCost(
   const diffTime = Math.max(0, end.getTime() - start.getTime());
   const nights = Math.max(1, Math.round(diffTime / (1000 * 60 * 60 * 24)));
 
-  const room = BOARDING_ROOM_TYPES.find((r) => r.id === roomTypeId) || BOARDING_ROOM_TYPES[0];
+  const room = BOARDING_ROOM_TYPES.find((r) => r.id === roomTypeId) || BOARDING_ROOM_TYPES[0]!;
   const nightlyRate = room.nightlyRate;
   const subtotal = nights * nightlyRate;
   const foodAndCareFee = nights * 150; // 150 BDT / night food & care
@@ -106,7 +106,7 @@ export const MOCK_BOARDING_BOOKINGS: BoardingBookingResult[] = [];
 /**
  * Retrieves boarding facilities and hostels
  */
-export async function getBoardingHostels(userLat: number, userLng: number) {
+export async function getBoardingHostels(_userLat: number, _userLng: number) {
   const allClinics = getAllMockClinics();
   // Filter private clinics and specialized hospitals
   return allClinics
@@ -152,7 +152,7 @@ export async function submitBoardingBooking(
   }
 
   const cost = calculateBoardingCost(input.checkInDate, input.checkOutDate, input.roomType);
-  const room = BOARDING_ROOM_TYPES.find((r) => r.id === input.roomType) || BOARDING_ROOM_TYPES[0];
+  const room = BOARDING_ROOM_TYPES.find((r) => r.id === input.roomType) || BOARDING_ROOM_TYPES[0]!;
   const code = `PR-BRD-${Date.now().toString().slice(-6)}`;
   const bookingId = typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `brd-${Date.now()}`;
 

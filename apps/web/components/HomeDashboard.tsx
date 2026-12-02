@@ -61,6 +61,30 @@ export function HomeDashboard() {
       title: isBangla ? 'যত্ন ও পরামর্শ' : 'Care Tips',
       subtitle: isBangla ? 'খাদ্য, আবহাওয়া ও স্বাস্থ্য গাইড' : 'Nutrition, weather & health guides',
     },
+    {
+      href: `/${locale}/shop`,
+      icon: '🛒',
+      title: isBangla ? 'পেট শপ' : 'Pet Shop',
+      subtitle: isBangla ? 'খাবার, ওষুধ ও এক্সেসরিজ' : 'Food, medicine & accessories',
+    },
+    {
+      href: `/${locale}/online-consult`,
+      icon: '💻',
+      title: isBangla ? 'অনলাইন পরামর্শ' : 'Online Consult',
+      subtitle: isBangla ? 'ভিডিও ও অডিও ভেট পরামর্শ' : 'Video & audio vet guidance',
+    },
+    {
+      href: `/${locale}/training`,
+      icon: '🎓',
+      title: isBangla ? 'পেট ট্রেনিং' : 'Pet Training',
+      subtitle: isBangla ? 'ওবিডিয়েন্স ও আচরণ শিক্ষা' : 'Obedience & behavior care',
+    },
+    {
+      href: `/${locale}/sitting`,
+      icon: '🐕',
+      title: isBangla ? 'সিটিং ও ওয়াকিং' : 'Pet Sitting',
+      subtitle: isBangla ? 'যাচাইকৃত পেট সিটার ও ওয়াকার' : 'Verified sitters & walkers',
+    },
   ];
 
   return (

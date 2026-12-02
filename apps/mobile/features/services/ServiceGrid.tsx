@@ -28,11 +28,11 @@ const CATEGORY_CONFIG: CategoryConfig[] = [
   { slug: 'boarding',     icon: '🏨', isMvp: true,  navigateTo: '/services/boarding' },
   { slug: 'home_visit',   icon: '🏡', isMvp: true,  navigateTo: '/services/home-visit' },
   { slug: 'livestock',    icon: '🐄', isMvp: true,  navigateTo: '/services/livestock' },
-  { slug: 'online_consult', icon: '💻', isMvp: false, navigateTo: null },
-  { slug: 'pet_shop',     icon: '🛒', isMvp: false, navigateTo: null },
+  { slug: 'online_consult', icon: '💻', isMvp: true,  navigateTo: '/online-consult' },
+  { slug: 'pet_shop',     icon: '🛒', isMvp: true,  navigateTo: '/shop' },
   { slug: 'training',     icon: '🎓', isMvp: true,  navigateTo: '/training' },
   { slug: 'sitting',      icon: '🐾', isMvp: true,  navigateTo: '/sitting' },
-  { slug: 'taxi',         icon: '🚗', isMvp: false, navigateTo: null },
+  { slug: 'taxi',         icon: '🚗', isMvp: true,  navigateTo: '/pet-taxi' },
 ];
 
 // ── Props ────────────────────────────────────────────────────────────────────
