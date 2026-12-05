@@ -32,6 +32,12 @@ export const PetBaseSchema = z.object({
   date_of_birth: z
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/, 'pets:validation.invalid_date')
+    .refine((val) => {
+      const parsed = new Date(`${val}T00:00:00Z`);
+      if (Number.isNaN(parsed.getTime())) return false;
+      const today = new Date().toISOString().slice(0, 10);
+      return val <= today;
+    }, 'pets:validation.future_date_not_allowed')
     .nullable()
     .optional(),
 
@@ -45,7 +51,12 @@ export const PetBaseSchema = z.object({
     .optional(),
 
   color: z.string().max(60).nullable().optional(),
-  photo_url: z.string().url('pets:validation.invalid_url').nullable().optional(),
+  photo_url: z
+    .string()
+    .url('pets:validation.invalid_url')
+    .refine((val) => /^https?:\/\//i.test(val), 'pets:validation.invalid_url')
+    .nullable()
+    .optional(),
   microchip_no: z.string().max(50).nullable().optional(),
   is_neutered: z.boolean().nullable().optional(),
   allergies: z.string().max(500).nullable().optional(),

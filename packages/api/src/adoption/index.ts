@@ -360,6 +360,35 @@ export async function submitAdoptionApplication(
   applicantId: string,
   payload: CreateApplicationPayload
 ): Promise<AdoptionApplicationRow> {
+  // Check listing availability & prevent applying to own listing
+  const { data: listing } = await client
+    .from('adoption_listings')
+    .select('id, lister_id, status')
+    .eq('id', payload.listing_id)
+    .maybeSingle();
+
+  if (listing) {
+    if ((listing as any).lister_id === applicantId) {
+      throw new Error('You cannot apply to your own adoption listing.');
+    }
+    if ((listing as any).status && !['open', 'available'].includes((listing as any).status)) {
+      throw new Error('This pet is no longer available for adoption.');
+    }
+  }
+
+  // Prevent duplicate active applications from the same applicant
+  const { data: existingApp } = await client
+    .from('adoption_applications')
+    .select('id, status')
+    .eq('listing_id', payload.listing_id)
+    .eq('applicant_id', applicantId)
+    .in('status', ['submitted', 'under_review', 'approved'])
+    .maybeSingle();
+
+  if (existingApp) {
+    throw new Error('You have already submitted an active application for this pet.');
+  }
+
   const { data, error } = await client
     .from('adoption_applications')
     .insert({

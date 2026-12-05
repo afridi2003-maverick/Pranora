@@ -5,6 +5,7 @@ export * from './Card';
 export * from './CategoryTile';
 export * from './Checkbox';
 export * from './Chip';
+export * from './ConfirmModal';
 export * from './EmergencyButton';
 export * from './EmptyState';
 export * from './ErrorState';

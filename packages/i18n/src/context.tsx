@@ -9,9 +9,48 @@ import {
   MemoryStorageAdapter,
 } from './persistence';
 
-// Import common translations directly for zero-config fallback interpolation
+// Import all bn/en locale namespaces so Web & Mobile work zero-config
+import bnAdmin from '../locales/bn/admin.json';
+import bnAdoption from '../locales/bn/adoption.json';
+import bnAi from '../locales/bn/ai.json';
+import bnAuth from '../locales/bn/auth.json';
+import bnBooking from '../locales/bn/booking.json';
+import bnCalls from '../locales/bn/calls.json';
 import bnCommon from '../locales/bn/common.json';
+import bnHealth from '../locales/bn/health.json';
+import bnLegal from '../locales/bn/legal.json';
+import bnMap from '../locales/bn/map.json';
+import bnNotifications from '../locales/bn/notifications.json';
+import bnPets from '../locales/bn/pets.json';
+import bnProvider from '../locales/bn/provider.json';
+import bnRescue from '../locales/bn/rescue.json';
+import bnReviews from '../locales/bn/reviews.json';
+import bnServices from '../locales/bn/services.json';
+import bnShelter from '../locales/bn/shelter.json';
+import bnSitting from '../locales/bn/sitting.json';
+import bnTips from '../locales/bn/tips.json';
+import bnTraining from '../locales/bn/training.json';
+
+import enAdmin from '../locales/en/admin.json';
+import enAdoption from '../locales/en/adoption.json';
+import enAi from '../locales/en/ai.json';
+import enAuth from '../locales/en/auth.json';
+import enBooking from '../locales/en/booking.json';
+import enCalls from '../locales/en/calls.json';
 import enCommon from '../locales/en/common.json';
+import enHealth from '../locales/en/health.json';
+import enLegal from '../locales/en/legal.json';
+import enMap from '../locales/en/map.json';
+import enNotifications from '../locales/en/notifications.json';
+import enPets from '../locales/en/pets.json';
+import enProvider from '../locales/en/provider.json';
+import enRescue from '../locales/en/rescue.json';
+import enReviews from '../locales/en/reviews.json';
+import enServices from '../locales/en/services.json';
+import enShelter from '../locales/en/shelter.json';
+import enSitting from '../locales/en/sitting.json';
+import enTips from '../locales/en/tips.json';
+import enTraining from '../locales/en/training.json';
 
 export interface LocaleContextType {
   locale: Locale;
@@ -32,10 +71,64 @@ export interface LocaleProviderProps {
   children: React.ReactNode;
 }
 
-const defaultDict: Record<Locale, Record<string, unknown>> = {
-  bn: bnCommon as unknown as Record<string, unknown>,
-  en: enCommon as unknown as Record<string, unknown>,
+const defaultDict: Record<Locale, Record<string, Record<string, unknown>>> = {
+  bn: {
+    admin: bnAdmin,
+    adoption: bnAdoption,
+    ai: bnAi,
+    auth: bnAuth,
+    booking: bnBooking,
+    calls: bnCalls,
+    common: bnCommon,
+    health: bnHealth,
+    legal: bnLegal,
+    map: bnMap,
+    notifications: bnNotifications,
+    pets: bnPets,
+    provider: bnProvider,
+    rescue: bnRescue,
+    reviews: bnReviews,
+    services: bnServices,
+    shelter: bnShelter,
+    sitting: bnSitting,
+    tips: bnTips,
+    training: bnTraining,
+  },
+  en: {
+    admin: enAdmin,
+    adoption: enAdoption,
+    ai: enAi,
+    auth: enAuth,
+    booking: enBooking,
+    calls: enCalls,
+    common: enCommon,
+    health: enHealth,
+    legal: enLegal,
+    map: enMap,
+    notifications: enNotifications,
+    pets: enPets,
+    provider: enProvider,
+    rescue: enRescue,
+    reviews: enReviews,
+    services: enServices,
+    shelter: enShelter,
+    sitting: enSitting,
+    tips: enTips,
+    training: enTraining,
+  },
 };
+
+function lookupNested(root: unknown, dotPath: string): string | undefined {
+  let value: unknown = root;
+  for (const segment of dotPath.split('.')) {
+    if (value && typeof value === 'object' && segment in value) {
+      value = (value as Record<string, unknown>)[segment];
+    } else {
+      return undefined;
+    }
+  }
+  return typeof value === 'string' ? value : undefined;
+}
 
 /**
  * LocaleProvider for Web and App.
@@ -104,30 +197,29 @@ export const LocaleProvider: React.FC<LocaleProviderProps> = ({
     await setLocale(nextLocale);
   }, [locale, setLocale]);
 
-  // Deep dot-notation key lookup with interpolation: {{param}}
+  // Deep dot-notation key lookup with namespace support and interpolation: {{param}}
   const t = useCallback(
     (key: string, params?: Record<string, string | number>): string => {
-      // Remove namespace prefix if present, e.g. "common:actions.confirm" -> "actions.confirm"
-      const cleanKey = key.includes(':') ? (key.split(':')[1] ?? key) : key;
-      const dict = messages?.[locale] ?? defaultDict[locale];
+      const hasNamespace = key.includes(':');
+      const [ns, cleanKey] = hasNamespace
+        ? [key.split(':')[0]!, key.split(':').slice(1).join(':')]
+        : ['common', key];
 
-      let value: unknown = dict;
-      for (const segment of cleanKey.split('.')) {
-        if (value && typeof value === 'object' && segment in value) {
-          value = (value as Record<string, unknown>)[segment];
-        } else {
-          value = undefined;
-          break;
-        }
-      }
+      const customDict = messages?.[locale];
+      const fallbackDict = defaultDict[locale];
 
-      if (typeof value !== 'string') {
+      let resolved =
+        (customDict ? lookupNested(customDict[ns] ?? customDict, cleanKey) : undefined) ??
+        lookupNested(fallbackDict[ns], cleanKey) ??
+        lookupNested(fallbackDict.common, cleanKey);
+
+      if (resolved === undefined) {
         return cleanKey;
       }
 
-      if (!params) return value;
+      if (!params) return resolved;
 
-      return value.replace(/\{\{\s*(\w+)\s*\}\}/g, (_, match) => {
+      return resolved.replace(/\{\{\s*(\w+)\s*\}\}/g, (_, match) => {
         const paramVal = params[match];
         return paramVal !== undefined ? String(paramVal) : `{{${match}}}`;
       });
@@ -164,8 +256,17 @@ export function useLocale(): LocaleContextType {
 /**
  * Hook for translations with namespace support.
  */
-export function useTranslation(_namespace?: string) {
-  const { locale, setLocale, toggleLocale, t } = useLocale();
+export function useTranslation(defaultNamespace?: string) {
+  const { locale, setLocale, toggleLocale, t: baseT } = useLocale();
+  const t = useCallback(
+    (key: string, params?: Record<string, string | number>) => {
+      if (defaultNamespace && !key.includes(':')) {
+        return baseT(`${defaultNamespace}:${key}`, params);
+      }
+      return baseT(key, params);
+    },
+    [defaultNamespace, baseT]
+  );
   return {
     locale,
     setLocale,

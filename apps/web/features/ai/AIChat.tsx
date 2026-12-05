@@ -159,8 +159,9 @@ export function AIChat({
   };
 
   const handleSendMessage = (textToSend?: string, isVoice: boolean = false) => {
-    const text = (textToSend ?? inputContent).trim();
-    if (!text || isTyping) return;
+    const rawText = (textToSend ?? inputContent).trim();
+    if (!rawText || isTyping) return;
+    const text = rawText.slice(0, 1500);
 
     const userMessage: AIMessageRow = {
       id: `user-${Date.now()}`,
