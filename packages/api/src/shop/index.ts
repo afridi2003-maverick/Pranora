@@ -295,7 +295,11 @@ export async function createShopOrder(
     }
   }
 
-  // Fallback mock order creation
+  // Fallback mock order creation with strict server-side stock & total checks
+  if (!input.items || input.items.length === 0) {
+    throw new Error('Order must contain at least one item.');
+  }
+
   const now = new Date();
   const dateStr = now.toISOString().slice(2, 10).replace(/-/g, '');
   const randCode = Math.floor(1000 + Math.random() * 9000);
@@ -304,12 +308,29 @@ export async function createShopOrder(
 
   let subtotal = 0;
   for (const item of input.items) {
-    const prod = MOCK_SHOP_PRODUCTS.find((p) => p.id === item.product_id);
-    const unitPrice = prod?.sale_price ?? prod?.price ?? 500;
+    if (!Number.isInteger(item.quantity) || item.quantity < 1) {
+      throw new Error('Item quantity must be at least 1.');
+    }
+    const prod = MOCK_SHOP_PRODUCTS.find((p) => p.id === item.product_id && p.is_active);
+    if (!prod) {
+      throw new Error(`Product ${item.product_id} is unavailable.`);
+    }
+    if (item.quantity > prod.stock) {
+      throw new Error(`Insufficient stock for ${prod.name_en} (available: ${prod.stock}).`);
+    }
+    const unitPrice = prod.sale_price ?? prod.price;
     subtotal += unitPrice * item.quantity;
   }
 
-  const deliveryFee = input.delivery_fee ?? 60;
+  // Deduct stock after validating all line items
+  for (const item of input.items) {
+    const prod = MOCK_SHOP_PRODUCTS.find((p) => p.id === item.product_id);
+    if (prod) {
+      prod.stock = Math.max(0, prod.stock - item.quantity);
+    }
+  }
+
+  const deliveryFee = Math.max(0, Number(input.delivery_fee ?? 60));
   const total = subtotal + deliveryFee;
 
   return {
