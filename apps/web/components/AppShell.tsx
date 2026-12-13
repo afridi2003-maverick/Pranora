@@ -59,9 +59,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <div lang={locale} className="min-h-screen flex flex-col bg-app-bg text-content-primary">
+    <div lang={locale} className="min-h-screen w-full overflow-x-hidden flex flex-col bg-app-bg text-content-primary">
       <LanguageHeader />
-      <div className="flex-1 pb-24 md:pb-8">{children}</div>
+      <div className="flex-1 min-w-0 w-full pb-24 md:pb-8">{children}</div>
       <div className="fixed bottom-0 inset-x-0 z-40 md:hidden">
         <BottomNav
           items={navItems}

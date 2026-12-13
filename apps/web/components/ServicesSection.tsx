@@ -2,6 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { useLocale } from '@pranora/i18n';
 import {
   Stethoscope,
@@ -16,7 +17,8 @@ import {
   HeartHandshake,
   Siren,
   ShoppingBag,
-  ArrowRight,
+  ArrowUpRight,
+  Leaf,
   type LucideIcon,
 } from '@pranora/ui';
 
@@ -40,61 +42,37 @@ interface ServiceGroup {
   id: GroupTone;
   headingBn: string;
   headingEn: string;
+  descriptionBn: string;
+  descriptionEn: string;
+  primaryHref: string;
+  image: {
+    // Swap image files in apps/web/public/images/ anytime without touching JSX
+    src: string;
+    width: number;
+    height: number;
+    altBn: string;
+    altEn: string;
+  };
+  heroIcon: LucideIcon;
   items: ServiceItem[];
 }
-
-const TONE_STYLES: Record<
-  GroupTone,
-  {
-    headingDot: string;
-    cardBg: string;
-    iconBox: string;
-    featuredBg: string;
-    featuredBorder: string;
-    featuredIconBox: string;
-  }
-> = {
-  health: {
-    headingDot: 'bg-sky-500',
-    cardBg: 'bg-sky-50/45 hover:bg-sky-50/80 dark:bg-sky-950/20 dark:hover:bg-sky-950/35',
-    iconBox: 'bg-sky-100 text-sky-700 dark:bg-sky-900/60 dark:text-sky-300',
-    featuredBg:
-      'bg-gradient-to-br from-emerald-50 via-sky-50/70 to-white dark:from-emerald-950/50 dark:via-sky-950/30 dark:to-neutral-900',
-    featuredBorder: 'border-emerald-300 dark:border-emerald-700',
-    featuredIconBox: 'bg-[#2F7B53] text-white shadow-sm',
-  },
-  care: {
-    headingDot: 'bg-[#2F7B53]',
-    cardBg: 'bg-emerald-50/45 hover:bg-emerald-50/80 dark:bg-emerald-950/20 dark:hover:bg-emerald-950/35',
-    iconBox: 'bg-emerald-100 text-[#256E4C] dark:bg-emerald-900/60 dark:text-emerald-300',
-    featuredBg: 'bg-emerald-50 dark:bg-emerald-950/40',
-    featuredBorder: 'border-emerald-300 dark:border-emerald-700',
-    featuredIconBox: 'bg-[#2F7B53] text-white',
-  },
-  community: {
-    headingDot: 'bg-orange-500',
-    cardBg: 'bg-orange-50/45 hover:bg-orange-50/80 dark:bg-orange-950/20 dark:hover:bg-orange-950/35',
-    iconBox: 'bg-orange-100 text-orange-700 dark:bg-orange-900/60 dark:text-orange-300',
-    featuredBg:
-      'bg-gradient-to-br from-orange-50 via-red-50/60 to-white dark:from-orange-950/50 dark:via-red-950/30 dark:to-neutral-900',
-    featuredBorder: 'border-orange-300 dark:border-orange-700',
-    featuredIconBox: 'bg-red-600 text-white shadow-sm',
-  },
-  shopping: {
-    headingDot: 'bg-purple-500',
-    cardBg: 'bg-purple-50/45 hover:bg-purple-50/80 dark:bg-purple-950/20 dark:hover:bg-purple-950/35',
-    iconBox: 'bg-purple-100 text-purple-700 dark:bg-purple-900/60 dark:text-purple-300',
-    featuredBg: 'bg-purple-50 dark:bg-purple-950/40',
-    featuredBorder: 'border-purple-300 dark:border-purple-700',
-    featuredIconBox: 'bg-purple-600 text-white',
-  },
-};
 
 export const SERVICE_GROUPS: ServiceGroup[] = [
   {
     id: 'health',
     headingBn: 'স্বাস্থ্য',
     headingEn: 'Health',
+    descriptionBn: 'যাচাইকৃত ভেট, টিকা রেকর্ড, অনলাইন পরামর্শ ও তাৎক্ষণিক AI সহায়ক।',
+    descriptionEn: 'Verified vets, vaccine records, online consults, and instant AI guidance.',
+    primaryHref: '/clinics',
+    image: {
+      src: '/images/bento-health.webp',
+      width: 1200,
+      height: 900,
+      altBn: 'পরিচ্ছন্ন ক্লিনিকে স্টেথোস্কোপ দিয়ে কুকুরের স্বাস্থ্য পরীক্ষা করছেন পশু চিকিৎসক',
+      altEn: 'Veterinarian examining a dog with a stethoscope in a clean clinic',
+    },
+    heroIcon: Stethoscope,
     items: [
       {
         id: 'ai-vet',
@@ -142,6 +120,17 @@ export const SERVICE_GROUPS: ServiceGroup[] = [
     id: 'care',
     headingBn: 'যত্ন',
     headingEn: 'Care',
+    descriptionBn: 'পোষা প্রাণীর প্রোফাইল, রিমাইন্ডার, ট্রেনিং এবং সিটিং ও ওয়াকিং।',
+    descriptionEn: 'Pet profiles, daily reminders, training, sitting, and walking.',
+    primaryHref: '/pets',
+    image: {
+      src: '/images/bento-care.webp',
+      width: 1200,
+      height: 900,
+      altBn: 'সকালের রোদে সবুজ পার্কে পোষা কুকুরকে নিয়ে হাঁটছেন অভিভাবক',
+      altEn: 'Pet parent walking a happy dog in a leafy park in warm morning light',
+    },
+    heroIcon: PawPrint,
     items: [
       {
         id: 'my-pets',
@@ -194,6 +183,17 @@ export const SERVICE_GROUPS: ServiceGroup[] = [
     id: 'community',
     headingBn: 'কমিউনিটি',
     headingEn: 'Community',
+    descriptionBn: 'আহত প্রাণীর দ্রুত উদ্ধার রিপোর্ট ও যাচাইকৃত দত্তক পোর্টাল।',
+    descriptionEn: 'Rapid injured-animal rescue reporting and verified pet adoption.',
+    primaryHref: '/adoption',
+    image: {
+      src: '/images/bento-community.webp',
+      width: 1200,
+      height: 900,
+      altBn: 'উদ্ধারকৃত দেশি কুকুরকে পরম মমতায় জড়িয়ে ধরে আছেন স্বেচ্ছাসেবক',
+      altEn: 'Rescue volunteer gently hugging a rescued local dog in a sunlit courtyard',
+    },
+    heroIcon: HeartHandshake,
     items: [
       {
         id: 'rescue-report',
@@ -223,6 +223,17 @@ export const SERVICE_GROUPS: ServiceGroup[] = [
     id: 'shopping',
     headingBn: 'শপিং',
     headingEn: 'Shopping',
+    descriptionBn: 'প্রাণীর পুষ্টিকর খাবার, ওষুধ ও দৈনন্দিন প্রয়োজনীয় এক্সেসরিজ।',
+    descriptionEn: 'Nutritious pet food, medicine, and daily care accessories.',
+    primaryHref: '/shop',
+    image: {
+      src: '/images/bento-shopping.webp',
+      width: 1200,
+      height: 900,
+      altBn: 'কাঠের টেবিলে সাজানো পোষা প্রাণীর খাবার, বাটি, কলার ও খেলনা',
+      altEn: 'Pet food bowls, leather collar, leash, brush, and toys arranged on a wooden table',
+    },
+    heroIcon: ShoppingBag,
     items: [
       {
         id: 'pet-shop',
@@ -243,103 +254,153 @@ export function ServicesSection() {
   return (
     <section
       aria-labelledby="all-services-heading"
-      className="w-full space-y-6"
-      style={{ fontFamily: '"Hind Siliguri", "Noto Sans Bengali", var(--font-bangla), sans-serif' }}
+      className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 space-y-8"
     >
-      {/* Page / Section Header */}
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="space-y-1 min-w-0">
-          <h2
-            id="all-services-heading"
-            className="text-2xl font-bold text-[#1f2a24] dark:text-white tracking-tight"
-          >
+      {/* Section Header */}
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div className="space-y-2">
+          <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-stroke-subtle bg-app-card text-xs font-medium text-content-secondary">
+            <span className="w-1.5 h-1.5 rounded-full bg-accent" aria-hidden="true" />
             {isBangla ? 'সকল সেবা' : 'All Services'}
+          </span>
+          <h2 id="all-services-heading" className="section-title text-content-primary">
+            {isBangla ? 'এক প্ল্যাটফর্মে সম্পূর্ণ পেট কেয়ার' : 'Complete care in one place'}
           </h2>
-          <p className="text-[14px] text-[#5a6b60] dark:text-neutral-400">
-            {isBangla
-              ? 'আপনার পোষা প্রাণীর প্রয়োজনে যেকোনো সেবা বেছে নিন'
-              : 'Choose any service for your pet care needs'}
-          </p>
         </div>
+
         <Link
           href={`/${locale}/services`}
-          className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#2F7B53] dark:text-lime-400 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F7B53] rounded-md px-1"
+          className="group inline-flex items-center gap-1.5 self-start sm:self-auto px-4 py-2 rounded-full border border-stroke-medium bg-app-card hover:bg-app-elevated text-xs font-semibold text-content-primary transition-colors"
         >
-          <span>{isBangla ? 'সব দেখুন' : 'View all'}</span>
-          <ArrowRight className="w-4 h-4" aria-hidden="true" />
+          <span>{isBangla ? 'সব সেবা দেখুন' : 'Explore all services'}</span>
+          <ArrowUpRight className="w-3.5 h-3.5 arrow-nudge" aria-hidden="true" />
         </Link>
       </div>
 
-      {/* Grouped Sections */}
-      <div className="space-y-7">
-        {SERVICE_GROUPS.map((group) => {
-          const tone = TONE_STYLES[group.id];
-          return (
-            <div key={group.id} className="space-y-3">
-              {/* Small Section Heading */}
-              <div className="flex items-center gap-2">
-                <span className={`w-2 h-2 rounded-full ${tone.headingDot}`} aria-hidden="true" />
-                <h3 className="text-xs font-bold uppercase tracking-wider text-[#5a6b60] dark:text-neutral-400">
+      {/* 2-Column x 4-Row Checkerboard Bento */}
+      <div className="space-y-3">
+        {SERVICE_GROUPS.map((group, rowIndex) => {
+          const isEvenRow = rowIndex % 2 === 0;
+          const HeroIcon = group.heroIcon;
+
+          const photoCard = (
+            <div
+              className={`group relative aspect-[4/3] min-h-[260px] md:min-h-[340px] w-full rounded-[16px] border border-stroke-subtle bg-[#e8efe9] overflow-hidden flex flex-col justify-between p-5 sm:p-6 order-1 ${
+                isEvenRow ? 'md:order-1' : 'md:order-2'
+              }`}
+            >
+              <Image
+                src={group.image.src}
+                alt={isBangla ? group.image.altBn : group.image.altEn}
+                width={group.image.width}
+                height={group.image.height}
+                loading="lazy"
+                sizes="(max-width: 768px) 100vw, 620px"
+                className="absolute inset-0 w-full h-full object-cover img-hover-zoom"
+              />
+
+              {/* Soft dark top & bottom gradients so overlay chip, icon & count stay readable */}
+              <div
+                aria-hidden="true"
+                className="absolute inset-0 bg-gradient-to-b from-black/55 via-transparent to-black/65 pointer-events-none"
+              />
+
+              <div className="relative z-10 flex items-center justify-between">
+                <span className="px-3 py-1 rounded-full bg-black/45 backdrop-blur-md border border-white/15 text-[11px] font-medium text-white">
                   {isBangla ? group.headingBn : group.headingEn}
-                </h3>
+                </span>
+                <span className="w-9 h-9 rounded-full bg-black/45 backdrop-blur-md border border-white/15 flex items-center justify-center text-[#6FAF7A]">
+                  <HeroIcon className="w-4 h-4" aria-hidden="true" />
+                </span>
               </div>
 
-              {/* Responsive Grid: 1-2 mobile, 2 tablet, 4 desktop — zero horizontal overflow */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+              <div className="relative z-10 flex items-center justify-between text-xs font-medium text-white/90">
+                <span>
+                  {group.items.length} {isBangla ? 'টি সেবা' : 'services'}
+                </span>
+              </div>
+            </div>
+          );
+
+          const textCard = (
+            <div
+              className={`relative min-h-[320px] md:min-h-[340px] rounded-[20px] border border-stroke-subtle bg-app-card overflow-hidden p-6 sm:p-8 flex flex-col items-center justify-center text-center gap-5 order-2 ${
+                isEvenRow ? 'md:order-2' : 'md:order-1'
+              }`}
+            >
+              {/* Very faint leaf & paw silhouettes in the background */}
+              <Leaf
+                aria-hidden="true"
+                className="absolute -bottom-6 -left-6 w-36 h-36 text-content-primary opacity-[0.03] rotate-12 pointer-events-none"
+                strokeWidth={1}
+              />
+              <PawPrint
+                aria-hidden="true"
+                className="absolute -top-6 -right-6 w-36 h-36 text-content-primary opacity-[0.03] -rotate-12 pointer-events-none"
+                strokeWidth={1}
+              />
+
+              <div className="relative z-10 space-y-2 max-w-md">
+                <h3 className="text-2xl sm:text-[28px] font-medium text-content-primary">
+                  {isBangla ? group.headingBn : group.headingEn}
+                </h3>
+                <p className="text-sm text-content-secondary leading-relaxed">
+                  {isBangla ? group.descriptionBn : group.descriptionEn}
+                </p>
+              </div>
+
+              {/* Linked chips for every service in this category */}
+              <div className="relative z-10 flex flex-wrap items-center justify-center gap-2 max-w-lg">
                 {group.items.map((item) => {
                   const Icon = item.icon;
-                  const isFeatured = Boolean(item.featured);
+                  const isUrgent = item.badgeTone === 'urgent';
+                  const isNew = item.badgeTone === 'new';
 
                   return (
                     <Link
                       key={item.id}
                       href={`/${locale}${item.href}`}
-                      className={`group relative flex items-center justify-between gap-3 p-4 rounded-[16px] border transition-all duration-200 min-w-0 hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2F7B53] focus-visible:ring-offset-2 ${
-                        isFeatured
-                          ? `sm:col-span-2 ${tone.featuredBg} ${tone.featuredBorder}`
-                          : `border-[#e3eae5] dark:border-neutral-800 ${tone.cardBg}`
+                      title={isBangla ? item.subtitleBn : item.subtitleEn}
+                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border transition-colors ${
+                        isUrgent
+                          ? 'bg-[#D13B32]/15 border-[#D13B32]/45 text-[#B52F27] dark:text-[#ff8b84] hover:bg-[#D13B32]/25 font-semibold'
+                          : isNew
+                            ? 'bg-accent/15 border-accent/45 text-accent hover:bg-accent/25 font-semibold'
+                            : 'bg-app-elevated/70 border-stroke-subtle text-content-primary hover:border-stroke-medium hover:bg-app-elevated'
                       }`}
                     >
-                      <div className="flex items-center gap-3.5 min-w-0">
-                        <div
-                          className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105 ${
-                            isFeatured ? tone.featuredIconBox : tone.iconBox
+                      <Icon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                      <span>{isBangla ? item.titleBn : item.titleEn}</span>
+                      {item.badgeBn && (
+                        <span
+                          className={`ml-0.5 px-1.5 py-0.5 rounded-full text-[10px] leading-none font-semibold ${
+                            isUrgent
+                              ? 'bg-[#D13B32] text-white'
+                              : 'bg-accent text-[#10140F]'
                           }`}
                         >
-                          <Icon className="w-5 h-5" strokeWidth={2} aria-hidden="true" />
-                        </div>
-
-                        <div className="min-w-0 space-y-0.5">
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <span className="text-[15px] font-bold text-[#1f2a24] dark:text-white leading-snug">
-                              {isBangla ? item.titleBn : item.titleEn}
-                            </span>
-                            {item.badgeBn && (
-                              <span
-                                className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold leading-none ${
-                                  item.badgeTone === 'urgent'
-                                    ? 'bg-red-100 text-red-700 dark:bg-red-900/60 dark:text-red-300'
-                                    : 'bg-emerald-100 text-[#256E4C] dark:bg-emerald-900/60 dark:text-lime-300'
-                                }`}
-                              >
-                                {isBangla ? item.badgeBn : item.badgeEn}
-                              </span>
-                            )}
-                          </div>
-                          <p className="text-[13px] text-[#5a6b60] dark:text-neutral-400 leading-snug line-clamp-2">
-                            {isBangla ? item.subtitleBn : item.subtitleEn}
-                          </p>
-                        </div>
-                      </div>
-
-                      <ArrowRight
-                        className="w-4 h-4 text-[#5a6b60] dark:text-neutral-500 shrink-0 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-[#2F7B53]"
-                        aria-hidden="true"
-                      />
+                          {isBangla ? item.badgeBn : item.badgeEn}
+                        </span>
+                      )}
                     </Link>
                   );
                 })}
               </div>
+
+              <Link
+                href={`/${locale}${group.primaryHref}`}
+                className="group relative z-10 inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-stroke-medium bg-app-elevated/50 hover:bg-btn-primary hover:text-btn-primary-text text-xs font-semibold text-content-primary transition-colors"
+              >
+                <span>{isBangla ? 'আরও দেখুন' : 'Explore more'}</span>
+                <ArrowUpRight className="w-3.5 h-3.5 arrow-nudge" aria-hidden="true" />
+              </Link>
+            </div>
+          );
+
+          return (
+            <div key={group.id} className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              {photoCard}
+              {textCard}
             </div>
           );
         })}

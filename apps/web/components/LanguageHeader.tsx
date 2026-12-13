@@ -4,7 +4,16 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useLocale } from '@pranora/i18n';
-import { LanguageToggle, ThemeToggle, PawPrint } from '@pranora/ui';
+import {
+  PawPrint,
+  Bell,
+  Sun,
+  Moon,
+  Menu,
+  X,
+  Siren,
+  ArrowUpRight,
+} from '@pranora/ui';
 import { useSession } from '../hooks/useSession';
 
 export function LanguageHeader() {
@@ -12,24 +21,34 @@ export function LanguageHeader() {
   const pathname = usePathname() || '/';
   const router = useRouter();
   const { isAuthenticated, user, profile, signOut } = useSession();
-  const [theme, setTheme] = useState<'light' | 'dark'>('light');
+  const [theme, setTheme] = useState<'light' | 'dark'>('dark');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+
+  const isHome = pathname === `/${locale}` || pathname === `/${locale}/` || pathname === '/';
 
   useEffect(() => {
     const saved =
       typeof window !== 'undefined' ? window.localStorage.getItem('pranora-theme') : null;
-    if (saved === 'dark' || saved === 'light') {
-      setTheme(saved);
-      document.documentElement.setAttribute('data-theme', saved);
-      document.documentElement.classList.toggle('dark', saved === 'dark');
-    }
+    const initial: 'light' | 'dark' = saved === 'light' ? 'light' : 'dark';
+    setTheme(initial);
+    document.documentElement.setAttribute('data-theme', initial);
+    document.documentElement.classList.toggle('dark', initial === 'dark');
   }, []);
 
   useEffect(() => {
     setMobileMenuOpen(false);
   }, [pathname]);
 
-  const handleThemeToggle = (next: 'light' | 'dark') => {
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 36);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  const handleThemeToggle = () => {
+    const next: 'light' | 'dark' = theme === 'dark' ? 'light' : 'dark';
     setTheme(next);
     if (typeof window !== 'undefined') {
       window.localStorage.setItem('pranora-theme', next);
@@ -39,7 +58,8 @@ export function LanguageHeader() {
   };
 
   const navLinks = [
-    { href: `/${locale}/pets`, label: isBangla ? 'পোষা প্রাণী' : 'My Pets' },
+    { href: `/${locale}`, label: isBangla ? 'হোম' : 'Home', exact: true },
+    { href: `/${locale}/pets`, label: isBangla ? 'পোষা প্রাণী' : 'Pets' },
     { href: `/${locale}/clinics`, label: isBangla ? 'ক্লিনিক' : 'Clinics' },
     { href: `/${locale}/services`, label: isBangla ? 'সেবাসমূহ' : 'Services' },
     { href: `/${locale}/shop`, label: isBangla ? 'পেট শপ' : 'Shop' },
@@ -49,10 +69,10 @@ export function LanguageHeader() {
   ];
 
   const extraDrawerLinks = [
-    { href: `/${locale}/bookings`, label: isBangla ? 'আমার বুকিং' : 'My Bookings', icon: '📅' },
-    { href: `/${locale}/reminders`, label: isBangla ? 'রিমাইন্ডার' : 'Reminders', icon: '🔔' },
-    { href: `/${locale}/vaccination`, label: isBangla ? 'টিকা ও স্বাস্থ্য' : 'Vaccines', icon: '💉' },
-    { href: `/${locale}/provider/dashboard`, label: isBangla ? 'প্রোভাইডার পোর্টাল' : 'Provider Portal', icon: '🩺' },
+    { href: `/${locale}/bookings`, label: isBangla ? 'আমার বুকিং' : 'My Bookings' },
+    { href: `/${locale}/reminders`, label: isBangla ? 'রিমাইন্ডার' : 'Reminders' },
+    { href: `/${locale}/vaccination`, label: isBangla ? 'টিকা ও স্বাস্থ্য' : 'Vaccines & Health' },
+    { href: `/${locale}/provider/dashboard`, label: isBangla ? 'প্রোভাইডার পোর্টাল' : 'Provider Portal' },
   ];
 
   const handleSignOut = async () => {
@@ -60,39 +80,70 @@ export function LanguageHeader() {
     router.push(`/${locale}/login`);
   };
 
+  // Over the hero photo at top of home page, use light-on-dark glass styling regardless of theme
+  const overHero = isHome && !scrolled;
+
+  const headerWrapperClass = isHome
+    ? `fixed top-0 inset-x-0 z-40 transition-all duration-300 ${
+        scrolled ? 'px-3 pt-2' : 'px-5 sm:px-7 pt-5 sm:pt-6'
+      }`
+    : 'sticky top-0 z-40 border-b border-stroke-subtle bg-app-glass backdrop-blur-md';
+
+  const headerInnerClass = isHome
+    ? `max-w-[1280px] mx-auto px-3 sm:px-4 py-2 rounded-full flex items-center justify-between gap-2 transition-all duration-300 ${
+        scrolled
+          ? 'bg-app-glass backdrop-blur-xl border border-stroke-glass'
+          : 'bg-transparent'
+      }`
+    : 'max-w-[1280px] mx-auto px-4 py-2.5 flex items-center justify-between gap-3';
+
   return (
-    <header className="w-full border-b border-stroke-subtle bg-app-glass backdrop-blur-md sticky top-0 z-40">
-      <div className="max-w-7xl mx-auto px-4 py-2.5 flex items-center justify-between gap-3">
-        {/* Brand */}
+    <header className={headerWrapperClass}>
+      <div className={headerInnerClass}>
+        {/* Left: Brand Logo */}
         <Link
           href={`/${locale}`}
-          className="flex items-center gap-2.5 shrink-0 group focus:outline-none focus-visible:ring-2 focus-visible:ring-green-600 rounded-xl"
+          className="flex items-center gap-2.5 shrink-0 group focus:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded-full pr-1"
         >
-          <span className="w-9 h-9 rounded-xl bg-green-600 text-white flex items-center justify-center shadow-1 group-hover:scale-105 transition-transform">
-            <PawPrint className="w-5 h-5 text-white fill-white" strokeWidth={1.8} aria-hidden="true" />
+          <span className="w-9 h-9 rounded-full bg-[#2F6B45] text-white flex items-center justify-center transition-transform duration-200 group-hover:scale-105">
+            <PawPrint className="w-[18px] h-[18px] text-white fill-white" strokeWidth={1.8} aria-hidden="true" />
           </span>
-          <div className="flex flex-col leading-tight">
-            <span className="text-base sm:text-lg font-bold text-green-700 dark:text-lime-400">
-              {isBangla ? 'প্রাণোরা' : 'Pranora'}
-            </span>
-            <span className="hidden sm:block text-[10px] text-content-secondary">
-              {isBangla ? 'পেট কেয়ার বাংলাদেশ' : 'Pet Care Bangladesh'}
-            </span>
-          </div>
+          <span
+            className={`text-base sm:text-[17px] font-semibold tracking-tight whitespace-nowrap ${
+              overHero ? 'text-white' : 'text-content-primary'
+            }`}
+          >
+            {isBangla ? 'প্রাণোরা' : 'Pranora'}
+          </span>
         </Link>
 
-        {/* Desktop Nav */}
-        <nav className="hidden lg:flex items-center gap-0.5 xl:gap-1 min-w-0" aria-label="Main navigation">
+        {/* Center: Glass Pill Navigation */}
+        <nav
+          className={`hidden lg:flex items-center gap-0.5 p-1 rounded-full backdrop-blur-md border transition-colors ${
+            overHero
+              ? 'bg-black/30 border-white/15'
+              : 'bg-app-card/80 border-stroke-subtle'
+          }`}
+          aria-label="Main navigation"
+        >
           {navLinks.map((item) => {
-            const active = pathname.startsWith(item.href);
+            const active = item.exact
+              ? pathname === item.href || pathname === `${item.href}/`
+              : pathname.startsWith(item.href);
+
             return (
               <Link
                 key={item.href}
                 href={item.href}
-                className={`px-2.5 xl:px-3 py-1.5 rounded-pill text-[13px] xl:text-sm font-medium whitespace-nowrap transition-colors ${active
-                    ? 'bg-green-50 dark:bg-green-900/50 text-green-700 dark:text-lime-400 font-semibold'
-                    : 'text-content-secondary hover:text-content-primary hover:bg-green-50/60 dark:hover:bg-green-900/20'
-                  }`}
+                className={`px-2.5 xl:px-3 py-1.5 rounded-full text-[12px] xl:text-[13px] font-medium whitespace-nowrap transition-all ${
+                  active
+                    ? overHero
+                      ? 'bg-white text-[#10140F] font-semibold'
+                      : 'bg-btn-primary text-btn-primary-text font-semibold'
+                    : overHero
+                      ? 'text-white/85 hover:text-white hover:bg-white/10'
+                      : 'text-content-secondary hover:text-content-primary hover:bg-app-elevated'
+                }`}
               >
                 {item.label}
               </Link>
@@ -100,43 +151,91 @@ export function LanguageHeader() {
           })}
         </nav>
 
-        {/* Actions */}
-        <div className="flex items-center gap-2 shrink-0">
+        {/* Right: Compact Icon Controls + Emergency + Auth */}
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          {/* Compact utility pill: Language + Theme + Bell */}
+          <div
+            className={`hidden sm:flex items-center gap-0.5 p-1 rounded-full backdrop-blur-md border ${
+              overHero
+                ? 'bg-black/30 border-white/15 text-white'
+                : 'bg-app-card/85 border-stroke-subtle text-content-primary'
+            }`}
+          >
+            <button
+              type="button"
+              onClick={() => setLocale(isBangla ? 'en' : 'bn')}
+              aria-label={isBangla ? 'Switch to English' : 'বাংলায় দেখুন'}
+              title={isBangla ? 'Switch to English' : 'বাংলায় দেখুন'}
+              className={`h-7 px-2 rounded-full text-[11px] font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+                overHero
+                  ? 'hover:bg-white/15 text-white'
+                  : 'hover:bg-app-elevated text-content-primary'
+              }`}
+            >
+              {isBangla ? 'EN' : 'বাং'}
+            </button>
+
+            <button
+              type="button"
+              onClick={handleThemeToggle}
+              aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+              title={theme === 'dark' ? 'Light theme' : 'Dark theme'}
+              className={`w-7 h-7 rounded-full inline-flex items-center justify-center transition-colors cursor-pointer ${
+                overHero
+                  ? 'hover:bg-white/15 text-white'
+                  : 'hover:bg-app-elevated text-content-primary'
+              }`}
+            >
+              {theme === 'dark' ? (
+                <Sun className="w-3.5 h-3.5" aria-hidden="true" />
+              ) : (
+                <Moon className="w-3.5 h-3.5" aria-hidden="true" />
+              )}
+            </button>
+
+            <Link
+              href={`/${locale}/notifications`}
+              aria-label={isBangla ? 'নোটিফিকেশন' : 'Notifications'}
+              title={isBangla ? 'নোটিফিকেশন' : 'Notifications'}
+              className={`w-7 h-7 rounded-full inline-flex items-center justify-center transition-colors ${
+                pathname.includes('/notifications')
+                  ? 'bg-white text-[#10140F]'
+                  : overHero
+                    ? 'hover:bg-white/15 text-white'
+                    : 'hover:bg-app-elevated text-content-primary'
+              }`}
+            >
+              <Bell className="w-3.5 h-3.5" aria-hidden="true" />
+            </Link>
+          </div>
+
+          {/* Emergency SOS — always visible on mobile and desktop */}
           <Link
             href={`/${locale}/emergency`}
-            className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-pill bg-emergency-600 hover:bg-emergency-700 text-white text-xs font-semibold shadow-1 transition-colors"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#D13B32] hover:bg-[#b52f27] text-white text-xs font-semibold whitespace-nowrap transition-colors"
           >
-            <span>🚨</span>
+            <Siren className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
             <span>{isBangla ? 'জরুরি' : 'SOS'}</span>
           </Link>
 
-          <Link
-            href={`/${locale}/notifications`}
-            aria-label={isBangla ? 'নোটিফিকেশন' : 'Notifications'}
-            title={isBangla ? 'নোটিফিকেশন' : 'Notifications'}
-            className={`hidden sm:inline-flex w-8 h-8 items-center justify-center rounded-full border border-stroke-subtle bg-app-card hover:border-stroke-medium text-sm transition-colors ${pathname.includes('/notifications')
-                ? 'border-green-600 bg-green-50 dark:bg-green-900/40'
-                : ''
-              }`}
-          >
-            🔔
-          </Link>
-
-          <LanguageToggle currentLocale={locale} onToggle={setLocale} />
-
-          <div className="hidden sm:block">
-            <ThemeToggle theme={theme} onToggle={handleThemeToggle} />
-          </div>
-
+          {/* Login / Account */}
           {isAuthenticated ? (
-            <div className="flex items-center gap-2">
-              <span className="hidden md:inline-block text-xs font-medium text-content-secondary max-w-[110px] truncate">
+            <div className="hidden sm:flex items-center gap-1.5">
+              <span
+                className={`hidden xl:inline-block text-xs font-medium max-w-[96px] truncate ${
+                  overHero ? 'text-white/85' : 'text-content-secondary'
+                }`}
+              >
                 {profile?.full_name || user?.phone || user?.email || (isBangla ? 'অ্যাকাউন্ট' : 'Account')}
               </span>
               <button
                 type="button"
                 onClick={handleSignOut}
-                className="px-3 py-1.5 rounded-pill border border-stroke-subtle bg-app-card hover:border-stroke-medium text-xs font-semibold text-content-primary transition-colors cursor-pointer"
+                className={`px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+                  overHero
+                    ? 'bg-white text-[#10140F] hover:bg-white/90'
+                    : 'bg-app-card border border-stroke-medium text-content-primary hover:bg-app-elevated'
+                }`}
               >
                 {isBangla ? 'লগআউট' : 'Sign Out'}
               </button>
@@ -144,39 +243,55 @@ export function LanguageHeader() {
           ) : (
             <Link
               href={`/${locale}/login`}
-              className="px-3.5 py-1.5 rounded-pill bg-green-600 hover:bg-green-700 text-white text-xs font-semibold shadow-1 transition-colors"
+              className={`hidden sm:inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-colors group ${
+                overHero
+                  ? 'bg-white text-[#10140F] hover:bg-white/90'
+                  : 'bg-btn-primary text-btn-primary-text hover:opacity-90'
+              }`}
             >
-              {isBangla ? 'লগইন' : 'Sign In'}
+              <span>{isBangla ? 'লগইন' : 'Sign In'}</span>
+              <ArrowUpRight className="w-3.5 h-3.5 arrow-nudge" aria-hidden="true" />
             </Link>
           )}
 
-          {/* Mobile/Tablet Menu Button */}
+          {/* Mobile/Tablet Hamburger Button */}
           <button
             type="button"
             onClick={() => setMobileMenuOpen((prev) => !prev)}
             aria-expanded={mobileMenuOpen}
             aria-label={isBangla ? 'মেনু খুলুন' : 'Toggle menu'}
-            className="lg:hidden inline-flex items-center justify-center w-9 h-9 rounded-xl border border-stroke-subtle bg-app-card text-content-primary hover:border-stroke-medium transition-colors cursor-pointer"
+            className={`lg:hidden inline-flex items-center justify-center w-9 h-9 rounded-full border backdrop-blur-md transition-colors cursor-pointer ${
+              overHero
+                ? 'bg-black/35 border-white/20 text-white hover:bg-black/50'
+                : 'bg-app-card border-stroke-subtle text-content-primary hover:border-stroke-medium'
+            }`}
           >
-            <span className="text-base leading-none">{mobileMenuOpen ? '✕' : '☰'}</span>
+            {mobileMenuOpen ? (
+              <X className="w-4 h-4" aria-hidden="true" />
+            ) : (
+              <Menu className="w-4 h-4" aria-hidden="true" />
+            )}
           </button>
         </div>
       </div>
 
       {/* Responsive Mobile/Tablet Drawer */}
       {mobileMenuOpen && (
-        <div className="lg:hidden border-t border-stroke-subtle bg-app-card px-4 py-4 space-y-4 shadow-2">
+        <div className="lg:hidden mt-2 mx-auto max-w-[1280px] rounded-[20px] border border-stroke-medium bg-app-card p-4 space-y-4 shadow-3">
           <nav className="grid grid-cols-2 gap-2" aria-label="Mobile navigation">
             {navLinks.map((item) => {
-              const active = pathname.startsWith(item.href);
+              const active = item.exact
+                ? pathname === item.href || pathname === `${item.href}/`
+                : pathname.startsWith(item.href);
               return (
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`px-3 py-2 rounded-xl text-sm font-medium border transition-colors ${active
-                      ? 'bg-green-50 dark:bg-green-900/40 border-green-600 text-green-700 dark:text-lime-400 font-semibold'
-                      : 'border-stroke-subtle text-content-primary hover:bg-green-50/50 dark:hover:bg-green-900/20'
-                    }`}
+                  className={`px-3 py-2.5 rounded-[12px] text-sm font-medium border transition-colors ${
+                    active
+                      ? 'bg-btn-primary text-btn-primary-text border-transparent font-semibold'
+                      : 'border-stroke-subtle text-content-primary hover:bg-app-elevated'
+                  }`}
                 >
                   {item.label}
                 </Link>
@@ -189,23 +304,55 @@ export function LanguageHeader() {
               <Link
                 key={item.href}
                 href={item.href}
-                className="flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-medium text-content-secondary hover:text-content-primary hover:bg-green-50/50 dark:hover:bg-green-900/20 transition-colors"
+                className="px-3 py-2 rounded-[12px] text-xs font-medium text-content-secondary hover:text-content-primary hover:bg-app-elevated transition-colors"
               >
-                <span>{item.icon}</span>
-                <span>{item.label}</span>
+                {item.label}
               </Link>
             ))}
           </div>
 
-          <div className="flex items-center justify-between border-t border-stroke-subtle pt-3 sm:hidden">
-            <Link
-              href={`/${locale}/notifications`}
-              className="text-xs font-semibold text-content-primary flex items-center gap-1.5"
-            >
-              <span>🔔</span>
-              <span>{isBangla ? 'নোটিফিকেশন' : 'Notifications'}</span>
-            </Link>
-            <ThemeToggle theme={theme} onToggle={handleThemeToggle} />
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-stroke-subtle pt-3">
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setLocale(isBangla ? 'en' : 'bn')}
+                className="px-3 py-1.5 rounded-full border border-stroke-subtle bg-app-elevated text-xs font-semibold text-content-primary cursor-pointer"
+              >
+                {isBangla ? 'English' : 'বাংলা'}
+              </button>
+              <button
+                type="button"
+                onClick={handleThemeToggle}
+                className="w-8 h-8 rounded-full border border-stroke-subtle bg-app-elevated inline-flex items-center justify-center text-content-primary cursor-pointer"
+                aria-label="Toggle theme"
+              >
+                {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+              </button>
+              <Link
+                href={`/${locale}/notifications`}
+                className="w-8 h-8 rounded-full border border-stroke-subtle bg-app-elevated inline-flex items-center justify-center text-content-primary"
+                aria-label={isBangla ? 'নোটিফিকেশন' : 'Notifications'}
+              >
+                <Bell className="w-4 h-4" />
+              </Link>
+            </div>
+
+            {isAuthenticated ? (
+              <button
+                type="button"
+                onClick={handleSignOut}
+                className="px-4 py-1.5 rounded-full border border-stroke-medium text-xs font-semibold text-content-primary cursor-pointer"
+              >
+                {isBangla ? 'লগআউট' : 'Sign Out'}
+              </button>
+            ) : (
+              <Link
+                href={`/${locale}/login`}
+                className="px-4 py-1.5 rounded-full bg-btn-primary text-btn-primary-text text-xs font-semibold"
+              >
+                {isBangla ? 'লগইন' : 'Sign In'}
+              </Link>
+            )}
           </div>
         </div>
       )}

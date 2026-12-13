@@ -11,7 +11,13 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        primary: '#2F7B53',
+        primary: 'var(--color-accent)',
+        accent: 'var(--color-accent)',
+        star: 'var(--color-star)',
+        btn: {
+          primary: 'var(--btn-primary-bg)',
+          'primary-text': 'var(--btn-primary-text)',
+        },
         green: {
           50: 'var(--color-green-50)',
           100: 'var(--color-green-100)',
@@ -66,7 +72,9 @@ const config: Config = {
       borderRadius: {
         sm: 'var(--radius-sm)',
         md: 'var(--radius-md)',
+        card: 'var(--radius-card)',
         lg: 'var(--radius-lg)',
+        frame: 'var(--radius-frame)',
         xl: 'var(--radius-xl)',
         pill: 'var(--radius-pill)',
       },
