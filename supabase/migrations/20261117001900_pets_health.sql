@@ -235,6 +235,52 @@ create policy "vaccine_templates: admin write"
 create index vaccine_templates_species_idx on public.vaccine_templates (species);
 
 -- ============================================================
+-- 5b. VETS TABLE
+--     Created here (before vaccinations & medical_records)
+--     because vaccinations and medical_records FK to it.
+--     The full provider/location data is Zimia's DB-4.
+--     DB-4 must NOT re-create this table; it only adds the
+--     location_vets join table and provider-side columns.
+-- ============================================================
+
+create table public.vets (
+  id                  uuid primary key default gen_random_uuid(),
+  user_id             uuid unique references public.profiles(id),
+  full_name_bn        text,
+  full_name_en        text not null,
+  bvc_reg_no          text unique,       -- Bangladesh Veterinary Council reg no
+  degrees             text,              -- DVM, MS …
+  specialization      text,
+  experience_years    smallint,
+  photo_url           text,
+  consultation_fee    numeric(10,2),
+  online_consult      boolean not null default false,
+  verification        verification_status not null default 'draft',
+  created_at          timestamptz not null default now(),
+  constraint vets_has_name check (full_name_bn is not null or full_name_en is not null)
+);
+
+create index vets_user_idx on public.vets (user_id);
+
+alter table public.vets enable row level security;
+
+-- Public read of verified vets
+create policy "vets: public read verified"
+  on public.vets for select
+  using (verification = 'verified');
+
+-- Authenticated read own vet record
+create policy "vets: vet reads own"
+  on public.vets for select
+  using (auth.uid() = user_id);
+
+-- Admin full access
+create policy "vets: admin all"
+  on public.vets for all
+  using (public.is_admin())
+  with check (public.is_admin());
+
+-- ============================================================
 -- 6. VACCINATIONS
 --    Both scheduled (due_date set, given_date null) and
 --    historical records (given_date set).
@@ -260,8 +306,6 @@ create table public.vaccinations (
 
 create index vaccinations_pet_idx      on public.vaccinations (pet_id);
 create index vaccinations_due_idx      on public.vaccinations (due_date) where given_date is null;
-create index vaccinations_overdue_idx  on public.vaccinations (due_date)
-  where given_date is null and due_date < current_date;
 
 alter table public.vaccinations enable row level security;
 
@@ -522,52 +566,6 @@ create policy "reminders: owner manages own"
 
 create policy "reminders: admin all"
   on public.reminders for all
-  using (public.is_admin())
-  with check (public.is_admin());
-
--- ============================================================
--- 11. VETS TABLE
---     Created here (in Zihad's migration) as a stub because
---     vaccinations and medical_records FK to it.
---     The full provider/location data is Zimia's DB-4.
---     DB-4 must NOT re-create this table; it only adds the
---     location_vets join table and provider-side columns.
--- ============================================================
-
-create table public.vets (
-  id                  uuid primary key default gen_random_uuid(),
-  user_id             uuid unique references public.profiles(id),
-  full_name_bn        text,
-  full_name_en        text not null,
-  bvc_reg_no          text unique,       -- Bangladesh Veterinary Council reg no
-  degrees             text,              -- DVM, MS …
-  specialization      text,
-  experience_years    smallint,
-  photo_url           text,
-  consultation_fee    numeric(10,2),
-  online_consult      boolean not null default false,
-  verification        verification_status not null default 'draft',
-  created_at          timestamptz not null default now(),
-  constraint vets_has_name check (full_name_bn is not null or full_name_en is not null)
-);
-
-create index vets_user_idx on public.vets (user_id);
-
-alter table public.vets enable row level security;
-
--- Public read of verified vets
-create policy "vets: public read verified"
-  on public.vets for select
-  using (verification = 'verified');
-
--- Authenticated read own vet record
-create policy "vets: vet reads own"
-  on public.vets for select
-  using (auth.uid() = user_id);
-
--- Admin full access
-create policy "vets: admin all"
-  on public.vets for all
   using (public.is_admin())
   with check (public.is_admin());
 

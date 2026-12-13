@@ -161,9 +161,9 @@ begin
 
   -- 1) Find verified shelters in that district
   for v_reviewer_id in
-    select distinct p.user_id
+    select distinct p.owner_user_id
     from public.providers p
-    join public.user_roles ur on ur.user_id = p.user_id
+    join public.user_roles ur on ur.user_id = p.owner_user_id
     where p.type = 'shelter'
       and p.verified = true
       and ur.role = 'shelter'

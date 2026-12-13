@@ -73,20 +73,10 @@ create policy "ai_messages_insert_owner"
 -- Admin policies
 create policy "ai_conversations_admin_all"
   on ai_conversations for all
-  using (
-    exists (
-      select 1 from profiles
-      where profiles.id = auth.uid()
-      and profiles.role = 'admin'
-    )
-  );
+  using (public.is_admin())
+  with check (public.is_admin());
 
 create policy "ai_messages_admin_all"
   on ai_messages for all
-  using (
-    exists (
-      select 1 from profiles
-      where profiles.id = auth.uid()
-      and profiles.role = 'admin'
-    )
-  );
+  using (public.is_admin())
+  with check (public.is_admin());

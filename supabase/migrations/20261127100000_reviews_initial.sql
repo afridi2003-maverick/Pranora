@@ -79,9 +79,10 @@ create policy "reviews: author insert completed"
     auth.uid() = author_id
     and exists (
       select 1 from public.bookings b
+      join public.provider_locations pl on pl.id = b.location_id
       where b.id = booking_id
-        and b.user_id = auth.uid()
-        and b.provider_id = reviews.provider_id
+        and b.owner_id = auth.uid()
+        and pl.provider_id = reviews.provider_id
     )
   );
 
