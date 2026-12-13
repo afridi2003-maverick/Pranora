@@ -2,342 +2,337 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import Image from 'next/image';
 import { useLocale } from '@pranora/i18n';
-import { Button, Card, PromoBanner } from '@pranora/ui';
+import { ArrowUpRight, Sparkles, HeartHandshake, Siren, CalendarCheck, FileText } from '@pranora/ui';
 import { ServicesSection } from './ServicesSection';
+import { ScrollStatement } from './ScrollStatement';
+import { Footer } from './Footer';
 import { useSession } from '../hooks/useSession';
 
+const HERO_MEDIA = {
+  // Swap image files in apps/web/public/images/ anytime without touching JSX
+  hero: {
+    src: '/images/hero-bg.webp',
+    width: 1920,
+    height: 1080,
+    altBn: 'ঢাকার সবুজ ছাদবাগানে পোষা কুকুর ও বিড়ালের সাথে হাস্যোজ্জ্বল বাংলাদেশি পরিবার',
+    altEn: 'Smiling Bangladeshi family playing with a pet dog and cat in a lush Dhaka garden',
+  },
+  aiVetCard: {
+    src: '/images/ai-vet-card.webp',
+    width: 600,
+    height: 400,
+    altBn: 'ঘরের স্বাভাবিক আলোয় পোষা বিড়ালের পাশে স্মার্টফোনে পরামর্শ নিচ্ছেন অভিভাবক',
+    altEn: 'Pet parent holding a smartphone at home with a calm cat in the background',
+  },
+} as const;
+
 export function HomeDashboard() {
-  const router = useRouter();
   const { locale, isBangla } = useLocale();
   const { isAuthenticated, profile, user } = useSession();
 
   const partnerEcosystem = [
-    { icon: '🏥', name: 'DLS Vet Network' },
-    { icon: '🛡️', name: 'BVC Verified' },
-    { icon: '🚑', name: 'Dhaka Rescue' },
-    { icon: '💳', name: 'SSLCommerz' },
-    { icon: '🐾', name: 'Pranora Care' },
+    'DLS Vet Network',
+    'BVC Verified',
+    'SSLCommerz',
+    'Supabase',
+    'Pranora Care',
   ];
 
   return (
     <div className="w-full">
-      {/* ── Hero Section (Matched Split Editorial Layout with Pranora Green Palette) ── */}
-      <section className="relative overflow-hidden bg-gradient-to-b from-green-50/90 via-green-50/40 to-white dark:from-green-950/50 dark:via-neutral-950 dark:to-neutral-950 border-b border-stroke-subtle">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-12 lg:pt-14 lg:pb-16">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-center">
-            {/* Left Column: Headline, Subtitle, Dual Pill CTAs, 3 Trust Bullets */}
-            <div className="lg:col-span-6 space-y-6 text-center lg:text-left">
-              {isAuthenticated && (
-                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-green-100/80 dark:bg-green-900/50 text-green-800 dark:text-lime-400 text-xs font-semibold">
-                  <span>🇧🇩</span>
-                  <span>
+      {/* ── A. HERO (Full-bleed cinematic photo in rounded 20px frame, 12px margin, min-h-[90vh]) ── */}
+      <div className="p-3">
+        <section
+          aria-label={isBangla ? 'প্রাণোরা হিরো' : 'Pranora Hero'}
+          className="relative min-h-[90vh] w-full rounded-[20px] overflow-hidden border border-stroke-subtle bg-[#e8efe9] flex flex-col justify-between"
+        >
+          {/* Background Photo */}
+          <Image
+            src={HERO_MEDIA.hero.src}
+            alt={isBangla ? HERO_MEDIA.hero.altBn : HERO_MEDIA.hero.altEn}
+            width={HERO_MEDIA.hero.width}
+            height={HERO_MEDIA.hero.height}
+            priority
+            loading="eager"
+            fetchPriority="high"
+            sizes="100vw"
+            className="absolute inset-0 w-full h-full object-cover object-right"
+          />
+
+          {/* Top subtle scrim for navbar readability & bottom gradient fading into page bg */}
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 bg-gradient-to-b from-black/55 via-black/25 to-transparent pointer-events-none"
+          />
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 pointer-events-none"
+            style={{
+              background:
+                'linear-gradient(to top, var(--bg-app) 0%, rgba(16, 20, 15, 0.72) 34%, rgba(16, 20, 15, 0.15) 68%, transparent 100%)',
+            }}
+          />
+
+          {/* Hero Inner Content */}
+          <div className="relative z-10 max-w-[1280px] w-full min-w-0 mx-auto flex-1 flex flex-col justify-between px-4 sm:px-8 lg:px-10 pt-24 sm:pt-28 pb-8 sm:pb-10 gap-8 sm:gap-10">
+            {/* Top Left: Glass Chip + Headline */}
+            <div className="max-w-4xl min-w-0 space-y-5">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 backdrop-blur-md border border-white/15 text-xs font-medium text-white/95">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#6FAF7A]" aria-hidden="true" />
+                  {isBangla ? 'পেট কেয়ার বাংলাদেশ' : 'Pet Care Bangladesh'}
+                </span>
+
+                {isAuthenticated && (
+                  <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#6FAF7A]/20 backdrop-blur-md border border-[#6FAF7A]/35 text-xs font-medium text-white">
                     {isBangla
                       ? `স্বাগতম, ${profile?.full_name || user?.phone || 'অভিভাবক'}`
-                      : `Welcome back, ${profile?.full_name || user?.phone || 'Pet Parent'}`}
+                      : `Welcome, ${profile?.full_name || user?.phone || 'Pet Parent'}`}
                   </span>
-                </div>
-              )}
+                )}
+              </div>
 
-              <h1 className="text-4xl sm:text-5xl lg:text-[3.4rem] font-extrabold tracking-tight text-content-primary leading-[1.12]">
-                <span className="bg-gradient-to-r from-green-600 via-green-500 to-green-700 bg-clip-text text-transparent">
-                  {isBangla ? 'স্মার্ট পেট কেয়ার' : 'Smart Pet Care'}
-                </span>
-                <br />
-                <span>
-                  {isBangla ? 'বাংলাদেশের পোষা প্রাণীদের জন্য' : 'for real-time pet health'}
-                </span>
+              <h1 className="hero-title text-white tracking-tight">
+                {isBangla ? (
+                  <>
+                    স্মার্ট পেট কেয়ার
+                    <br />
+                    বাংলাদেশের পোষা প্রাণীদের জন্য
+                  </>
+                ) : (
+                  <>
+                    Smart Pet Care
+                    <br />
+                    For Pets in Bangladesh
+                  </>
+                )}
               </h1>
-
-              <p className="text-sm sm:text-base text-content-secondary max-w-lg mx-auto lg:mx-0 leading-relaxed">
-                {isBangla
-                  ? 'প্রাণোরা আপনাকে যাচাইকৃত পশু চিকিৎসক, তাৎক্ষণিক AI পরামর্শ, জরুরি উদ্ধার এবং মানবিক দত্তকের সাথে যুক্ত করে — কোনো ঝামেলা ছাড়াই।'
-                  : 'Pranora connects you with BVC-verified vets, real-time AI care guidance, urgent rescue, and trusted adoptions — all in one place.'}
-              </p>
-
-              {/* Pill CTAs */}
-              <div className="flex flex-wrap items-center justify-center lg:justify-start gap-3 pt-1">
-                <button
-                  type="button"
-                  onClick={() => router.push(`/${locale}/clinics`)}
-                  className="inline-flex items-center gap-2.5 px-6 py-3 rounded-full bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 text-white text-sm font-semibold shadow-md hover:shadow-lg transition-all cursor-pointer"
-                >
-                  <span className="w-6 h-6 rounded-full border border-white/40 flex items-center justify-center text-xs">
-                    →
-                  </span>
-                  <span>{isBangla ? 'ফ্রি শুরু করুন · ভেট খুঁজুন' : 'Find a Vet Free'}</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => router.push(`/${locale}/services`)}
-                  className="inline-flex items-center gap-2 px-6 py-3 rounded-full border border-stroke-medium bg-white dark:bg-app-card hover:bg-green-50/70 dark:hover:bg-green-900/20 text-content-primary text-sm font-semibold transition-colors cursor-pointer"
-                >
-                  <span>{isBangla ? 'সেবাসমূহ দেখুন' : 'Explore Services'}</span>
-                </button>
-              </div>
-
-              {/* 3 Compact Bullet Highlights */}
-              <div className="flex flex-wrap items-center justify-center lg:justify-start gap-x-5 gap-y-2 text-xs text-content-secondary pt-1">
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="w-1.5 h-1.5 rounded-full bg-green-600" />
-                  {isBangla ? 'BVC যাচাইকৃত ভেট' : 'BVC-verified vets'}
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="w-1.5 h-1.5 rounded-full bg-green-600" />
-                  {isBangla ? 'বাংলা ও ইংরেজি' : 'Bangla & English'}
-                </span>
-                <Link
-                  href={`/${locale}/emergency`}
-                  className="inline-flex items-center gap-1.5 text-emergency-600 dark:text-red-400 font-semibold hover:underline"
-                >
-                  <span className="w-1.5 h-1.5 rounded-full bg-emergency-600" />
-                  {isBangla ? '২৪/৭ জরুরি SOS' : '24/7 Emergency SOS'}
-                </Link>
-              </div>
             </div>
 
-            {/* Right Column: Floating Phone Mockup + 4 Surrounding Care Cards */}
-            <div className="lg:col-span-6 relative flex items-center justify-center py-6">
-              {/* Subtle connecting rings on desktop */}
-              <div
-                aria-hidden="true"
-                className="hidden sm:block absolute w-[360px] h-[360px] rounded-full border border-dashed border-green-300/70 dark:border-green-800/50 pointer-events-none"
-              />
-
-              {/* Top-Left Floating Card: Pet Parent */}
-              <div className="hidden sm:flex flex-col gap-1.5 w-36 p-2.5 rounded-2xl bg-white dark:bg-app-card border border-stroke-subtle shadow-lg absolute left-2 lg:left-0 top-10 z-20">
-                <div className="flex items-center gap-2">
-                  <span className="w-8 h-8 rounded-xl bg-green-100 dark:bg-green-900/60 flex items-center justify-center text-base">
-                    🐕
-                  </span>
-                  <div className="min-w-0">
-                    <p className="text-[11px] font-bold text-content-primary truncate">Milo</p>
-                    <p className="text-[10px] text-content-secondary truncate">
-                      {isBangla ? 'ধানমন্ডি' : 'Dhanmondi'}
-                    </p>
-                  </div>
-                </div>
-                <span className="inline-flex items-center gap-1 text-[10px] font-medium text-green-700 dark:text-lime-400">
-                  ● {isBangla ? 'টিকা আপডেটেড' : 'Vaccines Up-to-date'}
-                </span>
-              </div>
-
-              {/* Bottom-Left Floating Card: Verified Vet */}
-              <div className="hidden sm:flex flex-col gap-1.5 w-36 p-2.5 rounded-2xl bg-white dark:bg-app-card border border-stroke-subtle shadow-lg absolute left-2 lg:left-0 bottom-12 z-20">
-                <div className="flex items-center gap-2">
-                  <span className="w-8 h-8 rounded-xl bg-green-600 text-white flex items-center justify-center text-base">
-                    🩺
-                  </span>
-                  <div className="min-w-0">
-                    <p className="text-[11px] font-bold text-content-primary truncate">Dr. Nusrat</p>
-                    <p className="text-[10px] text-content-secondary truncate">BVC #412</p>
-                  </div>
-                </div>
-                <span className="inline-flex items-center gap-1 text-[10px] font-medium text-green-700 dark:text-lime-400">
-                  ✓ {isBangla ? 'অনলাইন আছে' : 'Available Now'}
-                </span>
-              </div>
-
-              {/* Top-Right Floating Card: Rescue Team */}
-              <div className="hidden sm:flex flex-col gap-1.5 w-36 p-2.5 rounded-2xl bg-white dark:bg-app-card border border-stroke-subtle shadow-lg absolute right-2 lg:right-0 top-14 z-20">
-                <div className="flex items-center gap-2">
-                  <span className="w-8 h-8 rounded-xl bg-red-50 dark:bg-red-950/60 flex items-center justify-center text-base">
-                    🚑
-                  </span>
-                  <div className="min-w-0">
-                    <p className="text-[11px] font-bold text-content-primary truncate">
-                      {isBangla ? 'উদ্ধার টিম' : 'Rescue Unit'}
-                    </p>
-                    <p className="text-[10px] text-content-secondary truncate">
-                      {isBangla ? 'ঢাকা জোন' : 'Dhaka Zone'}
-                    </p>
-                  </div>
-                </div>
-                <span className="inline-flex items-center gap-1 text-[10px] font-medium text-emergency-600 dark:text-red-400">
-                  ● {isBangla ? '১৫ মিনিট SLA' : '15-min SLA'}
-                </span>
-              </div>
-
-              {/* Bottom-Right Floating Card: Adoption */}
-              <div className="hidden sm:flex flex-col gap-1.5 w-36 p-2.5 rounded-2xl bg-white dark:bg-app-card border border-stroke-subtle shadow-lg absolute right-2 lg:right-0 bottom-10 z-20">
-                <div className="flex items-center gap-2">
-                  <span className="w-8 h-8 rounded-xl bg-green-100 dark:bg-green-900/60 flex items-center justify-center text-base">
-                    🐈
-                  </span>
-                  <div className="min-w-0">
-                    <p className="text-[11px] font-bold text-content-primary truncate">Luna</p>
-                    <p className="text-[10px] text-content-secondary truncate">
-                      {isBangla ? 'দত্তক প্রস্তুত' : 'Ready to Adopt'}
-                    </p>
-                  </div>
-                </div>
-                <span className="inline-flex items-center gap-1 text-[10px] font-medium text-green-700 dark:text-lime-400">
-                  🏡 {isBangla ? 'যাচাইকৃত শেল্টার' : 'Verified Shelter'}
-                </span>
-              </div>
-
-              {/* Center Phone Mockup */}
-              <div className="relative z-10 w-[268px] sm:w-[290px] rounded-[2rem] bg-white dark:bg-neutral-900 border border-stroke-subtle shadow-2xl overflow-visible">
-                {/* Floating Rating Pill at Top-Right of Phone */}
-                <div className="absolute -top-3 -right-3 z-30 bg-white dark:bg-neutral-800 border border-stroke-subtle rounded-xl px-2.5 py-1.5 shadow-md flex items-center gap-1.5">
-                  <span className="w-5 h-5 rounded-full bg-green-600 text-white text-[10px] font-bold flex items-center justify-center">
-                    P
-                  </span>
-                  <div className="leading-none">
-                    <div className="text-[10px] font-bold text-green-600 dark:text-lime-400">
-                      ★★★★★ <span className="text-content-primary">5.0/5.0</span>
-                    </div>
-                    <div className="text-[9px] text-content-secondary mt-0.5">
-                      {isBangla ? '৬,০০০+ পেট অভিভাবক' : '6,000+ Pet Parents'}
-                    </div>
-                  </div>
-                </div>
-
-                {/* Phone Top Dark Header Panel */}
-                <div className="bg-green-900 text-white p-4 rounded-t-[2rem] space-y-3">
-                  <div className="flex items-center justify-between text-xs font-semibold">
-                    <span>{isBangla ? 'AI ভেট ট্রায়াজ' : 'AI Vet Triage'}</span>
-                    <span className="text-green-200">•••</span>
-                  </div>
-                  {/* Stylized Green Waveform / Vitals Bars */}
-                  <div className="flex items-end justify-between gap-1 h-10 px-1" aria-hidden="true">
-                    {[35, 60, 45, 85, 50, 95, 70, 40, 80, 55, 90, 65, 45, 75, 50, 60, 35].map(
-                      (h, idx) => (
-                        <span
-                          key={idx}
-                          className={`w-1 rounded-full ${
-                            idx < 10 ? 'bg-green-300' : 'bg-white/25'
-                          }`}
-                          style={{ height: `${h}%` }}
-                        />
-                      )
-                    )}
-                  </div>
-                  <div className="flex items-center justify-between text-[10px] text-green-200/80 font-mono">
-                    <span>00:15</span>
-                    <span>02:30</span>
-                    <span className="text-white font-bold">05:39</span>
-                    <span>06:15</span>
-                  </div>
-                </div>
-
-                {/* Middle Status Row */}
-                <div className="px-4 py-2.5 flex items-center justify-between border-b border-stroke-subtle text-[11px]">
-                  <span className="font-mono font-semibold text-content-secondary">⏱ 00:05:39</span>
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-green-50 dark:bg-green-900/40 text-green-700 dark:text-lime-400 font-semibold text-[10px]">
-                    ✨ {isBangla ? 'বিশ্লেষণ চলছে...' : 'Analysing...'}
+            {/* Bottom Row: Left Glass AI Vet Card + Right Paragraph & Pill CTAs */}
+            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 lg:gap-10">
+              {/* Bottom Left: Small Glass AI Vet Card */}
+              <Link
+                href={`/${locale}/assistant`}
+                className="group w-full sm:w-[272px] rounded-[16px] bg-black/40 hover:bg-black/55 backdrop-blur-xl border border-white/15 p-3 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+              >
+                <div className="relative h-28 w-full rounded-[12px] overflow-hidden mb-3 bg-[#e8efe9]">
+                  <Image
+                    src={HERO_MEDIA.aiVetCard.src}
+                    alt={isBangla ? HERO_MEDIA.aiVetCard.altBn : HERO_MEDIA.aiVetCard.altEn}
+                    width={HERO_MEDIA.aiVetCard.width}
+                    height={HERO_MEDIA.aiVetCard.height}
+                    loading="eager"
+                    sizes="272px"
+                    className="w-full h-full object-cover img-hover-zoom"
+                  />
+                  <div
+                    aria-hidden="true"
+                    className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent"
+                  />
+                  <span className="absolute top-2.5 left-2.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-black/50 backdrop-blur-md border border-white/15 text-[11px] font-medium text-white">
+                    <Sparkles className="w-3 h-3 text-[#6FAF7A]" aria-hidden="true" />
+                    <span>{isBangla ? '২৪/৭ সহায়ক' : '24/7 Assistant'}</span>
                   </span>
                 </div>
 
-                {/* Pop-Out Overlapping Advice Card (Signature Visual from Screenshot) */}
-                <div className="-mx-4 my-2 px-3.5 py-3 rounded-2xl bg-white dark:bg-neutral-800 border border-stroke-subtle shadow-xl relative z-20">
-                  <div className="flex items-start gap-2.5">
-                    <span className="w-8 h-8 rounded-full bg-green-600 text-white flex items-center justify-center text-sm shrink-0">
-                      🩺
-                    </span>
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-1.5">
-                        <span className="px-1.5 py-0.5 rounded-full bg-green-700 text-white text-[9px] font-bold">
-                          Dr. Tanvir
-                        </span>
-                        <span className="px-1.5 py-0.5 rounded-full bg-green-100 dark:bg-green-900/60 text-green-800 dark:text-lime-300 text-[9px] font-semibold">
-                          05:45
-                        </span>
-                      </div>
-                      <p className="text-xs font-medium text-content-primary leading-snug">
-                        {isBangla
-                          ? 'পানি পান করান এবং জ্বর থাকলে কাছের ক্লিনিকে সিরিয়াল বুক করুন।'
-                          : 'Keep Milo hydrated and book a nearby vet slot if fever persists.'}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Phone Lower Transcript & Center Action Button */}
-                <div className="px-4 pt-1 pb-5 space-y-2 text-[11px] text-content-secondary">
+                <div className="flex items-center justify-between gap-2 px-1">
                   <div>
-                    <p className="font-semibold text-content-primary">
-                      {isBangla ? 'ক্লিনিক পরামর্শ: ধাপ ২' : 'Care Plan · Step 2'}
+                    <p className="text-sm font-semibold text-white">
+                      {isBangla ? 'AI ভেট সহায়ক' : 'AI Vet Assistant'}
                     </p>
-                    <p className="leading-snug mt-0.5">
-                      {isBangla
-                        ? 'ধানমন্ডি ভেট কেয়ারে আজ বিকাল ৪:০০ টায় স্লট ফাঁকা আছে।'
-                        : 'Dhanmondi Pet Care has an open slot today at 4:00 PM.'}
+                    <p className="text-xs text-white/70">
+                      {isBangla ? 'তাৎক্ষণিক প্রাথমিক পরামর্শ' : 'Instant primary care guidance'}
                     </p>
                   </div>
-                  <div className="pt-2 flex justify-center">
-                    <button
-                      type="button"
-                      onClick={() => router.push(`/${locale}/assistant`)}
-                      aria-label={isBangla ? 'AI ভেট সহায়ক খুলুন' : 'Open AI Vet Assistant'}
-                      className="w-10 h-10 rounded-full bg-green-800 hover:bg-green-900 text-white flex items-center justify-center shadow-md transition-transform hover:scale-105 cursor-pointer"
-                    >
-                      🤖
-                    </button>
-                  </div>
+                  <span className="w-8 h-8 rounded-full bg-white/10 border border-white/15 flex items-center justify-center text-white shrink-0">
+                    <ArrowUpRight className="w-4 h-4 arrow-nudge" aria-hidden="true" />
+                  </span>
+                </div>
+              </Link>
+
+              {/* Bottom Right: Hero Paragraph + White Pill + Ghost Pill */}
+              <div className="max-w-md space-y-5 lg:text-left">
+                <p className="text-sm sm:text-[15px] text-white/85 leading-relaxed">
+                  {isBangla
+                    ? 'প্রাণোরা আপনাকে যাচাইকৃত পশু চিকিৎসক, তাৎক্ষণিক AI পরামর্শ, জরুরি উদ্ধার এবং মানবিক দত্তকের সাথে যুক্ত করে — কোনো ঝামেলা ছাড়াই।'
+                    : 'Pranora connects you with BVC-verified vets, real-time AI care guidance, urgent rescue, and trusted adoptions — all in one place.'}
+                </p>
+
+                <div className="flex flex-wrap items-center gap-3">
+                  <Link
+                    href={`/${locale}/clinics`}
+                    className="group inline-flex items-center gap-2 px-6 py-3 rounded-full bg-white text-[#10140F] hover:bg-white/90 text-sm font-semibold transition-colors"
+                  >
+                    <span>{isBangla ? 'ভেট খুঁজুন' : 'Find a Vet'}</span>
+                    <ArrowUpRight className="w-4 h-4 arrow-nudge" aria-hidden="true" />
+                  </Link>
+
+                  <Link
+                    href={`/${locale}/services`}
+                    className="inline-flex items-center gap-2 px-6 py-3 rounded-full border border-white/25 bg-white/10 hover:bg-white/15 backdrop-blur-md text-white text-sm font-semibold transition-colors"
+                  >
+                    <span>{isBangla ? 'সেবাসমূহ দেখুন' : 'Explore Services'}</span>
+                  </Link>
                 </div>
               </div>
             </div>
           </div>
-        </div>
+        </section>
+      </div>
 
-        {/* Bottom Announcement + Partner Ecosystem Strip */}
-        <div className="bg-white dark:bg-neutral-950 border-t border-stroke-subtle py-5">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4">
-            <div className="flex flex-wrap items-center justify-center gap-2 text-xs text-content-secondary">
-              <span className="font-semibold text-content-primary">
-                {isBangla
-                  ? 'ডিজিটাল টিকা কার্ড ও ২৪/৭ জরুরি ক্লিনিক লোকেটর সম্পূর্ণ ফ্রি —'
-                  : 'Free digital vaccine cards & 24/7 emergency clinic locator —'}
-              </span>
-              <Link
-                href={`/${locale}/services`}
-                className="inline-flex items-center gap-1 text-green-700 dark:text-lime-400 font-semibold hover:underline"
+      {/* ── B. TRUST STRIP (Quiet muted row, real integrations only, no emojis) ── */}
+      <section
+        aria-label={isBangla ? 'প্ল্যাটফর্ম ইকোসিস্টেম' : 'Platform Ecosystem'}
+        className="border-y border-stroke-subtle py-6"
+      >
+        <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 flex flex-wrap items-center justify-center sm:justify-between gap-x-8 gap-y-3">
+          <span className="text-xs font-medium text-content-disabled">
+            {isBangla ? 'বিশ্বস্ত ইকোসিস্টেম' : 'Trusted Ecosystem'}
+          </span>
+          <div className="flex flex-wrap items-center justify-center gap-x-8 gap-y-2">
+            {partnerEcosystem.map((name) => (
+              <span
+                key={name}
+                className="text-xs sm:text-sm font-medium tracking-wide text-content-secondary/80 hover:text-content-primary transition-colors"
               >
-                <span>→</span>
-                <span>{isBangla ? 'সব সেবা দেখুন' : 'Explore all services'}</span>
-              </Link>
+                {name}
+              </span>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ── C. STATEMENT (Centered mission sentence, scroll-driven word reveal) ── */}
+      <section
+        aria-label={isBangla ? 'প্রাণোরার লক্ষ্য' : 'Pranora Mission'}
+        className="py-16 lg:py-[120px]"
+      >
+        <ScrollStatement
+          text={
+            isBangla
+              ? 'প্রাণোরা যাচাইকৃত পশু চিকিৎসক, তাৎক্ষণিক এআই পরামর্শ, জরুরি উদ্ধার এবং মানবিক দত্তকের মাধ্যমে বাংলাদেশের প্রতিটি পোষা প্রাণীর জন্য নিরাপদ ও নির্ভরযোগ্য যত্ন নিশ্চিত করে।'
+              : 'Pranora brings together verified veterinarians, instant AI guidance, urgent rescue, and humane adoption to ensure safe, reliable care for every pet in Bangladesh.'
+          }
+        />
+      </section>
+
+      {/* ── D. FEATURE DUO (60/40: Left Adoption Photo Card, Right Red-Accented Rescue Card) ── */}
+      <section
+        aria-label={isBangla ? 'দত্তক ও জরুরি উদ্ধার' : 'Adoption and Emergency Rescue'}
+        className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 pb-16 lg:pb-[120px]"
+      >
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-3">
+          {/* Left (~60%): Adoption Photo Card */}
+          <Link
+            href={`/${locale}/adoption`}
+            data-missing-image="/images/adoption-duo.webp"
+            className="group lg:col-span-7 relative min-h-[340px] sm:min-h-[380px] rounded-[20px] border border-stroke-subtle bg-app-card overflow-hidden p-6 sm:p-8 flex flex-col justify-between transition-colors hover:border-stroke-medium"
+          >
+            <div
+              aria-hidden="true"
+              className="absolute inset-0 bg-gradient-to-br from-accent/15 via-transparent to-app-elevated/90 img-hover-zoom"
+            />
+
+            <div className="relative z-10 flex items-center justify-between">
+              <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-app-bg/75 backdrop-blur-md border border-stroke-subtle text-xs font-medium text-content-primary">
+                <HeartHandshake className="w-3.5 h-3.5 text-accent" aria-hidden="true" />
+                <span>{isBangla ? 'দত্তক পোর্টাল' : 'Adoption Portal'}</span>
+              </span>
+              <span className="w-9 h-9 rounded-full bg-app-bg/75 border border-stroke-subtle flex items-center justify-center text-content-primary">
+                <ArrowUpRight className="w-4 h-4 arrow-nudge" aria-hidden="true" />
+              </span>
             </div>
 
-            <div className="flex flex-wrap items-center justify-center gap-x-8 gap-y-3 pt-1">
-              {partnerEcosystem.map((partner) => (
-                <div
-                  key={partner.name}
-                  className="inline-flex items-center gap-2 text-sm font-bold text-content-secondary/80 hover:text-content-primary transition-colors"
-                >
-                  <span>{partner.icon}</span>
-                  <span>{partner.name}</span>
-                </div>
-              ))}
+            <div className="relative z-10 py-6 flex flex-col items-center justify-center text-center space-y-2">
+              <div className="w-14 h-14 rounded-2xl bg-app-elevated border border-stroke-subtle flex items-center justify-center text-accent/80">
+                <HeartHandshake className="w-7 h-7" strokeWidth={1.6} aria-hidden="true" />
+              </div>
+              <p className="text-xs text-content-disabled font-mono">
+                {isBangla
+                  ? 'ছবি প্রয়োজন: adoption-duo.webp (৪:৩)'
+                  : 'Image slot: adoption-duo.webp (4:3)'}
+              </p>
+            </div>
+
+            <div className="relative z-10 max-w-lg space-y-1.5">
+              <h2 className="text-xl sm:text-2xl font-medium text-content-primary">
+                {isBangla
+                  ? 'যাচাইকৃত উদ্ধারকৃত প্রাণীকে দিন নতুন ঘর'
+                  : 'Give a verified rescued pet a loving home'}
+              </h2>
+              <p className="text-sm text-content-secondary">
+                {isBangla
+                  ? 'শেল্টার ও উদ্ধারকারীদের যাচাইকৃত প্রোফাইল দেখে নিরাপদভাবে দত্তক নিন।'
+                  : 'Browse health-checked profiles from verified shelters and rescuers.'}
+              </p>
+            </div>
+          </Link>
+
+          {/* Right (~40%): Emergency Rescue Card (replaces unverified testimonial slot) */}
+          <div className="lg:col-span-5 rounded-[20px] border border-[#D13B32]/30 bg-app-card p-6 sm:p-8 flex flex-col justify-between gap-6 relative overflow-hidden">
+            <div
+              aria-hidden="true"
+              className="absolute -top-16 -right-16 w-48 h-48 rounded-full bg-[#D13B32]/10 blur-2xl pointer-events-none"
+            />
+
+            <div className="relative z-10 space-y-4">
+              <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#D13B32]/15 border border-[#D13B32]/35 text-xs font-semibold text-[#B52F27] dark:text-[#ff8b84]">
+                <Siren className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>{isBangla ? 'জরুরি উদ্ধার' : 'Emergency Rescue'}</span>
+              </span>
+
+              <h2 className="text-2xl sm:text-[28px] font-medium text-content-primary leading-snug">
+                {isBangla
+                  ? 'রাস্তায় আহত প্রাণী দেখেছেন?'
+                  : 'Spotted an injured animal on the street?'}
+              </h2>
+
+              <p className="text-sm text-content-secondary leading-relaxed">
+                {isBangla
+                  ? 'দ্রুত ছবি ও লোকেশনসহ উদ্ধার রিপোর্ট পাঠান, যাতে কাছের স্বেচ্ছাসেবক ও শেল্টার টিম দ্রুত সাড়া দিতে পারে।'
+                  : 'Send a quick rescue report with photo and location so nearby volunteers and shelters can respond quickly.'}
+              </p>
+            </div>
+
+            <div className="relative z-10 flex flex-wrap items-center gap-3 pt-2">
+              <Link
+                href={`/${locale}/rescue/report`}
+                className="group inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#D13B32] hover:bg-[#b52f27] text-white text-sm font-semibold transition-colors"
+              >
+                <span>{isBangla ? 'উদ্ধার রিপোর্ট' : 'Report Rescue'}</span>
+                <ArrowUpRight className="w-4 h-4 arrow-nudge" aria-hidden="true" />
+              </Link>
+
+              <Link
+                href={`/${locale}/emergency`}
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full border border-stroke-medium bg-app-elevated/60 hover:bg-app-elevated text-xs font-semibold text-content-primary transition-colors"
+              >
+                <span>{isBangla ? '২৪/৭ জরুরি' : '24/7 SOS'}</span>
+              </Link>
             </div>
           </div>
         </div>
       </section>
 
-      {/* ── Below the Fold: Redesigned Grouped Services Section & Rescue/Bookings Shortcuts ── */}
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-10">
+      {/* ── E. SERVICES BENTO ("সকল সেবা") ── */}
+      <main className="pb-16 lg:pb-[120px] space-y-16 lg:space-y-[120px]">
         <ServicesSection />
 
-        <section className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <PromoBanner
-            tag={isBangla ? 'উদ্ধার ও সহায়তা' : 'Rescue & Help'}
-            title={isBangla ? 'রাস্তায় আহত প্রাণী দেখেছেন?' : 'Spotted an injured stray animal?'}
-            description={
-              isBangla
-                ? 'দ্রুত ছবি ও লোকেশনসহ উদ্ধার রিপোর্ট পাঠান, কাছের স্বেচ্ছাসেবক ও শেল্টার টিম সাড়া দেবে।'
-                : 'Submit a quick rescue report with photo & location to alert nearby rescuers and shelters.'
-            }
-            ctaText={isBangla ? 'রিপোর্ট করুন' : 'Report Rescue'}
-            onCtaClick={() => router.push(`/${locale}/rescue/report`)}
-          />
-          <Card className="p-5 flex flex-col justify-between gap-4 border border-stroke-subtle bg-app-card">
-            <div className="space-y-1.5">
-              <span className="inline-block text-xs font-semibold px-2.5 py-0.5 rounded-pill bg-green-50 dark:bg-green-900/40 text-green-700 dark:text-lime-400">
-                {isBangla ? 'ম্যানেজমেন্ট ও বুকিং' : 'Bookings & Records'}
+        {/* Existing Bookings & Medical History Section (Restyled in Agroverde Token System) */}
+        <section
+          aria-label={isBangla ? 'আমার বুকিং ও মেডিকেল রেকর্ড' : 'My Bookings & Medical History'}
+          className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8"
+        >
+          <div className="rounded-[20px] border border-stroke-subtle bg-app-card p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-6">
+            <div className="space-y-2 max-w-xl">
+              <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-app-tinted text-accent text-xs font-semibold">
+                <CalendarCheck className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>{isBangla ? 'ম্যানেজমেন্ট ও বুকিং' : 'Bookings & Records'}</span>
               </span>
-              <h3 className="text-lg font-bold text-content-primary">
+              <h3 className="text-xl sm:text-2xl font-medium text-content-primary">
                 {isBangla ? 'আমার বুকিং ও মেডিকেল রেকর্ড' : 'My Bookings & Medical History'}
               </h3>
               <p className="text-sm text-content-secondary">
@@ -346,25 +341,29 @@ export function HomeDashboard() {
                   : 'View your upcoming vet appointments, prescriptions, and past clinical visit notes.'}
               </p>
             </div>
-            <div className="flex flex-wrap gap-2">
-              <Button
-                variant="primary"
-                size="sm"
-                onClick={() => router.push(`/${locale}/bookings`)}
+
+            <div className="flex flex-wrap items-center gap-3 shrink-0">
+              <Link
+                href={`/${locale}/bookings`}
+                className="group inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-btn-primary text-btn-primary-text text-sm font-semibold hover:opacity-90 transition-opacity"
               >
-                {isBangla ? 'আমার বুকিং' : 'My Bookings'}
-              </Button>
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => router.push(`/${locale}/medical`)}
+                <span>{isBangla ? 'আমার বুকিং' : 'My Bookings'}</span>
+                <ArrowUpRight className="w-4 h-4 arrow-nudge" aria-hidden="true" />
+              </Link>
+              <Link
+                href={`/${locale}/medical`}
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full border border-stroke-medium bg-app-elevated/60 hover:bg-app-elevated text-sm font-semibold text-content-primary transition-colors"
               >
-                {isBangla ? 'মেডিকেল রেকর্ড' : 'Medical History'}
-              </Button>
+                <FileText className="w-4 h-4 text-accent" aria-hidden="true" />
+                <span>{isBangla ? 'মেডিকেল রেকর্ড' : 'Medical History'}</span>
+              </Link>
             </div>
-          </Card>
+          </div>
         </section>
       </main>
+
+      {/* ── F. FOOTER ── */}
+      <Footer />
     </div>
   );
 }
