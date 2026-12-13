@@ -102,7 +102,7 @@ create policy "products: public view active"
     exists (
       select 1 from public.providers p
       where p.id = products.provider_id
-      and p.user_id = auth.uid()
+      and p.owner_user_id = auth.uid()
     )
   );
 
@@ -116,7 +116,7 @@ create policy "products: provider manage own"
     exists (
       select 1 from public.providers p
       where p.id = products.provider_id
-      and p.user_id = auth.uid()
+      and p.owner_user_id = auth.uid()
     )
   )
   with check (
@@ -124,7 +124,7 @@ create policy "products: provider manage own"
     exists (
       select 1 from public.providers p
       where p.id = products.provider_id
-      and p.user_id = auth.uid()
+      and p.owner_user_id = auth.uid()
     )
   );
 
@@ -140,7 +140,7 @@ create policy "orders: select own or shop"
     exists (
       select 1 from public.providers p
       where p.id = orders.provider_id
-      and p.user_id = auth.uid()
+      and p.owner_user_id = auth.uid()
     )
   );
 
@@ -164,7 +164,7 @@ create policy "orders: customer cancel placed or shop update"
     exists (
       select 1 from public.providers p
       where p.id = orders.provider_id
-      and p.user_id = auth.uid()
+      and p.owner_user_id = auth.uid()
     )
   );
 
@@ -184,7 +184,7 @@ create policy "order_items: select related order"
         exists (
           select 1 from public.providers p
           where p.id = o.provider_id
-          and p.user_id = auth.uid()
+          and p.owner_user_id = auth.uid()
         )
       )
     )
@@ -439,7 +439,7 @@ begin
 
   -- Caller must be owner, provider, or admin
   if v_order.owner_id <> v_caller_id and not public.is_admin() then
-    if not exists (select 1 from public.providers p where p.id = v_order.provider_id and p.user_id = v_caller_id) then
+    if not exists (select 1 from public.providers p where p.id = v_order.provider_id and p.owner_user_id = v_caller_id) then
       raise exception 'Unauthorized to cancel this order';
     end if;
   end if;

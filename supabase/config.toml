@@ -28,11 +28,7 @@ port = 54323
 enabled = true
 port = 54324
 
-[inbucket]
-enabled = true
-port = 54325
-smtp_port = 54326
-pop3_port = 54327
+# Local email testing (Mailpit / local_smtp) uses default Supabase CLI settings
 
 [storage]
 enabled = true
