@@ -54,7 +54,14 @@ export function AIChat({
   const [recordingSeconds, setRecordingSeconds] = useState(0);
   const [playingMessageId, setPlayingMessageId] = useState<string | null>(null);
   const recognitionRef = useRef<any>(null);
+  const voiceTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const receivedTranscriptRef = useRef<boolean>(false);
+  const messagesRef = useRef<AIMessageRow[]>(messages);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    messagesRef.current = messages;
+  }, [messages]);
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -63,6 +70,17 @@ export function AIChat({
   useEffect(() => {
     scrollToBottom();
   }, [messages, isTyping]);
+
+  useEffect(() => {
+    return () => {
+      if (voiceTimerRef.current) clearInterval(voiceTimerRef.current);
+      if (recognitionRef.current) {
+        try {
+          recognitionRef.current.stop();
+        } catch {}
+      }
+    };
+  }, []);
 
   const handleSelectPet = (pet: PetRow) => {
     setSelectedPet(pet);
@@ -96,18 +114,33 @@ export function AIChat({
     window.speechSynthesis.speak(utterance);
   };
 
-  // AI-6: Push-to-Talk Speech Recognition (STT)
+  // AI-6: Voice Recognition (STT) with reliable click/tap toggle & fallback
+  const clearVoiceTimer = () => {
+    if (voiceTimerRef.current) {
+      clearInterval(voiceTimerRef.current);
+      voiceTimerRef.current = null;
+    }
+  };
+
+  const sendFallbackVoicePrompt = () => {
+    const prompt = getRandomVoiceSample(locale === 'en' ? 'en' : 'bn');
+    handleSendMessage(prompt, true);
+  };
+
   const startVoiceRecording = () => {
+    if (isRecording || isTyping) return;
     setIsRecording(true);
     setRecordingSeconds(0);
+    receivedTranscriptRef.current = false;
 
-    const timer = setInterval(() => {
+    clearVoiceTimer();
+    voiceTimerRef.current = setInterval(() => {
       setRecordingSeconds((prev) => prev + 1);
     }, 1000);
-    (window as any).__voiceTimer = timer;
 
     const SpeechRecognition =
-      (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+      typeof window !== 'undefined' &&
+      ((window as any).SpeechRecognition || (window as any).webkitSpeechRecognition);
 
     if (SpeechRecognition) {
       try {
@@ -117,26 +150,36 @@ export function AIChat({
         recognition.maxAlternatives = 1;
 
         recognition.onresult = (event: any) => {
-          const transcript = event.results?.[0]?.[0]?.transcript;
+          const transcript = event.results?.[0]?.[0]?.transcript?.trim();
           if (transcript) {
+            receivedTranscriptRef.current = true;
+            setIsRecording(false);
+            clearVoiceTimer();
             handleSendMessage(transcript, true);
           }
         };
 
         recognition.onerror = () => {
-          // Fallback to sample voice prompt
+          setIsRecording(false);
+          clearVoiceTimer();
+          recognitionRef.current = null;
+          if (!receivedTranscriptRef.current) {
+            receivedTranscriptRef.current = true;
+            sendFallbackVoicePrompt();
+          }
         };
 
         recognition.onend = () => {
           setIsRecording(false);
-          clearInterval((window as any).__voiceTimer);
+          clearVoiceTimer();
+          recognitionRef.current = null;
         };
 
         recognition.start();
         recognitionRef.current = recognition;
         return;
       } catch {
-        // Fallback below
+        recognitionRef.current = null;
       }
     }
   };
@@ -144,17 +187,23 @@ export function AIChat({
   const stopVoiceRecording = () => {
     if (!isRecording) return;
     setIsRecording(false);
-    clearInterval((window as any).__voiceTimer);
+    clearVoiceTimer();
 
     if (recognitionRef.current) {
       try {
         recognitionRef.current.stop();
       } catch {}
       recognitionRef.current = null;
-    } else {
-      // Graceful fallback: simulated voice input using contextual sample
-      const prompt = getRandomVoiceSample(locale === 'en' ? 'en' : 'bn');
-      handleSendMessage(prompt, true);
+      // If browser STT didn't yield a transcript shortly after stop, send sample fallback
+      setTimeout(() => {
+        if (!receivedTranscriptRef.current) {
+          receivedTranscriptRef.current = true;
+          sendFallbackVoicePrompt();
+        }
+      }, 350);
+    } else if (!receivedTranscriptRef.current) {
+      receivedTranscriptRef.current = true;
+      sendFallbackVoicePrompt();
     }
   };
 
@@ -178,52 +227,74 @@ export function AIChat({
     };
 
     setMessages((prev) => [...prev, userMessage]);
-    setInputContent('');
+    if (!textToSend) {
+      setInputContent('');
+    }
     setIsTyping(true);
 
     // Generate AI response with guardrail checks, consent-based pet context & booking logic
     setTimeout(() => {
-      const petContext =
-        sharePetContext && selectedPet ? buildPetContextInfo(selectedPet) : null;
+      try {
+        const petContext =
+          sharePetContext && selectedPet ? buildPetContextInfo(selectedPet) : null;
 
-      const lastPendingBooking =
-        messages
-          .slice()
-          .reverse()
-          .find(
-            (m) =>
-              m.proposed_booking &&
-              m.proposed_booking.status === 'pending_confirmation'
-          )?.proposed_booking ?? null;
+        const lastPendingBooking =
+          messagesRef.current
+            .slice()
+            .reverse()
+            .find(
+              (m) =>
+                m.proposed_booking &&
+                m.proposed_booking.status === 'pending_confirmation'
+            )?.proposed_booking ?? null;
 
-      const reply = generateAssistantReply(
-        text,
-        locale === 'en' ? 'en' : 'bn',
-        petContext,
-        lastPendingBooking
-      );
+        const reply = generateAssistantReply(
+          text,
+          locale === 'en' ? 'en' : 'bn',
+          petContext,
+          lastPendingBooking
+        );
 
-      const assistantMessage: AIMessageRow = {
-        id: `ai-${Date.now()}`,
-        conversation_id: 'conv-active',
-        role: 'assistant',
-        content: reply.content,
-        is_voice: isVoice,
-        emergency_flag: reply.emergency_flag,
-        handoff_flag: reply.handoff_flag,
-        emergency_clinics: reply.emergency_clinics ?? null,
-        proposed_booking: reply.proposed_booking ?? null,
-        handoff_data: reply.handoff_data ?? null,
-        created_at: new Date().toISOString(),
-      };
+        const assistantMessage: AIMessageRow = {
+          id: `ai-${Date.now()}`,
+          conversation_id: 'conv-active',
+          role: 'assistant',
+          content: reply.content,
+          is_voice: isVoice,
+          emergency_flag: reply.emergency_flag,
+          handoff_flag: reply.handoff_flag,
+          emergency_clinics: reply.emergency_clinics ?? null,
+          proposed_booking: reply.proposed_booking ?? null,
+          handoff_data: reply.handoff_data ?? null,
+          created_at: new Date().toISOString(),
+        };
 
-      setMessages((prev) => [...prev, assistantMessage]);
-      setIsTyping(false);
+        setMessages((prev) => [...prev, assistantMessage]);
 
-      if (isVoice) {
-        speakText(reply.content, assistantMessage.id);
+        if (isVoice) {
+          speakText(reply.content, assistantMessage.id);
+        }
+      } catch {
+        const fallbackMsg: AIMessageRow = {
+          id: `ai-err-${Date.now()}`,
+          conversation_id: 'conv-active',
+          role: 'assistant',
+          content: isBangla
+            ? 'দুঃখিত, এই মুহূর্তে উত্তর তৈরি করতে সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন বা জরুরি প্রয়োজনে সরাসরি ভেট ক্লিনিকে যোগাযোগ করুন।'
+            : 'Sorry, I encountered a temporary issue generating a reply. Please try again or contact a nearby vet clinic for urgent help.',
+          is_voice: false,
+          emergency_flag: false,
+          handoff_flag: true,
+          emergency_clinics: null,
+          proposed_booking: null,
+          handoff_data: null,
+          created_at: new Date().toISOString(),
+        };
+        setMessages((prev) => [...prev, fallbackMsg]);
+      } finally {
+        setIsTyping(false);
       }
-    }, 600);
+    }, 450);
   };
 
   const quickPrompts = [
@@ -769,15 +840,15 @@ export function AIChat({
               </div>
             </div>
 
-            {/* Hold-to-Talk Mic Button ≥ 56px */}
+            {/* Tap to Stop & Send Mic Button ≥ 56px */}
             <button
               type="button"
-              onMouseUp={stopVoiceRecording}
-              onTouchEnd={stopVoiceRecording}
-              className="w-14 h-14 rounded-full bg-red-600 hover:bg-red-700 text-white flex items-center justify-center text-2xl shadow-lg border-2 border-red-400 animate-pulse transition"
+              onClick={stopVoiceRecording}
+              className="w-14 h-14 rounded-full bg-red-600 hover:bg-red-700 text-white flex items-center justify-center text-2xl shadow-lg border-2 border-red-400 animate-pulse transition cursor-pointer"
               title={t('ai:voiceReleaseToSend')}
+              aria-label={t('ai:voiceReleaseToSend')}
             >
-              🎙️
+              ⏹️
             </button>
           </div>
         ) : (
@@ -805,21 +876,12 @@ export function AIChat({
               </Button>
             )}
 
-            {/* Hold-to-Talk Push-to-Speak Mic Button (≥ 56px) */}
+            {/* Tap-to-Speak Voice Mic Button (≥ 56px) */}
             <button
               type="button"
-              onMouseDown={startVoiceRecording}
-              onMouseUp={stopVoiceRecording}
-              onTouchStart={startVoiceRecording}
-              onTouchEnd={stopVoiceRecording}
-              onClick={() => {
-                // Click fallback
-                if (!isRecording) {
-                  const prompt = getRandomVoiceSample(locale === 'en' ? 'en' : 'bn');
-                  handleSendMessage(prompt, true);
-                }
-              }}
-              className="w-14 h-14 rounded-full bg-primary/10 hover:bg-primary/20 border-2 border-primary text-primary flex items-center justify-center text-2xl transition shadow-sm shrink-0"
+              onClick={startVoiceRecording}
+              disabled={isTyping}
+              className="w-14 h-14 rounded-full bg-primary/10 hover:bg-primary/20 border-2 border-primary text-primary flex items-center justify-center text-2xl transition shadow-sm shrink-0 cursor-pointer disabled:opacity-50"
               title={t('ai:voiceHoldToSpeak')}
               aria-label={t('ai:voiceHoldToSpeak')}
             >
