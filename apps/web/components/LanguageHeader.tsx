@@ -4,7 +4,7 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useLocale } from '@pranora/i18n';
-import { LanguageToggle, ThemeToggle } from '@pranora/ui';
+import { LanguageToggle, ThemeToggle, PawPrint } from '@pranora/ui';
 import { useSession } from '../hooks/useSession';
 
 export function LanguageHeader() {
@@ -68,8 +68,8 @@ export function LanguageHeader() {
           href={`/${locale}`}
           className="flex items-center gap-2.5 shrink-0 group focus:outline-none focus-visible:ring-2 focus-visible:ring-green-600 rounded-xl"
         >
-          <span className="w-9 h-9 rounded-xl bg-green-600 text-white flex items-center justify-center text-lg shadow-1 group-hover:scale-105 transition-transform">
-            🐾
+          <span className="w-9 h-9 rounded-xl bg-green-600 text-white flex items-center justify-center shadow-1 group-hover:scale-105 transition-transform">
+            <PawPrint className="w-5 h-5 text-white fill-white" strokeWidth={1.8} aria-hidden="true" />
           </span>
           <div className="flex flex-col leading-tight">
             <span className="text-base sm:text-lg font-bold text-green-700 dark:text-lime-400">
@@ -82,18 +82,17 @@ export function LanguageHeader() {
         </Link>
 
         {/* Desktop Nav */}
-        <nav className="hidden lg:flex items-center gap-1" aria-label="Main navigation">
+        <nav className="hidden lg:flex items-center gap-0.5 xl:gap-1 min-w-0" aria-label="Main navigation">
           {navLinks.map((item) => {
             const active = pathname.startsWith(item.href);
             return (
               <Link
                 key={item.href}
                 href={item.href}
-                className={`px-3 py-1.5 rounded-pill text-sm font-medium transition-colors ${
-                  active
+                className={`px-2.5 xl:px-3 py-1.5 rounded-pill text-[13px] xl:text-sm font-medium whitespace-nowrap transition-colors ${active
                     ? 'bg-green-50 dark:bg-green-900/50 text-green-700 dark:text-lime-400 font-semibold'
                     : 'text-content-secondary hover:text-content-primary hover:bg-green-50/60 dark:hover:bg-green-900/20'
-                }`}
+                  }`}
               >
                 {item.label}
               </Link>
@@ -115,11 +114,10 @@ export function LanguageHeader() {
             href={`/${locale}/notifications`}
             aria-label={isBangla ? 'নোটিফিকেশন' : 'Notifications'}
             title={isBangla ? 'নোটিফিকেশন' : 'Notifications'}
-            className={`hidden sm:inline-flex w-8 h-8 items-center justify-center rounded-full border border-stroke-subtle bg-app-card hover:border-stroke-medium text-sm transition-colors ${
-              pathname.includes('/notifications')
+            className={`hidden sm:inline-flex w-8 h-8 items-center justify-center rounded-full border border-stroke-subtle bg-app-card hover:border-stroke-medium text-sm transition-colors ${pathname.includes('/notifications')
                 ? 'border-green-600 bg-green-50 dark:bg-green-900/40'
                 : ''
-            }`}
+              }`}
           >
             🔔
           </Link>
@@ -175,11 +173,10 @@ export function LanguageHeader() {
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`px-3 py-2 rounded-xl text-sm font-medium border transition-colors ${
-                    active
+                  className={`px-3 py-2 rounded-xl text-sm font-medium border transition-colors ${active
                       ? 'bg-green-50 dark:bg-green-900/40 border-green-600 text-green-700 dark:text-lime-400 font-semibold'
                       : 'border-stroke-subtle text-content-primary hover:bg-green-50/50 dark:hover:bg-green-900/20'
-                  }`}
+                    }`}
                 >
                   {item.label}
                 </Link>

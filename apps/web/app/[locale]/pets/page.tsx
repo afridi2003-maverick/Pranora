@@ -340,7 +340,7 @@ export default function PetsPage() {
     <div className="min-h-screen bg-app-bg">
       <main className="max-w-6xl mx-auto px-4 py-8 space-y-4">
         {!useLiveApi && !sessionLoading && (
-          <div className="p-3 rounded-lg border border-amber-300 bg-amber-50 dark:bg-amber-900/30 text-amber-900 dark:text-amber-200 text-xs">
+          <div className="px-4 py-2.5 rounded-xl border border-amber-300 bg-amber-50 dark:bg-amber-900/30 text-amber-900 dark:text-amber-200 text-xs font-medium">
             {isBangla
               ? 'ডেমো মোড: আপনার নিজস্ব পোষা প্রাণী সংরক্ষণ করতে লগইন করুন।'
               : 'Demo mode: Sign in with a connected Supabase project to persist your real pets.'}

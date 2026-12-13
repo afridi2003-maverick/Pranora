@@ -146,31 +146,32 @@ export function PetList({
                 </div>
               </div>
 
-              <div className="flex gap-2 pt-4 border-t border-border mt-4">
+              <div className="flex flex-wrap items-center gap-2 pt-4 border-t border-stroke-subtle mt-4">
                 <Button
                   variant="secondary"
                   size="sm"
-                  className="flex-1"
+                  className="flex-1 !rounded-xl text-xs whitespace-nowrap"
                   onClick={() => onEditPet(pet)}
                 >
-                  {t('pets:edit')}
+                  ✏️ {locale === 'bn' ? 'সম্পাদনা' : 'Edit'}
                 </Button>
                 {onTransferPet && (
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="flex-1 text-primary hover:bg-green-50"
+                    className="flex-1 !rounded-xl text-xs whitespace-nowrap border border-stroke-subtle text-primary hover:bg-green-50 dark:hover:bg-green-900/30"
                     onClick={() => handleOpenTransfer(pet)}
                   >
-                    🔄 {t('pets:ownership.transferButton')}
+                    🔄 {locale === 'bn' ? 'হস্তান্তর' : 'Transfer'}
                   </Button>
                 )}
                 <Button
                   variant="danger"
                   size="sm"
+                  className="!rounded-xl text-xs whitespace-nowrap px-3"
                   onClick={() => onDeletePet(pet)}
                 >
-                  {t('pets:delete')}
+                  🗑️ {locale === 'bn' ? 'মুছুন' : 'Delete'}
                 </Button>
               </div>
             </Card>
