@@ -156,10 +156,10 @@
 ### 3.3 Admin Panel
 | Task | File | Status | Notes |
 |------|------|--------|-------|
-| Admin audit log | `app/[locale]/admin/audit/page.tsx` | 🔴 | Stub page |
-| Admin moderation queue | `app/[locale]/admin/moderation/page.tsx` | 🟡 | Mock queue |
-| Admin rescue queue | `app/[locale]/admin/rescue-queue/page.tsx` | 🟡 | Mock |
-| Admin verifications | `app/[locale]/admin/verifications/page.tsx` | 🟡 | Mock |
+| Admin audit log | `app/[locale]/admin/audit/page.tsx` | ✅ | Wired `listAuditLogs(supabase, ...)` with Skeleton & mock fallback |
+| Admin moderation queue | `app/[locale]/admin/moderation/page.tsx` | ✅ | Wired `listContentReports` + `moderateContent` |
+| Admin rescue queue | `app/[locale]/admin/rescue-queue/page.tsx` | ✅ | Wired `listUrgentRescueReports` + `reviewRescueReport` |
+| Admin verifications | `app/[locale]/admin/verifications/page.tsx` | ✅ | Wired `listPendingRoleRequests`, `listPendingProviders`, `verifyRoleRequest`, `verifyProviderDocument` |
 
 ### 3.4 Services & Sitting
 | Task | File | Status | Notes |
@@ -217,10 +217,10 @@
 |----------|-------|---------|---------|----------------|
 | P1 (Critical) | 24 | 23 | 0 | 1 |
 | P2 (Core Features) | 34 | 26 | 5 | 3 |
-| P3 (Provider/Admin) | 20 | 13 | 5 | 2 |
+| P3 (Provider/Admin) | 20 | 17 | 2 | 1 |
 | UI Components | 6 | 4 | 0 | 2 |
 | Infrastructure | 7 | 3 | 0 | 4 |
-| **TOTAL** | **91** | **69** | **10** | **12** |
+| **TOTAL** | **91** | **73** | **7** | **11** |
 
 ---
 
@@ -249,7 +249,7 @@
 ### Session 4 — P3 + UI Polish
 - [x] Provider & Shelter portals (`ProviderOnboarding`, `ProviderDashboard`, `ProviderBookings`, `VetScheduleManager`, `ShelterOnboarding`, `ShelterDashboard`, `RescueReviewQueue`)
 - [x] Sitting bookings (`SittingList`, `BookSittingModal`, `SittingBookings`) + `TipsList`
-- [ ] Admin panel
+- [x] Admin panel (`audit`, `moderation`, `rescue-queue`, `verifications`)
 - [x] Toast provider + Skeleton states on core pages
 - [x] Map nearby clinics wired to Supabase RPC
 - [x] BottomNav mounted in layout
