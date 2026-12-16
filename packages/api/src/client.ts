@@ -6,7 +6,8 @@ export type TypedSupabaseClient = SupabaseClient<Database>;
 const LOCAL_SUPABASE_URL = 'http://127.0.0.1:54321';
 
 function readEnv(name: string): string | undefined {
-  const value = process.env[name];
+  const proc = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process;
+  const value = proc?.env?.[name];
   return value && value.trim().length > 0 ? value.trim() : undefined;
 }
 
