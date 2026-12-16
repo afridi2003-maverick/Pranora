@@ -70,8 +70,8 @@
 - [ ] **I18N-03 (Medium):** Audit mixed hardcoded strings, enums, dates, weights, and currency formatting across Web/Mobile pages (ensure `formatCurrency`, `formatDate`, `formatNumber`, and Bangla age/weight labels are used consistently).
 
 ### Area 2 — UI/UX & Responsiveness
-- [ ] **UI-01 (High):** Native `window.confirm(...)` / `confirm(...)` dialogs used in `pets/page.tsx`, `reminders/page.tsx`, `OwnershipTransferModal.tsx`, `MedicalHistory.tsx`, `ProviderBookings.tsx`, `SittingBookings.tsx`.
-  - *Fix Plan:* Replace browser `confirm()` calls with a shared accessible `@pranora/ui` confirmation modal component matching the Pranora design system.
+- [x] **UI-01 (High):** Native `window.confirm(...)` / `confirm(...)` dialogs used in `pets/page.tsx`, `reminders/page.tsx`, `OwnershipTransferModal.tsx`, `MedicalHistory.tsx`, `ProviderBookings.tsx`, `SittingBookings.tsx`.
+  - *Fix Applied:* Replaced all 6 native `confirm()` / `window.confirm()` calls with `@pranora/ui`'s `<ConfirmModal />`.
 - [ ] **UI-02 (Medium):** Audit loading, empty, error, not-found (`not-found.tsx`), sticky header overlap, dark mode contrast, Bangla line-height (`leading-relaxed`), and keyboard focus states across pages.
 - [ ] **UI-03 (Low):** Audit broken external Unsplash/placeholder image URLs (`admin/moderation`, `admin/rescue-queue`, etc.) and ensure graceful `onError` image fallbacks.
 

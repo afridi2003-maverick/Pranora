@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { useLocale, formatDate } from '@pranora/i18n';
-import { Card, Button, Chip } from '@pranora/ui';
+import { Card, Button, Chip, ConfirmModal } from '@pranora/ui';
 import type { PetRow, MedicalRecordRow, PetDocumentRow, AddMedicalRecordPayload } from '@pranora/api';
 import { PetPicker } from '../pets';
 import { UploadDocumentModal } from './UploadDocumentModal';
@@ -38,14 +38,25 @@ export function MedicalHistory({
   isVet = false,
   loading = false,
 }: MedicalHistoryProps) {
-  const { t } = useLocale();
+  const { t, isBangla } = useLocale();
   const [activeTab, setActiveTab] = useState<'clinical' | 'documents'>('clinical');
   const [showUploadModal, setShowUploadModal] = useState(false);
   const [showAddRecordModal, setShowAddRecordModal] = useState(false);
+  const [deleteDocId, setDeleteDocId] = useState<string | null>(null);
+  const [isDeletingDoc, setIsDeletingDoc] = useState(false);
 
   const handleDeleteDoc = (docId: string) => {
-    if (confirm(t('health:medicalHistory.deleteDocConfirm'))) {
-      onDeleteDocument(docId);
+    setDeleteDocId(docId);
+  };
+
+  const confirmDeleteDoc = async () => {
+    if (!deleteDocId) return;
+    setIsDeletingDoc(true);
+    try {
+      await onDeleteDocument(deleteDocId);
+      setDeleteDocId(null);
+    } finally {
+      setIsDeletingDoc(false);
     }
   };
 
@@ -293,6 +304,18 @@ export function MedicalHistory({
           )}
         </>
       )}
+
+      <ConfirmModal
+        isOpen={Boolean(deleteDocId)}
+        onClose={() => setDeleteDocId(null)}
+        onConfirm={confirmDeleteDoc}
+        title={isBangla ? 'নথি মুছে ফেলবেন?' : 'Delete Document?'}
+        message={t('health:medicalHistory.deleteDocConfirm')}
+        confirmLabel={isBangla ? 'মুছে ফেলুন' : 'Delete'}
+        cancelLabel={isBangla ? 'বাতিল' : 'Cancel'}
+        variant="danger"
+        loading={isDeletingDoc}
+      />
     </div>
   );
 }

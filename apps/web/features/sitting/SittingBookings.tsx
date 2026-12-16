@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { useLocale } from '@pranora/i18n';
-import { Button, Card } from '@pranora/ui';
+import { Button, Card, ConfirmModal } from '@pranora/ui';
 import {
   SittingBooking,
   listMySittingBookings,
@@ -20,6 +20,8 @@ export function SittingBookings({ onRefreshTrigger = 0 }: SittingBookingsProps) 
   const [bookings, setBookings] = useState<SittingBooking[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [actionSuccess, setActionSuccess] = useState<string | null>(null);
+  const [cancelTargetId, setCancelTargetId] = useState<string | null>(null);
+  const [isCancelling, setIsCancelling] = useState<boolean>(false);
 
   const fetchBookings = async () => {
     setIsLoading(true);
@@ -35,19 +37,26 @@ export function SittingBookings({ onRefreshTrigger = 0 }: SittingBookingsProps) 
     fetchBookings();
   }, [onRefreshTrigger]);
 
-  const handleCancel = async (id: string) => {
-    const confirmed = window.confirm(
-      isBangla
-        ? 'আপনি কি নিশ্চিত যে এই সিটিং বুকিংটি বাতিল করতে চান?'
-        : 'Are you sure you want to cancel this sitting booking?'
-    );
-    if (!confirmed) return;
+  const handleCancel = (id: string) => {
+    setCancelTargetId(id);
+  };
 
-    const res = await cancelSittingBooking(isConfigured && isAuthenticated ? supabase : null, id);
-    if (res.success) {
-      setActionSuccess(t('sitting:bookings.cancelledSuccess'));
-      fetchBookings();
-      setTimeout(() => setActionSuccess(null), 3500);
+  const confirmCancel = async () => {
+    if (!cancelTargetId) return;
+    setIsCancelling(true);
+    try {
+      const res = await cancelSittingBooking(
+        isConfigured && isAuthenticated ? supabase : null,
+        cancelTargetId
+      );
+      if (res.success) {
+        setActionSuccess(t('sitting:bookings.cancelledSuccess'));
+        fetchBookings();
+        setTimeout(() => setActionSuccess(null), 3500);
+        setCancelTargetId(null);
+      }
+    } finally {
+      setIsCancelling(false);
     }
   };
 
@@ -190,6 +199,22 @@ export function SittingBookings({ onRefreshTrigger = 0 }: SittingBookingsProps) 
           )}
         </Card>
       ))}
+
+      <ConfirmModal
+        isOpen={Boolean(cancelTargetId)}
+        onClose={() => setCancelTargetId(null)}
+        onConfirm={confirmCancel}
+        title={isBangla ? 'বুকিং বাতিল করবেন?' : 'Cancel Sitting Booking?'}
+        message={
+          isBangla
+            ? 'আপনি কি নিশ্চিত যে এই সিটিং বুকিংটি বাতিল করতে চান?'
+            : 'Are you sure you want to cancel this sitting booking?'
+        }
+        confirmLabel={isBangla ? 'বাতিল করুন' : 'Cancel Booking'}
+        cancelLabel={isBangla ? 'ফিরে যান' : 'Keep'}
+        variant="danger"
+        loading={isCancelling}
+      />
     </div>
   );
 }

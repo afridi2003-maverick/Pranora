@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { useLocale } from '@pranora/i18n';
-import { Button, Card, Chip, Textarea } from '@pranora/ui';
+import { Button, Card, Chip, ConfirmModal, Textarea } from '@pranora/ui';
 import {
   listProviderBookings,
   confirmBooking,
@@ -160,6 +160,7 @@ export function ProviderBookings({
 
   // Cash Receipt Modal State (PAY-1)
   const [receiptBooking, setReceiptBooking] = useState<BookingDetails | null>(null);
+  const [noShowTargetId, setNoShowTargetId] = useState<string | null>(null);
 
   useEffect(() => {
     let isMounted = true;
@@ -269,15 +270,20 @@ export function ProviderBookings({
     }
   };
 
-  const handleNoShow = async (bookingId: string) => {
-    if (!confirm(isBangla ? 'রোগী কি অনুপস্থিত ছিলেন?' : 'Mark this patient as No-Show?')) return;
-    setActionLoadingId(bookingId);
+  const handleNoShow = (bookingId: string) => {
+    setNoShowTargetId(bookingId);
+  };
+
+  const confirmNoShow = async () => {
+    if (!noShowTargetId) return;
+    setActionLoadingId(noShowTargetId);
     setActionError(null);
     try {
-      await markNoShow(isConfigured && isAuthenticated ? supabase : (null as any), bookingId);
+      await markNoShow(isConfigured && isAuthenticated ? supabase : (null as any), noShowTargetId);
       setBookings((prev) =>
-        prev.map((b) => (b.id === bookingId ? { ...b, status: 'no_show' } : b))
+        prev.map((b) => (b.id === noShowTargetId ? { ...b, status: 'no_show' } : b))
       );
+      setNoShowTargetId(null);
     } catch (err: unknown) {
       setActionError(err instanceof Error ? err.message : 'Action failed');
     } finally {
@@ -638,6 +644,18 @@ export function ProviderBookings({
           </div>
         </div>
       )}
+
+      <ConfirmModal
+        isOpen={Boolean(noShowTargetId)}
+        onClose={() => setNoShowTargetId(null)}
+        onConfirm={confirmNoShow}
+        title={isBangla ? 'অনুপস্থিত চিহ্নিত করবেন?' : 'Mark as No-Show?'}
+        message={isBangla ? 'রোগী কি অনুপস্থিত ছিলেন?' : 'Mark this patient as No-Show?'}
+        confirmLabel={isBangla ? 'নিশ্চিত করুন' : 'Confirm'}
+        cancelLabel={isBangla ? 'বাতিল' : 'Cancel'}
+        variant="danger"
+        loading={Boolean(noShowTargetId && actionLoadingId === noShowTargetId)}
+      />
     </div>
   );
 }
