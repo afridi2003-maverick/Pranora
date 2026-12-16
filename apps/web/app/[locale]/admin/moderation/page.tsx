@@ -6,12 +6,18 @@
  * Owner: Afridi | Sprint: S5
  */
 
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useEffect } from 'react';
 import Link from 'next/link';
 import { useLocale } from '@pranora/i18n';
 import { Button, Card, Chip, EmptyState, Modal } from '@pranora/ui';
-import type { ContentReportItem, ModerationAction } from '@pranora/api';
+import {
+  listContentReports,
+  moderateContent,
+  type ContentReportItem,
+  type ModerationAction,
+} from '@pranora/api';
 import type { ModerationStatus, ReportTarget } from '@pranora/types';
+import { useSession } from '../../../../hooks/useSession';
 
 const MOCK_REPORTS: ContentReportItem[] = [
   {
@@ -122,8 +128,22 @@ const REASON_LABELS: Record<string, { bn: string; en: string; type: 'emergency' 
 export default function AdminModerationPage() {
   const { locale } = useLocale();
   const isBn = locale === 'bn';
+  const { supabase, isConfigured, isAuthenticated } = useSession();
 
   const [reports, setReports] = useState<ContentReportItem[]>(MOCK_REPORTS);
+
+  useEffect(() => {
+    if (!isConfigured || !isAuthenticated) return;
+    let active = true;
+    listContentReports(supabase)
+      .then((res) => {
+        if (active && res.reports.length > 0) setReports(res.reports);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [isConfigured, isAuthenticated, supabase]);
   const [statusTab, setStatusTab] = useState<ModerationStatus | 'all'>('open');
   const [targetFilter, setTargetFilter] = useState<ReportTarget | 'all'>('all');
   const [selectedReport, setSelectedReport] = useState<ContentReportItem | null>(null);
@@ -160,8 +180,16 @@ export default function AdminModerationPage() {
     setActionLoading(true);
 
     try {
-      // Simulate API call to moderateContent()
-      await new Promise((r) => setTimeout(r, 600));
+      if (isConfigured && isAuthenticated) {
+        await moderateContent(supabase, {
+          reportId: selectedReport.id,
+          action: actionType,
+          notes: moderatorNotes || undefined,
+          blockUser: blockUserChecked,
+        });
+      } else {
+        await new Promise((r) => setTimeout(r, 300));
+      }
 
       const newStatus: ModerationStatus = actionType === 'dismissed' ? 'dismissed' : 'actioned';
 

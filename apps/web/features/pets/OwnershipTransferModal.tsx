@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { useLocale, formatDate } from '@pranora/i18n';
-import { Modal, Button, Input, Textarea, Chip } from '@pranora/ui';
+import { Modal, Button, Input, Textarea, Chip, ConfirmModal } from '@pranora/ui';
 import type { PetRow, PetOwnershipHistoryRow, OwnershipReason } from '@pranora/api';
 
 export interface OwnershipTransferModalProps {
@@ -34,26 +34,26 @@ export function OwnershipTransferModal({
   onTransfer,
   loadingHistory = false,
 }: OwnershipTransferModalProps) {
-  const { t } = useLocale();
+  const { t, isBangla } = useLocale();
   const [toUserId, setToUserId] = useState('');
   const [reason, setReason] = useState<OwnershipReason>('adoption');
   const [note, setNote] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   if (!pet) return null;
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!toUserId.trim()) {
       setErrorMsg(t('pets:ownership.recipientUserId'));
       return;
     }
+    setShowConfirm(true);
+  };
 
-    if (!confirm(t('pets:ownership.transferConfirm'))) {
-      return;
-    }
-
+  const executeTransfer = async () => {
     setIsSubmitting(true);
     setErrorMsg(null);
     const res = await onTransfer({
@@ -63,6 +63,7 @@ export function OwnershipTransferModal({
       note: note.trim() || undefined,
     });
     setIsSubmitting(false);
+    setShowConfirm(false);
 
     if (res.error) {
       setErrorMsg(res.error);
@@ -196,6 +197,18 @@ export function OwnershipTransferModal({
           )}
         </div>
       </form>
+
+      <ConfirmModal
+        isOpen={showConfirm}
+        onClose={() => setShowConfirm(false)}
+        onConfirm={executeTransfer}
+        title={t('pets:ownership.transferTitle')}
+        message={t('pets:ownership.transferConfirm')}
+        confirmLabel={isBangla ? 'নিশ্চিত করুন' : 'Confirm'}
+        cancelLabel={isBangla ? 'বাতিল' : 'Cancel'}
+        variant="primary"
+        loading={isSubmitting}
+      />
     </Modal>
   );
 }

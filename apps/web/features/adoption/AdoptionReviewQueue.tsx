@@ -8,6 +8,7 @@ import {
   getReviewableAdoptionApplications,
   type AdoptionReviewItem,
 } from '@pranora/api';
+import { useSession } from '../../hooks/useSession';
 
 // ─── Realistic Mock Data ─────────────────────────────────────────────────────
 
@@ -103,6 +104,7 @@ type FilterType = 'all' | 'pending' | 'approved' | 'rejected';
 export function AdoptionReviewQueue() {
   const { locale } = useLocale();
   const isBangla = locale === 'bn';
+  const { supabase, isConfigured, isAuthenticated } = useSession();
 
   const [applications, setApplications] = useState<AdoptionReviewItem[]>(MOCK_REVIEW_APPLICATIONS);
   const [filter, setFilter] = useState<FilterType>('pending');
@@ -113,15 +115,15 @@ export function AdoptionReviewQueue() {
   const [feedback, setFeedback] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
 
   useEffect(() => {
-    const client = null as any;
-    getReviewableAdoptionApplications(client)
+    if (!isConfigured || !isAuthenticated) return;
+    getReviewableAdoptionApplications(supabase)
       .then((data) => {
         if (data && data.length > 0) {
           setApplications(data);
         }
       })
       .catch(() => {});
-  }, []);
+  }, [isConfigured, isAuthenticated, supabase]);
 
   const t = {
     title: isBangla ? 'দত্তক আবেদন পর্যালোচনা' : 'Adoption Applications Review',
@@ -196,13 +198,14 @@ export function AdoptionReviewQueue() {
     const approve = decisionModalType === 'approve';
 
     try {
-      const client = null as any;
-      await decideAdoptionApplication(
-        client,
-        selectedApp.id,
-        approve,
-        decisionNote.trim() || undefined
-      );
+      if (isConfigured && isAuthenticated) {
+        await decideAdoptionApplication(
+          supabase,
+          selectedApp.id,
+          approve,
+          decisionNote.trim() || undefined
+        );
+      }
 
       // Optimistic update
       setApplications((prev) =>

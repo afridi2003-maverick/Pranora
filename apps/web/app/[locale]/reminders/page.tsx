@@ -10,7 +10,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { useLocale } from '@pranora/i18n';
-import { Button, Card, EmptyState, Skeleton } from '@pranora/ui';
+import { Button, Card, ConfirmModal, EmptyState, Skeleton } from '@pranora/ui';
 import {
   createReminder,
   deleteReminder,
@@ -323,6 +323,8 @@ export default function RemindersPage() {
   const [reminders, setReminders] = useState<ReminderItem[]>(INITIAL_REMINDERS);
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
+  const [deleteTargetId, setDeleteTargetId] = useState<string | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
   const [toast, setToast] = useState('');
 
   function showToast(msg: string) {
@@ -419,18 +421,28 @@ export default function RemindersPage() {
     showToast(t('health:reminders.success.done'));
   }
 
-  async function handleDelete(id: string) {
-    if (!window.confirm(t('health:reminders.delete_confirm'))) return;
-    if (useLiveApi) {
-      try {
-        await deleteReminder(supabase, id);
-      } catch (err) {
-        showToast(err instanceof Error ? err.message : 'Failed to delete reminder');
-        return;
+  function handleDelete(id: string) {
+    setDeleteTargetId(id);
+  }
+
+  async function confirmDeleteReminder() {
+    if (!deleteTargetId) return;
+    setIsDeleting(true);
+    try {
+      if (useLiveApi) {
+        try {
+          await deleteReminder(supabase, deleteTargetId);
+        } catch (err) {
+          showToast(err instanceof Error ? err.message : 'Failed to delete reminder');
+          return;
+        }
       }
+      setReminders(prev => prev.filter(r => r.id !== deleteTargetId));
+      showToast(t('health:reminders.success.deleted'));
+      setDeleteTargetId(null);
+    } finally {
+      setIsDeleting(false);
     }
-    setReminders(prev => prev.filter(r => r.id !== id));
-    showToast(t('health:reminders.success.deleted'));
   }
 
   // Group by pet
@@ -531,6 +543,18 @@ export default function RemindersPage() {
           </div>
         )}
       </main>
+
+      <ConfirmModal
+        isOpen={Boolean(deleteTargetId)}
+        onClose={() => setDeleteTargetId(null)}
+        onConfirm={confirmDeleteReminder}
+        title={t('health:reminders.delete')}
+        message={t('health:reminders.delete_confirm')}
+        confirmLabel={t('health:reminders.delete')}
+        cancelLabel={locale === 'bn' ? 'বাতিল' : 'Cancel'}
+        variant="danger"
+        loading={isDeleting}
+      />
     </div>
   );
 }

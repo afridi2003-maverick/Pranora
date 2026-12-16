@@ -1,9 +1,11 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useLocale } from '@pranora/i18n';
 import { Card, Chip } from '@pranora/ui';
+import { listServiceCategories } from '@pranora/api';
+import { useSession } from '../../hooks/useSession';
 
 export interface CategoryItem {
   slug: string;
@@ -33,6 +35,24 @@ export const CATEGORIES: CategoryItem[] = [
 export function ServiceGrid() {
   const { t, locale } = useLocale();
   const router = useRouter();
+  const { supabase, isConfigured } = useSession();
+  const [categories, setCategories] = useState<CategoryItem[]>(CATEGORIES);
+
+  useEffect(() => {
+    if (!isConfigured) return;
+    let active = true;
+    listServiceCategories(supabase)
+      .then((res) => {
+        if (!active || res.error || res.data.length === 0) return;
+        const activeSlugs = new Set(res.data.map((c) => c.slug));
+        const matched = CATEGORIES.filter((c) => activeSlugs.has(c.slug));
+        if (matched.length > 0) setCategories(matched);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [isConfigured, supabase]);
 
   const handleNavigate = (path: string | null) => {
     if (!path) return;
@@ -60,7 +80,7 @@ export function ServiceGrid() {
       </div>
 
       <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 sm:gap-6">
-        {CATEGORIES.map((cat) => {
+        {categories.map((cat) => {
           const name = getCategoryName(cat.slug);
 
           if (cat.isMvp) {
@@ -69,7 +89,7 @@ export function ServiceGrid() {
                 key={cat.slug}
                 isInteractive
                 onClick={() => handleNavigate(cat.navigateTo)}
-                className="flex flex-col items-center justify-center p-5 text-center bg-white border border-green-200 hover:border-green-500 hover:shadow-md transition-all group"
+                className="flex flex-col items-center justify-center p-5 text-center bg-app-card border border-stroke-subtle hover:border-green-500 hover:shadow-md transition-all group"
               >
                 <span className="text-4xl mb-3 group-hover:scale-110 transition-transform select-none">
                   {cat.icon}

@@ -6,10 +6,11 @@
  * Owner: Afridi | Sprint: S6 (unblocked in S4)
  */
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useLocale } from '@pranora/i18n';
-import { Card, Chip, EmptyState, Modal, Button } from '@pranora/ui';
-import type { AuditLogEntry } from '@pranora/api';
+import { Card, Chip, EmptyState, Modal, Button, Skeleton } from '@pranora/ui';
+import { listAuditLogs, type AuditLogEntry } from '@pranora/api';
+import { useSession } from '../../../../hooks/useSession';
 
 const MOCK_AUDIT_LOGS: AuditLogEntry[] = [
   {
@@ -84,12 +85,36 @@ const ACTION_FILTERS = [
 export default function AdminAuditPage() {
   const { locale } = useLocale();
   const isBn = locale === 'bn';
+  const { supabase, isConfigured, isAuthenticated } = useSession();
 
+  const [logs, setLogs] = useState<AuditLogEntry[]>(MOCK_AUDIT_LOGS);
+  const [loading, setLoading] = useState(false);
   const [tableFilter, setTableFilter] = useState('all');
   const [actionFilter, setActionFilter] = useState('all');
   const [selectedLog, setSelectedLog] = useState<AuditLogEntry | null>(null);
 
-  const filteredLogs = MOCK_AUDIT_LOGS.filter((log) => {
+  useEffect(() => {
+    if (!isConfigured || !isAuthenticated) return;
+    let active = true;
+    setLoading(true);
+    listAuditLogs(supabase, {
+      tableName: tableFilter === 'all' ? undefined : tableFilter,
+      action: actionFilter === 'all' ? undefined : actionFilter,
+      limit: 50,
+    })
+      .then((rows) => {
+        if (active && rows.length > 0) setLogs(rows);
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [isConfigured, isAuthenticated, supabase, tableFilter, actionFilter]);
+
+  const filteredLogs = logs.filter((log) => {
     const matchesTable = tableFilter === 'all' || log.table_name === tableFilter;
     const matchesAction = actionFilter === 'all' || log.action === actionFilter;
     return matchesTable && matchesAction;
@@ -160,7 +185,13 @@ export default function AdminAuditPage() {
 
       {/* Content List */}
       <main className="max-w-4xl mx-auto px-4 py-4 pb-24 space-y-3">
-        {filteredLogs.length === 0 ? (
+        {loading ? (
+          <div className="space-y-3">
+            {[1, 2, 3].map((i) => (
+              <Skeleton key={i} className="h-24 w-full rounded-xl" />
+            ))}
+          </div>
+        ) : filteredLogs.length === 0 ? (
           <EmptyState
             icon="📋"
             title={isBn ? 'কোনো অডিট রেকর্ড পাওয়া যায়নি' : 'No audit records found'}

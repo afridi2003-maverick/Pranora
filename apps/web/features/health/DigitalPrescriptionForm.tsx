@@ -8,6 +8,7 @@ import {
   type DigitalPrescriptionInput,
   type PrescriptionItemInput,
 } from '@pranora/api';
+import { useSession } from '../../hooks/useSession';
 
 interface PatientData {
   petId: string;
@@ -41,6 +42,7 @@ const DEFAULT_VET = {
 export function DigitalPrescriptionForm() {
   const { locale } = useLocale();
   const isBangla = locale === 'bn';
+  const { supabase, isConfigured, isAuthenticated } = useSession();
 
   // Form State
   const [patient] = useState<PatientData>(DEFAULT_PATIENT);
@@ -150,8 +152,9 @@ export function DigitalPrescriptionForm() {
     };
 
     try {
-      const client = null as any;
-      await createDigitalPrescription(client, payload);
+      if (isConfigured && isAuthenticated) {
+        await createDigitalPrescription(supabase, payload);
+      }
     } catch {
       // Offline fallback
     }

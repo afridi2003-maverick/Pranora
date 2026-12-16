@@ -6,11 +6,16 @@
  * Owner: Afridi | Sprint: S4
  */
 
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useEffect } from 'react';
 import { useLocale } from '@pranora/i18n';
 import { Button, Card, Chip, EmptyState, Modal } from '@pranora/ui';
-import type { UrgentRescueReportItem } from '@pranora/api';
+import {
+  listUrgentRescueReports,
+  reviewRescueReport,
+  type UrgentRescueReportItem,
+} from '@pranora/api';
 import type { UrgencyLevel, AnimalReportKind, SpeciesType } from '@pranora/types';
+import { useSession } from '../../../../hooks/useSession';
 
 const MOCK_RESCUE_REPORTS: UrgentRescueReportItem[] = [
   {
@@ -98,8 +103,22 @@ const URGENCY_CONFIG: Record<UrgencyLevel, { bn: string; en: string; type: 'emer
 export default function AdminRescueQueuePage() {
   const { locale } = useLocale();
   const isBn = locale === 'bn';
+  const { supabase, isConfigured, isAuthenticated } = useSession();
 
   const [reports, setReports] = useState<UrgentRescueReportItem[]>(MOCK_RESCUE_REPORTS);
+
+  useEffect(() => {
+    if (!isConfigured || !isAuthenticated) return;
+    let active = true;
+    listUrgentRescueReports(supabase)
+      .then((rows) => {
+        if (active && rows.length > 0) setReports(rows);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [isConfigured, isAuthenticated, supabase]);
   const [urgencyFilter, setUrgencyFilter] = useState<UrgencyLevel | 'all'>('all');
   const [modalItem, setModalItem] = useState<{ report: UrgentRescueReportItem; accept: boolean } | null>(null);
   const [actionLoading, setActionLoading] = useState(false);
@@ -121,7 +140,14 @@ export default function AdminRescueQueuePage() {
     if (!modalItem) return;
     setActionLoading(true);
     try {
-      await new Promise((r) => setTimeout(r, 600));
+      if (isConfigured && isAuthenticated) {
+        await reviewRescueReport(supabase, {
+          reportId: modalItem.report.id,
+          accept: modalItem.accept,
+        });
+      } else {
+        await new Promise((r) => setTimeout(r, 300));
+      }
       setReports((prev) => prev.filter((r) => r.id !== modalItem.report.id));
 
       showToast(

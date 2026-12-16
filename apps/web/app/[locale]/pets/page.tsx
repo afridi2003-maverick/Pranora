@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { useLocale } from '@pranora/i18n';
-import { Skeleton } from '@pranora/ui';
+import { ConfirmModal, Skeleton } from '@pranora/ui';
 import { PetList, PetForm } from '../../../features/pets';
 import {
   addPet,
@@ -119,6 +119,8 @@ export default function PetsPage() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [view, setView] = useState<'list' | 'add' | 'edit'>('list');
   const [selectedPet, setSelectedPet] = useState<PetRow | null>(null);
+  const [petToDelete, setPetToDelete] = useState<PetRow | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
@@ -262,24 +264,33 @@ export default function PetsPage() {
   };
 
   const handleDeletePet = async (pet: PetRow) => {
-    if (!confirm(t('pets:deleteConfirm'))) return;
+    setPetToDelete(pet);
+  };
 
-    if (useLiveApi) {
-      const res = await deletePet(supabase, pet.id);
-      if (!res.success) {
-        showToast({
-          type: 'emergency',
-          message: res.error || (isBangla ? 'মুছে ফেলা যায়নি' : 'Failed to delete pet'),
-        });
-        return;
+  const confirmDeletePet = async () => {
+    if (!petToDelete) return;
+    setIsDeleting(true);
+    try {
+      if (useLiveApi) {
+        const res = await deletePet(supabase, petToDelete.id);
+        if (!res.success) {
+          showToast({
+            type: 'emergency',
+            message: res.error || (isBangla ? 'মুছে ফেলা যায়নি' : 'Failed to delete pet'),
+          });
+          return;
+        }
       }
-    }
 
-    setPets((prev) => prev.filter((p) => p.id !== pet.id));
-    showToast({
-      type: 'info',
-      message: isBangla ? 'পোষা প্রাণী মুছে ফেলা হয়েছে' : 'Pet removed',
-    });
+      setPets((prev) => prev.filter((p) => p.id !== petToDelete.id));
+      showToast({
+        type: 'info',
+        message: isBangla ? 'পোষা প্রাণী মুছে ফেলা হয়েছে' : 'Pet removed',
+      });
+      setPetToDelete(null);
+    } finally {
+      setIsDeleting(false);
+    }
   };
 
   const handleTransferPet = async ({
@@ -387,6 +398,18 @@ export default function PetsPage() {
           />
         )}
       </main>
+
+      <ConfirmModal
+        isOpen={Boolean(petToDelete)}
+        onClose={() => setPetToDelete(null)}
+        onConfirm={confirmDeletePet}
+        title={isBangla ? 'পোষা প্রাণী মুছে ফেলবেন?' : 'Delete Pet Profile?'}
+        message={t('pets:deleteConfirm')}
+        confirmLabel={isBangla ? 'মুছে ফেলুন' : 'Delete'}
+        cancelLabel={isBangla ? 'বাতিল' : 'Cancel'}
+        variant="danger"
+        loading={isDeleting}
+      />
     </div>
   );
 }

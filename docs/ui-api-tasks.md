@@ -91,7 +91,7 @@
 | Application status tracker | `features/adoption/AdoptionApplicationStatusTracker.tsx` | ✅ | Receives live `initialApplications` from `applications/page.tsx` |
 | Handover confirmation — `confirmAdoptionHandover()` | `app/[locale]/adoption/handover/[id]/page.tsx` | ✅ | Wired `confirmHandover(supabase, handoverId)` |
 | Follow-up checklist — `submitAdoptionFollowup()` | `app/[locale]/adoption/followup/[id]/page.tsx` | ✅ | Wired `submitAdoptionFollowup(supabase, ...)` |
-| Review queue (admin/shelter) — `listPendingApplications()` | `app/[locale]/adoption/review/page.tsx` | 🟡 | Mock queue |
+| Review queue (admin/shelter) — `listPendingApplications()` | `app/[locale]/adoption/review/page.tsx` | ✅ | Wired `getReviewableAdoptionApplications` + `decideAdoptionApplication` in `AdoptionReviewQueue` |
 
 ### 2.2 Rescue
 | Task | File | Status | Notes |
@@ -111,8 +111,8 @@
 | Add medical record — `addMedicalRecord()` | `features/health/AddMedicalRecordModal.tsx` | ✅ | Wired `addMedicalRecord(supabase, payload)` |
 | Vaccine list — `listVaccinations()` | `features/health/VaccineList.tsx` | ✅ | Wired via `vaccination/page.tsx` (`listPetVaccinations`) |
 | Record vaccine — `recordVaccination()` | `features/health/RecordVaccineModal.tsx` | ✅ | Wired `recordVaccination(supabase, ...)` & `autoGenerateSpeciesSchedule` |
-| Vet visit note form — `createVisitNote()` | `features/health/VisitNoteForm.tsx` | 🟡 | Mock |
-| Digital prescription — `createPrescription()` | `features/health/DigitalPrescriptionForm.tsx` | 🟡 | Mock |
+| Vet visit note form — `createVisitNote()` | `features/health/VisitNoteForm.tsx` | ✅ | Reusable form wired via `onSubmit` to `addMedicalRecord` |
+| Digital prescription — `createPrescription()` | `features/health/DigitalPrescriptionForm.tsx` | ✅ | Wired `createDigitalPrescription(supabase, payload)` |
 | Upload document (Supabase Storage) | `features/health/UploadDocumentModal.tsx` | 🟡 | Metadata wired via `addPetDocument`/`deletePetDocument`, Storage bucket pending |
 | Medical page wires all health features | `app/[locale]/medical/page.tsx` | ✅ | Wired `listMyPets`, `listMedicalRecords`, `listPetDocuments`, `addMedicalRecord` |
 | Vaccination page wires VaccineList + RecordModal | `app/[locale]/vaccination/page.tsx` | ✅ | Wired `listMyPets`, `listPetVaccinations`, `autoGenerateSpeciesSchedule`, `recordVaccination` |
@@ -144,7 +144,7 @@
 | Provider dashboard stats | `features/provider/ProviderDashboard.tsx` | ✅ | Wired `getMyProviderProfile`, `getMyProviderLocations`, `getProviderDashboardSummary`, `getProviderSerialQueue` |
 | Provider bookings list | `features/provider/ProviderBookings.tsx` | ✅ | Wired `listProviderBookings`, `confirmBooking`, `rejectBooking`, `startConsultation`, `completeBooking`, `markNoShow`, `recordCashPayment` |
 | Vet schedule manager | `features/provider/VetScheduleManager.tsx` | ✅ | Wired `getVetSchedule`, `saveScheduleRules`, `addAvailabilityException`, `deleteAvailabilityException` |
-| Provider prescription history | `app/[locale]/provider/prescription/page.tsx` | 🟡 | Mock prescriptions |
+| Provider prescription history | `app/[locale]/provider/prescription/page.tsx` | ✅ | Renders `DigitalPrescriptionForm` wired to `createDigitalPrescription` |
 
 ### 3.2 Shelter Portal
 | Task | File | Status | Notes |
@@ -156,15 +156,15 @@
 ### 3.3 Admin Panel
 | Task | File | Status | Notes |
 |------|------|--------|-------|
-| Admin audit log | `app/[locale]/admin/audit/page.tsx` | 🔴 | Stub page |
-| Admin moderation queue | `app/[locale]/admin/moderation/page.tsx` | 🟡 | Mock queue |
-| Admin rescue queue | `app/[locale]/admin/rescue-queue/page.tsx` | 🟡 | Mock |
-| Admin verifications | `app/[locale]/admin/verifications/page.tsx` | 🟡 | Mock |
+| Admin audit log | `app/[locale]/admin/audit/page.tsx` | ✅ | Wired `listAuditLogs(supabase, ...)` with Skeleton & mock fallback |
+| Admin moderation queue | `app/[locale]/admin/moderation/page.tsx` | ✅ | Wired `listContentReports` + `moderateContent` |
+| Admin rescue queue | `app/[locale]/admin/rescue-queue/page.tsx` | ✅ | Wired `listUrgentRescueReports` + `reviewRescueReport` |
+| Admin verifications | `app/[locale]/admin/verifications/page.tsx` | ✅ | Wired `listPendingRoleRequests`, `listPendingProviders`, `verifyRoleRequest`, `verifyProviderDocument` |
 
 ### 3.4 Services & Sitting
 | Task | File | Status | Notes |
 |------|------|--------|-------|
-| Services grid — `listServices()` | `features/services/ServiceGrid.tsx` | 🟡 | Static grid |
+| Services grid — `listServices()` | `features/services/ServiceGrid.tsx` | ✅ | Syncs active categories via `listServiceCategories(supabase)` with full localized fallback |
 | Service providers list — `listProvidersByService()` | `app/[locale]/services/[slug]/providers/page.tsx` | 🟡 | Mock |
 | Sitting listings — `listSittingProviders()` | `features/sitting/SittingList.tsx` | ✅ | Wired `listSitters(supabase, ...)` with fallback |
 | Book sitting — `createSittingBooking()` | `features/sitting/BookSittingModal.tsx` | ✅ | Wired `createSittingBooking(supabase, ...)` |
@@ -174,7 +174,7 @@
 | Task | File | Status | Notes |
 |------|------|--------|-------|
 | Tips list — `listTips()` | `features/tips/TipsList.tsx` | ✅ | Wired `listArticles(supabase)` with `MOCK_ARTICLES` fallback |
-| Tip detail — `getTip()` | `features/tips/ArticleDetail.tsx` | 🟡 | Mock content |
+| Tip detail — `getTip()` | `features/tips/ArticleDetail.tsx` | ✅ | Wired `getArticleBySlug(supabase, slug)` & `getRelatedArticles` in `tips/[slug]/page.tsx` |
 
 ### 3.6 Notifications
 | Task | File | Status | Notes |
@@ -216,11 +216,11 @@
 | Priority | Total | ✅ Done | 🟡 Mock | 🔴 Not Started |
 |----------|-------|---------|---------|----------------|
 | P1 (Critical) | 24 | 23 | 0 | 1 |
-| P2 (Core Features) | 34 | 26 | 5 | 3 |
-| P3 (Provider/Admin) | 20 | 13 | 5 | 2 |
+| P2 (Core Features) | 34 | 29 | 2 | 3 |
+| P3 (Provider/Admin) | 20 | 19 | 1 | 0 |
 | UI Components | 6 | 4 | 0 | 2 |
 | Infrastructure | 7 | 3 | 0 | 4 |
-| **TOTAL** | **91** | **69** | **10** | **12** |
+| **TOTAL** | **91** | **78** | **3** | **10** |
 
 ---
 
@@ -249,7 +249,7 @@
 ### Session 4 — P3 + UI Polish
 - [x] Provider & Shelter portals (`ProviderOnboarding`, `ProviderDashboard`, `ProviderBookings`, `VetScheduleManager`, `ShelterOnboarding`, `ShelterDashboard`, `RescueReviewQueue`)
 - [x] Sitting bookings (`SittingList`, `BookSittingModal`, `SittingBookings`) + `TipsList`
-- [ ] Admin panel
+- [x] Admin panel (`audit`, `moderation`, `rescue-queue`, `verifications`)
 - [x] Toast provider + Skeleton states on core pages
 - [x] Map nearby clinics wired to Supabase RPC
 - [x] BottomNav mounted in layout

@@ -6,10 +6,19 @@
  * Owner: Afridi | Sprint: S4
  */
 
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useEffect } from 'react';
 import { useLocale } from '@pranora/i18n';
 import { Button, Card, Chip, EmptyState, LoadingState, Modal, Tabs, Textarea } from '@pranora/ui';
-import type { VerifiableRole, PendingRoleRequest, ProviderPendingDoc } from '@pranora/api';
+import {
+  listPendingProviders,
+  listPendingRoleRequests,
+  verifyProviderDocument,
+  verifyRoleRequest,
+  type VerifiableRole,
+  type PendingRoleRequest,
+  type ProviderPendingDoc,
+} from '@pranora/api';
+import { useSession } from '../../../../hooks/useSession';
 
 // ─────────────────────────────────────────────
 // Mock data
@@ -360,14 +369,36 @@ const ROLE_FILTERS: Array<{ key: VerifiableRole | 'all'; labelBn: string; labelE
 export default function AdminVerificationsPage() {
   const { locale } = useLocale();
   const isBn = locale === 'bn';
+  const { supabase, user, isConfigured, isAuthenticated } = useSession();
 
   const [activeTab, setActiveTab] = useState<'roles' | 'providers'>('roles');
   const [roleFilter, setRoleFilter] = useState<VerifiableRole | 'all'>('all');
-  const [loading] = useState(false);
+  const [loading, setLoading] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
 
   const [roleRequests, setRoleRequests] = useState<PendingRoleRequest[]>(MOCK_ROLE_REQUESTS);
   const [providerDocs, setProviderDocs] = useState<ProviderPendingDoc[]>(MOCK_PROVIDER_DOCS);
+
+  useEffect(() => {
+    if (!isConfigured || !isAuthenticated) return;
+    let active = true;
+    setLoading(true);
+    Promise.all([
+      listPendingRoleRequests(supabase).catch(() => null),
+      listPendingProviders(supabase).catch(() => null),
+    ])
+      .then(([rolesRes, docsRes]) => {
+        if (!active) return;
+        if (rolesRes && rolesRes.length > 0) setRoleRequests(rolesRes);
+        if (docsRes && docsRes.length > 0) setProviderDocs(docsRes);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [isConfigured, isAuthenticated, supabase]);
 
   const [modalOpen, setModalOpen] = useState(false);
   const [pendingAction, setPendingAction] = useState<{
@@ -396,18 +427,37 @@ export default function AdminVerificationsPage() {
     setModalOpen(true);
   }
 
-  async function handleConfirm(_note: string) {
+  async function handleConfirm(note: string) {
     if (!pendingAction) return;
     setActionLoading(true);
     try {
-      await new Promise((r) => setTimeout(r, 600));
       if (pendingAction.type === 'role') {
         const req = pendingAction.target as PendingRoleRequest;
+        if (isConfigured && isAuthenticated && user) {
+          await verifyRoleRequest(supabase, {
+            userId: req.user_id,
+            role: req.role,
+            action: pendingAction.action,
+            adminId: user.id,
+          });
+        } else {
+          await new Promise((r) => setTimeout(r, 300));
+        }
         setRoleRequests((prev) =>
           prev.filter((r) => !(r.user_id === req.user_id && r.role === req.role))
         );
       } else {
         const doc = pendingAction.target as ProviderPendingDoc;
+        if (isConfigured && isAuthenticated && user) {
+          await verifyProviderDocument(supabase, {
+            documentId: doc.id,
+            action: pendingAction.action,
+            adminId: user.id,
+            note: note || undefined,
+          });
+        } else {
+          await new Promise((r) => setTimeout(r, 300));
+        }
         setProviderDocs((prev) => prev.filter((d) => d.id !== doc.id));
       }
 
