@@ -5,10 +5,12 @@ import { useParams, notFound } from 'next/navigation';
 import { ArticleDetail } from '../../../../features/tips';
 import type { Article } from '@pranora/api';
 import { getArticleBySlug, getRelatedArticles, MOCK_ARTICLES } from '@pranora/api';
+import { useSession } from '../../../../hooks/useSession';
 
 export default function ArticleDetailPage() {
   const params = useParams();
   const slug = (params?.slug as string) ?? '';
+  const { supabase, isConfigured } = useSession();
 
   const [article, setArticle] = useState<Article | null>(() => {
     return MOCK_ARTICLES.find((a) => a.slug === slug) ?? null;
@@ -19,16 +21,17 @@ export default function ArticleDetailPage() {
   useEffect(() => {
     async function fetchArticle() {
       if (!slug) return;
-      const res = await getArticleBySlug(null, slug);
+      const client = isConfigured ? supabase : null;
+      const res = await getArticleBySlug(client, slug);
       if (res.data) {
         setArticle(res.data);
-        const relRes = await getRelatedArticles(null, slug, res.data.category, 3);
+        const relRes = await getRelatedArticles(client, slug, res.data.category, 3);
         setRelated(relRes.data);
       }
       setLoading(false);
     }
     fetchArticle();
-  }, [slug]);
+  }, [slug, isConfigured, supabase]);
 
   if (!loading && !article) {
     notFound();
