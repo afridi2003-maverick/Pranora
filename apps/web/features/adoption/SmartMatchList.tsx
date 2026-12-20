@@ -23,7 +23,7 @@ export function SmartMatchList({
   onApplyAdoption,
 }: SmartMatchListProps) {
   const { isBangla } = useLocale();
-  const [matches] = useState<AdoptionMatch[]>(initialMatches);
+  const matches = initialMatches;
   const [isPrefModalOpen, setIsPrefModalOpen] = useState(false);
   const [selectedMatch, setSelectedMatch] = useState<AdoptionMatch | null>(null);
 
