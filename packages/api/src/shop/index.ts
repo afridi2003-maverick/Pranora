@@ -276,23 +276,19 @@ export async function createShopOrder(
   status: string;
 }> {
   if (client) {
-    try {
-      const { data, error } = await client.rpc('create_shop_order', {
-        p_provider_id: input.provider_id,
-        p_address_id: input.address_id ?? null,
-        p_shipping_address: input.shipping_address,
-        p_phone: input.phone,
-        p_items: input.items,
-        p_payment_method: input.payment_method as any,
-        p_delivery_fee: input.delivery_fee,
-        p_notes: input.notes ?? null,
-      });
+    const { data, error } = await client.rpc('create_shop_order', {
+      p_provider_id: input.provider_id,
+      p_address_id: input.address_id ?? null,
+      p_shipping_address: input.shipping_address,
+      p_phone: input.phone,
+      p_items: input.items,
+      p_payment_method: input.payment_method as any,
+      p_delivery_fee: input.delivery_fee,
+      p_notes: input.notes ?? null,
+    });
 
-      if (error) throw error;
-      if (data) return data as any;
-    } catch {
-      // Fallback below
-    }
+    if (error) throw new Error(error.message || 'Failed to place shop order');
+    return data as any;
   }
 
   // Fallback mock order creation with strict server-side stock & total checks
@@ -355,17 +351,13 @@ export async function cancelShopOrder(
   reason?: string
 ): Promise<{ success: boolean; order_id: string; status: string }> {
   if (client) {
-    try {
-      const { data, error } = await client.rpc('cancel_shop_order', {
-        p_order_id: orderId,
-        p_reason: reason ?? null,
-      });
+    const { data, error } = await client.rpc('cancel_shop_order', {
+      p_order_id: orderId,
+      p_reason: reason ?? null,
+    });
 
-      if (error) throw error;
-      if (data) return data as any;
-    } catch {
-      // Fallback
-    }
+    if (error) throw new Error(error.message || 'Failed to cancel shop order');
+    return data as any;
   }
 
   return {
@@ -392,18 +384,14 @@ export async function initOrderOnlinePayment(
   status: string;
 }> {
   if (client) {
-    try {
-      const { data, error } = await client.rpc('init_order_online_payment', {
-        p_order_id: orderId,
-        p_method: method as any,
-        p_gateway: 'sslcommerz',
-      });
+    const { data, error } = await client.rpc('init_order_online_payment', {
+      p_order_id: orderId,
+      p_method: method as any,
+      p_gateway: 'sslcommerz',
+    });
 
-      if (error) throw error;
-      if (data) return data as any;
-    } catch {
-      // Fallback
-    }
+    if (error) throw new Error(error.message || 'Failed to initiate order payment');
+    return data as any;
   }
 
   return {
@@ -425,46 +413,40 @@ export async function getMyOrders(
   userId: string
 ): Promise<ShopOrder[]> {
   if (client) {
-    try {
-      const { data, error } = await client
-        .from('orders')
-        .select(`
-          *,
-          order_items (
+    const { data, error } = await client
+      .from('orders')
+      .select(`
+        *,
+        order_items (
+          id,
+          order_id,
+          product_id,
+          quantity,
+          unit_price,
+          products (
             id,
-            order_id,
-            product_id,
-            quantity,
-            unit_price,
-            products (
-              id,
-              name_bn,
-              name_en,
-              images,
-              category
-            )
+            name_bn,
+            name_en,
+            images,
+            category
           )
-        `)
-        .eq('owner_id', userId)
-        .order('created_at', { ascending: false });
+        )
+      `)
+      .eq('owner_id', userId)
+      .order('created_at', { ascending: false });
 
-      if (error) throw error;
-      if (data && data.length > 0) {
-        return data.map((o: any) => ({
-          ...o,
-          items: (o.order_items || []).map((oi: any) => ({
-            id: oi.id,
-            order_id: oi.order_id,
-            product_id: oi.product_id,
-            quantity: oi.quantity,
-            unit_price: Number(oi.unit_price),
-            product: oi.products,
-          })),
-        })) as ShopOrder[];
-      }
-    } catch {
-      // Fallback
-    }
+    if (error) throw new Error(error.message || 'Failed to load orders');
+    return (data ?? []).map((o: any) => ({
+      ...o,
+      items: (o.order_items || []).map((oi: any) => ({
+        id: oi.id,
+        order_id: oi.order_id,
+        product_id: oi.product_id,
+        quantity: oi.quantity,
+        unit_price: Number(oi.unit_price),
+        product: oi.products,
+      })),
+    })) as ShopOrder[];
   }
 
   // Return realistic mock orders for development
