@@ -1,0 +1,153 @@
+-- Forward-fix migration for BUG-09
+-- Fix runtime crash in create_shop_order: public.providers uses owner_user_id, not user_id.
+
+create or replace function public.create_shop_order(
+  p_provider_id uuid,
+  p_address_id uuid default null,
+  p_shipping_address text default null,
+  p_phone text default null,
+  p_items jsonb default '[]'::jsonb,
+  p_payment_method public.payment_method default 'cash',
+  p_delivery_fee numeric default 60.00,
+  p_notes text default null
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_caller_id uuid;
+  v_provider record;
+  v_order_id uuid;
+  v_order_code text;
+  v_item record;
+  v_product record;
+  v_subtotal numeric(10,2) := 0;
+  v_total numeric(10,2) := 0;
+  v_delivery_fee numeric(10,2) := coalesce(p_delivery_fee, 60.00);
+  v_shipping text;
+  v_phone text;
+  v_item_count integer := 0;
+begin
+  v_caller_id := auth.uid();
+  if v_caller_id is null then
+    raise exception 'Authentication required to place an order';
+  end if;
+
+  select * into v_provider from public.providers where id = p_provider_id;
+  if not found then
+    raise exception 'Shop provider not found';
+  end if;
+
+  if p_items is null or jsonb_array_length(p_items) = 0 then
+    raise exception 'Order must contain at least one product item';
+  end if;
+
+  if p_shipping_address is not null and trim(p_shipping_address) <> '' then
+    v_shipping := trim(p_shipping_address);
+  elsif p_address_id is not null then
+    select address_line into v_shipping from public.addresses where id = p_address_id and user_id = v_caller_id;
+    if v_shipping is null then
+      raise exception 'Shipping address not found';
+    end if;
+  else
+    raise exception 'Shipping address is required';
+  end if;
+
+  if p_phone is not null and trim(p_phone) <> '' then
+    v_phone := trim(p_phone);
+  else
+    select phone into v_phone from public.profiles where id = v_caller_id;
+    if v_phone is null or trim(v_phone) = '' then
+      raise exception 'Contact phone number is required';
+    end if;
+  end if;
+
+  v_order_code := 'PR-ORD-' || to_char(now(), 'YYMMDD') || '-' || lpad((floor(random() * 9000 + 1000)::int)::text, 4, '0');
+
+  for v_item in select * from jsonb_to_recordset(p_items) as x(product_id uuid, quantity int)
+  loop
+    v_item_count := v_item_count + 1;
+    if v_item.quantity is null or v_item.quantity <= 0 then
+      raise exception 'Invalid quantity for product %', v_item.product_id;
+    end if;
+
+    select * into v_product from public.products
+    where id = v_item.product_id and is_active = true
+    for update;
+
+    if not found then
+      raise exception 'Product % is not available', v_item.product_id;
+    end if;
+
+    if v_product.stock < v_item.quantity then
+      raise exception 'Insufficient stock for product % (available: %, requested: %)',
+        v_product.name_bn, v_product.stock, v_item.quantity;
+    end if;
+
+    v_subtotal := v_subtotal + (coalesce(v_product.sale_price, v_product.price) * v_item.quantity);
+  end loop;
+
+  v_total := v_subtotal + v_delivery_fee;
+
+  insert into public.orders (
+    code, owner_id, provider_id, address_id, shipping_address, phone,
+    status, subtotal, delivery_fee, total, payment_method, payment_status, notes
+  ) values (
+    v_order_code, v_caller_id, p_provider_id, p_address_id, v_shipping, v_phone,
+    'placed', v_subtotal, v_delivery_fee, v_total, p_payment_method, 'pending', p_notes
+  )
+  returning id into v_order_id;
+
+  for v_item in select * from jsonb_to_recordset(p_items) as x(product_id uuid, quantity int)
+  loop
+    select * into v_product from public.products where id = v_item.product_id;
+
+    insert into public.order_items (order_id, product_id, quantity, unit_price)
+    values (v_order_id, v_item.product_id, v_item.quantity, coalesce(v_product.sale_price, v_product.price));
+
+    update public.products
+    set stock = stock - v_item.quantity
+    where id = v_item.product_id;
+  end loop;
+
+  insert into public.notifications (
+    user_id, title_bn, title_en, body_bn, body_en, data, channel
+  ) values (
+    v_caller_id,
+    'অর্ডার সফলভাবে গ্রহণ করা হয়েছে (' || v_order_code || ')',
+    'Order Placed Successfully (' || v_order_code || ')',
+    'আপনার ৳' || v_total::text || ' মূল্যের অর্ডারটি গ্রহণ করা হয়েছে। ডেলিভারির সময় আপনাকে অবহিত করা হবে।',
+    'Your order of BDT ' || v_total::text || ' has been placed. You will be notified when shipped.',
+    jsonb_build_object('order_id', v_order_id, 'order_code', v_order_code, 'total', v_total),
+    'in_app'
+  );
+
+  if v_provider.owner_user_id is not null and v_provider.owner_user_id <> v_caller_id then
+    insert into public.notifications (
+      user_id, title_bn, title_en, body_bn, body_en, data, channel
+    ) values (
+      v_provider.owner_user_id,
+      'নতুন শপ অর্ডার প্রাপ্তি (' || v_order_code || ')',
+      'New Shop Order Received (' || v_order_code || ')',
+      'গ্রাহক ' || v_phone || ' থেকে ৳' || v_total::text || ' এর একটি নতুন অর্ডার এসেছে।',
+      'A new order of BDT ' || v_total::text || ' received from customer ' || v_phone || '.',
+      jsonb_build_object('order_id', v_order_id, 'order_code', v_order_code, 'total', v_total),
+      'in_app'
+    );
+  end if;
+
+  return jsonb_build_object(
+    'success', true,
+    'order_id', v_order_id,
+    'order_code', v_order_code,
+    'subtotal', v_subtotal,
+    'delivery_fee', v_delivery_fee,
+    'total', v_total,
+    'payment_method', p_payment_method,
+    'payment_status', 'pending',
+    'status', 'placed'
+  );
+end;
+$$;
