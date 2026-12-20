@@ -34,12 +34,11 @@ export function buildGatewayUrl(
   options?: { isSandbox?: boolean; storeId?: string; storePasswd?: string }
 ): SSLCommerzSessionResponse {
   const storeId = options?.storeId || process.env.SSLCOMMERZ_STORE_ID;
-  const storePasswd = options?.storePasswd || process.env.SSLCOMMERZ_STORE_PASSWORD;
-  const isSandbox = options?.isSandbox ?? (process.env.SSLCOMMERZ_IS_SANDBOX !== 'false');
 
   // If live credentials are not set or in test/dev, generate local mock gateway checkout
   if (!storeId || storeId.includes('placeholder') || storeId.includes('live001')) {
-    const mockRedirect = `${params.successUrl}?tran_id=${encodeURIComponent(
+    const separator = params.successUrl.includes('?') ? '&' : '?';
+    const mockRedirect = `${params.successUrl}${separator}tran_id=${encodeURIComponent(
       params.transactionId
     )}&val_id=VAL-${Date.now()}&amount=${params.amount}&status=VALID&bank_tran_id=BT-${Date.now()}&card_type=bKash-MS&card_brand=MOBILEBANKING`;
 
@@ -50,14 +49,47 @@ export function buildGatewayUrl(
     };
   }
 
-  // Live / Sandbox SSLCommerz Gateway endpoint
-  const baseUrl = isSandbox
+  // Never expose store_passwd in client-facing query strings.
+  // Live/sandbox SSLCommerz v4 sessions must be created server-side via POST (initiateSSLCommerzSession).
+  return {
+    status: 'FAILED',
+    failedreason:
+      'Live SSLCommerz sessions must be initiated server-side via POST (initiateSSLCommerzSession) so credentials are never exposed in URLs.',
+    GatewayPageURL: params.failUrl,
+  };
+}
+
+/**
+ * Server-side only: initiates an SSLCommerz v4 payment session via HTTP POST
+ * so `store_passwd` is sent strictly in the request body and never exposed in URLs.
+ */
+export async function initiateSSLCommerzSession(
+  params: SSLCommerzInitParams,
+  options?: { isSandbox?: boolean; storeId?: string; storePasswd?: string }
+): Promise<SSLCommerzSessionResponse> {
+  const storeId = options?.storeId || process.env.SSLCOMMERZ_STORE_ID;
+  const storePasswd = options?.storePasswd || process.env.SSLCOMMERZ_STORE_PASSWORD;
+  const isSandbox = options?.isSandbox ?? process.env.SSLCOMMERZ_IS_SANDBOX !== 'false';
+
+  if (!storeId || storeId.includes('placeholder') || storeId.includes('live001')) {
+    return buildGatewayUrl(params, options);
+  }
+
+  if (!storePasswd) {
+    return {
+      status: 'FAILED',
+      failedreason: 'SSLCOMMERZ_STORE_PASSWORD is not configured.',
+      GatewayPageURL: params.failUrl,
+    };
+  }
+
+  const endpoint = isSandbox
     ? 'https://sandbox.sslcommerz.com/gwprocess/v4/api.php'
     : 'https://securepay.sslcommerz.com/gwprocess/v4/api.php';
 
-  const queryParams = new URLSearchParams({
+  const body = new URLSearchParams({
     store_id: storeId,
-    store_passwd: storePasswd || '',
+    store_passwd: storePasswd,
     total_amount: params.amount.toString(),
     currency: params.currency || 'BDT',
     tran_id: params.transactionId,
@@ -77,9 +109,32 @@ export function buildGatewayUrl(
     product_profile: 'general',
   });
 
+  const res = await fetch(endpoint, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: body.toString(),
+  });
+
+  if (!res.ok) {
+    return {
+      status: 'FAILED',
+      failedreason: `SSLCommerz API returned HTTP ${res.status}`,
+      GatewayPageURL: params.failUrl,
+    };
+  }
+
+  const data = (await res.json()) as Partial<SSLCommerzSessionResponse>;
+  if (data.status === 'SUCCESS' && data.GatewayPageURL) {
+    return {
+      status: 'SUCCESS',
+      sessionkey: data.sessionkey,
+      GatewayPageURL: data.GatewayPageURL,
+    };
+  }
+
   return {
-    status: 'SUCCESS',
-    sessionkey: `SESSION-${params.transactionId}`,
-    GatewayPageURL: `${baseUrl}?${queryParams.toString()}`,
+    status: 'FAILED',
+    failedreason: data.failedreason || 'SSLCommerz session creation failed',
+    GatewayPageURL: params.failUrl,
   };
 }
