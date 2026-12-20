@@ -94,6 +94,21 @@ Deno.serve(async (req: Request) => {
     return new Response('Method Not Allowed', { status: 405 });
   }
 
+  // Require bearer token matching service-role key or dedicated CRON_SECRET
+  const authHeader = req.headers.get('Authorization') || '';
+  const cronSecret = Deno.env.get('CRON_SECRET');
+  const expectedServiceBearer = `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`;
+  const expectedCronBearer = cronSecret ? `Bearer ${cronSecret}` : null;
+  if (
+    authHeader !== expectedServiceBearer &&
+    (!expectedCronBearer || authHeader !== expectedCronBearer)
+  ) {
+    return new Response(JSON.stringify({ error: 'Unauthorized' }), {
+      status: 401,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  }
+
   const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
     auth: { persistSession: false },
   });

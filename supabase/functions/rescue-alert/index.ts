@@ -13,14 +13,28 @@ interface RescueAlertRequest {
   customNote?: string;
 }
 
-export const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-};
+const ALLOWED_ORIGINS = (Deno.env.get('ALLOWED_ORIGINS') || '')
+  .split(',')
+  .map((o) => o.trim())
+  .filter(Boolean);
+
+function buildCorsHeaders(origin: string | null) {
+  const allowOrigin =
+    origin && (ALLOWED_ORIGINS.length === 0 ? false : ALLOWED_ORIGINS.includes(origin))
+      ? origin
+      : ALLOWED_ORIGINS[0] || 'https://pranora.com.bd';
+  return {
+    'Access-Control-Allow-Origin': allowOrigin,
+    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  };
+}
+
+export const corsHeaders = buildCorsHeaders(null);
 
 serve(async (req) => {
+  const reqCorsHeaders = buildCorsHeaders(req.headers.get('origin'));
   if (req.method === 'OPTIONS') {
-    return new Response('ok', { headers: corsHeaders });
+    return new Response('ok', { headers: reqCorsHeaders });
   }
 
   try {
@@ -28,17 +42,43 @@ serve(async (req) => {
     const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
+    const authHeader = req.headers.get('Authorization') || '';
+    if (!authHeader.startsWith('Bearer ')) {
+      return new Response(
+        JSON.stringify({ error: 'Unauthorized' }),
+        { status: 401, headers: { ...reqCorsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    const token = authHeader.slice('Bearer '.length).trim();
+    const isServiceRole = Boolean(supabaseServiceKey && token === supabaseServiceKey);
+    if (!isServiceRole) {
+      const { data: userData, error: authErr } = await supabase.auth.getUser(token);
+      if (authErr || !userData?.user) {
+        return new Response(
+          JSON.stringify({ error: 'Unauthorized' }),
+          { status: 401, headers: { ...reqCorsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+    }
+
     const payload: RescueAlertRequest = await req.json();
     const { reportId, type = 'urgent_report' } = payload;
 
     if (!reportId && type !== 'escalation') {
       return new Response(
         JSON.stringify({ error: 'reportId is required' }),
-        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        { status: 400, headers: { ...reqCorsHeaders, 'Content-Type': 'application/json' } }
       );
     }
 
     if (type === 'escalation') {
+      if (!isServiceRole) {
+        return new Response(
+          JSON.stringify({ error: 'Forbidden: escalation requires service role' }),
+          { status: 403, headers: { ...reqCorsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
       // Trigger database 15-minute escalation routine
       const { data, error } = await supabase.rpc('escalate_unreviewed_rescue_reports');
       if (error) throw error;
@@ -49,7 +89,7 @@ serve(async (req) => {
           mode: 'escalation',
           result: data,
         }),
-        { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        { status: 200, headers: { ...reqCorsHeaders, 'Content-Type': 'application/json' } }
       );
     }
 
@@ -73,13 +113,13 @@ serve(async (req) => {
         mode: 'urgent_report',
         result: alertResult,
       }),
-      { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      { status: 200, headers: { ...reqCorsHeaders, 'Content-Type': 'application/json' } }
     );
   } catch (error: any) {
     console.error('Error in rescue-alert edge function:', error);
     return new Response(
       JSON.stringify({ error: error.message || 'Internal server error' }),
-      { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      { status: 500, headers: { ...reqCorsHeaders, 'Content-Type': 'application/json' } }
     );
   }
 });
