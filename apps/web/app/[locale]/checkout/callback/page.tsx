@@ -12,15 +12,17 @@ import Link from 'next/link';
 import { useLocale } from '@pranora/i18n';
 import { Button, Card } from '@pranora/ui';
 import { verifyPayment } from '@pranora/api';
+import { useSession } from '../../../../hooks/useSession';
 
 function CallbackContent() {
   const { isBangla } = useLocale();
+  const { supabase, isConfigured } = useSession();
   const searchParams = useSearchParams();
 
   const status = searchParams.get('status') || 'success';
-  const tranId = searchParams.get('tran_id') || 'PRN-DEMO-001';
+  const tranId = searchParams.get('tran_id') || '';
   const valId = searchParams.get('val_id') || undefined;
-  const amount = searchParams.get('amount') || '500';
+  const amount = searchParams.get('amount') || '0';
   const cardType = searchParams.get('card_type') || 'bKash';
 
   const [loading, setLoading] = useState(true);
@@ -29,27 +31,44 @@ function CallbackContent() {
   useEffect(() => {
     let mounted = true;
     async function handleVerify() {
+      let isOk = false;
       if (status === 'success' && tranId) {
-        try {
-          await verifyPayment(null as any, {
-            transactionId: tranId,
-            valId,
-            cardType,
-          });
-        } catch {
-          // Handled gracefully
+        if (!isConfigured) {
+          isOk = true;
+        } else {
+          try {
+            // Query server-side payment status; do not trust URL query params alone.
+            const { data, error } = await (supabase as any)
+              .from('payments')
+              .select('status')
+              .eq('gateway_tran_id', tranId)
+              .maybeSingle();
+
+            if (!error && (data as { status?: string } | null)?.status === 'paid') {
+              isOk = true;
+            } else {
+              const res = await verifyPayment(supabase, {
+                transactionId: tranId,
+                valId,
+                cardType,
+              });
+              isOk = Boolean(res.success && res.status === 'paid');
+            }
+          } catch {
+            isOk = false;
+          }
         }
       }
       if (mounted) {
-        setVerified(status === 'success');
+        setVerified(isOk);
         setLoading(false);
       }
     }
-    handleVerify();
+    void handleVerify();
     return () => {
       mounted = false;
     };
-  }, [status, tranId, valId, cardType]);
+  }, [status, tranId, valId, cardType, supabase, isConfigured]);
 
   if (loading) {
     return (
