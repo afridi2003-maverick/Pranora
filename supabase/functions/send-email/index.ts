@@ -1,28 +1,39 @@
 // ============================================================
 // Supabase Edge Function: send-email
 // Generates verification OTP + link token, persists hashed challenge,
-// and delivers localized (bn/en) verification emails via Resend API
-// (with safe console fallback in local development).
+// and delivers localized (bn/en) verification & transactional emails
+// via Gmail SMTP (pranora160@gmail.com), Resend API, or console dev fallback.
 // ============================================================
 
 import { serve } from 'https://deno.land/std@0.177.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.39.0';
+import { SMTPClient } from 'https://deno.land/x/denomailer@1.6.0/mod.ts';
 
 type VerificationPurpose = 'account_email' | 'provider_email' | 'shelter_email';
 type EmailLocale = 'bn' | 'en';
+type EmailTemplateKey =
+  | 'welcome'
+  | 'role_verified'
+  | 'booking_confirmed'
+  | 'order_confirmed';
 
 interface RequestVerificationPayload {
-  action?: 'request_verification' | 'send_custom';
+  action?: 'request_verification' | 'send_custom' | 'send_template';
   email?: string;
   purpose?: VerificationPurpose;
   providerId?: string | null;
   locale?: EmailLocale;
   appBaseUrl?: string;
-  // Server-only custom email fields
+  // Service-role custom email fields
   subject?: string;
   html?: string;
   text?: string;
+  // Service-role transactional template fields
+  templateKey?: EmailTemplateKey;
+  templateData?: Record<string, string | number | boolean | null | undefined>;
 }
+
+const DEFAULT_SENDER_EMAIL = 'pranora160@gmail.com';
 
 const ALLOWED_ORIGINS = (Deno.env.get('ALLOWED_ORIGINS') || '')
   .split(',')
@@ -66,6 +77,22 @@ function escapeHtml(value: string): string {
     .replaceAll("'", '&#39;');
 }
 
+function wrapEmailLayout(locale: EmailLocale, title: string, bodyHtml: string): string {
+  const footerNote =
+    locale === 'bn'
+      ? `প্রাণোরা (Pranora) • যোগাযোগ: ${DEFAULT_SENDER_EMAIL}`
+      : `Pranora • Support: ${DEFAULT_SENDER_EMAIL}`;
+
+  return `
+    <div style="font-family: Arial, sans-serif; max-width: 560px; margin: 0 auto; padding: 24px; color: #162018; background: #f8faf8; border-radius: 12px; border: 1px solid #d9e5dc;">
+      <h2 style="margin-top: 0; color: #1f5c37;">${escapeHtml(title)}</h2>
+      ${bodyHtml}
+      <hr style="border: none; border-top: 1px solid #d9e5dc; margin: 24px 0 12px;" />
+      <p style="font-size: 11px; color: #67766b; margin: 0;">${escapeHtml(footerNote)}</p>
+    </div>
+  `.trim();
+}
+
 function buildVerificationEmail(params: {
   locale: EmailLocale;
   email: string;
@@ -96,36 +123,31 @@ function buildVerificationEmail(params: {
   const safeCode = escapeHtml(code);
   const safeUrl = escapeHtml(verifyUrl);
 
-  const html = isBangla
+  const bodyHtml = isBangla
     ? `
-      <div style="font-family: Arial, sans-serif; max-width: 560px; margin: 0 auto; padding: 24px; color: #162018; background: #f8faf8; border-radius: 12px; border: 1px solid #d9e5dc;">
-        <h2 style="margin-top: 0; color: #1f5c37;">প্রাণোরা (Pranora)</h2>
-        <p>হ্যালো,</p>
-        <p><strong>${safeEmail}</strong> ঠিকানাটি আপনার ${purposeLabel} হিসেবে যাচাই করতে নিচের ৬ সংখ্যার কোডটি ব্যবহার করুন অথবা বাটনে ক্লিক করুন:</p>
-        <div style="margin: 20px 0; padding: 16px; background: #ffffff; border: 1px dashed #2f6b45; border-radius: 10px; text-align: center;">
-          <span style="font-size: 28px; font-weight: bold; letter-spacing: 6px; color: #1f5c37;">${safeCode}</span>
-        </div>
-        <p style="text-align: center; margin: 24px 0;">
-          <a href="${safeUrl}" style="display: inline-block; background: #2f6b45; color: #ffffff; text-decoration: none; font-weight: bold; padding: 12px 24px; border-radius: 8px;">ইমেইল যাচাই করুন</a>
-        </p>
-        <p style="font-size: 12px; color: #526056;">এই কোড ও লিংকটি ১০ মিনিটের জন্য বৈধ। আপনি এই অনুরোধ না করে থাকলে ইমেইলটি উপেক্ষা করুন।</p>
+      <p>হ্যালো,</p>
+      <p><strong>${safeEmail}</strong> ঠিকানাটি আপনার ${purposeLabel} হিসেবে যাচাই করতে নিচের ৬ সংখ্যার কোডটি ব্যবহার করুন অথবা বাটনে ক্লিক করুন:</p>
+      <div style="margin: 20px 0; padding: 16px; background: #ffffff; border: 1px dashed #2f6b45; border-radius: 10px; text-align: center;">
+        <span style="font-size: 28px; font-weight: bold; letter-spacing: 6px; color: #1f5c37;">${safeCode}</span>
       </div>
-    `.trim()
+      <p style="text-align: center; margin: 24px 0;">
+        <a href="${safeUrl}" style="display: inline-block; background: #2f6b45; color: #ffffff; text-decoration: none; font-weight: bold; padding: 12px 24px; border-radius: 8px;">ইমেইল যাচাই করুন</a>
+      </p>
+      <p style="font-size: 12px; color: #526056;">এই কোড ও লিংকটি ১০ মিনিটের জন্য বৈধ। আপনি এই অনুরোধ না করে থাকলে ইমেইলটি উপেক্ষা করুন।</p>
+    `
     : `
-      <div style="font-family: Arial, sans-serif; max-width: 560px; margin: 0 auto; padding: 24px; color: #162018; background: #f8faf8; border-radius: 12px; border: 1px solid #d9e5dc;">
-        <h2 style="margin-top: 0; color: #1f5c37;">Pranora</h2>
-        <p>Hello,</p>
-        <p>To verify <strong>${safeEmail}</strong> as your ${purposeLabel}, enter the 6-digit code below or click the verification button:</p>
-        <div style="margin: 20px 0; padding: 16px; background: #ffffff; border: 1px dashed #2f6b45; border-radius: 10px; text-align: center;">
-          <span style="font-size: 28px; font-weight: bold; letter-spacing: 6px; color: #1f5c37;">${safeCode}</span>
-        </div>
-        <p style="text-align: center; margin: 24px 0;">
-          <a href="${safeUrl}" style="display: inline-block; background: #2f6b45; color: #ffffff; text-decoration: none; font-weight: bold; padding: 12px 24px; border-radius: 8px;">Verify Email Address</a>
-        </p>
-        <p style="font-size: 12px; color: #526056;">This code and link expire in 10 minutes. If you did not request this, you can safely ignore this email.</p>
+      <p>Hello,</p>
+      <p>To verify <strong>${safeEmail}</strong> as your ${purposeLabel}, enter the 6-digit code below or click the verification button:</p>
+      <div style="margin: 20px 0; padding: 16px; background: #ffffff; border: 1px dashed #2f6b45; border-radius: 10px; text-align: center;">
+        <span style="font-size: 28px; font-weight: bold; letter-spacing: 6px; color: #1f5c37;">${safeCode}</span>
       </div>
-    `.trim();
+      <p style="text-align: center; margin: 24px 0;">
+        <a href="${safeUrl}" style="display: inline-block; background: #2f6b45; color: #ffffff; text-decoration: none; font-weight: bold; padding: 12px 24px; border-radius: 8px;">Verify Email Address</a>
+      </p>
+      <p style="font-size: 12px; color: #526056;">This code and link expire in 10 minutes. If you did not request this, you can safely ignore this email.</p>
+    `;
 
+  const html = wrapEmailLayout(locale, isBangla ? 'প্রাণোরা (Pranora)' : 'Pranora', bodyHtml);
   const text = isBangla
     ? `প্রাণোরা ইমেইল যাচাইকরণ কোড: ${code}\nযাচাই লিংক: ${verifyUrl}\nএই কোডটি ১০ মিনিটের মধ্যে মেয়াদোত্তীর্ণ হবে।`
     : `Your Pranora verification code is: ${code}\nOr verify using this link: ${verifyUrl}\nThis code and link expire in 10 minutes.`;
@@ -133,15 +155,130 @@ function buildVerificationEmail(params: {
   return { subject, html, text };
 }
 
+function buildTransactionalTemplate(params: {
+  templateKey: EmailTemplateKey;
+  locale: EmailLocale;
+  data: Record<string, string | number | boolean | null | undefined>;
+}): { subject: string; html: string; text: string } {
+  const { templateKey, locale, data } = params;
+  const isBangla = locale === 'bn';
+  const name = escapeHtml(String(data.name || (isBangla ? 'ব্যবহারকারী' : 'there')));
+
+  if (templateKey === 'welcome') {
+    const subject = isBangla ? 'প্রাণোরায় আপনাকে স্বাগতম!' : 'Welcome to Pranora!';
+    const body = isBangla
+      ? `<p>প্রিয় ${name},</p><p>প্রাণোরায় যোগ দেওয়ার জন্য ধন্যবাদ! এখন আপনি ভেট অ্যাপয়েন্টমেন্ট, পোষা প্রাণীর স্বাস্থ্য রেকর্ড, দত্তক এবং জরুরি উদ্ধার সেবা ব্যবহার করতে পারবেন।</p>`
+      : `<p>Hi ${name},</p><p>Welcome to Pranora! You can now manage pet health records, book vet visits, explore adoption listings, and access urgent rescue support.</p>`;
+    return {
+      subject,
+      html: wrapEmailLayout(locale, subject, body),
+      text: isBangla
+        ? `প্রিয় ${String(data.name || 'ব্যবহারকারী')}, প্রাণোরায় আপনাকে স্বাগতম!`
+        : `Hi ${String(data.name || 'there')}, welcome to Pranora!`,
+    };
+  }
+
+  if (templateKey === 'role_verified') {
+    const roleLabel = escapeHtml(String(data.roleLabel || data.role || 'Account'));
+    const approved = Boolean(data.approved ?? true);
+    const subject = isBangla
+      ? approved
+        ? `প্রাণোরা — আপনার ${roleLabel} ভূমিকা অনুমোদিত হয়েছে`
+        : `প্রাণোরা — আপনার ${roleLabel} আবেদন আপডেট`
+      : approved
+      ? `Pranora — Your ${roleLabel} role is verified`
+      : `Pranora — Update on your ${roleLabel} request`;
+    const note = data.note ? `<p>${escapeHtml(String(data.note))}</p>` : '';
+    const body = isBangla
+      ? `<p>হ্যালো ${name},</p><p>${approved ? `অভিনন্দন! আপনার <strong>${roleLabel}</strong> ভূমিকা যাচাই সম্পন্ন হয়েছে।` : `আপনার <strong>${roleLabel}</strong> যাচাইয়ের আবেদনটি অনুমোদিত হয়নি।`}</p>${note}`
+      : `<p>Hello ${name},</p><p>${approved ? `Congratulations! Your <strong>${roleLabel}</strong> role has been verified by our admin team.` : `Your <strong>${roleLabel}</strong> verification request was not approved.`}</p>${note}`;
+    return {
+      subject,
+      html: wrapEmailLayout(locale, subject, body),
+      text: `${subject}\n${String(data.note || '')}`.trim(),
+    };
+  }
+
+  if (templateKey === 'booking_confirmed') {
+    const code = escapeHtml(String(data.code || '—'));
+    const startsAt = escapeHtml(String(data.startsAt || '—'));
+    const subject = isBangla
+      ? `প্রাণোরা — বুকিং নিশ্চিত (#${code})`
+      : `Pranora — Booking Confirmed (#${code})`;
+    const body = isBangla
+      ? `<p>প্রিয় ${name},</p><p>আপনার বুকিং <strong>#${code}</strong> নিশ্চিত হয়েছে। সময়: <strong>${startsAt}</strong>।</p>`
+      : `<p>Hi ${name},</p><p>Your booking <strong>#${code}</strong> is confirmed for <strong>${startsAt}</strong>.</p>`;
+    return {
+      subject,
+      html: wrapEmailLayout(locale, subject, body),
+      text: isBangla
+        ? `আপনার বুকিং #${String(data.code || '')} নিশ্চিত হয়েছে (${String(data.startsAt || '')})।`
+        : `Your Pranora booking #${String(data.code || '')} is confirmed for ${String(data.startsAt || '')}.`,
+    };
+  }
+
+  const orderCode = escapeHtml(String(data.orderCode || '—'));
+  const total = escapeHtml(String(data.total || '0'));
+  const subject = isBangla
+    ? `প্রাণোরা শপ — অর্ডার নিশ্চিত (#${orderCode})`
+    : `Pranora Shop — Order Confirmed (#${orderCode})`;
+  const body = isBangla
+    ? `<p>প্রিয় ${name},</p><p>আপনার শপ অর্ডার <strong>#${orderCode}</strong> গৃহীত হয়েছে। মোট মূল্য: <strong>৳${total}</strong>।</p>`
+    : `<p>Hi ${name},</p><p>Your shop order <strong>#${orderCode}</strong> has been placed. Total: <strong>৳${total}</strong>.</p>`;
+  return {
+    subject,
+    html: wrapEmailLayout(locale, subject, body),
+    text: isBangla
+      ? `অর্ডার #${String(data.orderCode || '')} গৃহীত হয়েছে। মোট: ৳${String(data.total || '0')}`
+      : `Order #${String(data.orderCode || '')} confirmed. Total: BDT ${String(data.total || '0')}`,
+  };
+}
+
 async function deliverEmail(params: {
   to: string;
   subject: string;
   html: string;
   text: string;
-}): Promise<{ provider: 'resend' | 'console_dev'; messageId?: string }> {
+}): Promise<{ provider: 'gmail_smtp' | 'resend' | 'console_dev'; messageId?: string }> {
+  const smtpUser = Deno.env.get('SMTP_USER')?.trim();
+  const smtpPass = Deno.env.get('SMTP_PASS')?.trim();
+  const smtpHost = Deno.env.get('SMTP_HOST')?.trim() || 'smtp.gmail.com';
+  const smtpPort = Number(Deno.env.get('SMTP_PORT')?.trim() || '465');
   const resendApiKey = Deno.env.get('RESEND_API_KEY')?.trim();
-  const fromAddress = Deno.env.get('EMAIL_FROM')?.trim() || 'Pranora <no-reply@pranora.com.bd>';
+  const fromAddress =
+    Deno.env.get('EMAIL_FROM')?.trim() ||
+    (smtpUser ? `Pranora <${smtpUser}>` : `Pranora <${DEFAULT_SENDER_EMAIL}>`);
 
+  // 1. Prefer Gmail / Custom SMTP when credentials are configured
+  if (smtpUser && smtpPass) {
+    const client = new SMTPClient({
+      connection: {
+        hostname: smtpHost,
+        port: Number.isFinite(smtpPort) ? smtpPort : 465,
+        tls: smtpPort === 465,
+        auth: {
+          username: smtpUser,
+          password: smtpPass,
+        },
+      },
+    });
+
+    try {
+      await client.send({
+        from: fromAddress,
+        to: params.to,
+        subject: params.subject,
+        content: params.text,
+        html: params.html,
+      });
+    } finally {
+      await client.close();
+    }
+
+    return { provider: 'gmail_smtp' };
+  }
+
+  // 2. Fallback to Resend API if configured with a verified custom domain
   if (resendApiKey) {
     const resp = await fetch('https://api.resend.com/emails', {
       method: 'POST',
@@ -167,8 +304,9 @@ async function deliverEmail(params: {
     return { provider: 'resend', messageId: result?.id };
   }
 
+  // 3. Local dev console fallback
   console.log(
-    `[DEV Email Verification] To: ${params.to} | Subject: ${params.subject}\n${params.text}`
+    `[DEV Email Verification] From: ${fromAddress} | To: ${params.to} | Subject: ${params.subject}\n${params.text}`
   );
   return { provider: 'console_dev' };
 }
@@ -236,16 +374,44 @@ serve(async (req) => {
 
     const payload: RequestVerificationPayload = await req.json();
     const action = payload.action || 'request_verification';
+    const locale: EmailLocale = payload.locale === 'en' ? 'en' : 'bn';
 
-    if (action === 'send_custom') {
+    if (action === 'send_custom' || action === 'send_template') {
       if (!isServiceRole) {
         return new Response(
-          JSON.stringify({ error: 'Forbidden: custom emails require service_role authorization' }),
+          JSON.stringify({ error: 'Forbidden: server role required' }),
           { status: 403, headers: { ...reqCorsHeaders, 'Content-Type': 'application/json' } }
         );
       }
 
-      if (!payload.email || !payload.subject || (!payload.html && !payload.text)) {
+      const recipient = (payload.email || '').trim().toLowerCase();
+      if (!recipient) {
+        return new Response(
+          JSON.stringify({ error: 'Recipient email is required' }),
+          { status: 400, headers: { ...reqCorsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+
+      let subject = payload.subject || '';
+      let html = payload.html || '';
+      let text = payload.text || '';
+
+      if (action === 'send_template') {
+        if (!payload.templateKey) {
+          return new Response(
+            JSON.stringify({ error: 'templateKey is required' }),
+            { status: 400, headers: { ...reqCorsHeaders, 'Content-Type': 'application/json' } }
+          );
+        }
+        const rendered = buildTransactionalTemplate({
+          templateKey: payload.templateKey,
+          locale,
+          data: payload.templateData ?? {},
+        });
+        subject = rendered.subject;
+        html = rendered.html;
+        text = rendered.text;
+      } else if (!subject || (!html && !text)) {
         return new Response(
           JSON.stringify({ error: 'email, subject, and html/text are required' }),
           { status: 400, headers: { ...reqCorsHeaders, 'Content-Type': 'application/json' } }
@@ -253,10 +419,10 @@ serve(async (req) => {
       }
 
       const delivery = await deliverEmail({
-        to: payload.email.trim().toLowerCase(),
-        subject: payload.subject,
-        html: payload.html || payload.text || '',
-        text: payload.text || payload.subject,
+        to: recipient,
+        subject,
+        html: html || text,
+        text: text || subject,
       });
 
       return new Response(
@@ -274,7 +440,6 @@ serve(async (req) => {
 
     const normalizedEmail = (payload.email || '').trim().toLowerCase();
     const purpose: VerificationPurpose = payload.purpose || 'account_email';
-    const locale: EmailLocale = payload.locale === 'en' ? 'en' : 'bn';
     const providerId = payload.providerId || null;
 
     if (!normalizedEmail) {

@@ -44,11 +44,41 @@ export function EmailVerificationCard({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [infoMsg, setInfoMsg] = useState<string | null>(null);
   const [statusData, setStatusData] = useState<EmailVerificationStatus | null>(null);
+  const [smtpServerConfigured, setSmtpServerConfigured] = useState<boolean>(false);
+  const [smtpSenderEmail, setSmtpSenderEmail] = useState<string | null>(null);
   const [demoHint, setDemoHint] = useState<{ code?: string; token?: string } | null>(null);
 
   const loadStatus = useCallback(async () => {
     if (purpose !== 'account_email') return;
     if (isConfigured && !isAuthenticated) return;
+
+    if (!isConfigured) {
+      try {
+        const resp = await fetch('/api/email/verification', { cache: 'no-store' });
+        if (resp.ok) {
+          const json = (await resp.json()) as {
+            configured?: boolean;
+            senderEmail?: string | null;
+            status?: EmailVerificationStatus;
+          };
+          setSmtpServerConfigured(Boolean(json.configured));
+          setSmtpSenderEmail(json.senderEmail ?? null);
+          if (json.configured && json.status) {
+            setStatusData(json.status);
+            if (json.status.email && !email) {
+              setEmail(json.status.email);
+            }
+            if (json.status.pending && step === 'input') {
+              setEmail(json.status.pending.email);
+              setStep('verify');
+            }
+            return;
+          }
+        }
+      } catch {
+        // Fall back to in-memory demo status
+      }
+    }
 
     try {
       const res = await getEmailVerificationStatus(clientOrNull);
@@ -99,6 +129,42 @@ export function EmailVerificationCard({
 
     setIsLoading(true);
     try {
+      if (!isConfigured && smtpServerConfigured) {
+        const resp = await fetch('/api/email/verification', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'request',
+            email: parsed.data,
+            locale: isBangla ? 'bn' : 'en',
+          }),
+        });
+        const data = (await resp.json().catch(() => ({}))) as {
+          success?: boolean;
+          email?: string;
+          error?: string;
+        };
+        if (!resp.ok || !data.success) {
+          setErrorMsg(
+            data.error ||
+              (isBangla
+                ? 'ভেরিফিকেশন ইমেইল পাঠানো যায়নি।'
+                : 'Could not send verification email.')
+          );
+          return;
+        }
+        setEmail(data.email || parsed.data);
+        setStep('verify');
+        setCountdown(60);
+        setDemoHint(null);
+        setInfoMsg(
+          isBangla
+            ? `${data.email || parsed.data} ঠিকানায় ৬ সংখ্যার কোড ও ভেরিফিকেশন লিংক পাঠানো হয়েছে।`
+            : `A 6-digit verification code and confirmation link have been sent to ${data.email || parsed.data}.`
+        );
+        return;
+      }
+
       const appBaseUrl =
         typeof window !== 'undefined' ? window.location.origin : undefined;
 
@@ -160,6 +226,46 @@ export function EmailVerificationCard({
 
     setIsLoading(true);
     try {
+      if (!isConfigured && smtpServerConfigured) {
+        const resp = await fetch('/api/email/verification', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'confirm',
+            email: email.trim().toLowerCase(),
+            code: code.trim(),
+          }),
+        });
+        const data = (await resp.json().catch(() => ({}))) as {
+          success?: boolean;
+          email?: string;
+          error?: string;
+        };
+        if (!resp.ok || !data.success) {
+          setErrorMsg(
+            data.error ||
+              (isBangla ? 'কোডটি সঠিক নয় বা মেয়াদ শেষ।' : 'Invalid or expired verification code.')
+          );
+          return;
+        }
+        setDemoHint(null);
+        setCode('');
+        setStep('input');
+        await loadStatus();
+        const verifiedAddress = data.email || email.trim().toLowerCase();
+        setInfoMsg(
+          isBangla
+            ? `${verifiedAddress} সফলভাবে যাচাই হয়েছে!`
+            : `${verifiedAddress} has been verified!`
+        );
+        showToast({
+          type: 'success',
+          message: isBangla ? 'ইমেইল যাচাই সফল হয়েছে!' : 'Email verified successfully!',
+        });
+        onVerified?.(verifiedAddress);
+        return;
+      }
+
       const res = await confirmEmailVerification(clientOrNull, {
         email: email.trim().toLowerCase(),
         code: code.trim(),
@@ -242,11 +348,19 @@ export function EmailVerificationCard({
         </span>
       </div>
 
-      {!isConfigured && (
+      {!isConfigured && smtpServerConfigured && (
+        <div className="p-3 rounded-lg border border-green-300 bg-green-50 dark:bg-green-900/30 text-green-900 dark:text-green-200 text-xs">
+          {isBangla
+            ? `লাইভ Gmail SMTP সক্রিয় (${smtpSenderEmail || 'pranora160@gmail.com'}) — রিয়েল ভেরিফিকেশন ইমেইল পাঠানো হবে।`
+            : `Live Gmail SMTP active (${smtpSenderEmail || 'pranora160@gmail.com'}) — real verification emails will be delivered.`}
+        </div>
+      )}
+
+      {!isConfigured && !smtpServerConfigured && (
         <div className="p-3 rounded-lg border border-amber-300 bg-amber-50 dark:bg-amber-900/30 text-amber-900 dark:text-amber-200 text-xs">
           {isBangla
-            ? 'লোকাল ডেমো মোড: Supabase কনফিগার না থাকায় ইন-মেমরি সিমুলেশনে ইমেইল ভেরিফিকেশন চলবে।'
-            : 'Local demo mode: Supabase is not configured, so email verification uses the local demo simulator.'}
+            ? 'লোকাল ডেমো মোড: রিয়েল মেইল পাঠাতে .env.local-এ SMTP_USER ও SMTP_PASS (অথবা Supabase) সেট করুন।'
+            : 'Local demo mode: add SMTP_USER & SMTP_PASS in .env.local (or configure Supabase) to send real Gmail messages.'}
         </div>
       )}
 

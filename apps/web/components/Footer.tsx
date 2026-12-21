@@ -115,10 +115,10 @@ export function Footer() {
                 <span>{isBangla ? 'ইমেইল' : 'Email'}</span>
               </p>
               <a
-                href="mailto:support@pranora.com.bd"
+                href="mailto:pranora160@gmail.com"
                 className="block text-sm font-medium text-content-primary hover:text-accent transition-colors"
               >
-                support@pranora.com.bd
+                pranora160@gmail.com
               </a>
             </div>
           </div>

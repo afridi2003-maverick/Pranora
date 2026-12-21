@@ -28,6 +28,42 @@ function VerifyEmailContent() {
     async function verifyFromToken() {
       setLinkState('verifying');
       try {
+        if (!isConfigured) {
+          const statusResp = await fetch('/api/email/verification', { cache: 'no-store' });
+          if (statusResp.ok) {
+            const statusJson = (await statusResp.json()) as { configured?: boolean };
+            if (statusJson.configured) {
+              const confirmResp = await fetch('/api/email/verification', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ action: 'confirm', token }),
+              });
+              const confirmJson = (await confirmResp.json().catch(() => ({}))) as {
+                success?: boolean;
+                email?: string;
+                error?: string;
+              };
+              if (!confirmResp.ok || !confirmJson.success) {
+                if (!cancelled) {
+                  setLinkState('error');
+                  setLinkError(
+                    confirmJson.error ||
+                      (isBangla
+                        ? 'ভেরিফিকেশন লিংকটি অবৈধ বা মেয়াদোত্তীর্ণ।'
+                        : 'Verification link is invalid or expired.')
+                  );
+                }
+                return;
+              }
+              if (!cancelled) {
+                setVerifiedEmail(confirmJson.email ?? null);
+                setLinkState('verified');
+              }
+              return;
+            }
+          }
+        }
+
         const res = await confirmEmailVerification(isConfigured ? supabase : null, {
           token,
         });
