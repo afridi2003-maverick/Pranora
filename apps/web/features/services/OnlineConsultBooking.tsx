@@ -55,7 +55,15 @@ export function OnlineConsultBooking() {
 
   const handleBook = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selectedVet || chiefComplaint.trim().length < 5) return;
+    if (!selectedVet) return;
+    if (chiefComplaint.trim().length < 5) {
+      setErrorMsg(
+        isBangla
+          ? 'অনুগ্রহ করে পোষ্যের লক্ষণ অন্তত ৫ অক্ষরে লিখুন।'
+          : 'Please describe the pet symptoms (at least 5 characters).'
+      );
+      return;
+    }
     setIsSubmitting(true);
     setErrorMsg(null);
     try {
@@ -73,6 +81,7 @@ export function OnlineConsultBooking() {
         {
           vetName: isBangla ? selectedVet.nameBn : selectedVet.nameEn,
           originUrl: typeof window !== 'undefined' ? window.location.origin : undefined,
+          locale,
         }
       );
       setLastCreated(created);

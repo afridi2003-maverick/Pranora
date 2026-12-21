@@ -130,27 +130,40 @@ export function ProviderDashboard() {
 
   useEffect(() => {
     if (!isConfigured || !isAuthenticated) return;
+    let active = true;
     const client = supabase;
     getMyProviderProfile(client)
       .then((p) => {
-        if (p) {
-          setProfile(p);
-          getMyProviderLocations(client, p.id)
-            .then((locs) => {
-              const first = locs?.[0];
-              if (first) setLocation(first);
-            })
-            .catch(() => {});
-        }
+        if (!active || !p) return;
+        setProfile(p);
+        getMyProviderLocations(client, p.id)
+          .then((locs) => {
+            if (!active) return;
+            const first = locs?.[0];
+            if (first) {
+              setLocation(first);
+              getProviderDashboardSummary(client, first.id)
+                .then((s) => {
+                  if (active && s) {
+                    setStats(s);
+                    setNowServing(s.currentServingSerial ?? 7);
+                  }
+                })
+                .catch(() => {});
+              getProviderSerialQueue(client, first.id)
+                .then((q) => {
+                  if (active && q && q.length > 0) setSerials(q);
+                })
+                .catch(() => {});
+            }
+          })
+          .catch(() => {});
       })
       .catch(() => {});
-    getProviderDashboardSummary(client, 'loc-001')
-      .then((s) => { if (s) { setStats(s); setNowServing(s.currentServingSerial ?? 7); } })
-      .catch(() => {});
-    getProviderSerialQueue(client, 'loc-001')
-      .then((q) => { if (q && q.length > 0) setSerials(q); })
-      .catch(() => {});
-  }, []);
+    return () => {
+      active = false;
+    };
+  }, [isConfigured, isAuthenticated, supabase]);
 
   const t = {
     title: isBangla ? 'প্রদানকারী ড্যাশবোর্ড' : 'Provider Dashboard',

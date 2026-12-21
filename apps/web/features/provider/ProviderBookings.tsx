@@ -183,7 +183,7 @@ export function ProviderBookings({
     return () => {
       isMounted = false;
     };
-  }, [locationId]);
+  }, [locationId, isConfigured, isAuthenticated, supabase]);
 
   // Tab Filtering
   const pendingList = bookings.filter((b) => b.status === 'pending');

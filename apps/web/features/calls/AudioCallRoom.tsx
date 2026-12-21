@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useLocale } from '@pranora/i18n';
 import { Button, Card, Chip } from '@pranora/ui';
 import {
@@ -38,6 +38,13 @@ export function AudioCallRoom({
   const [isSpeakerOn, setIsSpeakerOn] = useState(true);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const connectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (connectTimerRef.current) clearTimeout(connectTimerRef.current);
+    };
+  }, []);
 
   useEffect(() => {
     if (callState !== 'active') return;
@@ -58,7 +65,8 @@ export function AudioCallRoom({
         call_type: 'audio',
       });
       setSession(created);
-      setTimeout(() => {
+      if (connectTimerRef.current) clearTimeout(connectTimerRef.current);
+      connectTimerRef.current = setTimeout(() => {
         setCallState((current) => (current === 'calling' ? 'active' : current));
       }, 1200);
     } catch {
@@ -72,6 +80,10 @@ export function AudioCallRoom({
   };
 
   const handleEndCall = async () => {
+    if (connectTimerRef.current) {
+      clearTimeout(connectTimerRef.current);
+      connectTimerRef.current = null;
+    }
     if (session) {
       try {
         const supabase = getSupabaseBrowserClient();

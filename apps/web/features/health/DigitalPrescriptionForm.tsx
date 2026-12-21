@@ -83,6 +83,7 @@ export function DigitalPrescriptionForm() {
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<'edit' | 'preview'>('edit');
 
   const t = {
@@ -134,20 +135,39 @@ export function DigitalPrescriptionForm() {
   }
 
   async function handleSavePrescription() {
-    setIsSubmitting(true);
+    setErrorMsg(null);
     setIsSuccess(false);
+
+    if (!diagnosis.trim()) {
+      setErrorMsg(
+        isBangla ? 'অনুগ্রহ করে রোগ নির্ণয় (Diagnosis) লিখুন।' : 'Please enter a clinical diagnosis.'
+      );
+      return;
+    }
+
+    const validMedicines = medicines.filter((m) => m.medicine.trim() && (m.dosage?.trim() ?? ''));
+    if (validMedicines.length === 0) {
+      setErrorMsg(
+        isBangla
+          ? 'অন্তত একটি ওষুধ ও ডোজ যোগ করুন।'
+          : 'Please include at least one medicine with a dosage.'
+      );
+      return;
+    }
+
+    setIsSubmitting(true);
 
     const payload: DigitalPrescriptionInput = {
       petId: patient.petId,
       bookingId: patient.bookingId,
       vetId: vet.vetId,
       visitDate,
-      diagnosis,
-      findings,
+      diagnosis: diagnosis.trim(),
+      findings: findings.trim(),
       weightKg: weightKg ? parseFloat(weightKg) : null,
       temperatureC: temperatureC ? parseFloat(temperatureC) : null,
-      medicines,
-      advice,
+      medicines: validMedicines,
+      advice: advice.trim(),
       followUpDate,
     };
 
@@ -155,13 +175,19 @@ export function DigitalPrescriptionForm() {
       if (isConfigured && isAuthenticated) {
         await createDigitalPrescription(supabase, payload);
       }
-    } catch {
-      // Offline fallback
+      setIsSuccess(true);
+      setViewMode('preview');
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error
+          ? err.message
+          : isBangla
+            ? 'প্রেসক্রিপশন সংরক্ষণ করা যায়নি।'
+            : 'Failed to issue prescription.'
+      );
+    } finally {
+      setIsSubmitting(false);
     }
-
-    setIsSuccess(true);
-    setViewMode('preview');
-    setIsSubmitting(false);
   }
 
   return (
@@ -191,6 +217,12 @@ export function DigitalPrescriptionForm() {
           </Button>
         </div>
       </div>
+
+      {errorMsg && (
+        <div className="p-4 bg-red-50 border border-red-200 rounded-xl text-red-800 text-sm font-medium">
+          {errorMsg}
+        </div>
+      )}
 
       {isSuccess && (
         <div className="p-4 bg-green-50 border border-green-200 rounded-xl text-green-800 text-sm font-medium flex items-center justify-between">

@@ -47,7 +47,14 @@ export function PetTaxiBooking() {
 
   const handleBook = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (pickupAddress.trim().length < 4 || dropoffAddress.trim().length < 4) return;
+    if (pickupAddress.trim().length < 4 || dropoffAddress.trim().length < 4) {
+      setErrorMsg(
+        isBangla
+          ? 'পিকআপ এবং গন্তব্যের ঠিকানা অন্তত ৪ অক্ষরের হতে হবে।'
+          : 'Pickup and dropoff addresses must be at least 4 characters.'
+      );
+      return;
+    }
     setIsSubmitting(true);
     setErrorMsg(null);
     try {
@@ -67,6 +74,7 @@ export function PetTaxiBooking() {
         },
         {
           originUrl: typeof window !== 'undefined' ? window.location.origin : undefined,
+          locale,
         }
       );
       setLastRide(created);

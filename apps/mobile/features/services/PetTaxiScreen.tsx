@@ -14,6 +14,7 @@ import {
   requestPetTaxi,
   getMyPetTaxiRides,
   createSupabaseClient,
+  resolvePublicSupabaseConfig,
   type PetTaxiRide,
   type PetTaxiVehicle,
 } from '@pranora/api';
@@ -29,36 +30,57 @@ export function PetTaxiScreen() {
   const [roundTrip, setRoundTrip] = useState(false);
   const [rides, setRides] = useState<PetTaxiRide[]>([]);
   const [lastRide, setLastRide] = useState<PetTaxiRide | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const estimatedFare = estimatePetTaxiFare(vehicleType, 7, roundTrip, needsCrate);
 
   useEffect(() => {
-    const supabase = createSupabaseClient(
-      'https://placeholder.supabase.co',
-      'placeholder'
-    );
-    getMyPetTaxiRides(supabase).then(setRides);
+    let active = true;
+    const { url, key } = resolvePublicSupabaseConfig();
+    const supabase = createSupabaseClient(url, key);
+    getMyPetTaxiRides(supabase)
+      .then((list) => {
+        if (active) setRides(list);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
   }, []);
 
   const handleBook = async () => {
-    if (pickupAddress.trim().length < 4 || dropoffAddress.trim().length < 4) return;
-    const supabase = createSupabaseClient(
-      'https://placeholder.supabase.co',
-      'placeholder'
-    );
-    const created = await requestPetTaxi(supabase, {
-      petId: '550e8400-e29b-41d4-a716-446655440201',
-      pickupAddress: pickupAddress.trim(),
-      dropoffAddress: dropoffAddress.trim(),
-      vehicleType,
-      needsCrate,
-      roundTrip,
-      scheduledAt: new Date(Date.now() + 3600 * 1000).toISOString(),
-      estimatedFareBdt: estimatedFare,
-      paymentMethod: 'sslcommerz',
-    });
-    setLastRide(created);
-    setRides((prev) => [created, ...prev]);
+    setErrorMsg(null);
+    if (pickupAddress.trim().length < 4 || dropoffAddress.trim().length < 4) {
+      setErrorMsg(
+        isBangla
+          ? 'পিকআপ এবং গন্তব্যের ঠিকানা অন্তত ৪ অক্ষরের হতে হবে।'
+          : 'Pickup and dropoff addresses must be at least 4 characters.'
+      );
+      return;
+    }
+    try {
+      const { url, key } = resolvePublicSupabaseConfig();
+      const supabase = createSupabaseClient(url, key);
+      const created = await requestPetTaxi(
+        supabase,
+        {
+          petId: '550e8400-e29b-41d4-a716-446655440201',
+          pickupAddress: pickupAddress.trim(),
+          dropoffAddress: dropoffAddress.trim(),
+          vehicleType,
+          needsCrate,
+          roundTrip,
+          scheduledAt: new Date(Date.now() + 3600 * 1000).toISOString(),
+          estimatedFareBdt: estimatedFare,
+          paymentMethod: 'sslcommerz',
+        },
+        { locale }
+      );
+      setLastRide(created);
+      setRides((prev) => [created, ...prev]);
+    } catch {
+      setErrorMsg(isBangla ? 'পেট ট্যাক্সি বুকিং ব্যর্থ হয়েছে।' : 'Failed to request Pet Taxi.');
+    }
   };
 
   return (
@@ -69,6 +91,12 @@ export function PetTaxiScreen() {
           ? 'ক্লিনিক, গ্রুমিং বা বাসায় নিরাপদ পোষ্য পরিবহন'
           : 'Safe, pet-friendly transport to clinics, groomers, or home'}
       </Text>
+
+      {errorMsg && (
+        <View style={[styles.banner, { backgroundColor: '#fee2e2' }]}>
+          <Text style={[styles.bannerText, { color: '#b91c1c' }]}>{errorMsg}</Text>
+        </View>
+      )}
 
       {lastRide && (
         <View style={styles.banner}>

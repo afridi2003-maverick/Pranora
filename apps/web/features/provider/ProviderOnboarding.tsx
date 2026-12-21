@@ -157,9 +157,14 @@ export function ProviderOnboarding() {
         await registerProvider(supabase, payload);
       }
       setSubmitted(true);
-    } catch {
-      // optimistic fallback for demo / test
-      setSubmitted(true);
+    } catch (err) {
+      setErrorMessage(
+        err instanceof Error
+          ? err.message
+          : isBangla
+            ? 'নিবন্ধন জমা দেওয়া যায়নি। আবার চেষ্টা করুন।'
+            : 'Failed to submit provider registration. Please try again.'
+      );
     } finally {
       setSubmitting(false);
     }

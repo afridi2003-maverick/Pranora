@@ -3,6 +3,7 @@ export type {
   OnlineConsultMode,
   OnlineConsultStatus,
 } from '@pranora/validation';
+import { createOnlineConsultSchema } from '@pranora/validation';
 import type {
   CreateOnlineConsultInput,
   OnlineConsultMode,
@@ -38,6 +39,18 @@ export interface OnlineConsultation {
   scheduledAt: string;
   status: OnlineConsultStatus;
   createdAt: string;
+}
+
+async function getAuthenticatedUserId(
+  client: TypedSupabaseClient | null | undefined
+): Promise<string | null> {
+  if (!client) return null;
+  try {
+    const { data } = await client.auth.getUser();
+    return data?.user?.id ?? null;
+  } catch {
+    return null;
+  }
 }
 
 export async function listOnlineConsultVets(
@@ -81,7 +94,7 @@ export async function listOnlineConsultVets(
 }
 
 export async function createOnlineConsultation(
-  _client: TypedSupabaseClient,
+  client: TypedSupabaseClient,
   input: CreateOnlineConsultInput,
   options?: {
     vetName?: string;
@@ -89,43 +102,108 @@ export async function createOnlineConsultation(
     customerName?: string;
     customerPhone?: string;
     originUrl?: string;
+    locale?: string;
   }
 ): Promise<OnlineConsultation> {
-  const tranId = `ONL-${Date.now()}`;
+  const parsed = createOnlineConsultSchema.parse(input);
+  const locale = options?.locale === 'en' ? 'en' : 'bn';
   const origin = options?.originUrl ?? 'https://pranora.com.bd';
+  const userId = await getAuthenticatedUserId(client);
+
+  let createdId = `onl-${Date.now()}`;
+  let tranId = `ONL-${Date.now()}`;
+  let status: OnlineConsultStatus = 'confirmed';
+  let createdAt = new Date().toISOString();
+
+  if (userId) {
+    const { data, error } = await (
+      client.rpc as unknown as (
+        fn: string,
+        args: Record<string, unknown>
+      ) => Promise<{ data: any; error: { message: string } | null }>
+    )('create_online_consultation', {
+      p_vet_id: parsed.vetId,
+      p_pet_id: parsed.petId,
+      p_call_mode: parsed.callMode,
+      p_chief_complaint: parsed.chiefComplaint,
+      p_fee_bdt: parsed.feeBdt,
+      p_scheduled_at: parsed.scheduledAt,
+    });
+
+    if (error) {
+      throw new Error(`Failed to create online consultation: ${error.message}`);
+    }
+    if (data) {
+      createdId = data.id;
+      tranId = data.transaction_id ?? tranId;
+      status = data.status ?? 'pending_payment';
+      createdAt = data.created_at ?? createdAt;
+    }
+  }
+
   const gateway = buildGatewayUrl({
     transactionId: tranId,
-    amount: input.feeBdt,
+    amount: parsed.feeBdt,
     customerName: options?.customerName ?? 'Pet Owner',
     customerPhone: options?.customerPhone ?? '+8801700000000',
-    productName: `Online Vet Consultation (${input.callMode})`,
-    successUrl: `${origin}/en/checkout/callback`,
-    failUrl: `${origin}/en/checkout/callback?status=FAILED`,
-    cancelUrl: `${origin}/en/checkout/callback?status=CANCELLED`,
+    productName: `Online Vet Consultation (${parsed.callMode})`,
+    successUrl: `${origin}/${locale}/checkout/callback`,
+    failUrl: `${origin}/${locale}/checkout/callback?status=FAILED`,
+    cancelUrl: `${origin}/${locale}/checkout/callback?status=CANCELLED`,
     ipnUrl: `${origin}/api/payments/ipn`,
   });
 
   return {
-    id: `onl-${Date.now()}`,
-    vetId: input.vetId,
+    id: createdId,
+    vetId: parsed.vetId,
     vetName: options?.vetName ?? 'Dr. Sumaiya Akter',
-    petId: input.petId,
+    petId: parsed.petId,
     petName: options?.petName ?? 'মতি (Moti)',
-    callMode: input.callMode,
-    chiefComplaint: input.chiefComplaint,
-    feeBdt: input.feeBdt,
+    callMode: parsed.callMode,
+    chiefComplaint: parsed.chiefComplaint,
+    feeBdt: parsed.feeBdt,
     paymentStatus: 'pending',
     transactionId: tranId,
     checkoutUrl: gateway.GatewayPageURL,
-    scheduledAt: input.scheduledAt,
-    status: 'confirmed',
-    createdAt: new Date().toISOString(),
+    scheduledAt: parsed.scheduledAt,
+    status,
+    createdAt,
   };
 }
 
 export async function getMyOnlineConsultations(
-  _client: TypedSupabaseClient
+  client: TypedSupabaseClient
 ): Promise<OnlineConsultation[]> {
+  const userId = await getAuthenticatedUserId(client);
+
+  if (userId) {
+    const { data, error } = await (client as any)
+      .from('online_consultations')
+      .select('*')
+      .eq('owner_user_id', userId)
+      .order('created_at', { ascending: false });
+
+    if (error) {
+      throw new Error(`Failed to load online consultations: ${error.message}`);
+    }
+
+    return (data ?? []).map((row: any) => ({
+      id: row.id,
+      vetId: row.vet_id ?? '',
+      vetName: 'Verified Veterinarian',
+      petId: row.pet_id ?? '',
+      petName: 'Pet',
+      callMode: row.call_mode,
+      chiefComplaint: row.chief_complaint,
+      feeBdt: row.fee_bdt,
+      paymentStatus: row.payment_status,
+      transactionId: row.transaction_id ?? '',
+      scheduledAt: row.scheduled_at,
+      status: row.status,
+      createdAt: row.created_at,
+    }));
+  }
+
   return [
     {
       id: 'onl-001',

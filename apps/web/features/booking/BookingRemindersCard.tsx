@@ -48,6 +48,14 @@ export function BookingRemindersCard({
   }, [bookingId, isBangla]);
 
   const handleSave = async () => {
+    if (!enable24h && !enable1h) {
+      setErrorMsg(
+        isBangla
+          ? 'অন্তত একটি রিমাইন্ডার সময় (২৪ ঘণ্টা বা ১ ঘণ্টা) নির্বাচন করুন।'
+          : 'Please enable at least one reminder window (24h or 1h).'
+      );
+      return;
+    }
     setIsSaving(true);
     setSavedNotice(false);
     setErrorMsg(null);
@@ -201,7 +209,7 @@ export function BookingRemindersCard({
                     : '1-Hour Reminder'}
               </p>
               <p className="text-xs text-neutral-500">
-                {new Date(rem.remindAt).toLocaleString()} • {rem.channel}
+                {new Date(rem.remindAt).toLocaleString(isBangla ? 'bn-BD' : 'en-US')} • {rem.channel}
               </p>
             </div>
             <Chip
