@@ -149,7 +149,7 @@ export function CallHistoryList() {
                         : isBangla
                           ? 'অডিও কল'
                           : 'Audio Call'}{' '}
-                      • {new Date(item.createdAt).toLocaleDateString()}
+                      • {new Date(item.createdAt).toLocaleDateString(isBangla ? 'bn-BD' : 'en-US')}
                       {item.durationSeconds
                         ? ` • ${formatDuration(item.durationSeconds)}`
                         : ''}

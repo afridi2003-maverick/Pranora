@@ -1,7 +1,9 @@
 export {
   checkCancellationCutoff,
   CANCELLATION_REASONS,
+  scheduleBookingRemindersSchema,
 } from '@pranora/validation';
+import { scheduleBookingRemindersSchema } from '@pranora/validation';
 export type {
   BookingType,
   BookingStatus,
@@ -588,10 +590,45 @@ export interface BookingReminderItem {
   appointmentAt?: string;
 }
 
+async function getBookingAuthUserId(
+  client: TypedSupabaseClient | null | undefined
+): Promise<string | null> {
+  if (!client) return null;
+  try {
+    const { data } = await client.auth.getUser();
+    return data?.user?.id ?? null;
+  } catch {
+    return null;
+  }
+}
+
 export async function getBookingReminders(
-  _client: TypedSupabaseClient,
+  client: TypedSupabaseClient,
   bookingId?: string
 ): Promise<BookingReminderItem[]> {
+  const userId = await getBookingAuthUserId(client);
+  if (userId) {
+    let query = (client as any)
+      .from('booking_reminders')
+      .select('*')
+      .eq('user_id', userId)
+      .order('remind_at', { ascending: true });
+    if (bookingId) query = query.eq('booking_id', bookingId);
+    const { data, error } = await query;
+    if (error) {
+      throw new Error(`Failed to fetch booking reminders: ${error.message}`);
+    }
+    return (data ?? []).map((row: any) => ({
+      id: row.id,
+      bookingId: row.booking_id,
+      reminderWindow: row.reminder_window,
+      remindAt: row.remind_at,
+      sentAt: row.sent_at ?? undefined,
+      status: row.status,
+      channel: row.channel,
+    }));
+  }
+
   const tomorrow = new Date(Date.now() + 26 * 3600 * 1000).toISOString();
   const sample: BookingReminderItem[] = [
     {
@@ -621,33 +658,65 @@ export async function getBookingReminders(
 }
 
 export async function scheduleBookingReminders(
-  _client: TypedSupabaseClient,
+  client: TypedSupabaseClient,
   input: ScheduleBookingRemindersInput
 ): Promise<BookingReminderItem[]> {
-  const scheduled = new Date(input.scheduledAt).getTime();
+  const parsed = scheduleBookingRemindersSchema.parse(input);
+  const userId = await getBookingAuthUserId(client);
+
+  if (userId) {
+    const { data, error } = await (
+      client.rpc as unknown as (
+        fn: string,
+        args: Record<string, unknown>
+      ) => Promise<{ data: any[]; error: { message: string } | null }>
+    )('schedule_booking_reminders', {
+      p_booking_id: parsed.bookingId,
+      p_scheduled_at: parsed.scheduledAt,
+      p_enable_24h: parsed.enable24h,
+      p_enable_1h: parsed.enable1h,
+      p_channel: parsed.channel,
+    });
+
+    if (error) {
+      throw new Error(`Failed to schedule booking reminders: ${error.message}`);
+    }
+
+    return (data ?? []).map((row: any) => ({
+      id: row.id,
+      bookingId: row.booking_id,
+      reminderWindow: row.reminder_window,
+      remindAt: row.remind_at,
+      sentAt: row.sent_at ?? undefined,
+      status: row.status,
+      channel: row.channel,
+    }));
+  }
+
+  const scheduled = new Date(parsed.scheduledAt).getTime();
   const result: BookingReminderItem[] = [];
 
-  if (input.enable24h) {
+  if (parsed.enable24h) {
     result.push({
       id: `br-24h-${Date.now()}`,
-      bookingId: input.bookingId,
+      bookingId: parsed.bookingId,
       reminderWindow: '24h',
       remindAt: new Date(scheduled - 24 * 3600 * 1000).toISOString(),
       status: 'pending',
-      channel: input.channel,
-      appointmentAt: input.scheduledAt,
+      channel: parsed.channel,
+      appointmentAt: parsed.scheduledAt,
     });
   }
 
-  if (input.enable1h) {
+  if (parsed.enable1h) {
     result.push({
       id: `br-1h-${Date.now()}`,
-      bookingId: input.bookingId,
+      bookingId: parsed.bookingId,
       reminderWindow: '1h',
       remindAt: new Date(scheduled - 1 * 3600 * 1000).toISOString(),
       status: 'pending',
-      channel: input.channel,
-      appointmentAt: input.scheduledAt,
+      channel: parsed.channel,
+      appointmentAt: parsed.scheduledAt,
     });
   }
 
@@ -655,9 +724,22 @@ export async function scheduleBookingReminders(
 }
 
 export async function cancelBookingReminders(
-  _client: TypedSupabaseClient,
+  client: TypedSupabaseClient,
   bookingId: string
 ): Promise<{ success: boolean; bookingId: string }> {
+  const userId = await getBookingAuthUserId(client);
+  if (userId) {
+    const { error } = await (
+      client.rpc as unknown as (
+        fn: string,
+        args: Record<string, unknown>
+      ) => Promise<{ data: any; error: { message: string } | null }>
+    )('cancel_booking_reminders', { p_booking_id: bookingId });
+
+    if (error) {
+      throw new Error(`Failed to cancel booking reminders: ${error.message}`);
+    }
+  }
   return { success: true, bookingId };
 }
 
