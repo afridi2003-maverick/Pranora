@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import {
   View,
   Text,
@@ -64,12 +64,24 @@ export function AIChatScreen({
   const recordingTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const flatListRef = useRef<FlatList>(null);
 
+  useEffect(() => {
+    return () => {
+      if (recordingTimerRef.current) {
+        clearInterval(recordingTimerRef.current);
+        recordingTimerRef.current = null;
+      }
+    };
+  }, []);
+
   const handleSelectPet = (pet: PetRow) => {
     setSelectedPet(pet);
     if (propOnSelectPet) propOnSelectPet(pet);
   };
 
   const handleStartRecording = () => {
+    if (recordingTimerRef.current) {
+      clearInterval(recordingTimerRef.current);
+    }
     setIsRecording(true);
     setRecordingSeconds(0);
     recordingTimerRef.current = setInterval(() => {
@@ -91,8 +103,9 @@ export function AIChatScreen({
   };
 
   const handleSendMessage = (textToSend?: string, isVoice: boolean = false) => {
-    const text = (textToSend ?? inputContent).trim();
-    if (!text || isTyping) return;
+    const rawText = (textToSend ?? inputContent).trim();
+    if (!rawText || isTyping) return;
+    const text = rawText.slice(0, 1500);
 
     const userMessage: AIMessageRow = {
       id: `user-${Date.now()}`,
@@ -765,6 +778,7 @@ export function AIChatScreen({
               <TextInput
                 value={inputContent}
                 onChangeText={setInputContent}
+                maxLength={1500}
                 placeholder={t('ai:placeholder')}
                 placeholderTextColor="#9ca3af"
                 className="flex-1 bg-gray-100 rounded-xl px-4 py-3 text-sm text-gray-900 max-h-24"
