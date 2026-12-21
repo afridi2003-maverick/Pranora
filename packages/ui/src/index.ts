@@ -27,5 +27,12 @@ export {
   Leaf,
   CalendarCheck,
   FileText,
+  Eye,
+  EyeOff,
+  User,
+  Lock,
+  CheckCircle2,
+  AlertCircle,
+  ShieldCheck,
   type LucideIcon,
 } from 'lucide-react';
