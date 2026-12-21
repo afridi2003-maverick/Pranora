@@ -1,15 +1,9 @@
 import React, { useState } from 'react';
-import {
-  View,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  Modal,
-  ActivityIndicator,
-  Alert,
-} from 'react-native';
+import { View, Alert } from 'react-native';
 import { useLocale } from '@pranora/i18n';
 import type { VaccinationRow } from '@pranora/api';
+import { useTheme } from '../../theme/ThemeProvider';
+import { AppBottomSheet, AppButton, AppTextField } from '../../components/ui';
 
 export interface RecordVaccineModalProps {
   visible: boolean;
@@ -29,6 +23,7 @@ export function RecordVaccineModal({
   onRecord,
 }: RecordVaccineModalProps) {
   const { t } = useLocale();
+  const { spacing } = useTheme();
   const [givenDate, setGivenDate] = useState(new Date().toISOString().split('T')[0] ?? '');
   const [batchNo, setBatchNo] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -57,68 +52,39 @@ export function RecordVaccineModal({
   };
 
   return (
-    <Modal visible={visible} animationType="fade" transparent>
-      <View className="flex-1 bg-black/50 justify-center p-4">
-        <View className="bg-white rounded-2xl p-5">
-          <View className="flex-row justify-between items-center pb-3 border-b border-gray-100">
-            <View>
-              <Text className="text-base font-bold text-gray-900">
-                💉 {t('health:vaccines.markGiven')}
-              </Text>
-              <Text className="text-xs text-gray-500">{vaccine.name}</Text>
-            </View>
-            <TouchableOpacity onPress={onClose} className="p-1">
-              <Text className="text-gray-400 font-bold text-base">✕</Text>
-            </TouchableOpacity>
-          </View>
+    <AppBottomSheet
+      visible={visible}
+      onClose={onClose}
+      title={t('health:vaccines.markGiven')}
+      subtitle={vaccine.name}
+    >
+      <AppTextField
+        label={`${t('health:vaccines.givenDate')} (YYYY-MM-DD) *`}
+        value={givenDate}
+        onChangeText={setGivenDate}
+        placeholder="YYYY-MM-DD"
+      />
 
-          <View className="mt-4">
-            <Text className="text-xs font-semibold text-gray-700 mb-1">
-              {t('health:vaccines.givenDate')} (YYYY-MM-DD) *
-            </Text>
-            <TextInput
-              value={givenDate}
-              onChangeText={setGivenDate}
-              placeholder="YYYY-MM-DD"
-              className="bg-gray-50 border border-gray-300 rounded-xl px-3 py-2 text-sm text-gray-900 mb-3"
-            />
+      <AppTextField
+        label={t('health:vaccines.batchNo')}
+        value={batchNo}
+        onChangeText={setBatchNo}
+        placeholder={t('health:vaccines.batchPlaceholder')}
+      />
 
-            <Text className="text-xs font-semibold text-gray-700 mb-1">
-              {t('health:vaccines.batchNo')}
-            </Text>
-            <TextInput
-              value={batchNo}
-              onChangeText={setBatchNo}
-              placeholder={t('health:vaccines.batchPlaceholder')}
-              className="bg-gray-50 border border-gray-300 rounded-xl px-3 py-2 text-sm text-gray-900 mb-5"
-            />
-
-            <View className="flex-row gap-2">
-              <TouchableOpacity
-                onPress={onClose}
-                className="flex-1 py-2.5 rounded-xl bg-gray-100 items-center"
-              >
-                <Text className="text-xs font-semibold text-gray-700">
-                  {t('pets:actions.cancel')}
-                </Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                onPress={handleSubmit}
-                disabled={isSubmitting}
-                className="flex-1 py-2.5 rounded-xl bg-primary items-center"
-              >
-                {isSubmitting ? (
-                  <ActivityIndicator color="#fff" size="small" />
-                ) : (
-                  <Text className="text-xs font-bold text-white">
-                    {t('pets:actions.save')}
-                  </Text>
-                )}
-              </TouchableOpacity>
-            </View>
-          </View>
+      <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+        <View style={{ flex: 1 }}>
+          <AppButton title={t('pets:actions.cancel')} onPress={onClose} variant="outline" fullWidth />
+        </View>
+        <View style={{ flex: 1 }}>
+          <AppButton
+            title={t('pets:actions.save')}
+            onPress={handleSubmit}
+            loading={isSubmitting}
+            fullWidth
+          />
         </View>
       </View>
-    </Modal>
+    </AppBottomSheet>
   );
 }

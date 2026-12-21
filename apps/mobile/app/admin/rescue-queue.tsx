@@ -10,12 +10,12 @@ import {
   Text,
   FlatList,
   TouchableOpacity,
-  SafeAreaView,
   Modal,
   ScrollView,
   StyleSheet,
   Image,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocale } from '@pranora/i18n';
 import type { UrgentRescueReportItem } from '@pranora/api';
 import type { UrgencyLevel, AnimalReportKind, SpeciesType } from '@pranora/types';

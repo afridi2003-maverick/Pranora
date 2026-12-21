@@ -10,13 +10,13 @@ import {
   Text,
   FlatList,
   TouchableOpacity,
-  SafeAreaView,
   Modal,
   TextInput,
   ScrollView,
   ActivityIndicator,
   StyleSheet,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocale } from '@pranora/i18n';
 import type { VerifiableRole, PendingRoleRequest, ProviderPendingDoc } from '@pranora/api';
 
