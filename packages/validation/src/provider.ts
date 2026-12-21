@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { bdPhoneRegex } from './common';
-import { providerTypeSchema, speciesTypeSchema } from './map';
+import { bdPhoneRegex } from './common.ts';
+import { providerTypeSchema, speciesTypeSchema } from './map.ts';
 
 /**
  * Weekly operating hour slot schema

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { phoneSchema, emailSchema } from './common';
+import { phoneSchema, emailSchema } from './common.ts';
 
 export const sendPhoneOtpSchema = z.object({
   phone: phoneSchema,

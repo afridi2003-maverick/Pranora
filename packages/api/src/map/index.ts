@@ -5,7 +5,7 @@ import type {
 } from '@pranora/validation';
 export type { NearbyClinicResult };
 import type { TypedSupabaseClient } from '../client';
-import { getAllMockClinics } from '../clinics/mock';
+import { getAllMockClinics } from '../clinics/mock.ts';
 
 /**
  * Raw row shape returned from the Postgres nearby_clinics function (schema.md §5.2)
@@ -236,7 +236,7 @@ export function calculateDistanceMeters(
   return Math.round(R * c);
 }
 
-export * from './areas';
-export * from './clustering';
-export * from './cache';
+export * from './areas.ts';
+export * from './clustering.ts';
+export * from './cache.ts';
 

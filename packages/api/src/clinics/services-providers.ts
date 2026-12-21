@@ -1,5 +1,5 @@
-import { getAllMockClinics } from './mock';
-import { calculateDistanceMeters } from '../map';
+import { getAllMockClinics } from './mock.ts';
+import { calculateDistanceMeters } from '../map/index.ts';
 
 /**
  * Service Catalog item metadata conforming to DB-7 & schema.md §7.2

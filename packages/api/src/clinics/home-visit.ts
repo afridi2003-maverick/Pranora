@@ -1,6 +1,6 @@
 import type { TypedSupabaseClient } from '../client';
-import { calculateDistanceMeters } from '../map';
-import { getAllMockClinics } from './mock';
+import { calculateDistanceMeters } from '../map/index.ts';
+import { getAllMockClinics } from './mock.ts';
 
 export type HomeVisitTimeSlot = 'morning' | 'afternoon' | 'evening';
 

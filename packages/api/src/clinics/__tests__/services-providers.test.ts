@@ -1,61 +1,59 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
 import {
-  SERVICE_CATALOG,
   getServiceBySlug,
   resolveServiceSlug,
   getProvidersByServiceSlug,
-} from '../services-providers';
+} from '../services-providers.ts';
 
-describe('SVC-2: Provider List Per Service (List / Map Toggle)', () => {
-  it('retrieves service catalog metadata by service slug', () => {
-    const consultation = getServiceBySlug('clinic_visit');
-    expect(consultation).toBeDefined();
-    expect(consultation?.nameEn).toContain('Clinic Consultation');
-    expect(consultation?.priceRangeBn).toBe('৳৫০ – ৳৮০০');
+test('SVC-2: retrieves service catalog metadata by service slug', () => {
+  const consultation = getServiceBySlug('clinic_visit');
+  assert.ok(consultation);
+  assert.ok(consultation.nameEn.includes('Clinic Consultation'));
+  assert.equal(consultation.priceRangeBn, '৳৫০ – ৳৮০০');
+});
+
+test('SVC-2: normalizes category slug to corresponding service slug', () => {
+  assert.equal(resolveServiceSlug('vet'), 'clinic_visit');
+  assert.equal(resolveServiceSlug('vaccination'), 'vaccine_clinic');
+  assert.equal(resolveServiceSlug('emergency'), 'emergency_care');
+  assert.equal(resolveServiceSlug('home_visit'), 'home_vet_visit');
+});
+
+test('SVC-2: retrieves distance-sorted providers offering clinic_visit', () => {
+  const providers = getProvidersByServiceSlug('clinic_visit', {
+    lat: 23.7465,
+    lng: 90.3752, // Dhanmondi
   });
 
-  it('normalizes category slug to corresponding service slug', () => {
-    expect(resolveServiceSlug('vet')).toBe('clinic_visit');
-    expect(resolveServiceSlug('vaccination')).toBe('vaccine_clinic');
-    expect(resolveServiceSlug('emergency')).toBe('emergency_care');
-    expect(resolveServiceSlug('home_visit')).toBe('home_vet_visit');
+  assert.ok(providers.length > 0);
+  assert.ok(providers[0]!.clinicNameEn.includes('Care Pet Clinic'));
+  assert.ok(providers[0]!.distanceM < 1000);
+  assert.ok(providers[0]!.price > 0);
+});
+
+test('SVC-2: filters providers offering vaccination by government ownership', () => {
+  const govtProviders = getProvidersByServiceSlug('vaccine_clinic', {
+    govt: 'govt',
   });
 
-  it('retrieves distance-sorted providers offering clinic_visit', () => {
-    const providers = getProvidersByServiceSlug('clinic_visit', {
-      lat: 23.7465,
-      lng: 90.3752, // Dhanmondi
-    });
+  assert.ok(govtProviders.length > 0);
+  assert.equal(govtProviders.every((p) => p.isGovernment), true);
+  const cvh = govtProviders.find((p) => p.clinicNameEn.includes('Central Veterinary Hospital'));
+  assert.ok(cvh);
+});
 
-    expect(providers.length).toBeGreaterThan(0);
-    // Nearest should be Dhanmondi clinic
-    expect(providers[0].clinicNameEn).toContain('Care Pet Clinic');
-    expect(providers[0].distanceM).toBeLessThan(1000);
-    expect(providers[0].price).toBeGreaterThan(0);
+test('SVC-2: filters providers by maximum consultation/service price', () => {
+  const affordableProviders = getProvidersByServiceSlug('clinic_visit', {
+    maxPrice: 200,
   });
 
-  it('filters providers offering vaccination by government ownership', () => {
-    const govtProviders = getProvidersByServiceSlug('vaccine_clinic', {
-      govt: 'govt',
-    });
+  assert.ok(affordableProviders.length > 0);
+  assert.equal(affordableProviders.every((p) => p.price <= 200), true);
+});
 
-    expect(govtProviders.length).toBeGreaterThan(0);
-    expect(govtProviders.every((p) => p.isGovernment)).toBe(true);
-    const cvh = govtProviders.find((p) => p.clinicNameEn.includes('Central Veterinary Hospital'));
-    expect(cvh).toBeDefined();
-  });
-
-  it('filters providers by maximum consultation/service price', () => {
-    const affordableProviders = getProvidersByServiceSlug('clinic_visit', {
-      maxPrice: 200,
-    });
-
-    expect(affordableProviders.length).toBeGreaterThan(0);
-    expect(affordableProviders.every((p) => p.price <= 200)).toBe(true);
-  });
-
-  it('filters home visit providers', () => {
-    const homeVisitProviders = getProvidersByServiceSlug('home_vet_visit');
-    expect(homeVisitProviders.length).toBeGreaterThan(0);
-    expect(homeVisitProviders.every((p) => p.offersHomeVisit)).toBe(true);
-  });
+test('SVC-2: filters home visit providers', () => {
+  const homeVisitProviders = getProvidersByServiceSlug('home_vet_visit');
+  assert.ok(homeVisitProviders.length > 0);
+  assert.equal(homeVisitProviders.every((p) => p.offersHomeVisit), true);
 });

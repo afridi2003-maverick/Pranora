@@ -1,5 +1,5 @@
 import type { TypedSupabaseClient } from '../client';
-import { getAllMockClinics } from './mock';
+import { getAllMockClinics } from './mock.ts';
 
 export type LivestockSpecies = 'cow' | 'goat' | 'sheep' | 'buffalo' | 'poultry';
 

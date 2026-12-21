@@ -6,10 +6,10 @@ import type {
   HandoffClinicPreview,
   HandoffData,
 } from '@pranora/validation';
-import { getNearbyClinicsWithFallback } from '../map';
+import { getNearbyClinicsWithFallback } from '../map/index.ts';
 
 export type { HandoffClinicPreview, HandoffData };
-export * from './voice';
+export * from './voice.ts';
 
 export interface EmergencyClinicPreview {
   locationId: string;

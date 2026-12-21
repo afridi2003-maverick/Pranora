@@ -1,5 +1,5 @@
 import type { TypedSupabaseClient } from '../client';
-import { getAllMockClinics } from './mock';
+import { getAllMockClinics } from './mock.ts';
 
 export type GroomingPackageType = 'bath_brush' | 'full_groom' | 'medicated_bath' | 'nail_ear_care';
 export type PetSize = 'small' | 'medium' | 'large';

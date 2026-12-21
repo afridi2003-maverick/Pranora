@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { SpeciesSchema } from './pets';
-import { paymentMethodSchema } from './booking';
+import { SpeciesSchema } from './pets.ts';
+import { paymentMethodSchema } from './booking.ts';
 
 // ── Product Categories ────────────────────────────────────────────────────────
 

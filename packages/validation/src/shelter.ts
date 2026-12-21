@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { bdPhoneRegex } from './common';
-import { speciesTypeSchema } from './map';
+import { bdPhoneRegex } from './common.ts';
+import { speciesTypeSchema } from './map.ts';
 
 /**
  * PRV-3: Shelter onboarding registration input schema

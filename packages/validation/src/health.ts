@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { SpeciesSchema } from './pets';
+import { SpeciesSchema } from './pets.ts';
 
 // ── HLT-1: Vaccine Schemas ───────────────────────────────────────────────────
 
