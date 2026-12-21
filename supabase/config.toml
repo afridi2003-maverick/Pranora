@@ -75,6 +75,10 @@ site_url = "http://127.0.0.1:3000"
 additional_redirect_urls = [
   "https://127.0.0.1:3000",
   "http://localhost:3000",
+  "http://localhost:3000/bn/verify-email",
+  "http://localhost:3000/en/verify-email",
+  "http://localhost:3000/bn/auth/callback",
+  "http://localhost:3000/en/auth/callback",
   "https://*.vercel.app",
   "https://pranora.com.bd"
 ]
