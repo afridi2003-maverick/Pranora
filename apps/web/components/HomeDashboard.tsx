@@ -7,6 +7,8 @@ import { useLocale } from '@pranora/i18n';
 import { ArrowUpRight, Sparkles, HeartHandshake, Siren, CalendarCheck, FileText } from '@pranora/ui';
 import { ServicesSection } from './ServicesSection';
 import { ScrollStatement } from './ScrollStatement';
+import { AeoFaqSection } from './AeoFaqSection';
+import { AppDownloadBanner } from './AppDownloadBanner';
 import { Footer } from './Footer';
 import { useSession } from '../hooks/useSession';
 
@@ -360,7 +362,13 @@ export function HomeDashboard() {
             </div>
           </div>
         </section>
+
+        {/* ── AEO / GEO Quick Answers & FAQ ── */}
+        <AeoFaqSection />
       </main>
+
+      {/* ── ADMIN-CONTROLLED APP DOWNLOAD BANNER (ABOVE FOOTER) ── */}
+      <AppDownloadBanner />
 
       {/* ── F. FOOTER ── */}
       <Footer />

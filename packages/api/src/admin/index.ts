@@ -3,6 +3,7 @@
 // Admin verification, audit logs, urgent rescue queue, and content moderation
 
 export * from './moderation';
+export * from './app-release';
 
 import type { TypedSupabaseClient } from '../client';
 import type {

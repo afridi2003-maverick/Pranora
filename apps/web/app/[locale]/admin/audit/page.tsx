@@ -11,6 +11,7 @@ import { useLocale } from '@pranora/i18n';
 import { Card, Chip, EmptyState, Modal, Button, Skeleton } from '@pranora/ui';
 import { listAuditLogs, type AuditLogEntry } from '@pranora/api';
 import { useSession } from '../../../../hooks/useSession';
+import { AdminAppReleaseCard } from '../../../../components/AdminAppReleaseCard';
 
 const MOCK_AUDIT_LOGS: AuditLogEntry[] = [
   {
@@ -184,7 +185,8 @@ export default function AdminAuditPage() {
       </div>
 
       {/* Content List */}
-      <main className="max-w-4xl mx-auto px-4 py-4 pb-24 space-y-3">
+      <main className="max-w-4xl mx-auto px-4 py-4 pb-24 space-y-4">
+        <AdminAppReleaseCard />
         {loading ? (
           <div className="space-y-3">
             {[1, 2, 3].map((i) => (
