@@ -46,7 +46,7 @@ export function HomeDashboard() {
       <div className="p-3">
         <section
           aria-label={isBangla ? 'প্রাণোরা হিরো' : 'Pranora Hero'}
-          className="relative min-h-[90vh] w-full rounded-[20px] overflow-hidden border border-stroke-subtle bg-[#e8efe9] flex flex-col justify-between"
+          className="relative min-h-[90vh] w-full rounded-[20px] overflow-hidden bg-[#10140F] flex flex-col justify-between"
         >
           {/* Background Photo */}
           <Image
