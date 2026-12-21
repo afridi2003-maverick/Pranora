@@ -15,7 +15,7 @@ import { verifyPayment } from '@pranora/api';
 import { useSession } from '../../../../hooks/useSession';
 
 function CallbackContent() {
-  const { isBangla } = useLocale();
+  const { locale, isBangla } = useLocale();
   const { supabase, isConfigured } = useSession();
   const searchParams = useSearchParams();
 
@@ -134,12 +134,12 @@ function CallbackContent() {
         </div>
 
         <div className="flex flex-col gap-2 pt-2">
-          <Link href="/bn/bookings" className="w-full">
+          <Link href={`/${locale}/bookings`} className="w-full">
             <Button variant="primary" size="md" className="w-full">
               {isBangla ? 'আমার বুকিংস দেখুন' : 'View My Bookings'}
             </Button>
           </Link>
-          <Link href="/bn/map" className="w-full">
+          <Link href={`/${locale}`} className="w-full">
             <Button variant="ghost" size="sm" className="w-full">
               {isBangla ? 'হোম পেইজে যান' : 'Back to Home'}
             </Button>
