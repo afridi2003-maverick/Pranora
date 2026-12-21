@@ -5,6 +5,18 @@ export type TypedSupabaseClient = SupabaseClient<Database>;
 
 const LOCAL_SUPABASE_URL = 'http://127.0.0.1:54321';
 
+declare const process:
+  | {
+      env?: {
+        NEXT_PUBLIC_SUPABASE_URL?: string;
+        EXPO_PUBLIC_SUPABASE_URL?: string;
+        NEXT_PUBLIC_SUPABASE_ANON_KEY?: string;
+        EXPO_PUBLIC_SUPABASE_ANON_KEY?: string;
+        [key: string]: string | undefined;
+      };
+    }
+  | undefined;
+
 function normalizeEnv(value: string | undefined): string | undefined {
   return value && value.trim().length > 0 ? value.trim() : undefined;
 }
@@ -12,15 +24,19 @@ function normalizeEnv(value: string | undefined): string | undefined {
 // Static property accesses are required so Next.js and Expo bundlers inline
 // public env vars into client bundles instead of leaving them undefined.
 const STATIC_NEXT_URL =
-  typeof process !== 'undefined' ? normalizeEnv(process.env.NEXT_PUBLIC_SUPABASE_URL) : undefined;
+  typeof process !== 'undefined' && process.env
+    ? normalizeEnv(process.env.NEXT_PUBLIC_SUPABASE_URL)
+    : undefined;
 const STATIC_EXPO_URL =
-  typeof process !== 'undefined' ? normalizeEnv(process.env.EXPO_PUBLIC_SUPABASE_URL) : undefined;
+  typeof process !== 'undefined' && process.env
+    ? normalizeEnv(process.env.EXPO_PUBLIC_SUPABASE_URL)
+    : undefined;
 const STATIC_NEXT_KEY =
-  typeof process !== 'undefined'
+  typeof process !== 'undefined' && process.env
     ? normalizeEnv(process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY)
     : undefined;
 const STATIC_EXPO_KEY =
-  typeof process !== 'undefined'
+  typeof process !== 'undefined' && process.env
     ? normalizeEnv(process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY)
     : undefined;
 
