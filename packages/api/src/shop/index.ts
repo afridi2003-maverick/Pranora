@@ -142,6 +142,23 @@ export const MOCK_SHOP_PRODUCTS: Product[] = [
   },
 ];
 
+const mockStockOverrides = new Map<string, number>();
+const mockOrderItemsMap = new Map<string, Array<{ product_id: string; quantity: number }>>();
+
+function generateValidUuid(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return '00000000-0000-4000-8000-' + Date.now().toString(16).padStart(12, '0').slice(-12);
+}
+
+function withMockStock(product: Product): Product {
+  return {
+    ...product,
+    stock: mockStockOverrides.get(product.id) ?? product.stock,
+  };
+}
+
 /**
  * Fetch products with optional filtering (category, species, search query).
  */
@@ -164,20 +181,18 @@ export async function getProducts(
         query = query.gt('stock', 0);
       }
 
-      if (filter?.minPrice !== undefined) {
-        query = query.gte('price', filter.minPrice);
-      }
-
-      if (filter?.maxPrice !== undefined) {
-        query = query.lte('price', filter.maxPrice);
-      }
-
       const { data, error } = await query.order('created_at', { ascending: false });
       if (error) throw error;
       if (data && data.length > 0) {
         let results = data as Product[];
         if (filter?.species) {
           results = results.filter((p) => p.species.includes(filter.species!));
+        }
+        if (filter?.minPrice !== undefined) {
+          results = results.filter((p) => (p.sale_price ?? p.price) >= filter.minPrice!);
+        }
+        if (filter?.maxPrice !== undefined) {
+          results = results.filter((p) => (p.sale_price ?? p.price) <= filter.maxPrice!);
         }
         if (filter?.query) {
           const q = filter.query.toLowerCase();
@@ -196,8 +211,8 @@ export async function getProducts(
     }
   }
 
-  // Filter mock products
-  let results = [...MOCK_SHOP_PRODUCTS];
+  // Filter cloned mock products
+  let results = MOCK_SHOP_PRODUCTS.map(withMockStock);
 
   if (filter?.category) {
     results = results.filter((p) => p.category === filter.category);
@@ -255,7 +270,8 @@ export async function getProductById(
     }
   }
 
-  return MOCK_SHOP_PRODUCTS.find((p) => p.id === id) ?? null;
+  const found = MOCK_SHOP_PRODUCTS.find((p) => p.id === id);
+  return found ? withMockStock(found) : null;
 }
 
 /**
@@ -300,31 +316,42 @@ export async function createShopOrder(
   const dateStr = now.toISOString().slice(2, 10).replace(/-/g, '');
   const randCode = Math.floor(1000 + Math.random() * 9000);
   const mockCode = `PR-ORD-${dateStr}-${randCode}`;
-  const mockOrderId = `b${Date.now().toString(16)}-0000-0000-0000-000000000001`;
+  const mockOrderId = generateValidUuid();
 
-  let subtotal = 0;
+  // Aggregate quantities across duplicate product_id entries before checking stock
+  const aggregatedQty = new Map<string, number>();
   for (const item of input.items) {
     if (!Number.isInteger(item.quantity) || item.quantity < 1) {
       throw new Error('Item quantity must be at least 1.');
     }
-    const prod = MOCK_SHOP_PRODUCTS.find((p) => p.id === item.product_id && p.is_active);
-    if (!prod) {
-      throw new Error(`Product ${item.product_id} is unavailable.`);
-    }
-    if (item.quantity > prod.stock) {
-      throw new Error(`Insufficient stock for ${prod.name_en} (available: ${prod.stock}).`);
-    }
-    const unitPrice = prod.sale_price ?? prod.price;
-    subtotal += unitPrice * item.quantity;
+    aggregatedQty.set(item.product_id, (aggregatedQty.get(item.product_id) ?? 0) + item.quantity);
   }
 
-  // Deduct stock after validating all line items
-  for (const item of input.items) {
-    const prod = MOCK_SHOP_PRODUCTS.find((p) => p.id === item.product_id);
-    if (prod) {
-      prod.stock = Math.max(0, prod.stock - item.quantity);
+  let subtotal = 0;
+  for (const [productId, totalQty] of aggregatedQty.entries()) {
+    const baseProd = MOCK_SHOP_PRODUCTS.find((p) => p.id === productId && p.is_active);
+    if (!baseProd) {
+      throw new Error(`Product ${productId} is unavailable.`);
+    }
+    const currentStock = mockStockOverrides.get(productId) ?? baseProd.stock;
+    if (totalQty > currentStock) {
+      throw new Error(`Insufficient stock for ${baseProd.name_en} (available: ${currentStock}).`);
+    }
+    const unitPrice = baseProd.sale_price ?? baseProd.price;
+    subtotal += unitPrice * totalQty;
+  }
+
+  // Deduct stock in isolated runtime override map without mutating MOCK_SHOP_PRODUCTS
+  const orderedLines: Array<{ product_id: string; quantity: number }> = [];
+  for (const [productId, totalQty] of aggregatedQty.entries()) {
+    const baseProd = MOCK_SHOP_PRODUCTS.find((p) => p.id === productId);
+    if (baseProd) {
+      const currentStock = mockStockOverrides.get(productId) ?? baseProd.stock;
+      mockStockOverrides.set(productId, Math.max(0, currentStock - totalQty));
+      orderedLines.push({ product_id: productId, quantity: totalQty });
     }
   }
+  mockOrderItemsMap.set(mockOrderId, orderedLines);
 
   const deliveryFee = Math.max(0, Number(input.delivery_fee ?? 60));
   const total = subtotal + deliveryFee;
@@ -358,6 +385,18 @@ export async function cancelShopOrder(
 
     if (error) throw new Error(error.message || 'Failed to cancel shop order');
     return data as any;
+  }
+
+  const prevLines = mockOrderItemsMap.get(orderId);
+  if (prevLines) {
+    for (const line of prevLines) {
+      const baseProd = MOCK_SHOP_PRODUCTS.find((p) => p.id === line.product_id);
+      if (baseProd) {
+        const currentStock = mockStockOverrides.get(line.product_id) ?? baseProd.stock;
+        mockStockOverrides.set(line.product_id, currentStock + line.quantity);
+      }
+    }
+    mockOrderItemsMap.delete(orderId);
   }
 
   return {
