@@ -70,6 +70,13 @@ export function CheckoutModal({
 
     setIsSubmitting(true);
     try {
+      const combinedNotes = [
+        customerName.trim() ? `Customer: ${customerName.trim()}` : '',
+        notes.trim(),
+      ]
+        .filter(Boolean)
+        .join(' | ');
+
       const orderPayload: CreateShopOrderInput = {
         provider_id: providerId,
         shipping_address: `${shippingAddress} (${deliveryArea === 'dhaka' ? 'Inside Dhaka' : 'Outside Dhaka'})`,
@@ -80,7 +87,7 @@ export function CheckoutModal({
         })),
         payment_method: paymentMethod,
         delivery_fee: deliveryFee,
-        notes: notes.trim() || undefined,
+        notes: combinedNotes || undefined,
       };
 
       const result = await onConfirmOrder(orderPayload);
@@ -101,9 +108,6 @@ export function CheckoutModal({
     }
     onClose();
   };
-
-  // suppress unused warning — customerName shown in form
-  void customerName;
 
   return (
     <Modal

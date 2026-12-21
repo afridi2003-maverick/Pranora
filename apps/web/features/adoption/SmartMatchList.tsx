@@ -6,14 +6,13 @@ import { Button } from '@pranora/ui';
 import type { AdoptionMatch, AdopterPreference } from '@pranora/validation';
 import { SmartMatchCard } from './SmartMatchCard';
 import { AdopterPreferenceModal } from './AdopterPreferenceModal';
-import { AdoptionDetailModal } from './AdoptionDetailModal';
-import type { AdoptionListingRow } from '@pranora/api';
+import { AdoptionDetailModal, type AdoptionListingPreview } from './AdoptionDetailModal';
 
 interface SmartMatchListProps {
   initialMatches: AdoptionMatch[];
   currentPreferences: AdopterPreference | null;
   onSavePreferences: (prefs: AdopterPreference) => Promise<void>;
-  onApplyAdoption?: (listing: AdoptionListingRow) => void;
+  onApplyAdoption?: (listing: AdoptionListingPreview) => void;
 }
 
 export function SmartMatchList({
@@ -27,16 +26,13 @@ export function SmartMatchList({
   const [isPrefModalOpen, setIsPrefModalOpen] = useState(false);
   const [selectedMatch, setSelectedMatch] = useState<AdoptionMatch | null>(null);
 
-  // Convert match to AdoptionListingRow for detail modal
-  const selectedListing: AdoptionListingRow | null = selectedMatch
+  // Convert match to AdoptionListingPreview for detail modal without placeholder UUIDs
+  const selectedListing: AdoptionListingPreview | null = selectedMatch
     ? {
         id: selectedMatch.listing_id,
-        pet_id: '00000000-0000-0000-0000-000000000000',
-        posted_by: '00000000-0000-0000-0000-000000000000',
-        shelter_id: null,
-        species: selectedMatch.species as any,
+        species: selectedMatch.species as AdoptionListingPreview['species'],
         age_months: selectedMatch.age_months,
-        gender: selectedMatch.gender as any,
+        gender: selectedMatch.gender as AdoptionListingPreview['gender'],
         title_bn: selectedMatch.title_bn,
         title_en: selectedMatch.title_en,
         description_bn: selectedMatch.description_bn,
@@ -45,10 +41,8 @@ export function SmartMatchList({
         is_vaccinated: selectedMatch.is_vaccinated,
         is_neutered: selectedMatch.is_neutered,
         district_id: selectedMatch.district_id,
-        upazila_id: null,
-        status: selectedMatch.status as any,
+        status: selectedMatch.status as AdoptionListingPreview['status'],
         created_at: selectedMatch.created_at,
-        updated_at: selectedMatch.created_at,
       }
     : null;
 

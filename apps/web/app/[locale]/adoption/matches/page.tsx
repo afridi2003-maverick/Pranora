@@ -4,7 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useLocale } from '@pranora/i18n';
 import { Button } from '@pranora/ui';
-import { SmartMatchList } from '../../../../features/adoption';
+import { SmartMatchList, type AdoptionListingPreview } from '../../../../features/adoption';
 import { useSession } from '../../../../hooks/useSession';
 import {
   getAdoptionMatches,
@@ -13,7 +13,6 @@ import {
   MOCK_ADOPTION_MATCHES,
 } from '@pranora/api';
 import type { AdoptionMatch, AdopterPreference } from '@pranora/validation';
-import type { AdoptionListingRow } from '@pranora/api';
 
 const DEMO_USER_ID = '00000000-0000-4000-8000-000000000001';
 
@@ -62,7 +61,7 @@ export default function SmartAdoptionMatchesPage() {
     setMatches(refreshedMatches);
   };
 
-  const handleApply = (listing: AdoptionListingRow) => {
+  const handleApply = (listing: AdoptionListingPreview) => {
     router.push(`/${locale}/adoption/apply/${listing.id}`);
   };
 
