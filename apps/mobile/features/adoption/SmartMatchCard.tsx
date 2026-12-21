@@ -30,6 +30,21 @@ export function SmartMatchCard({ match, onPress }: SmartMatchCardProps) {
   const scoreBadgeBg =
     match.score >= 85 ? 'bg-emerald-600' : match.score >= 70 ? 'bg-amber-600' : 'bg-blue-600';
 
+  const speciesMap: Record<string, { bn: string; en: string }> = {
+    dog: { bn: '🐶 কুকুর', en: '🐶 Dog' },
+    cat: { bn: '🐱 বিড়াল', en: '🐱 Cat' },
+    bird: { bn: '🐦 পাখি', en: '🐦 Bird' },
+    rabbit: { bn: '🐰 খরগোশ', en: '🐰 Rabbit' },
+    other: { bn: '🐾 অন্যান্য', en: '🐾 Other' },
+  };
+  const genderMap: Record<string, { bn: string; en: string }> = {
+    male: { bn: 'পুরুষ', en: 'Male' },
+    female: { bn: 'স্ত্রী', en: 'Female' },
+    unknown: { bn: 'অজানা', en: 'Unknown' },
+  };
+  const speciesLabel = speciesMap[match.species] ?? speciesMap.other!;
+  const genderLabel = genderMap[match.gender] ?? genderMap.unknown!;
+
   return (
     <TouchableOpacity
       onPress={() => onPress(match)}
@@ -53,12 +68,12 @@ export function SmartMatchCard({ match, onPress }: SmartMatchCardProps) {
         <View className="absolute bottom-3 left-3 flex-row gap-1">
           <View className="bg-black/60 px-2 py-0.5 rounded-md">
             <Text className="text-white text-[11px] font-medium">
-              {match.species === 'dog' ? (isBangla ? '🐶 কুকুর' : '🐶 Dog') : (isBangla ? '🐱 বিড়াল' : '🐱 Cat')}
+              {isBangla ? speciesLabel.bn : speciesLabel.en}
             </Text>
           </View>
           <View className="bg-black/60 px-2 py-0.5 rounded-md">
             <Text className="text-white text-[11px] font-medium">
-              {match.gender === 'male' ? (isBangla ? 'পুরুষ' : 'Male') : (isBangla ? 'স্ত্রী' : 'Female')}
+              {isBangla ? genderLabel.bn : genderLabel.en}
             </Text>
           </View>
         </View>
