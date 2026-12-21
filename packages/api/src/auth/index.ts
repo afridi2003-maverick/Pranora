@@ -25,7 +25,10 @@ export interface AuthSessionUser {
  * Normalizes phone numbers to Bangladeshi E.164 format (+8801XXXXXXXXX)
  */
 export function normalizeBdPhone(phone: string): string {
-  const digitsOnly = phone.replace(/[^\d+]/g, '');
+  const digitsOnly = phone.replace(/[\s\-()]/g, '').replace(/[^\d+]/g, '');
+  if (digitsOnly.startsWith('008801')) {
+    return `+${digitsOnly.slice(2)}`;
+  }
   if (digitsOnly.startsWith('+8801')) {
     return digitsOnly;
   }
@@ -36,6 +39,66 @@ export function normalizeBdPhone(phone: string): string {
     return `+88${digitsOnly}`;
   }
   return digitsOnly;
+}
+
+export interface SignUpRequest {
+  fullName: string;
+  phone: string;
+  email: string;
+  password: string;
+  confirmPassword: string;
+  locale?: 'bn' | 'en';
+}
+
+export interface SignUpUserSummary {
+  id: string;
+  fullName: string;
+  phone: string;
+  email: string;
+  locale: 'bn' | 'en';
+  role: UserRole;
+  createdAt: string;
+}
+
+export interface SignUpApiResponse {
+  success: boolean;
+  mode?: 'supabase' | 'local';
+  requiresEmailVerification?: boolean;
+  message?: string;
+  code?: 'VALIDATION_ERROR' | 'DUPLICATE_PHONE' | 'DUPLICATE_EMAIL' | 'DUPLICATE_BOTH' | 'SERVER_ERROR';
+  error?: string;
+  fieldErrors?: Record<string, string>;
+  user?: SignUpUserSummary;
+}
+
+/**
+ * Registers a new user account via the backend signup API endpoint.
+ * Enforces mandatory phone number, validation, duplicate checks, and secure hashing on the server.
+ */
+export async function registerUserAccount(
+  input: SignUpRequest,
+  endpoint = '/api/auth/signup'
+): Promise<SignUpApiResponse> {
+  const response = await fetch(endpoint, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      ...input,
+      phone: normalizeBdPhone(input.phone),
+      email: input.email.trim().toLowerCase(),
+    }),
+  });
+
+  const data = (await response.json().catch(() => null)) as SignUpApiResponse | null;
+  if (!data) {
+    return {
+      success: false,
+      code: 'SERVER_ERROR',
+      error: 'Unexpected response from authentication server.',
+    };
+  }
+
+  return data;
 }
 
 /**
