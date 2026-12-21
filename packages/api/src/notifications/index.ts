@@ -1,7 +1,7 @@
 import type { TypedSupabaseClient } from '../client';
 import type { AppLocale, Json } from '@pranora/types';
 
-export type NotificationChannel = 'in_app' | 'push' | 'sms';
+export type NotificationChannel = 'in_app' | 'push' | 'sms' | 'email';
 
 export type NotificationTemplateKey =
   | 'booking_confirmed'
@@ -179,6 +179,7 @@ export async function deleteNotification(
  */
 export * from './reminders';
 export * from './sms';
+export * from './email';
 
 export async function notify(
   client: TypedSupabaseClient,
