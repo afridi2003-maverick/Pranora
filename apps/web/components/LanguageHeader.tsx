@@ -72,6 +72,7 @@ export function LanguageHeader() {
     { href: `/${locale}/bookings`, label: isBangla ? 'আমার বুকিং' : 'My Bookings' },
     { href: `/${locale}/reminders`, label: isBangla ? 'রিমাইন্ডার' : 'Reminders' },
     { href: `/${locale}/vaccination`, label: isBangla ? 'টিকা ও স্বাস্থ্য' : 'Vaccines & Health' },
+    { href: `/${locale}/verify-email`, label: isBangla ? 'ইমেইল যাচাই' : 'Verify Email' },
     { href: `/${locale}/provider/dashboard`, label: isBangla ? 'প্রোভাইডার পোর্টাল' : 'Provider Portal' },
   ];
 
@@ -221,6 +222,18 @@ export function LanguageHeader() {
           {/* Login / Account */}
           {isAuthenticated ? (
             <div className="hidden sm:flex items-center gap-1.5">
+              {!profile?.email_verified && (
+                <Link
+                  href={`/${locale}/verify-email`}
+                  className={`px-2.5 py-1 rounded-full text-[11px] font-semibold whitespace-nowrap transition-colors ${
+                    overHero
+                      ? 'bg-amber-400/20 text-amber-100 border border-amber-300/40 hover:bg-amber-400/30'
+                      : 'bg-amber-100 text-amber-900 dark:bg-amber-900/40 dark:text-amber-200 hover:opacity-90'
+                  }`}
+                >
+                  ✉️ {isBangla ? 'ইমেইল যাচাই' : 'Verify Email'}
+                </Link>
+              )}
               <span
                 className={`hidden xl:inline-block text-xs font-medium max-w-[96px] truncate ${
                   overHero ? 'text-white/85' : 'text-content-secondary'

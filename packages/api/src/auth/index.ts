@@ -298,3 +298,389 @@ export async function requestRole(
 
   return { success: true };
 }
+
+export type EmailVerificationPurpose =
+  | 'account_email'
+  | 'provider_email'
+  | 'shelter_email';
+
+export interface RequestEmailVerificationInput {
+  email: string;
+  purpose?: EmailVerificationPurpose;
+  providerId?: string | null;
+  locale?: 'bn' | 'en';
+  appBaseUrl?: string;
+}
+
+export interface RequestEmailVerificationResult {
+  success: boolean;
+  verificationId?: string;
+  email?: string;
+  purpose?: EmailVerificationPurpose;
+  expiresAt?: string;
+  delivery?: string;
+  error?: string;
+  /** Populated only when client is null (local unconfigured demo mode). */
+  demoCode?: string;
+  /** Populated only when client is null (local unconfigured demo mode). */
+  demoToken?: string;
+}
+
+export interface ConfirmEmailVerificationInput {
+  email?: string;
+  code?: string;
+  token?: string;
+  purpose?: EmailVerificationPurpose;
+}
+
+export interface ConfirmEmailVerificationResult {
+  success: boolean;
+  verificationId?: string;
+  email?: string;
+  purpose?: EmailVerificationPurpose;
+  providerId?: string | null;
+  verifiedAt?: string;
+  error?: string;
+}
+
+export interface PendingEmailVerification {
+  id: string;
+  email: string;
+  purpose: EmailVerificationPurpose;
+  expiresAt: string;
+  createdAt: string;
+  attemptsRemaining: number;
+}
+
+export interface EmailVerificationStatus {
+  email: string | null;
+  emailVerified: boolean;
+  emailVerifiedAt: string | null;
+  pending: PendingEmailVerification | null;
+}
+
+const SIMPLE_EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+interface DemoVerificationChallenge {
+  id: string;
+  email: string;
+  purpose: EmailVerificationPurpose;
+  code: string;
+  token: string;
+  attempts: number;
+  maxAttempts: number;
+  expiresAtMs: number;
+  createdAtMs: number;
+  verifiedAt: string | null;
+}
+
+const demoVerificationState: {
+  email: string | null;
+  emailVerified: boolean;
+  emailVerifiedAt: string | null;
+  challenges: DemoVerificationChallenge[];
+} = {
+  email: null,
+  emailVerified: false,
+  emailVerifiedAt: null,
+  challenges: [],
+};
+
+/**
+ * Reset local in-memory demo verification state (primarily for unit tests).
+ */
+export function resetDemoEmailVerificationState(): void {
+  demoVerificationState.email = null;
+  demoVerificationState.emailVerified = false;
+  demoVerificationState.emailVerifiedAt = null;
+  demoVerificationState.challenges = [];
+}
+
+/**
+ * Request an email verification challenge (6-digit code + clickable link)
+ * via the `send-email` Supabase Edge Function.
+ * When `client` is null (local unconfigured demo mode), runs an isolated
+ * in-memory simulation without invoking Supabase.
+ */
+export async function requestEmailVerification(
+  client: TypedSupabaseClient | null,
+  input: RequestEmailVerificationInput
+): Promise<RequestEmailVerificationResult> {
+  const email = (input.email || '').trim().toLowerCase();
+  const purpose: EmailVerificationPurpose = input.purpose ?? 'account_email';
+  const locale = input.locale === 'en' ? 'en' : 'bn';
+  const providerId = input.providerId ?? null;
+
+  if (!SIMPLE_EMAIL_REGEX.test(email)) {
+    return { success: false, error: 'Valid email address is required' };
+  }
+
+  if (purpose !== 'account_email' && !providerId) {
+    return {
+      success: false,
+      error: 'providerId is required for provider or shelter email verification',
+    };
+  }
+
+  if (!client) {
+    const nowMs = Date.now();
+    const latestForPurpose = [...demoVerificationState.challenges]
+      .reverse()
+      .find((c) => c.purpose === purpose);
+
+    if (latestForPurpose && nowMs - latestForPurpose.createdAtMs < 60_000) {
+      const waitSec = Math.ceil((60_000 - (nowMs - latestForPurpose.createdAtMs)) / 1000);
+      return {
+        success: false,
+        error: `Please wait ${waitSec}s before requesting another verification email`,
+      };
+    }
+
+    const demoCode = String(Math.floor(100000 + Math.random() * 900000));
+    const demoToken = `demo_${nowMs.toString(16)}_${Math.random().toString(16).slice(2)}${Math.random().toString(16).slice(2)}`;
+    const verificationId = `demo-verif-${nowMs}`;
+    const expiresAt = new Date(nowMs + 10 * 60_000).toISOString();
+
+    for (const c of demoVerificationState.challenges) {
+      if (c.purpose === purpose && !c.verifiedAt) {
+        c.expiresAtMs = Math.min(c.expiresAtMs, nowMs);
+      }
+    }
+
+    demoVerificationState.challenges.push({
+      id: verificationId,
+      email,
+      purpose,
+      code: demoCode,
+      token: demoToken,
+      attempts: 0,
+      maxAttempts: 5,
+      expiresAtMs: nowMs + 10 * 60_000,
+      createdAtMs: nowMs,
+      verifiedAt: null,
+    });
+
+    return {
+      success: true,
+      verificationId,
+      email,
+      purpose,
+      expiresAt,
+      delivery: 'console_dev',
+      demoCode,
+      demoToken,
+    };
+  }
+
+  const { data, error } = await client.functions.invoke('send-email', {
+    body: {
+      action: 'request_verification',
+      email,
+      purpose,
+      providerId,
+      locale,
+      appBaseUrl: input.appBaseUrl,
+    },
+  });
+
+  if (error) {
+    return {
+      success: false,
+      error: error.message || 'Unable to send verification email',
+    };
+  }
+
+  const resp = (data ?? {}) as Record<string, unknown>;
+  if (resp.error) {
+    return { success: false, error: String(resp.error) };
+  }
+
+  return {
+    success: Boolean(resp.success ?? true),
+    verificationId: resp.verificationId ? String(resp.verificationId) : undefined,
+    email: resp.email ? String(resp.email) : email,
+    purpose: (resp.purpose as EmailVerificationPurpose) ?? purpose,
+    expiresAt: resp.expiresAt ? String(resp.expiresAt) : undefined,
+    delivery: resp.delivery ? String(resp.delivery) : undefined,
+  };
+}
+
+/**
+ * Confirm email verification using either a clickable `token` OR (`email` + 6-digit `code`).
+ */
+export async function confirmEmailVerification(
+  client: TypedSupabaseClient | null,
+  input: ConfirmEmailVerificationInput
+): Promise<ConfirmEmailVerificationResult> {
+  const token = input.token?.trim();
+  const email = input.email?.trim().toLowerCase();
+  const code = input.code?.trim();
+  const purpose: EmailVerificationPurpose = input.purpose ?? 'account_email';
+
+  if (!token && (!email || !code || !/^\d{6}$/.test(code))) {
+    return {
+      success: false,
+      error: 'Provide a valid verification link token or email with 6-digit code',
+    };
+  }
+
+  if (!client) {
+    const nowMs = Date.now();
+    const challenge = token
+      ? demoVerificationState.challenges.find((c) => c.token === token)
+      : [...demoVerificationState.challenges]
+          .reverse()
+          .find(
+            (c) =>
+              c.email === email &&
+              c.purpose === purpose &&
+              c.verifiedAt === null
+          );
+
+    if (!challenge) {
+      return { success: false, error: 'Verification challenge not found' };
+    }
+    if (challenge.verifiedAt) {
+      return { success: false, error: 'This email has already been verified' };
+    }
+    if (challenge.expiresAtMs <= nowMs) {
+      return { success: false, error: 'Verification code or link has expired' };
+    }
+
+    if (!token) {
+      if (challenge.attempts >= challenge.maxAttempts) {
+        return {
+          success: false,
+          error: 'Maximum verification attempts exceeded. Please request a new code.',
+        };
+      }
+      if (challenge.code !== code) {
+        challenge.attempts += 1;
+        const left = Math.max(0, challenge.maxAttempts - challenge.attempts);
+        return {
+          success: false,
+          error: `Invalid verification code (${left} attempts remaining)`,
+        };
+      }
+    }
+
+    const verifiedAt = new Date(nowMs).toISOString();
+    challenge.verifiedAt = verifiedAt;
+    if (challenge.purpose === 'account_email') {
+      demoVerificationState.email = challenge.email;
+      demoVerificationState.emailVerified = true;
+      demoVerificationState.emailVerifiedAt = verifiedAt;
+    }
+
+    return {
+      success: true,
+      verificationId: challenge.id,
+      email: challenge.email,
+      purpose: challenge.purpose,
+      providerId: null,
+      verifiedAt,
+    };
+  }
+
+  const { data, error } = await client.rpc('confirm_email_verification', {
+    p_email: email ?? null,
+    p_code: code ?? null,
+    p_token: token ?? null,
+    p_purpose: purpose,
+  });
+
+  if (error) {
+    return {
+      success: false,
+      error: error.message || 'Email verification failed',
+    };
+  }
+
+  const result = (data ?? {}) as {
+    success?: boolean;
+    verification_id?: string;
+    email?: string;
+    purpose?: EmailVerificationPurpose;
+    provider_id?: string | null;
+    verified_at?: string;
+  };
+
+  return {
+    success: Boolean(result.success ?? true),
+    verificationId: result.verification_id,
+    email: result.email ?? email,
+    purpose: result.purpose ?? purpose,
+    providerId: result.provider_id ?? null,
+    verifiedAt: result.verified_at,
+  };
+}
+
+/**
+ * Fetch the authenticated user's email verification status and pending challenge metadata.
+ */
+export async function getEmailVerificationStatus(
+  client: TypedSupabaseClient | null
+): Promise<EmailVerificationStatus> {
+  if (!client) {
+    const nowMs = Date.now();
+    const pending = [...demoVerificationState.challenges]
+      .reverse()
+      .find(
+        (c) =>
+          c.purpose === 'account_email' &&
+          c.verifiedAt === null &&
+          c.expiresAtMs > nowMs
+      );
+
+    return {
+      email: demoVerificationState.email,
+      emailVerified: demoVerificationState.emailVerified,
+      emailVerifiedAt: demoVerificationState.emailVerifiedAt,
+      pending: pending
+        ? {
+            id: pending.id,
+            email: pending.email,
+            purpose: pending.purpose,
+            expiresAt: new Date(pending.expiresAtMs).toISOString(),
+            createdAt: new Date(pending.createdAtMs).toISOString(),
+            attemptsRemaining: Math.max(0, pending.maxAttempts - pending.attempts),
+          }
+        : null,
+    };
+  }
+
+  const { data, error } = await client.rpc('get_email_verification_status');
+  if (error) {
+    throw error;
+  }
+
+  const res = (data ?? {}) as {
+    email?: string | null;
+    email_verified?: boolean;
+    email_verified_at?: string | null;
+    pending?: {
+      id: string;
+      email: string;
+      purpose: EmailVerificationPurpose;
+      expires_at: string;
+      created_at: string;
+      attempts_remaining: number;
+    } | null;
+  };
+
+  return {
+    email: res.email ?? null,
+    emailVerified: Boolean(res.email_verified),
+    emailVerifiedAt: res.email_verified_at ?? null,
+    pending: res.pending
+      ? {
+          id: res.pending.id,
+          email: res.pending.email,
+          purpose: res.pending.purpose,
+          expiresAt: res.pending.expires_at,
+          createdAt: res.pending.created_at,
+          attemptsRemaining: res.pending.attempts_remaining,
+        }
+      : null,
+  };
+}

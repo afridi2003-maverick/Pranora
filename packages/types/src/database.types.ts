@@ -175,6 +175,8 @@ export interface Database {
           full_name: string | null;
           phone: string | null;
           email: string | null;
+          email_verified: boolean;
+          email_verified_at: string | null;
           avatar_url: string | null;
           locale: AppLocale;
           district_id: number | null;
@@ -188,6 +190,8 @@ export interface Database {
           full_name?: string | null;
           phone?: string | null;
           email?: string | null;
+          email_verified?: boolean;
+          email_verified_at?: string | null;
           avatar_url?: string | null;
           locale?: AppLocale;
           district_id?: number | null;
@@ -201,6 +205,8 @@ export interface Database {
           full_name?: string | null;
           phone?: string | null;
           email?: string | null;
+          email_verified?: boolean;
+          email_verified_at?: string | null;
           avatar_url?: string | null;
           locale?: AppLocale;
           district_id?: number | null;
@@ -208,6 +214,47 @@ export interface Database {
           sms_opt_in?: boolean;
           created_at?: string;
           updated_at?: string;
+        };
+        Relationships: [];
+      };
+      email_verifications: {
+        Row: {
+          id: string;
+          user_id: string;
+          provider_id: string | null;
+          email: string;
+          purpose: 'account_email' | 'provider_email' | 'shelter_email';
+          attempts: number;
+          max_attempts: number;
+          expires_at: string;
+          verified_at: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          provider_id?: string | null;
+          email: string;
+          purpose?: 'account_email' | 'provider_email' | 'shelter_email';
+          code_hash: string;
+          token_hash: string;
+          attempts?: number;
+          max_attempts?: number;
+          expires_at: string;
+          verified_at?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          provider_id?: string | null;
+          email?: string;
+          purpose?: 'account_email' | 'provider_email' | 'shelter_email';
+          attempts?: number;
+          max_attempts?: number;
+          expires_at?: string;
+          verified_at?: string | null;
+          created_at?: string;
         };
         Relationships: [];
       };
@@ -548,6 +595,8 @@ export interface Database {
           phone: string;
           whatsapp: string | null;
           email: string | null;
+          email_verified: boolean;
+          email_verified_at: string | null;
           website: string | null;
           trade_license_no: string | null;
           is_government: boolean;
@@ -570,6 +619,8 @@ export interface Database {
           phone: string;
           whatsapp?: string | null;
           email?: string | null;
+          email_verified?: boolean;
+          email_verified_at?: string | null;
           website?: string | null;
           trade_license_no?: string | null;
           is_government?: boolean;
@@ -592,6 +643,8 @@ export interface Database {
           phone?: string;
           whatsapp?: string | null;
           email?: string | null;
+          email_verified?: boolean;
+          email_verified_at?: string | null;
           website?: string | null;
           trade_license_no?: string | null;
           is_government?: boolean;
@@ -1725,6 +1778,55 @@ export interface Database {
           status: string;
           created_at: string;
         }[];
+      };
+      create_email_verification_challenge: {
+        Args: {
+          p_user_id: string;
+          p_email: string;
+          p_purpose?: string;
+          p_provider_id?: string | null;
+          p_code: string;
+          p_token: string;
+          p_ttl_minutes?: number;
+        };
+        Returns: {
+          verification_id: string;
+          email: string;
+          purpose: string;
+          expires_at: string;
+        };
+      };
+      confirm_email_verification: {
+        Args: {
+          p_email?: string | null;
+          p_code?: string | null;
+          p_token?: string | null;
+          p_purpose?: string;
+        };
+        Returns: {
+          success: boolean;
+          verification_id: string;
+          email: string;
+          purpose: string;
+          provider_id: string | null;
+          verified_at: string;
+        };
+      };
+      get_email_verification_status: {
+        Args: Record<string, never>;
+        Returns: {
+          email: string | null;
+          email_verified: boolean;
+          email_verified_at: string | null;
+          pending: {
+            id: string;
+            email: string;
+            purpose: string;
+            expires_at: string;
+            created_at: string;
+            attempts_remaining: number;
+          } | null;
+        };
       };
     };
     Enums: {
