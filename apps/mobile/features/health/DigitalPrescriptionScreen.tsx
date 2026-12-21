@@ -89,7 +89,7 @@ export function DigitalPrescriptionScreen() {
 
   const t = {
     title: isBangla ? 'ডিজিটাল প্রেসক্রিপশন' : 'Digital Prescription',
-    subtitle: isBangla ? 'পশুচিকিৎসকের অফিসিয়াল প্রেসক্রিপশন (APT-5)' : 'Official Vet Rx Pad (APT-5)',
+    subtitle: isBangla ? 'পশুচিকিৎসকের অফিসিয়াল প্রেসক্রিপশন' : 'Official Vet Rx Pad',
     editTab: isBangla ? 'সম্পাদনা' : 'Edit Rx',
     previewTab: isBangla ? 'প্রেসক্রিপশন প্রিভিউ' : 'Preview Rx',
     diagnosis: isBangla ? 'রোগ নির্ণয়' : 'Diagnosis',

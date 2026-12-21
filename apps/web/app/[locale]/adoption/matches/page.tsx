@@ -84,7 +84,7 @@ export default function SmartAdoptionMatchesPage() {
         <div className="text-center space-y-2 mb-6">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-200 text-xs font-semibold">
             <span>🎯</span>
-            <span>{isBangla ? 'স্মার্ট দত্তক ম্যাচিং (ADP-10)' : 'Smart Adoption Matching (ADP-10)'}</span>
+            <span>{isBangla ? 'স্মার্ট দত্তক ম্যাচিং' : 'Smart Adoption Matching'}</span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-foreground">
             {isBangla
