@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useLocale } from '@pranora/i18n';
 import { Button, Card, Input } from '@pranora/ui';
@@ -332,6 +333,16 @@ export default function LoginPage() {
               </div>
             </form>
           )}
+
+          <div className="mt-6 pt-4 border-t border-stroke-subtle text-center text-sm text-content-secondary">
+            <span>{isBangla ? 'নতুন ব্যবহারকারী?' : "Don't have an account?"} </span>
+            <Link
+              href={`/${locale}/signup`}
+              className="font-semibold text-green-700 dark:text-lime-400 hover:underline"
+            >
+              {isBangla ? 'অ্যাকাউন্ট তৈরি করুন' : 'Sign Up'}
+            </Link>
+          </div>
         </Card>
       </div>
     </main>

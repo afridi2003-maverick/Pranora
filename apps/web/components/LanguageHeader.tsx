@@ -241,17 +241,29 @@ export function LanguageHeader() {
               </button>
             </div>
           ) : (
-            <Link
-              href={`/${locale}/login`}
-              className={`hidden sm:inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-colors group ${
-                overHero
-                  ? 'bg-white text-[#10140F] hover:bg-white/90'
-                  : 'bg-btn-primary text-btn-primary-text hover:opacity-90'
-              }`}
-            >
-              <span>{isBangla ? 'লগইন' : 'Sign In'}</span>
-              <ArrowUpRight className="w-3.5 h-3.5 arrow-nudge" aria-hidden="true" />
-            </Link>
+            <div className="hidden sm:flex items-center gap-1.5">
+              <Link
+                href={`/${locale}/signup`}
+                className={`hidden md:inline-flex items-center px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap border transition-colors ${
+                  overHero
+                    ? 'bg-black/30 border-white/25 text-white hover:bg-black/45'
+                    : 'bg-app-card border-stroke-medium text-content-primary hover:bg-app-elevated'
+                }`}
+              >
+                {isBangla ? 'সাইন আপ' : 'Sign Up'}
+              </Link>
+              <Link
+                href={`/${locale}/login`}
+                className={`inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-colors group ${
+                  overHero
+                    ? 'bg-white text-[#10140F] hover:bg-white/90'
+                    : 'bg-btn-primary text-btn-primary-text hover:opacity-90'
+                }`}
+              >
+                <span>{isBangla ? 'লগইন' : 'Sign In'}</span>
+                <ArrowUpRight className="w-3.5 h-3.5 arrow-nudge" aria-hidden="true" />
+              </Link>
+            </div>
           )}
 
           {/* Mobile/Tablet Hamburger Button */}
@@ -346,12 +358,20 @@ export function LanguageHeader() {
                 {isBangla ? 'লগআউট' : 'Sign Out'}
               </button>
             ) : (
-              <Link
-                href={`/${locale}/login`}
-                className="px-4 py-1.5 rounded-full bg-btn-primary text-btn-primary-text text-xs font-semibold"
-              >
-                {isBangla ? 'লগইন' : 'Sign In'}
-              </Link>
+              <div className="flex items-center gap-2">
+                <Link
+                  href={`/${locale}/signup`}
+                  className="px-3.5 py-1.5 rounded-full border border-stroke-medium text-xs font-semibold text-content-primary"
+                >
+                  {isBangla ? 'সাইন আপ' : 'Sign Up'}
+                </Link>
+                <Link
+                  href={`/${locale}/login`}
+                  className="px-4 py-1.5 rounded-full bg-btn-primary text-btn-primary-text text-xs font-semibold"
+                >
+                  {isBangla ? 'লগইন' : 'Sign In'}
+                </Link>
+              </div>
             )}
           </div>
         </div>
