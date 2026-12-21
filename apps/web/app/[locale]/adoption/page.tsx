@@ -39,7 +39,7 @@ export default function AdoptionPublicPage() {
               size="sm"
               onClick={() => router.push(`/${locale}/adoption/create`)}
             >
-              ➕ {isBangla ? 'পোষা প্রাণী তালিকাভুক্ত করুন (ADP-2)' : 'List Pet for Adoption (ADP-2)'}
+              ➕ {isBangla ? 'পোষা প্রাণী তালিকাভুক্ত করুন' : 'List Pet for Adoption'}
             </Button>
 
             <Button
@@ -47,7 +47,7 @@ export default function AdoptionPublicPage() {
               size="sm"
               onClick={() => router.push(`/${locale}/adoption/applications`)}
             >
-              📋 {isBangla ? 'আমার আবেদন ট্র্যাকার (ADP-4)' : 'My Applications (ADP-4)'}
+              📋 {isBangla ? 'আমার আবেদন ট্র্যাকার' : 'My Applications'}
             </Button>
 
             <Button
@@ -55,7 +55,7 @@ export default function AdoptionPublicPage() {
               size="sm"
               onClick={() => router.push(`/${locale}/adoption/saved`)}
             >
-              ♥ {isBangla ? 'সংরক্ষিত তালিকা (ADP-7)' : 'Saved Pets (ADP-7)'}
+              ♥ {isBangla ? 'সংরক্ষিত তালিকা' : 'Saved Pets'}
             </Button>
 
             <Button
@@ -63,7 +63,7 @@ export default function AdoptionPublicPage() {
               size="sm"
               onClick={() => router.push(`/${locale}/adoption/matches`)}
             >
-              🎯 {isBangla ? 'স্মার্ট ম্যাচিং (ADP-10)' : 'Smart Matching (ADP-10)'}
+              🎯 {isBangla ? 'স্মার্ট ম্যাচিং' : 'Smart Matching'}
             </Button>
           </div>
         </div>
