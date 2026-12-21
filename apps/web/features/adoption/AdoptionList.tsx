@@ -131,7 +131,7 @@ export function AdoptionList({
 
       return true;
     });
-  }, [initialListings, filters, savedIds]);
+  }, [listings, filters, savedIds]);
 
   return (
     <div>

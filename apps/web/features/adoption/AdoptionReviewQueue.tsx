@@ -128,8 +128,8 @@ export function AdoptionReviewQueue() {
   const t = {
     title: isBangla ? 'দত্তক আবেদন পর্যালোচনা' : 'Adoption Applications Review',
     subtitle: isBangla
-      ? 'সম্ভাব্য দত্তকগ্রহীতাদের তথ্য দেখুন, বাসস্থান মূল্যায়ন করুন এবং সিদ্ধান্ত নিন (ADP-5)'
-      : 'Review prospective adopters, evaluate home suitability, and decide applications (ADP-5)',
+      ? 'সম্ভাব্য দত্তকগ্রহীতাদের তথ্য দেখুন, বাসস্থান মূল্যায়ন করুন এবং সিদ্ধান্ত নিন'
+      : 'Review prospective adopters, evaluate home suitability, and decide applications',
     filterAll: isBangla ? 'সকল আবেদন' : 'All',
     filterPending: isBangla ? 'পর্যালোচনা বাকি' : 'Pending Review',
     filterApproved: isBangla ? 'অনুমোদিত' : 'Approved',
@@ -152,7 +152,7 @@ export function AdoptionReviewQueue() {
     confirmApproveTitle: isBangla ? 'দত্তক আবেদন অনুমোদন নিশ্চিতকরণ' : 'Approve Adoption Application',
     confirmApproveDesc: isBangla
       ? 'অনুমোদনের পর প্রাণীটি সংরক্ষিত (Reserved) হবে এবং হস্তান্তর প্রক্রিয়া (Handover) শুরু হবে।'
-      : 'Approving reserves the pet and initiates the two-sided handover workflow (ADP-6).',
+      : 'Approving reserves the pet and initiates the two-sided handover workflow.',
     confirmRejectTitle: isBangla ? 'দত্তক আবেদন বাতিল নিশ্চিতকরণ' : 'Reject Adoption Application',
     confirmRejectDesc: isBangla
       ? 'আপনি কি নিশ্চিতভাবে এই আবেদনটি বাতিল করতে চান?'

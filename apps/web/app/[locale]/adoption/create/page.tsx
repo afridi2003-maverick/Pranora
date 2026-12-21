@@ -55,8 +55,8 @@ export default function CreateAdoptionListingPage() {
             </h1>
             <p className="text-sm text-foreground-secondary mt-1">
               {isBangla
-                ? 'যাচাইকৃত আশ্রয়কেন্দ্র বা অনুমোদিত ব্যক্তিদের জন্য নিরাপদ দত্তক তালিকা ব্যবস্থা (ADP-2)।'
-                : 'Safe adoption listing workflow for verified shelters & approved individuals (ADP-2).'}
+                ? 'যাচাইকৃত আশ্রয়কেন্দ্র বা অনুমোদিত ব্যক্তিদের জন্য নিরাপদ দত্তক তালিকা ব্যবস্থা।'
+                : 'Safe adoption listing workflow for verified shelters & approved individuals.'}
             </p>
           </div>
         </div>

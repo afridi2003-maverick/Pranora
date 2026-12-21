@@ -90,8 +90,8 @@ export default function SavedAdoptionListingsPage() {
             </h1>
             <p className="text-sm text-foreground-secondary mt-1">
               {isBangla
-                ? 'আপনার বুকমার্ক করা প্রাণীদের তালিকা সহজে পর্যালোচনা ও আবেদন করুন (ADP-7)।'
-                : 'Review and manage your bookmarked pets for future adoption (ADP-7).'}
+                ? 'আপনার বুকমার্ক করা প্রাণীদের তালিকা সহজে পর্যালোচনা ও আবেদন করুন।'
+                : 'Review and manage your bookmarked pets for future adoption.'}
             </p>
           </div>
 

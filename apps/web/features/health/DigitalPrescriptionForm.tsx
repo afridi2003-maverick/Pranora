@@ -88,7 +88,7 @@ export function DigitalPrescriptionForm() {
 
   const t = {
     title: isBangla ? 'ডিজিটাল প্রেসক্রিপশন' : 'Digital Prescription',
-    subtitle: isBangla ? 'পশুচিকিৎসকের অফিসিয়াল প্রেসক্রিপশন প্যাড (APT-5)' : 'Official Veterinary Prescription Pad (APT-5)',
+    subtitle: isBangla ? 'পশুচিকিৎসকের অফিসিয়াল প্রেসক্রিপশন প্যাড' : 'Official Veterinary Prescription Pad',
     vetOnly: isBangla ? 'শুধুমাত্র নিবন্ধিত পশুচিকিৎসক (Vet) প্রেসক্রিপশন তৈরি করতে পারেন' : 'Prescription authoring is restricted to licensed veterinarians',
     editMode: isBangla ? 'সম্পাদনা মোড' : 'Edit Mode',
     previewMode: isBangla ? 'প্রেসক্রিপশন প্রিভিউ / প্রিন্ট' : 'Rx Preview / Print',

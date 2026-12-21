@@ -81,8 +81,8 @@ export default function MyAdoptionApplicationsPage() {
             </h1>
             <p className="text-sm text-foreground-secondary mt-1">
               {isBangla
-                ? 'আবেদনের বর্তমান স্থিতি ও মানব পর্যালোচনার অগ্রগতি ট্র্যাক করুন (ADP-4)।'
-                : 'Track the status and review progress of your adoption requests (ADP-4).'}
+                ? 'আবেদনের বর্তমান স্থিতি ও মানব পর্যালোচনার অগ্রগতি ট্র্যাক করুন।'
+                : 'Track the status and review progress of your adoption requests.'}
             </p>
           </div>
         </div>
