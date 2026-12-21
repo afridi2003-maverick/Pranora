@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { View } from 'react-native';
-import { PetListScreen } from '../features/pets';
+import { PetListScreen } from '../../features/pets';
 import type { PetRow, BreedRow, AddPetPayload, PetOwnershipHistoryRow, OwnershipReason } from '@pranora/api';
 
 const MOCK_BREEDS: BreedRow[] = [

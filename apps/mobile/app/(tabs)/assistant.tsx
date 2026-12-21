@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { View } from 'react-native';
-import { AIChatScreen } from '../features/ai';
+import { AIChatScreen } from '../../features/ai';
 import type { PetRow, BreedRow } from '@pranora/api';
 
 const MOCK_BREEDS: BreedRow[] = [
