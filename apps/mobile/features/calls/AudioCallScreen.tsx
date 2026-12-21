@@ -1,10 +1,11 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { useLocale } from '@pranora/i18n';
 import {
   initiateCall,
   endCall,
   createSupabaseClient,
+  resolvePublicSupabaseConfig,
   type CallSession,
 } from '@pranora/api';
 
@@ -35,6 +36,16 @@ export function AudioCallScreen({
   const [isMuted, setIsMuted] = useState(false);
   const [isSpeakerOn, setIsSpeakerOn] = useState(true);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
+  const connectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (connectTimerRef.current) {
+        clearTimeout(connectTimerRef.current);
+        connectTimerRef.current = null;
+      }
+    };
+  }, []);
 
   useEffect(() => {
     if (callState !== 'active') return;
@@ -48,16 +59,15 @@ export function AudioCallScreen({
     setCallState('calling');
     setElapsedSeconds(0);
     try {
-      const supabase = createSupabaseClient(
-        'https://placeholder.supabase.co',
-        'placeholder'
-      );
+      const { url, key } = resolvePublicSupabaseConfig();
+      const supabase = createSupabaseClient(url, key);
       const created = await initiateCall(supabase, {
         booking_id: bookingId,
         call_type: 'audio',
       });
       setSession(created);
-      setTimeout(() => {
+      if (connectTimerRef.current) clearTimeout(connectTimerRef.current);
+      connectTimerRef.current = setTimeout(() => {
         setCallState((current) => (current === 'calling' ? 'active' : current));
       }, 1200);
     } catch {
@@ -66,12 +76,14 @@ export function AudioCallScreen({
   };
 
   const handleEndCall = async () => {
+    if (connectTimerRef.current) {
+      clearTimeout(connectTimerRef.current);
+      connectTimerRef.current = null;
+    }
     if (session) {
       try {
-        const supabase = createSupabaseClient(
-          'https://placeholder.supabase.co',
-          'placeholder'
-        );
+        const { url, key } = resolvePublicSupabaseConfig();
+        const supabase = createSupabaseClient(url, key);
         await endCall(supabase, {
           call_session_id: session.id,
           duration_seconds: elapsedSeconds,

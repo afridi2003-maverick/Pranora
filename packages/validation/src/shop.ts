@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { SpeciesSchema } from './pets';
-import { paymentMethodSchema } from './booking';
+import { SpeciesSchema } from './pets.ts';
+import { paymentMethodSchema } from './booking.ts';
 
 // ── Product Categories ────────────────────────────────────────────────────────
 
@@ -42,6 +42,9 @@ export const ProductSchema = z.object({
   is_active: z.boolean().default(true),
   created_at: z.string().optional(),
   updated_at: z.string().optional(),
+}).refine((p) => p.sale_price == null || p.sale_price <= p.price, {
+  message: 'Sale price cannot exceed regular price',
+  path: ['sale_price'],
 });
 export type Product = z.infer<typeof ProductSchema>;
 

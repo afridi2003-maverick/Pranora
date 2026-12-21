@@ -1,45 +1,45 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
 import {
   listArticles,
   getArticleBySlug,
   getFeaturedArticles,
   getRelatedArticles,
   MOCK_ARTICLES,
-} from '../index';
+} from '../index.ts';
 
-describe('SVC-TIPS: Pet Care Tips & Educational Guides', () => {
-  it('loads seeded articles with fallback', async () => {
-    const articles = await listArticles();
-    expect(articles.length).toBeGreaterThanOrEqual(5);
-  });
+test('SVC-TIPS: loads seeded articles with fallback', async () => {
+  const res = await listArticles();
+  assert.ok(res.data.length >= 5);
+});
 
-  it('filters articles by category', async () => {
-    const dietArticles = await listArticles(null, { category: 'diet' });
-    expect(dietArticles.length).toBeGreaterThan(0);
-    expect(dietArticles.every((a) => a.category === 'diet')).toBe(true);
-  });
+test('SVC-TIPS: filters articles by category', async () => {
+  const res = await listArticles(null, { category: 'diet' });
+  assert.ok(res.data.length > 0);
+  assert.equal(res.data.every((a) => a.category === 'diet'), true);
+});
 
-  it('filters articles by species', async () => {
-    const catArticles = await listArticles(null, { species: 'cat' });
-    expect(catArticles.length).toBeGreaterThan(0);
-    expect(catArticles.every((a) => a.species === 'cat' || a.species === 'all')).toBe(true);
-  });
+test('SVC-TIPS: filters articles by species', async () => {
+  const res = await listArticles(null, { species: 'cat' });
+  assert.ok(res.data.length > 0);
+  assert.equal(res.data.every((a) => a.species.includes('cat') || a.species.includes('all')), true);
+});
 
-  it('fetches featured articles', async () => {
-    const featured = await getFeaturedArticles();
-    expect(featured.length).toBeGreaterThan(0);
-    expect(featured.every((a) => a.is_featured)).toBe(true);
-  });
+test('SVC-TIPS: fetches featured articles', async () => {
+  const res = await getFeaturedArticles();
+  assert.ok(res.data.length > 0);
+  assert.equal(res.data.every((a) => a.is_featured), true);
+});
 
-  it('retrieves article by slug in Bangla and English', async () => {
-    const article = await getArticleBySlug(null, 'cat-toxic-foods-bangladesh');
-    expect(article).not.toBeNull();
-    expect(article?.title_bn).toContain('বিড়ালকে ভুলেও যেসব খাবার দেবেন না');
-    expect(article?.author_name_bn).toContain('ডা. ফারহানা চৌধুরী');
-  });
+test('SVC-TIPS: retrieves article by slug in Bangla and English', async () => {
+  const res = await getArticleBySlug(null, 'hot-weather-cat-hydration-care');
+  assert.notEqual(res.data, null);
+  assert.ok(res.data?.title_bn.includes('বিড়ালের পানিশূন্যতা'));
+  assert.ok(res.data?.author_name_bn.includes('ডাঃ সাকিব হাসান'));
+});
 
-  it('retrieves related articles', async () => {
-    const current = MOCK_ARTICLES[0]!;
-    const related = await getRelatedArticles(null, current.id, current.category);
-    expect(related.every((r) => r.id !== current.id)).toBe(true);
-  });
+test('SVC-TIPS: retrieves related articles', async () => {
+  const current = MOCK_ARTICLES[0]!;
+  const res = await getRelatedArticles(null, current.slug, current.category);
+  assert.equal(res.data.every((r) => r.slug !== current.slug), true);
 });

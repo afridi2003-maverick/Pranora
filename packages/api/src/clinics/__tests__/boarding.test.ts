@@ -27,6 +27,18 @@ test('SVC-BRD: calculates boarding costs accurately across date ranges and room 
   assert.strictEqual(calc2.subtotal, 7500);
   assert.strictEqual(calc2.foodAndCareFee, 750);
   assert.strictEqual(calc2.totalAmount, 8250);
+  assert.strictEqual(calc2.isValidRange, true);
+
+  // Invalid or reversed dates return 0 cost without NaN
+  const invalidCalc = calculateBoardingCost('invalid', '2026-12-15', 'standard_kennel');
+  assert.strictEqual(invalidCalc.isValidRange, false);
+  assert.strictEqual(invalidCalc.nights, 0);
+  assert.strictEqual(invalidCalc.totalAmount, 0);
+
+  const reversedCalc = calculateBoardingCost('2026-12-15', '2026-12-10', 'standard_kennel');
+  assert.strictEqual(reversedCalc.isValidRange, false);
+  assert.strictEqual(reversedCalc.nights, 0);
+  assert.strictEqual(reversedCalc.totalAmount, 0);
 });
 
 test('SVC-BRD: retrieves boarding hostels and room types', async () => {

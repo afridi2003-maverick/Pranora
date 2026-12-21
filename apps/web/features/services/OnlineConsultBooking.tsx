@@ -8,11 +8,11 @@ import {
   listOnlineConsultVets,
   createOnlineConsultation,
   getMyOnlineConsultations,
-  createSupabaseClient,
   type OnlineVetOption,
   type OnlineConsultation,
   type OnlineConsultMode,
 } from '@pranora/api';
+import { getSupabaseBrowserClient } from '../../lib/supabase';
 
 export function OnlineConsultBooking() {
   const { locale } = useLocale();
@@ -25,18 +25,31 @@ export function OnlineConsultBooking() {
   const [consultations, setConsultations] = useState<OnlineConsultation[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [lastCreated, setLastCreated] = useState<OnlineConsultation | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   useEffect(() => {
-    const supabase = createSupabaseClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL ?? 'https://placeholder.supabase.co',
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? 'placeholder'
-    );
-    listOnlineConsultVets(supabase).then((list) => {
-      setVets(list);
-      if (list[0]) setSelectedVetId(list[0].vetId);
-    });
-    getMyOnlineConsultations(supabase).then(setConsultations);
-  }, []);
+    let active = true;
+    const supabase = getSupabaseBrowserClient();
+    listOnlineConsultVets(supabase)
+      .then((list) => {
+        if (!active) return;
+        setVets(list);
+        if (list[0]) setSelectedVetId(list[0].vetId);
+      })
+      .catch(() => {
+        if (active) setErrorMsg(isBangla ? 'চিকিৎসক তালিকা লোড করা যায়নি।' : 'Could not load vets.');
+      });
+    getMyOnlineConsultations(supabase)
+      .then((list) => {
+        if (active) setConsultations(list);
+      })
+      .catch(() => {
+        // Ignore history fetch errors
+      });
+    return () => {
+      active = false;
+    };
+  }, [isBangla]);
 
   const selectedVet = vets.find((v) => v.vetId === selectedVetId) ?? vets[0];
 
@@ -44,11 +57,9 @@ export function OnlineConsultBooking() {
     e.preventDefault();
     if (!selectedVet || chiefComplaint.trim().length < 5) return;
     setIsSubmitting(true);
+    setErrorMsg(null);
     try {
-      const supabase = createSupabaseClient(
-        process.env.NEXT_PUBLIC_SUPABASE_URL ?? 'https://placeholder.supabase.co',
-        process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? 'placeholder'
-      );
+      const supabase = getSupabaseBrowserClient();
       const created = await createOnlineConsultation(
         supabase,
         {
@@ -67,6 +78,14 @@ export function OnlineConsultBooking() {
       setLastCreated(created);
       setConsultations((prev) => [created, ...prev]);
       setChiefComplaint('');
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error
+          ? err.message
+          : isBangla
+            ? 'বুকিং সম্পন্ন করা যায়নি। আবার চেষ্টা করুন।'
+            : 'Failed to create consultation booking.'
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -84,6 +103,12 @@ export function OnlineConsultBooking() {
             : 'Book a paid audio or video consultation with a verified vet'}
         </p>
       </div>
+
+      {errorMsg && (
+        <Card className="p-3 border-red-300 bg-red-50 dark:bg-red-950/30">
+          <p className="text-sm text-red-700 dark:text-red-300">{errorMsg}</p>
+        </Card>
+      )}
 
       {lastCreated && (
         <Card className="p-4 border-emerald-300 bg-emerald-50 dark:bg-emerald-950/30 space-y-2">

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import { useLocale } from '@pranora/i18n';
 import { Button, Card, Chip } from '@pranora/ui';
 import {
@@ -175,6 +176,7 @@ const MOCK_APPLICATIONS: AdoptionApplicationRow[] = [
 ];
 
 export function ShelterDashboard() {
+  const router = useRouter();
   const { locale } = useLocale();
   const isBn = locale === 'bn';
   const { supabase, isConfigured, isAuthenticated } = useSession();
@@ -520,7 +522,7 @@ export function ShelterDashboard() {
             </h2>
             <Button
               variant="primary"
-              onClick={() => alert(isBn ? 'নতুন লিস্টিং ফর্ম খুলছে...' : 'Opening new listing form...')}
+              onClick={() => router.push(`/${locale}/adoption/create`)}
             >
               {isBn ? '+ নতুন লিস্টিং' : '+ Add Listing'}
             </Button>

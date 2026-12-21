@@ -5,19 +5,24 @@ import Link from 'next/link';
 import { useLocale } from '@pranora/i18n';
 import { Button } from '@pranora/ui';
 import { ProductList } from '../../../features/shop';
+import { useSession } from '../../../hooks/useSession';
 import { getProducts, createShopOrder } from '@pranora/api';
 import type { Product, CreateShopOrderInput } from '@pranora/validation';
 
 export default function ShopCatalogPage() {
   const { locale, isBangla } = useLocale();
+  const { supabase, user, isConfigured } = useSession();
   const [products, setProducts] = useState<Product[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+
+  const readClient = isConfigured ? supabase : null;
+  const orderClient = isConfigured && user ? supabase : null;
 
   useEffect(() => {
     let mounted = true;
     async function load() {
       try {
-        const data = await getProducts(null);
+        const data = await getProducts(readClient);
         if (mounted) setProducts(data);
       } finally {
         if (mounted) setIsLoading(false);
@@ -27,10 +32,10 @@ export default function ShopCatalogPage() {
     return () => {
       mounted = false;
     };
-  }, []);
+  }, [readClient]);
 
   const handlePlaceOrder = async (orderInput: CreateShopOrderInput) => {
-    return await createShopOrder(null, orderInput);
+    return await createShopOrder(orderClient, orderInput);
   };
 
   return (

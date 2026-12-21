@@ -136,25 +136,21 @@ export async function verifyPayment(
   const { transactionId, valId, bankTranId, cardType, cardBrand } = params;
 
   if (client) {
-    try {
-      const { data, error } = await (client.rpc as any)('verify_and_complete_payment', {
-        p_gateway_tran_id: transactionId,
-        p_val_id: valId || null,
-        p_raw_response: {
-          bank_tran_id: bankTranId,
-          card_type: cardType,
-          card_brand: cardBrand,
-        },
-      });
-      if (error) throw error;
-      return {
-        success: true,
-        status: 'paid',
-        bookingId: data?.bookingId,
-      };
-    } catch {
-      // Fallback
-    }
+    const { data, error } = await (client.rpc as any)('verify_and_complete_payment', {
+      p_gateway_tran_id: transactionId,
+      p_val_id: valId || null,
+      p_raw_response: {
+        bank_tran_id: bankTranId,
+        card_type: cardType,
+        card_brand: cardBrand,
+      },
+    });
+    if (error) throw new Error(error.message || 'Payment verification failed');
+    return {
+      success: Boolean(data?.success),
+      status: (data?.status ?? 'pending') as PaymentStatus,
+      bookingId: data?.bookingId,
+    };
   }
 
   return {

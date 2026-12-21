@@ -14,11 +14,11 @@ export default function SmartAdoptionMatchesScreen() {
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
 
-  const mockUserId = 'u0000000-0000-0000-0000-000000000001';
+  const demoUserId = '00000000-0000-4000-8000-000000000001';
 
   const loadMatches = async () => {
     try {
-      const data = await getAdoptionMatches(null, mockUserId, 15).catch(
+      const data = await getAdoptionMatches(null, demoUserId, 15).catch(
         () => MOCK_ADOPTION_MATCHES
       );
       if (data && data.length > 0) {

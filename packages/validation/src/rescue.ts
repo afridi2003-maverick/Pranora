@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { bdPhoneRegex } from './common';
-import { SpeciesSchema } from './pets';
+import { bdPhoneRegex } from './common.ts';
+import { SpeciesSchema } from './pets.ts';
 
 // ── Enums ───────────────────────────────────────────────────────────────────
 

@@ -4,7 +4,8 @@ import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useLocale } from '@pranora/i18n';
 import { Button } from '@pranora/ui';
-import { SmartMatchList } from '../../../../features/adoption';
+import { SmartMatchList, type AdoptionListingPreview } from '../../../../features/adoption';
+import { useSession } from '../../../../hooks/useSession';
 import {
   getAdoptionMatches,
   getAdopterPreferences,
@@ -12,25 +13,28 @@ import {
   MOCK_ADOPTION_MATCHES,
 } from '@pranora/api';
 import type { AdoptionMatch, AdopterPreference } from '@pranora/validation';
-import type { AdoptionListingRow } from '@pranora/api';
+
+const DEMO_USER_ID = '00000000-0000-4000-8000-000000000001';
 
 export default function SmartAdoptionMatchesPage() {
   const { locale, isBangla } = useLocale();
   const router = useRouter();
+  const { supabase, user, isConfigured } = useSession();
 
   const [matches, setMatches] = useState<AdoptionMatch[]>(MOCK_ADOPTION_MATCHES);
   const [preferences, setPreferences] = useState<AdopterPreference | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
-  const mockUserId = 'u0000000-0000-0000-0000-000000000001';
+  const activeClient = isConfigured && user ? supabase : null;
+  const activeUserId = user?.id ?? DEMO_USER_ID;
 
   useEffect(() => {
     let mounted = true;
     async function loadData() {
       try {
         const [prefs, matchedListings] = await Promise.all([
-          getAdopterPreferences(null, mockUserId).catch(() => null),
-          getAdoptionMatches(null, mockUserId, 15).catch(() => MOCK_ADOPTION_MATCHES),
+          getAdopterPreferences(activeClient, activeUserId).catch(() => null),
+          getAdoptionMatches(activeClient, activeUserId, 15).catch(() => MOCK_ADOPTION_MATCHES),
         ]);
         if (mounted) {
           setPreferences(prefs);
@@ -46,18 +50,18 @@ export default function SmartAdoptionMatchesPage() {
     return () => {
       mounted = false;
     };
-  }, []);
+  }, [activeClient, activeUserId]);
 
   const handleSavePreferences = async (newPrefs: AdopterPreference) => {
-    await saveAdopterPreferences(null, mockUserId, newPrefs);
+    await saveAdopterPreferences(activeClient, activeUserId, newPrefs);
     setPreferences(newPrefs);
-    const refreshedMatches = await getAdoptionMatches(null, mockUserId, 15).catch(
+    const refreshedMatches = await getAdoptionMatches(activeClient, activeUserId, 15).catch(
       () => MOCK_ADOPTION_MATCHES
     );
     setMatches(refreshedMatches);
   };
 
-  const handleApply = (listing: AdoptionListingRow) => {
+  const handleApply = (listing: AdoptionListingPreview) => {
     router.push(`/${locale}/adoption/apply/${listing.id}`);
   };
 

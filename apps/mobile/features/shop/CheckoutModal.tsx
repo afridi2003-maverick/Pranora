@@ -27,15 +27,16 @@ export function CheckoutModal({
 }: CheckoutModalProps) {
   const { isBangla } = useLocale();
 
-  const [phone, setPhone] = useState('01711000111');
-  const [shippingAddress, setShippingAddress] = useState('House 12, Road 4, Dhanmondi, Dhaka');
+  const [phone, setPhone] = useState('');
+  const [shippingAddress, setShippingAddress] = useState('');
   const [deliveryArea, setDeliveryArea] = useState<'dhaka' | 'outside'>('dhaka');
   const [paymentMethod, setPaymentMethod] = useState<'cash' | 'card'>('cash');
-  const [notes, _setNotes] = useState('');
+  const [notes, setNotes] = useState('');
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [createdOrderCode, setCreatedOrderCode] = useState<string | null>(null);
+  const [createdOrderTotal, setCreatedOrderTotal] = useState<number | null>(null);
 
   const subtotal = items.reduce((acc, item) => {
     const price = item.product.sale_price ?? item.product.price;
@@ -47,6 +48,10 @@ export function CheckoutModal({
 
   const handleSubmit = async () => {
     setErrorMsg(null);
+    if (items.length === 0) {
+      setErrorMsg(isBangla ? 'আপনার কার্ট খালি। আগে পণ্য যোগ করুন।' : 'Your cart is empty. Please add items first.');
+      return;
+    }
     if (!phone || !phone.match(/^(\+?88)?01[3-9]\d{8}$/)) {
       setErrorMsg(isBangla ? 'সঠিক ১১ ডিজিটের ফোন নম্বর লিখুন' : 'Valid 11-digit phone number is required');
       return;
@@ -72,6 +77,7 @@ export function CheckoutModal({
       };
 
       const result = await onConfirmOrder(orderPayload);
+      setCreatedOrderTotal(result.total);
       setCreatedOrderCode(result.order_code);
       onOrderSuccess(result.order_code);
     } catch (err: any) {
@@ -84,6 +90,7 @@ export function CheckoutModal({
   const handleClose = () => {
     if (createdOrderCode) {
       setCreatedOrderCode(null);
+      setCreatedOrderTotal(null);
     }
     onClose();
   };
@@ -128,7 +135,7 @@ export function CheckoutModal({
                 </View>
                 <View className="flex-row justify-between">
                   <Text className="text-xs text-gray-500">{isBangla ? 'সর্বমোট মূল্য:' : 'Total Amount:'}</Text>
-                  <Text className="text-xs font-bold text-green-700">৳{total.toLocaleString('bn-BD')}</Text>
+                  <Text className="text-xs font-bold text-green-700">৳{(createdOrderTotal ?? total).toLocaleString('bn-BD')}</Text>
                 </View>
               </View>
 
@@ -204,6 +211,16 @@ export function CheckoutModal({
                 placeholder={isBangla ? 'বাসা, রোড, থানা, জেলা' : 'House, Road, Area, District'}
                 multiline
                 numberOfLines={2}
+                className="border border-gray-300 rounded-xl px-3 py-2 text-sm text-gray-900 mb-3"
+              />
+
+              <Text className="text-xs font-bold text-gray-500 uppercase mb-1">
+                {isBangla ? 'অতিরিক্ত নির্দেশনা (ঐচ্ছিক)' : 'Delivery Notes (Optional)'}
+              </Text>
+              <TextInput
+                value={notes}
+                onChangeText={setNotes}
+                placeholder={isBangla ? 'যেমন: ডেলিভারির আগে কল করবেন' : 'e.g. Call upon arrival'}
                 className="border border-gray-300 rounded-xl px-3 py-2 text-sm text-gray-900 mb-3"
               />
 

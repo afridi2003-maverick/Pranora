@@ -7,10 +7,10 @@ import {
   estimatePetTaxiFare,
   requestPetTaxi,
   getMyPetTaxiRides,
-  createSupabaseClient,
   type PetTaxiRide,
   type PetTaxiVehicle,
 } from '@pranora/api';
+import { getSupabaseBrowserClient } from '../../lib/supabase';
 
 export function PetTaxiBooking() {
   const { locale } = useLocale();
@@ -26,26 +26,32 @@ export function PetTaxiBooking() {
   const [rides, setRides] = useState<PetTaxiRide[]>([]);
   const [lastRide, setLastRide] = useState<PetTaxiRide | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const estimatedFare = estimatePetTaxiFare(vehicleType, distanceKm, roundTrip, needsCrate);
 
   useEffect(() => {
-    const supabase = createSupabaseClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL ?? 'https://placeholder.supabase.co',
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? 'placeholder'
-    );
-    getMyPetTaxiRides(supabase).then(setRides);
+    let active = true;
+    const supabase = getSupabaseBrowserClient();
+    getMyPetTaxiRides(supabase)
+      .then((list) => {
+        if (active) setRides(list);
+      })
+      .catch(() => {
+        // Keep empty rides list on failure
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   const handleBook = async (e: React.FormEvent) => {
     e.preventDefault();
     if (pickupAddress.trim().length < 4 || dropoffAddress.trim().length < 4) return;
     setIsSubmitting(true);
+    setErrorMsg(null);
     try {
-      const supabase = createSupabaseClient(
-        process.env.NEXT_PUBLIC_SUPABASE_URL ?? 'https://placeholder.supabase.co',
-        process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? 'placeholder'
-      );
+      const supabase = getSupabaseBrowserClient();
       const created = await requestPetTaxi(
         supabase,
         {
@@ -65,6 +71,14 @@ export function PetTaxiBooking() {
       );
       setLastRide(created);
       setRides((prev) => [created, ...prev]);
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error
+          ? err.message
+          : isBangla
+            ? 'পেট ট্যাক্সি বুকিং ব্যর্থ হয়েছে। আবার চেষ্টা করুন।'
+            : 'Failed to request Pet Taxi.'
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -82,6 +96,12 @@ export function PetTaxiBooking() {
             : 'Safe, pet-friendly transport to clinics, groomers, or home'}
         </p>
       </div>
+
+      {errorMsg && (
+        <Card className="p-3 border-red-300 bg-red-50 dark:bg-red-950/30">
+          <p className="text-sm text-red-700 dark:text-red-300">{errorMsg}</p>
+        </Card>
+      )}
 
       {lastRide && (
         <Card className="p-4 border-emerald-300 bg-emerald-50 dark:bg-emerald-950/30 space-y-2">

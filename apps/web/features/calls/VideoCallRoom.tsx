@@ -6,9 +6,9 @@ import { Button, Card, Chip } from '@pranora/ui';
 import {
   initiateCall,
   endCall,
-  createSupabaseClient,
   type CallSession,
 } from '@pranora/api';
+import { getSupabaseBrowserClient } from '../../lib/supabase';
 
 interface VideoCallRoomProps {
   bookingId?: string;
@@ -53,10 +53,7 @@ export function VideoCallRoom({
     setCallState('calling');
     setElapsedSeconds(0);
     try {
-      const supabase = createSupabaseClient(
-        process.env.NEXT_PUBLIC_SUPABASE_URL ?? 'https://placeholder.supabase.co',
-        process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? 'placeholder'
-      );
+      const supabase = getSupabaseBrowserClient();
       const created = await initiateCall(supabase, {
         booking_id: bookingId,
         call_type: 'video',
@@ -78,10 +75,7 @@ export function VideoCallRoom({
   const handleEndCall = async () => {
     if (session) {
       try {
-        const supabase = createSupabaseClient(
-          process.env.NEXT_PUBLIC_SUPABASE_URL ?? 'https://placeholder.supabase.co',
-          process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? 'placeholder'
-        );
+        const supabase = getSupabaseBrowserClient();
         await endCall(supabase, {
           call_session_id: session.id,
           duration_seconds: elapsedSeconds,

@@ -9,11 +9,17 @@ import { DISTRICT_MAP } from './mockData';
 import { formatAge } from './AdoptionCard';
 import { ReportListingModal } from './ReportListingModal';
 
-interface AdoptionDetailModalProps {
-  listing: AdoptionListingRow | null;
+export type AdoptionListingPreview = Omit<
+  AdoptionListingRow,
+  'pet_id' | 'posted_by' | 'shelter_id' | 'upazila_id' | 'updated_at'
+> &
+  Partial<Pick<AdoptionListingRow, 'pet_id' | 'posted_by' | 'shelter_id' | 'upazila_id' | 'updated_at'>>;
+
+interface AdoptionDetailModalProps<T extends AdoptionListingPreview = AdoptionListingRow> {
+  listing: T | null;
   isOpen: boolean;
   onClose: () => void;
-  onApply?: (listing: AdoptionListingRow) => void;
+  onApply?: (listing: T) => void;
   onSave?: (listingId: string) => void;
   isSaved?: boolean;
   onReport?: (payload: {
@@ -23,7 +29,7 @@ interface AdoptionDetailModalProps {
   }) => Promise<{ success: boolean; error?: string }>;
 }
 
-export function AdoptionDetailModal({
+export function AdoptionDetailModal<T extends AdoptionListingPreview = AdoptionListingRow>({
   listing,
   isOpen,
   onClose,
@@ -31,7 +37,7 @@ export function AdoptionDetailModal({
   onSave,
   isSaved = false,
   onReport,
-}: AdoptionDetailModalProps) {
+}: AdoptionDetailModalProps<T>) {
   const { isBangla } = useLocale();
   const [activePhotoIdx, setActivePhotoIdx] = useState(0);
   const [isReportOpen, setIsReportOpen] = useState(false);

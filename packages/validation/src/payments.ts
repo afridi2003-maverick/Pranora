@@ -2,7 +2,7 @@
 // Owner: Afridi | Tasks: PAY-2, PAY-3 & PAY-4 (Payments, Invoices, Refunds & Provider Payouts)
 
 import { z } from 'zod';
-import { paymentMethodSchema } from './booking';
+import { paymentMethodSchema } from './booking.ts';
 
 export const paymentGatewayEnum = z.enum([
   'sslcommerz',

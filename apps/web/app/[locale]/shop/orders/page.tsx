@@ -5,21 +5,26 @@ import Link from 'next/link';
 import { useLocale } from '@pranora/i18n';
 import { Button } from '@pranora/ui';
 import { OrderHistoryCard } from '../../../../features/shop';
+import { useSession } from '../../../../hooks/useSession';
 import { getMyOrders, cancelShopOrder } from '@pranora/api';
 import type { ShopOrder } from '@pranora/validation';
 
+const DEMO_USER_ID = '00000000-0000-4000-8000-000000000001';
+
 export default function ShopOrdersPage() {
   const { locale, isBangla } = useLocale();
+  const { supabase, user, isConfigured } = useSession();
   const [orders, setOrders] = useState<ShopOrder[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
-  const mockUserId = 'u0000000-0000-0000-0000-000000000001';
+  const activeClient = isConfigured && user ? supabase : null;
+  const activeUserId = user?.id ?? DEMO_USER_ID;
 
   useEffect(() => {
     let mounted = true;
     async function fetchOrders() {
       try {
-        const data = await getMyOrders(null, mockUserId);
+        const data = await getMyOrders(activeClient, activeUserId);
         if (mounted) setOrders(data);
       } finally {
         if (mounted) setIsLoading(false);
@@ -29,10 +34,10 @@ export default function ShopOrdersPage() {
     return () => {
       mounted = false;
     };
-  }, []);
+  }, [activeClient, activeUserId]);
 
   const handleCancelOrder = async (orderId: string, reason: string) => {
-    await cancelShopOrder(null, orderId, reason);
+    await cancelShopOrder(activeClient, orderId, reason);
     setOrders((prev) =>
       prev.map((o) => (o.id === orderId ? { ...o, status: 'cancelled' } : o))
     );

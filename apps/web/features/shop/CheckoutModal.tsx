@@ -30,8 +30,8 @@ export function CheckoutModal({
   const { isBangla } = useLocale();
 
   const [customerName, setCustomerName] = useState('');
-  const [phone, setPhone] = useState('01711000111');
-  const [shippingAddress, setShippingAddress] = useState('House 12, Road 4, Dhanmondi, Dhaka');
+  const [phone, setPhone] = useState('');
+  const [shippingAddress, setShippingAddress] = useState('');
   const [deliveryArea, setDeliveryArea] = useState<'dhaka' | 'outside'>('dhaka');
   const [paymentMethod, setPaymentMethod] = useState<'cash' | 'card'>('cash');
   const [notes, setNotes] = useState('');
@@ -39,6 +39,7 @@ export function CheckoutModal({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [createdOrderCode, setCreatedOrderCode] = useState<string | null>(null);
+  const [createdOrderTotal, setCreatedOrderTotal] = useState<number | null>(null);
 
   const subtotal = items.reduce((acc, item) => {
     const price = item.product.sale_price ?? item.product.price;
@@ -52,6 +53,11 @@ export function CheckoutModal({
     e.preventDefault();
     setErrorMsg(null);
 
+    if (items.length === 0) {
+      setErrorMsg(isBangla ? 'আপনার কার্ট খালি। আগে পণ্য যোগ করুন।' : 'Your cart is empty. Please add items first.');
+      return;
+    }
+
     if (!phone || !phone.match(/^(\+?88)?01[3-9]\d{8}$/)) {
       setErrorMsg(isBangla ? 'সঠিক ১১ ডিজিটের ফোন নম্বর লিখুন' : 'Valid 11-digit phone number is required');
       return;
@@ -64,6 +70,13 @@ export function CheckoutModal({
 
     setIsSubmitting(true);
     try {
+      const combinedNotes = [
+        customerName.trim() ? `Customer: ${customerName.trim()}` : '',
+        notes.trim(),
+      ]
+        .filter(Boolean)
+        .join(' | ');
+
       const orderPayload: CreateShopOrderInput = {
         provider_id: providerId,
         shipping_address: `${shippingAddress} (${deliveryArea === 'dhaka' ? 'Inside Dhaka' : 'Outside Dhaka'})`,
@@ -74,10 +87,11 @@ export function CheckoutModal({
         })),
         payment_method: paymentMethod,
         delivery_fee: deliveryFee,
-        notes: notes.trim() || undefined,
+        notes: combinedNotes || undefined,
       };
 
       const result = await onConfirmOrder(orderPayload);
+      setCreatedOrderTotal(result.total);
       setCreatedOrderCode(result.order_code);
       onOrderSuccess(result.order_code);
     } catch (err: any) {
@@ -88,12 +102,12 @@ export function CheckoutModal({
   };
 
   const handleModalClose = () => {
-    if (createdOrderCode) setCreatedOrderCode(null);
+    if (createdOrderCode) {
+      setCreatedOrderCode(null);
+      setCreatedOrderTotal(null);
+    }
     onClose();
   };
-
-  // suppress unused warning — customerName shown in form
-  void customerName;
 
   return (
     <Modal
@@ -134,7 +148,7 @@ export function CheckoutModal({
             </div>
             <div className="flex justify-between">
               <span className="text-muted-foreground">{isBangla ? 'সর্বমোট প্রদেয়:' : 'Total Amount:'}</span>
-              <span className="font-bold text-primary">৳{total.toLocaleString('bn-BD')}</span>
+              <span className="font-bold text-primary">৳{(createdOrderTotal ?? total).toLocaleString('bn-BD')}</span>
             </div>
             <div className="flex justify-between">
               <span className="text-muted-foreground">{isBangla ? 'ডেলিভারি ঠিকানা:' : 'Delivery Address:'}</span>

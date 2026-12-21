@@ -5,7 +5,12 @@
 import test from 'node:test';
 import assert from 'node:assert';
 import { AddPetSchema } from '../../packages/validation/src/pets.ts';
-import { createShopOrder, MOCK_SHOP_PRODUCTS } from '../../packages/api/src/shop/index.ts';
+import {
+  cancelShopOrder,
+  createShopOrder,
+  getProductById,
+  MOCK_SHOP_PRODUCTS,
+} from '../../packages/api/src/shop/index.ts';
 
 test('Audit Guards: Pet birthdate & photo URL validation', () => {
   const tomorrow = new Date(Date.now() + 86400000 * 2).toISOString().slice(0, 10);
@@ -51,6 +56,22 @@ test('Audit Guards: Shop order rejects over-stock and updates stock safely', asy
     /Insufficient stock/
   );
 
+  await assert.rejects(
+    () =>
+      createShopOrder(null, {
+        provider_id: target.provider_id,
+        shipping_address: 'House 12, Dhanmondi, Dhaka',
+        phone: '01711000111',
+        items: [
+          { product_id: target.id, quantity: Math.ceil(initialStock / 2) + 1 },
+          { product_id: target.id, quantity: Math.ceil(initialStock / 2) + 1 },
+        ],
+        payment_method: 'cash',
+        delivery_fee: 60,
+      }),
+    /Insufficient stock/
+  );
+
   const order = await createShopOrder(null, {
     provider_id: target.provider_id,
     shipping_address: 'House 12, Dhanmondi, Dhaka',
@@ -61,7 +82,11 @@ test('Audit Guards: Shop order rejects over-stock and updates stock safely', asy
   });
 
   assert.strictEqual(order.success, true);
-  assert.strictEqual(target.stock, initialStock - 1);
-  // Restore mock stock for subsequent runs
-  target.stock = initialStock;
+  assert.match(order.order_id, /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i);
+  const afterOrder = await getProductById(null, target.id);
+  assert.strictEqual(afterOrder?.stock, initialStock - 1);
+  // Restore mock stock via cancellation
+  await cancelShopOrder(null, order.order_id, 'Test cleanup');
+  const afterCancel = await getProductById(null, target.id);
+  assert.strictEqual(afterCancel?.stock, initialStock);
 });

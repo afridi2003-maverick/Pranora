@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useLocale } from '@pranora/i18n';
 import { Modal, Button } from '@pranora/ui';
 import type { AdopterPreference } from '@pranora/validation';
@@ -47,6 +47,18 @@ export function AdopterPreferenceModal({
   >(currentPreferences?.home_type || 'own_flat');
 
   const [isSaving, setIsSaving] = useState(false);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    setSpecies(currentPreferences?.species || 'any');
+    setPreferredGender(currentPreferences?.preferred_gender || 'any');
+    setAgeGroup(currentPreferences?.age_group || 'any');
+    setDistrictId(currentPreferences?.district_id ?? null);
+    setWantsVaccinated(currentPreferences?.wants_vaccinated ?? true);
+    setWantsNeutered(currentPreferences?.wants_neutered ?? false);
+    setHasOtherPets(currentPreferences?.has_other_pets ?? false);
+    setHomeType(currentPreferences?.home_type || 'own_flat');
+  }, [isOpen, currentPreferences]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

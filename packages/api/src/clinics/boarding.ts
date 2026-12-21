@@ -1,5 +1,5 @@
 import type { TypedSupabaseClient } from '../client';
-import { getAllMockClinics } from './mock';
+import { getAllMockClinics } from './mock.ts';
 
 export type BoardingRoomType = 'standard_kennel' | 'deluxe_ac' | 'vip_suite';
 
@@ -52,13 +52,36 @@ export function calculateBoardingCost(
   checkOutDate: string,
   roomTypeId: BoardingRoomType
 ) {
-  const start = new Date(checkInDate);
-  const end = new Date(checkOutDate);
-  const diffTime = Math.max(0, end.getTime() - start.getTime());
-  const nights = Math.max(1, Math.round(diffTime / (1000 * 60 * 60 * 24)));
-
   const room = BOARDING_ROOM_TYPES.find((r) => r.id === roomTypeId) || BOARDING_ROOM_TYPES[0]!;
   const nightlyRate = room.nightlyRate;
+
+  const isIsoDate = /^\d{4}-\d{2}-\d{2}$/;
+  if (!isIsoDate.test(checkInDate) || !isIsoDate.test(checkOutDate)) {
+    return {
+      nights: 0,
+      nightlyRate,
+      subtotal: 0,
+      foodAndCareFee: 0,
+      totalAmount: 0,
+      isValidRange: false,
+    };
+  }
+
+  const start = new Date(`${checkInDate}T00:00:00Z`);
+  const end = new Date(`${checkOutDate}T00:00:00Z`);
+  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || end.getTime() <= start.getTime()) {
+    return {
+      nights: 0,
+      nightlyRate,
+      subtotal: 0,
+      foodAndCareFee: 0,
+      totalAmount: 0,
+      isValidRange: false,
+    };
+  }
+
+  const diffTime = end.getTime() - start.getTime();
+  const nights = Math.round(diffTime / (1000 * 60 * 60 * 24));
   const subtotal = nights * nightlyRate;
   const foodAndCareFee = nights * 150; // 150 BDT / night food & care
   const totalAmount = subtotal + foodAndCareFee;
@@ -69,6 +92,7 @@ export function calculateBoardingCost(
     subtotal,
     foodAndCareFee,
     totalAmount,
+    isValidRange: nights >= 1,
   };
 }
 
@@ -152,6 +176,9 @@ export async function submitBoardingBooking(
   }
 
   const cost = calculateBoardingCost(input.checkInDate, input.checkOutDate, input.roomType);
+  if (!cost.isValidRange || cost.nights < 1) {
+    throw new Error('Check-out date must be after check-in date');
+  }
   const room = BOARDING_ROOM_TYPES.find((r) => r.id === input.roomType) || BOARDING_ROOM_TYPES[0]!;
   const code = `PR-BRD-${Date.now().toString().slice(-6)}`;
   const bookingId = typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `brd-${Date.now()}`;

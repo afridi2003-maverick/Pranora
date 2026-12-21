@@ -7,7 +7,7 @@ import type { AdoptionListingRow } from '@pranora/api';
 import type { ListingReportReason } from '@pranora/validation';
 
 interface ReportListingModalProps {
-  listing: AdoptionListingRow | null;
+  listing: Pick<AdoptionListingRow, 'id' | 'title_bn' | 'title_en'> | null;
   isOpen: boolean;
   onClose: () => void;
   onReport?: (payload: {

@@ -7,10 +7,10 @@ import {
   getBookingReminders,
   scheduleBookingReminders,
   cancelBookingReminders,
-  createSupabaseClient,
   type BookingReminderItem,
   type ReminderChannel,
 } from '@pranora/api';
+import { getSupabaseBrowserClient } from '../../lib/supabase';
 
 interface BookingRemindersCardProps {
   bookingId?: string;
@@ -30,23 +30,29 @@ export function BookingRemindersCard({
   const [channel, setChannel] = useState<ReminderChannel>('both');
   const [isSaving, setIsSaving] = useState(false);
   const [savedNotice, setSavedNotice] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   useEffect(() => {
-    const supabase = createSupabaseClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL ?? 'https://placeholder.supabase.co',
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? 'placeholder'
-    );
-    getBookingReminders(supabase, bookingId).then(setReminders);
-  }, [bookingId]);
+    let active = true;
+    const supabase = getSupabaseBrowserClient();
+    getBookingReminders(supabase, bookingId)
+      .then((list) => {
+        if (active) setReminders(list);
+      })
+      .catch(() => {
+        if (active) setErrorMsg(isBangla ? 'রিমাইন্ডার লোড করা যায়নি।' : 'Could not load reminders.');
+      });
+    return () => {
+      active = false;
+    };
+  }, [bookingId, isBangla]);
 
   const handleSave = async () => {
     setIsSaving(true);
     setSavedNotice(false);
+    setErrorMsg(null);
     try {
-      const supabase = createSupabaseClient(
-        process.env.NEXT_PUBLIC_SUPABASE_URL ?? 'https://placeholder.supabase.co',
-        process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? 'placeholder'
-      );
+      const supabase = getSupabaseBrowserClient();
       const updated = await scheduleBookingReminders(supabase, {
         bookingId,
         scheduledAt,
@@ -56,18 +62,22 @@ export function BookingRemindersCard({
       });
       setReminders(updated);
       setSavedNotice(true);
+    } catch {
+      setErrorMsg(isBangla ? 'রিমাইন্ডার সংরক্ষণ করা যায়নি।' : 'Could not save reminders.');
     } finally {
       setIsSaving(false);
     }
   };
 
   const handleCancelAll = async () => {
-    const supabase = createSupabaseClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL ?? 'https://placeholder.supabase.co',
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? 'placeholder'
-    );
-    await cancelBookingReminders(supabase, bookingId);
-    setReminders((prev) => prev.map((r) => ({ ...r, status: 'cancelled' })));
+    setErrorMsg(null);
+    try {
+      const supabase = getSupabaseBrowserClient();
+      await cancelBookingReminders(supabase, bookingId);
+      setReminders((prev) => prev.map((r) => ({ ...r, status: 'cancelled' })));
+    } catch {
+      setErrorMsg(isBangla ? 'রিমাইন্ডার বাতিল করা যায়নি।' : 'Could not cancel reminders.');
+    }
   };
 
   return (
@@ -82,6 +92,12 @@ export function BookingRemindersCard({
             : 'Get notified 24 hours and 1 hour before your vet visit'}
         </p>
       </div>
+
+      {errorMsg && (
+        <Card className="p-3 border-red-300 bg-red-50 dark:bg-red-950/30">
+          <p className="text-sm text-red-700 dark:text-red-300">{errorMsg}</p>
+        </Card>
+      )}
 
       {savedNotice && (
         <Card className="p-3 border-emerald-300 bg-emerald-50 dark:bg-emerald-950/30">

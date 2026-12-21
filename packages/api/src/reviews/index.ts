@@ -295,26 +295,31 @@ export async function submitProviderReview(
   };
 
   if (client) {
-    try {
-      const { data, error } = await (client as any).from('reviews').insert({
+    const { data, error } = await (client as any)
+      .from('reviews')
+      .insert({
         booking_id: input.bookingId,
         author_id: authorProfile.id,
         provider_id: input.providerId,
         vet_id: input.vetId ?? null,
         rating: input.rating,
         comment: input.comment ?? null,
-      }).select().single();
+      })
+      .select()
+      .single();
 
-      if (!error && data) {
-        newReview.id = data.id;
-        newReview.createdAt = data.created_at;
-      }
-    } catch {
-      // Fall through to client mock state
+    if (error) {
+      throw new Error(error.message || 'Failed to submit review');
     }
+
+    if (data) {
+      newReview.id = data.id;
+      newReview.createdAt = data.created_at;
+    }
+    return newReview;
   }
 
-  // Update in-memory mock record
+  // Update in-memory mock record only when no Supabase client is provided
   if (!MOCK_REVIEWS[input.providerId]) {
     MOCK_REVIEWS[input.providerId] = [];
   }

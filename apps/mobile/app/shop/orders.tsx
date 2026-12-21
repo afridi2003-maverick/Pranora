@@ -12,13 +12,13 @@ export default function MobileShopOrdersScreen() {
   const [orders, setOrders] = useState<ShopOrder[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
-  const mockUserId = 'u0000000-0000-0000-0000-000000000001';
+  const demoUserId = '00000000-0000-4000-8000-000000000001';
 
   useEffect(() => {
     let mounted = true;
     async function load() {
       try {
-        const data = await getMyOrders(null, mockUserId);
+        const data = await getMyOrders(null, demoUserId);
         if (mounted) setOrders(data);
       } finally {
         if (mounted) setIsLoading(false);

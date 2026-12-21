@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { SpeciesSchema, PetGenderSchema } from './pets';
+import { SpeciesSchema, PetGenderSchema } from './pets.ts';
 
 // ── Enums ───────────────────────────────────────────────────────────────────
 

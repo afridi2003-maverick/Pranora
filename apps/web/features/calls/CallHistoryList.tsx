@@ -6,10 +6,10 @@ import { useLocale } from '@pranora/i18n';
 import { Button, Card, Chip } from '@pranora/ui';
 import {
   getCallHistory,
-  createSupabaseClient,
   type CallHistoryItem,
   type CallType,
 } from '@pranora/api';
+import { getSupabaseBrowserClient } from '../../lib/supabase';
 
 function formatDuration(seconds?: number): string {
   if (!seconds) return '00:00';
@@ -29,10 +29,7 @@ export function CallHistoryList() {
   useEffect(() => {
     let active = true;
     setIsLoading(true);
-    const supabase = createSupabaseClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL ?? 'https://placeholder.supabase.co',
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? 'placeholder'
-    );
+    const supabase = getSupabaseBrowserClient();
     getCallHistory(supabase, {
       call_type: filterType === 'all' ? undefined : filterType,
       limit: 20,
@@ -40,6 +37,9 @@ export function CallHistoryList() {
     })
       .then((res) => {
         if (active) setItems(res);
+      })
+      .catch(() => {
+        if (active) setItems([]);
       })
       .finally(() => {
         if (active) setIsLoading(false);
