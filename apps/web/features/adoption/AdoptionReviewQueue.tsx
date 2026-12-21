@@ -229,27 +229,17 @@ export function AdoptionReviewQueue() {
       });
       setTimeout(() => setFeedback(null), 4000);
       closeDecisionModal();
-    } catch {
-      // Offline fallback: still update UI optimistically
-      setApplications((prev) =>
-        prev.map((a) =>
-          a.id === selectedApp.id
-            ? {
-                ...a,
-                status: approve ? 'approved' : 'rejected',
-                decisionNote: decisionNote.trim() || null,
-                reviewedAt: new Date().toISOString(),
-              }
-            : a
-        )
-      );
+    } catch (err) {
       setFeedback({
-        message: approve
-          ? (isBangla ? 'আবেদন অনুমোদিত হয়েছে!' : 'Application approved!')
-          : (isBangla ? 'আবেদন বাতিল করা হয়েছে।' : 'Application rejected.'),
-        type: 'success',
+        message:
+          err instanceof Error
+            ? err.message
+            : isBangla
+              ? 'সিদ্ধান্ত সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।'
+              : 'Failed to save adoption decision. Please try again.',
+        type: 'error',
       });
-      setTimeout(() => setFeedback(null), 4000);
+      setTimeout(() => setFeedback(null), 5000);
       closeDecisionModal();
     } finally {
       setIsSubmitting(false);

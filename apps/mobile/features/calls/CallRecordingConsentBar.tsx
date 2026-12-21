@@ -5,6 +5,7 @@ import {
   getRecordingConsentState,
   setRecordingConsent,
   createSupabaseClient,
+  resolvePublicSupabaseConfig,
   type RecordingConsentState,
 } from '@pranora/api';
 
@@ -28,34 +29,44 @@ export function CallRecordingConsentBar({
   });
 
   useEffect(() => {
-    const supabase = createSupabaseClient(
-      'https://placeholder.supabase.co',
-      'placeholder'
-    );
-    getRecordingConsentState(supabase, callSessionId).then(setState);
+    let active = true;
+    const { url, key } = resolvePublicSupabaseConfig();
+    const supabase = createSupabaseClient(url, key);
+    getRecordingConsentState(supabase, callSessionId)
+      .then((res) => {
+        if (active) setState(res);
+      })
+      .catch(() => {
+        // Keep initial state on load error
+      });
+    return () => {
+      active = false;
+    };
   }, [callSessionId]);
 
   const myConsent =
     userRole === 'owner' ? state.ownerConsented : state.vetConsented;
 
   const handleToggleConsent = async () => {
-    const supabase = createSupabaseClient(
-      'https://placeholder.supabase.co',
-      'placeholder'
-    );
-    const next = await setRecordingConsent(
-      supabase,
-      {
-        call_session_id: callSessionId,
-        consented: !myConsent,
-        role: userRole,
-      },
-      {
-        ownerConsented: state.ownerConsented,
-        vetConsented: state.vetConsented,
-      }
-    );
-    setState(next);
+    try {
+      const { url, key } = resolvePublicSupabaseConfig();
+      const supabase = createSupabaseClient(url, key);
+      const next = await setRecordingConsent(
+        supabase,
+        {
+          call_session_id: callSessionId,
+          consented: !myConsent,
+          role: userRole,
+        },
+        {
+          ownerConsented: state.ownerConsented,
+          vetConsented: state.vetConsented,
+        }
+      );
+      setState(next);
+    } catch {
+      // Ignore transient network errors
+    }
   };
 
   const statusText =

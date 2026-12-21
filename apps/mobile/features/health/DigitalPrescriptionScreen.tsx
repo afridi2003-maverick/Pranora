@@ -85,6 +85,7 @@ export function DigitalPrescriptionScreen() {
   const [viewMode, setViewMode] = useState<'edit' | 'preview'>('edit');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const t = {
     title: isBangla ? 'ডিজিটাল প্রেসক্রিপশন' : 'Digital Prescription',
@@ -129,33 +130,60 @@ export function DigitalPrescriptionScreen() {
   }
 
   async function handleSavePrescription() {
-    setIsSubmitting(true);
+    setErrorMsg(null);
     setIsSuccess(false);
+
+    if (!diagnosis.trim()) {
+      setErrorMsg(
+        isBangla ? 'অনুগ্রহ করে রোগ নির্ণয় লিখুন।' : 'Please enter a clinical diagnosis.'
+      );
+      return;
+    }
+
+    const validMedicines = medicines.filter(
+      (m) => m.medicine.trim() && (m.dosage?.trim() ?? '')
+    );
+    if (validMedicines.length === 0) {
+      setErrorMsg(
+        isBangla
+          ? 'অন্তত একটি ওষুধ ও ডোজ যোগ করুন।'
+          : 'Please include at least one medicine with a dosage.'
+      );
+      return;
+    }
+
+    setIsSubmitting(true);
 
     const payload: DigitalPrescriptionInput = {
       petId: patient.petId,
       bookingId: patient.bookingId,
       vetId: vet.vetId,
       visitDate,
-      diagnosis,
-      findings,
+      diagnosis: diagnosis.trim(),
+      findings: findings.trim(),
       weightKg: weightKg ? parseFloat(weightKg) : null,
       temperatureC: temperatureC ? parseFloat(temperatureC) : null,
-      medicines,
-      advice,
+      medicines: validMedicines,
+      advice: advice.trim(),
       followUpDate,
     };
 
     try {
       const client = null as any;
       await createDigitalPrescription(client, payload);
-    } catch {
-      // offline fallback
+      setIsSuccess(true);
+      setViewMode('preview');
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error
+          ? err.message
+          : isBangla
+            ? 'প্রেসক্রিপশন সংরক্ষণ করা যায়নি।'
+            : 'Failed to issue prescription.'
+      );
+    } finally {
+      setIsSubmitting(false);
     }
-
-    setIsSuccess(true);
-    setViewMode('preview');
-    setIsSubmitting(false);
   }
 
   return (
@@ -185,6 +213,13 @@ export function DigitalPrescriptionScreen() {
           </TouchableOpacity>
         </View>
       </View>
+
+      {/* Error banner */}
+      {errorMsg && (
+        <View style={[styles.successBanner, { backgroundColor: '#fee2e2', borderColor: '#fecaca' }]}>
+          <Text style={[styles.successText, { color: '#b91c1c' }]}>{errorMsg}</Text>
+        </View>
+      )}
 
       {/* Success banner */}
       {isSuccess && (

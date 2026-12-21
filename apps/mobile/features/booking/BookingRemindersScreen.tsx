@@ -13,6 +13,7 @@ import {
   scheduleBookingReminders,
   cancelBookingReminders,
   createSupabaseClient,
+  resolvePublicSupabaseConfig,
   type BookingReminderItem,
 } from '@pranora/api';
 
@@ -32,39 +33,70 @@ export function BookingRemindersScreen({
   const [enable24h, setEnable24h] = useState(true);
   const [enable1h, setEnable1h] = useState(true);
   const [savedNotice, setSavedNotice] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   useEffect(() => {
-    const supabase = createSupabaseClient(
-      'https://placeholder.supabase.co',
-      'placeholder'
-    );
-    getBookingReminders(supabase, bookingId).then(setReminders);
-  }, [bookingId]);
+    let active = true;
+    const { url, key } = resolvePublicSupabaseConfig();
+    const supabase = createSupabaseClient(url, key);
+    getBookingReminders(supabase, bookingId)
+      .then((list) => {
+        if (active) setReminders(list);
+      })
+      .catch(() => {
+        if (active) {
+          setErrorMsg(
+            isBangla ? 'রিমাইন্ডার লোড করা যায়নি।' : 'Could not load reminders.'
+          );
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, [bookingId, isBangla]);
 
   const handleSave = async () => {
     setSavedNotice(false);
-    const supabase = createSupabaseClient(
-      'https://placeholder.supabase.co',
-      'placeholder'
-    );
-    const updated = await scheduleBookingReminders(supabase, {
-      bookingId,
-      scheduledAt,
-      enable24h,
-      enable1h,
-      channel: 'both',
-    });
-    setReminders(updated);
-    setSavedNotice(true);
+    setErrorMsg(null);
+    if (!enable24h && !enable1h) {
+      setErrorMsg(
+        isBangla
+          ? 'অন্তত একটি রিমাইন্ডার সময় (২৪ ঘণ্টা বা ১ ঘণ্টা) চালু করুন।'
+          : 'Please enable at least one reminder window (24h or 1h).'
+      );
+      return;
+    }
+    try {
+      const { url, key } = resolvePublicSupabaseConfig();
+      const supabase = createSupabaseClient(url, key);
+      const updated = await scheduleBookingReminders(supabase, {
+        bookingId,
+        scheduledAt,
+        enable24h,
+        enable1h,
+        channel: 'both',
+      });
+      setReminders(updated);
+      setSavedNotice(true);
+    } catch {
+      setErrorMsg(
+        isBangla ? 'রিমাইন্ডার সংরক্ষণ করা যায়নি।' : 'Could not save reminders.'
+      );
+    }
   };
 
   const handleMute = async () => {
-    const supabase = createSupabaseClient(
-      'https://placeholder.supabase.co',
-      'placeholder'
-    );
-    await cancelBookingReminders(supabase, bookingId);
-    setReminders((prev) => prev.map((r) => ({ ...r, status: 'cancelled' })));
+    setErrorMsg(null);
+    try {
+      const { url, key } = resolvePublicSupabaseConfig();
+      const supabase = createSupabaseClient(url, key);
+      await cancelBookingReminders(supabase, bookingId);
+      setReminders((prev) => prev.map((r) => ({ ...r, status: 'cancelled' })));
+    } catch {
+      setErrorMsg(
+        isBangla ? 'রিমাইন্ডার বন্ধ করা যায়নি।' : 'Could not mute reminders.'
+      );
+    }
   };
 
   return (
@@ -77,6 +109,12 @@ export function BookingRemindersScreen({
           ? 'ভিজিটের ২৪ ঘণ্টা ও ১ ঘণ্টা আগে নোটিফিকেশন পান'
           : 'Get notified 24 hours and 1 hour before your vet visit'}
       </Text>
+
+      {errorMsg && (
+        <View style={[styles.banner, { backgroundColor: '#fee2e2' }]}>
+          <Text style={[styles.bannerText, { color: '#b91c1c' }]}>{errorMsg}</Text>
+        </View>
+      )}
 
       {savedNotice && (
         <View style={styles.banner}>
@@ -133,7 +171,7 @@ export function BookingRemindersScreen({
                   : '1-Hour Reminder'}
             </Text>
             <Text style={styles.itemMeta}>
-              {new Date(rem.remindAt).toLocaleString()}
+              {new Date(rem.remindAt).toLocaleString(isBangla ? 'bn-BD' : 'en-US')}
             </Text>
           </View>
           <View style={styles.badge}>
