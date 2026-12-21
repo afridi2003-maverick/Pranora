@@ -159,8 +159,8 @@ Deno.serve(async (req: Request) => {
         // Base channels: in-app + push
         const channels = ['in_app', 'push'];
 
-        // HLT-6: If user opted in to SMS and has a phone number, dispatch SMS
-        const shouldSendSms = Boolean(profile?.phone && (profile.sms_opt_in ?? true));
+        // HLT-6: Require explicit opt-in (`sms_opt_in === true`) before dispatching SMS
+        const shouldSendSms = Boolean(profile?.phone && profile.sms_opt_in === true);
         if (shouldSendSms) {
           channels.push('sms');
         }
@@ -189,13 +189,17 @@ Deno.serve(async (req: Request) => {
         if (shouldSendSms && profile?.phone) {
           try {
             const smsMessage = buildSmsText(reminder.type, reminder.title, petName, userLocale);
-            await supabase.functions.invoke('send-sms', {
+            const { error: smsFnErr } = await supabase.functions.invoke('send-sms', {
               body: {
                 recipient: profile.phone,
                 message: smsMessage,
               },
             });
-            smsSent++;
+            if (smsFnErr) {
+              console.warn(`[send-reminders] send-sms returned error for ${reminder.id}:`, smsFnErr.message);
+            } else {
+              smsSent++;
+            }
           } catch (smsErr) {
             console.warn(`[send-reminders] SMS dispatch error for ${reminder.id}:`, smsErr);
           }
@@ -246,21 +250,52 @@ Deno.serve(async (req: Request) => {
 
     if (upcomingBookings && upcomingBookings.length > 0) {
       for (const booking of upcomingBookings) {
+        // Deduplicate 24h booking reminders using booking_reminders table
+        const { data: existingReminder } = await supabase
+          .from('booking_reminders')
+          .select('id, status')
+          .eq('booking_id', booking.id)
+          .eq('reminder_window', '24h')
+          .maybeSingle<{ id: string; status: string }>();
+
+        if (existingReminder && (existingReminder.status === 'sent' || existingReminder.status === 'cancelled')) {
+          continue;
+        }
+
         const { data: profile } = await supabase
           .from('profiles')
           .select('id, phone, locale, sms_opt_in')
           .eq('id', booking.owner_id)
           .single<ProfileRow>();
 
-        if (profile?.phone && (profile.sms_opt_in ?? true)) {
+        if (profile?.phone && profile.sms_opt_in === true) {
           const smsText = buildAppointmentSmsText(booking.code, booking.starts_at, profile.locale ?? 'bn');
-          await supabase.functions.invoke('send-sms', {
+          const { error: smsFnErr } = await supabase.functions.invoke('send-sms', {
             body: {
               recipient: profile.phone,
               message: smsText,
             },
           });
+          if (smsFnErr) {
+            console.warn(`[send-reminders] send-sms error for booking ${booking.id}:`, smsFnErr.message);
+            continue;
+          }
           smsSent++;
+
+          await supabase
+            .from('booking_reminders')
+            .upsert(
+              {
+                booking_id: booking.id,
+                user_id: booking.owner_id,
+                reminder_window: '24h',
+                remind_at: new Date(new Date(booking.starts_at).getTime() - 24 * 3600_000).toISOString(),
+                sent_at: now.toISOString(),
+                status: 'sent',
+                channel: 'both',
+              },
+              { onConflict: 'booking_id,reminder_window' }
+            );
         }
       }
     }
