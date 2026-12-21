@@ -45,6 +45,7 @@ export function VetScheduleManager() {
   const [exceptions, setExceptions] = useState<AvailabilityException[]>(DEFAULT_EXCEPTIONS);
   const [saving, setSaving] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   // New holiday input state
   const [holidayDate, setHolidayDate] = useState('');
@@ -52,11 +53,12 @@ export function VetScheduleManager() {
   const [addingHoliday, setAddingHoliday] = useState(false);
 
   useEffect(() => {
-    const client = isConfigured && isAuthenticated ? supabase : (null as any);
-    getVetSchedule(client, 'loc-001')
+    if (!isConfigured || !isAuthenticated) return;
+    let active = true;
+    getVetSchedule(supabase, 'loc-001')
       .then((data) => {
+        if (!active) return;
         if (data && data.rules && data.rules.length > 0) {
-          // Merge with default days to ensure all 7 days exist
           const merged = DEFAULT_RULES.map((def) => {
             const found = data.rules.find((r) => r.weekday === def.weekday);
             return found ? { ...found, isActive: true } : { ...def, isActive: false };
@@ -68,7 +70,10 @@ export function VetScheduleManager() {
         }
       })
       .catch(() => {});
-  }, []);
+    return () => {
+      active = false;
+    };
+  }, [isConfigured, isAuthenticated, supabase]);
 
   const t = {
     title: isBangla ? 'পশুচিকিৎসক সময়সূচী ও প্রাপ্যতা' : 'Vet Schedule & Availability',
@@ -110,21 +115,37 @@ export function VetScheduleManager() {
   // ── Save Weekly Schedule ───────────────────────────────────────────────────
 
   async function handleSaveSchedule() {
-    setSaving(true);
+    setErrorMsg(null);
     setSaveSuccess(false);
+    const activeRules = rules.filter((r) => r.isActive);
+    const invalidRule = activeRules.find((r) => r.startTime >= r.endTime);
+    if (invalidRule) {
+      setErrorMsg(
+        isBangla
+          ? 'খোলার সময় শেষের সময়ের চেয়ে আগে হতে হবে।'
+          : 'Start time must be earlier than end time for all open days.'
+      );
+      return;
+    }
+
+    setSaving(true);
     try {
-      const client = isConfigured && isAuthenticated ? supabase : (null as any);
-      const activeRules = rules.filter((r) => r.isActive);
-      await saveScheduleRules(client, {
-        locationId: 'loc-001',
-        rules: activeRules,
-      });
+      if (isConfigured && isAuthenticated) {
+        await saveScheduleRules(supabase, {
+          locationId: 'loc-001',
+          rules: activeRules,
+        });
+      }
       setSaveSuccess(true);
       setTimeout(() => setSaveSuccess(false), 4000);
-    } catch {
-      // Offline fallback still shows success
-      setSaveSuccess(true);
-      setTimeout(() => setSaveSuccess(false), 4000);
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error
+          ? err.message
+          : isBangla
+            ? 'সময়সূচী সংরক্ষণ করা যায়নি।'
+            : 'Failed to save schedule.'
+      );
     } finally {
       setSaving(false);
     }
@@ -136,6 +157,7 @@ export function VetScheduleManager() {
     e.preventDefault();
     if (!holidayDate) return;
 
+    setErrorMsg(null);
     setAddingHoliday(true);
     const newExc: AvailabilityException = {
       id: `exc-${Date.now()}`,
@@ -146,33 +168,53 @@ export function VetScheduleManager() {
     };
 
     try {
-      const client = isConfigured && isAuthenticated ? supabase : (null as any);
-      await addAvailabilityException(client, {
-        locationId: 'loc-001',
-        date: holidayDate,
-        isClosed: true,
-        note: holidayNote,
-      });
-    } catch {
-      // offline fallback
+      if (isConfigured && isAuthenticated) {
+        const res = await addAvailabilityException(supabase, {
+          locationId: 'loc-001',
+          date: holidayDate,
+          isClosed: true,
+          note: holidayNote,
+        });
+        if (res?.id) newExc.id = res.id;
+      }
+      setExceptions((prev) =>
+        [...prev.filter((x) => x.date !== holidayDate), newExc].sort((a, b) =>
+          a.date.localeCompare(b.date)
+        )
+      );
+      setHolidayDate('');
+      setHolidayNote('');
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error
+          ? err.message
+          : isBangla
+            ? 'ছুটির দিন যোগ করা যায়নি।'
+            : 'Failed to add holiday exception.'
+      );
+    } finally {
+      setAddingHoliday(false);
     }
-
-    setExceptions((prev) => [...prev.filter((x) => x.date !== holidayDate), newExc].sort((a, b) => a.date.localeCompare(b.date)));
-    setHolidayDate('');
-    setHolidayNote('');
-    setAddingHoliday(false);
   }
 
   // ── Delete Holiday Exception ───────────────────────────────────────────────
 
   async function handleDeleteException(id: string) {
+    setErrorMsg(null);
     try {
-      const client = isConfigured && isAuthenticated ? supabase : (null as any);
-      await deleteAvailabilityException(client, id);
-    } catch {
-      // offline fallback
+      if (isConfigured && isAuthenticated) {
+        await deleteAvailabilityException(supabase, id);
+      }
+      setExceptions((prev) => prev.filter((x) => x.id !== id));
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error
+          ? err.message
+          : isBangla
+            ? 'ছুটির দিন মুছে ফেলা যায়নি।'
+            : 'Failed to delete holiday exception.'
+      );
     }
-    setExceptions((prev) => prev.filter((x) => x.id !== id));
   }
 
   return (
@@ -182,6 +224,12 @@ export function VetScheduleManager() {
         <h1 className="text-2xl font-bold text-gray-900">{t.title}</h1>
         <p className="text-sm text-gray-500 mt-1">{t.subtitle}</p>
       </div>
+
+      {errorMsg && (
+        <div className="p-4 bg-red-50 border border-red-200 rounded-xl text-red-800 font-medium text-sm">
+          {errorMsg}
+        </div>
+      )}
 
       {saveSuccess && (
         <div className="p-4 bg-green-50 border border-green-200 rounded-xl text-green-800 font-medium text-sm flex items-center gap-2">
