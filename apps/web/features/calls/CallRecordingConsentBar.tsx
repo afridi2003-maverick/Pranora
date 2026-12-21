@@ -6,9 +6,9 @@ import { Button, Card, Chip } from '@pranora/ui';
 import {
   getRecordingConsentState,
   setRecordingConsent,
-  createSupabaseClient,
   type RecordingConsentState,
 } from '@pranora/api';
+import { getSupabaseBrowserClient } from '../../lib/supabase';
 
 interface CallRecordingConsentBarProps {
   callSessionId?: string;
@@ -31,11 +31,18 @@ export function CallRecordingConsentBar({
   const [isUpdating, setIsUpdating] = useState(false);
 
   useEffect(() => {
-    const supabase = createSupabaseClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL ?? 'https://placeholder.supabase.co',
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? 'placeholder'
-    );
-    getRecordingConsentState(supabase, callSessionId).then(setState);
+    let active = true;
+    const supabase = getSupabaseBrowserClient();
+    getRecordingConsentState(supabase, callSessionId)
+      .then((res) => {
+        if (active) setState(res);
+      })
+      .catch(() => {
+        // Keep default state on network failure
+      });
+    return () => {
+      active = false;
+    };
   }, [callSessionId]);
 
   const myConsent =
@@ -44,10 +51,7 @@ export function CallRecordingConsentBar({
   const handleToggleConsent = async () => {
     setIsUpdating(true);
     try {
-      const supabase = createSupabaseClient(
-        process.env.NEXT_PUBLIC_SUPABASE_URL ?? 'https://placeholder.supabase.co',
-        process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? 'placeholder'
-      );
+      const supabase = getSupabaseBrowserClient();
       const next = await setRecordingConsent(
         supabase,
         {
