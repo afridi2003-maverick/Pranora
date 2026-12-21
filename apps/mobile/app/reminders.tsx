@@ -11,13 +11,13 @@ import {
   Text,
   FlatList,
   TouchableOpacity,
-  SafeAreaView,
   Modal,
   TextInput,
   ScrollView,
   Alert,
   StyleSheet,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocale } from '@pranora/i18n';
 import { listMyPets, type ReminderItem, type ReminderType, type CreateReminderParams } from '@pranora/api';
 
