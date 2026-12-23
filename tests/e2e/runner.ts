@@ -27,6 +27,7 @@ const TEST_FILES = [
   'health-reminders.e2e.test.ts',
   'i18n-parity.e2e.test.ts',
   'audit-guards.e2e.test.ts',
+  'work-dashboards.e2e.test.ts',
 ];
 
 console.log('============================================================');

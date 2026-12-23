@@ -17,6 +17,7 @@ import bnAuth from '../locales/bn/auth.json';
 import bnBooking from '../locales/bn/booking.json';
 import bnCalls from '../locales/bn/calls.json';
 import bnCommon from '../locales/bn/common.json';
+import bnDashWork from '../locales/bn/dash-work.json';
 import bnHealth from '../locales/bn/health.json';
 import bnLegal from '../locales/bn/legal.json';
 import bnMap from '../locales/bn/map.json';
@@ -38,6 +39,7 @@ import enAuth from '../locales/en/auth.json';
 import enBooking from '../locales/en/booking.json';
 import enCalls from '../locales/en/calls.json';
 import enCommon from '../locales/en/common.json';
+import enDashWork from '../locales/en/dash-work.json';
 import enHealth from '../locales/en/health.json';
 import enLegal from '../locales/en/legal.json';
 import enMap from '../locales/en/map.json';
@@ -80,6 +82,7 @@ const defaultDict: Record<Locale, Record<string, Record<string, unknown>>> = {
     booking: bnBooking,
     calls: bnCalls,
     common: bnCommon,
+    'dash-work': bnDashWork,
     health: bnHealth,
     legal: bnLegal,
     map: bnMap,
@@ -102,6 +105,7 @@ const defaultDict: Record<Locale, Record<string, Record<string, unknown>>> = {
     booking: enBooking,
     calls: enCalls,
     common: enCommon,
+    'dash-work': enDashWork,
     health: enHealth,
     legal: enLegal,
     map: enMap,

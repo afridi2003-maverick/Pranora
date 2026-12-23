@@ -38,6 +38,7 @@ export const NAMESPACES = [
   'shelter',
   'provider',
   'calls',
+  'dash-work',
 ] as const;
 
 export type Namespace = (typeof NAMESPACES)[number];

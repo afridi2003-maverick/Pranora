@@ -1,0 +1,73 @@
+{
+  "doctor": {
+    "today": "Today's visits",
+    "requests": "New requests",
+    "online": "Online visits",
+    "consults": "Online consultation bookings",
+    "more": "Manage your work",
+    "nowServing": "Now serving serial {{serial}}",
+    "waiting": "{{count}} waiting",
+    "serial": "Serial {{serial}}",
+    "noTime": "No time set",
+    "unknownPet": "Pet not named",
+    "empty": {
+      "today": "No visits today.",
+      "requests": "No requests are waiting for an answer.",
+      "online": "No online visits coming up.",
+      "consults": "Nobody has booked an online consultation with you yet."
+    },
+    "actions": {
+      "confirm": "Confirm",
+      "decline": "Decline",
+      "start": "Start visit",
+      "complete": "Complete visit",
+      "noShow": "Did not come",
+      "patient": "View patient",
+      "prescribe": "Write prescription",
+      "join": "Join video call",
+      "backToVisits": "Back to visits",
+      "previous": "Previous",
+      "next": "Next",
+      "keep": "Go back"
+    },
+    "decline": {
+      "title": "Decline this request?",
+      "reason": "Reason (the pet owner will see this)"
+    },
+    "noShow": {
+      "title": "Mark as did not come?",
+      "text": "This closes the visit and cannot be undone."
+    },
+    "joinHint": "You can join from 10 minutes before the visit until 1 hour after it starts.",
+    "patient": {
+      "title": "Patient",
+      "notTreating": "You can open a patient only while you have a visit with them.",
+      "vetOnly": "Only a verified vet can read medical records.",
+      "age": "Age",
+      "weight": "Weight",
+      "weightKg": "{{weight}} kg",
+      "allergies": "Allergies",
+      "none": "None recorded",
+      "history": "Medical history",
+      "noHistory": "No medical records yet.",
+      "prescriptions": "Medicines",
+      "vaccines": "Vaccines",
+      "noVaccines": "No vaccines recorded.",
+      "given": "Given {{date}}",
+      "due": "Due {{date}}"
+    },
+    "consultStatus": {
+      "pending_payment": "Waiting for payment",
+      "confirmed": "Confirmed",
+      "in_call": "In call",
+      "completed": "Completed",
+      "cancelled": "Cancelled"
+    },
+    "links": {
+      "bookings": "All bookings",
+      "schedule": "Schedule and days off",
+      "earnings": "Earnings and payouts",
+      "prescription": "Prescriptions"
+    }
+  }
+}

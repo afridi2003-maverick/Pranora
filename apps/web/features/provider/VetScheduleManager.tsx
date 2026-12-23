@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { useLocale } from '@pranora/i18n';
 import { Button, Card, Chip, Input } from '@pranora/ui';
 import {
+  getDoctorWorkplace,
   getMyClinic,
   getVetSchedule,
   saveScheduleRules,
@@ -41,6 +42,8 @@ const DAY_NAMES_BN = ['রবিবার', 'সোমবার', 'মঙ্গ�
 
 interface ScheduleData {
   locationId: string | null;
+  /** Set for a vet at someone else's clinic, who changes only their own hours. */
+  vetId?: string | null;
   rules: ScheduleRule[];
   exceptions: AvailabilityException[];
 }
@@ -49,22 +52,26 @@ export function VetScheduleManager() {
   const { locale } = useLocale();
   const isBangla = locale === 'bn';
   const { t: tr } = useLocale();
-  const { supabase, isLive } = useSession();
+  const { supabase, user, isLive } = useSession();
 
   const [activeTab, setActiveTab] = useState<'weekly' | 'holidays'>('weekly');
-  const [{ locationId, rules, exceptions }, setData, loadState] = useLiveData<ScheduleData>(
+  const [{ locationId, vetId, rules, exceptions }, setData, loadState] = useLiveData<ScheduleData>(
     async (client) => {
       const clinic = await getMyClinic(client);
-      if (!clinic) return { locationId: null, rules: [], exceptions: [] };
-      const saved = await getVetSchedule(client, clinic.location.id);
+      const employed = clinic ? null : await getDoctorWorkplace(client, user!.id);
+      const locationId = clinic?.location.id ?? employed?.locationId;
+      if (!locationId) return { locationId: null, rules: [], exceptions: [] };
+      const vetId = employed?.vetId ?? null;
+      const saved = await getVetSchedule(client, locationId, vetId);
       return {
-        locationId: clinic.location.id,
+        locationId,
+        vetId,
         // A day without a saved rule is closed; the default hours are only a starting point.
         rules: DEFAULT_RULES.map((day) => {
           const found = saved.rules.find((r) => r.weekday === day.weekday);
           return found
             ? { ...found, isActive: true }
-            : { ...day, locationId: clinic.location.id, isActive: false };
+            : { ...day, locationId, isActive: false };
         }),
         exceptions: saved.exceptions,
       };
@@ -146,6 +153,7 @@ export function VetScheduleManager() {
       if (isLive) {
         await saveScheduleRules(supabase, {
           locationId,
+          vetId,
           rules: activeRules,
         });
       }
@@ -180,6 +188,7 @@ export function VetScheduleManager() {
       if (isLive) {
         const res = await addAvailabilityException(supabase, {
           locationId,
+          vetId,
           date: holidayDate,
           isClosed: true,
           note: holidayNote,
