@@ -23,7 +23,7 @@ export function ReportSightingModal({
   onClose,
   onSubmitSighting,
 }: ReportSightingModalProps) {
-  const { isBangla } = useLocale();
+  const { t, isBangla } = useLocale();
 
   const [message, setMessage] = useState('');
   const [locationText, setLocationText] = useState('');
@@ -64,10 +64,11 @@ export function ReportSightingModal({
       if (res.success) {
         setIsSuccess(true);
       } else {
-        setError(res.error || (isBangla ? 'বার্তা পাঠাতে ব্যর্থ হয়েছে।' : 'Failed to send sighting report.'));
+        setError(t('common:load.actionFailed'));
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Server error');
+      console.error('Sighting report failed', err);
+      setError(t('common:load.actionFailed'));
     } finally {
       setIsSubmitting(false);
     }

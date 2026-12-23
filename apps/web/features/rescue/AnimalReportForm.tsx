@@ -51,7 +51,7 @@ export function AnimalReportForm({
   onCancel,
   isSubmitting = false,
 }: AnimalReportFormProps) {
-  const { isBangla } = useLocale();
+  const { t, isBangla } = useLocale();
 
   const [kind, setKind] = useState<AnimalReportKind>('injured');
   const [urgency, setUrgency] = useState<UrgencyLevel>('medium');
@@ -427,7 +427,7 @@ export function AnimalReportForm({
           onChange={(e) => setContactPhone(e.target.value)}
         />
         {errors.contact_phone && (
-          <p className="text-xs text-red-600 mt-1">{errors.contact_phone}</p>
+          <p className="text-xs text-red-600 mt-1">{t(errors.contact_phone)}</p>
         )}
       </div>
 

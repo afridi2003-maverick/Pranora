@@ -85,7 +85,7 @@
     "duplicate": "Duplicate"
   },
   "validation": {
-    "invalid_phone": "Enter a valid Bangladeshi mobile number, such as 01712345678.",
+    "invalid_phone": "Enter a Bangladeshi mobile number, like 01712345678.",
     "message_too_short": "Please write a little more."
   }
 }

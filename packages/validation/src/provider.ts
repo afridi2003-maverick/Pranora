@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { bdPhoneRegex } from './common.ts';
+import { typedPhoneSchema } from './common.ts';
 import { providerTypeSchema, speciesTypeSchema } from './map.ts';
 
 /**
@@ -36,7 +36,7 @@ export const providerOnboardingSchema = z.object({
     .min(3, 'Provider name must be at least 3 characters')
     .max(100, 'Provider name cannot exceed 100 characters'),
   nameBn: z.string().trim().max(100).optional(),
-  phone: z.string().regex(bdPhoneRegex, 'Must be a valid Bangladeshi phone number (+8801XXXXXXXXX)'),
+  phone: typedPhoneSchema('Must be a valid Bangladeshi phone number (+8801XXXXXXXXX)'),
   email: z.string().email('Invalid email address').optional().or(z.literal('')),
   tradeLicenseNo: z.string().trim().max(100).optional().or(z.literal('')),
   website: z.string().url('Invalid website URL').optional().or(z.literal('')),
