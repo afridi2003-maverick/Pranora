@@ -11,9 +11,10 @@ import {
 export async function generateMetadata({
   params,
 }: {
-  params: { locale: string };
+  params: Promise<{ locale: string }>;
 }): Promise<Metadata> {
-  const activeLocale = isValidLocale(params.locale) ? params.locale : DEFAULT_LOCALE;
+  const { locale: requested } = await params;
+  const activeLocale = isValidLocale(requested) ? requested : DEFAULT_LOCALE;
   return buildPageMetadata({
     locale: activeLocale,
     path: '/',
@@ -37,14 +38,15 @@ export async function generateMetadata({
   });
 }
 
-export default function LocaleLayout({
+export default async function LocaleLayout({
   children,
   params,
 }: {
   children: React.ReactNode;
-  params: { locale: string };
+  params: Promise<{ locale: string }>;
 }) {
-  const activeLocale = isValidLocale(params.locale) ? params.locale : DEFAULT_LOCALE;
+  const { locale: requested } = await params;
+  const activeLocale = isValidLocale(requested) ? requested : DEFAULT_LOCALE;
   const orgJsonLd = buildOrganizationJsonLd();
   const webJsonLd = buildWebsiteJsonLd(activeLocale);
 

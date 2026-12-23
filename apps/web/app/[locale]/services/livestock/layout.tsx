@@ -10,9 +10,10 @@ import {
 export async function generateMetadata({
   params,
 }: {
-  params: { locale: string };
+  params: Promise<{ locale: string }>;
 }): Promise<Metadata> {
-  const locale = isValidLocale(params.locale) ? params.locale : DEFAULT_LOCALE;
+  const { locale: requested } = await params;
+  const locale = isValidLocale(requested) ? requested : DEFAULT_LOCALE;
   return buildPageMetadata({
     locale,
     path: '/services/livestock',
@@ -34,14 +35,15 @@ export async function generateMetadata({
   });
 }
 
-export default function LivestockLayout({
+export default async function LivestockLayout({
   children,
   params,
 }: {
   children: React.ReactNode;
-  params: { locale: string };
+  params: Promise<{ locale: string }>;
 }) {
-  const locale = isValidLocale(params.locale) ? params.locale : DEFAULT_LOCALE;
+  const { locale: requested } = await params;
+  const locale = isValidLocale(requested) ? requested : DEFAULT_LOCALE;
   const serviceJsonLd = buildVeterinaryServiceJsonLd({
     locale,
     name:

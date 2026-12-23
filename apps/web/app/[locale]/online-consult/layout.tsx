@@ -10,9 +10,10 @@ import {
 export async function generateMetadata({
   params,
 }: {
-  params: { locale: string };
+  params: Promise<{ locale: string }>;
 }): Promise<Metadata> {
-  const locale = isValidLocale(params.locale) ? params.locale : DEFAULT_LOCALE;
+  const { locale: requested } = await params;
+  const locale = isValidLocale(requested) ? requested : DEFAULT_LOCALE;
   return buildPageMetadata({
     locale,
     path: '/online-consult',
@@ -26,14 +27,15 @@ export async function generateMetadata({
   });
 }
 
-export default function OnlineConsultLayout({
+export default async function OnlineConsultLayout({
   children,
   params,
 }: {
   children: React.ReactNode;
-  params: { locale: string };
+  params: Promise<{ locale: string }>;
 }) {
-  const locale = isValidLocale(params.locale) ? params.locale : DEFAULT_LOCALE;
+  const { locale: requested } = await params;
+  const locale = isValidLocale(requested) ? requested : DEFAULT_LOCALE;
   const serviceJsonLd = buildVeterinaryServiceJsonLd({
     locale,
     name: locale === 'bn' ? 'প্রাণোরা অনলাইন ভেট পরামর্শ' : 'Pranora Online Tele-Vet Consultation',

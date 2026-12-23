@@ -10,9 +10,10 @@ import {
 export async function generateMetadata({
   params,
 }: {
-  params: { locale: string };
+  params: Promise<{ locale: string }>;
 }): Promise<Metadata> {
-  const locale = isValidLocale(params.locale) ? params.locale : DEFAULT_LOCALE;
+  const { locale: requested } = await params;
+  const locale = isValidLocale(requested) ? requested : DEFAULT_LOCALE;
   return buildPageMetadata({
     locale,
     path: '/clinics',
@@ -26,14 +27,15 @@ export async function generateMetadata({
   });
 }
 
-export default function ClinicsLayout({
+export default async function ClinicsLayout({
   children,
   params,
 }: {
   children: React.ReactNode;
-  params: { locale: string };
+  params: Promise<{ locale: string }>;
 }) {
-  const locale = isValidLocale(params.locale) ? params.locale : DEFAULT_LOCALE;
+  const { locale: requested } = await params;
+  const locale = isValidLocale(requested) ? requested : DEFAULT_LOCALE;
   const vetJsonLd = buildVeterinaryServiceJsonLd({
     locale,
     name: locale === 'bn' ? 'প্রাণোরা ভেট ক্লিনিক ডিরেক্টরি' : 'Pranora Verified Vet Clinics',

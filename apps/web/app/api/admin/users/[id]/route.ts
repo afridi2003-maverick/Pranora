@@ -9,12 +9,12 @@ import {
 } from '../../../../../lib/adminAuth';
 import { ACCOUNT_STATUSES, USER_ROLES } from '../../../../../lib/adminRoles';
 
-export async function PATCH(req: NextRequest, context: { params: { id: string } }) {
+export async function PATCH(req: NextRequest, context: { params: Promise<{ id: string }> }) {
   const ctx = await requireAdmin(req);
   if (ctx instanceof NextResponse) return ctx;
 
   const { supabaseAdmin, adminUser } = ctx;
-  const userId = context.params.id;
+  const { id: userId } = await context.params;
   if (!isUuid(userId)) return badRequest('Invalid user ID.');
 
   const body = await readJsonObject(req);
@@ -96,11 +96,11 @@ export async function PATCH(req: NextRequest, context: { params: { id: string } 
   return NextResponse.json({ success: true });
 }
 
-export async function DELETE(req: NextRequest, context: { params: { id: string } }) {
+export async function DELETE(req: NextRequest, context: { params: Promise<{ id: string }> }) {
   const ctx = await requireAdmin(req);
   if (ctx instanceof NextResponse) return ctx;
 
-  const userId = context.params.id;
+  const { id: userId } = await context.params;
   if (!isUuid(userId)) return badRequest('Invalid user ID.');
   if (userId.toLowerCase() === ctx.adminUser.id.toLowerCase()) {
     return badRequest('You cannot delete your own admin account.');

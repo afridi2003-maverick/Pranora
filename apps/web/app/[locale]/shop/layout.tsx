@@ -10,9 +10,10 @@ import {
 export async function generateMetadata({
   params,
 }: {
-  params: { locale: string };
+  params: Promise<{ locale: string }>;
 }): Promise<Metadata> {
-  const locale = isValidLocale(params.locale) ? params.locale : DEFAULT_LOCALE;
+  const { locale: requested } = await params;
+  const locale = isValidLocale(requested) ? requested : DEFAULT_LOCALE;
   return buildPageMetadata({
     locale,
     path: '/shop',
@@ -33,14 +34,15 @@ export async function generateMetadata({
   });
 }
 
-export default function ShopLayout({
+export default async function ShopLayout({
   children,
   params,
 }: {
   children: React.ReactNode;
-  params: { locale: string };
+  params: Promise<{ locale: string }>;
 }) {
-  const locale = isValidLocale(params.locale) ? params.locale : DEFAULT_LOCALE;
+  const { locale: requested } = await params;
+  const locale = isValidLocale(requested) ? requested : DEFAULT_LOCALE;
   const storeJsonLd = buildStoreJsonLd(locale);
   const breadcrumbJsonLd = buildBreadcrumbJsonLd([
     { name: locale === 'bn' ? 'হোম' : 'Home', url: `/${locale}` },

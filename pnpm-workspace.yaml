@@ -5,3 +5,9 @@ packages:
 allowBuilds:
   esbuild: true
 
+# Patched versions of packages that other tools still ask for in older, vulnerable versions
+overrides:
+  'cross-spawn@7': ^7.1.2
+  'postcss@8': ^8.5.35
+  # One copy of the React types, or Next.js and the app disagree about them
+  '@types/react': ^18.3.18
