@@ -245,8 +245,8 @@ export async function getPetOwnershipHistory(
     .from('pet_ownership_history' as never)
     .select(`
       *,
-      from_user:profiles!pet_ownership_history_from_user_id_fkey(id, full_name, phone),
-      to_user:profiles!pet_ownership_history_to_user_id_fkey(id, full_name, phone)
+      from_user:people!pet_ownership_history_from_user_id_fkey(id, full_name, phone),
+      to_user:people!pet_ownership_history_to_user_id_fkey(id, full_name, phone)
     `)
     .eq('pet_id', petId)
     .order('created_at', { ascending: false });

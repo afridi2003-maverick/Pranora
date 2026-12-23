@@ -567,8 +567,8 @@ const HANDOVER_SELECT = `
   *,
   listing:adoption_listings!adoption_handovers_listing_id_fkey(*),
   pet:pets!adoption_handovers_pet_id_fkey(name),
-  giver:profiles!adoption_handovers_from_user_id_fkey(full_name),
-  adopter:profiles!adoption_handovers_to_user_id_fkey(full_name)
+  giver:people!adoption_handovers_from_user_id_fkey(full_name),
+  adopter:people!adoption_handovers_to_user_id_fkey(full_name)
 `;
 
 /** A handover with its listing and names, found by handover id or listing id. */
@@ -742,7 +742,7 @@ export async function getReviewableAdoptionApplications(
       reviewed_at,
       decision_note,
       created_at,
-      applicant:profiles!adoption_applications_applicant_id_fkey(full_name, phone, email),
+      applicant:people!adoption_applications_applicant_id_fkey(full_name, phone, email),
       listing:adoption_listings!adoption_applications_listing_id_fkey(
         title_en,
         title_bn,

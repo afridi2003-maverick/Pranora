@@ -336,7 +336,7 @@ export async function listPetDocuments(
     .from('pet_documents' as never)
     .select(`
       *,
-      uploader:profiles(id, full_name)
+      uploader:people(id, full_name)
     `)
     .eq('pet_id', petId)
     .order('created_at', { ascending: false });
@@ -358,7 +358,7 @@ export async function addPetDocument(
   const { data, error } = await client
     .from('pet_documents' as never)
     .insert({ ...payload, uploaded_by: auth.user.id } as never)
-    .select(`*, uploader:profiles(id, full_name)`)
+    .select(`*, uploader:people(id, full_name)`)
     .single();
 
   if (error) return { data: null, error: error.message };
@@ -489,7 +489,7 @@ export async function getPrescribingContext(
   const { data, error } = await (client as any)
     .from('bookings')
     .select(
-      'id, code, pet:pets(id, name, species), owner:profiles(full_name), location:provider_locations(name_en, name_bn, phone)'
+      'id, code, pet:pets(id, name, species), owner:people(full_name), location:provider_locations(name_en, name_bn, phone)'
     )
     .neq('owner_id', userId)
     .in('status', ['confirmed', 'in_progress', 'completed'])
@@ -532,7 +532,7 @@ export async function getPrescriptionByBooking(
     .from('medical_records' as never)
     .select(`
       *,
-      vet:vets(id, bvc_reg_no, profile:profiles(full_name, phone)),
+      vet:vets(id, bvc_reg_no, full_name_en, full_name_bn),
       pet:pets(id, name, species, breed_other, date_of_birth, breed:breeds(name_en, name_bn)),
       prescriptions(*)
     `)

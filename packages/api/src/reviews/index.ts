@@ -226,7 +226,7 @@ export async function getProviderReviews(
   if (client) {
     const { data, error } = await (client as any)
       .from('reviews')
-      .select('*, profiles(full_name, avatar_url), vets(full_name_bn, full_name_en)')
+      .select('*, people(full_name, avatar_url), vets(full_name_bn, full_name_en)')
       .eq('provider_id', providerId)
       .eq('is_hidden', false)
       .order('created_at', { ascending: false });
@@ -235,8 +235,8 @@ export async function getProviderReviews(
       id: r.id,
       bookingId: r.booking_id,
       authorId: r.author_id,
-      authorName: r.profiles?.full_name || 'Pet Parent',
-      authorAvatar: r.profiles?.avatar_url || null,
+      authorName: r.people?.full_name || 'Pet Parent',
+      authorAvatar: r.people?.avatar_url || null,
       providerId: r.provider_id,
       vetId: r.vet_id,
       vetName: r.vets?.full_name_bn || r.vets?.full_name_en || null,

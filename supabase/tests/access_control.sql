@@ -130,6 +130,15 @@ select pg_temp.act_as('ac000000-0000-0000-0000-000000000001');
 select throws_ok($$ update public.profiles set is_blocked = false where id = 'ac000000-0000-0000-0000-000000000001' $$, null, null, 'a blocked user cannot unblock themselves');
 select throws_ok($$ select pg_temp.book(pg_temp.slot(10, '10:20')) $$, null, null, 'a blocked user cannot book');
 
+-- ---------- Names of other people ----------
+reset role;
+update public.profiles set full_name = 'Customer', phone = '+8801700000099' where id = 'ac000000-0000-0000-0000-000000000001';
+select pg_temp.act_as('ac000000-0000-0000-0000-000000000002');
+select is((select phone from public.people where id = 'ac000000-0000-0000-0000-000000000001'), '+8801700000099', 'a clinic can contact the owner who booked');
+select pg_temp.act_as('ac000000-0000-0000-0000-000000000003');
+select is_empty($$ select 1 from public.people where id = 'ac000000-0000-0000-0000-000000000001' $$, 'an unrelated clinic cannot see that owner');
+select throws_ok($$ update public.people set full_name = 'x' $$, '42501', null, 'nobody can write through the people view');
+
 -- ---------- Signed-out visitors ----------
 reset role;
 select is_empty($$
@@ -138,7 +147,9 @@ select is_empty($$
     and has_function_privilege('anon', p.oid, 'execute')
     and not exists (select 1 from pg_depend d where d.objid = p.oid and d.deptype = 'e')
     and p.proname not in ('is_admin', 'has_role', 'can_manage_location', 'can_manage_booking', 'available_slots',
-      'get_vet_schedule', 'is_location_open', 'nearby_clinics', 'confirm_email_verification')
+      'get_vet_schedule', 'is_location_open', 'nearby_clinics', 'confirm_email_verification',
+      -- Used inside row rules; each one answers only about the caller
+      'can_see_person', 'can_contact_person', 'can_manage_listing')
 $$, 'only public lookups are open to signed-out visitors');
 
 select * from finish();

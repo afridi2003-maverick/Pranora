@@ -111,7 +111,7 @@ const BOOKING_SELECT = `
   location:provider_locations(name_en, name_bn, cancel_cutoff_hours),
   provider_service:provider_services(service:services(name_en, name_bn)),
   pet:pets(name),
-  owner:profiles(full_name)
+  owner:people(full_name)
 `;
 
 function toBookingDetails(row: any): BookingDetails {
