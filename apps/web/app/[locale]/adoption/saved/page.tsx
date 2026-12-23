@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useLocale } from '@pranora/i18n';
 import { Button, Card } from '@pranora/ui';
@@ -16,45 +16,32 @@ import {
   type AdoptionListingRow,
 } from '@pranora/api';
 import { useSession } from '../../../../hooks/useSession';
+import { useLiveData } from '../../../../hooks/useLiveData';
+import { LoadGate } from '../../../../components/LoadGate';
 
 export default function SavedAdoptionListingsPage() {
-  const { isBangla, locale } = useLocale();
+  const { t, isBangla, locale } = useLocale();
   const router = useRouter();
-  const { supabase, user, isConfigured, isAuthenticated } = useSession();
+  const { supabase, user, isLive } = useSession();
 
-  const [savedIds, setSavedIds] = useState<Set<string>>(new Set(MOCK_SAVED_LISTING_IDS));
-  const [liveListings, setLiveListings] = useState<AdoptionListingRow[] | null>(null);
+  const [savedListings, setSavedListings, loadState] = useLiveData<AdoptionListingRow[]>(
+    (client) => getMySavedListings(client, user!.id),
+    {
+      empty: [],
+      sample: () => MOCK_ADOPTION_LISTINGS.filter((l) => MOCK_SAVED_LISTING_IDS.includes(l.id)),
+    }
+  );
+  const [actionError, setActionError] = useState<string | null>(null);
   const [selectedListing, setSelectedListing] = useState<AdoptionListingRow | null>(null);
   const [isDetailOpen, setIsDetailOpen] = useState(false);
 
-  useEffect(() => {
-    if (!isConfigured || !isAuthenticated || !user) return;
-    let active = true;
-    getMySavedListings(supabase, user.id)
-      .then((rows) => {
-        if (!active) return;
-        setLiveListings(rows);
-        setSavedIds(new Set(rows.map((r) => r.id)));
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
-  }, [isConfigured, isAuthenticated, user, supabase]);
-
-  const savedListings = (liveListings ?? MOCK_ADOPTION_LISTINGS).filter((item) =>
-    savedIds.has(item.id)
-  );
-
   const handleToggleSave = async (id: string) => {
-    setSavedIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-    if (isConfigured && isAuthenticated) {
-      await toggleAdoptionFavorite(supabase, id).catch(() => {});
+    setActionError(null);
+    try {
+      if (isLive) await toggleAdoptionFavorite(supabase, id);
+      setSavedListings((prev) => prev.filter((l) => l.id !== id));
+    } catch {
+      setActionError(t('common:load.actionFailed'));
     }
   };
 
@@ -104,6 +91,13 @@ export default function SavedAdoptionListingsPage() {
           </Button>
         </div>
 
+        {actionError && (
+          <p role="alert" className="mb-4 p-3 rounded-lg border border-red-300 bg-red-50 text-red-800 text-sm">
+            {actionError}
+          </p>
+        )}
+
+        <LoadGate state={loadState}>
         {savedListings.length > 0 ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {savedListings.map((listing) => (
@@ -135,6 +129,7 @@ export default function SavedAdoptionListingsPage() {
             </Button>
           </Card>
         )}
+        </LoadGate>
 
         {/* Detail Modal */}
         <AdoptionDetailModal
@@ -143,7 +138,7 @@ export default function SavedAdoptionListingsPage() {
           onClose={handleCloseDetail}
           onApply={handleApply}
           onSave={handleToggleSave}
-          isSaved={selectedListing ? savedIds.has(selectedListing.id) : false}
+          isSaved={selectedListing ? savedListings.some((l) => l.id === selectedListing.id) : false}
         />
       </main>
     </div>

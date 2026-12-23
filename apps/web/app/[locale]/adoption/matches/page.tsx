@@ -1,11 +1,13 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { useRouter } from 'next/navigation';
 import { useLocale } from '@pranora/i18n';
 import { Button } from '@pranora/ui';
 import { SmartMatchList, type AdoptionListingPreview } from '../../../../features/adoption';
 import { useSession } from '../../../../hooks/useSession';
+import { useLiveData } from '../../../../hooks/useLiveData';
+import { LoadGate } from '../../../../components/LoadGate';
 import {
   getAdoptionMatches,
   getAdopterPreferences,
@@ -14,51 +16,35 @@ import {
 } from '@pranora/api';
 import type { AdoptionMatch, AdopterPreference } from '@pranora/validation';
 
-const DEMO_USER_ID = '00000000-0000-4000-8000-000000000001';
-
 export default function SmartAdoptionMatchesPage() {
   const { locale, isBangla } = useLocale();
   const router = useRouter();
-  const { supabase, user, isConfigured } = useSession();
+  const { supabase, user, isLive } = useSession();
 
-  const [matches, setMatches] = useState<AdoptionMatch[]>(MOCK_ADOPTION_MATCHES);
-  const [preferences, setPreferences] = useState<AdopterPreference | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-
-  const activeClient = isConfigured && user ? supabase : null;
-  const activeUserId = user?.id ?? DEMO_USER_ID;
-
-  useEffect(() => {
-    let mounted = true;
-    async function loadData() {
-      try {
-        const [prefs, matchedListings] = await Promise.all([
-          getAdopterPreferences(activeClient, activeUserId).catch(() => null),
-          getAdoptionMatches(activeClient, activeUserId, 15).catch(() => MOCK_ADOPTION_MATCHES),
-        ]);
-        if (mounted) {
-          setPreferences(prefs);
-          if (matchedListings && matchedListings.length > 0) {
-            setMatches(matchedListings);
-          }
-        }
-      } finally {
-        if (mounted) setIsLoading(false);
-      }
+  const [{ preferences, matches }, setData, loadState] = useLiveData<{
+    preferences: AdopterPreference | null;
+    matches: AdoptionMatch[];
+  }>(
+    async (client) => {
+      const [preferences, matches] = await Promise.all([
+        getAdopterPreferences(client, user!.id),
+        getAdoptionMatches(client, user!.id, 15),
+      ]);
+      return { preferences, matches };
+    },
+    {
+      empty: { preferences: null, matches: [] },
+      sample: { preferences: null, matches: MOCK_ADOPTION_MATCHES },
     }
-    loadData();
-    return () => {
-      mounted = false;
-    };
-  }, [activeClient, activeUserId]);
+  );
 
-  const handleSavePreferences = async (newPrefs: AdopterPreference) => {
-    await saveAdopterPreferences(activeClient, activeUserId, newPrefs);
-    setPreferences(newPrefs);
-    const refreshedMatches = await getAdoptionMatches(activeClient, activeUserId, 15).catch(
-      () => MOCK_ADOPTION_MATCHES
-    );
-    setMatches(refreshedMatches);
+  const handleSavePreferences = async (preferences: AdopterPreference) => {
+    if (isLive) {
+      await saveAdopterPreferences(supabase, user!.id, preferences);
+      loadState.reload();
+    } else {
+      setData((prev) => ({ ...prev, preferences }));
+    }
   };
 
   const handleApply = (listing: AdoptionListingPreview) => {
@@ -99,20 +85,14 @@ export default function SmartAdoptionMatchesPage() {
         </div>
 
         {/* Main Content */}
-        {isLoading ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-            {[1, 2, 3].map((i) => (
-              <div key={i} className="h-80 rounded-2xl bg-muted/60 animate-pulse" />
-            ))}
-          </div>
-        ) : (
+        <LoadGate state={loadState}>
           <SmartMatchList
             initialMatches={matches}
             currentPreferences={preferences}
             onSavePreferences={handleSavePreferences}
             onApplyAdoption={handleApply}
           />
-        )}
+        </LoadGate>
       </main>
     </div>
   );

@@ -53,7 +53,7 @@ export function AdoptionApplicationForm({
     ? 'বাংলাদেশ'
     : 'Bangladesh';
 
-  const photo = listing.photos[0] || 'https://images.unsplash.com/photo-1543466835-00a7907e9de1?w=800';
+  const photo = listing.photos[0] || '/images/no-pet-photo.svg';
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

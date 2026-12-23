@@ -3,28 +3,32 @@
 import React, { useState } from 'react';
 import { useLocale } from '@pranora/i18n';
 import { Card, Button } from '@pranora/ui';
-import type { HandoverFullDetails } from './mockData';
+import type { HandoverDetails } from '@pranora/api';
 import { DISTRICT_MAP } from '../../lib/districts';
 
 interface AdoptionHandoverCardProps {
-  initialDetails: HandoverFullDetails;
-  currentUserId?: string;
+  initialDetails: HandoverDetails;
+  currentUserId: string;
   onConfirmHandover?: (handoverId: string) => Promise<{ success: boolean; bothConfirmed?: boolean; error?: string }>;
   onBack?: () => void;
 }
 
 export function AdoptionHandoverCard({
   initialDetails,
-  currentUserId = 'user-current',
+  currentUserId,
   onConfirmHandover,
   onBack,
 }: AdoptionHandoverCardProps) {
   const { isBangla } = useLocale();
-  const [details, setDetails] = useState<HandoverFullDetails>(initialDetails);
+  const [details, setDetails] = useState<HandoverDetails>(initialDetails);
   const [isConfirming, setIsConfirming] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  const { handover, listing, petName, giverName, adopterName } = details;
+  const { handover, listing, giverName, adopterName } = details;
+  const petName =
+    details.petName ||
+    (isBangla ? listing.title_bn || listing.title_en : listing.title_en || listing.title_bn) ||
+    (isBangla ? 'প্রাণী' : 'Pet');
 
   const isGiver = handover.from_user_id === currentUserId;
   const isAdopter = handover.to_user_id === currentUserId;
@@ -44,7 +48,7 @@ export function AdoptionHandoverCard({
     ? 'বাংলাদেশ'
     : 'Bangladesh';
 
-  const photo = listing.photos?.[0] || 'https://images.unsplash.com/photo-1543466835-00a7907e9de1?w=800';
+  const photo = listing.photos?.[0] || '/images/no-pet-photo.svg';
 
   const handleConfirm = async () => {
     setIsConfirming(true);
@@ -174,7 +178,7 @@ export function AdoptionHandoverCard({
               </span>
               <span className="text-lg">{isGiverConfirmed ? '✅' : '⏳'}</span>
             </div>
-            <p className="font-bold text-sm text-foreground">{giverName}</p>
+            <p className="font-bold text-sm text-foreground">{giverName ?? '—'}</p>
             <p className="text-xs text-foreground-secondary mt-1">
               {isGiverConfirmed
                 ? isBangla
@@ -200,7 +204,7 @@ export function AdoptionHandoverCard({
               </span>
               <span className="text-lg">{isAdopterConfirmed ? '✅' : '⏳'}</span>
             </div>
-            <p className="font-bold text-sm text-foreground">{adopterName}</p>
+            <p className="font-bold text-sm text-foreground">{adopterName ?? '—'}</p>
             <p className="text-xs text-foreground-secondary mt-1">
               {isAdopterConfirmed
                 ? isBangla

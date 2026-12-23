@@ -3,19 +3,15 @@
 import React, { useState } from 'react';
 import { useLocale } from '@pranora/i18n';
 import { Card, Button, Input } from '@pranora/ui';
-import type { CreateListingPayload } from '@pranora/api';
+import type { CreateListingPayload, EligiblePetItem } from '@pranora/api';
 import type { SpeciesType, PetGender } from '@pranora/types';
-import {
-  MOCK_ELIGIBLE_PETS,
-  type EligiblePetForAdoption,
-} from './mockData';
 import { districtOptions, DHAKA_DISTRICT_ID } from '../../lib/districts';
 
 interface CreateAdoptionListingFormProps {
   isApprovedLister?: boolean;
   userRole?: 'shelter' | 'adoption_lister' | 'admin' | 'owner';
   shelterId?: string | null;
-  pets?: EligiblePetForAdoption[];
+  pets: EligiblePetItem[];
   onSubmitListing?: (payload: CreateListingPayload) => Promise<{ success: boolean; error?: string }>;
   onCancel?: () => void;
 }
@@ -24,7 +20,7 @@ export function CreateAdoptionListingForm({
   isApprovedLister = true,
   userRole = 'shelter',
   shelterId = null,
-  pets = MOCK_ELIGIBLE_PETS,
+  pets,
   onSubmitListing,
   onCancel,
 }: CreateAdoptionListingFormProps) {
@@ -48,15 +44,14 @@ export function CreateAdoptionListingForm({
   const [statusMessage, setStatusMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
   // Auto-populate when a pet profile is picked
-  const handleSelectPet = (pet: EligiblePetForAdoption) => {
+  const handleSelectPet = (pet: EligiblePetItem) => {
     if (pet.has_active_listing) return;
 
     setSelectedPetId(pet.id);
     setSpecies(pet.species);
     setGender(pet.gender);
-    setAgeMonths(pet.age_months);
-    setIsVaccinated(pet.is_vaccinated);
-    setIsNeutered(pet.is_neutered);
+    setAgeMonths(pet.age_months ?? '');
+    setIsNeutered(pet.is_neutered ?? false);
 
     if (pet.photo_url) {
       setPhotos((prev) => (prev.includes(pet.photo_url!) ? prev : [pet.photo_url!, ...prev]));
@@ -269,7 +264,8 @@ export function CreateAdoptionListingForm({
                   </span>
                 </div>
                 <p className="text-xs text-foreground-secondary mt-0.5">
-                  {pet.age_months} {isBangla ? 'মাস' : 'months'} · {pet.gender}
+                  {pet.age_months !== null && <>{pet.age_months} {isBangla ? 'মাস' : 'months'} · </>}
+                  {pet.gender}
                 </p>
                 {pet.has_active_listing && (
                   <span className="inline-block mt-1 text-[10px] font-bold text-amber-700 dark:text-amber-400">

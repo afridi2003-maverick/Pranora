@@ -41,7 +41,7 @@ export function AdoptionCard({ listing, onSelect, onSave, isSaved = false }: Ado
     ? 'বাংলাদেশ'
     : 'Bangladesh';
 
-  const photo = listing.photos[0] || 'https://images.unsplash.com/photo-1543466835-00a7907e9de1?w=600';
+  const photo = listing.photos[0] || '/images/no-pet-photo.svg';
 
   return (
     <Card className="overflow-hidden flex flex-col h-full bg-white dark:bg-neutral-900 border-stroke-subtle hover:shadow-md transition-shadow group">

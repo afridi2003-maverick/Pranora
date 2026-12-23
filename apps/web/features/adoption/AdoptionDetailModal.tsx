@@ -62,7 +62,7 @@ export function AdoptionDetailModal<T extends AdoptionListingPreview = AdoptionL
 
   const photos = listing.photos.length > 0
     ? listing.photos
-    : ['https://images.unsplash.com/photo-1543466835-00a7907e9de1?w=800'];
+    : ['/images/no-pet-photo.svg'];
 
   return (
     <>

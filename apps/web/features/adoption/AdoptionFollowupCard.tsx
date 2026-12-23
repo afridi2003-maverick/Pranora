@@ -3,11 +3,11 @@
 import React, { useState } from 'react';
 import { useLocale } from '@pranora/i18n';
 import { Card, Button } from '@pranora/ui';
-import type { FollowupWithHandover } from './mockData';
+import type { FollowupDetails } from '@pranora/api';
 import { DISTRICT_MAP } from '../../lib/districts';
 
 interface AdoptionFollowupCardProps {
-  followups: FollowupWithHandover[];
+  followups: FollowupDetails[];
   initialSelectedId?: string;
   onSubmitFollowup?: (
     followupId: string,
@@ -27,7 +27,7 @@ export function AdoptionFollowupCard({
   onBack,
 }: AdoptionFollowupCardProps) {
   const { isBangla } = useLocale();
-  const [followups, setFollowups] = useState<FollowupWithHandover[]>(initialFollowups);
+  const [followups, setFollowups] = useState<FollowupDetails[]>(initialFollowups);
   const [selectedId, setSelectedId] = useState<string>(
     initialSelectedId || followups[0]?.followup.id || ''
   );
@@ -51,7 +51,11 @@ export function AdoptionFollowupCard({
     );
   }
 
-  const { followup, listing, petName } = selectedItem;
+  const { followup, listing } = selectedItem;
+  const petName =
+    selectedItem.petName ||
+    (isBangla ? listing.title_bn || listing.title_en : listing.title_en || listing.title_bn) ||
+    (isBangla ? 'প্রাণী' : 'Pet');
   const isAnswered = Boolean(followup.answered_at);
   const isDue = new Date(followup.due_on).getTime() <= Date.now();
 
@@ -63,7 +67,7 @@ export function AdoptionFollowupCard({
     ? 'বাংলাদেশ'
     : 'Bangladesh';
 
-  const photo = listing.photos?.[0] || 'https://images.unsplash.com/photo-1543466835-00a7907e9de1?w=800';
+  const photo = listing.photos?.[0] || '/images/no-pet-photo.svg';
 
   // Canvas on-device EXIF stripper
   const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {

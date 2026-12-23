@@ -19,7 +19,7 @@ export function AdopterPreferenceModal({
   currentPreferences,
   onSave,
 }: AdopterPreferenceModalProps) {
-  const { isBangla } = useLocale();
+  const { t, isBangla } = useLocale();
 
   const [species, setSpecies] = useState<'dog' | 'cat' | 'bird' | 'rabbit' | 'other' | 'any'>(
     currentPreferences?.species || 'any'
@@ -47,6 +47,7 @@ export function AdopterPreferenceModal({
   >(currentPreferences?.home_type || 'own_flat');
 
   const [isSaving, setIsSaving] = useState(false);
+  const [saveFailed, setSaveFailed] = useState(false);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -63,6 +64,7 @@ export function AdopterPreferenceModal({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSaving(true);
+    setSaveFailed(false);
     try {
       await onSave({
         species,
@@ -75,6 +77,8 @@ export function AdopterPreferenceModal({
         home_type: homeType,
       });
       onClose();
+    } catch {
+      setSaveFailed(true);
     } finally {
       setIsSaving(false);
     }
@@ -89,6 +93,11 @@ export function AdopterPreferenceModal({
       className="max-w-xl w-full"
     >
       <form onSubmit={handleSubmit} className="space-y-4 max-h-[75vh] overflow-y-auto pr-1">
+        {saveFailed && (
+          <p role="alert" className="p-3 rounded-lg border border-red-300 bg-red-50 text-red-800 text-sm">
+            {t('common:load.actionFailed')}
+          </p>
+        )}
         <p className="text-xs text-muted-foreground">
           {isBangla
             ? 'আপনার জীবনধারা ও পরিবারের সাথে সবচেয়ে মানানসই পোষা প্রাণী খুঁজে পেতে নিচের তথ্যগুলো পূরণ করুন।'

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useLocale } from '@pranora/i18n';
 import {
   getMyFavoriteListingIds,
@@ -15,61 +15,47 @@ import { AdoptionFilters, type FilterState } from './AdoptionFilters';
 import { AdoptionDetailModal } from './AdoptionDetailModal';
 import { MOCK_ADOPTION_LISTINGS, MOCK_SAVED_LISTING_IDS } from './mockData';
 import { useSession } from '../../hooks/useSession';
+import { useLiveData } from '../../hooks/useLiveData';
+import { LoadGate } from '../../components/LoadGate';
 
 interface AdoptionListProps {
-  initialListings?: AdoptionListingRow[];
   onApply?: (listing: AdoptionListingRow) => void;
 }
 
 export function AdoptionList({
-  initialListings = MOCK_ADOPTION_LISTINGS,
   onApply,
 }: AdoptionListProps) {
-  const { isBangla } = useLocale();
-  const { supabase, user, isConfigured, isAuthenticated } = useSession();
+  const { t, isBangla } = useLocale();
+  const { supabase, user, isLive, needsSignIn } = useSession();
 
-  const [listings, setListings] = useState<AdoptionListingRow[]>(initialListings);
+  const [listings, , loadState] = useLiveData<AdoptionListingRow[]>(
+    (client) => getPublicAdoptionListings(client),
+    { empty: [], sample: MOCK_ADOPTION_LISTINGS, requireAuth: false }
+  );
   const [filters, setFilters] = useState<FilterState>({});
   const [selectedListing, setSelectedListing] = useState<AdoptionListingRow | null>(null);
   const [isDetailOpen, setIsDetailOpen] = useState(false);
-  const [savedIds, setSavedIds] = useState<Set<string>>(new Set(MOCK_SAVED_LISTING_IDS));
-
-  useEffect(() => {
-    if (!isConfigured) return;
-    let active = true;
-
-    async function loadListings() {
-      try {
-        const rows = await getPublicAdoptionListings(supabase);
-        if (active && rows && rows.length > 0) {
-          setListings(rows);
-        }
-        if (active && isAuthenticated && user) {
-          const favIds = await getMyFavoriteListingIds(supabase, user.id).catch(() => null);
-          if (active && favIds) {
-            setSavedIds(new Set(favIds));
-          }
-        }
-      } catch {
-        // Fallback to mock listings
-      }
-    }
-
-    void loadListings();
-    return () => {
-      active = false;
-    };
-  }, [isConfigured, isAuthenticated, user, supabase]);
+  const [savedIds, setSavedIds] = useLiveData<Set<string>>(
+    async (client) => new Set(user ? await getMyFavoriteListingIds(client, user.id) : []),
+    { empty: new Set(), sample: () => new Set(MOCK_SAVED_LISTING_IDS), requireAuth: false }
+  );
+  const [actionError, setActionError] = useState<string | null>(null);
 
   const handleToggleSave = async (id: string) => {
-    setSavedIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-    if (isConfigured && isAuthenticated) {
-      await toggleAdoptionFavorite(supabase, id).catch(() => {});
+    if (needsSignIn) {
+      setActionError(t('common:signInNotice.message'));
+      return;
+    }
+    setActionError(null);
+    try {
+      if (isLive) await toggleAdoptionFavorite(supabase, id);
+      setSavedIds((prev) => {
+        const next = new Set(prev);
+        if (!next.delete(id)) next.add(id);
+        return next;
+      });
+    } catch {
+      setActionError(t('common:load.actionFailed'));
     }
   };
 
@@ -143,6 +129,13 @@ export function AdoptionList({
         savedCount={savedIds.size}
       />
 
+      {actionError && (
+        <p role="alert" className="mb-4 p-3 rounded-lg border border-red-300 bg-red-50 text-red-800 text-sm">
+          {actionError}
+        </p>
+      )}
+
+      <LoadGate state={loadState}>
       {filteredListings.length > 0 ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
           {filteredListings.map((listing) => (
@@ -176,6 +169,8 @@ export function AdoptionList({
         </div>
       )}
 
+      </LoadGate>
+
       {/* Detail Modal */}
       <AdoptionDetailModal
         listing={selectedListing}
@@ -189,15 +184,13 @@ export function AdoptionList({
           reason: ListingReportReason;
           details?: string;
         }) => {
-          if (isConfigured && supabase) {
-            try {
-              await reportAdoptionListing(supabase, payload);
-              return { success: true };
-            } catch (err: any) {
-              return { success: false, error: err?.message || 'Report failed' };
-            }
+          if (needsSignIn) return { success: false, error: t('common:signInNotice.message') };
+          try {
+            if (isLive) await reportAdoptionListing(supabase, payload);
+            return { success: true };
+          } catch {
+            return { success: false, error: t('common:load.actionFailed') };
           }
-          return { success: true };
         }}
       />
     </div>

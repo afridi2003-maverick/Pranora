@@ -27,7 +27,7 @@ export function SmartMatchCard({ match, onSelect }: SmartMatchCardProps) {
     ? 'বাংলাদেশ'
     : 'Bangladesh';
 
-  const photo = match.photos[0] || 'https://images.unsplash.com/photo-1543466835-00a7907e9de1?w=600';
+  const photo = match.photos[0] || '/images/no-pet-photo.svg';
 
   const scoreColor =
     match.score >= 85

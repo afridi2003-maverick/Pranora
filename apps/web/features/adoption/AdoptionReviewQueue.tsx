@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useLocale } from '@pranora/i18n';
 import { Button, Card, Chip } from '@pranora/ui';
 import {
@@ -9,6 +9,8 @@ import {
   type AdoptionReviewItem,
 } from '@pranora/api';
 import { useSession } from '../../hooks/useSession';
+import { useLiveData } from '../../hooks/useLiveData';
+import { LoadGate } from '../../components/LoadGate';
 
 // ─── Realistic Mock Data ─────────────────────────────────────────────────────
 
@@ -43,7 +45,7 @@ const MOCK_REVIEW_APPLICATIONS: AdoptionReviewItem[] = [
     applicantEmail: 'kabir.hossain@vetmail.bd',
     petName: 'বাঘা (Bagha)',
     petSpecies: 'dog',
-    petPhotoUrl: 'https://images.unsplash.com/photo-1543466835-00a7907e9de1?w=200',
+    petPhotoUrl: '/images/no-pet-photo.svg',
     listingTitle: 'Friendly Deshi dog, vaccinated and house-trained',
     homeType: 'own_house',
     hasOtherPets: false,
@@ -102,28 +104,20 @@ const MOCK_REVIEW_APPLICATIONS: AdoptionReviewItem[] = [
 type FilterType = 'all' | 'pending' | 'approved' | 'rejected';
 
 export function AdoptionReviewQueue() {
-  const { locale } = useLocale();
+  const { t: tr, locale } = useLocale();
   const isBangla = locale === 'bn';
-  const { supabase, isConfigured, isAuthenticated } = useSession();
+  const { supabase, isLive } = useSession();
 
-  const [applications, setApplications] = useState<AdoptionReviewItem[]>(MOCK_REVIEW_APPLICATIONS);
+  const [applications, setApplications, loadState] = useLiveData<AdoptionReviewItem[]>(
+    (client) => getReviewableAdoptionApplications(client),
+    { empty: [], sample: MOCK_REVIEW_APPLICATIONS }
+  );
   const [filter, setFilter] = useState<FilterType>('pending');
   const [selectedApp, setSelectedApp] = useState<AdoptionReviewItem | null>(null);
   const [decisionModalType, setDecisionModalType] = useState<'approve' | 'reject' | null>(null);
   const [decisionNote, setDecisionNote] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [feedback, setFeedback] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
-
-  useEffect(() => {
-    if (!isConfigured || !isAuthenticated) return;
-    getReviewableAdoptionApplications(supabase)
-      .then((data) => {
-        if (data && data.length > 0) {
-          setApplications(data);
-        }
-      })
-      .catch(() => {});
-  }, [isConfigured, isAuthenticated, supabase]);
 
   const t = {
     title: isBangla ? 'দত্তক আবেদন পর্যালোচনা' : 'Adoption Applications Review',
@@ -198,7 +192,7 @@ export function AdoptionReviewQueue() {
     const approve = decisionModalType === 'approve';
 
     try {
-      if (isConfigured && isAuthenticated) {
+      if (isLive) {
         await decideAdoptionApplication(
           supabase,
           selectedApp.id,
@@ -229,14 +223,10 @@ export function AdoptionReviewQueue() {
       });
       setTimeout(() => setFeedback(null), 4000);
       closeDecisionModal();
-    } catch (err) {
+    } catch {
       setFeedback({
         message:
-          err instanceof Error
-            ? err.message
-            : isBangla
-              ? 'সিদ্ধান্ত সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।'
-              : 'Failed to save adoption decision. Please try again.',
+          tr('common:load.actionFailed'),
         type: 'error',
       });
       setTimeout(() => setFeedback(null), 5000);
@@ -319,6 +309,7 @@ export function AdoptionReviewQueue() {
       </div>
 
       {/* Applications List */}
+      <LoadGate state={loadState}>
       {filteredApps.length === 0 ? (
         <Card className="p-12 text-center text-gray-400">
           <p className="text-4xl mb-2">🐾</p>
@@ -439,6 +430,8 @@ export function AdoptionReviewQueue() {
           })}
         </div>
       )}
+
+      </LoadGate>
 
       {/* Decision Confirmation Modal */}
       {decisionModalType && selectedApp && (

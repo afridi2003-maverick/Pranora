@@ -5,13 +5,10 @@ import { useLocale } from '@pranora/i18n';
 import { Card, Button } from '@pranora/ui';
 import type { AdoptionApplicationWithListing } from '@pranora/api';
 import type { AdoptionApplicationStatus } from '@pranora/types';
-import {
-  MOCK_MY_APPLICATIONS,
-} from './mockData';
 import { DISTRICT_MAP } from '../../lib/districts';
 
 interface AdoptionApplicationStatusTrackerProps {
-  initialApplications?: AdoptionApplicationWithListing[];
+  initialApplications: AdoptionApplicationWithListing[];
   onWithdrawApplication?: (applicationId: string) => Promise<{ success: boolean; error?: string }>;
   onViewListing?: (listingId: string) => void;
   onGoToHandover?: (listingId: string) => void;
@@ -28,21 +25,27 @@ const STATUS_STEPS: {
 ];
 
 export function AdoptionApplicationStatusTracker({
-  initialApplications = MOCK_MY_APPLICATIONS,
+  initialApplications,
   onWithdrawApplication,
   onViewListing,
   onGoToHandover,
 }: AdoptionApplicationStatusTrackerProps) {
-  const { isBangla } = useLocale();
+  const { t, isBangla } = useLocale();
   const [applications, setApplications] = useState<AdoptionApplicationWithListing[]>(initialApplications);
+  const [errorId, setErrorId] = useState<string | null>(null);
   const [withdrawingId, setWithdrawingId] = useState<string | null>(null);
   const [expandedAppId, setExpandedAppId] = useState<string | null>(null);
 
   const handleWithdraw = async (applicationId: string) => {
     setWithdrawingId(applicationId);
+    setErrorId(null);
     try {
       if (onWithdrawApplication) {
-        await onWithdrawApplication(applicationId);
+        const result = await onWithdrawApplication(applicationId);
+        if (!result.success) {
+          setErrorId(applicationId);
+          return;
+        }
       }
       setApplications((prev) =>
         prev.map((item) =>
@@ -130,7 +133,7 @@ export function AdoptionApplicationStatusTracker({
           ? 'বাংলাদেশ'
           : 'Bangladesh';
 
-        const photo = listing.photos?.[0] || 'https://images.unsplash.com/photo-1543466835-00a7907e9de1?w=800';
+        const photo = listing.photos?.[0] || '/images/no-pet-photo.svg';
 
         return (
           <Card
@@ -328,6 +331,12 @@ export function AdoptionApplicationStatusTracker({
                 </div>
               )}
             </div>
+
+            {errorId === application.id && (
+              <p role="alert" className="text-sm text-red-700 dark:text-red-300">
+                {t('common:load.actionFailed')}
+              </p>
+            )}
 
             {/* Footer Actions */}
             <div className="flex items-center justify-between pt-1 border-t border-stroke-subtle">

@@ -1,8 +1,8 @@
 import type {
   AdoptionListingRow,
+  FollowupDetails,
+  HandoverDetails,
   AdoptionApplicationWithListing,
-  AdoptionHandoverRow,
-  AdoptionFollowupRow,
 } from '@pranora/api';
 
 export const MOCK_ADOPTION_LISTINGS: AdoptionListingRow[] = [
@@ -274,15 +274,7 @@ export const MOCK_MY_APPLICATIONS: AdoptionApplicationWithListing[] = [
   },
 ];
 
-export interface HandoverFullDetails {
-  handover: AdoptionHandoverRow;
-  listing: AdoptionListingRow;
-  petName: string;
-  giverName: string;
-  adopterName: string;
-}
-
-export const MOCK_HANDOVERS: Record<string, HandoverFullDetails> = {
+export const MOCK_HANDOVERS: Record<string, HandoverDetails> = {
   'hnd-001': {
     handover: {
       id: 'hnd-001',
@@ -321,7 +313,7 @@ export const MOCK_HANDOVERS: Record<string, HandoverFullDetails> = {
   },
 };
 
-export function findHandoverByIdOrListing(idOrListingId: string): HandoverFullDetails | undefined {
+export function findHandoverByIdOrListing(idOrListingId: string): HandoverDetails | undefined {
   if (MOCK_HANDOVERS[idOrListingId]) {
     return MOCK_HANDOVERS[idOrListingId];
   }
@@ -333,14 +325,7 @@ export function findHandoverByIdOrListing(idOrListingId: string): HandoverFullDe
   );
 }
 
-export interface FollowupWithHandover {
-  followup: AdoptionFollowupRow;
-  handover: AdoptionHandoverRow;
-  listing: AdoptionListingRow;
-  petName: string;
-}
-
-export const MOCK_ADOPTION_FOLLOWUPS: Record<string, FollowupWithHandover> = {
+export const MOCK_ADOPTION_FOLLOWUPS: Record<string, FollowupDetails> = {
   'flw-001': {
     followup: {
       id: 'flw-001',
@@ -388,11 +373,11 @@ export const MOCK_ADOPTION_FOLLOWUPS: Record<string, FollowupWithHandover> = {
   },
 };
 
-export function findFollowupById(followupId: string): FollowupWithHandover | undefined {
+export function findFollowupById(followupId: string): FollowupDetails | undefined {
   return MOCK_ADOPTION_FOLLOWUPS[followupId];
 }
 
-export function getFollowupsForHandover(handoverId: string): FollowupWithHandover[] {
+export function getFollowupsForHandover(handoverId: string): FollowupDetails[] {
   return Object.values(MOCK_ADOPTION_FOLLOWUPS).filter(
     (f) => f.followup.handover_id === handoverId
   );

@@ -8,34 +8,30 @@ import {
   AdoptionFollowupCard,
   findFollowupById,
   getFollowupsForHandover,
-  MOCK_ADOPTION_FOLLOWUPS,
 } from '../../../../../features/adoption';
-import { submitAdoptionFollowup } from '@pranora/api';
+import { getFollowupDetails, submitAdoptionFollowup, type FollowupDetails } from '@pranora/api';
 import { useSession } from '../../../../../hooks/useSession';
+import { useLiveData } from '../../../../../hooks/useLiveData';
+import { LoadGate } from '../../../../../components/LoadGate';
 import { useToast } from '../../../../../components/ToastProvider';
 
 export default function AdoptionFollowupPage() {
-  const { isBangla, locale } = useLocale();
+  const { t, isBangla, locale } = useLocale();
   const router = useRouter();
   const params = useParams<{ id: string }>();
-  const id = params?.id || 'flw-001';
-  const { supabase, isConfigured, isAuthenticated } = useSession();
+  const id = params?.id ?? '';
+  const { supabase, isLive } = useSession();
   const { showToast } = useToast();
 
-  // Check if id is a followupId or a handoverId
-  let followupsList = getFollowupsForHandover(id);
-  let selectedFollowupId = id;
-
-  if (followupsList.length === 0) {
-    const single = findFollowupById(id);
-    if (single) {
-      followupsList = getFollowupsForHandover(single.followup.handover_id);
-      selectedFollowupId = single.followup.id;
-    } else {
-      followupsList = Object.values(MOCK_ADOPTION_FOLLOWUPS);
-      selectedFollowupId = followupsList[0]?.followup.id || '';
+  // The link can carry a follow-up id or a handover id.
+  const [followupsList, , loadState] = useLiveData<FollowupDetails[]>(
+    (client) => getFollowupDetails(client, id),
+    {
+      empty: [],
+      sample: () => getFollowupsForHandover(findFollowupById(id)?.followup.handover_id ?? id),
+      deps: [id],
     }
-  }
+  );
 
   const handleSubmitFollowup = async (
     followupId: string,
@@ -45,8 +41,8 @@ export default function AdoptionFollowupPage() {
       photos: string[];
     }
   ) => {
-    if (isConfigured && isAuthenticated) {
-      try {
+    try {
+      if (isLive) {
         await submitAdoptionFollowup(
           supabase,
           followupId,
@@ -54,19 +50,15 @@ export default function AdoptionFollowupPage() {
           payload.note,
           payload.photos
         );
-        showToast({
-          type: 'success',
-          message: isBangla ? 'ফলো-আপ জমা হয়েছে!' : 'Follow-up submitted!',
-        });
-        return { success: true };
-      } catch (err) {
-        return {
-          success: false,
-          error: err instanceof Error ? err.message : 'Follow-up submission failed',
-        };
       }
+      showToast({
+        type: 'success',
+        message: isBangla ? 'ফলো-আপ জমা হয়েছে!' : 'Follow-up submitted!',
+      });
+      return { success: true };
+    } catch {
+      return { success: false, error: t('common:load.actionFailed') };
     }
-    return { success: true };
   };
 
   return (
@@ -90,10 +82,11 @@ export default function AdoptionFollowupPage() {
           </Button>
         </div>
 
+        <LoadGate state={loadState}>
         {followupsList.length > 0 ? (
           <AdoptionFollowupCard
             followups={followupsList}
-            initialSelectedId={selectedFollowupId}
+            initialSelectedId={followupsList.some((f) => f.followup.id === id) ? id : undefined}
             onSubmitFollowup={handleSubmitFollowup}
             onBack={() => router.push(`/${locale}/adoption/applications`)}
           />
@@ -110,6 +103,7 @@ export default function AdoptionFollowupPage() {
             </Button>
           </Card>
         )}
+        </LoadGate>
       </main>
     </div>
   );
