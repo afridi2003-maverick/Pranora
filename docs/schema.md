@@ -983,6 +983,7 @@ Pass a different `p_types` array to reuse it for groomers, pet shops, boarding a
 | `is_admin()` | `has_role('admin')` |
 | `review_animal_report(report_id, accept, shelter_id)` | Reviewer (admin / verified shelter) accepts → creates `rescue_cases`, or rejects / marks duplicate |
 | `assign_rescuer(case_id, rescuer_id)` / `respond_to_assignment(assignment_id, accept, reason)` | Offer a case to one rescuer; on accept sets `assigned_rescuer_id` and status `rescue_in_progress` |
+| `my_rescue_offer_previews()` | What a rescuer may know before accepting: animal, urgency, photos and a ~1 km area; no phone, reporter or exact place |
 | `close_rescue_case(case_id, outcome, note)` | Requires an outcome; optionally creates/links the animal's `pets` profile (custodian = rescuer or shelter) |
 | `my_report_status(report_id)` | Reporter-only; returns just the simplified status (জমা · দেখা হচ্ছে · উদ্ধার চলছে · শেষ), no notes or other people's data |
 | `merge_animal_reports(duplicate_id, original_id)` | RSC-8 (P1) |
@@ -1177,7 +1178,7 @@ Toggles saved/favorite status of an adoption listing for the authenticated user.
 | `bookings` | Owner; staff of that provider; admins | Owner creates (via `create_booking`); provider updates status |
 | `payments` | Owner; admins | Edge Functions only (service role) |
 | `reviews` | Public (not hidden) | Author of a completed booking |
-| `animal_reports` | Reporter (own row); verified shelters & admins (review queue); assigned rescuer. Public (anon too) sees lost/found reports only through `lost_found_board` (no phone, ~1 km area) | Any logged-in user inserts (`pet_id` only for own pets); status changes via RPCs only |
+| `animal_reports` | Reporter (own row); verified shelters & admins (review queue); assigned rescuer, only after accepting. Public (anon too) sees lost/found reports only through `lost_found_board` (no phone, ~1 km area) | Any logged-in user inserts (`pet_id` only for own pets); status changes via RPCs only |
 | `rescue_cases`, `rescue_assignments`, `rescue_case_updates` | Assigned rescuer, case shelter, admins — **not** the reporter (uses `my_report_status`) | Via RPCs; updates by assigned rescuer / case shelter / admins |
 | `adoption_listings` | Public (anon too) when `available`/`reserved`; poster, shelter staff, admins always | Verified `shelter` staff or verified `adoption_lister`; admins can set `removed` |
 | `adoption_applications` | Applicant; listing poster / shelter staff; admins | Applicant inserts / withdraws; decision via `decide_adoption_application` only |

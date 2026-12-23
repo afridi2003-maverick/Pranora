@@ -85,6 +85,8 @@ export default function RescuerAssignmentsPage() {
           ? 'অ্যাসাইনমেন্ট প্রত্যাখ্যাত হয়েছে'
           : 'Assignment declined',
     });
+    // The exact place and phone number are readable only after accepting.
+    if (isLive) loadState.reload();
   };
 
   return (
