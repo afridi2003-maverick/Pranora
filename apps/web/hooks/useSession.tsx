@@ -16,6 +16,7 @@ import {
   type TypedSupabaseClient,
   type UserRoleRecord,
 } from '@pranora/api';
+import { isAdminRole } from '../lib/adminRoles';
 import { getSupabaseBrowserClient, isSupabaseConfigured } from '../lib/supabase';
 
 export interface SessionUser {
@@ -313,7 +314,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
 
   // Demo user ALWAYS has normal owner role only (never admin)
   const isAdmin =
-    !isDemo && roles.some((r) => r.role === 'admin' && r.status === 'verified');
+    !isDemo && roles.some((r) => isAdminRole(r.role) && r.status === 'verified');
 
   return (
     <SessionContext.Provider

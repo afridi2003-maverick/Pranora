@@ -102,10 +102,11 @@ export const userRoleEnum = z.enum([
   'vet',
   'provider',
   'admin',
+  'superadmin',
 ]);
 
 export const requestRoleSchema = z.object({
-  role: userRoleEnum.refine((r) => r !== 'owner' && r !== 'admin', {
+  role: userRoleEnum.refine((r) => r !== 'owner' && r !== 'admin' && r !== 'superadmin', {
     message: 'Cannot request owner or admin role directly',
   }),
   document_urls: z.array(z.string().url()).optional(),

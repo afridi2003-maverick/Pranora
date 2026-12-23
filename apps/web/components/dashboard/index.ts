@@ -1,4 +1,6 @@
 export { DashboardShell, type DashboardNavItem, type DashboardShellProps } from './DashboardShell';
+export { PageHeading } from './PageHeading';
+export { ReasonDialog } from './ReasonDialog';
 export { DashboardSwitcher } from './DashboardSwitcher';
 export { DashboardSection, type DashboardSectionProps } from './DashboardSection';
 export { DashboardLoading, RoleGate } from './RoleGate';

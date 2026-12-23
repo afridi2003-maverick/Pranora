@@ -1,9 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient, type SupabaseClient, type User } from '@supabase/supabase-js';
+import { isAdminRole } from './adminRoles';
 
 export interface AdminAuthContext {
   adminUser: User;
+  isSuperAdmin: boolean;
+  /** Uses the service key, which skips row level security. */
   supabaseAdmin: SupabaseClient;
+  /** Acts as the signed-in admin, so the database checks their rights itself. */
+  asUser: SupabaseClient;
   ipAddress: string | null;
 }
 
@@ -60,6 +65,20 @@ export function getSupabaseAdminClient(): SupabaseClient {
   });
 }
 
+function getSupabaseUserClient(token: string): SupabaseClient {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  if (!url || !anonKey) throw new Error('Server Supabase configuration missing');
+
+  return createClient(url, anonKey, {
+    auth: { autoRefreshToken: false, persistSession: false },
+    global: {
+      headers: { Authorization: `Bearer ${token}` },
+      fetch: (input, init) => fetch(input, { ...init, cache: 'no-store' }),
+    },
+  });
+}
+
 function extractBearerToken(req: NextRequest): string | null {
   const authHeader = req.headers.get('authorization');
   if (authHeader && authHeader.toLowerCase().startsWith('bearer ')) {
@@ -106,9 +125,7 @@ export async function requireAuth(
   return { user: data.user, supabaseAdmin };
 }
 
-/**
- * Verifies both a valid JWT (401 if not) AND a verified `admin` role in `public.user_roles` (403 if not).
- */
+/** Allows verified admins and super admins whose account is active: 401 or 403 for anyone else. */
 export async function requireAdmin(
   req: NextRequest
 ): Promise<AdminAuthContext | NextResponse> {
@@ -117,16 +134,24 @@ export async function requireAdmin(
 
   const { user, supabaseAdmin } = authResult;
 
-  const { data: roleRows, error: roleError } = await supabaseAdmin
-    .from('user_roles')
-    .select('role, status')
-    .eq('user_id', user.id)
-    .eq('role', 'admin')
-    .eq('status', 'verified')
-    .limit(1);
+  const [rolesRes, profileRes] = await Promise.all([
+    supabaseAdmin
+      .from('user_roles')
+      .select('role')
+      .eq('user_id', user.id)
+      .eq('status', 'verified'),
+    supabaseAdmin
+      .from('profiles')
+      .select('account_status, is_blocked')
+      .eq('id', user.id)
+      .maybeSingle(),
+  ]);
+  if (rolesRes.error) return serverError('admin role check', rolesRes.error);
+  if (profileRes.error) return serverError('admin account check', profileRes.error);
 
-  if (roleError) return serverError('admin role check', roleError);
-  if (!roleRows || roleRows.length === 0) {
+  const roles = (rolesRes.data ?? []).map((r) => r.role as string);
+  const isActive = profileRes.data?.account_status === 'active' && !profileRes.data.is_blocked;
+  if (!isActive || !roles.some(isAdminRole)) {
     return NextResponse.json(
       { error: 'Forbidden: verified admin role required.' },
       { status: 403 }
@@ -135,9 +160,41 @@ export async function requireAdmin(
 
   return {
     adminUser: user,
+    isSuperAdmin: roles.includes('superadmin'),
     supabaseAdmin,
+    asUser: getSupabaseUserClient(extractBearerToken(req) ?? ''),
     ipAddress: getClientIp(req),
   };
+}
+
+/** Allows super admins only. */
+export async function requireSuperAdmin(
+  req: NextRequest
+): Promise<AdminAuthContext | NextResponse> {
+  const ctx = await requireAdmin(req);
+  if (ctx instanceof NextResponse || ctx.isSuperAdmin) return ctx;
+  return NextResponse.json({ error: 'Forbidden: super admin role required.' }, { status: 403 });
+}
+
+/** Reasons the database gives when it refuses an admin change, safe to show to the caller. */
+const REFUSALS: Record<string, number> = {
+  only_superadmin: 403,
+  cannot_change_self: 400,
+  last_superadmin: 409,
+  remove_admin_role_first: 409,
+  reason_required: 400,
+  user_not_found: 404,
+  role_not_found: 404,
+  not_an_admin: 404,
+  account_not_active: 409,
+};
+
+/** Turns a refused admin change into its reason code; anything unexpected stays a plain 500. */
+export function adminChangeError(context: string, error: { message: string }): NextResponse {
+  const status = REFUSALS[error.message];
+  return status
+    ? NextResponse.json({ error: error.message, code: error.message }, { status })
+    : serverError(context, error);
 }
 
 /**

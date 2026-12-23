@@ -13,7 +13,8 @@ export type UserRole =
   | 'adoption_lister'
   | 'vet'
   | 'provider'
-  | 'admin';
+  | 'admin'
+  | 'superadmin';
 
 export type AppLocale = 'bn' | 'en';
 
@@ -1811,6 +1812,22 @@ export interface Database {
           provider_id: string | null;
           verified_at: string;
         };
+      };
+      is_superadmin: {
+        Args: Record<string, never>;
+        Returns: boolean;
+      };
+      change_admin_role: {
+        Args: { p_user_id: string; p_role: UserRole; p_action: string; p_reason: string };
+        Returns: undefined;
+      };
+      set_admin_account_status: {
+        Args: { p_user_id: string; p_status: string; p_reason: string };
+        Returns: undefined;
+      };
+      get_superadmin_overview: {
+        Args: Record<string, never>;
+        Returns: Json;
       };
       get_email_verification_status: {
         Args: Record<string, never>;

@@ -222,7 +222,9 @@ export async function checkAdoptionListerEligibility(
   if (error) throw error;
 
   const rolesList = roles || [];
-  const isAdmin = rolesList.some((r) => r.role === 'admin' && r.status === 'verified');
+  const isAdmin = rolesList.some(
+    (r) => (r.role === 'admin' || r.role === 'superadmin') && r.status === 'verified'
+  );
   if (isAdmin) {
     return { isEligible: true, role: 'admin', status: 'verified' };
   }

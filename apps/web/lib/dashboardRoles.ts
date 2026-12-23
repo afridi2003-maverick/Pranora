@@ -44,8 +44,9 @@ function dashboardsForRole(role: string, providerTypes: string[]): DashboardKey[
     case 'rescuer':
     case 'shelter':
     case 'admin':
-    case 'superadmin':
       return [role];
+    case 'superadmin':
+      return ['superadmin', 'admin'];
     case 'provider':
       return providerTypes.length ? providerTypes.map(dashboardForProviderType) : ['provider'];
     default:
@@ -73,9 +74,7 @@ export function getDashboardAccess(roles: RoleRow[], providerTypes: string[]): D
 }
 
 export function canOpenDashboard(access: DashboardAccess, role: DashboardKey): boolean {
-  return (
-    access.allowed.includes(role) || (role === 'admin' && access.allowed.includes('superadmin'))
-  );
+  return access.allowed.includes(role);
 }
 
 /** The dashboard to open: the last one chosen while it is still allowed, otherwise the first. */

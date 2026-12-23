@@ -1,15 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server';
 import {
+  adminChangeError,
   badRequest,
-  logAdminAudit,
   readJsonObject,
-  requireAdmin,
+  requireSuperAdmin,
   serverError,
 } from '../../../../lib/adminAuth';
 import { DEFAULT_FEATURE_FLAGS, DEFAULT_MAINTENANCE, readSetting } from '../../../../lib/appSettings';
 
 export async function GET(req: NextRequest) {
-  const ctx = await requireAdmin(req);
+  const ctx = await requireSuperAdmin(req);
   if (ctx instanceof NextResponse) return ctx;
 
   const { data, error } = await ctx.supabaseAdmin
@@ -33,7 +33,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function PATCH(req: NextRequest) {
-  const ctx = await requireAdmin(req);
+  const ctx = await requireSuperAdmin(req);
   if (ctx instanceof NextResponse) return ctx;
 
   const body = await readJsonObject(req);
@@ -41,14 +41,8 @@ export async function PATCH(req: NextRequest) {
   const value = body && typeof key === 'string' ? readSetting(key, body.value) : null;
   if (typeof key !== 'string' || !value) return badRequest('Invalid settings key or value.');
 
-  const { data: before, error: readError } = await ctx.supabaseAdmin
-    .from('app_settings')
-    .select('value')
-    .eq('key', key)
-    .maybeSingle();
-  if (readError) return serverError('read setting', readError);
-
-  const { error } = await ctx.supabaseAdmin.from('app_settings').upsert(
+  // Saved as the super admin, so the database checks the right again and records the change.
+  const { error } = await ctx.asUser.from('app_settings').upsert(
     {
       key,
       value,
@@ -57,15 +51,7 @@ export async function PATCH(req: NextRequest) {
     },
     { onConflict: 'key' }
   );
-  if (error) return serverError('save setting', error);
+  if (error) return adminChangeError('save setting', error);
 
-  await logAdminAudit(
-    ctx,
-    'SETTINGS_UPDATE',
-    'app_settings',
-    null,
-    before && { key, value: before.value },
-    { key, value }
-  );
   return NextResponse.json({ success: true });
 }

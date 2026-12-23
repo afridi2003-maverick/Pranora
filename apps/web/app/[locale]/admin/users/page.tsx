@@ -5,7 +5,7 @@ import { useLocale } from '@pranora/i18n';
 import { Button, Card, Input } from '@pranora/ui';
 import { AdminPager } from '../../../../components/AdminPager';
 import { useSession } from '../../../../hooks/useSession';
-import { USER_ROLES } from '../../../../lib/adminRoles';
+import { isAdminRole, USER_ROLES } from '../../../../lib/adminRoles';
 
 interface AdminUserRow {
   id: string;
@@ -84,13 +84,6 @@ export default function AdminUsersPage() {
     } finally {
       setBusyId(null);
     }
-  };
-
-  const toggleAdmin = (target: AdminUserRow, isAdminNow: boolean) => {
-    const name = target.full_name || target.email || target.id.slice(0, 8);
-    const question = t(isAdminNow ? 'admin:users.confirmRemoveAdmin' : 'admin:users.confirmMakeAdmin', { name });
-    if (!window.confirm(question)) return;
-    void updateUser(target.id, { role: 'admin', role_action: isAdminNow ? 'revoke' : 'grant' });
   };
 
   const confirmDelete = async () => {
@@ -198,7 +191,6 @@ export default function AdminUsersPage() {
             <tbody className="divide-y divide-stroke-subtle">
               {users.map((u) => {
                 const isSelf = u.id === currentAdmin?.id;
-                const hasAdmin = u.roles.some((r) => r.role === 'admin' && r.status === 'verified');
                 return (
                   <tr key={u.id} className="hover:bg-app-elevated/40">
                     <td className="px-4 py-3">
@@ -218,7 +210,7 @@ export default function AdminUsersPage() {
                           <span
                             key={r.role}
                             className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${
-                              r.role === 'admin'
+                              isAdminRole(r.role)
                                 ? 'bg-accent/20 text-accent'
                                 : 'bg-app-elevated text-content-secondary'
                             }`}
@@ -247,16 +239,6 @@ export default function AdminUsersPage() {
                         <Button size="sm" variant="secondary" onClick={() => setSelectedUser(u)}>
                           {isBangla ? 'বিস্তারিত' : 'Details'}
                         </Button>
-                        {!isSelf && (
-                          <Button
-                            size="sm"
-                            variant="secondary"
-                            disabled={busyId === u.id}
-                            onClick={() => toggleAdmin(u, hasAdmin)}
-                          >
-                            {t(hasAdmin ? 'admin:users.removeAdmin' : 'admin:users.makeAdmin')}
-                          </Button>
-                        )}
                       </div>
                     </td>
                   </tr>
@@ -303,7 +285,11 @@ export default function AdminUsersPage() {
               </p>
             </div>
 
-            {selectedUser.id !== currentAdmin?.id && (
+            {selectedUser.roles.some((r) => isAdminRole(r.role)) ? (
+              <p className="border-t border-stroke-subtle pt-3 text-sm text-content-secondary">
+                {t('dash-admin:adminTargetNote')}
+              </p>
+            ) : (
               <div className="flex flex-wrap gap-2 pt-2 border-t border-stroke-subtle">
                 <Button
                   size="sm"
