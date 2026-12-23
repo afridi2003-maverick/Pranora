@@ -7,20 +7,20 @@ import { Card, Button } from '@pranora/ui';
 import { useSession } from '../../../hooks/useSession';
 
 interface AdminStats {
-  totalUsers: number;
-  newUsersToday: number;
-  newUsersWeek: number;
-  activeUsers: number;
-  totalPets: number;
-  totalBookings: number;
-  totalOrders: number;
-  openRescues: number;
-  pendingVerifications: number;
-  adoptionListings: number;
+  totalUsers: number | null;
+  newUsersToday: number | null;
+  newUsersWeek: number | null;
+  activeUsers: number | null;
+  totalPets: number | null;
+  totalBookings: number | null;
+  totalOrders: number | null;
+  openRescues: number | null;
+  pendingVerifications: number | null;
+  adoptionListings: number | null;
 }
 
 export default function AdminDashboardPage() {
-  const { locale, isBangla } = useLocale();
+  const { t, locale, isBangla } = useLocale();
   const { authFetch } = useSession();
 
   const [stats, setStats] = useState<AdminStats | null>(null);
@@ -33,14 +33,14 @@ export default function AdminDashboardPage() {
     try {
       const res = await authFetch('/api/admin/stats');
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Failed to load stats');
+      if (!res.ok) throw new Error();
       setStats(data);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to fetch dashboard metrics');
+    } catch {
+      setError(t('common:load.failed'));
     } finally {
       setLoading(false);
     }
-  }, [authFetch]);
+  }, [authFetch, t]);
 
   useEffect(() => {
     void loadStats();
@@ -101,7 +101,7 @@ export default function AdminDashboardPage() {
               className="rounded-[16px] border border-stroke-subtle bg-app-card hover:border-stroke-medium p-4 transition-colors space-y-1.5"
             >
               <p className="text-xs text-content-secondary">{isBangla ? c.labelBn : c.labelEn}</p>
-              <p className="text-2xl font-bold text-content-primary">{c.value}</p>
+              <p className="text-2xl font-bold text-content-primary">{c.value === null ? '—' : c.value.toLocaleString(isBangla ? 'bn-BD' : 'en-US')}</p>
             </Link>
           ))}
         </div>

@@ -38,9 +38,11 @@ export function checkRateLimit(
 }
 
 export function getClientIp(req: NextRequest): string | null {
-  const forwarded = req.headers.get('x-forwarded-for');
-  if (forwarded) return forwarded.split(',')[0]?.trim() || null;
-  return req.headers.get('x-real-ip') || null;
+  // Vercel sets x-real-ip itself. In x-forwarded-for only the last entry was added by our
+  // own proxy; everything before it is whatever the caller typed.
+  const real = req.headers.get('x-real-ip')?.trim();
+  if (real) return real;
+  return req.headers.get('x-forwarded-for')?.split(',').pop()?.trim() || null;
 }
 
 export function getSupabaseAdminClient(): SupabaseClient {
@@ -84,8 +86,9 @@ export async function requireAuth(
   try {
     supabaseAdmin = getSupabaseAdminClient();
   } catch (err) {
+    console.error('[auth] server configuration', err);
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : 'Server configuration error' },
+      { error: 'The server is not set up yet. Please try again later.' },
       { status: 500 }
     );
   }
@@ -120,7 +123,8 @@ export async function requireAdmin(
     .eq('status', 'verified')
     .limit(1);
 
-  if (roleError || !roleRows || roleRows.length === 0) {
+  if (roleError) return serverError('admin role check', roleError);
+  if (!roleRows || roleRows.length === 0) {
     return NextResponse.json(
       { error: 'Forbidden: verified admin role required.' },
       { status: 403 }
@@ -145,19 +149,55 @@ export async function logAdminAudit(
   oldData?: Record<string, unknown> | null,
   newData?: Record<string, unknown> | null
 ): Promise<void> {
+  const { error } = await ctx.supabaseAdmin.from('audit_logs').insert({
+    actor_id: ctx.adminUser.id,
+    action,
+    table_name: tableName,
+    record_id: isUuid(recordId) ? recordId : null,
+    old_data: oldData ?? null,
+    new_data: newData ?? null,
+    ip_address: ctx.ipAddress,
+  });
+  // The action itself already happened, so report the missing log entry instead of failing.
+  if (error) console.error(`[audit] could not record ${action} on ${tableName}`, error.message);
+}
+
+export function isUuid(value: unknown): value is string {
+  return (
+    typeof value === 'string' &&
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)
+  );
+}
+
+export function badRequest(error: string, status = 400): NextResponse {
+  return NextResponse.json({ error }, { status });
+}
+
+/** Logs the real cause for us and tells the caller only that it failed. */
+export function serverError(context: string, cause: unknown): NextResponse {
+  console.error(`[admin] ${context}`, cause);
+  return NextResponse.json({ error: 'Something went wrong. Please try again.' }, { status: 500 });
+}
+
+/** The request body when it is a JSON object, otherwise null. */
+export async function readJsonObject(req: NextRequest): Promise<Record<string, unknown> | null> {
   try {
-    await ctx.supabaseAdmin.from('audit_logs').insert({
-      actor_id: ctx.adminUser.id,
-      action,
-      table_name: tableName,
-      record_id: recordId && /^[0-9a-f-]{36}$/i.test(recordId) ? recordId : null,
-      old_data: oldData ?? null,
-      new_data: newData ?? null,
-      ip_address: ctx.ipAddress,
-    });
+    const body = await req.json();
+    return body && typeof body === 'object' && !Array.isArray(body) ? body : null;
   } catch {
-    // Do not crash primary action if audit insert fails
+    return null;
   }
+}
+
+/** Page number and row range from the query string; nonsense values fall back to the defaults. */
+export function readPaging(params: URLSearchParams, defaultSize: number, maxSize: number) {
+  const int = (name: string, fallback: number, max: number) => {
+    const n = Number.parseInt(params.get(name) ?? '', 10);
+    return Number.isFinite(n) && n > 0 ? Math.min(n, max) : fallback;
+  };
+  const page = int('page', 1, 100_000);
+  const pageSize = int('pageSize', defaultSize, maxSize);
+  return { page, pageSize, from: (page - 1) * pageSize, to: page * pageSize - 1 };
 }
 
 export function sanitizeSearch(raw: string | null): string {

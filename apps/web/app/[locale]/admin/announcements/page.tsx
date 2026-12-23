@@ -6,7 +6,7 @@ import { Button, Card, Input } from '@pranora/ui';
 import { useSession } from '../../../../hooks/useSession';
 
 export default function AdminAnnouncementsPage() {
-  const { isBangla } = useLocale();
+  const { t, isBangla } = useLocale();
   const { authFetch } = useSession();
 
   const [titleBn, setTitleBn] = useState('');
@@ -21,6 +21,11 @@ export default function AdminAnnouncementsPage() {
     e.preventDefault();
     setResultMsg(null);
     setErrorMsg(null);
+    if (!(titleBn.trim() || titleEn.trim()) || !(bodyBn.trim() || bodyEn.trim())) {
+      setErrorMsg(t('admin:announce.required'));
+      return;
+    }
+    if (!window.confirm(t('admin:announce.confirm'))) return;
     setSending(true);
     try {
       const res = await authFetch('/api/admin/announcements', {
@@ -33,7 +38,11 @@ export default function AdminAnnouncementsPage() {
         }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Broadcast failed');
+      if (!res.ok) {
+        // Part of the list may already be notified, and the server says how many.
+        setErrorMsg(/notified before/.test(data.error ?? '') ? data.error : t('common:load.actionFailed'));
+        return;
+      }
       setResultMsg(
         isBangla
           ? `সফলভাবে ${data.recipients} জন ব্যবহারকারীর কাছে পাঠানো হয়েছে।`
@@ -43,8 +52,8 @@ export default function AdminAnnouncementsPage() {
       setTitleEn('');
       setBodyBn('');
       setBodyEn('');
-    } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Broadcast failed');
+    } catch {
+      setErrorMsg(t('common:load.actionFailed'));
     } finally {
       setSending(false);
     }
@@ -66,21 +75,27 @@ export default function AdminAnnouncementsPage() {
       <Card className="p-6 border border-stroke-subtle bg-app-card">
         <form onSubmit={handleBroadcast} className="space-y-4">
           <Input
-            label="Title (Bangla)"
+            label={t('admin:announce.titleBn')}
             value={titleBn}
+            maxLength={120}
             onChange={(e: any) => setTitleBn(e.target.value)}
             placeholder="যেমন: জরুরি আপডেট"
           />
           <Input
-            label="Title (English)"
+            label={t('admin:announce.titleEn')}
             value={titleEn}
+            maxLength={120}
             onChange={(e: any) => setTitleEn(e.target.value)}
             placeholder="e.g. Important Update"
           />
 
           <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-content-primary">Message (Bangla)</label>
+            <label htmlFor="bodyBn" className="text-sm font-semibold text-content-primary">
+              {t('admin:announce.bodyBn')}
+            </label>
             <textarea
+              id="bodyBn"
+              maxLength={1000}
               value={bodyBn}
               onChange={(e) => setBodyBn(e.target.value)}
               rows={3}
@@ -90,8 +105,12 @@ export default function AdminAnnouncementsPage() {
           </div>
 
           <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-content-primary">Message (English)</label>
+            <label htmlFor="bodyEn" className="text-sm font-semibold text-content-primary">
+              {t('admin:announce.bodyEn')}
+            </label>
             <textarea
+              id="bodyEn"
+              maxLength={1000}
               value={bodyEn}
               onChange={(e) => setBodyEn(e.target.value)}
               rows={3}

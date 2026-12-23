@@ -1,24 +1,28 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAdmin } from '../../../../lib/adminAuth';
 
+/** Midnight today in Bangladesh (UTC+6, no daylight saving), whatever timezone the server uses. */
+function startOfTodayInDhaka(now: Date): string {
+  const offset = 6 * 60 * 60 * 1000;
+  const day = 24 * 60 * 60 * 1000;
+  return new Date(Math.floor((now.getTime() + offset) / day) * day - offset).toISOString();
+}
+
 export async function GET(req: NextRequest) {
   const ctx = await requireAdmin(req);
   if (ctx instanceof NextResponse) return ctx;
 
-  const { supabaseAdmin } = ctx;
   const now = new Date();
-  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).toISOString();
+  const startOfToday = startOfTodayInDhaka(now);
   const startOfWeek = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000).toISOString();
 
-  const safeCount = async (table: string, filter?: (q: any) => any) => {
-    try {
-      let query = supabaseAdmin.from(table).select('*', { count: 'exact', head: true });
-      if (filter) query = filter(query);
-      const { count } = await query;
-      return count ?? 0;
-    } catch {
-      return 0;
-    }
+  /** The number of rows, or null when it could not be counted; a failure must not look like zero. */
+  const count = async (table: string, filter: (q: any) => any = (q) => q) => {
+    const { count: rows, error } = await filter(
+      ctx.supabaseAdmin.from(table).select('*', { count: 'exact', head: true })
+    );
+    if (error) console.error(`[admin] count ${table}`, error);
+    return error ? null : (rows ?? null);
   };
 
   const [
@@ -33,16 +37,18 @@ export async function GET(req: NextRequest) {
     pendingVerifications,
     adoptionListings,
   ] = await Promise.all([
-    safeCount('profiles'),
-    safeCount('profiles', (q) => q.gte('created_at', startOfToday)),
-    safeCount('profiles', (q) => q.gte('created_at', startOfWeek)),
-    safeCount('profiles', (q) => q.gte('updated_at', startOfWeek)),
-    safeCount('pets'),
-    safeCount('bookings'),
-    safeCount('orders'),
-    safeCount('rescue_reports', (q) => q.in('status', ['reported', 'triaged', 'assigned'])),
-    safeCount('user_roles', (q) => q.eq('status', 'pending')),
-    safeCount('adoption_listings'),
+    count('profiles'),
+    count('profiles', (q) => q.gte('created_at', startOfToday)),
+    count('profiles', (q) => q.gte('created_at', startOfWeek)),
+    count('profiles', (q) => q.gte('updated_at', startOfWeek)),
+    count('pets'),
+    count('bookings'),
+    count('orders'),
+    count('animal_reports', (q) =>
+      q.in('status', ['submitted', 'under_review', 'assigned', 'rescue_in_progress'])
+    ),
+    count('user_roles', (q) => q.eq('status', 'pending')),
+    count('adoption_listings'),
   ]);
 
   return NextResponse.json({
