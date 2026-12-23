@@ -1,6 +1,6 @@
 # Pranora audit report
 
-**Date:** 23 December 2026 · **Code:** branch `afridi`, commit `2d30889` · **Status:** Phases 1–3 done. Nothing has been fixed. Waiting for approval before Phase 4.
+**Date:** 23 December 2026 · **Code:** branch `afridi`, commit `2d30889` · **Status:** Phase 4 (fixing) done except for the items listed below. Sections 1 to 8 describe the app **before** the fixes.
 
 ## Fix status (23 December 2026)
 
@@ -9,14 +9,33 @@ Tested on a local copy with dummy data and a fake payment gateway and mail serve
 
 | Status | Issues |
 |---|---|
-| Fixed | CRIT-1 to CRIT-7, HIGH-1 to HIGH-15, MED-1 to MED-14, MED-16, MED-17, MED-19, MED-20, LOW-1 to LOW-10 |
+| Fixed | CRIT-1 to CRIT-7, HIGH-1 to HIGH-15, MED-1 to MED-14, MED-16, MED-17, MED-19, MED-20, LOW-1 to LOW-10, UI-1 to UI-8 |
 | Fixed, cause not traced | MED-18: no rebuild errors appeared on any page in the last full check |
 | Partly fixed | MED-15: 53 new access and payment database tests pass, but 30 older database test files still fail, CI does not run the database tests, and the browser checks are not in the project |
-| Not fixed (not started) | UI-1 to UI-8, except that UI-5 may be partly solved by HIGH-12 |
 | Not fixed (reason) | Security warnings in the demo mobile app need an Expo upgrade. The Zod warning needs a major version change |
 
 HIGH-3 has not been tried with a real SSLCommerz sandbox account. MED-20 has not been tried with real Supabase storage.
 The mobile app still shows sample data only.
+
+### UI results
+
+All 82 pages, checked automatically at 360 px in both themes, before and after:
+
+| Check | Before | After |
+|---|---|---|
+| Contrast failures, dark theme | 175 on 47 pages | 0 |
+| Contrast failures, light theme | 114 on 23 pages | 2, both false alarms (white logo on the home photo) |
+| Fields without a name (same in each theme) | 41 | 0 |
+| Controls that are too small | 899 | 8 (six are 48 px high but only 31–43 px wide, plus one text link and one 24 px tick box in admin) |
+| Pages without a main heading / main area | 13 / 13 | 0 / 0 |
+
+- **Main cause:** many colour classes did not exist in the theme, and theme colours used with opacity produced no style at all. Both are fixed in `tailwind.config.ts` and `globals.css`.
+- Blue, purple and teal parts now use the brand greens or neutral colours.
+- The 48 px rule applies on touch screens only. Desktop sizes stay about the same.
+- Also fixed: boarding and grooming pages had no title, the emergency page's map button was invisible, and the shop showed Bangla numerals in English.
+- Text running off the screen or its card was checked on all pages at 360 and 768 px, and at 1440 px in Bangla.
+- Not checked: real phones, screen readers, and pop-up windows on every page.
+- Before and after pictures: [`audit-evidence/ui-before-after/`](audit-evidence/ui-before-after/).
 
 ### Needs your action
 
