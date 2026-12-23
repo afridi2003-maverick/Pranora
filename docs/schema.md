@@ -1171,7 +1171,8 @@ Toggles saved/favorite status of an adoption listing for the authenticated user.
 | `rescuer_profiles` | Own row; admins (others only via `nearby_rescuers`) | Own row |
 | `pets`, `pet_weights`, `vaccinations`, `reminders` | Owner/custodian; vet with a booking for that pet; staff of the holding shelter | Owner; vet can add vaccinations for booked pets |
 | `pet_ownership_history` | Current owner; admins | Security-definer functions only |
-| `medical_records`, `prescriptions` | Owner of pet (incl. new owner after adoption); vet who created; admins | **Vets only** (with a booking for that pet or a rescue case on it) — owners cannot write |
+| `medical_records`, `prescriptions` | Owner of pet (incl. new owner after adoption); vet who created; verified vet treating the pet (`can_treat_pet`); admins | **Vets only** (with a booking for that pet or a rescue case on it) — owners cannot write |
+| `online_consultations` | Pet owner; the vet it is booked with (own rows only) | Via RPCs |
 | `pet_documents` | Owner of pet; vet with a booking for that pet | Owner |
 | `providers`, `provider_locations`, `location_hours`, `provider_services`, `vets` | Public if `verified`; owner always | Owner of provider; admins |
 | `provider_documents` | Owner; admins | Owner insert; admins update status |
