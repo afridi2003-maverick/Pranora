@@ -116,5 +116,8 @@
     "failed": "We could not load this. Check your connection and try again.",
     "retry": "Try again",
     "actionFailed": "That did not work. Nothing was changed. Please try again."
+  },
+  "refund": {
+    "sendMoneyFirst": "Approving only updates the record. Send the money back in the SSLCommerz panel first."
   }
 }

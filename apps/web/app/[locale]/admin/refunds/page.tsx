@@ -6,40 +6,28 @@
  * Owner: Afridi | Sprint: S8
  */
 
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { useLocale } from '@pranora/i18n';
 import { Button, Card, Chip, Textarea } from '@pranora/ui';
 import { listRefundRequests, processPaymentRefund, type RefundRequestItem } from '@pranora/api';
+import { useSession } from '../../../../hooks/useSession';
+import { useLiveData } from '../../../../hooks/useLiveData';
+import { LoadGate } from '../../../../components/LoadGate';
 
 export default function AdminRefundsPage() {
-  const { isBangla } = useLocale();
+  const { t, isBangla } = useLocale();
+  const { supabase } = useSession();
 
-  const [requests, setRequests] = useState<RefundRequestItem[]>([]);
-  const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<'all' | 'requested' | 'processed' | 'rejected'>('all');
   const [selectedItem, setSelectedItem] = useState<RefundRequestItem | null>(null);
   const [adminNote, setAdminNote] = useState('');
   const [processing, setProcessing] = useState(false);
   const [toast, setToast] = useState('');
 
-  useEffect(() => {
-    let mounted = true;
-    async function fetchRequests() {
-      setLoading(true);
-      try {
-        const data = await listRefundRequests(null as any, { status: filter });
-        if (mounted) setRequests(data);
-      } catch {
-        // Fallback
-      } finally {
-        if (mounted) setLoading(false);
-      }
-    }
-    fetchRequests();
-    return () => {
-      mounted = false;
-    };
-  }, [filter]);
+  const [requests, setRequests, loadState] = useLiveData<RefundRequestItem[]>(
+    (client) => listRefundRequests(client, { status: filter }),
+    { empty: [], sample: [], deps: [filter] }
+  );
 
   const showToast = (msg: string) => {
     setToast(msg);
@@ -50,7 +38,7 @@ export default function AdminRefundsPage() {
     if (!selectedItem) return;
     setProcessing(true);
     try {
-      await processPaymentRefund(null as any, {
+      await processPaymentRefund(supabase, {
         paymentId: selectedItem.id,
         action,
         adminNote: adminNote.trim() || undefined,
@@ -130,12 +118,8 @@ export default function AdminRefundsPage() {
         </div>
 
         {/* Content Table / List */}
-        {loading ? (
-          <div className="text-center py-12 text-content-secondary text-sm">
-            <div className="animate-spin inline-block rounded-full h-6 w-6 border-b-2 border-primary mb-2" />
-            <p>{isBangla ? 'লোড হচ্ছে...' : 'Loading refund requests...'}</p>
-          </div>
-        ) : requests.length === 0 ? (
+        <LoadGate state={loadState}>
+        {requests.length === 0 ? (
           <Card className="p-8 text-center text-content-secondary text-sm">
             {isBangla ? 'কোনো রিফান্ড অনুরোধ নেই' : 'No refund requests found in this view'}
           </Card>
@@ -208,6 +192,7 @@ export default function AdminRefundsPage() {
             })}
           </div>
         )}
+        </LoadGate>
 
         {/* Action Modal */}
         {selectedItem && (
@@ -232,6 +217,10 @@ export default function AdminRefundsPage() {
                   className="w-full text-xs"
                 />
               </div>
+
+              <p className="text-sm text-amber-900 dark:text-amber-200 bg-amber-50 dark:bg-amber-900/30 border border-amber-300 rounded-lg p-3">
+                {t('common:refund.sendMoneyFirst')}
+              </p>
 
               <div className="flex justify-end gap-2 pt-2">
                 <Button

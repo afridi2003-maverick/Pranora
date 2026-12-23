@@ -38,23 +38,19 @@ export interface ProcessRefundParams {
  * Submit a refund request (by pet owner or clinic)
  */
 export async function requestPaymentRefund(
-  client: TypedSupabaseClient,
+  client: TypedSupabaseClient | null,
   params: RequestRefundParams
 ): Promise<{ success: boolean; refundStatus: string; message: string }> {
   const { paymentId, reason, amount } = params;
 
   if (client) {
-    try {
-      const { data, error } = await (client.rpc as any)('request_payment_refund', {
-        p_payment_id: paymentId,
-        p_reason: reason,
-        p_amount: amount || null,
-      });
-      if (error) throw error;
-      return data;
-    } catch {
-      // Fallback
-    }
+    const { data, error } = await (client.rpc as any)('request_payment_refund', {
+      p_payment_id: paymentId,
+      p_reason: reason,
+      p_amount: amount || null,
+    });
+    if (error) throw new Error(error.message);
+    return data;
   }
 
   return {
@@ -68,23 +64,19 @@ export async function requestPaymentRefund(
  * Process a refund request (Administrator)
  */
 export async function processPaymentRefund(
-  client: TypedSupabaseClient,
+  client: TypedSupabaseClient | null,
   params: ProcessRefundParams
 ): Promise<{ success: boolean; refundStatus: string; refundTranId?: string }> {
   const { paymentId, action, adminNote } = params;
 
   if (client) {
-    try {
-      const { data, error } = await (client.rpc as any)('process_payment_refund', {
-        p_payment_id: paymentId,
-        p_action: action,
-        p_admin_note: adminNote || null,
-      });
-      if (error) throw error;
-      return data;
-    } catch {
-      // Fallback
-    }
+    const { data, error } = await (client.rpc as any)('process_payment_refund', {
+      p_payment_id: paymentId,
+      p_action: action,
+      p_admin_note: adminNote || null,
+    });
+    if (error) throw new Error(error.message);
+    return data;
   }
 
   return {
@@ -98,43 +90,39 @@ export async function processPaymentRefund(
  * List pending or all refund requests for the Admin moderation dashboard
  */
 export async function listRefundRequests(
-  client: TypedSupabaseClient,
+  client: TypedSupabaseClient | null,
   options: { status?: RefundStatus | 'all'; limit?: number } = {}
 ): Promise<RefundRequestItem[]> {
   const { status = 'all', limit = 50 } = options;
 
   if (client) {
-    try {
-      let query = (client as any)
-        .from('payments')
-        .select(`
-          id, booking_id, user_id, amount, refund_amount, refund_status,
-          refund_reason, refund_admin_note, refunded_at, refund_tran_id,
-          gateway_tran_id, method, created_at,
-          profiles:user_id ( full_name, phone )
-        `)
-        .neq('refund_status', 'none')
-        .order('updated_at', { ascending: false })
-        .limit(limit);
+    let query = (client as any)
+      .from('payments')
+      .select(`
+        id, booking_id, user_id, amount, refund_amount, refund_status,
+        refund_reason, refund_admin_note, refunded_at, refund_tran_id,
+        gateway_tran_id, method, created_at,
+        profiles:user_id ( full_name, phone )
+      `)
+      .neq('refund_status', 'none')
+      .order('updated_at', { ascending: false })
+      .limit(limit);
 
-      if (status !== 'all') {
-        query = query.eq('refund_status', status);
-      }
-
-      const { data, error } = await query;
-      if (error) throw error;
-
-      return (data || []).map((row: any) => ({
-        ...row,
-        customer_name: row.profiles?.full_name ?? null,
-        customer_phone: row.profiles?.phone ?? null,
-      }));
-    } catch {
-      // Fall through to mock data
+    if (status !== 'all') {
+      query = query.eq('refund_status', status);
     }
+
+    const { data, error } = await query;
+    if (error) throw new Error(error.message);
+
+    return (data || []).map((row: any) => ({
+      ...row,
+      customer_name: row.profiles?.full_name ?? null,
+      customer_phone: row.profiles?.phone ?? null,
+    }));
   }
 
-  // Realistic mock refund requests
+  // Demo mode only: refund requests
   return [
     {
       id: 'pay-ref-001',

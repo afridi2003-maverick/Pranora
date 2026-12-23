@@ -6,7 +6,7 @@
  * Owner: Afridi | Sprint: S8
  */
 
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { useLocale } from '@pranora/i18n';
 import { Button, Card, Chip, Input, Textarea } from '@pranora/ui';
 import {
@@ -14,12 +14,14 @@ import {
   processProviderPayout,
   type ProviderPayoutItem,
 } from '@pranora/api';
+import { useSession } from '../../../../hooks/useSession';
+import { useLiveData } from '../../../../hooks/useLiveData';
+import { LoadGate } from '../../../../components/LoadGate';
 
 export default function AdminPayoutsPage() {
   const { isBangla } = useLocale();
+  const { supabase } = useSession();
 
-  const [queue, setQueue] = useState<ProviderPayoutItem[]>([]);
-  const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<'all' | 'pending' | 'processing' | 'completed' | 'rejected'>('all');
   const [selectedItem, setSelectedItem] = useState<ProviderPayoutItem | null>(null);
   const [reference, setReference] = useState('');
@@ -27,24 +29,10 @@ export default function AdminPayoutsPage() {
   const [processing, setProcessing] = useState(false);
   const [toast, setToast] = useState('');
 
-  useEffect(() => {
-    let mounted = true;
-    async function loadQueue() {
-      setLoading(true);
-      try {
-        const data = await listAdminPayoutQueue(null as any, { status: filter });
-        if (mounted) setQueue(data);
-      } catch {
-        // Fallback
-      } finally {
-        if (mounted) setLoading(false);
-      }
-    }
-    loadQueue();
-    return () => {
-      mounted = false;
-    };
-  }, [filter]);
+  const [queue, setQueue, loadState] = useLiveData<ProviderPayoutItem[]>(
+    (client) => listAdminPayoutQueue(client, { status: filter }),
+    { empty: [], sample: [], deps: [filter] }
+  );
 
   const showToast = (msg: string) => {
     setToast(msg);
@@ -55,7 +43,7 @@ export default function AdminPayoutsPage() {
     if (!selectedItem) return;
     setProcessing(true);
     try {
-      await processProviderPayout(null as any, {
+      await processProviderPayout(supabase, {
         payoutId: selectedItem.id,
         action,
         reference: reference.trim() || undefined,
@@ -141,12 +129,8 @@ export default function AdminPayoutsPage() {
         </div>
 
         {/* Queue List */}
-        {loading ? (
-          <div className="text-center py-12 text-content-secondary text-sm">
-            <div className="animate-spin inline-block rounded-full h-6 w-6 border-b-2 border-primary mb-2" />
-            <p>{isBangla ? 'লোড হচ্ছে...' : 'Loading payout queue...'}</p>
-          </div>
-        ) : queue.length === 0 ? (
+        <LoadGate state={loadState}>
+        {queue.length === 0 ? (
           <Card className="p-8 text-center text-content-secondary text-sm">
             {isBangla ? 'এই তালিকায় কোনো পে-আউট অনুরোধ নেই' : 'No payout requests in this view.'}
           </Card>
@@ -216,6 +200,7 @@ export default function AdminPayoutsPage() {
             })}
           </div>
         )}
+        </LoadGate>
 
         {/* Action Modal */}
         {selectedItem && (

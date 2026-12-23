@@ -6,24 +6,49 @@
  * Owner: Afridi | Sprint: S8
  */
 
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { useLocale } from '@pranora/i18n';
 import { Button, Card, Chip, Input, Textarea } from '@pranora/ui';
 import {
+  getMyClinic,
   getProviderEarnings,
   requestProviderPayout,
   listProviderPayouts,
   type ProviderEarningsSummary,
   type ProviderPayoutItem,
+  type TypedSupabaseClient,
 } from '@pranora/api';
+import { useSession } from '../../../../hooks/useSession';
+import { useLiveData } from '../../../../hooks/useLiveData';
+import { LoadGate } from '../../../../components/LoadGate';
+import { NoClinicNotice } from '../../../../features/provider/NoClinicNotice';
 
 export default function ProviderPayoutsPage() {
   const { isBangla } = useLocale();
+  const { supabase, isLive } = useSession();
 
-  const providerId = 'demo-provider-1';
-  const [summary, setSummary] = useState<ProviderEarningsSummary | null>(null);
-  const [payouts, setPayouts] = useState<ProviderPayoutItem[]>([]);
-  const [loading, setLoading] = useState(true);
+  const load = async (client: TypedSupabaseClient | null, id: string) => {
+    const [summary, payouts] = await Promise.all([
+      getProviderEarnings(client, id),
+      listProviderPayouts(client, id),
+    ]);
+    return { providerId: id, summary, payouts };
+  };
+  const [{ providerId, summary, payouts }, , loadState] = useLiveData<{
+    providerId: string | null;
+    summary: ProviderEarningsSummary | null;
+    payouts: ProviderPayoutItem[];
+  }>(
+    async (client) => {
+      const clinic = await getMyClinic(client);
+      if (!clinic) return { providerId: null, summary: null, payouts: [] };
+      return load(client, clinic.provider.id);
+    },
+    {
+      empty: { providerId: null, summary: null, payouts: [] },
+      sample: () => load(null, 'demo-provider-1'),
+    }
+  );
   const [showModal, setShowModal] = useState(false);
   const [toast, setToast] = useState('');
 
@@ -36,30 +61,6 @@ export default function ProviderPayoutsPage() {
   const [notes, setNotes] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  useEffect(() => {
-    let mounted = true;
-    async function loadData() {
-      try {
-        const [sum, list] = await Promise.all([
-          getProviderEarnings(null as any, providerId),
-          listProviderPayouts(null as any, providerId),
-        ]);
-        if (mounted) {
-          setSummary(sum);
-          setPayouts(list);
-        }
-      } catch {
-        // Fallback
-      } finally {
-        if (mounted) setLoading(false);
-      }
-    }
-    loadData();
-    return () => {
-      mounted = false;
-    };
-  }, [providerId]);
-
   const showToast = (msg: string) => {
     setToast(msg);
     setTimeout(() => setToast(''), 3000);
@@ -69,9 +70,10 @@ export default function ProviderPayoutsPage() {
     e.preventDefault();
     const numAmt = parseFloat(amount);
     if (!numAmt || numAmt < 500) {
-      showToast(isBangla ? 'সর্বনিম্ন উইথড্র ৫০০০ টাকা' : 'Minimum withdrawal is 500 BDT');
+      showToast(isBangla ? 'সর্বনিম্ন উইথড্র ৫০০ টাকা' : 'Minimum withdrawal is 500 BDT');
       return;
     }
+    if (!providerId) return;
     if (!accountNumber) {
       showToast(isBangla ? 'অ্যাকাউন্ট নম্বর আবশ্যক' : 'Account number is required');
       return;
@@ -79,7 +81,7 @@ export default function ProviderPayoutsPage() {
 
     setSubmitting(true);
     try {
-      await requestProviderPayout(null as any, {
+      await requestProviderPayout(isLive ? supabase : null, {
         providerId,
         amount: numAmt,
         method,
@@ -94,30 +96,7 @@ export default function ProviderPayoutsPage() {
       showToast(isBangla ? 'উইথড্র অনুরোধ সফলভাবে পাঠানো হয়েছে!' : 'Withdrawal request submitted successfully!');
       setShowModal(false);
 
-      // Optimistic update
-      const newPayout: ProviderPayoutItem = {
-        id: `po-${Date.now()}`,
-        provider_id: providerId,
-        amount: numAmt,
-        commission_deducted: 0,
-        net_amount: numAmt,
-        currency: 'BDT',
-        status: 'pending',
-        payout_method: method,
-        account_details: { accountNumber },
-        transaction_reference: null,
-        processed_at: null,
-        notes: notes || null,
-        created_at: new Date().toISOString(),
-      };
-      setPayouts([newPayout, ...payouts]);
-      if (summary) {
-        setSummary({
-          ...summary,
-          availableBalance: Math.max(0, summary.availableBalance - numAmt),
-          pendingPayout: summary.pendingPayout + numAmt,
-        });
-      }
+      loadState.reload();
     } catch {
       showToast(isBangla ? 'অনুরোধ ব্যর্থ হয়েছে' : 'Failed to submit withdrawal request');
     } finally {
@@ -158,13 +137,15 @@ export default function ProviderPayoutsPage() {
           </Button>
         </div>
 
+        <LoadGate state={loadState}>
+        {!providerId && <NoClinicNotice />}
         {/* Earnings KPI Cards */}
         {summary && (
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <Card className="p-4 border-stroke-subtle">
               <p className="text-xs text-content-secondary">{isBangla ? 'মোট আয় (Gross)' : 'Gross Revenue'}</p>
               <p className="text-xl font-extrabold text-content-primary mt-1">৳{summary.grossEarnings}</p>
-              <p className="text-[10px] text-content-secondary mt-0.5">সব সফল বুকিং</p>
+              <p className="text-[10px] text-content-secondary mt-0.5">{isBangla ? 'সব সফল বুকিং' : 'All paid bookings'}</p>
             </Card>
 
             <Card className="p-4 border-stroke-subtle">
@@ -172,13 +153,13 @@ export default function ProviderPayoutsPage() {
               <p className="text-xl font-extrabold text-amber-700 dark:text-amber-400 mt-1">
                 ৳{summary.platformCommission}
               </p>
-              <p className="text-[10px] text-content-secondary mt-0.5">রক্ষণাবেক্ষণ ও গেটওয়ে</p>
+              <p className="text-[10px] text-content-secondary mt-0.5">{isBangla ? 'রক্ষণাবেক্ষণ ও গেটওয়ে' : 'Upkeep and gateway'}</p>
             </Card>
 
             <Card className="p-4 border-stroke-subtle">
               <p className="text-xs text-content-secondary">{isBangla ? 'উইথড্র সম্পন্ন' : 'Total Paid Out'}</p>
               <p className="text-xl font-extrabold text-blue-700 dark:text-blue-400 mt-1">৳{summary.paidOut}</p>
-              <p className="text-[10px] text-content-secondary mt-0.5">পূর্বে স্থানান্তরিত</p>
+              <p className="text-[10px] text-content-secondary mt-0.5">{isBangla ? 'পূর্বে স্থানান্তরিত' : 'Already sent'}</p>
             </Card>
 
             <Card className="p-4 bg-green-50/60 dark:bg-green-950/30 border-primary">
@@ -188,7 +169,7 @@ export default function ProviderPayoutsPage() {
               <p className="text-xl font-black text-green-700 dark:text-lime-400 mt-1">
                 ৳{summary.availableBalance}
               </p>
-              <p className="text-[10px] text-green-700 dark:text-green-400 mt-0.5">এখনই উত্তোলন করুন</p>
+              <p className="text-[10px] text-green-700 dark:text-green-400 mt-0.5">{isBangla ? 'এখনই উত্তোলন করুন' : 'Ready to withdraw'}</p>
             </Card>
           </div>
         )}
@@ -199,12 +180,7 @@ export default function ProviderPayoutsPage() {
             📋 {isBangla ? 'উইথড্র হিস্ট্রি' : 'Payout History'}
           </h2>
 
-          {loading ? (
-            <div className="text-center py-12 text-content-secondary text-sm">
-              <div className="animate-spin inline-block rounded-full h-6 w-6 border-b-2 border-primary mb-2" />
-              <p>{isBangla ? 'লোড হচ্ছে...' : 'Loading payouts...'}</p>
-            </div>
-          ) : payouts.length === 0 ? (
+          {payouts.length === 0 ? (
             <Card className="p-8 text-center text-content-secondary text-sm">
               {isBangla ? 'এখনো কোনো পে-আউট হিস্ট্রি নেই' : 'No payout history yet.'}
             </Card>
@@ -260,6 +236,7 @@ export default function ProviderPayoutsPage() {
             </div>
           )}
         </div>
+        </LoadGate>
 
         {/* Withdrawal Request Modal */}
         {showModal && (

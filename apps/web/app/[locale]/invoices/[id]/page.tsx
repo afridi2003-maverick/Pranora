@@ -6,38 +6,24 @@
  * Owner: Afridi | Sprint: S8
  */
 
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useLocale } from '@pranora/i18n';
 import { Button, Card, Chip } from '@pranora/ui';
 import { getBookingInvoice, type InvoiceData } from '@pranora/api';
+import { useLiveData } from '../../../../hooks/useLiveData';
+import { LoadGate } from '../../../../components/LoadGate';
 
 export default function InvoicePage() {
   const { isBangla } = useLocale();
   const params = useParams();
   const router = useRouter();
-  const bookingId = (params?.id as string) || 'demo-booking-1';
+  const bookingId = (params?.id as string) ?? '';
 
-  const [invoice, setInvoice] = useState<InvoiceData | null>(null);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    let mounted = true;
-    async function load() {
-      try {
-        const data = await getBookingInvoice(null as any, bookingId);
-        if (mounted) setInvoice(data);
-      } catch {
-        // Fallback
-      } finally {
-        if (mounted) setLoading(false);
-      }
-    }
-    load();
-    return () => {
-      mounted = false;
-    };
-  }, [bookingId]);
+  const [invoice, , loadState] = useLiveData<InvoiceData | null>(
+    (client) => getBookingInvoice(client, bookingId),
+    { empty: null, sample: () => getBookingInvoice(null, bookingId), deps: [bookingId] }
+  );
 
   const handlePrint = () => {
     if (typeof window !== 'undefined') {
@@ -45,10 +31,10 @@ export default function InvoicePage() {
     }
   };
 
-  if (loading) {
+  if (loadState.status !== 'ready') {
     return (
-      <div className="min-h-screen bg-app-bg flex items-center justify-center p-4">
-        <div className="animate-spin inline-block rounded-full h-8 w-8 border-b-2 border-primary" />
+      <div className="max-w-3xl mx-auto px-4 py-8">
+        <LoadGate state={loadState}>{null}</LoadGate>
       </div>
     );
   }
