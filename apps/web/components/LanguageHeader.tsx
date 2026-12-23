@@ -20,7 +20,7 @@ export function LanguageHeader() {
   const { locale, setLocale, isBangla } = useLocale();
   const pathname = usePathname() || '/';
   const router = useRouter();
-  const { isAuthenticated, user, profile, signOut } = useSession();
+  const { isAuthenticated, isDemo, user, profile, signOut } = useSession();
   const [theme, setTheme] = useState<'light' | 'dark'>('dark');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -78,7 +78,11 @@ export function LanguageHeader() {
 
   const handleSignOut = async () => {
     await signOut();
-    router.push(`/${locale}/login`);
+    if (typeof window !== 'undefined') {
+      window.location.assign('/');
+    } else {
+      router.replace('/');
+    }
   };
 
   // Over the hero photo at top of home page, use light-on-dark glass styling regardless of theme
@@ -222,7 +226,18 @@ export function LanguageHeader() {
           {/* Login / Account */}
           {isAuthenticated ? (
             <div className="hidden sm:flex items-center gap-1.5">
-              {!profile?.email_verified && (
+              {isDemo && (
+                <span
+                  className={`px-2.5 py-1 rounded-full text-[11px] font-semibold whitespace-nowrap ${
+                    overHero
+                      ? 'bg-amber-400/20 text-amber-100 border border-amber-300/40'
+                      : 'bg-amber-100 text-amber-900 dark:bg-amber-900/40 dark:text-amber-200 border border-amber-300/50 dark:border-amber-700/50'
+                  }`}
+                >
+                  {isBangla ? 'ডেমো মোড' : 'Demo Mode'}
+                </span>
+              )}
+              {!isDemo && !profile?.email_verified && (
                 <Link
                   href={`/${locale}/verify-email`}
                   className={`px-2.5 py-1 rounded-full text-[11px] font-semibold whitespace-nowrap transition-colors ${
@@ -254,16 +269,26 @@ export function LanguageHeader() {
               </button>
             </div>
           ) : (
-            <div className="hidden sm:flex items-center">
+            <div className="hidden sm:flex items-center gap-1.5">
               <Link
                 href={`/${locale}/login`}
+                className={`inline-flex items-center px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap border transition-colors ${
+                  overHero
+                    ? 'border-white/30 bg-black/25 text-white hover:bg-white/15 backdrop-blur-md'
+                    : 'border-stroke-medium bg-app-card text-content-primary hover:bg-app-elevated'
+                }`}
+              >
+                {isBangla ? 'লগইন' : 'Sign In'}
+              </Link>
+              <Link
+                href={`/${locale}/signup`}
                 className={`inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-colors group ${
                   overHero
                     ? 'bg-white text-[#10140F] hover:bg-white/90'
                     : 'bg-btn-primary text-btn-primary-text hover:opacity-90'
                 }`}
               >
-                <span>{isBangla ? 'লগইন / সাইন আপ' : 'Sign In / Sign Up'}</span>
+                <span>{isBangla ? 'সাইন আপ' : 'Sign Up'}</span>
                 <ArrowUpRight className="w-3.5 h-3.5 arrow-nudge" aria-hidden="true" />
               </Link>
             </div>
@@ -353,20 +378,35 @@ export function LanguageHeader() {
             </div>
 
             {isAuthenticated ? (
-              <button
-                type="button"
-                onClick={handleSignOut}
-                className="px-4 py-1.5 rounded-full border border-stroke-medium text-xs font-semibold text-content-primary cursor-pointer"
-              >
-                {isBangla ? 'লগআউট' : 'Sign Out'}
-              </button>
+              <div className="flex items-center gap-2">
+                {isDemo && (
+                  <span className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-900 dark:bg-amber-900/40 dark:text-amber-200 border border-amber-300/50 dark:border-amber-700/50">
+                    {isBangla ? 'ডেমো মোড' : 'Demo Mode'}
+                  </span>
+                )}
+                <button
+                  type="button"
+                  onClick={handleSignOut}
+                  className="px-4 py-1.5 rounded-full border border-stroke-medium text-xs font-semibold text-content-primary cursor-pointer"
+                >
+                  {isBangla ? 'লগআউট' : 'Sign Out'}
+                </button>
+              </div>
             ) : (
-              <Link
-                href={`/${locale}/login`}
-                className="px-4 py-1.5 rounded-full bg-btn-primary text-btn-primary-text text-xs font-semibold"
-              >
-                {isBangla ? 'লগইন / সাইন আপ' : 'Sign In / Sign Up'}
-              </Link>
+              <div className="flex items-center gap-2">
+                <Link
+                  href={`/${locale}/login`}
+                  className="px-3.5 py-1.5 rounded-full border border-stroke-medium bg-app-card text-content-primary text-xs font-semibold"
+                >
+                  {isBangla ? 'লগইন' : 'Sign In'}
+                </Link>
+                <Link
+                  href={`/${locale}/signup`}
+                  className="px-3.5 py-1.5 rounded-full bg-btn-primary text-btn-primary-text text-xs font-semibold"
+                >
+                  {isBangla ? 'সাইন আপ' : 'Sign Up'}
+                </Link>
+              </div>
             )}
           </div>
         </div>

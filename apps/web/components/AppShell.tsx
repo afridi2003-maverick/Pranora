@@ -1,15 +1,106 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useLocale } from '@pranora/i18n';
 import { BottomNav } from '@pranora/ui';
 import { LanguageHeader } from './LanguageHeader';
+import { useSession } from '../hooks/useSession';
+
+function isPublicAuthPath(pathname: string): boolean {
+  return (
+    pathname.endsWith('/login') ||
+    pathname.includes('/login/') ||
+    pathname.endsWith('/signup') ||
+    pathname.includes('/signup/') ||
+    pathname.endsWith('/forgot-password') ||
+    pathname.includes('/forgot-password/')
+  );
+}
+
+const PROTECTED_PREFIXES = [
+  '/pets',
+  '/bookings',
+  '/reminders',
+  '/medical',
+  '/vaccination',
+  '/notifications',
+  '/admin',
+  '/provider',
+  '/shelter',
+  '/book',
+  '/checkout',
+  '/invoices',
+  '/calls',
+  '/onboarding',
+  '/verify-email',
+  '/dashboard',
+];
+
+function isProtectedPath(pathname: string): boolean {
+  const withoutLocale = pathname.replace(/^\/(bn|en)(?=\/|$)/, '') || '/';
+  if (withoutLocale === '/') return false;
+  return PROTECTED_PREFIXES.some(
+    (prefix) => withoutLocale === prefix || withoutLocale.startsWith(`${prefix}/`)
+  );
+}
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const { locale, isBangla } = useLocale();
   const pathname = usePathname() || '/';
   const router = useRouter();
+  const { isLoading, isAuthenticated, isConfigured } = useSession();
+
+  const isAuthPage = isPublicAuthPath(pathname);
+  const requiresAuth = isProtectedPath(pathname);
+
+  useEffect(() => {
+    if (!isLoading && isConfigured && !isAuthenticated && requiresAuth) {
+      const next = encodeURIComponent(pathname);
+      router.replace(`/${locale}/login?next=${next}`);
+    }
+  }, [isLoading, isConfigured, isAuthenticated, requiresAuth, pathname, locale, router]);
+
+  // Only guard protected pages (dashboard, my pets, bookings, etc.) — never block "/"
+  if (isConfigured && requiresAuth) {
+    if (isLoading) {
+      return (
+        <div
+          lang={locale}
+          className="min-h-screen w-full bg-app-bg text-content-primary flex items-center justify-center p-6"
+        >
+          <div className="flex flex-col items-center gap-3">
+            <div className="w-8 h-8 rounded-full border-2 border-accent border-t-transparent animate-spin" />
+            <p className="text-sm text-content-secondary">
+              {isBangla ? 'নিরাপদ সেশন যাচাই করা হচ্ছে...' : 'Checking authentication...'}
+            </p>
+          </div>
+        </div>
+      );
+    }
+
+    if (!isAuthenticated) {
+      return (
+        <div
+          lang={locale}
+          className="min-h-screen w-full bg-app-bg text-content-primary flex items-center justify-center p-6"
+        >
+          <p className="text-sm text-content-secondary">
+            {isBangla ? 'লগইন পাতায় নিয়ে যাওয়া হচ্ছে...' : 'Redirecting to sign in...'}
+          </p>
+        </div>
+      );
+    }
+  }
+
+  // On auth pages (login / signup / forgot-password), keep screen clean with zero nav leakage
+  if (isAuthPage && !isAuthenticated) {
+    return (
+      <div lang={locale} className="min-h-screen w-full bg-app-bg text-content-primary">
+        {children}
+      </div>
+    );
+  }
 
   const getActiveId = () => {
     if (pathname.includes('/pets')) return 'pets';
@@ -59,7 +150,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <div lang={locale} className="min-h-screen w-full overflow-x-hidden flex flex-col bg-app-bg text-content-primary">
+    <div
+      lang={locale}
+      className="min-h-screen w-full overflow-x-hidden flex flex-col bg-app-bg text-content-primary"
+    >
       <LanguageHeader />
       <div className="flex-1 min-w-0 w-full pb-24 md:pb-8">{children}</div>
       <div className="fixed bottom-0 inset-x-0 z-40 md:hidden">
