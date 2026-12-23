@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
+import type { SupabaseClient } from '@supabase/supabase-js';
 import {
+  adminChangeError,
   badRequest,
   isUuid,
   logAdminAudit,
@@ -7,7 +9,22 @@ import {
   requireAdmin,
   serverError,
 } from '../../../../../lib/adminAuth';
-import { ACCOUNT_STATUSES, USER_ROLES } from '../../../../../lib/adminRoles';
+import { ACCOUNT_STATUSES, isAdminRole, USER_ROLES } from '../../../../../lib/adminRoles';
+
+/** Refuses to touch an admin here; super admins do that in /api/superadmin/admins. */
+async function refuseAdminTarget(
+  supabaseAdmin: SupabaseClient,
+  userId: string
+): Promise<NextResponse | null> {
+  const { data, error } = await supabaseAdmin
+    .from('user_roles')
+    .select('role')
+    .eq('user_id', userId);
+  if (error) return serverError('read user roles', error);
+  return (data ?? []).some((r) => isAdminRole(r.role))
+    ? adminChangeError('change admin', { message: 'only_superadmin' })
+    : null;
+}
 
 export async function PATCH(req: NextRequest, context: { params: Promise<{ id: string }> }) {
   const ctx = await requireAdmin(req);
@@ -28,14 +45,11 @@ export async function PATCH(req: NextRequest, context: { params: Promise<{ id: s
   }
   if (role !== undefined) {
     if (!(USER_ROLES as readonly unknown[]).includes(role)) return badRequest('Invalid role.');
+    if (isAdminRole(role)) return adminChangeError('change role', { message: 'only_superadmin' });
     if (roleAction !== 'grant' && roleAction !== 'revoke') return badRequest('Invalid role_action.');
   }
-  if (
-    userId.toLowerCase() === adminUser.id.toLowerCase() &&
-    ((status !== undefined && status !== 'active') || (role === 'admin' && roleAction === 'revoke'))
-  ) {
-    return badRequest('You cannot suspend, block, or revoke admin role from your own account.');
-  }
+  const refused = await refuseAdminTarget(supabaseAdmin, userId);
+  if (refused) return refused;
 
   const { data: before, error: readError } = await supabaseAdmin
     .from('profiles')
@@ -50,7 +64,7 @@ export async function PATCH(req: NextRequest, context: { params: Promise<{ id: s
       .from('profiles')
       .update({ account_status: status })
       .eq('id', userId);
-    if (error) return serverError('change account status', error);
+    if (error) return adminChangeError('change account status', error);
 
     // Also stop them from signing in again. Both states last until an admin lifts them.
     const { error: banError } = await supabaseAdmin.auth.admin.updateUserById(userId, {
@@ -102,9 +116,8 @@ export async function DELETE(req: NextRequest, context: { params: Promise<{ id: 
 
   const { id: userId } = await context.params;
   if (!isUuid(userId)) return badRequest('Invalid user ID.');
-  if (userId.toLowerCase() === ctx.adminUser.id.toLowerCase()) {
-    return badRequest('You cannot delete your own admin account.');
-  }
+  const refused = await refuseAdminTarget(ctx.supabaseAdmin, userId);
+  if (refused) return refused;
 
   const { data: before, error: readError } = await ctx.supabaseAdmin
     .from('profiles')

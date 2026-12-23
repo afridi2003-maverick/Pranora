@@ -12,7 +12,6 @@ import { featureForPath, useAppSettings } from '../hooks/useAppSettings';
 
 /** Dashboards with their own page layout; the others get the role switcher from DashboardShell. */
 const STANDALONE_DASHBOARDS = {
-  '/admin': 'admin',
   '/provider/dashboard': 'provider',
   '/shelter/dashboard': 'shelter',
 } as const;

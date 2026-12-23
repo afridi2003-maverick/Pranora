@@ -19,12 +19,23 @@ export interface DashboardShellProps {
   role: DashboardRole;
   /** The page's only h1. Start sections at h2. */
   title: string;
+  /** Set when the pages inside bring their own h1; the title then only names the menu. */
+  hideTitle?: boolean;
+  /** More room for pages with wide tables. */
+  wide?: boolean;
   navItems: DashboardNavItem[];
   children: React.ReactNode;
 }
 
 /** Page frame for every dashboard: a sidebar on desktop, a row of tabs on phones. */
-export function DashboardShell({ role, title, navItems, children }: DashboardShellProps) {
+export function DashboardShell({
+  role,
+  title,
+  hideTitle = false,
+  wide = false,
+  navItems,
+  children,
+}: DashboardShellProps) {
   const { t } = useLocale();
   const pathname = (usePathname() || '/').replace(/\/$/, '');
   const activeLink = useRef<HTMLAnchorElement>(null);
@@ -36,10 +47,10 @@ export function DashboardShell({ role, title, navItems, children }: DashboardShe
   }, [pathname]);
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-6 lg:flex lg:gap-8">
+    <div className={`mx-auto px-4 py-6 lg:flex lg:gap-8 ${wide ? 'max-w-[1380px]' : 'max-w-6xl'}`}>
       <div className="mb-6 space-y-4 lg:mb-0 lg:w-60 lg:shrink-0">
         <DashboardSwitcher current={role} />
-        <nav aria-label={t('dash-core:navLabel')}>
+        <nav aria-label={hideTitle ? title : t('dash-core:navLabel')}>
           <ul className="relative flex gap-2 overflow-x-auto pb-2 lg:flex-col lg:gap-1 lg:overflow-visible lg:rounded-2xl lg:border lg:border-stroke-subtle lg:bg-app-card lg:p-2">
             {navItems.map((item) => {
               const active =
@@ -66,7 +77,9 @@ export function DashboardShell({ role, title, navItems, children }: DashboardShe
         </nav>
       </div>
       <main className="min-w-0 flex-1 space-y-8">
-        <h1 className="text-2xl font-bold text-content-primary sm:text-3xl">{title}</h1>
+        {!hideTitle && (
+          <h1 className="text-2xl font-bold text-content-primary sm:text-3xl">{title}</h1>
+        )}
         {children}
       </main>
     </div>

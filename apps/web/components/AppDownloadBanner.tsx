@@ -19,7 +19,7 @@ export function AppDownloadBanner() {
   const [notifyContact, setNotifyContact] = useState('');
   const [waitlistSaved, setWaitlistSaved] = useState(false);
 
-  const isAdmin = roles.some((r) => r.role === 'admin' && r.status === 'verified');
+  const isSuperAdmin = roles.some((r) => r.role === 'superadmin' && r.status === 'verified');
 
   useEffect(() => {
     let active = true;
@@ -99,10 +99,10 @@ export function AppDownloadBanner() {
             {isBangla ? config.release_note_bn : config.release_note_en}
           </p>
 
-          {isAdmin && (
+          {isSuperAdmin && (
             <div className="pt-1">
               <Link
-                href={`/${locale}/admin/app-release`}
+                href={`/${locale}/superadmin/app-release`}
                 className="inline-flex items-center gap-1 text-xs font-semibold text-accent hover:underline"
               >
                 <span>

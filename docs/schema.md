@@ -30,7 +30,7 @@ create extension if not exists pg_cron;   -- reminders
 ## 3. Enums
 
 ```sql
-create type user_role        as enum ('owner', 'rescuer', 'shelter', 'adoption_lister', 'vet', 'provider', 'admin');
+create type user_role        as enum ('owner', 'rescuer', 'shelter', 'adoption_lister', 'vet', 'provider', 'admin', 'superadmin');
 create type app_locale       as enum ('bn', 'en');
 create type species_type     as enum ('dog', 'cat', 'bird', 'rabbit', 'fish', 'cow', 'goat', 'poultry', 'other');
 create type pet_gender       as enum ('male', 'female', 'unknown');
@@ -980,7 +980,13 @@ Pass a different `p_types` array to reuse it for groomers, pet shops, boarding a
 | `generate_vaccine_schedule(pet_id)` | Trigger after pet insert — creates `vaccinations` + `reminders` from templates |
 | `refresh_provider_rating(provider_id)` | Trigger after review insert/update |
 | `has_role(role)` | `select exists (select 1 from user_roles where user_id = auth.uid() and role = $1 and status = 'verified')` |
-| `is_admin()` | `has_role('admin')` |
+| `is_admin()` | True for a verified `admin` or `superadmin` whose account is active |
+| `is_superadmin()` | True for a verified `superadmin` whose account is active |
+| `change_admin_role(user_id, role, action, reason)` | Super admin only: gives or removes `admin` / `superadmin`; never their own, never the last super admin |
+| `set_admin_account_status(user_id, status, reason)` | Super admin only: suspends or restores an admin's account |
+| `get_superadmin_overview()` | Super admin only: users by role, bookings, orders and confirmed revenue |
+| `protect_admin_roles()`, `protect_admin_accounts()` | Triggers on `user_roles` and `profiles` that refuse admin changes from anyone but a super admin, including the service key. See [superadmin-setup.md](superadmin-setup.md) |
+| `audit_admin_change()` | Trigger that logs the columns an admin changes on settings, payouts, refunds, content reports and account status |
 | `review_animal_report(report_id, accept, shelter_id)` | Reviewer (admin / verified shelter) accepts → creates `rescue_cases`, or rejects / marks duplicate |
 | `assign_rescuer(case_id, rescuer_id)` / `respond_to_assignment(assignment_id, accept, reason)` | Offer a case to one rescuer; on accept sets `assigned_rescuer_id` and status `rescue_in_progress` |
 | `close_rescue_case(case_id, outcome, note)` | Requires an outcome; optionally creates/links the animal's `pets` profile (custodian = rescuer or shelter) |
@@ -1166,7 +1172,7 @@ Toggles saved/favorite status of an adoption listing for the authenticated user.
 | Table | Select | Insert / Update / Delete |
 |---|---|---|
 | `profiles` | Own row; admins all | Own row |
-| `user_roles` | Own rows; admins | User can request a role (`pending`; `owner` auto-verified); only admins verify |
+| `user_roles` | Own rows; admins | User can request a role (`pending`; `owner` auto-verified); only admins verify; `admin` and `superadmin` change only through `change_admin_role` |
 | `rescuer_profiles` | Own row; admins (others only via `nearby_rescuers`) | Own row |
 | `pets`, `pet_weights`, `vaccinations`, `reminders` | Owner/custodian; vet with a booking for that pet; staff of the holding shelter | Owner; vet can add vaccinations for booked pets |
 | `pet_ownership_history` | Current owner; admins | Security-definer functions only |
@@ -1187,9 +1193,12 @@ Toggles saved/favorite status of an adoption listing for the authenticated user.
 | `articles` | Public | Admins |
 | `ai_conversations`, `ai_messages` | Own | Own (inserts via `ai-chat` Edge Function) |
 | `call_sessions` | Caller and callee; admins | Via `calls-create` Edge Function; recording consent only by each participant for their own flag |
-| `audit_logs` | Admins | Trigger only; no update/delete |
+| `audit_logs` | Admins | Triggers and server only; update/delete revoked for every API role |
+| `app_settings` | Signed-in users | Super admins |
+| `app_config` | Signed-in users | Super admins |
+| `app_release_config` | Public | Super admins, through `update_app_release_config` |
 | `notifications` | Own | Service role only |
-| `divisions`, `districts`, `upazilas`, `services`, `service_categories`, `breeds`, `vaccine_templates`, `app_config` | Public | Admins |
+| `divisions`, `districts`, `upazilas`, `services`, `service_categories`, `breeds`, `vaccine_templates` | Public | Admins |
 
 ---
 

@@ -34,8 +34,13 @@ export async function GET(req: NextRequest) {
     totalBookings,
     totalOrders,
     openRescues,
-    pendingVerifications,
+    pendingRoles,
+    pendingDocuments,
     adoptionListings,
+    urgentRescues,
+    openReports,
+    refundRequests,
+    pendingPayouts,
   ] = await Promise.all([
     count('profiles'),
     count('profiles', (q) => q.gte('created_at', startOfToday)),
@@ -47,8 +52,15 @@ export async function GET(req: NextRequest) {
     count('animal_reports', (q) =>
       q.in('status', ['submitted', 'under_review', 'assigned', 'rescue_in_progress'])
     ),
-    count('user_roles', (q) => q.eq('status', 'pending')),
+    count('user_roles', (q) => q.eq('status', 'pending').neq('role', 'owner').neq('role', 'admin')),
+    count('provider_documents', (q) => q.in('status', ['pending', 'draft'])),
     count('adoption_listings'),
+    count('animal_reports', (q) =>
+      q.eq('status', 'submitted').in('urgency', ['critical', 'high'])
+    ),
+    count('content_reports', (q) => q.eq('status', 'open')),
+    count('payments', (q) => q.eq('refund_status', 'requested')),
+    count('provider_payouts', (q) => q.in('status', ['pending', 'processing'])),
   ]);
 
   return NextResponse.json({
@@ -60,7 +72,12 @@ export async function GET(req: NextRequest) {
     totalBookings,
     totalOrders,
     openRescues,
-    pendingVerifications,
+    pendingVerifications:
+      pendingRoles === null || pendingDocuments === null ? null : pendingRoles + pendingDocuments,
     adoptionListings,
+    urgentRescues,
+    openReports,
+    refundRequests,
+    pendingPayouts,
   });
 }

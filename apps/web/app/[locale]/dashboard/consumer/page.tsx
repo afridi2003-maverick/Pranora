@@ -2,7 +2,8 @@
 
 import React from 'react';
 import { useLocale } from '@pranora/i18n';
-import { DashboardSection, DashboardShell, LinkGrid, RoleGate } from '@/components/dashboard';
+import { DashboardShell, RoleGate } from '@/components/dashboard';
+import { ConsumerDashboard } from '@/features/dashboard-consumer';
 
 export default function ConsumerDashboardPage() {
   const { t, locale } = useLocale();
@@ -26,9 +27,7 @@ export default function ConsumerDashboardPage() {
           ...links,
         ]}
       >
-        <DashboardSection title={t('dash-core:quickLinks')}>
-          <LinkGrid items={links} />
-        </DashboardSection>
+        <ConsumerDashboard />
       </DashboardShell>
     </RoleGate>
   );
