@@ -68,6 +68,7 @@ export interface AvailableSlotsResponse {
   date: string;
   locationId: string;
   vetId?: string | null;
+  isClosed?: boolean;
   slots?: AvailableSlot[];
   serials?: AvailableSerial[];
   nextAvailableSerial?: number | null;

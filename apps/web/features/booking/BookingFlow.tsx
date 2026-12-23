@@ -19,6 +19,7 @@ import {
 } from '@pranora/api';
 import { PetPicker } from '../pets/PetPicker';
 import { useSession } from '../../hooks/useSession';
+import { SignInNotice } from '../../components/SignInNotice';
 
 export interface BookingFlowProps {
   initialLocationId?: string;
@@ -28,6 +29,26 @@ export interface BookingFlowProps {
   initialDate?: string;
   onSuccess?: (result: CreateBookingResult) => void;
   onCancel?: () => void;
+}
+
+/** Clinics work in Dhaka time, whatever the visitor's device is set to. */
+const DHAKA = 'Asia/Dhaka';
+const toDhakaDate = (d: Date) => d.toLocaleDateString('en-CA', { timeZone: DHAKA });
+const formatTime = (iso: string, isBangla: boolean) =>
+  new Date(iso).toLocaleTimeString(isBangla ? 'bn-BD' : 'en-US', {
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone: DHAKA,
+  });
+
+function bookingErrorKey(err: unknown): string {
+  const message = err instanceof Error ? err.message : '';
+  if (/not available|no longer available|already booked|serials for this session/i.test(message)) return 'slotTaken';
+  if (/closed on the selected date/i.test(message)) return 'closed';
+  if (/not accepting bookings/i.test(message)) return 'notAccepting';
+  if (/suspended or blocked/i.test(message)) return 'blocked';
+  if (/authentication required|permission denied|jwt/i.test(message)) return 'signIn';
+  return 'bookingFailed';
 }
 
 export function BookingFlow({
@@ -41,7 +62,7 @@ export function BookingFlow({
 }: BookingFlowProps) {
   const { t, isBangla, locale } = useLocale();
   const router = useRouter();
-  const { supabase, isConfigured, isAuthenticated } = useSession();
+  const { supabase, isLive, isAuthenticated, isLoading: isSessionLoading } = useSession();
 
   // ── 1. Flow Step State ──────────────────────────────────────
   // 1: Service, 2: Pet, 3: DateTime, 4: Problem, 5: Review & Confirm, 6: Success
@@ -65,7 +86,7 @@ export function BookingFlow({
       return initialDate;
     }
     const d = new Date();
-    return d.toISOString().split('T')[0]!;
+    return toDhakaDate(d);
   }, [initialDate]);
 
   const [selectedDate, setSelectedDate] = useState<string>(defaultDateStr);
@@ -76,6 +97,8 @@ export function BookingFlow({
   const [selectedSerialNo, setSelectedSerialNo] = useState<number | null>(null);
   const [loadingSlots, setLoadingSlots] = useState<boolean>(false);
   const [isClinicClosed, setIsClinicClosed] = useState<boolean>(false);
+  const [slotsFailed, setSlotsFailed] = useState<boolean>(false);
+  const [slotsAttempt, setSlotsAttempt] = useState<number>(0);
 
   // Problem & Payment
   const [problemNote, setProblemNote] = useState<string>('');
@@ -90,17 +113,17 @@ export function BookingFlow({
 
   // ── 4. Initial Clinic & Pets Loading ─────────────────────────
   useEffect(() => {
+    if (isSessionLoading) return;
     let isMounted = true;
     async function loadInitial() {
       setLoadingClinic(true);
       try {
-        const clinicsList = getAllMockClinics();
-        // clinicsList is used for fallback locationId only
-
-        const targetLocId = selectedLocationId || clinicsList[0]?.location.id || '';
+        // Demo mode opens a sample clinic; a live visitor has to choose a real one
+        const targetLocId =
+          selectedLocationId || (isLive ? '' : getAllMockClinics()[0]?.location.id) || '';
         if (targetLocId) {
           if (!selectedLocationId) setSelectedLocationId(targetLocId);
-          const detail = await getClinicFullDetail(targetLocId, isConfigured ? supabase : null);
+          const detail = await getClinicFullDetail(targetLocId, isLive ? supabase : null);
           if (isMounted && detail) {
             setClinic(detail);
             if (initialServiceId && detail.services.some((s) => s.id === initialServiceId)) {
@@ -113,7 +136,7 @@ export function BookingFlow({
 
         // Try to load user pets when authenticated
         try {
-          if (isConfigured && isAuthenticated) {
+          if (isLive && isAuthenticated) {
             const petsResult = await listMyPets(supabase);
             const userPets = petsResult.data ?? [];
             if (isMounted && userPets.length > 0) {
@@ -139,20 +162,24 @@ export function BookingFlow({
     return () => {
       isMounted = false;
     };
-  }, [selectedLocationId]);
+  }, [selectedLocationId, isLive, isAuthenticated, isSessionLoading]);
 
   // ── 5. Fetch Availability Slots / Serials when date/location changes ──
   useEffect(() => {
     let isMounted = true;
     async function fetchAvailability() {
-      if (!selectedLocationId || !selectedDate) return;
+      if (isSessionLoading || !selectedLocationId || !selectedDate) return;
       setLoadingSlots(true);
+      setSlotsFailed(false);
       setIsClinicClosed(false);
       setSelectedSlot(null);
       setSelectedSerialNo(null);
 
       try {
-        if (!isConfigured) throw new Error('Offline mode');
+        if (!isLive) {
+          simulateSlotsFallback(selectedDate);
+          return;
+        }
         const response = await getAvailableSlots(supabase, {
           locationId: selectedLocationId,
           vetId: selectedVetId || undefined,
@@ -160,6 +187,7 @@ export function BookingFlow({
         });
 
         if (isMounted && response) {
+          setIsClinicClosed(Boolean(response.isClosed));
           setScheduleMode(response.mode);
           setSlots(response.slots || []);
           setSerials(response.serials || []);
@@ -168,9 +196,11 @@ export function BookingFlow({
           }
         }
       } catch (err) {
-        // Fallback simulation when offline/no client
+        console.error('Failed to load availability:', err);
         if (isMounted) {
-          simulateSlotsFallback(selectedDate);
+          setSlots([]);
+          setSerials([]);
+          setSlotsFailed(true);
         }
       } finally {
         if (isMounted) setLoadingSlots(false);
@@ -181,9 +211,9 @@ export function BookingFlow({
     return () => {
       isMounted = false;
     };
-  }, [selectedLocationId, selectedVetId, selectedDate]);
+  }, [selectedLocationId, selectedVetId, selectedDate, isLive, isSessionLoading, slotsAttempt]);
 
-  // Fallback slots simulator
+  // Demo mode only
   const simulateSlotsFallback = (dateStr: string) => {
     const isSerialMode = initialBookingType === 'serial';
     setScheduleMode(isSerialMode ? 'serial' : 'slot');
@@ -224,7 +254,7 @@ export function BookingFlow({
     for (let i = 0; i < 7; i++) {
       const d = new Date(today);
       d.setDate(today.getDate() + i);
-      const dateStr = d.toISOString().split('T')[0]!;
+      const dateStr = toDhakaDate(d);
       const weekdayEn = d.toLocaleDateString('en-US', { weekday: 'short' });
       const weekdayBn = d.toLocaleDateString('bn-BD', { weekday: 'short' });
       const dayNum = d.getDate();
@@ -261,6 +291,11 @@ export function BookingFlow({
       return;
     }
 
+    if (isLive && !isAuthenticated) {
+      setSubmitError(t('booking:errors.signIn'));
+      return;
+    }
+
     setIsSubmitting(true);
     setSubmitError(null);
 
@@ -271,7 +306,7 @@ export function BookingFlow({
         vetId: selectedVetId || undefined,
         providerServiceId: selectedServiceId,
         type: scheduleMode === 'serial' ? ('serial' as const) : ('slot' as const),
-        startsAt: scheduleMode === 'slot' ? selectedSlot?.startsAt : `${selectedDate}T11:00:00Z`,
+        startsAt: scheduleMode === 'slot' ? selectedSlot?.startsAt : serials.find((s) => s.serialNo === selectedSerialNo)?.sessionStart,
         serialNo: scheduleMode === 'serial' ? selectedSerialNo || 1 : undefined,
         problemNote: problemNote.trim() || undefined,
         attachments,
@@ -279,11 +314,10 @@ export function BookingFlow({
       };
 
       let result: CreateBookingResult;
-      try {
-        if (!isConfigured || !isAuthenticated) throw new Error('Demo mode');
+      if (isLive) {
         result = await createBooking(supabase, payload);
-      } catch {
-        // Fallback simulated booking for development/smoke testing
+      } else {
+        // Demo mode only
         result = {
           bookingId: `bk-${Date.now()}`,
           code: `PRN-${Math.random().toString(36).substring(2, 8).toUpperCase()}`,
@@ -315,8 +349,9 @@ export function BookingFlow({
       setBookingResult(result);
       setCurrentStep(6);
       if (onSuccess) onSuccess(result);
-    } catch (err: any) {
-      setSubmitError(err.message || t('booking:errors.bookingFailed'));
+    } catch (err) {
+      console.error('Booking failed:', err);
+      setSubmitError(t(`booking:errors.${bookingErrorKey(err)}`));
     } finally {
       setIsSubmitting(false);
     }
@@ -337,6 +372,17 @@ export function BookingFlow({
         <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-primary" />
         <p className="text-sm text-content-secondary">{t('booking:slots.loading')}</p>
       </div>
+    );
+  }
+
+  if (!clinic) {
+    return (
+      <Card className="w-full max-w-xl mx-auto p-8 text-center space-y-4">
+        <p className="text-sm text-content-primary">{t('booking:errors.noLocation')}</p>
+        <Button variant="primary" size="md" onClick={() => router.push(`/${locale}/clinics`)}>
+          {t('booking:actions.chooseClinic')}
+        </Button>
+      </Card>
     );
   }
 
@@ -384,8 +430,12 @@ export function BookingFlow({
       </div>
 
       <div className="p-6">
+        {isLive && !isSessionLoading && !isAuthenticated && currentStep <= 5 && (
+          <SignInNotice message={t('booking:errors.signIn')} className="mb-4" />
+        )}
+
         {submitError && (
-          <div className="mb-4 p-3 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-xl text-red-700 dark:text-red-400 text-sm">
+          <div role="alert" className="mb-4 p-3 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-xl text-red-700 dark:text-red-400 text-sm">
             {submitError}
           </div>
         )}
@@ -542,6 +592,13 @@ export function BookingFlow({
                   <div className="animate-spin inline-block rounded-full h-6 w-6 border-b-2 border-primary mb-2" />
                   <p>{t('booking:slots.loading')}</p>
                 </div>
+              ) : slotsFailed ? (
+                <Card className="p-4 border-stroke-medium text-sm text-content-primary space-y-3" role="alert">
+                  <p>{t('booking:errors.slotsFailed')}</p>
+                  <Button variant="secondary" size="sm" onClick={() => setSlotsAttempt((n) => n + 1)}>
+                    {t('booking:errors.retry')}
+                  </Button>
+                </Card>
               ) : isClinicClosed ? (
                 <Card className="p-4 bg-amber-50 dark:bg-amber-950/30 border-amber-200 text-amber-800 dark:text-amber-300 text-sm">
                   ⚠️ {t('booking:slots.closed')}
@@ -565,10 +622,7 @@ export function BookingFlow({
                     <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
                       {slots.map((slot, idx) => {
                         const isSelected = selectedSlot?.startsAt === slot.startsAt;
-                        const timeLabel = new Date(slot.startsAt).toLocaleTimeString([], {
-                          hour: '2-digit',
-                          minute: '2-digit',
-                        });
+                        const timeLabel = formatTime(slot.startsAt, isBangla);
                         return (
                           <button
                             key={idx}
@@ -607,7 +661,11 @@ export function BookingFlow({
                   </div>
 
                   <p className="text-xs text-content-secondary">
-                    {t('booking:slots.session', { start: '17:00', end: '20:00' })}
+                    {serials[0] &&
+                      t('booking:slots.session', {
+                        start: formatTime(serials[0].sessionStart, isBangla),
+                        end: formatTime(serials[0].sessionEnd, isBangla),
+                      })}
                   </p>
 
                   <div className="grid grid-cols-5 sm:grid-cols-6 gap-2 pt-2">
@@ -745,7 +803,7 @@ export function BookingFlow({
                 <span className="font-semibold text-primary">
                   {scheduleMode === 'slot'
                     ? selectedSlot
-                      ? new Date(selectedSlot.startsAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+                      ? formatTime(selectedSlot.startsAt, isBangla)
                       : '—'
                     : `#${selectedSerialNo}`}
                 </span>

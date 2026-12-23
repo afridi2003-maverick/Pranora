@@ -105,14 +105,22 @@
     "back": "Back",
     "submit": "Confirm & Book",
     "viewBookings": "View My Bookings",
-    "backToClinic": "Back to Clinic"
+    "backToClinic": "Back to Clinic",
+    "chooseClinic": "Choose a clinic"
   },
   "errors": {
     "selectService": "Please select a service to proceed",
     "selectSlot": "Please select a time slot",
     "selectSerial": "Please select an available serial number",
     "bookingFailed": "Failed to complete booking. Please try again.",
-    "noLocation": "No clinic selected. Please choose a clinic first."
+    "noLocation": "No clinic selected. Please choose a clinic first.",
+    "signIn": "Sign in to book. The clinic needs to know who is coming.",
+    "slotTaken": "That time is no longer available. Please choose another.",
+    "closed": "The clinic is closed on this date. Please choose another.",
+    "notAccepting": "This clinic is not accepting bookings right now.",
+    "blocked": "This account cannot make bookings. Please contact support.",
+    "slotsFailed": "Could not load available times. Please try again.",
+    "retry": "Try again"
   },
   "provider": {
     "title": "Clinic Bookings & Schedule",
