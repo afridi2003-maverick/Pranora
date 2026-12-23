@@ -19,7 +19,7 @@ import { useSession } from '../../hooks/useSession';
 import { PagerButtons } from '../provider/PagerButtons';
 import { ProductForm } from './ProductForm';
 import { sampleProducts } from './sampleData';
-import { SelectField } from './SelectField';
+import { SelectField } from '../provider/SelectField';
 
 const FILTERS: NonNullable<ShopProductQuery['show']>[] = ['all', 'onSale', 'hidden', 'lowStock'];
 

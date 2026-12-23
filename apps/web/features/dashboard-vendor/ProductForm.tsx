@@ -13,8 +13,9 @@ import {
   type ProductInput,
   type Species,
 } from '@pranora/validation';
-import { readPhoto } from './readPhoto';
-import { SelectField } from './SelectField';
+import { CheckField } from '../provider/CheckField';
+import { PhotoField } from '../provider/PhotoField';
+import { SelectField } from '../provider/SelectField';
 
 interface ProductFormProps {
   /** The product to change, or null to add one. */
@@ -44,24 +45,12 @@ export function ProductForm({ product, canSell, onSave, onClose }: ProductFormPr
     is_active: canSell && (product?.is_active ?? true),
   });
   const [invalid, setInvalid] = useState<Set<string>>(new Set());
-  const [problem, setProblem] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
   const [saving, setSaving] = useState(false);
 
   const set = (change: Partial<typeof values>) => setValues((prev) => ({ ...prev, ...change }));
   const errorFor = (field: string) =>
     invalid.has(field) ? t(`dash-work:vendor.errors.${field}`) : undefined;
-
-  async function addPhotos(event: React.ChangeEvent<HTMLInputElement>) {
-    const files = [...(event.target.files ?? [])];
-    event.target.value = '';
-    setProblem(null);
-    try {
-      const added = await Promise.all(files.map(readPhoto));
-      setValues((prev) => ({ ...prev, images: [...prev.images, ...added].slice(0, MAX_PRODUCT_PHOTOS) }));
-    } catch {
-      setProblem('form.photoFailed');
-    }
-  }
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
@@ -78,12 +67,12 @@ export function ProductForm({ product, canSell, onSave, onClose }: ProductFormPr
       return;
     }
     setInvalid(new Set());
-    setProblem(null);
+    setFailed(false);
     setSaving(true);
     try {
       await onSave(result.data);
     } catch {
-      setProblem('failed');
+      setFailed(true);
       setSaving(false);
     }
   }
@@ -139,7 +128,7 @@ export function ProductForm({ product, canSell, onSave, onClose }: ProductFormPr
           <legend className="text-sm font-medium text-content-primary">{t('dash-work:vendor.form.species')}</legend>
           <div className="grid grid-cols-2 sm:grid-cols-3">
             {SpeciesSchema.options.map((species) => (
-              <Check
+              <CheckField
                 key={species}
                 label={t(`pets:species.${species}`)}
                 checked={values.species.includes(species)}
@@ -170,60 +159,30 @@ export function ProductForm({ product, canSell, onSave, onClose }: ProductFormPr
           error={errorFor('description_en')}
         />
 
-        <div className="space-y-2">
-          <label htmlFor="product-photos" className="text-sm font-medium text-content-primary">
-            {t('dash-work:vendor.form.photos', { count: formatNumber(MAX_PRODUCT_PHOTOS, locale) })}
-          </label>
-          <input
-            id="product-photos"
-            type="file"
-            accept="image/jpeg,image/png,image/webp"
-            multiple
-            disabled={values.images.length >= MAX_PRODUCT_PHOTOS}
-            onChange={addPhotos}
-            className="block w-full min-h-[48px] text-sm text-content-secondary file:mr-3 file:min-h-[48px] file:px-4 file:rounded-pill file:border-0 file:bg-app-tinted file:text-accent file:font-semibold"
-          />
-          {invalid.has('images') && <p className="text-sm text-danger">{errorFor('images')}</p>}
-          <ul className="grid grid-cols-3 gap-2">
-            {values.images.map((src, index) => {
-              const number = formatNumber(index + 1, locale);
-              return (
-                <li key={src} className="relative aspect-square rounded-xl overflow-hidden border border-stroke-subtle">
-                  <img
-                    src={src}
-                    alt={t('dash-work:vendor.form.photoAlt', { number })}
-                    className="w-full h-full object-cover"
-                  />
-                  <button
-                    type="button"
-                    aria-label={t('dash-work:vendor.form.removePhoto', { number })}
-                    onClick={() => set({ images: values.images.filter((_, i) => i !== index) })}
-                    className="absolute top-0 right-0 w-12 h-12 rounded-bl-xl bg-app-card text-content-primary text-lg"
-                  >
-                    ×
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
+        <PhotoField
+          label={t('dash-work:vendor.form.photos', { count: formatNumber(MAX_PRODUCT_PHOTOS, locale) })}
+          photos={values.images}
+          max={MAX_PRODUCT_PHOTOS}
+          onChange={(images) => set({ images })}
+        />
+        {invalid.has('images') && <p className="text-sm text-danger">{errorFor('images')}</p>}
 
-        <Check
+        <CheckField
           label={t('dash-work:vendor.form.prescription')}
           checked={values.requires_prescription}
           onChange={(requires_prescription) => set({ requires_prescription })}
         />
         {canSell && (
-          <Check
+          <CheckField
             label={t('dash-work:vendor.form.onSale')}
             checked={values.is_active}
             onChange={(is_active) => set({ is_active })}
           />
         )}
 
-        {problem && (
+        {failed && (
           <p role="alert" className="text-sm text-danger">
-            {t(`dash-work:vendor.${problem}`)}
+            {t('dash-work:vendor.failed')}
           </p>
         )}
         <div className="flex flex-wrap justify-end gap-2">
@@ -236,27 +195,5 @@ export function ProductForm({ product, canSell, onSave, onClose }: ProductFormPr
         </div>
       </form>
     </Modal>
-  );
-}
-
-function Check({
-  label,
-  checked,
-  onChange,
-}: {
-  label: string;
-  checked: boolean;
-  onChange: (checked: boolean) => void;
-}) {
-  return (
-    <label className="flex items-center gap-3 min-h-[48px] text-content-primary cursor-pointer">
-      <input
-        type="checkbox"
-        className="w-5 h-5 accent-green-600"
-        checked={checked}
-        onChange={(e) => onChange(e.target.checked)}
-      />
-      {label}
-    </label>
   );
 }

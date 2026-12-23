@@ -1,7 +1,10 @@
 {
   "common": {
     "previous": "Previous",
-    "next": "Next"
+    "next": "Next",
+    "photoFailed": "That photo could not be opened. Use a JPG, PNG or WebP photo.",
+    "photoAlt": "Photo {{number}}",
+    "removePhoto": "Remove photo {{number}}"
   },
   "doctor": {
     "today": "Today's visits",
@@ -175,14 +178,11 @@
       "salePrice": "Sale price (optional)",
       "stock": "Stock",
       "photos": "Photos (up to {{count}})",
-      "removePhoto": "Remove photo {{number}}",
-      "photoAlt": "Photo {{number}}",
       "prescription": "Needs a prescription",
       "onSale": "Put on sale",
       "save": "Save",
       "saving": "Saving…",
-      "cancel": "Cancel",
-      "photoFailed": "That photo could not be opened. Use a JPG, PNG or WebP photo."
+      "cancel": "Cancel"
     },
     "errors": {
       "name_bn": "Write the name in Bangla, up to 150 letters.",
@@ -199,5 +199,110 @@
     "links": {
       "payouts": "Earnings and payouts"
     }
+  },
+  "rescuer": {
+    "title": "Your rescue cases",
+    "role": {
+      "none": {
+        "title": "This page is for rescuers",
+        "text": "Your account does not have the rescuer role."
+      },
+      "draft": {
+        "title": "Your request is not finished",
+        "text": "Finish your rescuer request so we can check it."
+      },
+      "pending": {
+        "title": "We are checking your request",
+        "text": "You can take cases as soon as your rescuer request is approved."
+      },
+      "rejected": {
+        "title": "Your request was not approved",
+        "text": "You cannot take rescue cases with this account. Contact Pranora if you think this is a mistake."
+      },
+      "suspended": {
+        "title": "Your rescuer role is on hold",
+        "text": "You cannot take rescue cases right now. Contact Pranora to find out why."
+      }
+    },
+    "reportedAt": "Reported {{time}}",
+    "urgency": {
+      "critical": "Critical",
+      "high": "Urgent",
+      "medium": "Medium",
+      "low": "Low"
+    },
+    "offers": {
+      "title": "New cases for you",
+      "empty": "No cases are waiting for your answer.",
+      "hint": "You see the exact place and phone number after you accept.",
+      "accept": "Accept",
+      "decline": "Decline",
+      "failed": "Your answer was not saved. The case may already be closed or given to someone else.",
+      "declineTitle": "Decline this case?",
+      "declineText": "The case goes back so someone else can be sent. Why can you not take it?",
+      "reasons": {
+        "far": "It is too far away",
+        "busy": "I am busy with another rescue",
+        "transport": "I have no transport or equipment",
+        "unavailable": "I am not available now",
+        "other": "Another reason"
+      },
+      "otherReason": "Your reason"
+    },
+    "active": {
+      "title": "Cases you are working on",
+      "empty": "You are not working on any case.",
+      "status": "Status",
+      "lastNote": "Latest note",
+      "open": "Open case",
+      "addUpdate": "Add update",
+      "call": "Call the reporter"
+    },
+    "update": {
+      "note": "What is happening?",
+      "photos": "Photos (up to {{count}})"
+    },
+    "availability": {
+      "title": "When and where you can help",
+      "available": "I can take new cases now",
+      "radius": "How far you can go",
+      "km": "{{count}} km",
+      "species": "Animals you can help",
+      "needSpecies": "Choose at least one animal.",
+      "placeSet": "Your starting place is saved. Other rescuers cannot see it.",
+      "placeMissing": "Your starting place is not saved yet, so we cannot offer you cases.",
+      "useMyPlace": "Use where I am now",
+      "saved": "Saved.",
+      "placeSaved": "Your starting place is saved.",
+      "needPlace": "Save your starting place first, so we can find cases near you.",
+      "noPlace": "We could not find where you are. Allow location access and try again."
+    },
+    "totals": {
+      "active": "Working on",
+      "finished": "Finished",
+      "declined": "Declined"
+    },
+    "history": {
+      "title": "Your past cases",
+      "empty": "You have not finished any case yet."
+    },
+    "outcome": {
+      "treated": "Treated",
+      "sent_to_shelter": "Sent to a shelter",
+      "adopted": "Adopted",
+      "returned_to_owner": "Returned to owner",
+      "released": "Released",
+      "died": "Died",
+      "not_found": "Not found",
+      "other": "Other"
+    },
+    "more": "More",
+    "links": {
+      "lostFound": "Lost and found animals"
+    },
+    "failed": "That did not work. Please try again.",
+    "save": "Save",
+    "saving": "Saving…",
+    "back": "Go back"
   }
 }

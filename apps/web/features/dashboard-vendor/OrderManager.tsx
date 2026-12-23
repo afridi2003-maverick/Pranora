@@ -22,7 +22,7 @@ import { useSession } from '../../hooks/useSession';
 import { formatDateTime } from '../../lib/booking';
 import { PagerButtons } from '../provider/PagerButtons';
 import { sampleOrders } from './sampleData';
-import { SelectField } from './SelectField';
+import { SelectField } from '../provider/SelectField';
 
 const CHIP: Record<OrderStatus, 'pending' | 'confirmed' | 'completed' | 'neutral'> = {
   placed: 'pending',

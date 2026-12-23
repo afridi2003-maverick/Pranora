@@ -1,12 +1,14 @@
 /**
  * Rules behind the doctor, vendor and rescuer dashboards.
- * Who may read what is proven in supabase/tests/doctor_access.sql, vendor_access.sql and rescue_access.sql.
+ * Who may read what is proven in supabase/tests/doctor_access.sql, vendor_access.sql,
+ * rescue_access.sql and rescuer_dashboard.sql.
  */
 
 import test from 'node:test';
 import assert from 'node:assert';
 import { canJoinVisitCall, isDoctorProviderType, toPage } from '../../packages/api/src/provider/doctorRules.ts';
 import { withOfferPreviews } from '../../packages/api/src/rescue/offers.ts';
+import { isOpenCase, sortByUrgency } from '../../packages/api/src/rescue/rescuerRules.ts';
 import {
   canCancelOrder,
   canMarkCashReceived,
@@ -122,4 +124,23 @@ test('Vendor: product details are checked before they are sent', () => {
   assert.strictEqual(accepts({ name_bn: '  ' }), false);
   assert.strictEqual(accepts({ species: [] }), false);
   assert.strictEqual(accepts({ images: ['javascript:alert(1)'] }), false);
+});
+
+test('Rescuer: the most urgent case comes first, then the one waiting longest', () => {
+  const item = (id: string, urgency: 'critical' | 'high' | 'medium' | 'low', hour: number) => ({
+    id,
+    report: { urgency, created_at: `2026-12-24T0${hour}:00:00Z` },
+  });
+  const items = [item('low', 'low', 1), item('newer', 'high', 5), item('older', 'high', 2), item('critical', 'critical', 9)];
+
+  assert.deepStrictEqual(sortByUrgency(items).map((i) => i.id), ['critical', 'older', 'newer', 'low']);
+  assert.strictEqual(items[0]!.id, 'low', 'the given list is left as it was');
+});
+
+test('Rescuer: closed, rejected and merged cases need no more work', () => {
+  assert.strictEqual(isOpenCase('assigned'), true);
+  assert.strictEqual(isOpenCase('rescue_in_progress'), true);
+  assert.strictEqual(isOpenCase('closed'), false);
+  assert.strictEqual(isOpenCase('rejected'), false);
+  assert.strictEqual(isOpenCase('duplicate'), false);
 });

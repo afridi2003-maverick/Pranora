@@ -11,6 +11,9 @@ import type {
   AssignmentStatus,
 } from '@pranora/types';
 
+export * from './rescuer';
+export * from './rescuerRules';
+
 // ── Types ───────────────────────────────────────────────────────────────────
 
 export interface AnimalReportRow {
@@ -283,16 +286,19 @@ export interface RescueAssignmentWithReport extends RescueCaseWithReport {
  */
 export async function getMyAssignmentsWithReports(
   client: TypedSupabaseClient,
-  rescuerId: string
+  rescuerId: string,
+  status?: AssignmentStatus
 ): Promise<RescueAssignmentWithReport[]> {
+  let query = (client as any)
+    .from('rescue_assignments')
+    .select(
+      '*, rescue_case:rescue_cases!rescue_assignments_case_id_fkey(*, report:animal_reports!rescue_cases_report_id_fkey(*))'
+    )
+    .eq('rescuer_id', rescuerId);
+  if (status) query = query.eq('status', status);
+
   const [assignments, previews] = await Promise.all([
-    (client as any)
-      .from('rescue_assignments')
-      .select(
-        '*, rescue_case:rescue_cases!rescue_assignments_case_id_fkey(*, report:animal_reports!rescue_cases_report_id_fkey(*))'
-      )
-      .eq('rescuer_id', rescuerId)
-      .order('created_at', { ascending: false }),
+    query.order('created_at', { ascending: false }),
     (client as any).rpc('my_rescue_offer_previews'),
   ]);
 
