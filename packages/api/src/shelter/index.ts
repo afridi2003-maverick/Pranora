@@ -41,11 +41,11 @@ export async function registerShelter(
   const { data, error } = await (client.rpc as unknown as (fn: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: unknown }>)(
     'register_shelter',
     {
-      p_name_en: input.name,
+      p_name: input.name,
       p_name_bn: input.nameBn ?? null,
       p_phone: input.phone,
       p_email: input.email ?? null,
-      p_address_en: input.address,
+      p_address: input.address,
       p_address_bn: input.addressBn ?? null,
       p_division_id: input.divisionId ?? null,
       p_district_id: input.districtId ?? null,
