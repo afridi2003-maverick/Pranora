@@ -18,15 +18,17 @@ values
   ('10000000-0000-0000-0000-000000000007', 'dls.ctg@dls.gov.bd')
 on conflict (id) do nothing;
 
-insert into public.profiles (id, full_name_bn, full_name_en, phone, preferred_locale)
+-- AUDIT FIND-34: profiles has columns (full_name, locale), not
+-- (full_name_bn, full_name_en, preferred_locale); remap so the seed runs.
+insert into public.profiles (id, full_name, phone, locale)
 values
-  ('10000000-0000-0000-0000-000000000001', 'কেন্দ্রীয় পশু হাসপাতাল প্রশাসক', 'CVH Dhaka Admin', '+8801711000001', 'bn'),
-  ('10000000-0000-0000-0000-000000000002', 'কেয়ার পেট ক্লিনিক পরিচালক', 'Care Pet Clinic Director', '+8801711000002', 'en'),
-  ('10000000-0000-0000-0000-000000000003', 'গুলশান পেট ক্লিনিক পরিচালক', 'Gulshan Pet Clinic Admin', '+8801711000003', 'en'),
-  ('10000000-0000-0000-0000-000000000004', 'উত্তরা পেট কেয়ার পরিচালক', 'Uttara Pet Care Admin', '+8801711000004', 'en'),
-  ('10000000-0000-0000-0000-000000000005', 'প লাইফ কেয়ার পরিচালক', 'PAW Life Care Admin', '+8801711000005', 'bn'),
-  ('10000000-0000-0000-0000-000000000006', 'সাভার প্রাণিসম্পদ কর্মকর্তা', 'Savar Livestock Officer', '+8801711000006', 'bn'),
-  ('10000000-0000-0000-0000-000000000007', 'চট্টগ্রাম ভেটেরিনারি কর্মকর্তা', 'Chattogram Vet Officer', '+8801711000007', 'bn')
+  ('10000000-0000-0000-0000-000000000001', 'CVH Dhaka Admin', '+8801711000001', 'bn'),
+  ('10000000-0000-0000-0000-000000000002', 'Care Pet Clinic Director', '+8801711000002', 'en'),
+  ('10000000-0000-0000-0000-000000000003', 'Gulshan Pet Clinic Admin', '+8801711000003', 'en'),
+  ('10000000-0000-0000-0000-000000000004', 'Uttara Pet Care Admin', '+8801711000004', 'en'),
+  ('10000000-0000-0000-0000-000000000005', 'PAW Life Care Admin', '+8801711000005', 'bn'),
+  ('10000000-0000-0000-0000-000000000006', 'Savar Livestock Officer', '+8801711000006', 'bn'),
+  ('10000000-0000-0000-0000-000000000007', 'Chattogram Vet Officer', '+8801711000007', 'bn')
 on conflict (id) do nothing;
 
 -- ------------------------------------------------------------

@@ -152,7 +152,7 @@ export async function listPendingRoleRequests(
     .select(
       `user_id, role, status, created_at, verified_at, verified_by,
        profiles!user_roles_user_id_fkey (
-         full_name, full_name_bn, phone, avatar_url
+         full_name, phone, avatar_url
        )`
     )
     .eq('status', 'pending')
@@ -175,7 +175,7 @@ export async function listPendingRoleRequests(
     verified_at: row.verified_at,
     verified_by: row.verified_by,
     full_name: row.profiles?.full_name ?? null,
-    full_name_bn: row.profiles?.full_name_bn ?? null,
+    full_name_bn: null,
     phone: row.profiles?.phone ?? null,
     avatar_url: row.profiles?.avatar_url ?? null,
   }));
