@@ -265,7 +265,7 @@ export async function listMedicalRecords(
     .from('medical_records' as never)
     .select(`
       *,
-      vet:vets(id, name_en, name_bn),
+      vet:vets(id, name_en:full_name_en, name_bn:full_name_bn),
       prescriptions(*)
     `)
     .eq('pet_id', petId)
@@ -285,7 +285,7 @@ export async function addMedicalRecord(
   const { data: record, error: recordErr } = await client
     .from('medical_records' as never)
     .insert(recordPayload as never)
-    .select(`*, vet:vets(id, name_en, name_bn)`)
+    .select(`*, vet:vets(id, name_en:full_name_en, name_bn:full_name_bn)`)
     .single();
 
   if (recordErr || !record) {
@@ -300,7 +300,10 @@ export async function addMedicalRecord(
       ...p,
       medical_record_id: typedRecord.id,
     }));
-    await client.from('prescriptions' as never).insert(presPayload as never);
+    const { error: presErr } = await client.from('prescriptions' as never).insert(presPayload as never);
+    if (presErr) {
+      return { data: typedRecord, error: `Record saved, but its prescriptions were not: ${presErr.message}` };
+    }
   }
 
   return { data: typedRecord };
@@ -431,7 +434,7 @@ export async function getPrescriptionByBooking(
     .select(`
       *,
       vet:vets(id, bvc_reg_no, profile:profiles(full_name, phone)),
-      pet:pets(id, name, species, breed, dob),
+      pet:pets(id, name, species, breed_other, date_of_birth, breed:breeds(name_en, name_bn)),
       prescriptions(*)
     `)
     .eq('booking_id', bookingId)
