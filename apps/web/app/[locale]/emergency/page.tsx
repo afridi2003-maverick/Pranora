@@ -2,13 +2,10 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { useParams } from 'next/navigation';
 import { useLocale } from '@pranora/i18n';
 
 export default function EmergencyPage() {
-  const params = useParams();
-  const locale = (params?.locale as string) ?? 'bn';
-  const { isBangla } = useLocale();
+  const { locale, isBangla } = useLocale();
 
   return (
     <div className="min-h-screen bg-danger-soft text-content-primary">
