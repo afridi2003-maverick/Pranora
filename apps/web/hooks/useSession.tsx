@@ -17,16 +17,60 @@ export interface SessionUser {
   email?: string | null;
 }
 
+export const isDemoLoginEnabled =
+  process.env.NEXT_PUBLIC_ENABLE_DEMO_LOGIN === 'true';
+
+const DEMO_STORAGE_KEY = 'pranora-demo-session';
+
+const DEMO_USER: SessionUser = {
+  id: 'demo-user-pranora',
+  phone: '+8801700000000',
+  email: null,
+};
+
+const DEMO_PROFILE: ProfileRow = {
+  id: 'demo-user-pranora',
+  full_name: 'ডেমো ব্যবহারকারী',
+  phone: '+8801700000000',
+  email: null,
+  email_verified: true,
+  email_verified_at: '2026-01-01T00:00:00.000Z',
+  avatar_url: null,
+  locale: 'bn',
+  district_id: 18,
+  push_token: null,
+  sms_opt_in: false,
+  created_at: '2026-01-01T00:00:00.000Z',
+  updated_at: '2026-01-01T00:00:00.000Z',
+};
+
+const DEMO_ROLES: UserRoleRecord[] = [
+  {
+    user_id: 'demo-user-pranora',
+    role: 'owner',
+    status: 'verified',
+    verified_by: null,
+    verified_at: null,
+    created_at: '2026-01-01T00:00:00.000Z',
+  },
+];
+
 export interface SessionContextValue {
   supabase: TypedSupabaseClient;
   user: SessionUser | null;
   profile: ProfileRow | null;
   roles: UserRoleRecord[];
+  accessToken: string | null;
+  isAdmin: boolean;
+  isDemo: boolean;
+  isDemoLoginEnabled: boolean;
   isLoading: boolean;
   isAuthenticated: boolean;
   isConfigured: boolean;
   refreshSession: () => Promise<void>;
+  signInDemo: () => void;
   signOut: () => Promise<void>;
+  authFetch: (input: string, init?: RequestInit) => Promise<Response>;
 }
 
 const SessionContext = createContext<SessionContextValue | null>(null);
@@ -36,15 +80,60 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<SessionUser | null>(null);
   const [profile, setProfile] = useState<ProfileRow | null>(null);
   const [roles, setRoles] = useState<UserRoleRecord[]>([]);
+  const [accessToken, setAccessToken] = useState<string | null>(null);
+  const [isDemo, setIsDemo] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const configured = isSupabaseConfigured();
 
+  const clearLocalSessionState = useCallback(() => {
+    setUser(null);
+    setProfile(null);
+    setRoles([]);
+    setAccessToken(null);
+    setIsDemo(false);
+    if (typeof window !== 'undefined') {
+      try {
+        window.sessionStorage.removeItem(DEMO_STORAGE_KEY);
+        window.sessionStorage.clear();
+        const theme = window.localStorage.getItem('pranora-theme');
+        const locale = window.localStorage.getItem('pranora-locale');
+        Object.keys(window.localStorage).forEach((k) => {
+          if (k.startsWith('sb-') || k.startsWith('pranora-cache-')) {
+            window.localStorage.removeItem(k);
+          }
+        });
+        if (theme) window.localStorage.setItem('pranora-theme', theme);
+        if (locale) window.localStorage.setItem('pranora-locale', locale);
+      } catch {
+        // ignore storage errors
+      }
+    }
+  }, []);
+
+  const signInDemo = useCallback(() => {
+    if (!isDemoLoginEnabled) return;
+    if (typeof window !== 'undefined') {
+      try {
+        window.sessionStorage.setItem(DEMO_STORAGE_KEY, 'true');
+      } catch {
+        // ignore storage errors
+      }
+    }
+    setUser(DEMO_USER);
+    setProfile(DEMO_PROFILE);
+    setRoles(DEMO_ROLES);
+    setAccessToken(null);
+    setIsDemo(true);
+    setIsLoading(false);
+  }, []);
+
   const loadUserDetails = useCallback(
-    async (authUser: { id: string; phone?: string; email?: string } | null) => {
-      if (!authUser) {
-        setUser(null);
-        setProfile(null);
-        setRoles([]);
+    async (
+      authUser: { id: string; phone?: string; email?: string } | null,
+      token: string | null
+    ) => {
+      if (!authUser || !token) {
+        clearLocalSessionState();
         return;
       }
 
@@ -53,6 +142,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
         phone: authUser.phone ?? null,
         email: authUser.email ?? null,
       });
+      setAccessToken(token);
 
       try {
         const [prof, userRoles] = await Promise.all([
@@ -62,48 +152,114 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
         setProfile(prof);
         setRoles(userRoles);
       } catch {
-        // Keep auth user even if profile/roles fail when offline/unseeded
+        // Keep auth user even if profile/roles fail temporarily
       }
     },
-    [supabase]
+    [supabase, clearLocalSessionState]
   );
+
+  const handleSignOut = useCallback(async () => {
+    try {
+      await apiSignOut(supabase);
+    } finally {
+      clearLocalSessionState();
+    }
+  }, [supabase, clearLocalSessionState]);
 
   const refreshSession = useCallback(async () => {
     setIsLoading(true);
     try {
-      const { data } = await supabase.auth.getSession();
-      await loadUserDetails(data.session?.user ?? null);
+      // Restore preset demo session when enabled
+      if (isDemoLoginEnabled && typeof window !== 'undefined') {
+        try {
+          if (window.sessionStorage.getItem(DEMO_STORAGE_KEY) === 'true') {
+            setUser(DEMO_USER);
+            setProfile(DEMO_PROFILE);
+            setRoles(DEMO_ROLES);
+            setAccessToken(null);
+            setIsDemo(true);
+            return;
+          }
+        } catch {
+          // ignore storage errors
+        }
+      }
+
+      const { data, error } = await supabase.auth.getSession();
+      const session = data.session;
+
+      // Auto-logout if token expired or error
+      if (
+        error ||
+        !session ||
+        (session.expires_at && session.expires_at * 1000 < Date.now())
+      ) {
+        if (session) {
+          await apiSignOut(supabase).catch(() => {});
+        }
+        clearLocalSessionState();
+        return;
+      }
+
+      setIsDemo(false);
+      await loadUserDetails(session.user, session.access_token);
     } catch {
-      setUser(null);
-      setProfile(null);
-      setRoles([]);
+      clearLocalSessionState();
     } finally {
       setIsLoading(false);
     }
-  }, [supabase, loadUserDetails]);
+  }, [supabase, loadUserDetails, clearLocalSessionState]);
 
   useEffect(() => {
     void refreshSession();
 
-    const { data: subscription } = supabase.auth.onAuthStateChange((_event, session) => {
-      void loadUserDetails(session?.user ?? null);
+    const { data: subscription } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === 'SIGNED_OUT' || !session) {
+        const keepDemo =
+          isDemoLoginEnabled &&
+          typeof window !== 'undefined' &&
+          window.sessionStorage.getItem(DEMO_STORAGE_KEY) === 'true';
+        if (!keepDemo) {
+          clearLocalSessionState();
+        }
+        setIsLoading(false);
+        return;
+      }
+      setIsDemo(false);
+      void loadUserDetails(session.user, session.access_token);
       setIsLoading(false);
     });
 
     return () => {
       subscription.subscription.unsubscribe();
     };
-  }, [supabase, refreshSession, loadUserDetails]);
+  }, [supabase, refreshSession, loadUserDetails, clearLocalSessionState]);
 
-  const handleSignOut = useCallback(async () => {
-    try {
-      await apiSignOut(supabase);
-    } finally {
-      setUser(null);
-      setProfile(null);
-      setRoles([]);
-    }
-  }, [supabase]);
+  const authFetch = useCallback(
+    async (input: string, init: RequestInit = {}) => {
+      const { data } = await supabase.auth.getSession();
+      const token = data.session?.access_token ?? accessToken;
+
+      const headers = new Headers(init.headers);
+      if (token) {
+        headers.set('Authorization', `Bearer ${token}`);
+      }
+      if (!headers.has('Content-Type') && init.body) {
+        headers.set('Content-Type', 'application/json');
+      }
+
+      const res = await fetch(input, { ...init, headers });
+      if (res.status === 401) {
+        await handleSignOut();
+      }
+      return res;
+    },
+    [supabase, accessToken, handleSignOut]
+  );
+
+  // Demo user ALWAYS has normal owner role only (never admin)
+  const isAdmin =
+    !isDemo && roles.some((r) => r.role === 'admin' && r.status === 'verified');
 
   return (
     <SessionContext.Provider
@@ -112,11 +268,17 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
         user,
         profile,
         roles,
+        accessToken,
+        isAdmin,
+        isDemo,
+        isDemoLoginEnabled,
         isLoading,
-        isAuthenticated: Boolean(user),
+        isAuthenticated: Boolean(user && (accessToken || isDemo)),
         isConfigured: configured,
         refreshSession,
+        signInDemo,
         signOut: handleSignOut,
+        authFetch,
       }}
     >
       {children}

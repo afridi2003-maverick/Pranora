@@ -9,33 +9,35 @@ import {
   Card,
   Input,
   Phone,
-  Mail,
   Lock,
   CheckCircle2,
   AlertCircle,
 } from '@pranora/ui';
 import {
   normalizeBdPhone,
-  signInWithEmailOtp,
   signInWithPhoneOtp,
-  verifyEmailOtp,
   verifyPhoneOtp,
 } from '@pranora/api';
-import { phoneSchema, emailSchema } from '@pranora/validation';
+import { phoneSchema } from '@pranora/validation';
 import { useSession } from '../../../../hooks/useSession';
 import { useToast } from '../../../../components/ToastProvider';
 
-type FieldErrors = Partial<Record<'phone' | 'email' | 'otp', string>>;
+type FieldErrors = Partial<Record<'phone' | 'otp', string>>;
 
 export default function LoginPage() {
   const router = useRouter();
   const { locale, isBangla } = useLocale();
-  const { supabase, isConfigured, isAuthenticated, refreshSession } = useSession();
+  const {
+    supabase,
+    isConfigured,
+    isAuthenticated,
+    isDemoLoginEnabled,
+    signInDemo,
+    refreshSession,
+  } = useSession();
   const { showToast } = useToast();
 
-  const [activeTab, setActiveTab] = useState<'phone' | 'email'>('phone');
   const [phone, setPhone] = useState('');
-  const [email, setEmail] = useState('');
   const [otpToken, setOtpToken] = useState('');
 
   const [step, setStep] = useState<'input' | 'verify'>('input');
@@ -47,7 +49,7 @@ export default function LoginPage() {
 
   useEffect(() => {
     if (isAuthenticated) {
-      router.replace(`/${locale}`);
+      router.replace(`/${locale}/pets`);
     }
   }, [isAuthenticated, locale, router]);
 
@@ -67,39 +69,53 @@ export default function LoginPage() {
     if (errorMsg) setErrorMsg(null);
   };
 
+  const handleDemoLogin = () => {
+    signInDemo();
+    showToast({
+      type: 'success',
+      message: isBangla
+        ? 'ডেমো মোডে লগইন হয়েছে (নমুনা ডেটা)'
+        : 'Signed in as Demo User (sample data)',
+    });
+    router.push(`/${locale}/pets`);
+  };
+
   const handleSendOtp = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
     setSuccessMsg(null);
 
-    if (activeTab === 'phone') {
-      const normalized = normalizeBdPhone(phone);
-      const validation = phoneSchema.safeParse(normalized);
-      if (!validation.success) {
-        const msg = isBangla
-          ? 'সঠিক বাংলাদেশি মোবাইল নম্বর দিন (যেমন: 01712345678 বা +8801712345678)'
-          : 'Enter a valid Bangladeshi phone number (e.g. 01712345678 or +8801712345678)';
-        setFieldErrors({ phone: msg });
-        setErrorMsg(msg);
-        return;
-      }
-    } else {
-      const validation = emailSchema.safeParse(email);
-      if (!validation.success) {
-        const msg = isBangla ? 'সঠিক ইমেইল ঠিকানা দিন' : 'Enter a valid email address';
-        setFieldErrors({ email: msg });
-        setErrorMsg(msg);
-        return;
-      }
+    const normalized = normalizeBdPhone(phone);
+    const validation = phoneSchema.safeParse(normalized);
+    if (!validation.success) {
+      const msg = isBangla
+        ? 'সঠিক বাংলাদেশি মোবাইল নম্বর দিন (যেমন: 01712345678 বা +8801712345678)'
+        : 'Enter a valid Bangladeshi phone number (e.g. 01712345678 or +8801712345678)';
+      setFieldErrors({ phone: msg });
+      setErrorMsg(msg);
+      return;
     }
 
     setFieldErrors({});
     setIsLoading(true);
     try {
-      const res =
-        activeTab === 'phone'
-          ? await signInWithPhoneOtp(supabase, phone)
-          : await signInWithEmailOtp(supabase, email);
+      const rateRes = await fetch('/api/auth/rate-limit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ identifier: phone }),
+      });
+      if (rateRes.status === 429) {
+        const rateBody = (await rateRes.json().catch(() => ({}))) as { error?: string };
+        setErrorMsg(
+          rateBody.error ||
+            (isBangla
+              ? 'অনেকবার চেষ্টা করা হয়েছে। অনুগ্রহ করে কিছুক্ষণ পরে চেষ্টা করুন।'
+              : 'Too many login attempts. Please wait before trying again.')
+        );
+        return;
+      }
+
+      const res = await signInWithPhoneOtp(supabase, phone);
 
       if (!res.success) {
         setErrorMsg(
@@ -143,10 +159,23 @@ export default function LoginPage() {
     setFieldErrors({});
     setIsLoading(true);
     try {
-      const res =
-        activeTab === 'phone'
-          ? await verifyPhoneOtp(supabase, phone, otpToken)
-          : await verifyEmailOtp(supabase, email, otpToken);
+      const rateRes = await fetch('/api/auth/rate-limit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ identifier: phone }),
+      });
+      if (rateRes.status === 429) {
+        const rateBody = (await rateRes.json().catch(() => ({}))) as { error?: string };
+        setErrorMsg(
+          rateBody.error ||
+            (isBangla
+              ? 'অনেকবার চেষ্টা করা হয়েছে। অনুগ্রহ করে কিছুক্ষণ পরে চেষ্টা করুন।'
+              : 'Too many login attempts. Please wait before trying again.')
+        );
+        return;
+      }
+
+      const res = await verifyPhoneOtp(supabase, phone, otpToken);
 
       if (!res.success) {
         setErrorMsg(
@@ -160,7 +189,7 @@ export default function LoginPage() {
         type: 'success',
         message: isBangla ? 'সফলভাবে লগইন হয়েছে!' : 'Successfully signed in!',
       });
-      router.push(`/${locale}`);
+      router.push(`/${locale}/pets`);
     } catch (err) {
       setErrorMsg(
         err instanceof Error
@@ -177,7 +206,6 @@ export default function LoginPage() {
   return (
     <main className="min-h-[calc(100vh-80px)] flex items-center justify-center p-4 py-8 sm:py-12">
       <div className="w-full max-w-md space-y-5">
-        {/* Brand header — matches Sign Up page */}
         <div className="text-center">
           <span className="text-4xl mb-2 inline-block" aria-hidden="true">
             🐾
@@ -204,43 +232,6 @@ export default function LoginPage() {
             </div>
           )}
 
-          {step === 'input' && (
-            <div className="grid grid-cols-2 gap-1.5 p-1 mb-5 rounded-lg bg-app-elevated border border-stroke-subtle">
-              <button
-                type="button"
-                onClick={() => {
-                  setActiveTab('phone');
-                  setFieldErrors({});
-                  setErrorMsg(null);
-                }}
-                className={`py-2 px-3 rounded-md text-xs sm:text-sm font-semibold transition-colors cursor-pointer flex items-center justify-center gap-1.5 ${
-                  activeTab === 'phone'
-                    ? 'bg-app-card text-green-800 dark:text-lime-400 shadow-sm border border-stroke-subtle'
-                    : 'text-content-secondary hover:text-content-primary'
-                }`}
-              >
-                <Phone className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>{isBangla ? 'ফোন নম্বর' : 'Phone Number'}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setActiveTab('email');
-                  setFieldErrors({});
-                  setErrorMsg(null);
-                }}
-                className={`py-2 px-3 rounded-md text-xs sm:text-sm font-semibold transition-colors cursor-pointer flex items-center justify-center gap-1.5 ${
-                  activeTab === 'email'
-                    ? 'bg-app-card text-green-800 dark:text-lime-400 shadow-sm border border-stroke-subtle'
-                    : 'text-content-secondary hover:text-content-primary'
-                }`}
-              >
-                <Mail className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>{isBangla ? 'ইমেইল' : 'Email'}</span>
-              </button>
-            </div>
-          )}
-
           {errorMsg && (
             <div
               role="alert"
@@ -263,48 +254,29 @@ export default function LoginPage() {
 
           {step === 'input' ? (
             <form onSubmit={handleSendOtp} noValidate className="space-y-4">
-              {activeTab === 'phone' ? (
-                <Input
-                  id="login-phone"
-                  name="phone"
-                  type="tel"
-                  inputMode="tel"
-                  autoComplete="tel"
-                  required
-                  label={`${isBangla ? 'মোবাইল নম্বর' : 'Mobile Number'} *`}
-                  placeholder="01712345678"
-                  value={phone}
-                  onChange={(e) => {
-                    setPhone(e.target.value);
-                    clearFieldError('phone');
-                  }}
-                  leftIcon={<Phone className="w-4 h-4" />}
-                  error={fieldErrors.phone}
-                  helperText={
-                    isBangla
-                      ? 'আমরা এই নম্বরে ৬ সংখ্যার একটি OTP পাঠাব'
-                      : 'We will send a 6-digit OTP to this number'
-                  }
-                  className="font-mono text-base"
-                />
-              ) : (
-                <Input
-                  id="login-email"
-                  name="email"
-                  type="email"
-                  autoComplete="email"
-                  required
-                  label={`${isBangla ? 'ইমেইল ঠিকানা' : 'Email Address'} *`}
-                  placeholder="user@example.com"
-                  value={email}
-                  onChange={(e) => {
-                    setEmail(e.target.value);
-                    clearFieldError('email');
-                  }}
-                  leftIcon={<Mail className="w-4 h-4" />}
-                  error={fieldErrors.email}
-                />
-              )}
+              <Input
+                id="login-phone"
+                name="phone"
+                type="tel"
+                inputMode="tel"
+                autoComplete="tel"
+                required
+                label={`${isBangla ? 'মোবাইল নম্বর' : 'Mobile Number'} *`}
+                placeholder="01712345678"
+                value={phone}
+                onChange={(e) => {
+                  setPhone(e.target.value);
+                  clearFieldError('phone');
+                }}
+                leftIcon={<Phone className="w-4 h-4" />}
+                error={fieldErrors.phone}
+                helperText={
+                  isBangla
+                    ? 'আমরা এই নম্বরে ৬ সংখ্যার একটি OTP পাঠাব'
+                    : 'We will send a 6-digit OTP to this number'
+                }
+                className="font-mono text-base"
+              />
 
               <Button
                 type="submit"
@@ -322,13 +294,21 @@ export default function LoginPage() {
                   ? 'OTP কোড পাঠান'
                   : 'Send OTP Code'}
               </Button>
+
+              {isDemoLoginEnabled && (
+                <button
+                  type="button"
+                  onClick={handleDemoLogin}
+                  className="w-full min-h-[44px] px-4 py-2.5 rounded-full border border-stroke-medium bg-transparent hover:bg-app-elevated text-sm font-semibold text-content-primary transition-colors cursor-pointer"
+                >
+                  {isBangla ? 'ডেমো লগইন' : 'Demo Login'}
+                </button>
+              )}
             </form>
           ) : (
             <form onSubmit={handleVerifyOtp} noValidate className="space-y-4">
               <div className="flex items-center justify-between text-xs text-content-secondary">
-                <span>
-                  {activeTab === 'phone' ? phone : email}
-                </span>
+                <span>{phone}</span>
                 <button
                   type="button"
                   onClick={() => {
@@ -405,7 +385,7 @@ export default function LoginPage() {
               href={`/${locale}/signup`}
               className="font-semibold text-green-700 dark:text-lime-400 hover:underline"
             >
-              {isBangla ? 'অ্যাকাউন্ট তৈরি করুন' : 'Sign Up'}
+              {isBangla ? 'সাইন আপ' : 'Sign Up'}
             </Link>
           </div>
         </Card>
