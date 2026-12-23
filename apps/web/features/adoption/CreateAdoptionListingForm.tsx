@@ -3,19 +3,15 @@
 import React, { useState } from 'react';
 import { useLocale } from '@pranora/i18n';
 import { Card, Button, Input } from '@pranora/ui';
-import type { CreateListingPayload } from '@pranora/api';
+import type { CreateListingPayload, EligiblePetItem } from '@pranora/api';
 import type { SpeciesType, PetGender } from '@pranora/types';
-import {
-  DISTRICT_MAP,
-  MOCK_ELIGIBLE_PETS,
-  type EligiblePetForAdoption,
-} from './mockData';
+import { districtOptions, DHAKA_DISTRICT_ID } from '../../lib/districts';
 
 interface CreateAdoptionListingFormProps {
   isApprovedLister?: boolean;
   userRole?: 'shelter' | 'adoption_lister' | 'admin' | 'owner';
   shelterId?: string | null;
-  pets?: EligiblePetForAdoption[];
+  pets: EligiblePetItem[];
   onSubmitListing?: (payload: CreateListingPayload) => Promise<{ success: boolean; error?: string }>;
   onCancel?: () => void;
 }
@@ -24,7 +20,7 @@ export function CreateAdoptionListingForm({
   isApprovedLister = true,
   userRole = 'shelter',
   shelterId = null,
-  pets = MOCK_ELIGIBLE_PETS,
+  pets,
   onSubmitListing,
   onCancel,
 }: CreateAdoptionListingFormProps) {
@@ -38,7 +34,7 @@ export function CreateAdoptionListingForm({
   const [titleEn, setTitleEn] = useState('');
   const [descriptionBn, setDescriptionBn] = useState('');
   const [descriptionEn, setDescriptionEn] = useState('');
-  const [districtId, setDistrictId] = useState<number>(1);
+  const [districtId, setDistrictId] = useState<number>(DHAKA_DISTRICT_ID);
   const [areaText, setAreaText] = useState('');
   const [isVaccinated, setIsVaccinated] = useState(false);
   const [isNeutered, setIsNeutered] = useState(false);
@@ -48,15 +44,14 @@ export function CreateAdoptionListingForm({
   const [statusMessage, setStatusMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
   // Auto-populate when a pet profile is picked
-  const handleSelectPet = (pet: EligiblePetForAdoption) => {
+  const handleSelectPet = (pet: EligiblePetItem) => {
     if (pet.has_active_listing) return;
 
     setSelectedPetId(pet.id);
     setSpecies(pet.species);
     setGender(pet.gender);
-    setAgeMonths(pet.age_months);
-    setIsVaccinated(pet.is_vaccinated);
-    setIsNeutered(pet.is_neutered);
+    setAgeMonths(pet.age_months ?? '');
+    setIsNeutered(pet.is_neutered ?? false);
 
     if (pet.photo_url) {
       setPhotos((prev) => (prev.includes(pet.photo_url!) ? prev : [pet.photo_url!, ...prev]));
@@ -185,8 +180,8 @@ export function CreateAdoptionListingForm({
       <Card
         className={`p-4 border ${
           isApprovedLister
-            ? 'bg-emerald-50/70 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-100'
-            : 'bg-amber-50/80 dark:bg-amber-950/30 border-amber-300 dark:border-amber-800 text-amber-900 dark:text-amber-100'
+            ? 'bg-app-tinted border-stroke-medium text-accent'
+            : 'bg-warning-soft border-warning-line text-warning'
         }`}
       >
         <div className="flex items-center justify-between flex-wrap gap-2">
@@ -216,8 +211,8 @@ export function CreateAdoptionListingForm({
           <span
             className={`text-xs px-2.5 py-1 rounded-full font-bold uppercase ${
               isApprovedLister
-                ? 'bg-emerald-200 dark:bg-emerald-800 text-emerald-900 dark:text-emerald-100'
-                : 'bg-amber-200 dark:bg-amber-800 text-amber-900 dark:text-amber-100'
+                ? 'bg-app-tinted text-accent'
+                : 'bg-warning-soft text-warning'
             }`}
           >
             {isApprovedLister
@@ -228,12 +223,12 @@ export function CreateAdoptionListingForm({
       </Card>
 
       {/* 2. Step 1: Select Pet Profile */}
-      <Card className="p-6 bg-white dark:bg-neutral-900 border-stroke-subtle shadow-sm space-y-4">
+      <Card className="p-6 bg-app-card border-stroke-subtle shadow-sm space-y-4">
         <div>
-          <h2 className="text-lg font-bold text-foreground">
-            {isBangla ? '১. পোষা প্রাণীর প্রোফাইল নির্বাচন করুন (ADP-2)' : '1. Select Pet Profile (ADP-2)'}
+          <h2 className="text-lg font-bold text-content-primary">
+            {isBangla ? '১. পোষা প্রাণীর প্রোফাইল নির্বাচন করুন' : '1. Select Pet Profile'}
           </h2>
-          <p className="text-sm text-foreground-secondary">
+          <p className="text-sm text-content-secondary">
             {isBangla
               ? 'প্রাণীর বিদ্যমান প্রোফাইল বেছে নিন। তথ্য স্বয়ংক্রিয়ভাবে যুক্ত হবে।'
               : 'Choose an existing pet profile to auto-populate species, age, and photos.'}
@@ -249,10 +244,10 @@ export function CreateAdoptionListingForm({
                 onClick={() => handleSelectPet(pet)}
                 className={`p-3 rounded-xl border text-left transition-all cursor-pointer relative ${
                   pet.has_active_listing
-                    ? 'opacity-50 cursor-not-allowed bg-neutral-100 dark:bg-neutral-800 border-neutral-300'
+                    ? 'opacity-50 cursor-not-allowed bg-app-elevated border-stroke-medium'
                     : isSelected
-                    ? 'border-emerald-600 bg-emerald-50/50 dark:bg-emerald-950/20 shadow-sm ring-2 ring-emerald-500/20'
-                    : 'border-stroke-subtle hover:border-neutral-400 bg-white dark:bg-neutral-900'
+                    ? 'border-stroke-active bg-app-tinted shadow-sm ring-2 ring-stroke-focus'
+                    : 'border-stroke-subtle hover:border-stroke-medium bg-app-card'
                 }`}
               >
                 {pet.photo_url && (
@@ -263,21 +258,22 @@ export function CreateAdoptionListingForm({
                   />
                 )}
                 <div className="flex items-center justify-between">
-                  <h3 className="font-bold text-sm text-foreground">{pet.name}</h3>
-                  <span className="text-xs capitalize font-medium text-foreground-secondary">
+                  <h3 className="font-bold text-sm text-content-primary">{pet.name}</h3>
+                  <span className="text-xs capitalize font-medium text-content-secondary">
                     {pet.species}
                   </span>
                 </div>
-                <p className="text-xs text-foreground-secondary mt-0.5">
-                  {pet.age_months} {isBangla ? 'মাস' : 'months'} · {pet.gender}
+                <p className="text-xs text-content-secondary mt-0.5">
+                  {pet.age_months !== null && <>{pet.age_months} {isBangla ? 'মাস' : 'months'} · </>}
+                  {pet.gender}
                 </p>
                 {pet.has_active_listing && (
-                  <span className="inline-block mt-1 text-[10px] font-bold text-amber-700 dark:text-amber-400">
+                  <span className="inline-block mt-1 text-[10px] font-bold text-warning">
                     {isBangla ? 'ইতিমধ্যে তালিকাভুক্ত' : 'Already Listed'}
                   </span>
                 )}
                 {isSelected && (
-                  <span className="absolute top-2 right-2 bg-emerald-600 text-white rounded-full p-1 text-xs">
+                  <span className="absolute top-2 right-2 bg-green-600 text-white rounded-full p-1 text-xs">
                     ✓
                   </span>
                 )}
@@ -288,12 +284,12 @@ export function CreateAdoptionListingForm({
       </Card>
 
       {/* 3. Step 2: Listing Details */}
-      <Card className="p-6 bg-white dark:bg-neutral-900 border-stroke-subtle shadow-sm space-y-4">
+      <Card className="p-6 bg-app-card border-stroke-subtle shadow-sm space-y-4">
         <div>
-          <h2 className="text-lg font-bold text-foreground">
+          <h2 className="text-lg font-bold text-content-primary">
             {isBangla ? '২. তালিকার বিবরণ (দ্বিভাষিক)' : '2. Listing Details (Bilingual)'}
           </h2>
-          <p className="text-sm text-foreground-secondary">
+          <p className="text-sm text-content-secondary">
             {isBangla
               ? 'বাংলা ও ইংরেজিতে শিরোনাম এবং বিস্তারিত তথ্য দিন।'
               : 'Provide titles and detailed descriptions in Bangla and English.'}
@@ -302,10 +298,10 @@ export function CreateAdoptionListingForm({
 
         <div className="space-y-3">
           <div>
-            <label className="block text-xs font-semibold text-foreground mb-1">
+            <label htmlFor="create-adoption-listing-form-1" className="block text-xs font-semibold text-content-primary mb-1">
               {isBangla ? 'শিরোনাম (বাংলা)' : 'Title (Bangla)'}
             </label>
-            <Input
+            <Input id="create-adoption-listing-form-1"
               value={titleBn}
               onChange={(e) => setTitleBn(e.target.value)}
               placeholder="যেমন: টফি - শান্ত ও আদুরে ছানা"
@@ -313,10 +309,10 @@ export function CreateAdoptionListingForm({
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-foreground mb-1">
+            <label htmlFor="create-adoption-listing-form-2" className="block text-xs font-semibold text-content-primary mb-1">
               {isBangla ? 'শিরোনাম (ইংরেজি)' : 'Title (English)'}
             </label>
-            <Input
+            <Input id="create-adoption-listing-form-2"
               value={titleEn}
               onChange={(e) => setTitleEn(e.target.value)}
               placeholder="e.g. Toffee - Gentle & Playful Deshi Pup"
@@ -324,12 +320,12 @@ export function CreateAdoptionListingForm({
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-foreground mb-1">
+            <label htmlFor="create-adoption-listing-form-1" className="block text-xs font-semibold text-content-primary mb-1">
               {isBangla ? 'বিবরণ (বাংলা)' : 'Description (Bangla)'}
             </label>
-            <textarea
+            <textarea id="create-adoption-listing-form-1"
               rows={3}
-              className="w-full px-3 py-2 text-sm rounded-lg border border-stroke-subtle bg-transparent text-foreground focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              className="w-full px-3 py-2 text-sm rounded-lg border border-stroke-subtle bg-transparent text-content-primary focus:outline-none focus:ring-2 focus:ring-stroke-focus"
               value={descriptionBn}
               onChange={(e) => setDescriptionBn(e.target.value)}
               placeholder="প্রাণীটির স্বভাব, খাদ্যভ্যাস, আচরণ ও পরিবারের প্রয়োজনীয়তা..."
@@ -337,12 +333,12 @@ export function CreateAdoptionListingForm({
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-foreground mb-1">
+            <label htmlFor="create-adoption-listing-form-2" className="block text-xs font-semibold text-content-primary mb-1">
               {isBangla ? 'বিবরণ (ইংরেজি)' : 'Description (English)'}
             </label>
-            <textarea
+            <textarea id="create-adoption-listing-form-2"
               rows={3}
-              className="w-full px-3 py-2 text-sm rounded-lg border border-stroke-subtle bg-transparent text-foreground focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              className="w-full px-3 py-2 text-sm rounded-lg border border-stroke-subtle bg-transparent text-content-primary focus:outline-none focus:ring-2 focus:ring-stroke-focus"
               value={descriptionEn}
               onChange={(e) => setDescriptionEn(e.target.value)}
               placeholder="Temperament, habits, friendly with kids/other pets..."
@@ -352,12 +348,12 @@ export function CreateAdoptionListingForm({
       </Card>
 
       {/* 4. Step 3: Location & Health Details */}
-      <Card className="p-6 bg-white dark:bg-neutral-900 border-stroke-subtle shadow-sm space-y-4">
+      <Card className="p-6 bg-app-card border-stroke-subtle shadow-sm space-y-4">
         <div>
-          <h2 className="text-lg font-bold text-foreground">
+          <h2 className="text-lg font-bold text-content-primary">
             {isBangla ? '৩. এলাকা ও স্বাস্থ্য তথ্য' : '3. Area & Health Information'}
           </h2>
-          <p className="text-xs text-foreground-secondary">
+          <p className="text-xs text-content-secondary">
             {isBangla
               ? 'নিরাপত্তার স্বার্থে কেবল জেলা ও এলাকা উল্লেখ করুন (বাড়ির সুনির্দিষ্ট ঠিকানা প্রকাশ করবেন না)।'
               : 'For animal safety, only mention district & general area. No exact street addresses.'}
@@ -366,27 +362,27 @@ export function CreateAdoptionListingForm({
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className="block text-xs font-semibold text-foreground mb-1">
+            <label htmlFor="create-adoption-listing-form-3" className="block text-xs font-semibold text-content-primary mb-1">
               {isBangla ? 'জেলা / District *' : 'District *'}
             </label>
-            <select
+            <select id="create-adoption-listing-form-3"
               value={districtId}
               onChange={(e) => setDistrictId(Number(e.target.value))}
-              className="w-full px-3 py-2 text-sm rounded-lg border border-stroke-subtle bg-white dark:bg-neutral-800 text-foreground"
+              className="w-full px-3 py-2 text-sm rounded-lg border border-stroke-subtle bg-app-card text-content-primary"
             >
-              {Object.entries(DISTRICT_MAP).map(([id, names]) => (
-                <option key={id} value={id}>
-                  {isBangla ? names.bn : names.en}
+              {districtOptions(isBangla).map((d) => (
+                <option key={d.id} value={d.id}>
+                  {d.name}
                 </option>
               ))}
             </select>
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-foreground mb-1">
+            <label htmlFor="create-adoption-listing-form-3" className="block text-xs font-semibold text-content-primary mb-1">
               {isBangla ? 'এলাকা / পাড়া (ঐচ্ছিক)' : 'Area / Neighborhood (Optional)'}
             </label>
-            <Input
+            <Input id="create-adoption-listing-form-3"
               value={areaText}
               onChange={(e) => setAreaText(e.target.value)}
               placeholder={isBangla ? 'যেমন: ধানমন্ডি, মিরপুর' : 'e.g. Dhanmondi, Mirpur'}
@@ -395,22 +391,22 @@ export function CreateAdoptionListingForm({
         </div>
 
         <div className="flex items-center gap-6 pt-2">
-          <label className="flex items-center gap-2 cursor-pointer text-sm font-medium text-foreground">
+          <label className="flex items-center gap-2 cursor-pointer text-sm font-medium text-content-primary">
             <input
               type="checkbox"
               checked={isVaccinated}
               onChange={(e) => setIsVaccinated(e.target.checked)}
-              className="w-4 h-4 text-emerald-600 rounded"
+              className="w-4 h-4 text-accent rounded"
             />
             <span>💉 {isBangla ? 'ভ্যাকসিন দেওয়া আছে' : 'Vaccinated'}</span>
           </label>
 
-          <label className="flex items-center gap-2 cursor-pointer text-sm font-medium text-foreground">
+          <label className="flex items-center gap-2 cursor-pointer text-sm font-medium text-content-primary">
             <input
               type="checkbox"
               checked={isNeutered}
               onChange={(e) => setIsNeutered(e.target.checked)}
-              className="w-4 h-4 text-emerald-600 rounded"
+              className="w-4 h-4 text-accent rounded"
             />
             <span>✂️ {isBangla ? 'নিউটার্ড / স্পেড' : 'Neutered / Spayed'}</span>
           </label>
@@ -418,12 +414,12 @@ export function CreateAdoptionListingForm({
       </Card>
 
       {/* 5. Step 4: Photos with EXIF Stripping */}
-      <Card className="p-6 bg-white dark:bg-neutral-900 border-stroke-subtle shadow-sm space-y-4">
+      <Card className="p-6 bg-app-card border-stroke-subtle shadow-sm space-y-4">
         <div>
-          <h2 className="text-lg font-bold text-foreground">
+          <h2 className="text-lg font-bold text-content-primary">
             {isBangla ? '৪. ছবি (EXIF ডাটা স্বয়ংক্রিয়ভাবে অপসারিত)' : '4. Photos (EXIF Stripped)'}
           </h2>
-          <p className="text-xs text-foreground-secondary">
+          <p className="text-xs text-content-secondary">
             {isBangla
               ? 'ক্যানভাস প্রক্রিয়াকরণের মাধ্যমে ডিভাইসেই ছবির জিপিএস ও মেটাডাটা মুছে ফেলা হয়।'
               : 'GPS coordinates and device metadata are stripped on-device via Canvas before upload.'}
@@ -444,7 +440,7 @@ export function CreateAdoptionListingForm({
             </div>
           ))}
 
-          <label className="w-24 h-24 flex flex-col items-center justify-center border-2 border-dashed border-stroke-subtle rounded-lg cursor-pointer hover:border-emerald-500 text-foreground-secondary hover:text-emerald-600">
+          <label className="w-24 h-24 flex flex-col items-center justify-center border-2 border-dashed border-stroke-subtle rounded-lg cursor-pointer hover:border-stroke-active text-content-secondary hover:text-accent">
             <span className="text-2xl">+</span>
             <span className="text-[10px] mt-1 font-semibold">
               {isStrippingExif
@@ -467,8 +463,8 @@ export function CreateAdoptionListingForm({
         <div
           className={`p-3 rounded-lg text-sm font-semibold ${
             statusMessage.type === 'success'
-              ? 'bg-emerald-100 text-emerald-900 border border-emerald-300'
-              : 'bg-rose-100 text-rose-900 border border-rose-300'
+              ? 'bg-app-tinted text-accent border border-stroke-medium'
+              : 'bg-danger-soft text-danger border border-danger-line'
           }`}
         >
           {statusMessage.text}

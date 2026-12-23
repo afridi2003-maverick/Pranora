@@ -7,6 +7,7 @@ import { Button, Card, Input, Textarea, ProgressBar } from '@pranora/ui';
 import { registerShelter } from '@pranora/api';
 import type { ShelterOnboardingInput } from '@pranora/validation';
 import { useSession } from '../../hooks/useSession';
+import { DHAKA_DISTRICT_ID, districtOptions, divisionOfDistrict } from '../../lib/districts';
 
 const ALL_SPECIES = [
   { id: 'dog', labelEn: 'Dogs', labelBn: 'কুকুর' },
@@ -21,9 +22,9 @@ const ALL_SPECIES = [
 
 export function ShelterOnboarding() {
   const router = useRouter();
-  const { locale } = useLocale();
+  const { t, locale } = useLocale();
   const isBn = locale === 'bn';
-  const { supabase, isConfigured, isAuthenticated } = useSession();
+  const { supabase, isLive, needsSignIn } = useSession();
 
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
   const [submitting, setSubmitting] = useState(false);
@@ -33,12 +34,11 @@ export function ShelterOnboarding() {
   // Form state
   const [name, setName] = useState('');
   const [nameBn, setNameBn] = useState('');
-  const [phone, setPhone] = useState('+8801700000000');
+  const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [address, setAddress] = useState('');
   const [addressBn, setAddressBn] = useState('');
-  const [divisionId, setDivisionId] = useState<number | undefined>(3); // Dhaka default
-  const [districtId, setDistrictId] = useState<number | undefined>(1);
+  const [districtId, setDistrictId] = useState<number>(DHAKA_DISTRICT_ID);
   const [capacity, setCapacity] = useState<number>(50);
   const [supportedSpecies, setSupportedSpecies] = useState<string[]>(['dog', 'cat']);
   const [emergencyIntake, setEmergencyIntake] = useState(true);
@@ -63,6 +63,10 @@ export function ShelterOnboarding() {
   };
 
   const handleSubmit = async () => {
+    if (needsSignIn) {
+      setErrorMessage(t('common:signInNotice.message'));
+      return;
+    }
     setSubmitting(true);
     setErrorMessage(null);
     try {
@@ -73,7 +77,7 @@ export function ShelterOnboarding() {
         email: email.trim() || undefined,
         address: address.trim(),
         addressBn: addressBn.trim() || undefined,
-        divisionId,
+        divisionId: divisionOfDistrict(districtId),
         districtId,
         capacity: Number(capacity) || 50,
         supportedSpecies: supportedSpecies as any,
@@ -81,12 +85,10 @@ export function ShelterOnboarding() {
         documents,
       };
 
-      await registerShelter(isConfigured && isAuthenticated ? supabase : (null as any), payload);
+      if (isLive) await registerShelter(supabase, payload);
       setSubmitted(true);
-    } catch (err: any) {
-      console.warn('Shelter onboarding API warning (using mock success):', err);
-      // For local development or mock auth session, treat as success
-      setSubmitted(true);
+    } catch {
+      setErrorMessage(t('common:load.actionFailed'));
     } finally {
       setSubmitting(false);
     }
@@ -96,7 +98,7 @@ export function ShelterOnboarding() {
     return (
       <div className="max-w-xl mx-auto py-12 px-4">
         <Card className="p-8 text-center space-y-6">
-          <div className="w-16 h-16 bg-brand-primary/10 text-brand-primary rounded-full flex items-center justify-center mx-auto text-3xl font-bold">
+          <div className="w-16 h-16 bg-app-tinted text-accent rounded-full flex items-center justify-center mx-auto text-3xl font-bold">
             ✓
           </div>
           <h2 className="text-2xl font-bold text-content-primary">
@@ -105,7 +107,7 @@ export function ShelterOnboarding() {
           <p className="text-content-secondary leading-relaxed">
             {isBn
               ? 'আপনার আবেদন জমা নেওয়া হয়েছে। আমাদের টিম ২৪-৪৮ ঘণ্টার মধ্যে ডকুমেন্ট যাচাই করবে। এর মাঝে আপনি ড্যাশবোর্ড ঘুরে দেখতে পারেন।'
-              : 'Your registration has been submitted. Our admin team will verify your documents within 24-48 hours. You can explore your shelter dashboard in the meantime.'}
+              : 'Your registration has been submitted. Our admin team will verify your documents within 24-48 hours. You can explore shelter dashboard in the meantime.'}
           </p>
           <div className="pt-4 flex justify-center gap-4">
             <Button
@@ -144,7 +146,7 @@ export function ShelterOnboarding() {
       </div>
 
       {errorMessage && (
-        <div className="p-4 bg-status-emergency/10 border border-status-emergency/30 rounded-lg text-sm text-status-emergency">
+        <div className="p-4 bg-danger-soft border border-danger-line rounded-lg text-sm text-danger">
           {errorMessage}
         </div>
       )}
@@ -203,29 +205,22 @@ export function ShelterOnboarding() {
               value={addressBn}
               onChange={(e) => setAddressBn(e.target.value)}
             />
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <label className="text-sm font-medium text-content-primary mb-1 block">
-                  {isBn ? 'বিভাগ আইডি' : 'Division ID'}
-                </label>
-                <input
-                  type="number"
-                  className="w-full px-3 py-2 border rounded-md text-sm"
-                  value={divisionId ?? 3}
-                  onChange={(e) => setDivisionId(Number(e.target.value))}
-                />
-              </div>
-              <div>
-                <label className="text-sm font-medium text-content-primary mb-1 block">
-                  {isBn ? 'জেলা আইডি' : 'District ID'}
-                </label>
-                <input
-                  type="number"
-                  className="w-full px-3 py-2 border rounded-md text-sm"
-                  value={districtId ?? 1}
-                  onChange={(e) => setDistrictId(Number(e.target.value))}
-                />
-              </div>
+            <div>
+              <label htmlFor="shelter-district" className="text-sm font-medium text-content-primary mb-1 block">
+                {isBn ? 'জেলা' : 'District'}
+              </label>
+              <select
+                id="shelter-district"
+                className="w-full min-h-[48px] px-3 py-2 border rounded-md text-sm bg-app-card text-content-primary"
+                value={districtId}
+                onChange={(e) => setDistrictId(Number(e.target.value))}
+              >
+                {districtOptions(isBn).map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {d.name}
+                  </option>
+                ))}
+              </select>
             </div>
           </div>
         )}
@@ -236,10 +231,10 @@ export function ShelterOnboarding() {
               {isBn ? 'ধারণক্ষমতা ও সেবা' : 'Capacity & Supported Animals'}
             </h2>
             <div>
-              <label className="text-sm font-medium text-content-primary mb-1 block">
+              <label htmlFor="shelter-onboarding-1" className="text-sm font-medium text-content-primary mb-1 block">
                 {isBn ? 'সর্বোচ্চ প্রাণী ধারণক্ষমতা' : 'Total Animal Capacity'}
               </label>
-              <input
+              <input id="shelter-onboarding-1"
                 type="number"
                 min="1"
                 className="w-full px-3 py-2 border rounded-md text-sm"
@@ -262,8 +257,8 @@ export function ShelterOnboarding() {
                       onClick={() => toggleSpecies(spec.id)}
                       className={`flex items-center gap-2 p-2.5 rounded-lg border text-sm text-left transition-colors ${
                         checked
-                          ? 'border-brand-primary bg-brand-primary/10 text-brand-primary font-medium'
-                          : 'border-stroke-subtle hover:bg-surface-secondary text-content-secondary'
+                          ? 'border-stroke-active bg-app-tinted text-accent font-medium'
+                          : 'border-stroke-subtle hover:bg-app-elevated text-content-secondary'
                       }`}
                     >
                       <span className="w-4 h-4 rounded border flex items-center justify-center text-xs">
@@ -282,7 +277,7 @@ export function ShelterOnboarding() {
                 id="emergencyIntake"
                 checked={emergencyIntake}
                 onChange={(e) => setEmergencyIntake(e.target.checked)}
-                className="w-4 h-4 text-brand-primary rounded"
+                className="w-4 h-4 text-accent rounded"
               />
               <label htmlFor="emergencyIntake" className="text-sm font-medium text-content-primary">
                 {isBn
@@ -292,13 +287,13 @@ export function ShelterOnboarding() {
             </div>
 
             <div className="space-y-2">
-              <label className="text-sm font-medium text-content-primary block">
+              <label htmlFor="shelter-onboarding-2" className="text-sm font-medium text-content-primary block">
                 {isBn
                   ? 'নিবন্ধন / অনুমোদন ডকুমেন্টস (লিংক)'
                   : 'Registration / License Document URLs'}
               </label>
               <div className="flex gap-2">
-                <input
+                <input id="shelter-onboarding-2"
                   type="url"
                   placeholder="https://example.com/shelter-license.pdf"
                   value={docUrl}
@@ -327,7 +322,7 @@ export function ShelterOnboarding() {
             <h2 className="text-lg font-semibold text-content-primary border-b pb-2">
               {isBn ? 'পর্যালোচনা ও নিশ্চিতকরণ' : 'Review & Submit'}
             </h2>
-            <div className="bg-surface-secondary p-4 rounded-lg space-y-3 text-sm">
+            <div className="bg-app-elevated p-4 rounded-lg space-y-3 text-sm">
               <div className="flex justify-between">
                 <span className="text-content-secondary">{isBn ? 'শেল্টারের নাম:' : 'Shelter Name:'}</span>
                 <span className="font-medium text-content-primary">{name || '—'}</span>

@@ -25,14 +25,14 @@ export const PromoBanner: React.FC<PromoBannerProps> = ({
 }) => {
   const variantStyles = {
     green: 'bg-gradient-to-r from-green-700 to-green-600 text-white shadow-2',
-    lime: 'bg-gradient-to-r from-lime-400 to-green-300 text-green-900 shadow-2',
+    lime: 'bg-gradient-to-r from-green-300 to-green-200 text-green-ink shadow-2',
     dark: 'bg-gradient-to-r from-green-900 to-green-800 text-white border border-white/10 shadow-3',
   }[variant];
 
   const tagStyles = {
     green: 'bg-white/20 text-white border border-white/30',
     lime: 'bg-green-900/15 text-green-900 border border-green-900/20 font-semibold',
-    dark: 'bg-lime-400 text-green-900 font-bold',
+    dark: 'bg-green-300 text-green-ink font-bold',
   }[variant];
 
   return (

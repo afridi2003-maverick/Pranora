@@ -1,5 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { requireAdmin, sanitizeSearch } from '../../../../lib/adminAuth';
+import { readPaging, requireAdmin, sanitizeSearch, serverError } from '../../../../lib/adminAuth';
+import { ACCOUNT_STATUSES, USER_ROLES } from '../../../../lib/adminRoles';
+
+const COLUMNS = 'id, full_name, email, phone, locale, created_at, updated_at, account_status';
 
 export async function GET(req: NextRequest) {
   const ctx = await requireAdmin(req);
@@ -7,83 +10,57 @@ export async function GET(req: NextRequest) {
 
   const { supabaseAdmin } = ctx;
   const { searchParams } = new URL(req.url);
-  const page = Math.max(1, Number(searchParams.get('page') || 1));
-  const pageSize = Math.min(50, Math.max(5, Number(searchParams.get('pageSize') || 15)));
+  const { page, pageSize, from, to } = readPaging(searchParams, 15, 50);
   const search = sanitizeSearch(searchParams.get('search'));
-  const statusFilter = searchParams.get('status') || 'all';
-  const roleFilter = searchParams.get('role') || 'all';
+  const status = searchParams.get('status') ?? 'all';
+  const role = searchParams.get('role') ?? 'all';
+  const byRole = (USER_ROLES as readonly string[]).includes(role);
 
+  // Filtering by role happens in the query, so pages and totals stay right.
   let query = supabaseAdmin
     .from('profiles')
-    .select('id, full_name, email, phone, locale, created_at, updated_at, account_status', {
+    .select(byRole ? `${COLUMNS}, user_roles!user_roles_user_id_fkey!inner(role)` : COLUMNS, {
       count: 'exact',
     })
     .order('created_at', { ascending: false });
 
+  if (byRole) query = query.eq('user_roles.role', role);
+  if ((ACCOUNT_STATUSES as readonly string[]).includes(status)) {
+    query = query.eq('account_status', status);
+  }
   if (search) {
     query = query.or(`full_name.ilike.%${search}%,email.ilike.%${search}%,phone.ilike.%${search}%`);
   }
 
-  if (statusFilter !== 'all' && ['active', 'suspended', 'blocked'].includes(statusFilter)) {
-    query = query.eq('account_status', statusFilter);
-  }
+  const { data, count, error } = await query.range(from, to);
+  if (error && error.code !== 'PGRST103') return serverError('list users', error);
 
-  const from = (page - 1) * pageSize;
-  const to = from + pageSize - 1;
+  const profiles = (data ?? []) as unknown as Array<{ id: string; user_roles?: unknown }>;
+  const rolesByUser = new Map<string, Array<{ role: string; status: string }>>();
 
-  let { data: profiles, count, error } = await query.range(from, to);
-
-  // Graceful fallback if account_status column migration hasn't been pushed yet
-  if (error && error.message?.includes('account_status')) {
-    let fallbackQuery = supabaseAdmin
-      .from('profiles')
-      .select('id, full_name, email, phone, locale, created_at, updated_at', { count: 'exact' })
-      .order('created_at', { ascending: false });
-    if (search) {
-      fallbackQuery = fallbackQuery.or(
-        `full_name.ilike.%${search}%,email.ilike.%${search}%,phone.ilike.%${search}%`
-      );
-    }
-    const fb = await fallbackQuery.range(from, to);
-    profiles = (fb.data || []).map((p: any) => ({ ...p, account_status: 'active' }));
-    count = fb.count;
-    error = fb.error;
-  }
-
-  if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
-  }
-
-  const userIds = (profiles || []).map((p: any) => p.id);
-  let rolesMap = new Map<string, Array<{ role: string; status: string }>>();
-
-  if (userIds.length > 0) {
-    const { data: roleRows } = await supabaseAdmin
+  if (profiles.length > 0) {
+    const { data: roleRows, error: rolesError } = await supabaseAdmin
       .from('user_roles')
       .select('user_id, role, status')
-      .in('user_id', userIds);
-
-    for (const r of roleRows || []) {
-      const existing = rolesMap.get(r.user_id) || [];
-      existing.push({ role: r.role, status: r.status });
-      rolesMap.set(r.user_id, existing);
+      .in(
+        'user_id',
+        profiles.map((p) => p.id)
+      );
+    if (rolesError) return serverError('list user roles', rolesError);
+    for (const r of roleRows ?? []) {
+      rolesByUser.set(r.user_id, [
+        ...(rolesByUser.get(r.user_id) ?? []),
+        { role: r.role, status: r.status },
+      ]);
     }
-  }
-
-  let enriched = (profiles || []).map((p: any) => ({
-    ...p,
-    roles: rolesMap.get(p.id) || [{ role: 'owner', status: 'verified' }],
-  }));
-
-  if (roleFilter !== 'all') {
-    enriched = enriched.filter((u: any) =>
-      u.roles.some((r: { role: string }) => r.role === roleFilter)
-    );
   }
 
   return NextResponse.json({
-    users: enriched,
-    total: count ?? enriched.length,
+    users: profiles.map(({ user_roles: _filter, ...p }) => ({
+      ...p,
+      roles: rolesByUser.get(p.id) ?? [],
+    })),
+    total: count ?? 0,
     page,
     pageSize,
   });

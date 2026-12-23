@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useLocale } from '@pranora/i18n';
 import { Button, Card } from '@pranora/ui';
@@ -16,45 +16,32 @@ import {
   type AdoptionListingRow,
 } from '@pranora/api';
 import { useSession } from '../../../../hooks/useSession';
+import { useLiveData } from '../../../../hooks/useLiveData';
+import { LoadGate } from '../../../../components/LoadGate';
 
 export default function SavedAdoptionListingsPage() {
-  const { isBangla, locale } = useLocale();
+  const { t, isBangla, locale } = useLocale();
   const router = useRouter();
-  const { supabase, user, isConfigured, isAuthenticated } = useSession();
+  const { supabase, user, isLive } = useSession();
 
-  const [savedIds, setSavedIds] = useState<Set<string>>(new Set(MOCK_SAVED_LISTING_IDS));
-  const [liveListings, setLiveListings] = useState<AdoptionListingRow[] | null>(null);
+  const [savedListings, setSavedListings, loadState] = useLiveData<AdoptionListingRow[]>(
+    (client) => getMySavedListings(client, user!.id),
+    {
+      empty: [],
+      sample: () => MOCK_ADOPTION_LISTINGS.filter((l) => MOCK_SAVED_LISTING_IDS.includes(l.id)),
+    }
+  );
+  const [actionError, setActionError] = useState<string | null>(null);
   const [selectedListing, setSelectedListing] = useState<AdoptionListingRow | null>(null);
   const [isDetailOpen, setIsDetailOpen] = useState(false);
 
-  useEffect(() => {
-    if (!isConfigured || !isAuthenticated || !user) return;
-    let active = true;
-    getMySavedListings(supabase, user.id)
-      .then((rows) => {
-        if (!active) return;
-        setLiveListings(rows);
-        setSavedIds(new Set(rows.map((r) => r.id)));
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
-  }, [isConfigured, isAuthenticated, user, supabase]);
-
-  const savedListings = (liveListings ?? MOCK_ADOPTION_LISTINGS).filter((item) =>
-    savedIds.has(item.id)
-  );
-
   const handleToggleSave = async (id: string) => {
-    setSavedIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-    if (isConfigured && isAuthenticated) {
-      await toggleAdoptionFavorite(supabase, id).catch(() => {});
+    setActionError(null);
+    try {
+      if (isLive) await toggleAdoptionFavorite(supabase, id);
+      setSavedListings((prev) => prev.filter((l) => l.id !== id));
+    } catch {
+      setActionError(t('common:load.actionFailed'));
     }
   };
 
@@ -72,7 +59,7 @@ export default function SavedAdoptionListingsPage() {
   };
 
   return (
-    <div className="min-h-screen bg-neutral-50 dark:bg-neutral-950 text-foreground">
+    <div className="min-h-screen bg-app-bg text-content-primary">
       <main className="max-w-6xl mx-auto px-4 sm:px-6 py-8">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
           <div>
@@ -85,10 +72,10 @@ export default function SavedAdoptionListingsPage() {
                 ← {isBangla ? 'পাবলিক তালিকায় ফিরুন' : 'Back to Listings'}
               </Button>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-foreground mt-2">
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-content-primary mt-2">
               ♥ {isBangla ? 'সংরক্ষিত দত্তক তালিকা' : 'Saved Adoption Listings'}
             </h1>
-            <p className="text-sm text-foreground-secondary mt-1">
+            <p className="text-sm text-content-secondary mt-1">
               {isBangla
                 ? 'আপনার বুকমার্ক করা প্রাণীদের তালিকা সহজে পর্যালোচনা ও আবেদন করুন।'
                 : 'Review and manage your bookmarked pets for future adoption.'}
@@ -104,6 +91,13 @@ export default function SavedAdoptionListingsPage() {
           </Button>
         </div>
 
+        {actionError && (
+          <p role="alert" className="mb-4 p-3 rounded-lg border border-danger-line bg-danger-soft text-danger text-sm">
+            {actionError}
+          </p>
+        )}
+
+        <LoadGate state={loadState}>
         {savedListings.length > 0 ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {savedListings.map((listing) => (
@@ -119,10 +113,10 @@ export default function SavedAdoptionListingsPage() {
         ) : (
           <Card className="text-center py-16 px-4 rounded-2xl border border-dashed border-stroke-subtle">
             <span className="text-4xl block mb-2">♥</span>
-            <h3 className="text-base font-semibold text-foreground mb-1">
+            <h3 className="text-base font-semibold text-content-primary mb-1">
               {isBangla ? 'কোনো প্রাণী সংরক্ষিত নেই' : 'No saved pets yet'}
             </h3>
-            <p className="text-xs text-foreground-secondary mb-4 max-w-sm mx-auto">
+            <p className="text-xs text-content-secondary mb-4 max-w-sm mx-auto">
               {isBangla
                 ? 'পাবলিক তালিকায় কোনো প্রাণীর কার্ডে হার্ট (♥) আইকনে ক্লিক করে সংরক্ষণ করতে পারেন।'
                 : 'Tap the heart icon on any adoption card to save it for later.'}
@@ -135,6 +129,7 @@ export default function SavedAdoptionListingsPage() {
             </Button>
           </Card>
         )}
+        </LoadGate>
 
         {/* Detail Modal */}
         <AdoptionDetailModal
@@ -143,7 +138,7 @@ export default function SavedAdoptionListingsPage() {
           onClose={handleCloseDetail}
           onApply={handleApply}
           onSave={handleToggleSave}
-          isSaved={selectedListing ? savedIds.has(selectedListing.id) : false}
+          isSaved={selectedListing ? savedListings.some((l) => l.id === selectedListing.id) : false}
         />
       </main>
     </div>

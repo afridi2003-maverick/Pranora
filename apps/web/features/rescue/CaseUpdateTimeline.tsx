@@ -14,7 +14,7 @@ export function CaseUpdateTimeline({ updates }: CaseUpdateTimelineProps) {
 
   if (updates.length === 0) {
     return (
-      <div className="p-8 text-center rounded-xl border border-dashed border-stroke-subtle text-xs text-neutral-500 bg-white dark:bg-neutral-900">
+      <div className="p-8 text-center rounded-xl border border-dashed border-stroke-subtle text-xs text-content-secondary bg-app-card">
         {isBangla
           ? 'এই কেসে এখনো কোনো আপডেট যুক্ত করা হয়নি।'
           : 'No case updates posted yet.'}
@@ -24,7 +24,7 @@ export function CaseUpdateTimeline({ updates }: CaseUpdateTimelineProps) {
 
   return (
     <div className="space-y-4">
-      <h3 className="text-base font-bold text-foreground flex items-center gap-2">
+      <h3 className="text-base font-bold text-content-primary flex items-center gap-2">
         <span>⏱️</span> {isBangla ? 'কেস আপডেট টাইমলাইন' : 'Case Updates Timeline'}
       </h3>
 
@@ -32,42 +32,42 @@ export function CaseUpdateTimeline({ updates }: CaseUpdateTimelineProps) {
         {updates.map((upd) => (
           <div key={upd.id} className="relative flex items-start gap-3">
             {/* Dot */}
-            <div className="absolute -left-6 w-5 h-5 rounded-full bg-primary text-white flex items-center justify-center text-[10px] font-bold ring-4 ring-primary/20">
+            <div className="absolute -left-6 w-5 h-5 rounded-full bg-green-600 text-white flex items-center justify-center text-[10px] font-bold ring-4 ring-primary/20">
               ✓
             </div>
 
             {/* Content Card */}
-            <div className="flex-1 p-4 rounded-xl border border-stroke-subtle bg-white dark:bg-neutral-900 shadow-sm space-y-2">
+            <div className="flex-1 p-4 rounded-xl border border-stroke-subtle bg-app-card shadow-sm space-y-2">
               <div className="flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b border-stroke-subtle">
                 <div className="flex items-center gap-2">
-                  <span className="font-bold text-xs text-foreground">
+                  <span className="font-bold text-xs text-content-primary">
                     {upd.author_name || (isBangla ? 'উদ্ধারকারী দল' : 'Rescue Team')}
                   </span>
                   {upd.author_role && (
-                    <span className="text-[10px] px-2 py-0.5 rounded-full bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400 capitalize">
+                    <span className="text-[10px] px-2 py-0.5 rounded-full bg-app-elevated text-content-secondary capitalize">
                       {upd.author_role}
                     </span>
                   )}
                 </div>
 
-                <span className="text-[11px] text-neutral-400">
+                <span className="text-[11px] text-content-secondary">
                   {new Date(upd.created_at).toLocaleString(isBangla ? 'bn-BD' : 'en-US')}
                 </span>
               </div>
 
               {upd.status && (
                 <div className="flex items-center gap-1.5">
-                  <span className="text-[11px] text-neutral-500">
+                  <span className="text-[11px] text-content-secondary">
                     {isBangla ? 'অবস্থা পরিবর্তিত হয়েছে: ' : 'Status updated to: '}
                   </span>
-                  <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-green-50 text-green-800 dark:bg-green-950/40 dark:text-green-300 border border-green-200 dark:border-green-800">
+                  <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-app-tinted text-accent border border-stroke-medium">
                     {upd.status}
                   </span>
                 </div>
               )}
 
               {upd.note && (
-                <p className="text-xs text-neutral-700 dark:text-neutral-300 leading-relaxed whitespace-pre-line">
+                <p className="text-xs text-content-primary leading-relaxed whitespace-pre-line">
                   {upd.note}
                 </p>
               )}
@@ -102,7 +102,7 @@ export function CaseUpdateTimeline({ updates }: CaseUpdateTimelineProps) {
             <button
               type="button"
               onClick={() => setSelectedPhoto(null)}
-              className="absolute top-3 right-3 bg-white/80 rounded-full w-8 h-8 flex items-center justify-center font-bold text-sm"
+              className="absolute top-3 right-3 bg-white/80 text-black rounded-full w-12 h-12 flex items-center justify-center font-bold text-sm"
             >
               ✕
             </button>

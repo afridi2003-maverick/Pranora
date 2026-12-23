@@ -80,6 +80,8 @@ export const CreateShopOrderSchema = z.object({
   items: z.array(OrderItemInputSchema).min(1, 'Cart must have at least one product'),
   payment_method: paymentMethodSchema.default('cash'),
   delivery_fee: z.number().min(0).default(60),
+  /** Sent again unchanged on a retry, so the same order is never placed twice */
+  client_ref: z.string().uuid().optional(),
   notes: z.string().max(500).optional(),
 });
 export type CreateShopOrderInput = z.infer<typeof CreateShopOrderSchema>;

@@ -1,26 +1,7 @@
 import { z } from 'zod';
-import { phoneSchema, emailSchema } from './common.ts';
+import { phoneSchema, emailSchema, normalizeBdPhoneInput } from './common.ts';
 
-/**
- * Normalizes Bangladeshi mobile numbers to E.164 format (+8801XXXXXXXXX).
- * Accepts: 01712345678, 8801712345678, +8801712345678, 008801712345678, with spaces/hyphens.
- */
-export function normalizeBdPhoneInput(raw: string): string {
-  const cleaned = raw.replace(/[\s\-()]/g, '').replace(/[^\d+]/g, '');
-  if (cleaned.startsWith('008801')) {
-    return `+${cleaned.slice(2)}`;
-  }
-  if (cleaned.startsWith('+8801')) {
-    return cleaned;
-  }
-  if (cleaned.startsWith('8801')) {
-    return `+${cleaned}`;
-  }
-  if (cleaned.startsWith('01')) {
-    return `+88${cleaned}`;
-  }
-  return cleaned;
-}
+export { normalizeBdPhoneInput };
 
 export const passwordSchema = z
   .string()

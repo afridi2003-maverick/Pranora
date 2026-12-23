@@ -8,7 +8,6 @@ import type {
   ProductFilter,
   CreateShopOrderInput,
   ShopOrder,
-  PaymentMethod,
 } from '@pranora/validation';
 
 export const MOCK_SHOP_PRODUCTS: Product[] = [
@@ -166,53 +165,19 @@ export async function getProducts(
   client: TypedSupabaseClient | null,
   filter?: ProductFilter
 ): Promise<Product[]> {
+  let results: Product[];
+
   if (client) {
-    try {
-      let query = client
-        .from('products')
-        .select('*')
-        .eq('is_active', true);
-
-      if (filter?.category) {
-        query = query.eq('category', filter.category);
-      }
-
-      if (filter?.inStockOnly) {
-        query = query.gt('stock', 0);
-      }
-
-      const { data, error } = await query.order('created_at', { ascending: false });
-      if (error) throw error;
-      if (data && data.length > 0) {
-        let results = data as Product[];
-        if (filter?.species) {
-          results = results.filter((p) => p.species.includes(filter.species!));
-        }
-        if (filter?.minPrice !== undefined) {
-          results = results.filter((p) => (p.sale_price ?? p.price) >= filter.minPrice!);
-        }
-        if (filter?.maxPrice !== undefined) {
-          results = results.filter((p) => (p.sale_price ?? p.price) <= filter.maxPrice!);
-        }
-        if (filter?.query) {
-          const q = filter.query.toLowerCase();
-          results = results.filter(
-            (p) =>
-              p.name_bn.toLowerCase().includes(q) ||
-              p.name_en.toLowerCase().includes(q) ||
-              (p.description_bn && p.description_bn.toLowerCase().includes(q)) ||
-              (p.description_en && p.description_en.toLowerCase().includes(q))
-          );
-        }
-        return results;
-      }
-    } catch {
-      // Fallback to local mock data
-    }
+    const { data, error } = await client
+      .from('products')
+      .select('*')
+      .eq('is_active', true)
+      .order('created_at', { ascending: false });
+    if (error) throw new Error(`Failed to load products: ${error.message}`);
+    results = (data ?? []) as Product[];
+  } else {
+    results = MOCK_SHOP_PRODUCTS.map(withMockStock);
   }
-
-  // Filter cloned mock products
-  let results = MOCK_SHOP_PRODUCTS.map(withMockStock);
 
   if (filter?.category) {
     results = results.filter((p) => p.category === filter.category);
@@ -256,18 +221,9 @@ export async function getProductById(
   id: string
 ): Promise<Product | null> {
   if (client) {
-    try {
-      const { data, error } = await client
-        .from('products')
-        .select('*')
-        .eq('id', id)
-        .maybeSingle();
-
-      if (error) throw error;
-      if (data) return data as Product;
-    } catch {
-      // Fallback
-    }
+    const { data, error } = await client.from('products').select('*').eq('id', id).maybeSingle();
+    if (error) throw new Error(`Failed to load the product: ${error.message}`);
+    return (data as Product | null) ?? null;
   }
 
   const found = MOCK_SHOP_PRODUCTS.find((p) => p.id === id);
@@ -301,7 +257,8 @@ export async function createShopOrder(
       p_payment_method: input.payment_method as any,
       p_delivery_fee: input.delivery_fee,
       p_notes: input.notes ?? null,
-    });
+      p_client_ref: input.client_ref ?? null,
+    } as any);
 
     if (error) throw new Error(error.message || 'Failed to place shop order');
     return data as any;
@@ -403,44 +360,6 @@ export async function cancelShopOrder(
     success: true,
     order_id: orderId,
     status: 'cancelled',
-  };
-}
-
-/**
- * Initiates online payment for a shop order.
- */
-export async function initOrderOnlinePayment(
-  client: TypedSupabaseClient | null,
-  orderId: string,
-  method: PaymentMethod = 'card'
-): Promise<{
-  paymentId?: string;
-  orderId: string;
-  transactionId: string;
-  amount: number;
-  currency: string;
-  method: string;
-  status: string;
-}> {
-  if (client) {
-    const { data, error } = await client.rpc('init_order_online_payment', {
-      p_order_id: orderId,
-      p_method: method as any,
-      p_gateway: 'sslcommerz',
-    });
-
-    if (error) throw new Error(error.message || 'Failed to initiate order payment');
-    return data as any;
-  }
-
-  return {
-    paymentId: `pay-${Date.now()}`,
-    orderId,
-    transactionId: `PRN-ORD-${Date.now()}`,
-    amount: 1500,
-    currency: 'BDT',
-    method,
-    status: 'pending',
   };
 }
 

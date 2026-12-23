@@ -46,7 +46,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
               type="button"
               onClick={() => onChange(item.id)}
               className={`flex flex-col items-center justify-center min-w-[56px] min-h-[48px] py-1 transition-colors select-none cursor-pointer
-                ${isActive ? 'text-green-600 dark:text-lime-400 font-semibold' : 'text-content-secondary hover:text-content-primary'}
+                ${isActive ? 'text-accent font-semibold' : 'text-content-secondary hover:text-content-primary'}
               `}
             >
               <div className="relative">
@@ -69,7 +69,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
           type="button"
           onClick={onFabClick}
           aria-label={fabLabel}
-          className="w-14 h-14 rounded-full bg-green-600 dark:bg-green-600 hover:bg-green-700 active:scale-95 shadow-3 flex items-center justify-center text-white ring-4 ring-app-bg transition-all duration-150 cursor-pointer"
+          className="w-14 h-14 rounded-full bg-green-600 hover:bg-green-700 active:scale-95 shadow-3 flex items-center justify-center text-white ring-4 ring-app-bg transition-all duration-150 cursor-pointer"
         >
           {fabIcon}
         </button>
@@ -85,7 +85,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
               type="button"
               onClick={() => onChange(item.id)}
               className={`flex flex-col items-center justify-center min-w-[56px] min-h-[48px] py-1 transition-colors select-none cursor-pointer
-                ${isActive ? 'text-green-600 dark:text-lime-400 font-semibold' : 'text-content-secondary hover:text-content-primary'}
+                ${isActive ? 'text-accent font-semibold' : 'text-content-secondary hover:text-content-primary'}
               `}
             >
               <div className="relative">

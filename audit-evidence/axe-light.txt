@@ -1,0 +1,28 @@
+## 1280 light applied |light
+color-contrast [serious] nodes=62 pages=14
+    /tips 1.05 #ffffff on #f8f9f5 <span class="bg-white/20 text-white text-[11px] font-semibold px-2.5 py-0.5 rounded-full backdrop-blur-xs">Die
+    /tips 1.05 #fdfdfc on #f6f7f2 <span class="text-white/80 text-xs">⏱️ <!-- -->4<!-- --> <!-- -->min read</span>
+    / 1.07 #ffffff on #f6f7f2 <span class="text-base sm:text-[17px] font-semibold tracking-tight whitespace-nowrap text-white">Pranora</span
+    /tips 1.07 #ffffff on #f6f7f2 <h2 class="text-xl sm:text-3xl font-extrabold leading-snug">Preventing Cat Dehydration and Daily Care in Hot W
+    /emergency 1.09 #ffffff on #fef2f2 <a class="flex-1 flex items-center justify-center gap-2 py-4 bg-emergency hover:bg-red-700 text-white font-bla
+    / 2.03 #f3f3f3 on #acada9 <a class="px-2.5 xl:px-3 py-1.5 rounded-full text-[12px] xl:text-[13px] font-medium whitespace-nowrap transiti
+    / 2.03 #f3f3f3 on #acada9 <a class="px-2.5 xl:px-3 py-1.5 rounded-full text-[12px] xl:text-[13px] font-medium whitespace-nowrap transiti
+    /adoption 2.14 #ffffff on #f59e0b <span class="px-2.5 py-1 text-xs font-semibold rounded-full bg-amber-500 text-white shadow-sm">Reserved</span>
+    /sitting 2.14 #f59e0b on #ffffff <span class="text-amber-500 font-bold">★ 4.95</span>
+    /sitting 2.14 #f59e0b on #ffffff <span class="text-amber-500 font-bold">★ 4.9</span>
+    /sitting 2.14 #f59e0b on #ffffff <span class="text-amber-500 font-bold">★ 4.88</span>
+    /notifications 2.53 #9ca3af on #ffffff <span>12/23/2026</span>
+    /shop 2.83 #141812 on #2f6b45 <button type="button" class="px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors bg-primary text-pr
+    /shop 2.83 #141812 on #2f6b45 <span>All Products</span>
+    /clinics 3.18 #d97706 on #ffffff <span class="text-amber-600 font-bold flex items-center gap-1">★ 0.0 (0)</span>
+    /clinics 3.18 #d97706 on #ffffff <span class="text-amber-600 font-bold flex items-center gap-1">★ 0.0 (0)</span>
+select-name [critical] nodes=8 pages=5
+    /rescue/report <select class="w-full px-3 py-2 border border-stroke-subtle rounded-lg bg-white dark:bg-neutral-900 text-foreg
+    /adoption <select class="px-3 py-2 border border-stroke-subtle rounded-lg bg-white dark:bg-neutral-900 text-foreground t
+    /adoption <select class="px-3 py-2 border border-stroke-subtle rounded-lg bg-white dark:bg-neutral-900 text-foreground t
+    /adoption <select class="px-3 py-2 border border-stroke-subtle rounded-lg bg-white dark:bg-neutral-900 text-foreground t
+label [critical] nodes=4 pages=2
+    /rescue/report <input type="file" accept="image/*" multiple="" class="block w-full text-sm text-neutral-500 file:mr-4 file:py
+    /pet-taxi <input id=":Ricjttptkq:" class="w-full min-h-[44px] ..." required="" value="Road 7, Dhanmondi, D...">
+    /pet-taxi <input id=":Rkcjttptkq:" class="w-full min-h-[44px] ..." required="" value="PranoraCare Veterina...">
+    /pet-taxi <input id=":Risjttptkq:" class="w-full min-h-[44px] ..." type="number" min="1" max="100" value="7">

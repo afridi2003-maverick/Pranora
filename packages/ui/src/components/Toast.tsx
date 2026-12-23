@@ -22,8 +22,8 @@ export const Toast: React.FC<ToastProps> = ({
 }) => {
   const typeConfig = {
     success: {
-      icon: <CheckCircle2 className="w-5 h-5 text-green-500" />,
-      border: 'border-green-600',
+      icon: <CheckCircle2 className="w-5 h-5 text-accent" />,
+      border: 'border-stroke-active',
       bg: 'bg-app-card',
     },
     emergency: {
@@ -32,13 +32,13 @@ export const Toast: React.FC<ToastProps> = ({
       bg: 'bg-app-card',
     },
     warning: {
-      icon: <AlertTriangle className="w-5 h-5 text-amber-500" />,
-      border: 'border-amber-500',
+      icon: <AlertTriangle className="w-5 h-5 text-warning" />,
+      border: 'border-warning-line',
       bg: 'bg-app-card',
     },
     info: {
-      icon: <Info className="w-5 h-5 text-blue-500" />,
-      border: 'border-blue-500',
+      icon: <Info className="w-5 h-5 text-content-primary" />,
+      border: 'border-stroke-active',
       bg: 'bg-app-card',
     },
   }[type];
@@ -59,7 +59,7 @@ export const Toast: React.FC<ToastProps> = ({
         <button
           type="button"
           onClick={onAction}
-          className="text-xs font-bold text-green-600 dark:text-lime-400 hover:underline uppercase px-2 py-1 cursor-pointer"
+          className="text-xs font-bold text-accent hover:underline uppercase px-2 py-1 cursor-pointer"
         >
           {actionText}
         </button>
@@ -69,7 +69,7 @@ export const Toast: React.FC<ToastProps> = ({
         <button
           type="button"
           onClick={onDismiss}
-          className="p-1 rounded-full text-content-secondary hover:text-content-primary hover:bg-gray-100 dark:hover:bg-gray-800"
+          className="p-1 rounded-full text-content-secondary hover:text-content-primary hover:bg-app-elevated"
           aria-label="Dismiss toast"
         >
           <X className="w-4 h-4" />

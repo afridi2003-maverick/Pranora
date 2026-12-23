@@ -14,6 +14,7 @@ import {
 import { emailSchema } from '@pranora/validation';
 import { useSession } from '../../hooks/useSession';
 import { useToast } from '../../components/ToastProvider';
+import { authErrorMessage } from '../../lib/authErrors';
 
 export interface EmailVerificationCardProps {
   purpose?: EmailVerificationPurpose;
@@ -28,11 +29,12 @@ export function EmailVerificationCard({
   initialEmail = null,
   onVerified,
 }: EmailVerificationCardProps) {
-  const { locale, isBangla } = useLocale();
-  const { supabase, isConfigured, isAuthenticated, user, profile, refreshSession } = useSession();
+  const { t, locale, isBangla } = useLocale();
+  const { supabase, isConfigured, isLive, isAuthenticated, user, profile, refreshSession, authFetch } =
+    useSession();
   const { showToast } = useToast();
 
-  const clientOrNull = isConfigured ? supabase : null;
+  const clientOrNull = isLive ? supabase : null;
 
   const [email, setEmail] = useState(
     initialEmail || profile?.email || user?.email || ''
@@ -44,41 +46,11 @@ export function EmailVerificationCard({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [infoMsg, setInfoMsg] = useState<string | null>(null);
   const [statusData, setStatusData] = useState<EmailVerificationStatus | null>(null);
-  const [smtpServerConfigured, setSmtpServerConfigured] = useState<boolean>(false);
-  const [smtpSenderEmail, setSmtpSenderEmail] = useState<string | null>(null);
   const [demoHint, setDemoHint] = useState<{ code?: string; token?: string } | null>(null);
 
   const loadStatus = useCallback(async () => {
     if (purpose !== 'account_email') return;
     if (isConfigured && !isAuthenticated) return;
-
-    if (!isConfigured) {
-      try {
-        const resp = await fetch('/api/email/verification', { cache: 'no-store' });
-        if (resp.ok) {
-          const json = (await resp.json()) as {
-            configured?: boolean;
-            senderEmail?: string | null;
-            status?: EmailVerificationStatus;
-          };
-          setSmtpServerConfigured(Boolean(json.configured));
-          setSmtpSenderEmail(json.senderEmail ?? null);
-          if (json.configured && json.status) {
-            setStatusData(json.status);
-            if (json.status.email && !email) {
-              setEmail(json.status.email);
-            }
-            if (json.status.pending && step === 'input') {
-              setEmail(json.status.pending.email);
-              setStep('verify');
-            }
-            return;
-          }
-        }
-      } catch {
-        // Fall back to in-memory demo status
-      }
-    }
 
     try {
       const res = await getEmailVerificationStatus(clientOrNull);
@@ -105,6 +77,28 @@ export function EmailVerificationCard({
     return () => clearTimeout(timer);
   }, [countdown]);
 
+  const sendCode = async (address: string) => {
+    const locale = isBangla ? 'bn' : 'en';
+    if (isLive) {
+      const resp = await authFetch('/api/email/verification', {
+        method: 'POST',
+        body: JSON.stringify({ email: address, purpose, providerId, locale }),
+      });
+      const data = (await resp.json().catch(() => ({}))) as { success?: boolean; code?: string };
+      if (data.code !== 'not_configured') {
+        return { success: resp.ok && data.success === true, email: address, code: data.code };
+      }
+    }
+    // Demo mode, or a server that sends email through the Supabase function instead
+    return requestEmailVerification(clientOrNull, {
+      email: address,
+      purpose,
+      providerId,
+      locale,
+      appBaseUrl: window.location.origin,
+    });
+  };
+
   const handleRequestVerification = async (e?: React.FormEvent) => {
     e?.preventDefault();
     setErrorMsg(null);
@@ -129,60 +123,10 @@ export function EmailVerificationCard({
 
     setIsLoading(true);
     try {
-      if (!isConfigured && smtpServerConfigured) {
-        const resp = await fetch('/api/email/verification', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            action: 'request',
-            email: parsed.data,
-            locale: isBangla ? 'bn' : 'en',
-          }),
-        });
-        const data = (await resp.json().catch(() => ({}))) as {
-          success?: boolean;
-          email?: string;
-          error?: string;
-        };
-        if (!resp.ok || !data.success) {
-          setErrorMsg(
-            data.error ||
-              (isBangla
-                ? 'ভেরিফিকেশন ইমেইল পাঠানো যায়নি।'
-                : 'Could not send verification email.')
-          );
-          return;
-        }
-        setEmail(data.email || parsed.data);
-        setStep('verify');
-        setCountdown(60);
-        setDemoHint(null);
-        setInfoMsg(
-          isBangla
-            ? `${data.email || parsed.data} ঠিকানায় ৬ সংখ্যার কোড ও ভেরিফিকেশন লিংক পাঠানো হয়েছে।`
-            : `A 6-digit verification code and confirmation link have been sent to ${data.email || parsed.data}.`
-        );
-        return;
-      }
-
-      const appBaseUrl =
-        typeof window !== 'undefined' ? window.location.origin : undefined;
-
-      const res = await requestEmailVerification(clientOrNull, {
-        email: parsed.data,
-        purpose,
-        providerId,
-        locale: isBangla ? 'bn' : 'en',
-        appBaseUrl,
-      });
+      const res = await sendCode(parsed.data);
 
       if (!res.success) {
-        setErrorMsg(
-          res.error ||
-            (isBangla
-              ? 'ভেরিফিকেশন ইমেইল পাঠানো যায়নি।'
-              : 'Could not send verification email.')
-        );
+        setErrorMsg(authErrorMessage(t, res.code ?? 'send_failed'));
         return;
       }
 
@@ -190,9 +134,7 @@ export function EmailVerificationCard({
       setStep('verify');
       setCountdown(60);
       setDemoHint(
-        res.demoCode || res.demoToken
-          ? { code: res.demoCode, token: res.demoToken }
-          : null
+        'demoCode' in res && res.demoCode ? { code: res.demoCode, token: res.demoToken } : null
       );
       setInfoMsg(
         isBangla
@@ -200,13 +142,8 @@ export function EmailVerificationCard({
           : `A 6-digit verification code and confirmation link have been sent to ${res.email || parsed.data}.`
       );
     } catch (err) {
-      setErrorMsg(
-        err instanceof Error
-          ? err.message
-          : isBangla
-          ? 'সার্ভারে সংযোগ করা যায়নি।'
-          : 'Unable to reach verification server.'
-      );
+      console.error('Email verification failed', err);
+      setErrorMsg(authErrorMessage(t));
     } finally {
       setIsLoading(false);
     }
@@ -226,46 +163,6 @@ export function EmailVerificationCard({
 
     setIsLoading(true);
     try {
-      if (!isConfigured && smtpServerConfigured) {
-        const resp = await fetch('/api/email/verification', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            action: 'confirm',
-            email: email.trim().toLowerCase(),
-            code: code.trim(),
-          }),
-        });
-        const data = (await resp.json().catch(() => ({}))) as {
-          success?: boolean;
-          email?: string;
-          error?: string;
-        };
-        if (!resp.ok || !data.success) {
-          setErrorMsg(
-            data.error ||
-              (isBangla ? 'কোডটি সঠিক নয় বা মেয়াদ শেষ।' : 'Invalid or expired verification code.')
-          );
-          return;
-        }
-        setDemoHint(null);
-        setCode('');
-        setStep('input');
-        await loadStatus();
-        const verifiedAddress = data.email || email.trim().toLowerCase();
-        setInfoMsg(
-          isBangla
-            ? `${verifiedAddress} সফলভাবে যাচাই হয়েছে!`
-            : `${verifiedAddress} has been verified!`
-        );
-        showToast({
-          type: 'success',
-          message: isBangla ? 'ইমেইল যাচাই সফল হয়েছে!' : 'Email verified successfully!',
-        });
-        onVerified?.(verifiedAddress);
-        return;
-      }
-
       const res = await confirmEmailVerification(clientOrNull, {
         email: email.trim().toLowerCase(),
         code: code.trim(),
@@ -273,10 +170,8 @@ export function EmailVerificationCard({
       });
 
       if (!res.success) {
-        setErrorMsg(
-          res.error ||
-            (isBangla ? 'কোডটি সঠিক নয় বা মেয়াদ শেষ।' : 'Invalid or expired verification code.')
-        );
+        setErrorMsg(authErrorMessage(t, res.code ?? 'code_wrong'));
+        setCode('');
         return;
       }
 
@@ -300,13 +195,8 @@ export function EmailVerificationCard({
       });
       onVerified?.(verifiedAddress);
     } catch (err) {
-      setErrorMsg(
-        err instanceof Error
-          ? err.message
-          : isBangla
-          ? 'যাচাইকরণ ব্যর্থ হয়েছে।'
-          : 'Email verification failed.'
-      );
+      console.error('Email verification failed', err);
+      setErrorMsg(authErrorMessage(t));
     } finally {
       setIsLoading(false);
     }
@@ -334,8 +224,8 @@ export function EmailVerificationCard({
         <span
           className={`shrink-0 px-2.5 py-1 rounded-full text-xs font-semibold ${
             statusData?.emailVerified || profile?.email_verified
-              ? 'bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-lime-300'
-              : 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200'
+              ? 'bg-app-tinted text-accent'
+              : 'bg-warning-soft text-warning'
           }`}
         >
           {statusData?.emailVerified || profile?.email_verified
@@ -348,19 +238,9 @@ export function EmailVerificationCard({
         </span>
       </div>
 
-      {!isConfigured && smtpServerConfigured && (
-        <div className="p-3 rounded-lg border border-green-300 bg-green-50 dark:bg-green-900/30 text-green-900 dark:text-green-200 text-xs">
-          {isBangla
-            ? `লাইভ Gmail SMTP সক্রিয় (${smtpSenderEmail || 'pranora160@gmail.com'}) — রিয়েল ভেরিফিকেশন ইমেইল পাঠানো হবে।`
-            : `Live Gmail SMTP active (${smtpSenderEmail || 'pranora160@gmail.com'}) — real verification emails will be delivered.`}
-        </div>
-      )}
-
-      {!isConfigured && !smtpServerConfigured && (
-        <div className="p-3 rounded-lg border border-amber-300 bg-amber-50 dark:bg-amber-900/30 text-amber-900 dark:text-amber-200 text-xs">
-          {isBangla
-            ? 'লোকাল ডেমো মোড: রিয়েল মেইল পাঠাতে .env.local-এ SMTP_USER ও SMTP_PASS (অথবা Supabase) সেট করুন।'
-            : 'Local demo mode: add SMTP_USER & SMTP_PASS in .env.local (or configure Supabase) to send real Gmail messages.'}
+      {!isLive && (
+        <div className="p-3 rounded-lg border border-warning-line bg-warning-soft text-warning text-xs">
+          {t('auth:emailCode.demo')}
         </div>
       )}
 
@@ -369,7 +249,7 @@ export function EmailVerificationCard({
           <span>
             {isBangla
               ? 'কোড পাঠাতে আগে আপনার অ্যাকাউন্টে লগইন করুন।'
-              : 'Sign in to your account to send a 6-digit verification code.'}
+              : 'Sign in to your account send a 6-digit verification code.'}
           </span>
           <Link href={`/${locale}/login`}>
             <Button variant="primary" size="sm">
@@ -380,19 +260,19 @@ export function EmailVerificationCard({
       )}
 
       {errorMsg && (
-        <div className="p-3 text-sm text-red-700 bg-red-50 dark:bg-red-900/30 dark:text-red-200 rounded-lg border border-red-200 dark:border-red-800">
+        <div className="p-3 text-sm text-danger bg-danger-soft rounded-lg border border-danger-line">
           {errorMsg}
         </div>
       )}
 
       {infoMsg && (
-        <div className="p-3 text-sm text-green-700 bg-green-50 dark:bg-green-900/30 dark:text-green-200 rounded-lg border border-green-200 dark:border-green-800">
+        <div className="p-3 text-sm text-accent bg-app-tinted rounded-lg border border-stroke-medium">
           {infoMsg}
         </div>
       )}
 
       {demoHint && (
-        <div className="p-3 rounded-lg border border-dashed border-green-600/50 bg-app-elevated text-xs space-y-1.5">
+        <div className="p-3 rounded-lg border border-dashed border-stroke-medium bg-app-elevated text-xs space-y-1.5">
           <div className="font-semibold text-content-primary">
             {isBangla ? 'ডেমো টেস্টিং তথ্য:' : 'Local Demo Verification Preview:'}
           </div>
@@ -405,7 +285,7 @@ export function EmailVerificationCard({
             <div>
               <Link
                 href={`/${locale}/verify-email?token=${encodeURIComponent(demoHint.token)}`}
-                className="text-green-700 dark:text-lime-400 underline font-medium"
+                className="text-accent underline font-medium"
               >
                 {isBangla ? 'অথবা সরাসরি ভেরিফাই লিংকে ক্লিক করুন →' : 'Or click verification link directly →'}
               </Link>
@@ -417,10 +297,10 @@ export function EmailVerificationCard({
       {step === 'input' ? (
         <form onSubmit={handleRequestVerification} className="space-y-4">
           <div>
-            <label className="block text-xs font-semibold text-content-secondary mb-1">
+            <label htmlFor="email-verification-card-1" className="block text-xs font-semibold text-content-secondary mb-1">
               {isBangla ? 'ইমেইল ঠিকানা' : 'Email Address'}
             </label>
-            <Input
+            <Input id="email-verification-card-1"
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
@@ -463,17 +343,17 @@ export function EmailVerificationCard({
                 setCode('');
                 setErrorMsg(null);
               }}
-              className="text-green-700 dark:text-lime-400 hover:underline cursor-pointer"
+              className="text-accent hover:underline cursor-pointer"
             >
               {isBangla ? 'ইমেইল পরিবর্তন করুন' : 'Change email'}
             </button>
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-content-secondary mb-1">
+            <label htmlFor="email-verification-card-2" className="block text-xs font-semibold text-content-secondary mb-1">
               {isBangla ? '৬ সংখ্যার ভেরিফিকেশন কোড' : '6-Digit Verification Code'}
             </label>
-            <Input
+            <Input id="email-verification-card-2"
               type="text"
               maxLength={6}
               value={code}
@@ -512,7 +392,7 @@ export function EmailVerificationCard({
                 type="button"
                 onClick={() => void handleRequestVerification()}
                 disabled={isLoading}
-                className="text-xs font-semibold text-green-700 dark:text-lime-400 hover:underline cursor-pointer"
+                className="text-xs font-semibold text-accent hover:underline cursor-pointer"
               >
                 {isBangla ? 'আবার কোড পাঠান' : 'Resend Code'}
               </button>

@@ -26,51 +26,22 @@ export interface ClinicFullDetail {
 }
 
 /**
- * High-level resolver: fetches clinic full details from DB if available,
- * otherwise falls back seamlessly to mock seed clinic data (MAP-5).
+ * Clinic details from the database, or sample data when there is no client (demo mode).
+ * A live failure is thrown: a made-up clinic must never stand in for a real one.
  */
 export async function getClinicFullDetail(
   locationId: string,
   client?: TypedSupabaseClient | null
 ): Promise<ClinicFullDetail | null> {
   if (client) {
-    try {
-      const data = await getClinicById(client, locationId);
-      if (data) return data;
-    } catch {
-      // Fall through to mock fallback
-    }
+    return getClinicById(client, locationId);
   }
   return getMockClinicById(locationId);
 }
 
-/**
- * Fetches provider location and basic provider details by location ID (MAP-5)
- */
-export async function getClinicById(
-  client: TypedSupabaseClient,
-  locationId: string
-): Promise<ClinicFullDetail | null> {
-  const { data: locationData, error: locError } = await client
-    .from('provider_locations')
-    .select('*, providers(*)')
-    .eq('id', locationId)
-    .single();
-
-  if (locError) {
-    if (locError.code === 'PGRST116') return null;
-    throw new Error(`Failed to fetch clinic: ${locError.message}`);
-  }
-
-  const raw = locationData as Record<string, unknown>;
+/** Turns a provider_locations row with its embedded provider into the shape the screens use. */
+function mapClinicRow(raw: Record<string, unknown>): Pick<ClinicFullDetail, 'location' | 'provider'> {
   const providerRaw = raw.providers as Record<string, unknown> | undefined;
-
-  const [hours, vets, services] = await Promise.all([
-    getClinicHours(client, locationId),
-    getClinicVets(client, locationId),
-    getClinicServices(client, locationId),
-  ]);
-
   return {
     location: {
       id: raw.id as string,
@@ -112,10 +83,60 @@ export async function getClinicById(
       ratingAvg: Number(providerRaw?.rating_avg ?? 0),
       ratingCount: Number(providerRaw?.rating_count ?? 0),
     },
-    hours,
-    vets,
-    services,
   };
+}
+
+/** Active branches of verified providers, for the clinic directory. */
+export async function listClinics(client: TypedSupabaseClient): Promise<ClinicFullDetail[]> {
+  const { data, error } = await client
+    .from('provider_locations')
+    .select('*, providers!inner(*)')
+    .eq('is_active', true)
+    .eq('providers.verification' as never, 'verified' as never)
+    .in('providers.type' as never, [
+      'vet_clinic',
+      'pet_hospital',
+      'govt_vet_hospital',
+      'freelance_vet',
+    ] as never)
+    .limit(100);
+  if (error) throw new Error(`Failed to load clinics: ${error.message}`);
+  return ((data ?? []) as unknown as Record<string, unknown>[]).map((raw) => ({
+    ...mapClinicRow(raw),
+    hours: [],
+    vets: [],
+    services: [],
+  }));
+}
+
+/**
+ * Fetches provider location and basic provider details by location ID (MAP-5)
+ */
+export async function getClinicById(
+  client: TypedSupabaseClient,
+  locationId: string
+): Promise<ClinicFullDetail | null> {
+  const { data: locationData, error: locError } = await client
+    .from('provider_locations')
+    .select('*, providers(*)')
+    .eq('id', locationId)
+    .single();
+
+  if (locError) {
+    // No such row, or an id that is not a UUID
+    if (locError.code === 'PGRST116' || locError.code === '22P02') return null;
+    throw new Error(`Failed to fetch clinic: ${locError.message}`);
+  }
+
+  const raw = locationData as Record<string, unknown>;
+
+  const [hours, vets, services] = await Promise.all([
+    getClinicHours(client, locationId),
+    getClinicVets(client, locationId),
+    getClinicServices(client, locationId),
+  ]);
+
+  return { ...mapClinicRow(raw), hours, vets, services };
 }
 
 /**

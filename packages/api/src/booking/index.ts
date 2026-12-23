@@ -68,6 +68,7 @@ export interface AvailableSlotsResponse {
   date: string;
   locationId: string;
   vetId?: string | null;
+  isClosed?: boolean;
   slots?: AvailableSlot[];
   serials?: AvailableSerial[];
   nextAvailableSerial?: number | null;
@@ -95,6 +96,55 @@ export interface BookingDetails {
   cancelReason?: string | null;
   createdAt: string;
   updatedAt: string;
+  /** Names from the linked clinic, service, pet and vet, when the viewer may see them. */
+  clinicNameEn?: string | null;
+  clinicNameBn?: string | null;
+  cancelCutoffHours?: number | null;
+  serviceNameEn?: string | null;
+  serviceNameBn?: string | null;
+  petName?: string | null;
+  ownerName?: string | null;
+}
+
+const BOOKING_SELECT = `
+  *,
+  location:provider_locations(name_en, name_bn, cancel_cutoff_hours),
+  provider_service:provider_services(service:services(name_en, name_bn)),
+  pet:pets(name),
+  owner:people(full_name)
+`;
+
+function toBookingDetails(row: any): BookingDetails {
+  return {
+    id: row.id,
+    code: row.code,
+    ownerId: row.owner_id,
+    petId: row.pet_id,
+    locationId: row.location_id,
+    vetId: row.vet_id,
+    providerServiceId: row.provider_service_id,
+    type: row.type,
+    status: row.status,
+    startsAt: row.starts_at,
+    endsAt: row.ends_at,
+    serialNo: row.serial_no,
+    addressId: row.address_id,
+    problemNote: row.problem_note,
+    attachments: row.attachments ?? [],
+    price: row.price == null ? null : Number(row.price),
+    paymentMethod: row.payment_method,
+    paymentStatus: row.payment_status,
+    cancelReason: row.cancel_reason,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+    clinicNameEn: row.location?.name_en,
+    clinicNameBn: row.location?.name_bn,
+    cancelCutoffHours: row.location?.cancel_cutoff_hours,
+    serviceNameEn: row.provider_service?.service?.name_en,
+    serviceNameBn: row.provider_service?.service?.name_bn,
+    petName: row.pet?.name,
+    ownerName: row.owner?.full_name,
+  };
 }
 
 export interface CreateBookingResult {
@@ -237,7 +287,7 @@ export async function getBookingById(
 ): Promise<BookingDetails | null> {
   const { data, error } = await client
     .from('bookings')
-    .select('*')
+    .select(BOOKING_SELECT)
     .eq('id', bookingId)
     .single();
 
@@ -246,7 +296,7 @@ export async function getBookingById(
     throw new Error(`Failed to fetch booking: ${error.message}`);
   }
 
-  return data as unknown as BookingDetails;
+  return toBookingDetails(data);
 }
 
 /**
@@ -260,9 +310,15 @@ export async function listUserBookings(
     offset?: number;
   }
 ): Promise<BookingDetails[]> {
+  const { data: auth } = await client.auth.getSession();
+  const userId = auth.session?.user.id;
+  if (!userId) throw new Error('Authentication required');
+
+  // Clinic staff can also read their clinic's bookings, so ask only for the person's own
   let query = client
     .from('bookings')
-    .select('*')
+    .select(BOOKING_SELECT)
+    .eq('owner_id', userId)
     .order('starts_at', { ascending: false });
 
   if (params?.status) {
@@ -283,7 +339,7 @@ export async function listUserBookings(
     throw new Error(`Failed to list bookings: ${error.message}`);
   }
 
-  return (data ?? []) as unknown as BookingDetails[];
+  return (data ?? []).map(toBookingDetails);
 }
 
 /**
@@ -395,7 +451,7 @@ export async function listProviderBookings(
 ): Promise<BookingDetails[]> {
   let query = client
     .from('bookings')
-    .select('*')
+    .select(BOOKING_SELECT)
     .eq('location_id', locationId)
     .order('starts_at', { ascending: true });
 
@@ -404,8 +460,8 @@ export async function listProviderBookings(
   }
 
   if (params?.date) {
-    const dayStart = `${params.date}T00:00:00.000Z`;
-    const dayEnd = `${params.date}T23:59:59.999Z`;
+    const dayStart = new Date(`${params.date}T00:00:00+06:00`).toISOString();
+    const dayEnd = new Date(`${params.date}T23:59:59.999+06:00`).toISOString();
     query = query.gte('starts_at', dayStart).lte('starts_at', dayEnd);
   }
 
@@ -423,7 +479,7 @@ export async function listProviderBookings(
     throw new Error(`Failed to list provider bookings: ${error.message}`);
   }
 
-  return (data ?? []) as unknown as BookingDetails[];
+  return (data ?? []).map(toBookingDetails);
 }
 
 /**

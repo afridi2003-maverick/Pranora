@@ -1,140 +1,122 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { logAdminAudit, requireAdmin } from '../../../../../lib/adminAuth';
+import {
+  badRequest,
+  isUuid,
+  logAdminAudit,
+  readJsonObject,
+  requireAdmin,
+  serverError,
+} from '../../../../../lib/adminAuth';
+import { ACCOUNT_STATUSES, USER_ROLES } from '../../../../../lib/adminRoles';
 
-export async function PATCH(
-  req: NextRequest,
-  context: { params: { id: string } }
-) {
+export async function PATCH(req: NextRequest, context: { params: Promise<{ id: string }> }) {
   const ctx = await requireAdmin(req);
   if (ctx instanceof NextResponse) return ctx;
 
-  const targetUserId = context.params.id;
-  if (!/^[0-9a-f-]{36}$/i.test(targetUserId)) {
-    return NextResponse.json({ error: 'Invalid user ID.' }, { status: 400 });
-  }
-
-  let body: {
-    account_status?: 'active' | 'suspended' | 'blocked';
-    role?: string;
-    role_action?: 'grant' | 'revoke';
-  };
-  try {
-    body = await req.json();
-  } catch {
-    return NextResponse.json({ error: 'Invalid JSON body.' }, { status: 400 });
-  }
-
   const { supabaseAdmin, adminUser } = ctx;
+  const { id: userId } = await context.params;
+  if (!isUuid(userId)) return badRequest('Invalid user ID.');
 
-  // Prevent admin from accidentally blocking/demoting themselves
+  const body = await readJsonObject(req);
+  if (!body) return badRequest('Invalid JSON body.');
+  const { account_status: status, role, role_action: roleAction } = body;
+
+  // Check everything before changing anything, so a bad request never half-applies.
+  if (status === undefined && role === undefined) return badRequest('Nothing to change.');
+  if (status !== undefined && !(ACCOUNT_STATUSES as readonly unknown[]).includes(status)) {
+    return badRequest('Invalid account_status.');
+  }
+  if (role !== undefined) {
+    if (!(USER_ROLES as readonly unknown[]).includes(role)) return badRequest('Invalid role.');
+    if (roleAction !== 'grant' && roleAction !== 'revoke') return badRequest('Invalid role_action.');
+  }
   if (
-    targetUserId === adminUser.id &&
-    ((body.account_status && body.account_status !== 'active') ||
-      (body.role === 'admin' && body.role_action === 'revoke'))
+    userId.toLowerCase() === adminUser.id.toLowerCase() &&
+    ((status !== undefined && status !== 'active') || (role === 'admin' && roleAction === 'revoke'))
   ) {
-    return NextResponse.json(
-      { error: 'You cannot suspend, block, or revoke admin role from your own account.' },
-      { status: 400 }
-    );
+    return badRequest('You cannot suspend, block, or revoke admin role from your own account.');
   }
 
-  if (body.account_status) {
-    if (!['active', 'suspended', 'blocked'].includes(body.account_status)) {
-      return NextResponse.json({ error: 'Invalid account_status.' }, { status: 400 });
-    }
+  const { data: before, error: readError } = await supabaseAdmin
+    .from('profiles')
+    .select('account_status')
+    .eq('id', userId)
+    .maybeSingle();
+  if (readError) return serverError('read user', readError);
+  if (!before) return badRequest('This user no longer exists.', 404);
 
+  if (status !== undefined) {
     const { error } = await supabaseAdmin
       .from('profiles')
-      .update({ account_status: body.account_status })
-      .eq('id', targetUserId);
+      .update({ account_status: status })
+      .eq('id', userId);
+    if (error) return serverError('change account status', error);
 
-    if (error) {
-      return NextResponse.json({ error: error.message }, { status: 500 });
-    }
-
-    // Ban / unban in Supabase Auth so blocked users cannot mint new tokens
-    if (body.account_status === 'blocked') {
-      await supabaseAdmin.auth.admin.updateUserById(targetUserId, {
-        ban_duration: '87600h',
-      });
-    } else if (body.account_status === 'suspended') {
-      await supabaseAdmin.auth.admin.updateUserById(targetUserId, {
-        ban_duration: '168h',
-      });
-    } else {
-      await supabaseAdmin.auth.admin.updateUserById(targetUserId, {
-        ban_duration: 'none',
-      });
-    }
-
-    await logAdminAudit(ctx, 'USER_STATUS_CHANGE', 'profiles', targetUserId, null, {
-      account_status: body.account_status,
+    // Also stop them from signing in again. Both states last until an admin lifts them.
+    const { error: banError } = await supabaseAdmin.auth.admin.updateUserById(userId, {
+      ban_duration: status === 'active' ? 'none' : '87600h',
     });
+
+    await logAdminAudit(
+      ctx,
+      'USER_STATUS_CHANGE',
+      'profiles',
+      userId,
+      { account_status: before.account_status },
+      { account_status: status }
+    );
+    if (banError) return serverError('change sign-in ban', banError);
   }
 
-  if (body.role && body.role_action) {
-    const allowedRoles = ['owner', 'vet', 'clinic_admin', 'groomer', 'trainer', 'sitter', 'shelter', 'rescuer', 'admin'];
-    if (!allowedRoles.includes(body.role)) {
-      return NextResponse.json({ error: 'Invalid role.' }, { status: 400 });
-    }
-
-    if (body.role_action === 'grant') {
+  if (role !== undefined) {
+    if (roleAction === 'grant') {
       const { error } = await supabaseAdmin.from('user_roles').upsert(
         {
-          user_id: targetUserId,
-          role: body.role,
+          user_id: userId,
+          role,
           status: 'verified',
           verified_by: adminUser.id,
           verified_at: new Date().toISOString(),
         },
         { onConflict: 'user_id,role' }
       );
-      if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-
-      await logAdminAudit(ctx, 'ROLE_GRANT', 'user_roles', targetUserId, null, {
-        role: body.role,
-      });
-    } else if (body.role_action === 'revoke') {
+      if (error) return serverError('grant role', error);
+      await logAdminAudit(ctx, 'ROLE_GRANT', 'user_roles', userId, null, { role });
+    } else {
       const { error } = await supabaseAdmin
         .from('user_roles')
         .delete()
-        .eq('user_id', targetUserId)
-        .eq('role', body.role);
-      if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-
-      await logAdminAudit(ctx, 'ROLE_REVOKE', 'user_roles', targetUserId, {
-        role: body.role,
-      });
+        .eq('user_id', userId)
+        .eq('role', role as string);
+      if (error) return serverError('revoke role', error);
+      await logAdminAudit(ctx, 'ROLE_REVOKE', 'user_roles', userId, { role }, null);
     }
   }
 
   return NextResponse.json({ success: true });
 }
 
-export async function DELETE(
-  req: NextRequest,
-  context: { params: { id: string } }
-) {
+export async function DELETE(req: NextRequest, context: { params: Promise<{ id: string }> }) {
   const ctx = await requireAdmin(req);
   if (ctx instanceof NextResponse) return ctx;
 
-  const targetUserId = context.params.id;
-  if (!/^[0-9a-f-]{36}$/i.test(targetUserId)) {
-    return NextResponse.json({ error: 'Invalid user ID.' }, { status: 400 });
+  const { id: userId } = await context.params;
+  if (!isUuid(userId)) return badRequest('Invalid user ID.');
+  if (userId.toLowerCase() === ctx.adminUser.id.toLowerCase()) {
+    return badRequest('You cannot delete your own admin account.');
   }
 
-  if (targetUserId === ctx.adminUser.id) {
-    return NextResponse.json(
-      { error: 'You cannot delete your own admin account.' },
-      { status: 400 }
-    );
-  }
+  const { data: before, error: readError } = await ctx.supabaseAdmin
+    .from('profiles')
+    .select('account_status, created_at')
+    .eq('id', userId)
+    .maybeSingle();
+  if (readError) return serverError('read user', readError);
+  if (!before) return badRequest('This user no longer exists.', 404);
 
-  const { error } = await ctx.supabaseAdmin.auth.admin.deleteUser(targetUserId);
-  if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
-  }
+  const { error } = await ctx.supabaseAdmin.auth.admin.deleteUser(userId);
+  if (error) return serverError('delete user', error);
 
-  await logAdminAudit(ctx, 'USER_DELETE', 'profiles', targetUserId, null, { deleted: true });
+  await logAdminAudit(ctx, 'USER_DELETE', 'profiles', userId, before, null);
   return NextResponse.json({ success: true });
 }

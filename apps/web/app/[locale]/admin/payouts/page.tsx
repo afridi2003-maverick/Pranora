@@ -6,7 +6,7 @@
  * Owner: Afridi | Sprint: S8
  */
 
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { useLocale } from '@pranora/i18n';
 import { Button, Card, Chip, Input, Textarea } from '@pranora/ui';
 import {
@@ -14,12 +14,14 @@ import {
   processProviderPayout,
   type ProviderPayoutItem,
 } from '@pranora/api';
+import { useSession } from '../../../../hooks/useSession';
+import { useLiveData } from '../../../../hooks/useLiveData';
+import { LoadGate } from '../../../../components/LoadGate';
 
 export default function AdminPayoutsPage() {
   const { isBangla } = useLocale();
+  const { supabase } = useSession();
 
-  const [queue, setQueue] = useState<ProviderPayoutItem[]>([]);
-  const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<'all' | 'pending' | 'processing' | 'completed' | 'rejected'>('all');
   const [selectedItem, setSelectedItem] = useState<ProviderPayoutItem | null>(null);
   const [reference, setReference] = useState('');
@@ -27,24 +29,10 @@ export default function AdminPayoutsPage() {
   const [processing, setProcessing] = useState(false);
   const [toast, setToast] = useState('');
 
-  useEffect(() => {
-    let mounted = true;
-    async function loadQueue() {
-      setLoading(true);
-      try {
-        const data = await listAdminPayoutQueue(null as any, { status: filter });
-        if (mounted) setQueue(data);
-      } catch {
-        // Fallback
-      } finally {
-        if (mounted) setLoading(false);
-      }
-    }
-    loadQueue();
-    return () => {
-      mounted = false;
-    };
-  }, [filter]);
+  const [queue, setQueue, loadState] = useLiveData<ProviderPayoutItem[]>(
+    (client) => listAdminPayoutQueue(client, { status: filter }),
+    { empty: [], sample: [], deps: [filter] }
+  );
 
   const showToast = (msg: string) => {
     setToast(msg);
@@ -55,7 +43,7 @@ export default function AdminPayoutsPage() {
     if (!selectedItem) return;
     setProcessing(true);
     try {
-      await processProviderPayout(null as any, {
+      await processProviderPayout(supabase, {
         payoutId: selectedItem.id,
         action,
         reference: reference.trim() || undefined,
@@ -98,7 +86,7 @@ export default function AdminPayoutsPage() {
       <div className="max-w-5xl mx-auto space-y-6">
         {/* Toast */}
         {toast && (
-          <div className="fixed top-4 right-4 z-50 bg-primary text-white text-xs px-4 py-2 rounded-xl shadow-lg">
+          <div className="fixed top-4 right-4 z-50 bg-green-600 text-white text-xs px-4 py-2 rounded-xl shadow-lg">
             {toast}
           </div>
         )}
@@ -116,15 +104,15 @@ export default function AdminPayoutsPage() {
         </div>
 
         {/* Filter Tabs */}
-        <div className="flex gap-2 border-b border-stroke-subtle pb-3">
+        <div className="flex flex-wrap gap-2 border-b border-stroke-subtle pb-3">
           {(['all', 'pending', 'processing', 'completed', 'rejected'] as const).map((tab) => (
             <button
               key={tab}
               onClick={() => setFilter(tab)}
               className={`text-xs px-3 py-1.5 rounded-lg font-semibold transition-all cursor-pointer ${
                 filter === tab
-                  ? 'bg-primary text-white'
-                  : 'bg-surface-secondary text-content-secondary hover:text-content-primary'
+                  ? 'bg-green-600 text-white'
+                  : 'bg-app-elevated text-content-secondary hover:text-content-primary'
               }`}
             >
               {tab === 'all'
@@ -141,12 +129,8 @@ export default function AdminPayoutsPage() {
         </div>
 
         {/* Queue List */}
-        {loading ? (
-          <div className="text-center py-12 text-content-secondary text-sm">
-            <div className="animate-spin inline-block rounded-full h-6 w-6 border-b-2 border-primary mb-2" />
-            <p>{isBangla ? 'লোড হচ্ছে...' : 'Loading payout queue...'}</p>
-          </div>
-        ) : queue.length === 0 ? (
+        <LoadGate state={loadState}>
+        {queue.length === 0 ? (
           <Card className="p-8 text-center text-content-secondary text-sm">
             {isBangla ? 'এই তালিকায় কোনো পে-আউট অনুরোধ নেই' : 'No payout requests in this view.'}
           </Card>
@@ -183,13 +167,13 @@ export default function AdminPayoutsPage() {
                       </p>
                       {item.notes && (
                         <p className="text-xs text-content-secondary mt-1 italic">
-                          "{item.notes}"
+                          &ldquo;{item.notes}&rdquo;
                         </p>
                       )}
                     </div>
 
                     <div className="text-right">
-                      <span className="text-lg font-black text-green-700 dark:text-lime-400">
+                      <span className="text-lg font-black text-accent">
                         ৳{item.net_amount}
                       </span>
                       {item.transaction_reference && (
@@ -216,6 +200,7 @@ export default function AdminPayoutsPage() {
             })}
           </div>
         )}
+        </LoadGate>
 
         {/* Action Modal */}
         {selectedItem && (
@@ -224,17 +209,17 @@ export default function AdminPayoutsPage() {
               <h3 className="font-bold text-base text-content-primary">
                 {isBangla ? 'পে-আউট বিতরণ নিশ্চিতকরণ' : 'Confirm Payout Disbursement'}
               </h3>
-              <div className="bg-surface-secondary/40 p-3 rounded-xl text-xs space-y-1">
+              <div className="bg-app-elevated p-3 rounded-xl text-xs space-y-1">
                 <p><strong>{selectedItem.provider_name}</strong></p>
                 <p>Amount: <strong>৳{selectedItem.net_amount}</strong> ({selectedItem.payout_method})</p>
                 <p>Account: {selectedItem.account_details?.accountNumber}</p>
               </div>
 
               <div>
-                <label className="text-xs font-semibold text-content-secondary block mb-1">
+                <label htmlFor="payouts-1" className="text-xs font-semibold text-content-secondary block mb-1">
                   {isBangla ? 'ব্যাংক / বিকাশ লেনদেন রেফারেন্স *' : 'Transaction Reference / Txn ID *'}
                 </label>
-                <Input
+                <Input id="payouts-1"
                   value={reference}
                   onChange={(e) => setReference(e.target.value)}
                   placeholder="e.g. BK-TRN-998811 or BEFTN-12345"
@@ -243,10 +228,10 @@ export default function AdminPayoutsPage() {
               </div>
 
               <div>
-                <label className="text-xs font-semibold text-content-secondary block mb-1">
+                <label htmlFor="payouts-2" className="text-xs font-semibold text-content-secondary block mb-1">
                   {isBangla ? 'নোট' : 'Admin Note'}
                 </label>
-                <Textarea
+                <Textarea id="payouts-2"
                   value={adminNote}
                   onChange={(e) => setAdminNote(e.target.value)}
                   placeholder="Disbursed via online portal..."

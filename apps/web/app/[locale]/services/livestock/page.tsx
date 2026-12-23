@@ -13,10 +13,19 @@ import {
   type LivestockCallResult,
   type LivestockSpecies,
 } from '@pranora/api';
+import { DemoOnly } from '../../../../components/DemoOnly';
 
 export default function LivestockServicesPage() {
+  return (
+    <DemoOnly liveHref="/clinics">
+      <LivestockServicesPageDemo />
+    </DemoOnly>
+  );
+}
+
+function LivestockServicesPageDemo() {
   const router = useRouter();
-  const { isBangla, locale } = useLocale();
+  const { t, isBangla, locale } = useLocale();
 
   const [hospitals, setHospitals] = useState<LivestockHospitalResult[]>([]);
   const [, setLoading] = useState(true);
@@ -110,7 +119,8 @@ export default function LivestockServicesPage() {
       });
       setSubmittedCall(res);
     } catch (err: any) {
-      setErrorMsg(err.message || 'Submission failed');
+      console.error('Request failed', err);
+      setErrorMsg(t('common:load.actionFailed'));
     } finally {
       setSubmitting(false);
     }
@@ -119,8 +129,8 @@ export default function LivestockServicesPage() {
   if (submittedCall) {
     return (
       <div className="max-w-2xl mx-auto px-4 py-12">
-        <Card className="p-8 text-center bg-white border border-emerald-200 shadow-md">
-          <div className="w-16 h-16 bg-emerald-100 text-emerald-800 rounded-full flex items-center justify-center mx-auto mb-4 text-3xl font-bold">
+        <Card className="p-8 text-center bg-app-card border border-stroke-medium shadow-md">
+          <div className="w-16 h-16 bg-app-tinted text-accent rounded-full flex items-center justify-center mx-auto mb-4 text-3xl font-bold">
             🐄
           </div>
           <h2 className="text-2xl font-bold text-content-primary mb-2">
@@ -132,10 +142,10 @@ export default function LivestockServicesPage() {
               : 'The Upazila Livestock Office mobile veterinary team has been alerted.'}
           </p>
 
-          <div className="bg-surface-secondary rounded-xl p-4 mb-6 text-left space-y-2 border border-border-light text-xs">
+          <div className="bg-app-elevated rounded-xl p-4 mb-6 text-left space-y-2 border border-stroke-subtle text-xs">
             <div className="flex justify-between">
               <span className="text-content-secondary">{isBangla ? 'কল কোড:' : 'Call Code:'}</span>
-              <span className="font-mono font-bold text-emerald-700">{submittedCall.code}</span>
+              <span className="font-mono font-bold text-accent">{submittedCall.code}</span>
             </div>
             <div className="flex justify-between">
               <span className="text-content-secondary">{isBangla ? 'খামারি:' : 'Farmer:'}</span>
@@ -145,9 +155,9 @@ export default function LivestockServicesPage() {
               <span className="text-content-secondary">{isBangla ? 'দায়িত্বপ্রাপ্ত হাসপাতাল:' : 'Assigned Center:'}</span>
               <span className="font-semibold text-content-primary">{submittedCall.assignedHospital}</span>
             </div>
-            <div className="flex justify-between pt-1 border-t border-border-light">
+            <div className="flex justify-between pt-1 border-t border-stroke-subtle">
               <span className="text-content-secondary">{isBangla ? 'স্ট্যাটাস:' : 'Status:'}</span>
-              <span className="font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded">
+              <span className="font-bold text-accent bg-app-tinted px-2 py-0.5 rounded">
                 {isBangla ? 'টিম প্রেরিত (Dispatched)' : 'Dispatched'}
               </span>
             </div>
@@ -181,7 +191,7 @@ export default function LivestockServicesPage() {
           <h1 className="text-2xl sm:text-3xl font-bold text-content-primary">
             {isBangla ? 'গবাদি পশুর চিকিৎসা ও খামারি সেবা' : 'Livestock & Farm Veterinary Services'}
           </h1>
-          <span className="bg-emerald-100 text-emerald-800 text-xs px-2.5 py-0.5 rounded-full font-semibold">
+          <span className="bg-app-tinted text-accent text-xs px-2.5 py-0.5 rounded-full font-semibold">
             LIV-1
           </span>
         </div>
@@ -193,7 +203,7 @@ export default function LivestockServicesPage() {
       </div>
 
       {errorMsg && (
-        <div className="mb-6 p-4 bg-red-50 border border-red-200 text-red-700 rounded-lg text-sm">
+        <div className="mb-6 p-4 bg-danger-soft border border-danger-line text-danger rounded-lg text-sm">
           {errorMsg}
         </div>
       )}
@@ -204,26 +214,26 @@ export default function LivestockServicesPage() {
           <h2 className="text-base font-bold text-content-primary flex items-center gap-2">
             <span>💉</span> {isBangla ? 'সরকারি ভর্তুকির টিকা সূচি (DLS প্রাণিসম্পদ অধিদপ্তর)' : 'Subsidized Livestock Vaccines (DLS)'}
           </h2>
-          <span className="text-xs text-emerald-800 font-bold bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
+          <span className="text-xs text-accent font-bold bg-app-tinted px-2 py-0.5 rounded border border-stroke-medium">
             {isBangla ? 'সরকারি মূল্য ৳১০–৳৩০' : 'Govt Rate ৳10–৳30'}
           </span>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
           {DLS_LIVESTOCK_VACCINES.map((v) => (
-            <div key={v.id} className="p-3 bg-white rounded-xl border border-border-light shadow-xs">
+            <div key={v.id} className="p-3 bg-app-card rounded-xl border border-stroke-subtle shadow-sm">
               <div className="flex justify-between items-start mb-1">
                 <h3 className="font-bold text-xs text-content-primary">
                   {isBangla ? v.nameBn : v.nameEn}
                 </h3>
-                <span className="text-xs font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded">
+                <span className="text-xs font-bold text-accent bg-app-tinted px-1.5 py-0.5 rounded">
                   ৳{v.subsidizedPrice}
                 </span>
               </div>
               <p className="text-[11px] text-content-secondary mb-1">
                 🐾 {isBangla ? v.targetSpeciesBn : v.targetSpeciesEn}
               </p>
-              <p className="text-[10px] text-gray-500">
+              <p className="text-[10px] text-content-secondary">
                 🗓️ {isBangla ? v.seasonBn : v.seasonEn}
               </p>
             </div>
@@ -232,16 +242,16 @@ export default function LivestockServicesPage() {
       </div>
 
       {/* BVC Legal Compliance Safety Checker */}
-      <div className="mb-8 p-4 bg-amber-50/70 border border-amber-200 rounded-xl">
+      <div className="mb-8 p-4 bg-warning-soft border border-warning-line rounded-xl">
         <div className="flex items-center gap-2 mb-2">
           <span>⚠️</span>
-          <h3 className="text-xs font-bold text-amber-900">
+          <h3 className="text-xs font-bold text-warning">
             {isBangla
               ? 'ঔষধ নিরাপত্তা সতর্কতা (BVC ও পরিবেশ মন্ত্রণালয় প্রজ্ঞাপন)'
               : 'Livestock Drug Safety Checker (BVC & Environmental Regulations)'}
           </h3>
         </div>
-        <p className="text-[11px] text-amber-800 mb-3">
+        <p className="text-[11px] text-warning mb-3">
           {isBangla
             ? 'গবাদি পশু ও শকুনের সুরক্ষায় ডাইক্লোফেনাক ও কিটোপ্রোফেন ব্যবহার নিষিদ্ধ। নিরাপদ বিকল্প মেলোক্সিক্যাম বা টলফেনামিক এসিড যাচাই করুন:'
             : 'Diclofenac and Ketoprofen are strictly prohibited for livestock in Bangladesh. Check safe alternatives (Meloxicam, Tolfenamic acid):'}
@@ -253,12 +263,12 @@ export default function LivestockServicesPage() {
             value={drugCheckInput}
             onChange={(e) => handleCheckDrug(e.target.value)}
             placeholder={isBangla ? 'ঔষধের নাম লিখুন (যেমন: Diclofenac, Meloxicam...)' : 'Type drug name to check...'}
-            className="flex-1 border border-amber-300 rounded-lg px-3 py-1.5 text-xs text-gray-800 bg-white focus:outline-none"
+            className="flex-1 border border-warning-line rounded-lg px-3 py-1.5 text-xs text-content-primary bg-app-card focus:outline-none"
           />
         </div>
 
         {drugWarning && (
-          <div className="mt-2 text-xs font-bold text-red-700 bg-red-100 p-2 rounded border border-red-200">
+          <div className="mt-2 text-xs font-bold text-danger bg-danger-soft p-2 rounded border border-danger-line">
             ⛔ {drugWarning}
           </div>
         )}
@@ -266,34 +276,34 @@ export default function LivestockServicesPage() {
 
       {/* Emergency Request Form */}
       <form onSubmit={handleSubmit} className="space-y-6">
-        <Card className="p-5 border border-border-light shadow-sm space-y-4">
+        <Card className="p-5 border border-stroke-subtle shadow-sm space-y-4">
           <h2 className="text-base font-bold text-content-primary flex items-center gap-2">
             <span>🚨</span> {isBangla ? 'উপজেলা ভেট বা ভ্রাম্যমাণ টিম ডাকুন' : 'Call Upazila Vet / Mobile Clinic'}
           </h2>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-semibold text-content-secondary mb-1">
+              <label htmlFor="livestock-1" className="block text-xs font-semibold text-content-secondary mb-1">
                 {isBangla ? 'খামারির নাম *' : 'Farmer Name *'}
               </label>
-              <input
+              <input id="livestock-1"
                 type="text"
                 value={farmerName}
                 onChange={(e) => setFarmerName(e.target.value)}
                 placeholder="e.g. মোঃ রহিম মিয়া"
-                className="w-full border border-border-input rounded-lg px-3 py-2 text-sm text-content-primary focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                className="w-full border border-stroke-subtle rounded-lg px-3 py-2 text-sm text-content-primary focus:outline-none focus:ring-2 focus:ring-stroke-focus"
                 required
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-content-secondary mb-1">
+              <label htmlFor="livestock-1" className="block text-xs font-semibold text-content-secondary mb-1">
                 {isBangla ? 'প্রাণীর প্রজাতি *' : 'Livestock Species *'}
               </label>
-              <select
+              <select id="livestock-1"
                 value={species}
                 onChange={(e) => setSpecies(e.target.value as any)}
-                className="w-full border border-border-input rounded-lg px-3 py-2 text-sm text-content-primary focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                className="w-full border border-stroke-subtle rounded-lg px-3 py-2 text-sm text-content-primary focus:outline-none focus:ring-2 focus:ring-stroke-focus"
               >
                 <option value="cow">{isBangla ? 'গরু (Cattle / Cow)' : 'Cattle / Cow'}</option>
                 <option value="goat">{isBangla ? 'ছাগল (Goat)' : 'Goat'}</option>
@@ -306,13 +316,13 @@ export default function LivestockServicesPage() {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-semibold text-content-secondary mb-1">
+              <label htmlFor="livestock-2" className="block text-xs font-semibold text-content-secondary mb-1">
                 {isBangla ? 'সেবার ধরন *' : 'Service Type *'}
               </label>
-              <select
+              <select id="livestock-2"
                 value={serviceType}
                 onChange={(e) => setServiceType(e.target.value as any)}
-                className="w-full border border-border-input rounded-lg px-3 py-2 text-sm text-content-primary focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                className="w-full border border-stroke-subtle rounded-lg px-3 py-2 text-sm text-content-primary focus:outline-none focus:ring-2 focus:ring-stroke-focus"
               >
                 <option value="disease_treatment">{isBangla ? 'রোগের জরুরি চিকিৎসা' : 'Disease Treatment'}</option>
                 <option value="emergency_calving">{isBangla ? 'প্রসবকালীন জটিলতা (Calving Emergency)' : 'Calving Emergency'}</option>
@@ -322,44 +332,44 @@ export default function LivestockServicesPage() {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-content-secondary mb-1">
+              <label htmlFor="livestock-3" className="block text-xs font-semibold text-content-secondary mb-1">
                 {isBangla ? 'প্রাণীর সংখ্যা *' : 'Number of Animals *'}
               </label>
-              <input
+              <input id="livestock-3"
                 type="number"
                 min={1}
                 value={animalCount}
                 onChange={(e) => setAnimalCount(Number(e.target.value))}
-                className="w-full border border-border-input rounded-lg px-3 py-2 text-sm text-content-primary focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                className="w-full border border-stroke-subtle rounded-lg px-3 py-2 text-sm text-content-primary focus:outline-none focus:ring-2 focus:ring-stroke-focus"
                 required
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-content-secondary mb-1">
+            <label htmlFor="livestock-4" className="block text-xs font-semibold text-content-secondary mb-1">
               {isBangla ? 'খামার / বাড়ির পূর্ণাঙ্গ ঠিকানা ও ল্যান্ডমার্ক *' : 'Farm Address & Landmark *'}
             </label>
-            <input
+            <input id="livestock-4"
               type="text"
               value={address}
               onChange={(e) => setAddress(e.target.value)}
               placeholder="e.g. গ্রাম: হেমায়েতপুর, সাভার, ঢাকা"
-              className="w-full border border-border-input rounded-lg px-3 py-2 text-sm text-content-primary focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              className="w-full border border-stroke-subtle rounded-lg px-3 py-2 text-sm text-content-primary focus:outline-none focus:ring-2 focus:ring-stroke-focus"
               required
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-content-secondary mb-1">
+            <label htmlFor="livestock-5" className="block text-xs font-semibold text-content-secondary mb-1">
               {isBangla ? 'যোগাযোগের মোবাইল নম্বর *' : 'Contact Phone *'}
             </label>
-            <input
+            <input id="livestock-5"
               type="tel"
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
               placeholder="+880 1712-345678"
-              className="w-full border border-border-input rounded-lg px-3 py-2 text-sm text-content-primary focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              className="w-full border border-stroke-subtle rounded-lg px-3 py-2 text-sm text-content-primary focus:outline-none focus:ring-2 focus:ring-stroke-focus"
               required
             />
           </div>

@@ -23,7 +23,7 @@ export const LanguageToggle: React.FC<LanguageToggleProps> = ({
       <button
         type="button"
         onClick={() => onToggle('bn')}
-        className={`px-3 py-1 rounded-pill text-xs font-semibold transition-all duration-150 cursor-pointer min-h-[30px]
+        className={`px-3 py-1 rounded-pill text-xs font-semibold transition-all duration-150 cursor-pointer min-h-[48px]
           ${
             currentLocale === 'bn'
               ? 'bg-green-600 text-white shadow-1'
@@ -37,7 +37,7 @@ export const LanguageToggle: React.FC<LanguageToggleProps> = ({
       <button
         type="button"
         onClick={() => onToggle('en')}
-        className={`px-3 py-1 rounded-pill text-xs font-semibold transition-all duration-150 cursor-pointer min-h-[30px]
+        className={`px-3 py-1 rounded-pill text-xs font-semibold transition-all duration-150 cursor-pointer min-h-[48px]
           ${
             currentLocale === 'en'
               ? 'bg-green-600 text-white shadow-1'

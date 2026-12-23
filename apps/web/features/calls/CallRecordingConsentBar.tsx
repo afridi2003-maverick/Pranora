@@ -94,10 +94,10 @@ export function CallRecordingConsentBar({
     <Card className="p-5 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-lg font-semibold text-foreground">
+          <h1 className="text-lg font-semibold text-content-primary">
             {isBangla ? 'কল রেকর্ডিং (উভয়ের সম্মতি)' : 'Call Recording (Mutual Consent)'}
-          </h2>
-          <p className="text-xs text-neutral-500">
+          </h1>
+          <p className="text-xs text-content-secondary">
             {isBangla
               ? 'আপনি এবং পশু চিকিৎসক উভয়ে সম্মতি দিলে তবেই রেকর্ডিং শুরু হবে।'
               : 'Recording starts only when both you and the vet consent.'}
@@ -107,8 +107,8 @@ export function CallRecordingConsentBar({
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <div className="p-3 rounded-lg border border-neutral-200 dark:border-neutral-800 flex items-center justify-between">
-          <span className="text-sm font-medium text-foreground">
+        <div className="p-3 rounded-lg border border-stroke-subtle flex items-center justify-between">
+          <span className="text-sm font-medium text-content-primary">
             {isBangla ? 'মালিকের সম্মতি' : 'Owner Consent'}
           </span>
           <Chip
@@ -126,8 +126,8 @@ export function CallRecordingConsentBar({
           />
         </div>
 
-        <div className="p-3 rounded-lg border border-neutral-200 dark:border-neutral-800 flex items-center justify-between">
-          <span className="text-sm font-medium text-foreground">
+        <div className="p-3 rounded-lg border border-stroke-subtle flex items-center justify-between">
+          <span className="text-sm font-medium text-content-primary">
             {isBangla ? 'চিকিৎসকের সম্মতি' : 'Vet Consent'}
           </span>
           <Chip

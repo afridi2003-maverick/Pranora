@@ -136,5 +136,90 @@
       "moderated": "Content successfully moderated and action recorded",
       "dismissed": "Report dismissed"
     }
+  },
+  "pager": {
+    "position": "Page {{page}} of {{total}}",
+    "previous": "Previous",
+    "next": "Next"
+  },
+  "content": {
+    "changed": "This record has changed, so the action no longer applies. The list is up to date now.",
+    "inUse": "Other records depend on this one, so it cannot be deleted. Reject it instead.",
+    "action": {
+      "approve": "Approve",
+      "reject": "Reject",
+      "hide": "Hide",
+      "unhide": "Show again",
+      "delete": "Delete"
+    },
+    "state": {
+      "draft": "Draft",
+      "available": "Available",
+      "reserved": "Reserved",
+      "adopted": "Adopted",
+      "withdrawn": "Withdrawn",
+      "removed": "Removed",
+      "submitted": "Submitted",
+      "under_review": "Under review",
+      "assigned": "Assigned",
+      "rescue_in_progress": "Rescue in progress",
+      "closed": "Closed",
+      "rejected": "Rejected",
+      "duplicate": "Duplicate",
+      "pending": "Pending",
+      "verified": "Verified",
+      "suspended": "Suspended",
+      "hidden": "Hidden",
+      "visible": "Visible"
+    }
+  },
+  "users": {
+    "confirmMakeAdmin": "Give {{name}} full admin access? They will see every user, payment and record.",
+    "confirmRemoveAdmin": "Remove admin access from {{name}}?",
+    "you": "you",
+    "makeAdmin": "Make admin",
+    "removeAdmin": "Remove admin",
+    "joined": "Joined",
+    "accountStatus": "Status",
+    "activate": "Activate",
+    "suspend": "Suspend",
+    "block": "Block",
+    "delete": "Delete user",
+    "deleteWarning": "This also deletes their pets, bookings, orders and payment records. It cannot be undone. Blocking keeps those records.",
+    "status": {
+      "active": "Active",
+      "suspended": "Suspended",
+      "blocked": "Blocked"
+    },
+    "role": {
+      "owner": "Pet owner",
+      "rescuer": "Rescuer",
+      "shelter": "Shelter",
+      "adoption_lister": "Adoption lister",
+      "vet": "Vet",
+      "provider": "Provider",
+      "admin": "Admin"
+    }
+  },
+  "announce": {
+    "required": "Write a title and a message.",
+    "confirm": "Send this to every registered user now? It cannot be taken back.",
+    "titleBn": "Title (Bangla)",
+    "titleEn": "Title (English)",
+    "bodyBn": "Message (Bangla)",
+    "bodyEn": "Message (English)"
+  },
+  "settings": {
+    "feature": {
+      "ai_vet": "AI assistant",
+      "shop": "Shop",
+      "adoption": "Adoption",
+      "rescue": "Rescue",
+      "online_consult": "Online consultation",
+      "pet_taxi": "Pet taxi",
+      "training": "Training",
+      "sitting": "Pet sitting",
+      "new_registrations": "New sign-ups"
+    }
   }
 }

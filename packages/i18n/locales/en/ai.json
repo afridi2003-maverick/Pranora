@@ -74,5 +74,8 @@
   "voiceAutoSpeakOff": "Voice reply disabled",
   "voiceBadge": "Voice message",
   "voiceMicPrompt": "Speak into microphone",
-  "voiceNotSupported": "Speech recognition is not supported on your browser or device"
+  "voiceNotSupported": "Speech recognition is not supported on your browser or device",
+  "voiceNotHeard": "I could not hear that. Please try again or type your question.",
+  "noClinicsFound": "We could not load clinics near you. See the full clinic list below.",
+  "bookHere": "See times"
 }

@@ -49,13 +49,13 @@ export function SmartMatchList({
   return (
     <div className="space-y-6">
       {/* Top Banner / Pref CTA */}
-      <div className="bg-gradient-to-r from-emerald-500/10 via-teal-500/10 to-primary/10 border border-emerald-500/20 rounded-2xl p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+      <div className="bg-gradient-to-r from-emerald-500/10 via-teal-500/10 to-primary/10 border border-stroke-medium rounded-2xl p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-base sm:text-lg font-bold text-foreground flex items-center gap-2">
+          <h2 className="text-base sm:text-lg font-bold text-content-primary flex items-center gap-2">
             <span>🎯</span>
             <span>{isBangla ? 'আপনার জন্য সেরা ম্যাচ' : 'Best Matches for You'}</span>
           </h2>
-          <p className="text-xs text-muted-foreground mt-0.5">
+          <p className="text-xs text-content-secondary mt-0.5">
             {isBangla
               ? 'আপনার বাসস্থান, জেলা ও পছন্দের ভিত্তিতে কৃত্রিম বুদ্ধিমত্তা চালিত ম্যাচিং স্কোর।'
               : 'AI-assisted compatibility scoring based on your housing, district, and lifestyle preferences.'}
@@ -75,12 +75,12 @@ export function SmartMatchList({
 
       {/* Grid of matches */}
       {matches.length === 0 ? (
-        <div className="text-center py-16 border border-dashed border-border rounded-2xl p-8 space-y-3">
+        <div className="text-center py-16 border border-dashed border-stroke-subtle rounded-2xl p-8 space-y-3">
           <span className="text-4xl">🐾</span>
-          <h3 className="font-bold text-base text-foreground">
+          <h3 className="font-bold text-base text-content-primary">
             {isBangla ? 'কোনো ম্যাচ পাওয়া যায়নি' : 'No compatible matches found'}
           </h3>
-          <p className="text-xs text-muted-foreground max-w-sm mx-auto">
+          <p className="text-xs text-content-secondary max-w-sm mx-auto">
             {isBangla
               ? 'আপনার পছন্দের মানদণ্ড পরিবর্তন করে পুনরায় চেষ্টা করুন।'
               : 'Try broadening your preferences to see more pets available for adoption.'}

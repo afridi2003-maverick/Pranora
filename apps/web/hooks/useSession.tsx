@@ -67,6 +67,10 @@ export interface SessionContextValue {
   isLoading: boolean;
   isAuthenticated: boolean;
   isConfigured: boolean;
+  /** Real backend and not the demo account. Sample data must only appear when this is false. */
+  isLive: boolean;
+  /** Real backend, but nobody is signed in: actions must ask for sign-in, not pretend to work. */
+  needsSignIn: boolean;
   refreshSession: () => Promise<void>;
   signInDemo: () => void;
   signOut: () => Promise<void>;
@@ -275,6 +279,8 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
         isLoading,
         isAuthenticated: Boolean(user && (accessToken || isDemo)),
         isConfigured: configured,
+        isLive: configured && !isDemo,
+        needsSignIn: configured && !isDemo && !(user && accessToken),
         refreshSession,
         signInDemo,
         signOut: handleSignOut,

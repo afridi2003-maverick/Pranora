@@ -14,10 +14,19 @@ import {
   type PetSize,
   type GroomingBookingResult,
 } from '@pranora/api';
+import { DemoOnly } from '../../../../components/DemoOnly';
 
 export default function GroomingPage() {
+  return (
+    <DemoOnly liveHref="/services/full_groom/providers">
+      <GroomingPageDemo />
+    </DemoOnly>
+  );
+}
+
+function GroomingPageDemo() {
   const router = useRouter();
-  const { isBangla, locale } = useLocale();
+  const { t, isBangla, locale } = useLocale();
 
   // State
   const [salons, setSalons] = useState<any[]>([]);
@@ -106,7 +115,8 @@ export default function GroomingPage() {
       });
       setSubmittedBooking(res);
     } catch (err: any) {
-      setErrorMsg(err.message || 'Failed to submit grooming booking');
+      console.error('Request failed', err);
+      setErrorMsg(t('common:load.actionFailed'));
     } finally {
       setSubmitting(false);
     }
@@ -115,8 +125,8 @@ export default function GroomingPage() {
   if (submittedBooking) {
     return (
       <div className="max-w-2xl mx-auto px-4 py-8">
-        <Card className="p-8 text-center bg-white border border-emerald-200 shadow-md">
-          <div className="w-16 h-16 bg-emerald-100 text-emerald-700 rounded-full flex items-center justify-center mx-auto mb-4 text-3xl font-bold">
+        <Card className="p-8 text-center bg-app-card border border-stroke-medium shadow-md">
+          <div className="w-16 h-16 bg-app-tinted text-accent rounded-full flex items-center justify-center mx-auto mb-4 text-3xl font-bold">
             ✂️
           </div>
           <h2 className="text-2xl font-bold text-content-primary mb-2">
@@ -128,28 +138,28 @@ export default function GroomingPage() {
               : 'Your grooming slot has been successfully reserved.'}
           </p>
 
-          <div className="bg-surface-secondary rounded-xl p-5 mb-6 text-left space-y-2 border border-border-light text-sm">
-            <div className="flex justify-between border-b pb-2 border-border-light">
+          <div className="bg-app-elevated rounded-xl p-5 mb-6 text-left space-y-2 border border-stroke-subtle text-sm">
+            <div className="flex justify-between border-b pb-2 border-stroke-subtle">
               <span className="text-content-secondary">{isBangla ? 'বুকিং কোড:' : 'Booking Code:'}</span>
-              <span className="font-mono font-bold text-emerald-700">{submittedBooking.code}</span>
+              <span className="font-mono font-bold text-accent">{submittedBooking.code}</span>
             </div>
-            <div className="flex justify-between border-b pb-2 border-border-light">
+            <div className="flex justify-between border-b pb-2 border-stroke-subtle">
               <span className="text-content-secondary">{isBangla ? 'প্যাকেজ:' : 'Package:'}</span>
               <span className="font-semibold text-content-primary">{submittedBooking.packageName}</span>
             </div>
-            <div className="flex justify-between border-b pb-2 border-border-light">
+            <div className="flex justify-between border-b pb-2 border-stroke-subtle">
               <span className="text-content-secondary">{isBangla ? 'তারিখ ও সময়:' : 'Date & Time:'}</span>
               <span className="font-semibold text-content-primary">
                 {submittedBooking.appointmentDate} at {submittedBooking.appointmentTime}
               </span>
             </div>
-            <div className="flex justify-between border-b pb-2 border-border-light">
+            <div className="flex justify-between border-b pb-2 border-stroke-subtle">
               <span className="text-content-secondary">{isBangla ? 'পোষা প্রাণী:' : 'Pet:'}</span>
               <span className="font-semibold text-content-primary">{submittedBooking.petName}</span>
             </div>
             <div className="flex justify-between pt-2 text-base font-bold">
               <span className="text-content-primary">{isBangla ? 'মোট প্রদেয়:' : 'Total Amount:'}</span>
-              <span className="text-emerald-700">৳ {submittedBooking.totalAmount}</span>
+              <span className="text-accent">৳ {submittedBooking.totalAmount}</span>
             </div>
           </div>
 
@@ -181,9 +191,6 @@ export default function GroomingPage() {
           <h1 className="text-2xl sm:text-3xl font-bold text-content-primary">
             {isBangla ? 'পোষা প্রাণীর গ্রুমিং ও স্পা' : 'Pet Grooming & Spa Booking'}
           </h1>
-          <span className="bg-emerald-100 text-emerald-800 text-xs px-2.5 py-0.5 rounded-full font-semibold">
-            SVC-GRM
-          </span>
         </div>
         <p className="text-content-secondary">
           {isBangla
@@ -193,14 +200,14 @@ export default function GroomingPage() {
       </div>
 
       {errorMsg && (
-        <div className="mb-6 p-4 bg-red-50 border border-red-200 text-red-700 rounded-lg text-sm">
+        <div className="mb-6 p-4 bg-danger-soft border border-danger-line text-danger rounded-lg text-sm">
           {errorMsg}
         </div>
       )}
 
       <form onSubmit={handleSubmit} className="space-y-6">
         {/* Step 1: Package Selection */}
-        <Card className="p-5 border border-border-light shadow-sm">
+        <Card className="p-5 border border-stroke-subtle shadow-sm">
           <h2 className="text-lg font-bold text-content-primary mb-3 flex items-center gap-2">
             <span>🧴</span> {isBangla ? '১. গ্রুমিং প্যাকেজ নির্বাচন' : '1. Choose Grooming Package'}
           </h2>
@@ -214,24 +221,24 @@ export default function GroomingPage() {
                   onClick={() => setPackageType(pkg.id)}
                   className={`cursor-pointer p-4 rounded-xl border-2 transition-all ${
                     isSelected
-                      ? 'border-emerald-600 bg-emerald-50/50 shadow-sm'
-                      : 'border-border-light hover:border-emerald-300 bg-white'
+                      ? 'border-stroke-active bg-app-tinted shadow-sm'
+                      : 'border-stroke-subtle hover:border-stroke-medium bg-app-card'
                   }`}
                 >
                   <div className="flex justify-between items-start mb-1">
                     <h3 className="font-bold text-content-primary text-base">
                       {isBangla ? pkg.nameBn : pkg.nameEn}
                     </h3>
-                    <span className="font-bold text-emerald-800 text-base">৳ {pkg.basePrice}</span>
+                    <span className="font-bold text-accent text-base">৳ {pkg.basePrice}</span>
                   </div>
                   <p className="text-xs text-content-secondary mb-3">
                     {isBangla ? pkg.descriptionBn : pkg.descriptionEn} (⏱️ {pkg.durationMinutes} min)
                   </p>
 
-                  <div className="space-y-1 pt-2 border-t border-border-light text-xs text-content-secondary">
+                  <div className="space-y-1 pt-2 border-t border-stroke-subtle text-xs text-content-secondary">
                     {(isBangla ? pkg.featuresBn : pkg.featuresEn).map((f, i) => (
                       <div key={i} className="flex items-center gap-1.5">
-                        <span className="text-emerald-600 font-bold">✓</span>
+                        <span className="text-accent font-bold">✓</span>
                         <span>{f}</span>
                       </div>
                     ))}
@@ -243,7 +250,7 @@ export default function GroomingPage() {
         </Card>
 
         {/* Step 2: Pet Size & Addons */}
-        <Card className="p-5 border border-border-light shadow-sm">
+        <Card className="p-5 border border-stroke-subtle shadow-sm">
           <h2 className="text-lg font-bold text-content-primary mb-3 flex items-center gap-2">
             <span>📏</span> {isBangla ? '২. প্রাণীর আকার ও অতিরিক্ত সেবা (Addons)' : '2. Pet Size & Add-ons'}
           </h2>
@@ -264,12 +271,12 @@ export default function GroomingPage() {
                   onClick={() => setPetSize(s.id as any)}
                   className={`py-2.5 px-3 rounded-xl border text-center transition ${
                     petSize === s.id
-                      ? 'border-emerald-600 bg-emerald-50 text-emerald-900 font-bold'
-                      : 'border-border-light text-content-secondary hover:bg-surface-secondary'
+                      ? 'border-stroke-active bg-app-tinted text-accent font-bold'
+                      : 'border-stroke-subtle text-content-secondary hover:bg-app-elevated'
                   }`}
                 >
                   <div className="text-xs font-semibold">{isBangla ? s.labelBn : s.labelEn}</div>
-                  <div className="text-[10px] text-emerald-700 font-bold mt-0.5">{s.surcharge}</div>
+                  <div className="text-[10px] text-accent font-bold mt-0.5">{s.surcharge}</div>
                 </button>
               ))}
             </div>
@@ -286,18 +293,18 @@ export default function GroomingPage() {
                   <label
                     key={addon.id}
                     className={`flex items-center gap-2.5 p-3 rounded-xl border cursor-pointer transition ${
-                      checked ? 'border-emerald-600 bg-emerald-50/60 font-semibold' : 'border-border-light'
+                      checked ? 'border-stroke-active bg-app-tinted font-semibold' : 'border-stroke-subtle'
                     }`}
                   >
                     <input
                       type="checkbox"
                       checked={checked}
                       onChange={() => toggleAddon(addon.id)}
-                      className="rounded text-emerald-600 focus:ring-emerald-500"
+                      className="rounded text-accent focus:ring-stroke-focus"
                     />
                     <div className="text-xs">
                       <div>{isBangla ? addon.nameBn : addon.nameEn}</div>
-                      <div className="text-emerald-700 font-bold">+৳ {addon.price}</div>
+                      <div className="text-accent font-bold">+৳ {addon.price}</div>
                     </div>
                   </label>
                 );
@@ -307,18 +314,18 @@ export default function GroomingPage() {
         </Card>
 
         {/* Step 3: Salon & Pet Info */}
-        <Card className="p-5 border border-border-light shadow-sm">
+        <Card className="p-5 border border-stroke-subtle shadow-sm">
           <h2 className="text-lg font-bold text-content-primary mb-3 flex items-center gap-2">
             <span>🐾</span> {isBangla ? '৩. সেলুন ও প্রাণীর তথ্য' : '3. Salon & Pet Information'}
           </h2>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
             <div>
-              <label className="block text-sm font-medium text-content-secondary mb-1">
+              <label htmlFor="grooming-1" className="block text-sm font-medium text-content-secondary mb-1">
                 {isBangla ? 'গ্রুমিং সেলুন / ক্লিনিক *' : 'Grooming Salon / Clinic *'}
               </label>
-              <select
-                className="w-full border border-border-input rounded-lg px-3 py-2 text-content-primary focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              <select id="grooming-1"
+                className="w-full border border-stroke-subtle rounded-lg px-3 py-2 text-content-primary focus:outline-none focus:ring-2 focus:ring-stroke-focus"
                 value={selectedClinicId}
                 onChange={(e) => setSelectedClinicId(e.target.value)}
               >
@@ -331,12 +338,12 @@ export default function GroomingPage() {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-content-secondary mb-1">
+              <label htmlFor="grooming-2" className="block text-sm font-medium text-content-secondary mb-1">
                 {isBangla ? 'প্রাণীর নাম *' : 'Pet Name *'}
               </label>
-              <input
+              <input id="grooming-2"
                 type="text"
-                className="w-full border border-border-input rounded-lg px-3 py-2 text-content-primary focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                className="w-full border border-stroke-subtle rounded-lg px-3 py-2 text-content-primary focus:outline-none focus:ring-2 focus:ring-stroke-focus"
                 value={petName}
                 onChange={(e) => setPetName(e.target.value)}
                 placeholder="e.g. Tommy / টমি"
@@ -347,12 +354,12 @@ export default function GroomingPage() {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-content-secondary mb-1">
+              <label htmlFor="grooming-3" className="block text-sm font-medium text-content-secondary mb-1">
                 {isBangla ? 'তারিখ *' : 'Appointment Date *'}
               </label>
-              <input
+              <input id="grooming-3"
                 type="date"
-                className="w-full border border-border-input rounded-lg px-3 py-2 text-content-primary focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                className="w-full border border-stroke-subtle rounded-lg px-3 py-2 text-content-primary focus:outline-none focus:ring-2 focus:ring-stroke-focus"
                 value={appointmentDate}
                 onChange={(e) => setAppointmentDate(e.target.value)}
                 required
@@ -360,11 +367,11 @@ export default function GroomingPage() {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-content-secondary mb-1">
+              <label htmlFor="grooming-4" className="block text-sm font-medium text-content-secondary mb-1">
                 {isBangla ? 'সময় স্লট *' : 'Time Slot *'}
               </label>
-              <select
-                className="w-full border border-border-input rounded-lg px-3 py-2 text-content-primary focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              <select id="grooming-4"
+                className="w-full border border-stroke-subtle rounded-lg px-3 py-2 text-content-primary focus:outline-none focus:ring-2 focus:ring-stroke-focus"
                 value={appointmentTime}
                 onChange={(e) => setAppointmentTime(e.target.value)}
               >
@@ -379,19 +386,19 @@ export default function GroomingPage() {
         </Card>
 
         {/* Step 4: Contact & Price Summary */}
-        <Card className="p-5 border border-border-light shadow-sm">
+        <Card className="p-5 border border-stroke-subtle shadow-sm">
           <h2 className="text-lg font-bold text-content-primary mb-3 flex items-center gap-2">
             <span>💳</span> {isBangla ? '৪. যোগাযোগ ও মূল্য বিবরণী' : '4. Contact & Pricing Summary'}
           </h2>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
             <div>
-              <label className="block text-sm font-medium text-content-secondary mb-1">
+              <label htmlFor="grooming-5" className="block text-sm font-medium text-content-secondary mb-1">
                 {isBangla ? 'মোবাইল নম্বর *' : 'Phone Number *'}
               </label>
-              <input
+              <input id="grooming-5"
                 type="tel"
-                className="w-full border border-border-input rounded-lg px-3 py-2 text-content-primary focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                className="w-full border border-stroke-subtle rounded-lg px-3 py-2 text-content-primary focus:outline-none focus:ring-2 focus:ring-stroke-focus"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 placeholder="+880 1712-345678"
@@ -400,11 +407,11 @@ export default function GroomingPage() {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-content-secondary mb-1">
+              <label htmlFor="grooming-6" className="block text-sm font-medium text-content-secondary mb-1">
                 {isBangla ? 'পেমেন্ট মাধ্যম *' : 'Payment Method *'}
               </label>
-              <select
-                className="w-full border border-border-input rounded-lg px-3 py-2 text-content-primary focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              <select id="grooming-6"
+                className="w-full border border-stroke-subtle rounded-lg px-3 py-2 text-content-primary focus:outline-none focus:ring-2 focus:ring-stroke-focus"
                 value={paymentMethod}
                 onChange={(e) => setPaymentMethod(e.target.value as any)}
               >
@@ -415,7 +422,7 @@ export default function GroomingPage() {
             </div>
           </div>
 
-          <div className="bg-emerald-50/60 p-4 rounded-xl border border-emerald-200 space-y-2 text-sm">
+          <div className="bg-app-tinted p-4 rounded-xl border border-stroke-medium space-y-2 text-sm">
             <div className="flex justify-between">
               <span className="text-content-secondary">{isBangla ? 'প্যাকেজের মূল মূল্য:' : 'Package Base Price:'}</span>
               <span className="font-semibold text-content-primary">৳ {priceInfo.basePrice}</span>
@@ -432,9 +439,9 @@ export default function GroomingPage() {
                 <span className="font-semibold text-content-primary">৳ {priceInfo.addonsTotal}</span>
               </div>
             )}
-            <div className="flex justify-between pt-2 border-t border-emerald-200 font-bold text-base">
-              <span className="text-emerald-950">{isBangla ? 'সর্বমোট ফি:' : 'Total Payable:'}</span>
-              <span className="text-emerald-800">৳ {priceInfo.totalAmount}</span>
+            <div className="flex justify-between pt-2 border-t border-stroke-medium font-bold text-base">
+              <span className="text-accent">{isBangla ? 'সর্বমোট ফি:' : 'Total Payable:'}</span>
+              <span className="text-accent">৳ {priceInfo.totalAmount}</span>
             </div>
           </div>
         </Card>

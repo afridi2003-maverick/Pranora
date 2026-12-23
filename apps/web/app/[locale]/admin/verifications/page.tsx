@@ -6,9 +6,9 @@
  * Owner: Afridi | Sprint: S4
  */
 
-import React, { useState, useCallback, useEffect } from 'react';
+import React, { useState, useCallback } from 'react';
 import { useLocale } from '@pranora/i18n';
-import { Button, Card, Chip, EmptyState, LoadingState, Modal, Tabs, Textarea } from '@pranora/ui';
+import { Button, Card, Chip, EmptyState, Modal, Tabs, Textarea } from '@pranora/ui';
 import {
   listPendingProviders,
   listPendingRoleRequests,
@@ -19,92 +19,8 @@ import {
   type ProviderPendingDoc,
 } from '@pranora/api';
 import { useSession } from '../../../../hooks/useSession';
-
-// ─────────────────────────────────────────────
-// Mock data
-// ─────────────────────────────────────────────
-
-const MOCK_ROLE_REQUESTS: PendingRoleRequest[] = [
-  {
-    user_id: 'u-001',
-    role: 'rescuer',
-    status: 'pending',
-    created_at: new Date(Date.now() - 1000 * 60 * 60 * 3).toISOString(),
-    verified_at: null,
-    verified_by: null,
-    full_name: 'Kamal Hossain',
-    full_name_bn: 'কামাল হোসেন',
-    phone: '+8801711223344',
-    avatar_url: null,
-  },
-  {
-    user_id: 'u-002',
-    role: 'vet',
-    status: 'pending',
-    created_at: new Date(Date.now() - 1000 * 60 * 60 * 8).toISOString(),
-    verified_at: null,
-    verified_by: null,
-    full_name: 'Dr. Nadia Akter',
-    full_name_bn: 'ডা. নাদিয়া আক্তার',
-    phone: '+8801855667788',
-    avatar_url: null,
-  },
-  {
-    user_id: 'u-003',
-    role: 'shelter',
-    status: 'pending',
-    created_at: new Date(Date.now() - 1000 * 60 * 60 * 24).toISOString(),
-    verified_at: null,
-    verified_by: null,
-    full_name: 'Prani Shelter BD',
-    full_name_bn: 'প্রাণী আশ্রয় BD',
-    phone: '+8801933445566',
-    avatar_url: null,
-  },
-  {
-    user_id: 'u-004',
-    role: 'adoption_lister',
-    status: 'pending',
-    created_at: new Date(Date.now() - 1000 * 60 * 30).toISOString(),
-    verified_at: null,
-    verified_by: null,
-    full_name: 'Sabbir Ahmed',
-    full_name_bn: 'সাব্বির আহমেদ',
-    phone: '+8801622334455',
-    avatar_url: null,
-  },
-];
-
-const MOCK_PROVIDER_DOCS: ProviderPendingDoc[] = [
-  {
-    id: 'doc-001',
-    provider_id: 'prov-001',
-    vet_id: null,
-    doc_type: 'bvc_certificate',
-    file_path: 'provider_docs/prov-001/bvc.pdf',
-    status: 'pending',
-    reviewed_by: null,
-    review_note: null,
-    created_at: new Date(Date.now() - 1000 * 60 * 60 * 5).toISOString(),
-    provider_name_en: 'Dhaka Pet Clinic',
-    provider_name_bn: 'ঢাকা পেট ক্লিনিক',
-    provider_verification: 'pending',
-  },
-  {
-    id: 'doc-002',
-    provider_id: 'prov-002',
-    vet_id: null,
-    doc_type: 'trade_license',
-    file_path: 'provider_docs/prov-002/trade.pdf',
-    status: 'draft',
-    reviewed_by: null,
-    review_note: null,
-    created_at: new Date(Date.now() - 1000 * 60 * 60 * 12).toISOString(),
-    provider_name_en: 'Animal Care Center Chittagong',
-    provider_name_bn: 'অ্যানিমাল কেয়ার সেন্টার চট্টগ্রাম',
-    provider_verification: 'draft',
-  },
-];
+import { useLiveData } from '../../../../hooks/useLiveData';
+import { LoadGate } from '../../../../components/LoadGate';
 
 // ─────────────────────────────────────────────
 // Helpers
@@ -180,7 +96,7 @@ function ConfirmModal({ isOpen, action, targetName, locale, onConfirm, onClose, 
   return (
     <Modal isOpen={isOpen} onClose={onClose} title={isApprove ? t.approveTitle : t.rejectTitle}>
       <div className="space-y-4">
-        <p className="text-sm text-gray-600 dark:text-gray-300">
+        <p className="text-sm text-content-secondary">
           {isApprove ? t.approveDesc : t.rejectDesc}
         </p>
         {!isApprove && (
@@ -220,7 +136,7 @@ interface RoleCardProps {
 
 function RoleRequestCard({ req, locale, onAction }: RoleCardProps) {
   const isBn = locale === 'bn';
-  const name = isBn ? (req.full_name_bn ?? req.full_name) : (req.full_name ?? req.full_name_bn);
+  const name = req.full_name;
   const roleLabelBn: Record<VerifiableRole, string> = {
     rescuer: 'উদ্ধারকারী',
     shelter: 'আশ্রয়কেন্দ্র পরিচালক',
@@ -240,7 +156,7 @@ function RoleRequestCard({ req, locale, onAction }: RoleCardProps) {
   return (
     <Card className="p-4">
       <div className="flex items-start gap-4">
-        <div className="w-12 h-12 rounded-full bg-green-100 dark:bg-green-900 flex items-center justify-center text-2xl flex-shrink-0">
+        <div className="w-12 h-12 rounded-full bg-app-tinted flex items-center justify-center text-2xl flex-shrink-0">
           {req.avatar_url ? (
             <img src={req.avatar_url} alt={name ?? ''} className="w-12 h-12 rounded-full object-cover" />
           ) : (
@@ -250,15 +166,15 @@ function RoleRequestCard({ req, locale, onAction }: RoleCardProps) {
 
         <div className="flex-1 min-w-0">
           <div className="flex flex-wrap items-center gap-2 mb-1">
-            <span className="font-semibold text-gray-900 dark:text-white truncate">
+            <span className="font-semibold text-content-primary truncate">
               {name ?? '—'}
             </span>
             <Chip label={roleLabel} variant="status" statusType="pending" />
           </div>
           {req.phone && (
-            <p className="text-sm text-gray-500 dark:text-gray-400 mb-1">📞 {req.phone}</p>
+            <p className="text-sm text-content-secondary mb-1">📞 {req.phone}</p>
           )}
-          <p className="text-xs text-gray-400 dark:text-gray-500">
+          <p className="text-xs text-content-secondary">
             {isBn ? 'আবেদন:' : 'Requested:'} {formatRelativeTime(req.created_at, locale)}
           </p>
         </div>
@@ -304,13 +220,13 @@ function ProviderDocCard({ doc, locale, onAction }: ProviderDocCardProps) {
   return (
     <Card className="p-4">
       <div className="flex items-start gap-4">
-        <div className="w-12 h-12 rounded-full bg-blue-100 dark:bg-blue-900 flex items-center justify-center text-2xl flex-shrink-0">
+        <div className="w-12 h-12 rounded-full bg-app-elevated flex items-center justify-center text-2xl flex-shrink-0">
           🏥
         </div>
 
         <div className="flex-1 min-w-0">
           <div className="flex flex-wrap items-center gap-2 mb-1">
-            <span className="font-semibold text-gray-900 dark:text-white truncate">
+            <span className="font-semibold text-content-primary truncate">
               {provName ?? '—'}
             </span>
             <Chip label={isBn ? docLabel.bn : docLabel.en} variant="status" statusType="neutral" />
@@ -328,12 +244,12 @@ function ProviderDocCard({ doc, locale, onAction }: ProviderDocCardProps) {
               statusType={doc.status === 'pending' ? 'pending' : 'neutral'}
             />
           </div>
-          <p className="text-xs text-gray-400 dark:text-gray-500 mb-2">
+          <p className="text-xs text-content-secondary mb-2">
             {isBn ? 'জমা দেওয়া হয়েছে:' : 'Submitted:'} {formatRelativeTime(doc.created_at, locale)}
           </p>
           <a
             href={`#doc-${doc.id}`}
-            className="text-xs text-green-600 dark:text-green-400 hover:underline"
+            className="text-xs text-accent hover:underline"
             onClick={(e) => e.preventDefault()}
           >
             {isBn ? '📎 ডকুমেন্ট দেখুন' : '📎 View Document'}
@@ -369,36 +285,25 @@ const ROLE_FILTERS: Array<{ key: VerifiableRole | 'all'; labelBn: string; labelE
 export default function AdminVerificationsPage() {
   const { locale } = useLocale();
   const isBn = locale === 'bn';
-  const { supabase, user, isConfigured, isAuthenticated } = useSession();
+  const { supabase, user } = useSession();
 
   const [activeTab, setActiveTab] = useState<'roles' | 'providers'>('roles');
   const [roleFilter, setRoleFilter] = useState<VerifiableRole | 'all'>('all');
-  const [loading, setLoading] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
 
-  const [roleRequests, setRoleRequests] = useState<PendingRoleRequest[]>(MOCK_ROLE_REQUESTS);
-  const [providerDocs, setProviderDocs] = useState<ProviderPendingDoc[]>(MOCK_PROVIDER_DOCS);
-
-  useEffect(() => {
-    if (!isConfigured || !isAuthenticated) return;
-    let active = true;
-    setLoading(true);
-    Promise.all([
-      listPendingRoleRequests(supabase).catch(() => null),
-      listPendingProviders(supabase).catch(() => null),
-    ])
-      .then(([rolesRes, docsRes]) => {
-        if (!active) return;
-        if (rolesRes && rolesRes.length > 0) setRoleRequests(rolesRes);
-        if (docsRes && docsRes.length > 0) setProviderDocs(docsRes);
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, [isConfigured, isAuthenticated, supabase]);
+  const [{ roleRequests, providerDocs }, setQueues, loadState] = useLiveData(
+    async (client) => {
+      const [roles, docs] = await Promise.all([
+        listPendingRoleRequests(client),
+        listPendingProviders(client),
+      ]);
+      return { roleRequests: roles, providerDocs: docs };
+    },
+    {
+      empty: { roleRequests: [] as PendingRoleRequest[], providerDocs: [] as ProviderPendingDoc[] },
+      sample: { roleRequests: [] as PendingRoleRequest[], providerDocs: [] as ProviderPendingDoc[] },
+    }
+  );
 
   const [modalOpen, setModalOpen] = useState(false);
   const [pendingAction, setPendingAction] = useState<{
@@ -428,37 +333,35 @@ export default function AdminVerificationsPage() {
   }
 
   async function handleConfirm(note: string) {
-    if (!pendingAction) return;
+    if (!pendingAction || !user) return;
     setActionLoading(true);
     try {
       if (pendingAction.type === 'role') {
         const req = pendingAction.target as PendingRoleRequest;
-        if (isConfigured && isAuthenticated && user) {
-          await verifyRoleRequest(supabase, {
-            userId: req.user_id,
-            role: req.role,
-            action: pendingAction.action,
-            adminId: user.id,
-          });
-        } else {
-          await new Promise((r) => setTimeout(r, 300));
-        }
-        setRoleRequests((prev) =>
-          prev.filter((r) => !(r.user_id === req.user_id && r.role === req.role))
-        );
+        await verifyRoleRequest(supabase, {
+          userId: req.user_id,
+          role: req.role,
+          action: pendingAction.action,
+          adminId: user.id,
+        });
+        setQueues((prev) => ({
+          ...prev,
+          roleRequests: prev.roleRequests.filter(
+            (r) => !(r.user_id === req.user_id && r.role === req.role)
+          ),
+        }));
       } else {
         const doc = pendingAction.target as ProviderPendingDoc;
-        if (isConfigured && isAuthenticated && user) {
-          await verifyProviderDocument(supabase, {
-            documentId: doc.id,
-            action: pendingAction.action,
-            adminId: user.id,
-            note: note || undefined,
-          });
-        } else {
-          await new Promise((r) => setTimeout(r, 300));
-        }
-        setProviderDocs((prev) => prev.filter((d) => d.id !== doc.id));
+        await verifyProviderDocument(supabase, {
+          documentId: doc.id,
+          action: pendingAction.action,
+          adminId: user.id,
+          note: note || undefined,
+        });
+        setQueues((prev) => ({
+          ...prev,
+          providerDocs: prev.providerDocs.filter((d) => d.id !== doc.id),
+        }));
       }
 
       showToast(
@@ -487,9 +390,7 @@ export default function AdminVerificationsPage() {
     if (!pendingAction) return '';
     if (pendingAction.type === 'role') {
       const req = pendingAction.target as PendingRoleRequest;
-      return isBn
-        ? req.full_name_bn ?? req.full_name ?? '—'
-        : req.full_name ?? req.full_name_bn ?? '—';
+      return req.full_name ?? '—';
     }
     const doc = pendingAction.target as ProviderPendingDoc;
     return isBn
@@ -498,22 +399,22 @@ export default function AdminVerificationsPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-950">
+    <div className="min-h-screen bg-app-bg">
       {/* Header */}
-      <div className="bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-800 px-4 py-5">
+      <div className="bg-app-card border-b border-stroke-subtle px-4 py-5">
         <div className="max-w-3xl mx-auto">
           <div className="flex items-center gap-3 mb-1">
             <span className="text-2xl">🛡️</span>
-            <h1 className="text-xl font-bold text-gray-900 dark:text-white">
+            <h1 className="text-xl font-bold text-content-primary">
               {isBn ? 'যাচাই ব্যবস্থাপনা' : 'Verification Management'}
             </h1>
             {roleRequests.length + providerDocs.length > 0 && (
-              <span className="ml-auto bg-red-500 text-white text-xs font-bold rounded-full px-2 py-0.5">
+              <span className="ml-auto bg-emergency-600 text-white text-xs font-bold rounded-full px-2 py-0.5">
                 {roleRequests.length + providerDocs.length}
               </span>
             )}
           </div>
-          <p className="text-sm text-gray-500 dark:text-gray-400">
+          <p className="text-sm text-content-secondary">
             {isBn ? 'অপেক্ষামান আবেদনসমূহ পর্যালোচনা করুন' : 'Review pending verification requests'}
           </p>
         </div>
@@ -540,12 +441,9 @@ export default function AdminVerificationsPage() {
       </div>
 
       {/* Content */}
-      <main className="max-w-3xl mx-auto px-4 py-4 pb-24 space-y-4">
-        {loading ? (
-          <LoadingState
-            message={isBn ? 'যাচাই আবেদন লোড হচ্ছে...' : 'Loading verification requests...'}
-          />
-        ) : activeTab === 'roles' ? (
+      <div className="max-w-3xl mx-auto px-4 py-4 pb-24 space-y-4">
+        <LoadGate state={loadState}>
+        {activeTab === 'roles' ? (
           <>
             {/* Role filter chips */}
             <div className="flex gap-2 flex-wrap">
@@ -606,7 +504,8 @@ export default function AdminVerificationsPage() {
             )}
           </>
         )}
-      </main>
+        </LoadGate>
+      </div>
 
       {/* Confirm Modal */}
       <ConfirmModal
@@ -626,7 +525,7 @@ export default function AdminVerificationsPage() {
       {toast && (
         <div
           className={`fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-xl shadow-lg text-white text-sm font-medium ${
-            toast.kind === 'success' ? 'bg-green-600' : 'bg-red-600'
+            toast.kind === 'success' ? 'bg-green-600' : 'bg-emergency-600'
           }`}
         >
           {toast.message}

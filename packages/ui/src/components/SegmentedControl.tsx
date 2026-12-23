@@ -22,7 +22,7 @@ export const SegmentedControl: React.FC<SegmentedControlProps> = ({
   return (
     <div
       role="group"
-      className={`inline-flex p-1 rounded-pill bg-gray-100 dark:bg-green-950/60 border border-stroke-subtle ${className}`}
+      className={`inline-flex p-1 rounded-pill bg-app-elevated border border-stroke-subtle ${className}`}
     >
       {options.map((option) => {
         const isSelected = option.id === selectedId;
@@ -31,11 +31,11 @@ export const SegmentedControl: React.FC<SegmentedControlProps> = ({
             key={option.id}
             type="button"
             onClick={() => onChange(option.id)}
-            className={`flex items-center justify-center gap-1.5 px-4 py-1.5 rounded-pill text-sm font-medium transition-all duration-200 min-h-[36px] select-none cursor-pointer
-              focus:outline-none focus-visible:ring-2 focus-visible:ring-green-600
+            className={`flex items-center justify-center gap-1.5 px-4 py-1.5 rounded-pill text-sm font-medium transition-all duration-200 min-h-[48px] select-none cursor-pointer
+              focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus
               ${
                 isSelected
-                  ? 'bg-app-card text-content-primary shadow-1 font-semibold dark:bg-green-800'
+                  ? 'bg-app-card text-content-primary shadow-1 font-semibold'
                   : 'text-content-secondary hover:text-content-primary'
               }
             `}

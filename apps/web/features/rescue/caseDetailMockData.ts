@@ -43,7 +43,7 @@ export const MOCK_CASE_DETAILS: Record<string, RescueCaseFullDetails> = {
       location: 'POINT(90.3667 23.8067)',
       area_text: 'মিরপুর ১০ গোল চত্বর, ফায়ার সার্ভিসের বিপরীত পাশে, ঢাকা',
       upazila_id: null,
-      district_id: 1,
+      district_id: 18,
       status: 'rescue_in_progress',
       duplicate_of: null,
       reviewed_by: 'user-admin-1',
@@ -127,6 +127,3 @@ export const MOCK_POTENTIAL_DUPLICATES: Record<string, PotentialDuplicateReport[
   ],
 };
 
-export function getMockDuplicatesForReport(reportId: string): PotentialDuplicateReport[] {
-  return MOCK_POTENTIAL_DUPLICATES[reportId] || [];
-}

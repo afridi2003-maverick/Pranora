@@ -3,12 +3,36 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useLocale } from '@pranora/i18n';
 import { Button, Card } from '@pranora/ui';
+import { AdminPager } from '../../../../components/AdminPager';
 import { useSession } from '../../../../hooks/useSession';
 
 type ContentTab = 'adoption' | 'rescue' | 'reviews' | 'providers';
+type ContentAction = 'approve' | 'reject' | 'hide' | 'unhide';
+
+/** The state of an item and the actions the server allows in that state. */
+function describe(tab: ContentTab, item: any): { state: string; actions: ContentAction[] } {
+  if (tab === 'reviews') {
+    return item.is_hidden
+      ? { state: 'hidden', actions: ['unhide'] }
+      : { state: 'visible', actions: ['hide'] };
+  }
+  const state: string = tab === 'providers' ? item.verification : item.status;
+  const can = {
+    adoption: { approve: ['draft', 'withdrawn', 'removed'], reject: ['draft', 'available', 'withdrawn'] },
+    rescue: { approve: ['submitted', 'rejected'], reject: ['submitted', 'under_review'] },
+    providers: {
+      approve: ['draft', 'pending', 'rejected', 'suspended'],
+      reject: ['draft', 'pending', 'verified', 'suspended'],
+    },
+  }[tab];
+  return {
+    state,
+    actions: (['approve', 'reject'] as const).filter((action) => can[action].includes(state)),
+  };
+}
 
 export default function AdminContentPage() {
-  const { isBangla } = useLocale();
+  const { t, isBangla } = useLocale();
   const { authFetch } = useSession();
 
   const [tab, setTab] = useState<ContentTab>('adoption');
@@ -25,21 +49,22 @@ export default function AdminContentPage() {
     try {
       const res = await authFetch(`/api/admin/content?type=${tab}&page=${page}&pageSize=15`);
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Failed to load content');
+      if (!res.ok) throw new Error();
       setItems(data.items || []);
       setTotal(data.total || 0);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to load content');
+    } catch {
+      setItems([]);
+      setError(t('common:load.failed'));
     } finally {
       setLoading(false);
     }
-  }, [authFetch, tab, page]);
+  }, [authFetch, tab, page, t]);
 
   useEffect(() => {
     void loadContent();
   }, [loadContent]);
 
-  const handleAction = async (id: string, action: 'approve' | 'reject' | 'hide' | 'unhide') => {
+  const handleAction = async (id: string, action: ContentAction) => {
     setBusyId(id);
     setError(null);
     try {
@@ -47,11 +72,10 @@ export default function AdminContentPage() {
         method: 'PATCH',
         body: JSON.stringify({ type: tab, id, action }),
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Update failed');
       await loadContent();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Update failed');
+      if (!res.ok) setError(t(res.status === 409 ? 'admin:content.changed' : 'common:load.actionFailed'));
+    } catch {
+      setError(t('common:load.actionFailed'));
     } finally {
       setBusyId(null);
     }
@@ -67,11 +91,10 @@ export default function AdminContentPage() {
       const res = await authFetch(`/api/admin/content?type=${tab}&id=${id}`, {
         method: 'DELETE',
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Delete failed');
       await loadContent();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Delete failed');
+      if (!res.ok) setError(t(res.status === 409 ? 'admin:content.inUse' : 'common:load.actionFailed'));
+    } catch {
+      setError(t('common:load.actionFailed'));
     } finally {
       setBusyId(null);
     }
@@ -98,26 +121,26 @@ export default function AdminContentPage() {
       </div>
 
       <div className="flex flex-wrap gap-2">
-        {tabs.map((t) => (
+        {tabs.map((option) => (
           <button
-            key={t.id}
+            key={option.id}
             onClick={() => {
               setPage(1);
-              setTab(t.id);
+              setTab(option.id);
             }}
             className={`px-4 py-2 rounded-full text-xs font-semibold border transition-colors cursor-pointer ${
-              tab === t.id
+              tab === option.id
                 ? 'bg-btn-primary text-btn-primary-text border-transparent'
                 : 'bg-app-card border-stroke-subtle text-content-secondary hover:text-content-primary'
             }`}
           >
-            {isBangla ? t.labelBn : t.labelEn}
+            {isBangla ? option.labelBn : option.labelEn}
           </button>
         ))}
       </div>
 
       {error && (
-        <div className="rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-400">
+        <div className="rounded-xl border border-danger-line bg-danger-soft p-3 text-sm text-danger">
           {error}
         </div>
       )}
@@ -139,53 +162,39 @@ export default function AdminContentPage() {
             >
               <div className="min-w-0 space-y-1">
                 <p className="text-sm font-semibold text-content-primary truncate">
-                  {item.title || item.name_en || item.name_bn || item.species || item.comment || item.id}
+                  {(isBangla ? item.title_bn || item.name_bn : item.title_en || item.name_en) ||
+                    item.title_en ||
+                    item.title_bn ||
+                    item.name_en ||
+                    item.name_bn ||
+                    item.comment ||
+                    item.description ||
+                    item.species ||
+                    item.id}
                 </p>
                 <p className="text-xs text-content-secondary">
                   ID: <span className="font-mono">{String(item.id).slice(0, 8)}</span> ·{' '}
-                  {item.status ? `Status: ${item.status}` : ''}
-                  {typeof item.verified === 'boolean' ? (item.verified ? 'Verified' : 'Pending') : ''}
-                  {typeof item.is_hidden === 'boolean' ? (item.is_hidden ? 'Hidden' : 'Visible') : ''}
+                  {t(`admin:content.state.${describe(tab, item).state}` as 'admin:content.state.pending')}
                 </p>
               </div>
               <div className="flex flex-wrap gap-2 shrink-0">
-                {tab === 'reviews' ? (
+                {describe(tab, item).actions.map((action) => (
                   <Button
-                    size="sm"
+                    key={action}
                     variant="secondary"
                     disabled={busyId === item.id}
-                    onClick={() => handleAction(item.id, item.is_hidden ? 'unhide' : 'hide')}
+                    onClick={() => handleAction(item.id, action)}
                   >
-                    {item.is_hidden ? 'Unhide' : 'Hide'}
+                    {t(`admin:content.action.${action}`)}
                   </Button>
-                ) : (
-                  <>
-                    <Button
-                      size="sm"
-                      variant="secondary"
-                      disabled={busyId === item.id}
-                      onClick={() => handleAction(item.id, 'approve')}
-                    >
-                      Approve
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="secondary"
-                      disabled={busyId === item.id}
-                      onClick={() => handleAction(item.id, 'reject')}
-                    >
-                      Reject
-                    </Button>
-                  </>
-                )}
+                ))}
                 <Button
-                  size="sm"
                   variant="secondary"
-                  className="text-red-400 border-red-500/40"
+                  className="text-danger border-danger-line"
                   disabled={busyId === item.id}
                   onClick={() => handleDelete(item.id)}
                 >
-                  Delete
+                  {t('admin:content.action.delete')}
                 </Button>
               </div>
             </Card>
@@ -193,19 +202,7 @@ export default function AdminContentPage() {
         </div>
       )}
 
-      <div className="flex items-center justify-between text-xs text-content-secondary">
-        <span>
-          Page {page} of {totalPages}
-        </span>
-        <div className="flex gap-2">
-          <Button size="sm" variant="secondary" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
-            Prev
-          </Button>
-          <Button size="sm" variant="secondary" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}>
-            Next
-          </Button>
-        </div>
-      </div>
+      <AdminPager page={page} totalPages={totalPages} onChange={setPage} />
     </div>
   );
 }

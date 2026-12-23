@@ -1,54 +1,43 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { useParams, notFound } from 'next/navigation';
 import { ArticleDetail } from '../../../../features/tips';
-import type { Article } from '@pranora/api';
-import { getArticleBySlug, getRelatedArticles, MOCK_ARTICLES } from '@pranora/api';
-import { useSession } from '../../../../hooks/useSession';
+import type { Article, TypedSupabaseClient } from '@pranora/api';
+import { getArticleBySlug, getRelatedArticles } from '@pranora/api';
+import { useLiveData } from '../../../../hooks/useLiveData';
+import { LoadGate } from '../../../../components/LoadGate';
 
 export default function ArticleDetailPage() {
   const params = useParams();
   const slug = (params?.slug as string) ?? '';
-  const { supabase, isConfigured } = useSession();
-
-  const [article, setArticle] = useState<Article | null>(() => {
-    return MOCK_ARTICLES.find((a) => a.slug === slug) ?? null;
+  const load = async (client: TypedSupabaseClient | null) => {
+    const res = await getArticleBySlug(client, slug);
+    if (res.error) throw new Error(res.error);
+    if (!res.data) return { article: null, related: [] };
+    const more = await getRelatedArticles(client, slug, res.data.category, 3);
+    return { article: res.data, related: more.data };
+  };
+  const [{ article, related }, , loadState] = useLiveData<{
+    article: Article | null;
+    related: Article[];
+  }>(load, {
+    empty: { article: null, related: [] },
+    sample: () => load(null),
+    deps: [slug],
+    requireAuth: false,
   });
-  const [related, setRelated] = useState<Article[]>([]);
-  const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    async function fetchArticle() {
-      if (!slug) return;
-      const client = isConfigured ? supabase : null;
-      const res = await getArticleBySlug(client, slug);
-      if (res.data) {
-        setArticle(res.data);
-        const relRes = await getRelatedArticles(client, slug, res.data.category, 3);
-        setRelated(relRes.data);
-      }
-      setLoading(false);
-    }
-    fetchArticle();
-  }, [slug, isConfigured, supabase]);
-
-  if (!loading && !article) {
+  if (loadState.status === 'ready' && !article) {
     notFound();
-  }
-
-  if (!article) {
-    return (
-      <div className="min-h-screen bg-app-bg flex items-center justify-center">
-        <span className="animate-spin inline-block w-6 h-6 border-2 border-primary border-t-transparent rounded-full" />
-      </div>
-    );
   }
 
   return (
     <div className="min-h-screen bg-app-bg">
       <main className="max-w-6xl mx-auto px-4 py-8 sm:py-12">
-        <ArticleDetail article={article} relatedArticles={related} />
+        <LoadGate state={loadState}>
+          {article && <ArticleDetail article={article} relatedArticles={related} />}
+        </LoadGate>
       </main>
     </div>
   );

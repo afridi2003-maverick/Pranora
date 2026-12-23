@@ -6,40 +6,28 @@
  * Owner: Afridi | Sprint: S8
  */
 
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { useLocale } from '@pranora/i18n';
 import { Button, Card, Chip, Textarea } from '@pranora/ui';
 import { listRefundRequests, processPaymentRefund, type RefundRequestItem } from '@pranora/api';
+import { useSession } from '../../../../hooks/useSession';
+import { useLiveData } from '../../../../hooks/useLiveData';
+import { LoadGate } from '../../../../components/LoadGate';
 
 export default function AdminRefundsPage() {
-  const { isBangla } = useLocale();
+  const { t, isBangla } = useLocale();
+  const { supabase } = useSession();
 
-  const [requests, setRequests] = useState<RefundRequestItem[]>([]);
-  const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<'all' | 'requested' | 'processed' | 'rejected'>('all');
   const [selectedItem, setSelectedItem] = useState<RefundRequestItem | null>(null);
   const [adminNote, setAdminNote] = useState('');
   const [processing, setProcessing] = useState(false);
   const [toast, setToast] = useState('');
 
-  useEffect(() => {
-    let mounted = true;
-    async function fetchRequests() {
-      setLoading(true);
-      try {
-        const data = await listRefundRequests(null as any, { status: filter });
-        if (mounted) setRequests(data);
-      } catch {
-        // Fallback
-      } finally {
-        if (mounted) setLoading(false);
-      }
-    }
-    fetchRequests();
-    return () => {
-      mounted = false;
-    };
-  }, [filter]);
+  const [requests, setRequests, loadState] = useLiveData<RefundRequestItem[]>(
+    (client) => listRefundRequests(client, { status: filter }),
+    { empty: [], sample: [], deps: [filter] }
+  );
 
   const showToast = (msg: string) => {
     setToast(msg);
@@ -50,7 +38,7 @@ export default function AdminRefundsPage() {
     if (!selectedItem) return;
     setProcessing(true);
     try {
-      await processPaymentRefund(null as any, {
+      await processPaymentRefund(supabase, {
         paymentId: selectedItem.id,
         action,
         adminNote: adminNote.trim() || undefined,
@@ -89,7 +77,7 @@ export default function AdminRefundsPage() {
       <div className="max-w-5xl mx-auto space-y-6">
         {/* Toast */}
         {toast && (
-          <div className="fixed top-4 right-4 z-50 bg-primary text-white text-xs px-4 py-2 rounded-xl shadow-lg">
+          <div className="fixed top-4 right-4 z-50 bg-green-600 text-white text-xs px-4 py-2 rounded-xl shadow-lg">
             {toast}
           </div>
         )}
@@ -114,8 +102,8 @@ export default function AdminRefundsPage() {
               onClick={() => setFilter(tab)}
               className={`text-xs px-3 py-1.5 rounded-lg font-semibold transition-all cursor-pointer ${
                 filter === tab
-                  ? 'bg-primary text-white'
-                  : 'bg-surface-secondary text-content-secondary hover:text-content-primary'
+                  ? 'bg-green-600 text-white'
+                  : 'bg-app-elevated text-content-secondary hover:text-content-primary'
               }`}
             >
               {tab === 'all'
@@ -130,12 +118,8 @@ export default function AdminRefundsPage() {
         </div>
 
         {/* Content Table / List */}
-        {loading ? (
-          <div className="text-center py-12 text-content-secondary text-sm">
-            <div className="animate-spin inline-block rounded-full h-6 w-6 border-b-2 border-primary mb-2" />
-            <p>{isBangla ? 'লোড হচ্ছে...' : 'Loading refund requests...'}</p>
-          </div>
-        ) : requests.length === 0 ? (
+        <LoadGate state={loadState}>
+        {requests.length === 0 ? (
           <Card className="p-8 text-center text-content-secondary text-sm">
             {isBangla ? 'কোনো রিফান্ড অনুরোধ নেই' : 'No refund requests found in this view'}
           </Card>
@@ -168,7 +152,7 @@ export default function AdminRefundsPage() {
                     </div>
 
                     <div className="text-right">
-                      <span className="text-base font-bold text-green-700 dark:text-lime-400">
+                      <span className="text-base font-bold text-accent">
                         ৳{item.refund_amount}
                       </span>
                       <p className="text-[10px] text-content-secondary">
@@ -178,7 +162,7 @@ export default function AdminRefundsPage() {
                   </div>
 
                   {item.refund_reason && (
-                    <div className="bg-surface-secondary/40 p-2.5 rounded-lg text-xs text-content-secondary">
+                    <div className="bg-app-elevated p-2.5 rounded-lg text-xs text-content-secondary">
                       <span className="font-semibold text-content-primary">
                         {isBangla ? 'কারণ:' : 'Reason:'}{' '}
                       </span>
@@ -187,7 +171,7 @@ export default function AdminRefundsPage() {
                   )}
 
                   {item.refund_admin_note && (
-                    <p className="text-xs text-blue-700 dark:text-blue-300">
+                    <p className="text-xs text-content-primary">
                       ℹ️ {isBangla ? 'প্রশাসক নোট:' : 'Admin Note:'} {item.refund_admin_note}
                     </p>
                   )}
@@ -208,6 +192,7 @@ export default function AdminRefundsPage() {
             })}
           </div>
         )}
+        </LoadGate>
 
         {/* Action Modal */}
         {selectedItem && (
@@ -221,10 +206,10 @@ export default function AdminRefundsPage() {
               </p>
 
               <div>
-                <label className="text-xs font-semibold text-content-secondary block mb-1">
+                <label htmlFor="refunds-1" className="text-xs font-semibold text-content-secondary block mb-1">
                   {isBangla ? 'প্রশাসক নোট / bKash রিফান্ড আইডি:' : 'Admin Note / Refund Reference:'}
                 </label>
-                <Textarea
+                <Textarea id="refunds-1"
                   value={adminNote}
                   onChange={(e) => setAdminNote(e.target.value)}
                   placeholder="e.g. bKash reversal executed manually..."
@@ -232,6 +217,10 @@ export default function AdminRefundsPage() {
                   className="w-full text-xs"
                 />
               </div>
+
+              <p className="text-sm text-warning bg-warning-soft border border-warning-line rounded-lg p-3">
+                {t('common:refund.sendMoneyFirst')}
+              </p>
 
               <div className="flex justify-end gap-2 pt-2">
                 <Button

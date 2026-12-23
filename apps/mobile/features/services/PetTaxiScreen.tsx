@@ -73,8 +73,7 @@ export function PetTaxiScreen() {
           scheduledAt: new Date(Date.now() + 3600 * 1000).toISOString(),
           estimatedFareBdt: estimatedFare,
           paymentMethod: 'sslcommerz',
-        },
-        { locale }
+        }
       );
       setLastRide(created);
       setRides((prev) => [created, ...prev]);

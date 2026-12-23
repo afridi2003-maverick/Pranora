@@ -10,9 +10,10 @@ import {
 export async function generateMetadata({
   params,
 }: {
-  params: { locale: string };
+  params: Promise<{ locale: string }>;
 }): Promise<Metadata> {
-  const locale = isValidLocale(params.locale) ? params.locale : DEFAULT_LOCALE;
+  const { locale: requested } = await params;
+  const locale = isValidLocale(requested) ? requested : DEFAULT_LOCALE;
   return buildPageMetadata({
     locale,
     path: '/services/livestock',
@@ -21,7 +22,7 @@ export async function generateMetadata({
     descriptionBn:
       'বাংলাদেশের খামারিদের জন্য DLS অনুমোদিত টিকা সিডিউল (FMD, BQ, HS, রানীক্ষেত, গামবোরো), গবাদি পশুর জরুরি প্রসব ও পশু চিকিৎসক সেবা।',
     descriptionEn:
-      'DLS-aligned livestock and poultry vaccination schedules, emergency calving, herd treatment, and verified khamari vets across Bangladesh.',
+      'DLS-aligned livestock and poultry vaccination schedules, emergency calving, herd treatment, verified khamari vets across Bangladesh.',
     keywords: [
       'খামারি',
       'গবাদি পশুর চিকিৎসা',
@@ -34,14 +35,15 @@ export async function generateMetadata({
   });
 }
 
-export default function LivestockLayout({
+export default async function LivestockLayout({
   children,
   params,
 }: {
   children: React.ReactNode;
-  params: { locale: string };
+  params: Promise<{ locale: string }>;
 }) {
-  const locale = isValidLocale(params.locale) ? params.locale : DEFAULT_LOCALE;
+  const { locale: requested } = await params;
+  const locale = isValidLocale(requested) ? requested : DEFAULT_LOCALE;
   const serviceJsonLd = buildVeterinaryServiceJsonLd({
     locale,
     name:
@@ -50,7 +52,7 @@ export default function LivestockLayout({
         : 'Pranora Khamari & Livestock Veterinary Service',
     description:
       locale === 'bn'
-        ? 'গরু, মহিষ, ছাগল, ভেড়া ও হাঁস-মুরগির জন্য ভেটেরিনারি চিকিৎসা ও DLS টিকা।'
+        ? 'গরু, মহিষ, ছাগল, ভেড়া ও হাঁস-মুরগির জন্য ভেটেরিনারি চিকিৎসা DLS টিকা।'
         : 'Veterinary treatment and DLS vaccination for cattle, goats, sheep, and poultry in Bangladesh.',
     path: '/services/livestock',
     serviceType: 'Livestock and Poultry Veterinary Medicine',

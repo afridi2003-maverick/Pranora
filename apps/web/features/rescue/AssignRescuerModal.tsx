@@ -3,10 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { useLocale } from '@pranora/i18n';
 import { Modal, Button, Input } from '@pranora/ui';
-import {
-  MOCK_VERIFIED_RESCUERS,
-  type RescuerProfileBrief,
-} from './assignmentMockData';
+import type { RescuerProfileBrief } from './assignmentMockData';
 
 interface AssignRescuerModalProps {
   isOpen: boolean;
@@ -17,8 +14,7 @@ interface AssignRescuerModalProps {
   lat?: number;
   lng?: number;
   onAssign: (caseId: string, rescuerId: string) => Promise<{ success: boolean; error?: string }>;
-  onFindNearby?: (params: { lat: number; lng: number; radius_m?: number }) => Promise<RescuerProfileBrief[]>;
-  rescuers?: RescuerProfileBrief[];
+  onFindNearby: (params: { lat: number; lng: number; radius_m?: number }) => Promise<RescuerProfileBrief[]>;
 }
 
 export function AssignRescuerModal({
@@ -31,31 +27,31 @@ export function AssignRescuerModal({
   lng,
   onAssign,
   onFindNearby,
-  rescuers = MOCK_VERIFIED_RESCUERS,
 }: AssignRescuerModalProps) {
-  const { isBangla } = useLocale();
+  const { t, isBangla } = useLocale();
   const [search, setSearch] = useState('');
   const [radiusFilterKm, setRadiusFilterKm] = useState<number | 'all'>('all');
-  const [activeList, setActiveList] = useState<RescuerProfileBrief[]>(rescuers);
+  const [activeList, setActiveList] = useState<RescuerProfileBrief[]>([]);
   const [isSubmittingId, setIsSubmittingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
-    if (lat != null && lng != null && onFindNearby) {
-      const radiusM = radiusFilterKm === 'all' ? undefined : radiusFilterKm * 1000;
-      onFindNearby({ lat, lng, radius_m: radiusM })
-        .then((items) => {
-          if (active && items.length > 0) setActiveList(items);
-        })
-        .catch(() => {});
-    } else {
-      setActiveList(rescuers);
-    }
+    if (!isOpen || lat == null || lng == null) return;
+    const radiusM = radiusFilterKm === 'all' ? undefined : radiusFilterKm * 1000;
+    onFindNearby({ lat, lng, radius_m: radiusM })
+      .then((items) => {
+        if (active) setActiveList(items);
+      })
+      .catch(() => {
+        if (!active) return;
+        setActiveList([]);
+        setError(t('common:load.failed'));
+      });
     return () => {
       active = false;
     };
-  }, [lat, lng, onFindNearby, radiusFilterKm, rescuers]);
+  }, [isOpen, lat, lng, onFindNearby, radiusFilterKm, t]);
 
   const filteredRescuers = activeList
     .filter((r) => {
@@ -67,8 +63,8 @@ export function AssignRescuerModal({
       return (
         r.name.toLowerCase().includes(q) ||
         r.name_bn.includes(q) ||
-        r.district_name_en.toLowerCase().includes(q) ||
-        r.district_name_bn.includes(q)
+        r.district_name_en?.toLowerCase().includes(q) ||
+        r.district_name_bn?.includes(q)
       );
     })
     .sort((a, b) => {
@@ -88,9 +84,8 @@ export function AssignRescuerModal({
       } else if (res.error) {
         setError(res.error);
       }
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Failed to assign rescuer';
-      setError(msg);
+    } catch {
+      setError(t('common:load.actionFailed'));
     } finally {
       setIsSubmittingId(null);
     }
@@ -102,29 +97,29 @@ export function AssignRescuerModal({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={isBangla ? 'নিকটস্থ উদ্ধারকারী নিয়োগ করুন (RSC-9)' : 'Assign Nearby Rescuer (RSC-9)'}
+      title={isBangla ? 'নিকটস্থ উদ্ধারকারী নিয়োগ করুন' : 'Assign Nearby Rescuer'}
     >
       <div className="space-y-4 max-w-lg">
         {/* Case Context Header */}
-        <div className="p-3 rounded-xl bg-neutral-50 dark:bg-neutral-800/60 border border-stroke-subtle text-xs space-y-1">
-          <p className="font-semibold text-foreground">
+        <div className="p-3 rounded-xl bg-app-elevated border border-stroke-subtle text-xs space-y-1">
+          <p className="font-semibold text-content-primary">
             {isBangla ? 'কেস আইডি: ' : 'Case ID: '}
             <span className="font-mono">{caseId}</span>
           </p>
           <div className="flex flex-wrap items-center gap-3">
             {reportSpecies && (
-              <p className="text-neutral-600 dark:text-neutral-400">
+              <p className="text-content-secondary">
                 {isBangla ? 'প্রাণী: ' : 'Animal: '}
-                <span className="font-semibold capitalize text-foreground">{reportSpecies}</span>
+                <span className="font-semibold capitalize text-content-primary">{reportSpecies}</span>
               </p>
             )}
             {reportArea && (
-              <p className="text-neutral-600 dark:text-neutral-400">
+              <p className="text-content-secondary">
                 📍 {reportArea}
               </p>
             )}
             {lat != null && lng != null && (
-              <span className="text-[11px] text-green-700 dark:text-green-400 font-medium">
+              <span className="text-[11px] text-accent font-medium">
                 🎯 {isBangla ? 'জিপিএস সক্রিয়' : 'GPS Active'}
               </span>
             )}
@@ -132,14 +127,14 @@ export function AssignRescuerModal({
         </div>
 
         {error && (
-          <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-red-700 text-xs">
+          <div className="p-3 rounded-lg bg-danger-soft border border-danger-line text-danger text-xs">
             {error}
           </div>
         )}
 
         {/* Spatial Distance Filter Bar */}
         <div className="flex items-center justify-between gap-2">
-          <span className="text-xs font-semibold text-foreground">
+          <span className="text-xs font-semibold text-content-primary">
             {isBangla ? 'দূরত্ব ফিল্টার:' : 'Radius filter:'}
           </span>
           <div className="flex gap-1">
@@ -150,8 +145,8 @@ export function AssignRescuerModal({
                 onClick={() => setRadiusFilterKm(p)}
                 className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all ${
                   radiusFilterKm === p
-                    ? 'bg-primary text-white shadow-sm'
-                    : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-300 hover:bg-neutral-200'
+                    ? 'bg-green-600 text-white shadow-sm'
+                    : 'bg-app-elevated text-content-secondary hover:opacity-90'
                 }`}
               >
                 {p === 'all'
@@ -185,11 +180,11 @@ export function AssignRescuerModal({
             return (
               <div
                 key={rescuer.id}
-                className="p-3 rounded-xl border border-stroke-subtle bg-white dark:bg-neutral-900 flex items-center justify-between gap-3 hover:border-primary transition-colors"
+                className="p-3 rounded-xl border border-stroke-subtle bg-app-card flex items-center justify-between gap-3 hover:border-primary transition-colors"
               >
                 <div className="space-y-1">
                   <div className="flex items-center gap-1.5 flex-wrap">
-                    <span className="font-bold text-sm text-foreground">
+                    <span className="font-bold text-sm text-content-primary">
                       {isBangla ? rescuer.name_bn : rescuer.name}
                     </span>
                     <span className="text-primary text-xs" title="Verified Rescuer">
@@ -197,28 +192,30 @@ export function AssignRescuerModal({
                     </span>
 
                     {rescuer.distance_meters != null && (
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-app-elevated text-content-primary border border-stroke-medium">
                         🚗 {(rescuer.distance_meters / 1000).toFixed(1)} {isBangla ? 'কিমি দূরে' : 'km away'}
                       </span>
                     )}
 
                     {rescuer.radius_km != null && (
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-medium bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-300">
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-medium bg-app-elevated text-content-secondary">
                         🎯 {rescuer.radius_km} {isBangla ? 'কিমি কভারেজ' : 'km range'}
                       </span>
                     )}
                   </div>
 
-                  <p className="text-xs text-neutral-500">
-                    📍 {isBangla ? rescuer.district_name_bn : rescuer.district_name_en}
-                  </p>
+                  {rescuer.district_name_en && (
+                    <p className="text-xs text-content-secondary">
+                      📍 {isBangla ? rescuer.district_name_bn : rescuer.district_name_en}
+                    </p>
+                  )}
 
                   <div className="flex items-center gap-2 flex-wrap">
                     <span
                       className={`text-[11px] px-2 py-0.5 rounded-full font-medium ${
                         rescuer.active_cases_count === 0
-                          ? 'bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-300'
-                          : 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'
+                          ? 'bg-app-tinted text-accent'
+                          : 'bg-warning-soft text-warning'
                       }`}
                     >
                       {isBangla
@@ -227,13 +224,13 @@ export function AssignRescuerModal({
                     </span>
 
                     {!rescuer.is_available && (
-                      <span className="text-[11px] text-neutral-400 italic">
+                      <span className="text-[11px] text-content-secondary italic">
                         {isBangla ? '(অনুপলব্ধ)' : '(Unavailable)'}
                       </span>
                     )}
 
                     {coversSpecies && (
-                      <span className="text-[10px] px-1.5 py-0.5 rounded bg-green-50 text-green-700 dark:bg-green-950/40 dark:text-green-400 font-medium">
+                      <span className="text-[10px] px-1.5 py-0.5 rounded bg-app-tinted text-accent font-medium">
                         ⭐ {isBangla ? 'উপযুক্ত প্রজাতি' : 'Species match'}
                       </span>
                     )}
@@ -257,7 +254,7 @@ export function AssignRescuerModal({
           })}
 
           {filteredRescuers.length === 0 && (
-            <p className="text-xs text-neutral-500 text-center py-4">
+            <p className="text-xs text-content-secondary text-center py-4">
               {isBangla
                 ? 'কোনো উদ্ধারকারী খুঁজে পাওয়া যায়নি।'
                 : 'No verified rescuers found matching query or distance.'}

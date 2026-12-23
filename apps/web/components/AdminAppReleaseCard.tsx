@@ -13,8 +13,8 @@ import { useSession } from '../hooks/useSession';
 import { useToast } from './ToastProvider';
 
 export function AdminAppReleaseCard() {
-  const { isBangla } = useLocale();
-  const { supabase, isConfigured, isAuthenticated } = useSession();
+  const { t, isBangla } = useLocale();
+  const { supabase, isLive } = useSession();
   const { showToast } = useToast();
 
   const [status, setStatus] = useState<AppReleaseStatus>('in_progress');
@@ -29,7 +29,7 @@ export function AdminAppReleaseCard() {
 
   useEffect(() => {
     let active = true;
-    const client = isConfigured ? supabase : null;
+    const client = isLive ? supabase : null;
     getAppReleaseConfig(client)
       .then((cfg) => {
         if (!active || !cfg) return;
@@ -41,11 +41,14 @@ export function AdminAppReleaseCard() {
         setReleaseNoteEn(cfg.release_note_en);
         setReleaseNoteBn(cfg.release_note_bn);
       })
-      .catch(() => {});
+      .catch((err) => {
+        console.error('Could not load app release info', err);
+        if (active) setErrorMsg(t('common:load.failed'));
+      });
     return () => {
       active = false;
     };
-  }, [isConfigured, supabase]);
+  }, [isLive, supabase, t]);
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -62,7 +65,7 @@ export function AdminAppReleaseCard() {
 
     setSaving(true);
     try {
-      const client = isConfigured && isAuthenticated ? supabase : null;
+      const client = isLive ? supabase : null;
       await updateAppReleaseConfig(client, {
         status,
         version_label: versionLabel.trim() || 'v1.0.0',
@@ -79,13 +82,8 @@ export function AdminAppReleaseCard() {
           : 'App release configuration updated!',
       });
     } catch (err) {
-      setErrorMsg(
-        err instanceof Error
-          ? err.message
-          : isBangla
-            ? 'সংরক্ষণ করা যায়নি।'
-            : 'Failed to update app release settings.'
-      );
+      console.error('Saving app release failed', err);
+      setErrorMsg(t('common:load.actionFailed'));
     } finally {
       setSaving(false);
     }
@@ -108,8 +106,8 @@ export function AdminAppReleaseCard() {
         <span
           className={`px-3 py-1 rounded-full text-xs font-semibold ${
             status === 'public'
-              ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
-              : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
+              ? 'bg-app-tinted text-accent'
+              : 'bg-warning-soft text-warning'
           }`}
         >
           {status === 'public'
@@ -125,7 +123,7 @@ export function AdminAppReleaseCard() {
       {errorMsg && (
         <div
           role="alert"
-          className="p-3 rounded-lg border border-red-300 dark:border-red-800 bg-red-50 dark:bg-red-900/30 text-sm text-red-700 dark:text-red-200"
+          className="p-3 rounded-lg border border-danger-line bg-danger-soft text-sm text-danger"
         >
           {errorMsg}
         </div>

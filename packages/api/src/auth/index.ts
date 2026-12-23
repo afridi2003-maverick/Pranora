@@ -65,7 +65,7 @@ export interface SignUpApiResponse {
   mode?: 'supabase' | 'local';
   requiresEmailVerification?: boolean;
   message?: string;
-  code?: 'VALIDATION_ERROR' | 'DUPLICATE_PHONE' | 'DUPLICATE_EMAIL' | 'DUPLICATE_BOTH' | 'SERVER_ERROR';
+  code?: 'VALIDATION_ERROR' | 'DUPLICATE_ACCOUNT' | 'RATE_LIMITED' | 'SERVER_ERROR';
   error?: string;
   fieldErrors?: Record<string, string>;
   user?: SignUpUserSummary;
@@ -107,14 +107,14 @@ export async function registerUserAccount(
 export async function signInWithPhoneOtp(
   client: TypedSupabaseClient,
   phone: string
-): Promise<{ success: boolean; error?: string }> {
+): Promise<{ success: boolean; error?: string; code?: string }> {
   const normalized = normalizeBdPhone(phone);
   const { error } = await client.auth.signInWithOtp({
     phone: normalized,
   });
 
   if (error) {
-    return { success: false, error: error.message };
+    return { success: false, error: error.message, code: error.code };
   }
 
   return { success: true };
@@ -127,7 +127,7 @@ export async function verifyPhoneOtp(
   client: TypedSupabaseClient,
   phone: string,
   token: string
-): Promise<{ success: boolean; session?: any; error?: string }> {
+): Promise<{ success: boolean; session?: any; error?: string; code?: string }> {
   const normalized = normalizeBdPhone(phone);
   const { data, error } = await client.auth.verifyOtp({
     phone: normalized,
@@ -136,7 +136,7 @@ export async function verifyPhoneOtp(
   });
 
   if (error) {
-    return { success: false, error: error.message };
+    return { success: false, error: error.message, code: error.code };
   }
 
   return { success: true, session: data.session };
@@ -148,7 +148,7 @@ export async function verifyPhoneOtp(
 export async function signInWithEmailOtp(
   client: TypedSupabaseClient,
   email: string
-): Promise<{ success: boolean; error?: string }> {
+): Promise<{ success: boolean; error?: string; code?: string }> {
   const { error } = await client.auth.signInWithOtp({
     email: email.trim().toLowerCase(),
     options: {
@@ -157,7 +157,7 @@ export async function signInWithEmailOtp(
   });
 
   if (error) {
-    return { success: false, error: error.message };
+    return { success: false, error: error.message, code: error.code };
   }
 
   return { success: true };
@@ -170,7 +170,7 @@ export async function verifyEmailOtp(
   client: TypedSupabaseClient,
   email: string,
   token: string
-): Promise<{ success: boolean; session?: any; error?: string }> {
+): Promise<{ success: boolean; session?: any; error?: string; code?: string }> {
   const { data, error } = await client.auth.verifyOtp({
     email: email.trim().toLowerCase(),
     token: token.trim(),
@@ -178,7 +178,7 @@ export async function verifyEmailOtp(
   });
 
   if (error) {
-    return { success: false, error: error.message };
+    return { success: false, error: error.message, code: error.code };
   }
 
   return { success: true, session: data.session };
@@ -314,6 +314,7 @@ export interface RequestEmailVerificationInput {
 
 export interface RequestEmailVerificationResult {
   success: boolean;
+  code?: string;
   verificationId?: string;
   email?: string;
   purpose?: EmailVerificationPurpose;
@@ -341,6 +342,7 @@ export interface ConfirmEmailVerificationResult {
   providerId?: string | null;
   verifiedAt?: string;
   error?: string;
+  code?: string;
 }
 
 export interface PendingEmailVerification {
@@ -598,7 +600,7 @@ export async function confirmEmailVerification(
 
   const result = (data ?? {}) as {
     success?: boolean;
-    error?: string;
+    code?: string;
     verification_id?: string;
     email?: string;
     purpose?: EmailVerificationPurpose;
@@ -606,11 +608,12 @@ export async function confirmEmailVerification(
     verified_at?: string;
   };
 
+  if (result.success === false) {
+    return { success: false, code: result.code, error: 'Email verification failed' };
+  }
+
   return {
     success: Boolean(result.success ?? true),
-    // FIND-17: surface the RPC's failure message (wrong code / lockout), which
-    // now arrives as a success:false payload rather than a thrown error.
-    error: result.success === false ? result.error : undefined,
     verificationId: result.verification_id,
     email: result.email ?? email,
     purpose: result.purpose ?? purpose,

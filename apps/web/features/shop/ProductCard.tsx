@@ -35,11 +35,11 @@ export function ProductCard({ product, onAddToCart, cartQuantity = 0 }: ProductC
   const isOutOfStock = product.stock <= 0;
 
   return (
-    <Card className="flex flex-col h-full overflow-hidden border border-border/60 hover:shadow-md transition-shadow duration-200">
+    <Card className="flex flex-col h-full overflow-hidden border border-stroke-subtle hover:shadow-md transition-shadow duration-200">
       {/* Image container */}
-      <div className="relative aspect-square w-full bg-muted overflow-hidden">
+      <div className="relative aspect-square w-full bg-app-elevated overflow-hidden">
         <img
-          src={product.images[0] || 'https://images.unsplash.com/photo-1589924691995-400dc9ecc119?w=500&auto=format&fit=crop&q=60'}
+          src={product.images[0] || '/images/no-pet-photo.svg'}
           alt={title}
           className="w-full h-full object-cover transition-transform duration-300 hover:scale-105"
         />
@@ -47,12 +47,12 @@ export function ProductCard({ product, onAddToCart, cartQuantity = 0 }: ProductC
         {/* Badges */}
         <div className="absolute top-2.5 left-2.5 flex flex-col gap-1.5 items-start">
           {hasDiscount && (
-            <span className="bg-red-500 text-white text-xs font-bold px-2 py-0.5 rounded-full shadow-sm">
+            <span className="bg-emergency-600 text-white text-xs font-bold px-2 py-0.5 rounded-full shadow-sm">
               {isBangla ? `${discountPercent}% ছাড়` : `${discountPercent}% OFF`}
             </span>
           )}
           {product.requires_prescription && (
-            <span className="bg-amber-600 text-white text-xs font-medium px-2 py-0.5 rounded shadow-sm flex items-center gap-1">
+            <span className="bg-warning-solid text-white text-xs font-medium px-2 py-0.5 rounded shadow-sm flex items-center gap-1">
               <span className="text-xs font-medium">⚠️ {isBangla ? 'প্রেসক্রিপশন আবশ্যক' : 'Rx Required'}</span>
             </span>
           )}
@@ -68,45 +68,45 @@ export function ProductCard({ product, onAddToCart, cartQuantity = 0 }: ProductC
 
       {/* Body content */}
       <div className="flex flex-col flex-1 p-4 gap-2">
-        <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+        <div className="flex items-center gap-1.5 text-xs text-content-secondary">
           {product.species.map((sp) => (
-            <span key={sp} className="bg-muted px-1.5 py-0.5 rounded capitalize">
+            <span key={sp} className="bg-app-elevated px-1.5 py-0.5 rounded capitalize">
               {sp === 'dog' ? (isBangla ? '🐶 কুকুর' : '🐶 Dog') : (isBangla ? '🐱 বিড়াল' : '🐱 Cat')}
             </span>
           ))}
           <span className="ml-auto text-[11px] flex items-center gap-1">
             {!isOutOfStock ? (
-              <span className="text-emerald-600 font-medium flex items-center gap-0.5">
+              <span className="text-accent font-medium flex items-center gap-0.5">
                 ✅ {isBangla ? 'স্টকে আছে' : 'In Stock'}
               </span>
             ) : (
-              <span className="text-red-500 font-medium">
+              <span className="text-danger font-medium">
                 {isBangla ? 'স্টক শেষ' : 'Out of Stock'}
               </span>
             )}
           </span>
         </div>
 
-        <h3 className="font-semibold text-base line-clamp-1 text-foreground" title={title}>
+        <h3 className="font-semibold text-base line-clamp-1 text-content-primary" title={title}>
           {title}
         </h3>
 
         {description && (
-          <p className="text-xs text-muted-foreground line-clamp-2 leading-relaxed">
+          <p className="text-xs text-content-secondary line-clamp-2 leading-relaxed">
             {description}
           </p>
         )}
 
         {/* Price & CTA section */}
-        <div className="mt-auto pt-3 border-t border-border/40 flex items-center justify-between">
+        <div className="mt-auto pt-3 border-t border-stroke-subtle flex items-center justify-between">
           <div className="flex flex-col">
             <div className="flex items-baseline gap-1.5">
               <span className="text-lg font-bold text-primary">
-                ৳{currentPrice.toLocaleString('bn-BD')}
+                ৳{currentPrice.toLocaleString(isBangla ? 'bn-BD' : 'en-US')}
               </span>
               {hasDiscount && (
-                <span className="text-xs line-through text-muted-foreground">
-                  ৳{product.price.toLocaleString('bn-BD')}
+                <span className="text-xs line-through text-content-secondary">
+                  ৳{product.price.toLocaleString(isBangla ? 'bn-BD' : 'en-US')}
                 </span>
               )}
             </div>

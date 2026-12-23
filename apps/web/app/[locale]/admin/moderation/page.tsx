@@ -6,7 +6,7 @@
  * Owner: Afridi | Sprint: S5
  */
 
-import React, { useState, useCallback, useEffect } from 'react';
+import React, { useState, useCallback } from 'react';
 import Link from 'next/link';
 import { useLocale } from '@pranora/i18n';
 import { Button, Card, Chip, EmptyState, Modal } from '@pranora/ui';
@@ -18,85 +18,8 @@ import {
 } from '@pranora/api';
 import type { ModerationStatus, ReportTarget } from '@pranora/types';
 import { useSession } from '../../../../hooks/useSession';
-
-const MOCK_REPORTS: ContentReportItem[] = [
-  {
-    id: 'rep-001',
-    reporter_id: 'usr-201',
-    target_type: 'adoption_listing',
-    target_id: 'adp-771',
-    reason: 'fake',
-    details: 'এই লিস্টিংটি একটি বিদেশী সাইট থেকে পার্সিয়ান বিড়ালের ছবি চুরি করে দেওয়া হয়েছে। যোগাযোগের পর অগ্রিম ৩০০০ টাকা বিকাশ করতে বলা হচ্ছে।',
-    evidence_urls: ['https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?auto=format&fit=crop&w=400&q=80'],
-    status: 'open',
-    moderator_id: null,
-    moderator_notes: null,
-    action_taken: 'none',
-    resolved_at: null,
-    created_at: new Date(Date.now() - 1000 * 60 * 35).toISOString(),
-    updated_at: new Date(Date.now() - 1000 * 60 * 35).toISOString(),
-    reporter_name: 'তানভীর হাসান',
-    reporter_phone: '+8801712345678',
-    target_title: 'Pure Persian Kitten for Free Adoption (Dhaka)',
-  },
-  {
-    id: 'rep-002',
-    reporter_id: 'usr-202',
-    target_type: 'provider',
-    target_id: 'prv-330',
-    reason: 'inaccurate_info',
-    details: 'উক্ত ভেট ক্লিনিকটি গত মাসে গুলশান ২ থেকে ধানমন্ডি শিফট হয়েছে। কিন্তু প্রোফাইলে এখনো পুরনো ঠিকানা ও বন্ধ ফোন নম্বর দেওয়া আছে।',
-    evidence_urls: [],
-    status: 'open',
-    moderator_id: null,
-    moderator_notes: null,
-    action_taken: 'none',
-    resolved_at: null,
-    created_at: new Date(Date.now() - 1000 * 60 * 120).toISOString(),
-    updated_at: new Date(Date.now() - 1000 * 60 * 120).toISOString(),
-    reporter_name: 'ডাঃ ফারহানা কবির',
-    reporter_phone: '+8801819283746',
-    target_title: 'Central Pet Care & Vet Hospital',
-  },
-  {
-    id: 'rep-003',
-    reporter_id: 'usr-203',
-    target_type: 'animal_report',
-    target_id: 'rsc-882',
-    reason: 'spam',
-    details: 'উদ্ধার রিপোর্ট নয়, বরং এটি একটি পেট ফুড এবং আনুষাঙ্গিক পণ্য বিক্রির বিজ্ঞাপনী পোস্ট।',
-    evidence_urls: [],
-    status: 'open',
-    moderator_id: null,
-    moderator_notes: null,
-    action_taken: 'none',
-    resolved_at: null,
-    created_at: new Date(Date.now() - 1000 * 60 * 240).toISOString(),
-    updated_at: new Date(Date.now() - 1000 * 60 * 240).toISOString(),
-    reporter_name: 'মাহমুদুল হক',
-    reporter_phone: '+8801911223344',
-    target_title: 'Imported Royal Canin Cat Food 10kg Discount',
-  },
-  {
-    id: 'rep-004',
-    reporter_id: 'usr-204',
-    target_type: 'user',
-    target_id: 'usr-999',
-    reason: 'abusive',
-    details: 'বিভিন্ন অ্যাডপশন লিস্টিং পোস্টকারীদের ইনবক্সে অশালীন বার্তা এবং অবমাননাকর মন্তব্য পাঠাচ্ছে।',
-    evidence_urls: [],
-    status: 'open',
-    moderator_id: null,
-    moderator_notes: null,
-    action_taken: 'none',
-    resolved_at: null,
-    created_at: new Date(Date.now() - 1000 * 60 * 360).toISOString(),
-    updated_at: new Date(Date.now() - 1000 * 60 * 360).toISOString(),
-    reporter_name: 'সাদিয়া তাসনিম',
-    reporter_phone: '+8801611002233',
-    target_title: 'User Profile: fake_rescuer_bd',
-  },
-];
+import { useLiveData } from '../../../../hooks/useLiveData';
+import { LoadGate } from '../../../../components/LoadGate';
 
 const TARGET_ICONS: Record<ReportTarget, string> = {
   adoption_listing: '🐾',
@@ -128,22 +51,12 @@ const REASON_LABELS: Record<string, { bn: string; en: string; type: 'emergency' 
 export default function AdminModerationPage() {
   const { locale } = useLocale();
   const isBn = locale === 'bn';
-  const { supabase, isConfigured, isAuthenticated } = useSession();
+  const { supabase } = useSession();
 
-  const [reports, setReports] = useState<ContentReportItem[]>(MOCK_REPORTS);
-
-  useEffect(() => {
-    if (!isConfigured || !isAuthenticated) return;
-    let active = true;
-    listContentReports(supabase)
-      .then((res) => {
-        if (active && res.reports.length > 0) setReports(res.reports);
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
-  }, [isConfigured, isAuthenticated, supabase]);
+  const [reports, setReports, loadState] = useLiveData<ContentReportItem[]>(
+    async (client) => (await listContentReports(client)).reports,
+    { empty: [], sample: [] }
+  );
   const [statusTab, setStatusTab] = useState<ModerationStatus | 'all'>('open');
   const [targetFilter, setTargetFilter] = useState<ReportTarget | 'all'>('all');
   const [selectedReport, setSelectedReport] = useState<ContentReportItem | null>(null);
@@ -180,16 +93,12 @@ export default function AdminModerationPage() {
     setActionLoading(true);
 
     try {
-      if (isConfigured && isAuthenticated) {
-        await moderateContent(supabase, {
-          reportId: selectedReport.id,
-          action: actionType,
-          notes: moderatorNotes || undefined,
-          blockUser: blockUserChecked,
-        });
-      } else {
-        await new Promise((r) => setTimeout(r, 300));
-      }
+      await moderateContent(supabase, {
+        reportId: selectedReport.id,
+        action: actionType,
+        notes: moderatorNotes || undefined,
+        blockUser: blockUserChecked,
+      });
 
       const newStatus: ModerationStatus = actionType === 'dismissed' ? 'dismissed' : 'actioned';
 
@@ -226,50 +135,50 @@ export default function AdminModerationPage() {
   }
 
   return (
-    <div className="min-h-screen bg-neutral-50 text-neutral-900">
+    <div className="min-h-screen bg-app-bg text-content-primary">
       {/* Admin Subnav */}
-      <div className="border-b border-neutral-200 bg-white">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-2 sm:px-6">
-          <nav className="flex space-x-1 sm:space-x-4 text-xs sm:text-sm font-medium">
+      <div className="border-b border-stroke-subtle bg-app-card">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-2 sm:px-6">
+          <nav className="flex flex-wrap gap-1 sm:gap-4 text-xs sm:text-sm font-medium">
             <Link
               href={`/${locale}/admin/verifications`}
-              className="rounded-md px-3 py-1.5 text-neutral-600 hover:bg-neutral-100"
+              className="rounded-md px-3 py-1.5 text-content-secondary hover:bg-app-elevated"
             >
               {isBn ? 'ভেরিফিকেশন' : 'Verifications'}
             </Link>
             <Link
               href={`/${locale}/admin/rescue-queue`}
-              className="rounded-md px-3 py-1.5 text-neutral-600 hover:bg-neutral-100"
+              className="rounded-md px-3 py-1.5 text-content-secondary hover:bg-app-elevated"
             >
               {isBn ? 'জরুরি উদ্ধার কিউ' : 'Rescue Queue'}
             </Link>
             <Link
               href={`/${locale}/admin/moderation`}
-              className="rounded-md bg-green-50 px-3 py-1.5 text-green-700 font-semibold"
+              className="rounded-md bg-app-tinted px-3 py-1.5 text-accent font-semibold"
             >
               {isBn ? 'মডারেশন ও সুরক্ষা' : 'Content Moderation'}
             </Link>
             <Link
               href={`/${locale}/admin/audit`}
-              className="rounded-md px-3 py-1.5 text-neutral-600 hover:bg-neutral-100"
+              className="rounded-md px-3 py-1.5 text-content-secondary hover:bg-app-elevated"
             >
               {isBn ? 'অডিট লগ' : 'Audit Logs'}
             </Link>
           </nav>
-          <span className="inline-flex items-center rounded-full bg-red-100 px-2.5 py-0.5 text-xs font-semibold text-red-800">
+          <span className="inline-flex items-center rounded-full bg-danger-soft px-2.5 py-0.5 text-xs font-semibold text-danger">
             {openCount} {isBn ? 'অপেক্ষামান রিপোর্ট' : 'Pending Reports'}
           </span>
         </div>
       </div>
 
-      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
+      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
         {/* Title */}
         <div className="mb-6 flex flex-col justify-between gap-4 md:flex-row md:items-center">
           <div>
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-neutral-900">
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-content-primary">
               {isBn ? '🛡️ কন্টেন্ট মডারেশন ও সুরক্ষা' : '🛡️ Content Moderation & Abuse Control'}
             </h1>
-            <p className="mt-1 text-sm text-neutral-600">
+            <p className="mt-1 text-sm text-content-secondary">
               {isBn
                 ? 'ভুয়া লিস্টিং, স্প্যাম রিপোর্ট, ভুল ক্লিনিক তথ্য এবং ক্ষতিকর ব্যবহারকারী নিয়ন্ত্রণ'
                 : 'Review fake listings, spam reports, inaccurate clinic data, and block abusive users'}
@@ -283,59 +192,59 @@ export default function AdminModerationPage() {
             onClick={() => setStatusTab('open')}
             className={`rounded-lg border p-4 text-left transition-all ${
               statusTab === 'open'
-                ? 'border-red-600 bg-red-50 ring-2 ring-red-500'
-                : 'border-neutral-200 bg-white hover:border-neutral-300'
+                ? 'border-emergency-600 bg-danger-soft ring-2 ring-emergency-600'
+                : 'border-stroke-subtle bg-app-card hover:border-stroke-medium'
             }`}
           >
-            <div className="text-xs font-medium text-neutral-500">
+            <div className="text-xs font-medium text-content-secondary">
               {isBn ? 'অপেক্ষামান রিপোর্ট' : 'Pending Review'}
             </div>
-            <div className="mt-1 text-2xl font-bold text-red-600">{openCount}</div>
+            <div className="mt-1 text-2xl font-bold text-danger">{openCount}</div>
           </button>
           <button
             onClick={() => setStatusTab('actioned')}
             className={`rounded-lg border p-4 text-left transition-all ${
               statusTab === 'actioned'
-                ? 'border-green-600 bg-green-50 ring-2 ring-green-500'
-                : 'border-neutral-200 bg-white hover:border-neutral-300'
+                ? 'border-stroke-active bg-app-tinted ring-2 ring-stroke-focus'
+                : 'border-stroke-subtle bg-app-card hover:border-stroke-medium'
             }`}
           >
-            <div className="text-xs font-medium text-neutral-500">
+            <div className="text-xs font-medium text-content-secondary">
               {isBn ? 'পদক্ষেপ গৃহীত' : 'Action Taken'}
             </div>
-            <div className="mt-1 text-2xl font-bold text-green-700">{actionedCount}</div>
+            <div className="mt-1 text-2xl font-bold text-accent">{actionedCount}</div>
           </button>
           <button
             onClick={() => setStatusTab('dismissed')}
             className={`rounded-lg border p-4 text-left transition-all ${
               statusTab === 'dismissed'
-                ? 'border-neutral-500 bg-neutral-100 ring-2 ring-neutral-400'
-                : 'border-neutral-200 bg-white hover:border-neutral-300'
+                ? 'border-stroke-medium bg-app-elevated ring-2 ring-stroke-medium'
+                : 'border-stroke-subtle bg-app-card hover:border-stroke-medium'
             }`}
           >
-            <div className="text-xs font-medium text-neutral-500">
+            <div className="text-xs font-medium text-content-secondary">
               {isBn ? 'বাতিলকৃত' : 'Dismissed'}
             </div>
-            <div className="mt-1 text-2xl font-bold text-neutral-600">{dismissedCount}</div>
+            <div className="mt-1 text-2xl font-bold text-content-secondary">{dismissedCount}</div>
           </button>
           <button
             onClick={() => setStatusTab('all')}
             className={`rounded-lg border p-4 text-left transition-all ${
               statusTab === 'all'
-                ? 'border-blue-600 bg-blue-50 ring-2 ring-blue-500'
-                : 'border-neutral-200 bg-white hover:border-neutral-300'
+                ? 'border-stroke-active bg-app-elevated ring-2 ring-stroke-focus'
+                : 'border-stroke-subtle bg-app-card hover:border-stroke-medium'
             }`}
           >
-            <div className="text-xs font-medium text-neutral-500">
+            <div className="text-xs font-medium text-content-secondary">
               {isBn ? 'মোট রিপোর্ট' : 'Total Reports'}
             </div>
-            <div className="mt-1 text-2xl font-bold text-blue-700">{reports.length}</div>
+            <div className="mt-1 text-2xl font-bold text-content-primary">{reports.length}</div>
           </button>
         </div>
 
         {/* Target Type Filter Chips */}
         <div className="mb-6 flex flex-wrap items-center gap-2">
-          <span className="text-xs font-semibold uppercase tracking-wider text-neutral-500 mr-2">
+          <span className="text-xs font-semibold uppercase tracking-wider text-content-secondary mr-2">
             {isBn ? 'ফিল্টার:' : 'Filter Target:'}
           </span>
           {(['all', 'adoption_listing', 'animal_report', 'provider', 'user'] as const).map((t) => (
@@ -355,6 +264,7 @@ export default function AdminModerationPage() {
         </div>
 
         {/* Content Reports List */}
+        <LoadGate state={loadState}>
         {filteredReports.length === 0 ? (
           <EmptyState
             icon={<span className="text-3xl">🛡️</span>}
@@ -371,12 +281,12 @@ export default function AdminModerationPage() {
               const reasonMeta = REASON_LABELS[report.reason] || REASON_LABELS.other;
 
               return (
-                <Card key={report.id} className="p-5 shadow-sm border border-neutral-200">
+                <Card key={report.id} className="p-5 shadow-sm border border-stroke-subtle">
                   <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
                     <div className="space-y-2 flex-1">
                       {/* Top Badges */}
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="inline-flex items-center rounded-md bg-neutral-100 px-2.5 py-1 text-xs font-semibold text-neutral-700">
+                        <span className="inline-flex items-center rounded-md bg-app-elevated px-2.5 py-1 text-xs font-semibold text-content-primary">
                           {TARGET_ICONS[report.target_type]}{' '}
                           <span className="ml-1">
                             {isBn ? TARGET_NAMES[report.target_type].bn : TARGET_NAMES[report.target_type].en}
@@ -387,28 +297,28 @@ export default function AdminModerationPage() {
                           variant="status"
                           statusType={reasonMeta?.type || 'neutral'}
                         />
-                        <span className="text-xs text-neutral-400 font-mono">
+                        <span className="text-xs text-content-secondary font-mono">
                           ID: {report.target_id.slice(0, 8)}...
                         </span>
                       </div>
 
                       {/* Target Title & Summary */}
-                      <h3 className="text-base sm:text-lg font-bold text-neutral-900">
+                      <h3 className="text-base sm:text-lg font-bold text-content-primary">
                         {report.target_title || report.target_id}
                       </h3>
 
                       {/* Report Details */}
-                      <div className="rounded-md bg-neutral-50 p-3 text-sm text-neutral-700 border border-neutral-100">
-                        <span className="font-semibold text-neutral-900">
+                      <div className="rounded-md bg-app-elevated p-3 text-sm text-content-primary border border-stroke-subtle">
+                        <span className="font-semibold text-content-primary">
                           {isBn ? 'অভিযোগকারীর বিবরণ:' : 'Report Details:'}{' '}
                         </span>
                         {report.details || (isBn ? 'কোনো অতিরিক্ত বিবরণ দেওয়া হয়নি।' : 'No details provided.')}
                       </div>
 
                       {/* Reporter Information & Timestamp */}
-                      <div className="flex flex-wrap items-center gap-4 text-xs text-neutral-500 pt-1">
+                      <div className="flex flex-wrap items-center gap-4 text-xs text-content-secondary pt-1">
                         <div>
-                          👤 <span className="font-medium text-neutral-700">{report.reporter_name}</span> (
+                          👤 <span className="font-medium text-content-primary">{report.reporter_name}</span> (
                           {report.reporter_phone})
                         </div>
                         <div>
@@ -420,7 +330,7 @@ export default function AdminModerationPage() {
                           })}
                         </div>
                         {report.action_taken !== 'none' && (
-                          <div className="text-green-700 font-medium">
+                          <div className="text-accent font-medium">
                             ✓ {isBn ? 'গৃহীত ব্যবস্থা:' : 'Action taken:'} {report.action_taken}
                           </div>
                         )}
@@ -457,8 +367,8 @@ export default function AdminModerationPage() {
                         <span
                           className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold ${
                             report.status === 'actioned'
-                              ? 'bg-green-100 text-green-800'
-                              : 'bg-neutral-200 text-neutral-700'
+                              ? 'bg-app-tinted text-accent'
+                              : 'bg-app-elevated text-content-primary'
                           }`}
                         >
                           {report.status === 'actioned'
@@ -477,6 +387,7 @@ export default function AdminModerationPage() {
             })}
           </div>
         )}
+        </LoadGate>
 
         {/* Moderation Confirmation Modal */}
         <Modal
@@ -498,7 +409,7 @@ export default function AdminModerationPage() {
         >
           {selectedReport && (
             <div className="space-y-4">
-              <p className="text-sm text-neutral-600">
+              <p className="text-sm text-content-secondary">
                 {actionType === 'dismissed'
                   ? isBn
                     ? 'এই রিপোর্টটি ভিত্তিহীন বিবেচনা করে বাতিল করা হবে। কন্টেন্ট অপরিবর্তিত থাকবে।'
@@ -509,11 +420,11 @@ export default function AdminModerationPage() {
               </p>
 
               <div>
-                <label className="block text-xs font-semibold text-neutral-700 mb-1">
+                <label htmlFor="moderation-1" className="block text-xs font-semibold text-content-primary mb-1">
                   {isBn ? 'প্রশাসক নোট / সিদ্ধান্তের কারণ (অডিট লগে সংরক্ষিত হবে):' : 'Moderator Notes (Audit Log):'}
                 </label>
-                <textarea
-                  className="w-full rounded-md border border-neutral-300 p-2 text-sm focus:border-green-500 focus:outline-none"
+                <textarea id="moderation-1"
+                  className="w-full rounded-md border border-stroke-medium p-2 text-sm focus:border-stroke-active focus:outline-none"
                   rows={3}
                   value={moderatorNotes}
                   onChange={(e) => setModeratorNotes(e.target.value)}
@@ -532,9 +443,9 @@ export default function AdminModerationPage() {
                     id="blockUserCheck"
                     checked={blockUserChecked}
                     onChange={(e) => setBlockUserChecked(e.target.checked)}
-                    className="h-4 w-4 rounded border-neutral-300 text-green-600 focus:ring-green-500"
+                    className="h-4 w-4 rounded border-stroke-medium text-accent focus:ring-stroke-focus"
                   />
-                  <label htmlFor="blockUserCheck" className="text-xs text-neutral-700 select-none">
+                  <label htmlFor="blockUserCheck" className="text-xs text-content-primary select-none">
                     {isBn
                       ? 'সংশ্লিষ্ট অ্যাকাউন্ট ব্লক করুন (নতুন কোনো লিস্টিং বা রিপোর্ট পোস্ট বন্ধ হবে)'
                       : 'Block associated user account from creating further content'}
@@ -542,7 +453,7 @@ export default function AdminModerationPage() {
                 </div>
               )}
 
-              <div className="flex justify-end gap-2 pt-4 border-t border-neutral-100">
+              <div className="flex justify-end gap-2 pt-4 border-t border-stroke-subtle">
                 <Button
                   variant="ghost"
                   size="sm"
@@ -574,13 +485,13 @@ export default function AdminModerationPage() {
         {toast && (
           <div
             className={`fixed bottom-6 right-6 z-50 rounded-lg px-4 py-3 text-sm font-semibold text-white shadow-xl ${
-              toast.kind === 'success' ? 'bg-green-700' : 'bg-red-700'
+              toast.kind === 'success' ? 'bg-green-700' : 'bg-emergency-700'
             }`}
           >
             {toast.message}
           </div>
         )}
-      </main>
+      </div>
     </div>
   );
 }

@@ -1,11 +1,13 @@
 'use client';
 
 import React, { useEffect } from 'react';
+import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useLocale } from '@pranora/i18n';
 import { BottomNav } from '@pranora/ui';
 import { LanguageHeader } from './LanguageHeader';
 import { useSession } from '../hooks/useSession';
+import { featureForPath, useAppSettings } from '../hooks/useAppSettings';
 
 function isPublicAuthPath(pathname: string): boolean {
   return (
@@ -45,11 +47,43 @@ function isProtectedPath(pathname: string): boolean {
   );
 }
 
+function ClosedNotice({ title, text, homeHref }: { title: string; text: string; homeHref?: string }) {
+  const { t, locale } = useLocale();
+  return (
+    <main
+      lang={locale}
+      className="min-h-screen bg-app-bg text-content-primary flex items-center justify-center p-6"
+    >
+      <div className="max-w-md text-center space-y-4">
+        <h1 className="text-2xl font-bold">{title}</h1>
+        <p className="text-base text-content-secondary">{text}</p>
+        {homeHref && (
+          <Link
+            href={homeHref}
+            className="inline-flex min-h-[48px] items-center px-5 font-semibold text-accent underline"
+          >
+            {t('common:closed.home')}
+          </Link>
+        )}
+        <p>
+          <Link
+            href={`/${locale}/emergency`}
+            className="inline-flex min-h-[48px] items-center px-5 font-semibold text-danger underline"
+          >
+            {t('common:closed.emergency')}
+          </Link>
+        </p>
+      </div>
+    </main>
+  );
+}
+
 export function AppShell({ children }: { children: React.ReactNode }) {
-  const { locale, isBangla } = useLocale();
+  const { t, locale, isBangla } = useLocale();
   const pathname = usePathname() || '/';
   const router = useRouter();
-  const { isLoading, isAuthenticated, isConfigured } = useSession();
+  const { isLoading, isAuthenticated, isConfigured, isAdmin } = useSession();
+  const settings = useAppSettings(pathname);
 
   const isAuthPage = isPublicAuthPath(pathname);
   const requiresAuth = isProtectedPath(pathname);
@@ -60,6 +94,31 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       router.replace(`/${locale}/login?next=${next}`);
     }
   }, [isLoading, isConfigured, isAuthenticated, requiresAuth, pathname, locale, router]);
+
+  // Admins keep full access, and sign-in stays open so they can get back in
+  const path = pathname.replace(/^\/(bn|en)(?=\/|$)/, '') || '/';
+  const feature = featureForPath(path);
+  const maintenance = settings.maintenance_mode;
+  const isOpenPath = path === '/login' || path.startsWith('/admin') || path.startsWith('/emergency');
+  if (!isAdmin && !isOpenPath) {
+    if (maintenance.enabled) {
+      return (
+        <ClosedNotice
+          title={t('common:closed.maintenanceTitle')}
+          text={isBangla ? maintenance.message_bn : maintenance.message_en}
+        />
+      );
+    }
+    if (feature && !settings.feature_flags[feature]) {
+      return (
+        <ClosedNotice
+          title={t('common:closed.featureTitle')}
+          text={t('common:closed.featureText')}
+          homeHref={`/${locale}`}
+        />
+      );
+    }
+  }
 
   // Only guard protected pages (dashboard, my pets, bookings, etc.) — never block "/"
   if (isConfigured && requiresAuth) {

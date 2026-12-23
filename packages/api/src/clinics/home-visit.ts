@@ -1,4 +1,3 @@
-import type { TypedSupabaseClient } from '../client';
 import { calculateDistanceMeters } from '../map/index.ts';
 import { getAllMockClinics } from './mock.ts';
 
@@ -91,8 +90,7 @@ export const MOCK_HOME_VISIT_BOOKINGS: HomeVisitBookingResult[] = [];
  */
 export async function getHomeVisitClinics(
   userLat: number,
-  userLng: number,
-  _client?: TypedSupabaseClient | null
+  userLng: number
 ): Promise<HomeVisitProviderOption[]> {
   const allClinics = getAllMockClinics();
   const homeVisitClinics = allClinics.filter((c) => c.location.offersHomeVisit);
@@ -138,12 +136,9 @@ export async function getHomeVisitClinics(
   });
 }
 
-/**
- * Submits a home visit request
- */
+/** Demo mode only: simulates a request. The live app books through createBooking. */
 export async function submitHomeVisitRequest(
-  request: HomeVisitRequest,
-  client?: TypedSupabaseClient | null
+  request: HomeVisitRequest
 ): Promise<HomeVisitBookingResult> {
   const validation = validateHomeVisitRequest(request);
   if (!validation.valid) {
@@ -174,28 +169,6 @@ export async function submitHomeVisitRequest(
     paymentMethod: request.paymentMethod,
     createdAt: new Date().toISOString(),
   };
-
-  if (client) {
-    try {
-      const { data, error } = await (client as any).from('bookings').insert({
-        id: bookingId,
-        code,
-        location_id: request.locationId,
-        booking_type: 'home_visit',
-        status: 'pending',
-        problem_note: request.symptoms,
-        payment_method: request.paymentMethod,
-        starts_at: `${request.visitDate}T${request.timeSlot === 'morning' ? '10:00:00' : request.timeSlot === 'afternoon' ? '14:00:00' : '18:00:00'}Z`,
-      }).select().single();
-
-      if (!error && data) {
-        result.bookingId = data.id;
-        result.code = data.code || code;
-      }
-    } catch {
-      // Fall through to in-memory result
-    }
-  }
 
   MOCK_HOME_VISIT_BOOKINGS.unshift(result);
   return result;

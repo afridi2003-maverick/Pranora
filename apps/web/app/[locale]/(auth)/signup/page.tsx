@@ -20,13 +20,14 @@ import {
 } from '@pranora/api';
 import { phoneSchema } from '@pranora/validation';
 import { useSession } from '../../../../hooks/useSession';
+import { authErrorMessage, authLimitMessage } from '../../../../lib/authErrors';
 import { useToast } from '../../../../components/ToastProvider';
 
 type FieldErrors = Partial<Record<'phone' | 'otp', string>>;
 
 export default function SignUpPage() {
   const router = useRouter();
-  const { locale, isBangla } = useLocale();
+  const { t, locale, isBangla } = useLocale();
   const {
     supabase,
     isConfigured,
@@ -99,29 +100,16 @@ export default function SignUpPage() {
     setFieldErrors({});
     setIsLoading(true);
     try {
-      const rateRes = await fetch('/api/auth/rate-limit', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ identifier: phone }),
-      });
-      if (rateRes.status === 429) {
-        const rateBody = (await rateRes.json().catch(() => ({}))) as { error?: string };
-        setErrorMsg(
-          rateBody.error ||
-            (isBangla
-              ? 'অনেকবার চেষ্টা করা হয়েছে। অনুগ্রহ করে কিছুক্ষণ পরে চেষ্টা করুন।'
-              : 'Too many attempts. Please wait before trying again.')
-        );
+      const limited = await authLimitMessage(t, phone);
+      if (limited) {
+        setErrorMsg(limited);
         return;
       }
 
       const res = await signInWithPhoneOtp(supabase, phone);
 
       if (!res.success) {
-        setErrorMsg(
-          res.error ||
-            (isBangla ? 'OTP পাঠানো যায়নি, আবার চেষ্টা করুন।' : 'Could not send OTP. Please try again.')
-        );
+        setErrorMsg(authErrorMessage(t, res.code));
         return;
       }
 
@@ -133,13 +121,8 @@ export default function SignUpPage() {
           : 'OTP code has been sent. Valid for 5 minutes.'
       );
     } catch (err) {
-      setErrorMsg(
-        err instanceof Error
-          ? err.message
-          : isBangla
-          ? 'সার্ভারের সাথে সংযোগ করা যায়নি।'
-          : 'Unable to reach authentication server.'
-      );
+      console.error('Sign-in failed', err);
+      setErrorMsg(authErrorMessage(t));
     } finally {
       setIsLoading(false);
     }
@@ -162,9 +145,7 @@ export default function SignUpPage() {
       const res = await verifyPhoneOtp(supabase, phone, otpToken);
 
       if (!res.success) {
-        setErrorMsg(
-          res.error || (isBangla ? 'OTP যাচাই সফল হয়নি।' : 'OTP verification failed.')
-        );
+        setErrorMsg(authErrorMessage(t, res.code));
         return;
       }
 
@@ -175,13 +156,8 @@ export default function SignUpPage() {
       });
       router.push(`/${locale}/pets`);
     } catch (err) {
-      setErrorMsg(
-        err instanceof Error
-          ? err.message
-          : isBangla
-          ? 'যাচাইকরণে সমস্যা হয়েছে।'
-          : 'Verification failed.'
-      );
+      console.error('Sign-in failed', err);
+      setErrorMsg(authErrorMessage(t));
     } finally {
       setIsLoading(false);
     }
@@ -194,7 +170,7 @@ export default function SignUpPage() {
           <span className="text-4xl mb-2 inline-block" aria-hidden="true">
             🐾
           </span>
-          <h1 className="text-2xl sm:text-3xl font-bold text-green-800 dark:text-lime-400">
+          <h1 className="text-2xl sm:text-3xl font-bold text-accent">
             {isBangla ? 'প্রাণোরায় সাইন আপ করুন' : 'Sign Up for Pranora'}
           </h1>
           <p className="text-sm text-content-secondary mt-1">
@@ -206,7 +182,7 @@ export default function SignUpPage() {
 
         <Card className="p-6 sm:p-8 bg-app-card shadow-2 rounded-xl border border-stroke-subtle">
           {!isConfigured && (
-            <div className="p-3 mb-5 rounded-lg border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-900/30 text-amber-900 dark:text-amber-200 text-xs flex items-start gap-2">
+            <div className="p-3 mb-5 rounded-lg border border-warning-line bg-warning-soft text-warning text-xs flex items-start gap-2">
               <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
               <span>
                 {isBangla
@@ -219,7 +195,7 @@ export default function SignUpPage() {
           {errorMsg && (
             <div
               role="alert"
-              className="p-3 mb-5 text-sm text-red-700 bg-red-50 dark:bg-red-900/30 dark:text-red-200 rounded-lg border border-red-200 dark:border-red-800 flex items-start gap-2"
+              className="p-3 mb-5 text-sm text-danger bg-danger-soft rounded-lg border border-danger-line flex items-start gap-2"
             >
               <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
               <span>{errorMsg}</span>
@@ -229,7 +205,7 @@ export default function SignUpPage() {
           {successMsg && (
             <div
               role="status"
-              className="p-3 mb-5 text-sm text-green-700 bg-green-50 dark:bg-green-900/30 dark:text-green-200 rounded-lg border border-green-200 dark:border-green-800 flex items-start gap-2"
+              className="p-3 mb-5 text-sm text-accent bg-app-tinted rounded-lg border border-stroke-medium flex items-start gap-2"
             >
               <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
               <span>{successMsg}</span>
@@ -283,7 +259,7 @@ export default function SignUpPage() {
                 <button
                   type="button"
                   onClick={handleDemoLogin}
-                  className="w-full min-h-[44px] px-4 py-2.5 rounded-full border border-stroke-medium bg-transparent hover:bg-app-elevated text-sm font-semibold text-content-primary transition-colors cursor-pointer"
+                  className="w-full min-h-[48px] px-4 py-2.5 rounded-full border border-stroke-medium bg-transparent hover:bg-app-elevated text-sm font-semibold text-content-primary transition-colors cursor-pointer"
                 >
                   {isBangla ? 'ডেমো লগইন' : 'Demo Login'}
                 </button>
@@ -301,7 +277,7 @@ export default function SignUpPage() {
                     setFieldErrors({});
                     setErrorMsg(null);
                   }}
-                  className="font-semibold text-green-700 dark:text-lime-400 hover:underline cursor-pointer"
+                  className="font-semibold text-accent hover:underline cursor-pointer"
                 >
                   {isBangla ? 'পরিবর্তন করুন' : 'Change'}
                 </button>
@@ -354,7 +330,7 @@ export default function SignUpPage() {
                   <button
                     type="button"
                     onClick={handleSendOtp}
-                    className="text-xs font-semibold text-green-700 dark:text-lime-400 hover:underline cursor-pointer"
+                    className="text-xs font-semibold text-accent hover:underline cursor-pointer"
                   >
                     {isBangla ? 'আবার OTP পাঠান' : 'Resend OTP'}
                   </button>
@@ -367,7 +343,7 @@ export default function SignUpPage() {
             <span>{isBangla ? 'আগেই অ্যাকাউন্ট আছে?' : 'Already have an account?'} </span>
             <Link
               href={`/${locale}/login`}
-              className="font-semibold text-green-700 dark:text-lime-400 hover:underline"
+              className="font-semibold text-accent hover:underline"
             >
               {isBangla ? 'লগইন' : 'Sign In'}
             </Link>

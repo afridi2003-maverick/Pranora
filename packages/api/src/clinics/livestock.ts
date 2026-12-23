@@ -1,4 +1,3 @@
-import type { TypedSupabaseClient } from '../client';
 import { getAllMockClinics } from './mock.ts';
 
 export type LivestockSpecies = 'cow' | 'goat' | 'sheep' | 'buffalo' | 'poultry';
@@ -199,12 +198,9 @@ export function validateLivestockMedication(drugName: string): { isSafe: boolean
   return { isSafe: true };
 }
 
-/**
- * Submits a livestock veterinary emergency or farm visit request
- */
+/** Demo mode only: simulates a request. The live app books through createBooking. */
 export async function submitLivestockCall(
-  input: LivestockCallInput,
-  client?: TypedSupabaseClient | null
+  input: LivestockCallInput
 ): Promise<LivestockCallResult> {
   if (!input.farmerName || input.farmerName.trim().length === 0) {
     throw new Error('Farmer name is required');
@@ -232,28 +228,6 @@ export async function submitLivestockCall(
     assignedHospital: hospitalName,
     createdAt: new Date().toISOString(),
   };
-
-  if (client) {
-    try {
-      const { data, error } = await (client as any).from('bookings').insert({
-        id: callId,
-        code,
-        location_id: input.locationId,
-        booking_type: 'instant',
-        status: 'in_progress',
-        problem_note: `Livestock Emergency: ${input.species} (Count: ${input.animalCount}). Problem: ${input.problemDescription}. Farm: ${input.address}`,
-        payment_method: 'cash',
-        starts_at: new Date().toISOString(),
-      }).select().single();
-
-      if (!error && data) {
-        result.callId = data.id;
-        result.code = data.code || code;
-      }
-    } catch {
-      // Fall through to in-memory store
-    }
-  }
 
   MOCK_LIVESTOCK_CALLS.unshift(result);
   return result;

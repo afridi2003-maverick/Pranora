@@ -62,7 +62,7 @@ export const Modal: React.FC<ModalProps> = ({
       >
         {/* Bottom sheet drag handle indicator */}
         {isSheet && (
-          <div className="w-12 h-1.5 bg-gray-300 dark:bg-gray-700 rounded-full mx-auto mt-3 sm:hidden" />
+          <div className="w-12 h-1.5 bg-app-elevated rounded-full mx-auto mt-3 sm:hidden" />
         )}
 
         <div className="flex items-center justify-between p-4 sm:p-5 border-b border-stroke-subtle">
@@ -73,7 +73,7 @@ export const Modal: React.FC<ModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-full text-content-secondary hover:text-content-primary hover:bg-green-100 dark:hover:bg-green-800 transition-colors cursor-pointer"
+            className="p-1.5 rounded-full text-content-secondary hover:text-content-primary hover:bg-app-tinted transition-colors cursor-pointer"
             aria-label="Close dialog"
           >
             <X className="w-5 h-5" />
@@ -83,7 +83,7 @@ export const Modal: React.FC<ModalProps> = ({
         <div className="p-4 sm:p-5 overflow-y-auto flex-1">{children}</div>
 
         {footer && (
-          <div className="p-4 sm:p-5 bg-gray-50/50 dark:bg-green-950/20 border-t border-stroke-subtle flex items-center justify-end gap-3">
+          <div className="p-4 sm:p-5 bg-app-elevated border-t border-stroke-subtle flex items-center justify-end gap-3">
             {footer}
           </div>
         )}

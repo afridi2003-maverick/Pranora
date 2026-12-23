@@ -4,21 +4,19 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { useLocale } from '@pranora/i18n';
 import { Button, Card } from '@pranora/ui';
 import { useSession } from '../../../../hooks/useSession';
+import {
+  DEFAULT_FEATURE_FLAGS,
+  DEFAULT_MAINTENANCE,
+  type FeatureFlags,
+  type MaintenanceSetting,
+} from '../../../../lib/appSettings';
 
 export default function AdminSettingsPage() {
-  const { isBangla } = useLocale();
+  const { t, isBangla } = useLocale();
   const { authFetch } = useSession();
 
-  const [maintenance, setMaintenance] = useState<{
-    enabled: boolean;
-    message_bn: string;
-    message_en: string;
-  }>({
-    enabled: false,
-    message_bn: 'রক্ষণাবেক্ষণ চলছে। কিছুক্ষণ পরে চেষ্টা করুন।',
-    message_en: 'Maintenance in progress. Please check back soon.',
-  });
-  const [features, setFeatures] = useState<Record<string, boolean>>({});
+  const [maintenance, setMaintenance] = useState<MaintenanceSetting>(DEFAULT_MAINTENANCE);
+  const [features, setFeatures] = useState<FeatureFlags>(DEFAULT_FEATURE_FLAGS);
   const [needsMigration, setNeedsMigration] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -31,24 +29,24 @@ export default function AdminSettingsPage() {
     try {
       const res = await authFetch('/api/admin/settings');
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Failed to load settings');
+      if (!res.ok) throw new Error();
       setNeedsMigration(Boolean(data.needsMigration));
       for (const s of data.settings || []) {
         if (s.key === 'maintenance_mode') setMaintenance(s.value);
-        if (s.key === 'feature_flags') setFeatures(s.value || {});
+        if (s.key === 'feature_flags') setFeatures({ ...DEFAULT_FEATURE_FLAGS, ...s.value });
       }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to load settings');
+    } catch {
+      setError(t('common:load.failed'));
     } finally {
       setLoading(false);
     }
-  }, [authFetch]);
+  }, [authFetch, t]);
 
   useEffect(() => {
     void loadSettings();
   }, [loadSettings]);
 
-  const saveSetting = async (key: 'maintenance_mode' | 'feature_flags', value: Record<string, unknown>) => {
+  const saveSetting = async (key: 'maintenance_mode' | 'feature_flags', value: MaintenanceSetting | FeatureFlags) => {
     setSaving(true);
     setNotice(null);
     setError(null);
@@ -57,11 +55,10 @@ export default function AdminSettingsPage() {
         method: 'PATCH',
         body: JSON.stringify({ key, value }),
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Failed to save setting');
+      if (!res.ok) throw new Error();
       setNotice(isBangla ? 'সেটিংস সংরক্ষণ করা হয়েছে।' : 'Settings saved successfully.');
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Save failed');
+    } catch {
+      setError(t('common:load.actionFailed'));
     } finally {
       setSaving(false);
     }
@@ -89,17 +86,17 @@ export default function AdminSettingsPage() {
       </div>
 
       {needsMigration && (
-        <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-300">
+        <div className="rounded-xl border border-warning-line bg-warning-soft p-3 text-xs text-warning">
           Run migration <code>20261221223000_admin_panel_rbac_settings.sql</code> on Supabase Cloud to persist changes.
         </div>
       )}
       {error && (
-        <div className="rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-xs text-red-400">
+        <div className="rounded-xl border border-danger-line bg-danger-soft p-3 text-xs text-danger">
           {error}
         </div>
       )}
       {notice && (
-        <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-emerald-400">
+        <div className="rounded-xl border border-stroke-medium bg-app-tinted p-3 text-xs text-accent">
           {notice}
         </div>
       )}
@@ -117,6 +114,7 @@ export default function AdminSettingsPage() {
           </div>
           <input
             type="checkbox"
+            aria-label={isBangla ? 'মেইনটেন্যান্স মোড' : 'Maintenance Mode'}
             checked={maintenance.enabled}
             onChange={(e) => setMaintenance((m) => ({ ...m, enabled: e.target.checked }))}
             className="w-5 h-5 accent-[#2F6B45] cursor-pointer"
@@ -144,7 +142,7 @@ export default function AdminSettingsPage() {
               className="py-3 flex items-center justify-between gap-4 cursor-pointer"
             >
               <span className="text-sm font-medium text-content-primary capitalize">
-                {key.replace(/_/g, ' ')}
+                {t(`admin:settings.feature.${key}` as 'admin:settings.feature.shop')}
               </span>
               <input
                 type="checkbox"

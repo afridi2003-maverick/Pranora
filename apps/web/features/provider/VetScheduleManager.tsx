@@ -1,9 +1,10 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useLocale } from '@pranora/i18n';
 import { Button, Card, Chip, Input } from '@pranora/ui';
 import {
+  getMyClinic,
   getVetSchedule,
   saveScheduleRules,
   addAvailabilityException,
@@ -12,6 +13,9 @@ import {
   type AvailabilityException,
 } from '@pranora/api';
 import { useSession } from '../../hooks/useSession';
+import { useLiveData } from '../../hooks/useLiveData';
+import { LoadGate } from '../../components/LoadGate';
+import { NoClinicNotice } from './NoClinicNotice';
 
 // ─── Default Weekly Rules ───────────────────────────────────────────────────
 
@@ -35,14 +39,45 @@ const DEFAULT_EXCEPTIONS: AvailabilityException[] = [
 const DAY_NAMES_EN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const DAY_NAMES_BN = ['রবিবার', 'সোমবার', 'মঙ্গলবার', 'বুধবার', 'বৃহস্পতিবার', 'শুক্রবার', 'শনিবার'];
 
+interface ScheduleData {
+  locationId: string | null;
+  rules: ScheduleRule[];
+  exceptions: AvailabilityException[];
+}
+
 export function VetScheduleManager() {
   const { locale } = useLocale();
   const isBangla = locale === 'bn';
-  const { supabase, isConfigured, isAuthenticated } = useSession();
+  const { t: tr } = useLocale();
+  const { supabase, isLive } = useSession();
 
   const [activeTab, setActiveTab] = useState<'weekly' | 'holidays'>('weekly');
-  const [rules, setRules] = useState<ScheduleRule[]>(DEFAULT_RULES);
-  const [exceptions, setExceptions] = useState<AvailabilityException[]>(DEFAULT_EXCEPTIONS);
+  const [{ locationId, rules, exceptions }, setData, loadState] = useLiveData<ScheduleData>(
+    async (client) => {
+      const clinic = await getMyClinic(client);
+      if (!clinic) return { locationId: null, rules: [], exceptions: [] };
+      const saved = await getVetSchedule(client, clinic.location.id);
+      return {
+        locationId: clinic.location.id,
+        // A day without a saved rule is closed; the default hours are only a starting point.
+        rules: DEFAULT_RULES.map((day) => {
+          const found = saved.rules.find((r) => r.weekday === day.weekday);
+          return found
+            ? { ...found, isActive: true }
+            : { ...day, locationId: clinic.location.id, isActive: false };
+        }),
+        exceptions: saved.exceptions,
+      };
+    },
+    {
+      empty: { locationId: null, rules: [], exceptions: [] },
+      sample: { locationId: 'loc-001', rules: DEFAULT_RULES, exceptions: DEFAULT_EXCEPTIONS },
+    }
+  );
+  const setRules = (update: (prev: ScheduleRule[]) => ScheduleRule[]) =>
+    setData((prev) => ({ ...prev, rules: update(prev.rules) }));
+  const setExceptions = (update: (prev: AvailabilityException[]) => AvailabilityException[]) =>
+    setData((prev) => ({ ...prev, exceptions: update(prev.exceptions) }));
   const [saving, setSaving] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -51,29 +86,6 @@ export function VetScheduleManager() {
   const [holidayDate, setHolidayDate] = useState('');
   const [holidayNote, setHolidayNote] = useState('');
   const [addingHoliday, setAddingHoliday] = useState(false);
-
-  useEffect(() => {
-    if (!isConfigured || !isAuthenticated) return;
-    let active = true;
-    getVetSchedule(supabase, 'loc-001')
-      .then((data) => {
-        if (!active) return;
-        if (data && data.rules && data.rules.length > 0) {
-          const merged = DEFAULT_RULES.map((def) => {
-            const found = data.rules.find((r) => r.weekday === def.weekday);
-            return found ? { ...found, isActive: true } : { ...def, isActive: false };
-          });
-          setRules(merged);
-        }
-        if (data && data.exceptions && data.exceptions.length > 0) {
-          setExceptions(data.exceptions);
-        }
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
-  }, [isConfigured, isAuthenticated, supabase]);
 
   const t = {
     title: isBangla ? 'পশুচিকিৎসক সময়সূচী ও প্রাপ্যতা' : 'Vet Schedule & Availability',
@@ -115,6 +127,7 @@ export function VetScheduleManager() {
   // ── Save Weekly Schedule ───────────────────────────────────────────────────
 
   async function handleSaveSchedule() {
+    if (!locationId) return;
     setErrorMsg(null);
     setSaveSuccess(false);
     const activeRules = rules.filter((r) => r.isActive);
@@ -130,21 +143,17 @@ export function VetScheduleManager() {
 
     setSaving(true);
     try {
-      if (isConfigured && isAuthenticated) {
+      if (isLive) {
         await saveScheduleRules(supabase, {
-          locationId: 'loc-001',
+          locationId,
           rules: activeRules,
         });
       }
       setSaveSuccess(true);
       setTimeout(() => setSaveSuccess(false), 4000);
-    } catch (err) {
+    } catch {
       setErrorMsg(
-        err instanceof Error
-          ? err.message
-          : isBangla
-            ? 'সময়সূচী সংরক্ষণ করা যায়নি।'
-            : 'Failed to save schedule.'
+        tr('common:load.actionFailed')
       );
     } finally {
       setSaving(false);
@@ -155,22 +164,22 @@ export function VetScheduleManager() {
 
   async function handleAddHoliday(e: React.FormEvent) {
     e.preventDefault();
-    if (!holidayDate) return;
+    if (!holidayDate || !locationId) return;
 
     setErrorMsg(null);
     setAddingHoliday(true);
     const newExc: AvailabilityException = {
       id: `exc-${Date.now()}`,
-      locationId: 'loc-001',
+      locationId,
       date: holidayDate,
       isClosed: true,
       note: holidayNote || null,
     };
 
     try {
-      if (isConfigured && isAuthenticated) {
+      if (isLive) {
         const res = await addAvailabilityException(supabase, {
-          locationId: 'loc-001',
+          locationId,
           date: holidayDate,
           isClosed: true,
           note: holidayNote,
@@ -184,13 +193,9 @@ export function VetScheduleManager() {
       );
       setHolidayDate('');
       setHolidayNote('');
-    } catch (err) {
+    } catch {
       setErrorMsg(
-        err instanceof Error
-          ? err.message
-          : isBangla
-            ? 'ছুটির দিন যোগ করা যায়নি।'
-            : 'Failed to add holiday exception.'
+        tr('common:load.actionFailed')
       );
     } finally {
       setAddingHoliday(false);
@@ -202,17 +207,13 @@ export function VetScheduleManager() {
   async function handleDeleteException(id: string) {
     setErrorMsg(null);
     try {
-      if (isConfigured && isAuthenticated) {
+      if (isLive) {
         await deleteAvailabilityException(supabase, id);
       }
       setExceptions((prev) => prev.filter((x) => x.id !== id));
-    } catch (err) {
+    } catch {
       setErrorMsg(
-        err instanceof Error
-          ? err.message
-          : isBangla
-            ? 'ছুটির দিন মুছে ফেলা যায়নি।'
-            : 'Failed to delete holiday exception.'
+        tr('common:load.actionFailed')
       );
     }
   }
@@ -221,32 +222,35 @@ export function VetScheduleManager() {
     <div className="max-w-5xl mx-auto px-4 py-6 space-y-6">
       {/* Header */}
       <div>
-        <h1 className="text-2xl font-bold text-gray-900">{t.title}</h1>
-        <p className="text-sm text-gray-500 mt-1">{t.subtitle}</p>
+        <h1 className="text-2xl font-bold text-content-primary">{t.title}</h1>
+        <p className="text-sm text-content-secondary mt-1">{t.subtitle}</p>
       </div>
 
       {errorMsg && (
-        <div className="p-4 bg-red-50 border border-red-200 rounded-xl text-red-800 font-medium text-sm">
+        <div className="p-4 bg-danger-soft border border-danger-line rounded-xl text-danger font-medium text-sm">
           {errorMsg}
         </div>
       )}
 
       {saveSuccess && (
-        <div className="p-4 bg-green-50 border border-green-200 rounded-xl text-green-800 font-medium text-sm flex items-center gap-2">
+        <div className="p-4 bg-app-tinted border border-stroke-medium rounded-xl text-accent font-medium text-sm flex items-center gap-2">
           <span>✓</span>
           <span>{t.savedSuccess}</span>
         </div>
       )}
 
-      {/* Tabs */}
+      <LoadGate state={loadState}>
+      {!locationId ? (
+        <NoClinicNotice />
+      ) : (
       <Card className="overflow-hidden">
-        <div className="flex border-b border-gray-200">
+        <div className="flex border-b border-stroke-subtle">
           <button
             onClick={() => setActiveTab('weekly')}
             className={`px-6 py-3.5 text-sm font-semibold transition-colors ${
               activeTab === 'weekly'
-                ? 'border-b-2 border-blue-600 text-blue-600'
-                : 'text-gray-500 hover:text-gray-700'
+                ? 'border-b-2 border-stroke-active text-content-primary'
+                : 'text-content-secondary hover:text-content-primary'
             }`}
           >
             {t.weeklyTab}
@@ -255,12 +259,12 @@ export function VetScheduleManager() {
             onClick={() => setActiveTab('holidays')}
             className={`px-6 py-3.5 text-sm font-semibold transition-colors flex items-center gap-2 ${
               activeTab === 'holidays'
-                ? 'border-b-2 border-blue-600 text-blue-600'
-                : 'text-gray-500 hover:text-gray-700'
+                ? 'border-b-2 border-stroke-active text-content-primary'
+                : 'text-content-secondary hover:text-content-primary'
             }`}
           >
             <span>{t.holidaysTab}</span>
-            <span className="px-2 py-0.5 text-xs bg-gray-100 rounded-full font-bold">
+            <span className="px-2 py-0.5 text-xs bg-app-elevated rounded-full font-bold">
               {exceptions.length}
             </span>
           </button>
@@ -279,7 +283,7 @@ export function VetScheduleManager() {
                     <div
                       key={rule.weekday}
                       className={`p-4 rounded-xl border transition-all ${
-                        isOpen ? 'bg-white border-gray-200' : 'bg-gray-50 border-gray-150 opacity-70'
+                        isOpen ? 'bg-app-card border-stroke-subtle' : 'bg-app-elevated border-stroke-subtle'
                       }`}
                     >
                       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
@@ -289,12 +293,12 @@ export function VetScheduleManager() {
                             type="button"
                             onClick={() => updateRule(rule.weekday, { isActive: !isOpen })}
                             className={`px-3 py-1 text-xs font-bold rounded-full transition-colors ${
-                              isOpen ? 'bg-green-600 text-white' : 'bg-gray-300 text-gray-700'
+                              isOpen ? 'bg-green-600 text-white' : 'bg-app-elevated text-content-primary'
                             }`}
                           >
                             {isOpen ? t.open : t.closed}
                           </button>
-                          <span className="font-semibold text-gray-900">{dayName}</span>
+                          <span className="font-semibold text-content-primary">{dayName}</span>
                         </div>
 
                         {/* Timing and Settings (shown if open) */}
@@ -302,30 +306,30 @@ export function VetScheduleManager() {
                           <div className="flex flex-wrap items-center gap-4 flex-1">
                             {/* Start Time */}
                             <div className="flex items-center gap-2">
-                              <span className="text-xs text-gray-500">{t.startTime}:</span>
-                              <input
+                              <span className="text-xs text-content-secondary">{t.startTime}:</span>
+                              <input aria-label={isBangla ? 'শুরুর সময়' : 'Start time'}
                                 type="time"
                                 value={rule.startTime.slice(0, 5)}
                                 onChange={(e) => updateRule(rule.weekday, { startTime: e.target.value })}
-                                className="px-2.5 py-1 text-sm border rounded-lg font-mono focus:ring-1 focus:ring-blue-500"
+                                className="px-2.5 py-1 text-sm border rounded-lg font-mono focus:ring-1 focus:ring-stroke-focus"
                               />
                             </div>
 
                             {/* End Time */}
                             <div className="flex items-center gap-2">
-                              <span className="text-xs text-gray-500">{t.endTime}:</span>
-                              <input
+                              <span className="text-xs text-content-secondary">{t.endTime}:</span>
+                              <input aria-label={isBangla ? 'শেষের সময়' : 'End time'}
                                 type="time"
                                 value={rule.endTime.slice(0, 5)}
                                 onChange={(e) => updateRule(rule.weekday, { endTime: e.target.value })}
-                                className="px-2.5 py-1 text-sm border rounded-lg font-mono focus:ring-1 focus:ring-blue-500"
+                                className="px-2.5 py-1 text-sm border rounded-lg font-mono focus:ring-1 focus:ring-stroke-focus"
                               />
                             </div>
 
                             {/* Mode Picker */}
                             <div className="flex items-center gap-2">
-                              <span className="text-xs text-gray-500">{t.mode}:</span>
-                              <select
+                              <span className="text-xs text-content-secondary">{t.mode}:</span>
+                              <select aria-label={isBangla ? 'বুকিংয়ের ধরন' : 'Booking type'}
                                 value={rule.mode}
                                 onChange={(e) =>
                                   updateRule(rule.weekday, {
@@ -333,7 +337,7 @@ export function VetScheduleManager() {
                                     maxSerials: e.target.value === 'serial' ? 40 : null,
                                   })
                                 }
-                                className="px-2.5 py-1 text-sm border rounded-lg bg-white"
+                                className="px-2.5 py-1 text-sm border rounded-lg bg-app-card"
                               >
                                 <option value="slot">{t.modeSlot}</option>
                                 <option value="serial">{t.modeSerial}</option>
@@ -342,13 +346,13 @@ export function VetScheduleManager() {
 
                             {/* Slot settings */}
                             {rule.mode === 'slot' && (
-                              <div className="flex items-center gap-4">
+                              <div className="flex flex-wrap items-center gap-4">
                                 <div className="flex items-center gap-2">
-                                  <span className="text-xs text-gray-500">{t.slotMinutes}:</span>
-                                  <select
+                                  <span className="text-xs text-content-secondary">{t.slotMinutes}:</span>
+                                  <select aria-label={isBangla ? 'প্রতি স্লটের সময়' : 'Slot length'}
                                     value={rule.slotMinutes}
                                     onChange={(e) => updateRule(rule.weekday, { slotMinutes: Number(e.target.value) })}
-                                    className="px-2 py-1 text-sm border rounded-lg bg-white"
+                                    className="px-2 py-1 text-sm border rounded-lg bg-app-card"
                                   >
                                     <option value={15}>15 {t.mins}</option>
                                     <option value={20}>20 {t.mins}</option>
@@ -358,8 +362,8 @@ export function VetScheduleManager() {
                                   </select>
                                 </div>
                                 <div className="flex items-center gap-2">
-                                  <span className="text-xs text-gray-500">{t.capacity}:</span>
-                                  <input
+                                  <span className="text-xs text-content-secondary">{t.capacity}:</span>
+                                  <input aria-label={isBangla ? 'প্রতি স্লটে রোগী' : 'Patients per slot'}
                                     type="number"
                                     min={1}
                                     max={10}
@@ -374,8 +378,8 @@ export function VetScheduleManager() {
                             {/* Serial settings */}
                             {rule.mode === 'serial' && (
                               <div className="flex items-center gap-2">
-                                <span className="text-xs text-gray-500">{t.maxSerials}:</span>
-                                <input
+                                <span className="text-xs text-content-secondary">{t.maxSerials}:</span>
+                                <input aria-label={isBangla ? 'সর্বোচ্চ সিরিয়াল' : 'Maximum serials'}
                                   type="number"
                                   min={10}
                                   max={200}
@@ -388,7 +392,7 @@ export function VetScheduleManager() {
                             )}
                           </div>
                         ) : (
-                          <span className="text-xs text-gray-400 italic">
+                          <span className="text-xs text-content-secondary italic">
                             {isBangla ? 'এই দিনে ক্লিনিক বন্ধ থাকবে' : 'Clinic is closed on this day'}
                           </span>
                         )}
@@ -399,7 +403,7 @@ export function VetScheduleManager() {
               </div>
 
               {/* Save Button */}
-              <div className="flex justify-end pt-4 border-t border-gray-150">
+              <div className="flex justify-end pt-4 border-t border-stroke-subtle">
                 <Button
                   variant="primary"
                   size="lg"
@@ -416,8 +420,8 @@ export function VetScheduleManager() {
           {activeTab === 'holidays' && (
             <div className="space-y-8">
               {/* Add Exception Form */}
-              <form onSubmit={handleAddHoliday} className="p-4 bg-gray-50 rounded-xl border border-gray-200 space-y-4">
-                <h3 className="text-sm font-bold text-gray-900">{t.addHoliday}</h3>
+              <form onSubmit={handleAddHoliday} className="p-4 bg-app-elevated rounded-xl border border-stroke-subtle space-y-4">
+                <h3 className="text-sm font-bold text-content-primary">{t.addHoliday}</h3>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <Input
                     label={t.holidayDate}
@@ -447,18 +451,18 @@ export function VetScheduleManager() {
 
               {/* Existing Exceptions List */}
               <div className="space-y-3">
-                <h3 className="text-sm font-semibold text-gray-700 uppercase tracking-wide">
+                <h3 className="text-sm font-semibold text-content-primary uppercase tracking-wide">
                   {isBangla ? 'নির্ধারিত ছুটির দিনসমূহ' : 'Configured Holidays & Exceptions'}
                 </h3>
 
                 {exceptions.length === 0 ? (
-                  <p className="text-center text-gray-400 py-10">{t.noExceptions}</p>
+                  <p className="text-center text-content-secondary py-10">{t.noExceptions}</p>
                 ) : (
-                  <div className="divide-y divide-gray-100 border border-gray-200 rounded-xl overflow-hidden bg-white">
+                  <div className="divide-y divide-stroke-subtle border border-stroke-subtle rounded-xl overflow-hidden bg-app-card">
                     {exceptions.map((exc) => (
                       <div
                         key={exc.id ?? exc.date}
-                        className="flex items-center justify-between p-4 hover:bg-gray-50"
+                        className="flex items-center justify-between p-4 hover:bg-app-elevated"
                       >
                         <div className="flex items-center gap-4">
                           <Chip
@@ -467,10 +471,10 @@ export function VetScheduleManager() {
                             statusType="emergency"
                           />
                           <div>
-                            <div className="font-mono font-bold text-sm text-gray-900">
+                            <div className="font-mono font-bold text-sm text-content-primary">
                               {exc.date}
                             </div>
-                            <div className="text-xs text-gray-500">
+                            <div className="text-xs text-content-secondary">
                               {exc.note || (isBangla ? 'বিশেষ ছুটি' : 'Special Day Off')}
                             </div>
                           </div>
@@ -481,7 +485,7 @@ export function VetScheduleManager() {
                             size="sm"
                             onClick={() => handleDeleteException(exc.id!)}
                           >
-                            <span className="text-red-600">{t.delete}</span>
+                            <span className="text-danger">{t.delete}</span>
                           </Button>
                         )}
                       </div>
@@ -493,6 +497,8 @@ export function VetScheduleManager() {
           )}
         </div>
       </Card>
+      )}
+      </LoadGate>
     </div>
   );
 }

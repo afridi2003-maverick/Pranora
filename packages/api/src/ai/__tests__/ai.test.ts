@@ -50,3 +50,23 @@ test('AI Guardrails: contains valid sample Bangla voice prompts', () => {
   assert.ok(SAMPLE_VOICE_QUERIES_BN.length > 0);
   assert.ok(SAMPLE_VOICE_QUERIES_BN[0]?.includes('বিড়াল'));
 });
+
+test('AI Guardrails: an emergency wins over a booking request in the same message', () => {
+  const reply = generateAssistantReply('My dog is bleeding, please book an appointment', 'en');
+  assert.equal(reply.emergency_flag, true);
+  assert.equal(reply.proposed_booking, null);
+});
+
+test('AI Guardrails: asking about the vaccine schedule is not a booking request', () => {
+  const reply = generateAssistantReply('What is the standard vaccination schedule for pets?', 'en');
+  assert.equal(reply.proposed_booking, null);
+});
+
+test('AI Guardrails: real users never get sample clinics or simulated bookings', () => {
+  const booking = generateAssistantReply('Help me book an appointment with a vet', 'en', null, null, true);
+  assert.equal(booking.proposed_booking, null);
+  assert.deepEqual(booking.handoff_data?.clinics, []);
+  const emergency = generateAssistantReply('My cat ate poison', 'en', null, null, true);
+  assert.equal(emergency.emergency_flag, true);
+  assert.deepEqual(emergency.emergency_clinics, []);
+});

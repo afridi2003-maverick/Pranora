@@ -10,7 +10,6 @@ import type {
   RequestPetTaxiInput,
 } from '@pranora/validation';
 import type { TypedSupabaseClient } from '../client';
-import { buildGatewayUrl } from '../payments/sslcommerz';
 
 export interface PetTaxiRide {
   id: string;
@@ -28,7 +27,6 @@ export interface PetTaxiRide {
   status: PetTaxiStatus;
   driverName?: string;
   driverPhone?: string;
-  checkoutUrl?: string;
   createdAt: string;
 }
 
@@ -61,26 +59,22 @@ export function estimatePetTaxiFare(
 }
 
 export async function requestPetTaxi(
-  client: TypedSupabaseClient,
+  client: TypedSupabaseClient | null,
   input: RequestPetTaxiInput,
   options?: {
     petName?: string;
-    customerName?: string;
-    customerPhone?: string;
-    originUrl?: string;
-    locale?: string;
   }
 ): Promise<PetTaxiRide> {
   const parsed = requestPetTaxiSchema.parse(input);
-  const locale = options?.locale === 'en' ? 'en' : 'bn';
-  const origin = options?.originUrl ?? 'https://pranora.com.bd';
   const userId = await getAuthenticatedUserId(client);
+  if (client && !userId) throw new Error('Authentication required');
 
   let createdId = `taxi-${Date.now()}`;
   let status: PetTaxiStatus = 'requested';
   let createdAt = new Date().toISOString();
+  let fare = parsed.estimatedFareBdt;
 
-  if (userId) {
+  if (client) {
     const { data, error } = await (
       client.rpc as unknown as (
         fn: string,
@@ -104,24 +98,9 @@ export async function requestPetTaxi(
     if (data) {
       createdId = data.id;
       status = data.status ?? 'requested';
+      fare = data.estimated_fare_bdt ?? fare;
       createdAt = data.created_at ?? createdAt;
     }
-  }
-
-  let checkoutUrl: string | undefined;
-  if (parsed.paymentMethod === 'sslcommerz') {
-    const gateway = buildGatewayUrl({
-      transactionId: `TAXI-${Date.now()}`,
-      amount: parsed.estimatedFareBdt,
-      customerName: options?.customerName ?? 'Pet Owner',
-      customerPhone: options?.customerPhone ?? '+8801700000000',
-      productName: `Pranora Pet Taxi (${parsed.vehicleType})`,
-      successUrl: `${origin}/${locale}/checkout/callback`,
-      failUrl: `${origin}/${locale}/checkout/callback?status=FAILED`,
-      cancelUrl: `${origin}/${locale}/checkout/callback?status=CANCELLED`,
-      ipnUrl: `${origin}/api/payments/ipn`,
-    });
-    checkoutUrl = gateway.GatewayPageURL;
   }
 
   return {
@@ -134,24 +113,24 @@ export async function requestPetTaxi(
     needsCrate: parsed.needsCrate,
     roundTrip: parsed.roundTrip,
     scheduledAt: parsed.scheduledAt,
-    estimatedFareBdt: parsed.estimatedFareBdt,
+    estimatedFareBdt: fare,
     paymentMethod: parsed.paymentMethod,
     paymentStatus: 'pending',
     status,
-    checkoutUrl,
     createdAt,
   };
 }
 
 export async function getMyPetTaxiRides(
-  client: TypedSupabaseClient
+  client: TypedSupabaseClient | null
 ): Promise<PetTaxiRide[]> {
   const userId = await getAuthenticatedUserId(client);
+  if (client && !userId) throw new Error('Authentication required');
 
-  if (userId) {
+  if (client) {
     const { data, error } = await (client as any)
       .from('pet_taxi_rides')
-      .select('*')
+      .select('*, pet:pets(name)')
       .eq('owner_user_id', userId)
       .order('created_at', { ascending: false });
 
@@ -162,7 +141,7 @@ export async function getMyPetTaxiRides(
     return (data ?? []).map((row: any) => ({
       id: row.id,
       petId: row.pet_id ?? '',
-      petName: 'Pet',
+      petName: row.pet?.name ?? '',
       pickupAddress: row.pickup_address,
       dropoffAddress: row.dropoff_address,
       vehicleType: row.vehicle_type,

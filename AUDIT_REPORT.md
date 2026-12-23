@@ -1,566 +1,372 @@
-# Pranora — Security & QA Audit Report
+# Pranora audit report
 
-**Auditor role:** Senior QA engineer / security auditor / full-stack developer (automated audit)
-**Date:** 2026-12-23
-**Branch:** `audit-fixes`
-**Scope:** Full monorepo — `apps/web` (Next.js), `apps/mobile` (Expo), `packages/*`, `supabase/` (Postgres + RLS + RPC + Edge Functions).
+**Date:** 23 December 2026 · **Code:** branch `afridi`, commit `2d30889` · **Status:** Phase 4 (fixing) done except for the items listed below. Sections 1 to 8 describe the app **before** the fixes.
 
-> **Status: Phase 4 complete — fixes applied, re-tested, and regression-checked on branch `audit-fixes`.**
-> 33 fix commits (FIND-01 … FIND-34). See **§0.1 Phase 4 — Fix Results** immediately below for the per-finding status. The original Phase 1–3 findings are preserved unchanged after it for reference.
+## Fix status (23 December 2026)
 
----
+Everything is on the `afridi` branch. No migration has been run on the real database.
 
-## 0.1 Phase 4 — Fix Results
+A second audit was fixed on `main` at the same time (FIND-01 to FIND-34, see [`AUDIT_REPORT_ZIHAD.md`](AUDIT_REPORT_ZIHAD.md)). Both sets are merged here.
+`20261223130000_reconcile_parallel_fixes.sql` settles the places where they overlapped. From that audit this branch gained a read-only lost and found board
+(before, anyone could delete reports through it), private rescuer locations, SMS off by default, a locked `send-sms` function and call room names that cannot be guessed.
 
-All fixes are on branch `audit-fixes`, one commit per issue, root-cause changes only.
-Every database fix was applied to the throwaway DB and **re-verified over HTTP**; every
-code fix type-checks and the full test suite (2 unit + 8 end-to-end flows) passes.
-All new SQL is forward-only (`create or replace`, `drop … if exists` + recreate,
-`create index if not exists`, `alter … set`, `… not valid`).
+Tested on a local copy with dummy data and a fake payment gateway and mail server.
 
-**Regression (end of Phase 4):**
-- `pnpm -w typecheck` → pass. `pnpm -w test` → pass (all unit + 8 E2E flows).
-- Re-ran the full A/B/C attack suite against the patched DB: every previously-successful
-  exploit is now blocked. Guard-trigger fixes (FIND-06 provider trust, FIND-18 booking
-  price/payment) were confirmed by issuing the live tampering request and reading the row
-  back unchanged; the OTP brute-force lockout (FIND-17) and account-enumeration blocks
-  (FIND-11) were re-confirmed end-to-end.
-- A full from-scratch replay of *all* 60+ migrations needs `pg_cron`/`pg_net`, which the
-  local `postgis` image lacks; each Phase-4 migration was instead applied in order onto the
-  fully-migrated schema and verified. The official Supabase image (DB #2) has these
-  extensions if a clean replay is wanted in CI.
-
-### Fixed (verified)
-
-| Finding | Severity | Commit | Fix summary |
-|---|---|---|---|
-| FIND-01 | Critical | `8bd26af` | `current_user` check in booking RPCs was a no-op under `SECURITY DEFINER`; use `session_user` + explicit `auth.uid() is null` guards. |
-| FIND-02 | Critical | `eb3a860` | NULL-comparison auth bypass (incl. pet theft) across 5 definer fns; explicit null guard + `is distinct from`. |
-| FIND-03 | Critical | `3194586` | `lost_found_board` view made `security_invoker` and read-only. |
-| FIND-04 | High | `f9305d0` | `create_booking` validates past time, pet/address ownership, availability rule, slot within open hours. |
-| FIND-05 | High | `23f6a14` | `record_cash_payment` no longer takes price from the client; rejects amount mismatch. |
-| FIND-06 | Critical | `5eac386` | `SECURITY INVOKER` guard trigger forces provider verification/is_government/rating safe on client writes. |
-| FIND-07 | High | `7efe5dd` | Booking read/update scoped to the owning provider/vet; removed NULL-poisoned OR terms. |
-| FIND-08 | High | `79cfac5` | Guard trigger blocks direct client INSERT into `orders`; all go through `create_shop_order`. |
-| FIND-09 | High | `ae3e4e3` | Schedule/exception RPCs scoped to location owner/vet; `delete_availability_exception` had no auth. |
-| FIND-10 | High | `1231e95` | Urgent rescue reports errored on every high/critical filing; fixed column refs + notify() auth. |
-| FIND-11 | High | `db00b05` | `check_signup_duplicates` restricted to `service_role`; signup route returns one generic duplicate message. |
-| FIND-12 | High | `f9a4d09` | Pet reads scoped to owner and the handling provider/vet. |
-| FIND-13 | High | `133d9c8` | `rescuer_profiles` exact location not readable by others; discovery via coarse `nearby_rescuers`. |
-| FIND-14 | Critical | `c06995c` | Revoked client `EXECUTE` (incl. `PUBLIC`) on internal trigger/cron/notify functions. |
-| FIND-16 | High | `9de2bfe` | `get_booking_invoice` bad column refs; join `services`/`provider_locations`. Owner gets invoice, non-owner 400. |
-| FIND-17 | High | `e725a31` | OTP attempt counter was rolled back by `RAISE`; now `RETURN`s failure so the count persists and locks out. |
-| FIND-18 | Medium | `a693294` | Consult fee from `vets.consultation_fee`; guard trigger keeps booking price/payment server-controlled. |
-| FIND-19 | Medium | `0838837` | Ownership checks on `schedule_booking_reminders`/`initiate_call`; random video room name. |
-| FIND-20 | Low | `97f75ab` | `user_roles` INSERT policy no longer lets a user self-request `admin`. |
-| FIND-21 | Low | `e4acf01` | DB `CHECK` caps `bookings.problem_note` at 2000 chars. |
-| FIND-22 | — | `5ad7edd` | `get_adoption_matches` smallint↔integer mismatch + ambiguous `listing_id`; cast + `#variable_conflict use_column`. |
-| FIND-23 | — | `964c950` | `merge_animal_reports` wrote `rescue_case_updates.notes` → correct column `note`. |
-| FIND-24 | — | `e306512` | `register_shelter` inserted non-existent `provider_locations.division_id`/`district_id`; dropped. |
-| FIND-25 | — | `1f3cbd0` | Reminders cron used a non-existent `extensions.http_post(...)` → `net.http_post` (needs `pg_net`; signature-corrected). |
-| FIND-26 | High | `962c173` | Booking flow fabricated success on real failure; simulation now only in genuine demo mode. *(remainder below)* |
-| FIND-28 | High | `52dcfa4` | Email-verify code was offline-brute-forceable from the cookie; keyed HMAC needs the server secret. |
-| FIND-29 | Medium | `52dcfa4` | Verification signing secret no longer falls back to `SMTP_PASS`/service-role key. |
-| FIND-32 | High | `60dcd0d`, `3dcfd03` | `send-sms`: caller-secret auth, no wildcard CORS, no OTP logging, no fake success. `send-reminders` won't mark done on notify failure. *(remainder below)* |
-| FIND-33 | Medium | `9133ab5` | Added CSP + HSTS; dropped `image/avif`. *(eslint remainder below)* |
-| FIND-34 | Low | `479d85b`, `216c2f7`, `74fe841`, `173ab9e` | Pinned `search_path` on 6 definer fns; SMS opt-in by default; removed `profiles.full_name_bn`/`preferred_locale` refs; indexed all 61 unindexed FKs. |
-
-### Not a bug (correction to Phase 3)
-
-- **FIND-15 (pet-taxi "100% broken") — false positive.** My Phase-2 test sent invalid `vehicle_type` values (`car`, `cng`, …). The real app uses `bike_carrier` / `ac_car` / `van`, which all succeed (verified 200 for each). No code change; `request_pet_taxi` works as shipped.
-
-### Not fixed — needs your action / a decision
-
-Larger product/architecture decisions, feature work needing real third-party credentials I must not use, or changes that would alter working demo-mode behaviour. Each is left with guidance rather than a risky partial change.
-
-- **FIND-27 — server-side authz for admin/provider pages.** The client-only gate + demo-mode exposure needs real server-side authz (middleware / server components checking session + role). Architectural, and would change demo-mode behaviour. The data layer is now much harder (RLS tightened), but defense-in-depth server authz is still owed.
-- **FIND-30 — online payment (SSLCommerz) non-functional / demo-success forgeable.** Real server-side IPN + signature verification needs SSLCommerz sandbox credentials and gateway testing (safety rules forbid real payments). Build `/api/payments/ipn`, verify the signature server-side, never trust client status, gate the mock redirect behind a non-production flag.
-- **FIND-31 — 95 vulnerable deps / Next 15 upgrade.** Next 14→15 is a major bump (your §10 flagged it for its own branch) and cannot be safely validated here. On a dedicated branch: Next ≥ 15.5.x (clears 3 critical image-optimizer advisories), bump `zod`/`postcss`, triage the mobile chain. AVIF is already disabled (FIND-33) in the meantime.
-- **FIND-26 (remainder) — demo-mode fabrication beyond the booking flow.** The AI assistant's `confirmProposedBooking` still reports "booked" without persisting; several pages pass a `null` client to render mock data; ~40 swallowed-error fallbacks in `packages/api/src`. Part of a deliberate demo scaffold — recommend an explicit `NEXT_PUBLIC_DEMO_MODE` flag, off in production, with fabrication paths compiled out.
-- **FIND-32 (remainder) — `rescue-alert` per-report authz.** It authenticates the caller but lets any authenticated user alert for any `reportId`. Restrict the `urgent_report` path to the reporter, a reviewer/admin, or `service_role` (escalation already requires `service_role`).
-- **FIND-33 (remainder) — eslint.** `eslint.ignoreDuringBuilds` left `true` (eslint isn't installed; flipping it now breaks `next build`). Add eslint + config, fix violations, then set it `false`.
-- **FIND-34 (remainder).** (a) `BookingFlow` slot times use `toISOString()` (UTC) not Asia/Dhaka — display-only; left to avoid touching slot logic blind. (b) No `storage.objects` RLS — but no code uses Storage yet; write bucket policies when uploads are wired. (c) `docs/ui-api-tasks.md` plans `NEXT_PUBLIC_GEMINI_API_KEY` (would ship a key to browsers) — keep the key server-side.
-
----
-
-## 0. How to read this report
-
-Each finding is tagged:
-
-- **Confirmed** — reproduced at runtime (real HTTP request to the API / database, or observed in the running app) and the effect verified by reading back the stored state.
-- **Suspected** — found by reading code or by static analysis of database functions, but not run to ground at runtime (usually because the feature needs a production integration, or the broken object is only reachable through a flow I did not drive end-to-end).
-
-Severity: **Critical** (anyone can take over data/money or cause mass harm), **High** (serious auth/integrity/privacy break or a core feature is fully broken), **Medium** (real issue, limited blast radius), **Low** (hardening / quality).
-
-**Environment used for testing (all local, dummy data only — no production, no real payments/SMS/emails):**
-
-| Component | Detail |
+| Status | Issues |
 |---|---|
-| DB #1 | Throwaway `postgis/postgis:15-3.4` + a hand-written Supabase auth/cron/storage shim + PostgREST v16.8, all on localhost. Used for the live HTTP attack suite. |
-| DB #2 | The **official** `public.ecr.aws/supabase/postgres:15.20.0.009` image, with the real Supabase default privileges and roles. Used to re-confirm the highest-severity findings on a faithful Supabase setup, and to statically check every PL/pgSQL function with `plpgsql_check`. |
-| Migrations | All 60 files in `supabase/migrations/` applied cleanly to DB #2 (one, `20261119060000_notifications_reminders_cron.sql`, needs `pg_net`, which is present in the official image). |
-| Web app | The dev server you already had running on `localhost:3000`, in **demo mode** (the local `.env.local` anon key is a placeholder, so the browser talks to no real backend). |
-| Seeded actors | `anon` (no token), `alice`, `bob` (owners), `prov` (provider, owns "Audit Clinic"), `rogue` (a different provider), `admin`, plus a `service_role` token used only to read back DB state. |
+| Fixed | CRIT-1 to CRIT-7, HIGH-1 to HIGH-15, MED-1 to MED-14, MED-16, MED-17, MED-19, MED-20, LOW-1 to LOW-10, UI-1 to UI-8 |
+| Fixed, cause not traced | MED-18: no rebuild errors appeared on any page in the last full check |
+| Partly fixed | MED-15: 53 new access and payment database tests pass, but 30 older database test files still fail, CI does not run the database tests, and the browser checks are not in the project |
+| Not fixed (reason) | Security warnings in the demo mobile app need an Expo upgrade. The Zod warning needs a major version change |
 
-**Caveats / not fully tested** are listed in §9.
+HIGH-3 has not been tried with a real SSLCommerz sandbox account. MED-20 has not been tried with real Supabase storage.
+The mobile app still shows sample data only.
 
----
+### UI results
 
-## 1. System inventory
+All 82 pages, checked automatically at 360 px in both themes, before and after:
 
-### 1.1 Tech stack
-- **Monorepo:** Turborepo + pnpm 12.18.0.
-- **Web:** Next.js 14.2.35 (App Router, `apps/web`), React 18, Tailwind, next-intl-style `[locale]` routing (`bn` default, `en`).
-- **Mobile:** Expo 51 / React Native 0.74.5 (`apps/mobile`).
-- **Styleguide:** Vite (`apps/styleguide`).
-- **Shared packages:** `@pranora/api` (data layer), `@pranora/validation` (zod), `@pranora/i18n`, `@pranora/types`, `@pranora/ui`.
-- **Backend:** Supabase — Postgres 15 + PostGIS, Auth, Storage, PostgREST, `pg_cron`, `pg_net`, and 4 Edge Functions (`rescue-alert`, `send-email`, `send-reminders`, `send-sms`).
-- **Payments:** SSLCommerz (intended; see FIND-30, currently non-functional).
+| Check | Before | After |
+|---|---|---|
+| Contrast failures, dark theme | 175 on 47 pages | 0 |
+| Contrast failures, light theme | 114 on 23 pages | 2, both false alarms (white logo on the home photo) |
+| Fields without a name (same in each theme) | 41 | 0 |
+| Controls that are too small | 899 | 8 (six are 48 px high but only 31–43 px wide, plus one text link and one 24 px tick box in admin) |
+| Pages without a main heading / main area | 13 / 13 | 0 / 0 |
 
-### 1.2 The real API surface
-There are only three first-party HTTP endpoints in Next:
-- `POST /api/auth/signup`
-- `GET|POST /api/email/verification`
-- `GET /api/health`
-(plus `robots.txt`, `sitemap.xml`, `manifest.webmanifest`, `llms.txt`.)
+- **Main cause:** many colour classes did not exist in the theme, and theme colours used with opacity produced no style at all. Both are fixed in `tailwind.config.ts` and `globals.css`.
+- Blue, purple and teal parts now use the brand greens or neutral colours.
+- The 48 px rule applies on touch screens only. Desktop sizes stay about the same.
+- Also fixed: boarding and grooming pages had no title, the emergency page's map button was invisible, and the shop showed Bangla numerals in English.
+- Text running off the screen or its card was checked on all pages at 360 and 768 px, and at 1440 px in Bangla.
+- Not checked: real phones, screen readers, and pop-up windows on every page.
+- Before and after pictures: [`audit-evidence/ui-before-after/`](audit-evidence/ui-before-after/).
 
-**Everything else goes straight from the browser to Supabase PostgREST** — ~70 tables under RLS and ~79 `SECURITY DEFINER` RPC functions. **This RLS/RPC layer is the real API and is where almost all of the serious findings are.**
+### Needs your action
 
-### 1.3 Roles
-`owner, rescuer, shelter, adoption_lister, vet, provider, admin` — held in `user_roles` (composite PK `user_id, role`), checked via `has_role()` / `is_admin()`.
+1. Apply the new files in `supabase/migrations` to Supabase **before** deploying this code.
+2. In Vercel, rename `PUBLIC_SUPABASE_ANON_KEY` to `NEXT_PUBLIC_SUPABASE_ANON_KEY`, and set `SUPABASE_SERVICE_ROLE_KEY`, `NEXT_PUBLIC_APP_URL` and the `SMTP_*` settings.
+3. Set `SSLCOMMERZ_STORE_ID` and `SSLCOMMERZ_STORE_PASSWORD` to offer online payment. Until then only cash is offered. `SSLCOMMERZ_IS_SANDBOX=false` is for a live store.
+4. Add `/bn/reset-password` and `/en/reset-password` to the allowed redirect addresses in Supabase Auth.
+5. Send refunds in the SSLCommerz panel. The app only records them.
+6. Remove the sample sitters and trainers that older migrations add, with their phone numbers.
+7. Check saved rows with district ids 1 to 8: the old list saved the wrong district (Dhaka became Barguna).
+8. Confirm the helpline number +880 9612-772667.
 
-### 1.4 Pages
-~70 pages under `apps/web/app/[locale]/**` (home, pets, clinics, services + sub-services, shop + orders, adoption, rescue, assistant, booking/invoices, provider/shelter/admin dashboards, auth, vaccination, sitting, training, etc.). All 70 build successfully (see §3).
+## 1. Summary
 
-### 1.5 Main user flows
-Sign up / verify email → browse clinics & services → book (slot/serial) → pay (cash or online) → consult/call → review; shop order → pay → fulfil → cancel/refund; report lost/found or rescue → rescuer/shelter workflow → adoption; provider onboarding → schedule → payouts; admin verification/refunds/payouts.
+**Pranora is not ready for real users or real payments.** The code builds and most pages load, but there are two serious groups of problems:
 
----
+1. **The database trusts the browser too much.** A signed-in customer can mark their own booking as paid, and anyone can make their own clinic "verified".
+2. **The app shows success or made-up data when something fails.** A failed booking says "Booking Request Submitted!". An animal rescue report from a logged-out visitor says "Submitted" but is never sent. Admins see invented people waiting for approval.
 
-## 2. Executive summary
+| Severity | Count | Meaning |
+|---|---|---|
+| Critical | 7 | Money, trust or animal safety is at risk now |
+| High | 15 | A main feature is broken, or there is a serious security gap |
+| Medium | 20 | A feature is partly broken or a protection is weak |
+| Low | 10 | Small problems |
 
-The app is feature-rich and the **business-logic guards that exist are mostly good** — stock decrement, slot locking, order cancellation, and quantity/price validation all held up under concurrency and tampering (see §6). The **web API routes** (`signup`, `email/verification`) validate input well and fail safe.
+Every issue is marked **Confirmed** (I made it happen) or **Suspected** (read in the code or matched by version, not reproduced).
 
-**However, the database authorization layer is broken in a way that is systemic and critical.** A single copy-pasted idiom —
+### Fix these first
+CRIT-1 to CRIT-6, then HIGH-1 (nobody can add a pet), HIGH-2 (made-up data) and HIGH-3 (online payment).
 
-```sql
-if current_user not in ('postgres','supabase_admin') and auth.uid() <> <owner> then
-    raise exception 'permission denied';
-end if;
-```
+## 2. How it was tested
 
-— appears across many `SECURITY DEFINER` functions. Inside a `SECURITY DEFINER` function owned by `postgres`, **`current_user` is always `postgres`**, so the check is a no-op: the `raise` is never reached. These functions are granted to `anon`. The result is that **an unauthenticated attacker can cancel, complete, reschedule, and mark-as-paid anyone's bookings, create bookings as other users, steal any pet, and delete rescue reports.** Several of these were reproduced on the official Supabase image, not just the shim.
+- Everything ran on this Mac with dummy data. Production, the real Supabase project, real SMS, email and payments were **not** touched.
+- **Database:** all 62 project migrations were loaded into a temporary Postgres (PGlite + PostGIS), and each attack was tried as a real role (logged out, customer, provider, vet, shelter, admin).
+- **App:** a production build of commit `2d30889` ran against a small local stand-in for Supabase that uses that same database. The stand-in is not real Supabase. One apparent crash (shop and clinic pages) came from the stand-in, so I fixed the stand-in and left the crash out of this report.
+- **Browser:** Chrome driven by Playwright. As a customer, all 82 pages at 360, 768 and 1440 px. Logged out, all pages at 360 px and 11 at 1440 px. Admin pages at 360 and 1440 px. Provider and shelter pages at 360 px only.
+- **Evidence** is in [`audit-evidence/`](audit-evidence/).
 
-Separately, a number of **core features are simply broken** (they reference columns/relations that do not exist) and will error for every user: invoices, pet-taxi, urgent-rescue-report filing, adoption matching, shelter registration, and the reminders cron.
-
-**Counts**
-
-| Severity | Count |
+### Project map
+| Item | Found |
 |---|---|
-| Critical | 6 |
-| High | 11 |
-| Medium | 9 |
-| Low | 7 |
-| **Total** | **33** |
+| Stack | pnpm + Turborepo; Next.js 14.2.35, React 18, Tailwind 3; Expo 51 mobile app; Supabase (Postgres, PostGIS, Auth, 4 edge functions) |
+| Web pages | 82 routes under `/bn` and `/en` |
+| API endpoints | `/api/health`, `/api/auth/signup`, `/api/auth/rate-limit`, `/api/email/verification`, `/api/admin/{stats,users,users/[id],content,announcements,audit,settings}` |
+| Roles | owner, rescuer, shelter, adoption_lister, vet, provider, admin |
+| Database | 60+ tables, all with row-level security on; 62 migrations |
+| Main flows | sign up/login by phone code, pets and health, clinic booking, shop, rescue, adoption, provider tools, admin panel |
 
-Plus 95 dependency vulnerabilities from `pnpm audit` (6 critical / 58 high / 26 moderate / 5 low), almost all via Next.js 14.2.35 and the mobile toolchain.
-
----
-
-## 3. Build / tooling results
-
+### Basic checks
 | Check | Result |
 |---|---|
-| `pnpm install --frozen-lockfile` | **PASS** |
-| `pnpm typecheck` (`turbo typecheck --force`, 7/7) | **PASS** |
-| `pnpm test` (E2E flow runner, mock-based) | **PASS** 8/8 |
-| Unit tests (`node --test __tests__/*.test.ts`) | **PASS** 77/77 |
-| `next build` (production, isolated worktree) | **PASS** (exit 0, all ~70 routes compiled) |
-| `pnpm lint` | **NOT RUN — eslint is not installed** (pre-existing BUG-22 in `bug_report_by_Brehat.md`). `next.config.mjs` also sets `eslint.ignoreDuringBuilds: true`, and CI has no lint job. → FIND-33 |
-| `pnpm audit --prod` | **FAIL** — 95 vulnerabilities (6 critical, 58 high, 26 moderate, 5 low). → FIND-31 |
-| All 60 migrations on official Supabase image | **PASS** (clean apply) |
-| `plpgsql_check` over all PL/pgSQL functions | **7 functions with hard errors** (see FIND-18..24) |
+| Install, type check, production build | Pass |
+| Existing tests | Pass, but see MED-15: five of the eight test files import no app code |
+| Lint | **Fail** (MED-14) |
+| Dependency audit | **Fail:** 6 critical, 58 high, 26 moderate, 5 low, across web and mobile (CRIT-7) |
 
 ---
 
-## 4. CRITICAL findings
+## 3. Critical
+
+### CRIT-1 · Anyone can confirm, cancel, move or mark any booking as paid — Confirmed
+- **Where:** `supabase/migrations/20261119180000_cash_payments.sql:31`, `20261119170000_booking_lifecycle.sql:40,50`, `20261119100000_bookings_rpcs.sql:308,553,622`
+- **Steps:** While logged out, call `record_cash_payment(<booking id>, 1)`.
+- **Expected:** Refused. **Actual:** The booking becomes `paid` and its price becomes 1 taka. The same works for `update_booking_status`, `cancel_booking` and `reschedule_booking`. `create_booking` works logged out too and files the booking under another person's account.
+- **Limits:** The first four need the booking's ID. Customers know their own, and every provider or vet can read all of them (HIGH-5).
+- **Evidence:** `database-exploits.log`
+- **Root cause:** The functions allow `current_user in ('postgres', …)`. Inside a `SECURITY DEFINER` function `current_user` is always the function's owner, `postgres`, so the check always passes.
+- **Fix:** Remove that condition, check that the caller owns the booking or runs that clinic, and remove execute rights from logged-out users.
+
+### CRIT-2 · Customers can write their own "paid" payments, orders and bookings — Confirmed
+- **Where:** `20261122000000_payments_sslcommerz.sql:68`, `20261121120000_shop_initial.sql:148,194`, `20261116193000_bookings_initial.sql:231,239`
+- **Steps:** As a customer, insert a payment with `status='paid', amount=50000`; insert an order with `total=1, payment_status='paid'`; or update your booking to `price=1, payment_status='paid', status='completed'`.
+- **Expected:** Refused. **Actual:** All accepted.
+- **Evidence:** `database-exploits.log`
+- **Root cause:** The policies check who owns the row, not which columns are being set.
+- **Fix:** Remove direct insert/update for these tables and allow changes only through checked server functions.
+
+### CRIT-3 · Anyone can make their own clinic "Verified" — Confirmed
+- **Where:** `20261118010000_providers_clinics.sql:190,194`
+- **Steps:** As a customer, insert a provider with `verification='verified', is_government=true`, or update your own to `verified` with a 5.0 rating and 999 reviews.
+- **Expected:** Only an admin can verify. **Actual:** Accepted, and it becomes publicly readable.
+- **Impact:** Fake vets and fake government hospitals.
+- **Fix:** Add a database trigger that blocks non-admins from changing verification, rating and government fields.
+
+### CRIT-4 · Urgent rescue reports always fail — Confirmed
+- **Where:** `20261119030000_rescue_urgent_alert_escalation.sql:168`
+- **Steps:** Sign in, open `/en/rescue/report`, choose **Critical** or **High**, fill in the form and submit.
+- **Expected:** Saved, and shelters alerted. **Actual:** "Failed to submit animal report". Low and Medium save normally.
+- **Evidence:** `y-critical.png`, `database-exploits.log`
+- **Root cause:** The alert function reads `providers.verified`, a column that does not exist (the real one is `verification`), which cancels the whole save. A second problem sits behind it: `notify()` refuses calls made on behalf of ordinary users.
+- **Fix:** Correct the column, let the trigger create notifications safely, and never let a failed alert cancel the report.
+
+### CRIT-5 · Logged-out rescue reports say "Submitted" but are thrown away — Confirmed
+- **Where:** `apps/web/app/[locale]/rescue/report/page.tsx:87-97`
+- **Steps:** Log out, submit a Critical report.
+- **Expected:** Saved, or a clear request to sign in. **Actual:** "Report Submitted Successfully. Our verified responder network and local shelters have been notified", with an invented ID. **No request is sent at all.**
+- **Evidence:** `z-rescue-loggedout.png`
+- **Fix:** Use demo mode only when no backend is configured. Otherwise save the report or ask the person to sign in.
+
+### CRIT-6 · Failed bookings are shown as successful — Confirmed
+- **Where:** `apps/web/features/booking/BookingFlow.tsx:281-294`
+- **Steps:** Book a slot while the server answers "Selected slot is no longer available" (I forced this answer).
+- **Expected:** An error and a chance to pick another slot. **Actual:** "✓ Booking Request Submitted!" with an invented code such as `PRN-I6MQGC`.
+- **Impact:** People travel to a clinic that has no booking.
+- **Evidence:** `x-book-server-error.png`
+- **Root cause:** The `catch` block invents a booking for every error.
+- **Fix:** Show the real error and stop.
+
+### CRIT-7 · The Next.js version has known critical security holes — Suspected
+- **Where:** `apps/web/package.json` (`next` 14.2.35)
+- **Evidence:** `pnpm audit` reports critical remote-code-execution advisories, including one for image optimisation with AVIF, which `next.config.mjs` turns on. I matched versions only and did not try to exploit it. Vercel's own image service may reduce the risk.
+- **Fix:** Upgrade to a patched release (15.5.28 or later, per the audit output). This is a major version change and needs a full re-test. Turning AVIF off is a possible short-term step.
 
 ---
 
-### FIND-01 — Anyone (logged out) can cancel / complete / reschedule / mark-paid ANY booking — `SECURITY DEFINER` auth no-op
-**Severity: Critical — Confirmed (reproduced on both DBs)**
+## 4. High
 
-**Where:**
-- `supabase/migrations/20261119100000_bookings_rpcs.sql` → `cancel_booking` (~:553), `reschedule_booking` (~:622), `create_booking` (~:308)
-- `supabase/migrations/20261119170000_booking_lifecycle.sql` → `update_booking_status` (~:40,:50)
-- `supabase/migrations/20261119180000_cash_payments.sql` → `record_cash_payment` (~:31)
+### HIGH-1 · Nobody can add a pet — Confirmed
+- **Where:** `packages/api/src/pets/index.ts:125-139`
+- **Steps:** `/en/pets` → Add Pet → enter a name → Save.
+- **Expected:** Pet saved. **Actual:** `new row violates row-level security policy for table "pets"`.
+- **Evidence:** `y-pet.png`
+- **Root cause:** The request never includes `owner_id`. **Fix:** Send the signed-in user's ID, or set it by default in the database.
 
-**Root cause:** The authorization guard uses `current_user not in ('postgres','supabase_admin')`. These are `SECURITY DEFINER` functions owned by `postgres`, so `current_user` is **always** `postgres` → the condition is always false → the `raise exception` never runs. The functions are `EXECUTE`-granted to `anon`.
+### HIGH-2 · Made-up data is shown to real users as if it were real — Confirmed
+Shown to signed-in users with a working backend, whenever the real list is empty or fails to load:
 
-**Reproduce (no auth token at all):**
-```
-POST /rpc/cancel_booking        {p_booking_id: <bob's booking>, p_reason:'attack'}  → 200 "Booking cancelled successfully"
-POST /rpc/record_cash_payment   {p_booking_id: <bob's booking>, p_amount: 1}        → 200 paid, price=1
-POST /rpc/update_booking_status {p_booking_id: <bob's booking>, p_status:'completed'}→ 200
-POST /rpc/reschedule_booking    {p_booking_id: <bob's booking>, p_starts_at:'2020-01-01'} → 200 (status reset to pending)
-```
-State read-back confirmed: `status=cancelled_by_provider`, `payment_status=paid, price=1`, `status=completed`, `starts_at=2020-01-01`.
+| Page | What appears | Where |
+|---|---|---|
+| Admin → Verifications | Invented applicants ("Kamal Hossain") with Approve buttons | `admin/verifications/page.tsx:379-393` |
+| Admin → Payouts, Refunds, Moderation | Invented requests, including "Execute & Disburse" | `packages/api/src/payments/payouts.ts`, `refunds.ts`, `admin/moderation/page.tsx:133` |
+| Provider → Payouts | ৳45,000 revenue and ৳10,500 balance for a clinic with none | `payouts.ts` |
+| Provider → Bookings, Dashboard | Invented patients | `ProviderBookings.tsx:177`, `ProviderDashboard.tsx:124-128` |
+| Invoice, any ID | An official receipt marked **PAID** | `payments/invoices.ts:57` |
+| Shop, notifications, medical, shelter, adoption review | Sample rows | matching page files |
 
-**Expected vs actual:** Expected 401/403 for an anonymous caller. Actual: 200 and the row is mutated.
+- **Evidence:** `x-admin-verif-approve.png`, `x-payouts.png`, `x-invoice.png`, `x-prov-dash.png`
+- **Fix:** Use sample data only when no backend is configured. Otherwise show an empty or error message.
 
-**Fix (Phase 4):** Replace the `current_user` idiom everywhere with a real check against `auth.uid()` / `auth.role()` and `is_admin()`, e.g. `if auth.uid() is null or (auth.uid() <> v_owner and not is_admin()) then raise ...`. Grep the whole migrations tree for `current_user` and fix each site. Add a regression test that calls each as `anon`.
+### HIGH-3 · Online payment cannot work — Confirmed
+- **Where:** `BookingFlow.tsx:299`, `BookTrainingModal.tsx:96`, `packages/api/src/payments/index.ts`
+- **Steps:** Book and pay with bKash. **Expected:** The payment page opens. **Actual:** It goes straight to "Payment Failed", always in Bangla, while the unpaid booking stays saved.
+- **Evidence:** `x-book-bkash.png`
+- **Root cause:** Checkout is called with no database connection (`null`), so it invents a transaction. The server page SSLCommerz should call (`/api/payments/ipn`) does not exist. Nothing ever records provider earnings.
+- **Good news:** A forged "success" link is correctly refused.
+- **Fix:** Build the payment start and confirmation on the server. Until then, hide online payment and offer cash only.
 
----
+### HIGH-4 · An unapproved admin request can rewrite all articles — Confirmed
+- **Where:** `20261120000000_content_articles.sql:44`
+- **Steps:** A customer requests the admin role (still pending), then updates `articles`. **Expected:** Refused. **Actual:** All 4 articles changed and a new one published.
+- **Root cause:** The policy checks the role but not that it is `verified`. **Fix:** Use the existing `is_admin()` check.
 
-### FIND-02 — Anyone (logged out) can steal any pet — `transfer_pet_ownership` NULL-comparison bypass
-**Severity: Critical — Confirmed (reproduced on both DBs)**
+### HIGH-5 · Any provider or vet can read and change every clinic's bookings and schedule — Confirmed
+- **Where:** `20261116193000_bookings_initial.sql:186,206,221,239`; `20261120000100_vet_schedule_rpc.sql:10,171`
+- **Actual:** A pet shop owner read another clinic's booking, set its price to 99,999 and erased that clinic's weekly schedule. A logged-out visitor deleted a clinic's holiday closure (needs its ID).
+- **Fix:** Check that the caller owns that clinic location.
 
-**Where:** `supabase/migrations/20261118230000_*.sql` → `transfer_pet_ownership`.
+### HIGH-6 · Admin content approval is broken — Confirmed
+- **Where:** `apps/web/app/api/admin/content/route.ts:4-9,70-78`
+- **Actual:** "Rescue Reports" gives error 500 (`rescue_reports` does not exist) and approving a provider gives error 500 (`verified` does not exist). Adoption approval writes `published`, which is not an allowed status. The dashboard hides the same error and shows 0 open rescues.
+- **Evidence:** `api-tests.log`
+- **Fix:** Use the real table, column and status names, and accept only known actions.
 
-**Root cause:** Guard is `if auth.uid() <> v_current_owner_id and not is_admin() then raise ...`. For an anonymous caller `auth.uid()` is `NULL`, and `NULL <> x` is `NULL` (not `true`), so the branch is skipped and the transfer proceeds.
+### HIGH-7 · The admin verification list never loads — Confirmed
+- **Where:** `packages/api/src/admin/index.ts:155`
+- **Actual:** Error 400 because `profiles.full_name_bn` does not exist, so admins see the invented people from HIGH-2.
+- **Fix:** Remove that column from the query.
 
-**Reproduce:**
-```
-POST /rpc/transfer_pet_ownership {p_pet_id:<bob's pet>, p_to_user_id:<alice>, p_reason:'adoption'}  (no token) → 204
-→ pets.owner_id is now alice
-```
-Re-confirmed on the official Supabase image (`set role anon; select transfer_pet_ownership(...)` → owner changed).
-Note: the *authenticated* path is correctly blocked — Alice transferring Bob's pet returns `permission denied` (the guard works when `auth.uid()` is non-null). The hole is specifically the anonymous/NULL path.
+### HIGH-8 · Email codes can be guessed, and the sender can be used for spam — Confirmed
+- **Where:** `apps/web/app/api/email/verification/route.ts`
+- **Actual:** With a local mail catcher, 15 emails went to one address in a row with no waiting. 3,000 wrong codes were accepted for checking in 0.8 seconds, always showing "4 attempts remaining".
+- **Root cause:** The wait time and attempt count live only in a browser cookie, which can be dropped or replayed.
+- **Fix:** Keep both in the database, and require sign-in.
 
-**Fix:** Reject when `auth.uid() is null`, and use `is distinct from` instead of `<>`. Audit every function using the `auth.uid() <> …` idiom the same way (share_sighting_contact, respond_to_assignment, submit_adoption_followup, upsert_rescuer_profile, cancel_shop_order, init_order_online_payment, set_call_recording_consent, init_online_payment, request_payment_refund, request_provider_payout, create_shop_order, get_booking_invoice).
+### HIGH-9 · Login and sign-up limits are easy to avoid — Confirmed
+- **Where:** `apps/web/lib/adminAuth.ts:18-55`, `apps/web/app/api/auth/*`
+- **Actual:** Faking the `X-Forwarded-For` header gave 20 of 20 requests through. Sign-up has no limit (60 of 60 answered). The limiter is a separate call that an attacker can simply skip.
+- **Fix:** Enforce limits on the server in shared storage, and turn on Supabase's own limits. Vercel may overwrite the faked header; I did not test that.
 
----
+### HIGH-10 · Blocked users can keep using the app — Confirmed
+- **Where:** `20261221223000_admin_panel_rbac_settings.sql:30`
+- **Actual:** A blocked user could still place an order and set `is_blocked` back to false. An existing login keeps working until it expires.
+- **Fix:** Protect `is_blocked`, and check account status in the policies and functions.
 
-### FIND-03 — Anyone (logged out) can delete rescue / lost-found reports via the `lost_found_board` view
-**Severity: Critical — Confirmed (reproduced on both DBs)**
+### HIGH-11 · Cancelling a paid order starts no refund — Confirmed
+- **Where:** `20261121120000_shop_initial.sql:416`
+- **Actual:** After cancelling, the order is `cancelled` but still `paid`, with refund `none`. A payment arriving after cancellation is also accepted.
+- **Evidence:** `orders-payments.log`
+- **Fix:** Create a refund request on cancellation, and flag late payments for refund.
 
-**Where:** `lost_found_board` view (not `security_invoker`, owned by `postgres`); underlying table `animal_reports`.
+### HIGH-12 · Booking pages show code words instead of text, and no date — Confirmed
+- **Where:** `MyBookings.tsx` (22 places), `ProviderBookings.tsx` (40 places)
+- **Actual:** Users see `booking.myBookings` and `booking.status.pending`. The appointment date shows "—".
+- **Evidence:** `bookings.png`, `360-bookings.png`, `360-provider_bookings.png`
+- **Root cause:** Text keys need `booking:myBookings`, not `booking.myBookings`. The database sends `starts_at` but the page reads `startsAt`.
+- **Fix:** Correct the keys and convert the field names.
 
-**Root cause:** The view is a plain (non-`security_invoker`) view owned by `postgres`, and Supabase default privileges grant `anon` full `arwdDxt` (incl. DELETE) on new tables/views. A DELETE through the view runs as the view owner and bypasses `animal_reports` RLS.
+### HIGH-13 · Internal functions are open to logged-out visitors — Confirmed
+- **Actual:** These ran without signing in: `generate_vaccine_schedule` (adds rows to any pet), `register_pet_ownership`, `link_pet_rescue_case`, `alert_nearby_users_for_lost_found` (mass alerts, any radius), `escalate_unreviewed_rescue_reports`, `process_due_adoption_followups`, `trigger_send_reminders`, `check_signup_duplicates`.
+- **Fix:** Remove public execute rights and add ownership checks.
 
-**Reproduce:**
-```
-DELETE /lost_found_board?id=eq.<bob's lost report>   (no token) → 200, row returned
-→ animal_reports: 0 rows left
-```
-Re-confirmed on the official image (`set role anon; delete from lost_found_board returning id;` → `DELETE 1`).
+### HIGH-14 · The admin account cannot sign in — Confirmed in the login page; seed script by reading
+- **Where:** `apps/web/app/[locale]/(auth)/login/page.tsx`, `supabase/seed/seed-admin.mjs`
+- **Actual:** The seed script makes an admin with email and password, but login offers only a phone code. "Reset Password" also sends an email link for a password nobody can use.
+- **Fix:** Add email/password login, or give the admin a phone number.
 
-**Fix:** Recreate the view `WITH (security_invoker = true)`, and `REVOKE INSERT/UPDATE/DELETE` on it from `anon`/`authenticated`. Review every view in the schema for the same exposure, and tighten the default-privilege grants (see FIND-14).
-
----
-
-### FIND-04 — Anyone (logged out) can book on behalf of other users, free, in the past, outside hours
-**Severity: Critical — Confirmed**
-
-**Where:** `create_booking` (`20261119100000_bookings_rpcs.sql`).
-
-**Root cause:** Combines FIND-01 (anon allowed) with missing validation. When called anonymously it attributes the booking to a fallback profile (the oldest profile). It does not verify the slot lies within an availability rule, does not reject past dates, and does not check that `p_pet_id`/`p_address_id` belong to the caller.
-
-**Reproduce (all returned 200 and created rows):**
-```
-anon create_booking (future slot)              → owner_id = <some real user>, price 800
-create_booking starts_at 2020-01-01            → booked in the past
-create_booking 9pm (no availability rule)      → booked outside any schedule
-create_booking p_pet_id = <another user's pet> → booked with someone else's pet
-```
-
-**Fix:** Require `auth.uid()`; validate the slot against `availability_rules`/`availability_exceptions`; reject `starts_at <= now()`; verify pet/address ownership.
-
----
-
-### FIND-05 — `record_cash_payment`: attacker sets the price and marks paid
-**Severity: Critical — Confirmed**
-
-**Where:** `record_cash_payment` (`20261119180000_cash_payments.sql`).
-
-**Root cause:** No auth (FIND-01) **and** it writes `price = p_amount` from the client with no check that the amount matches the service price (only negatives are rejected).
-
-**Reproduce:** `record_cash_payment(<booking>, 1)` (no token) → booking `payment_status=paid, price=1`.
-
-**Fix:** Require provider/admin auth; derive the amount from the booking/service, do not accept it from the client; validate against the owed amount.
-
----
-
-### FIND-06 — Self-registration as a *verified, government* provider / self-verification
-**Severity: Critical — Confirmed**
-
-**Where:** RLS `providers` insert & "update owner or admin" policies.
-
-**Root cause:** The providers insert/update policies let the owner set trust-bearing columns directly.
-
-**Reproduce:**
-```
-alice POST /providers {verification:'verified', is_government:true, rating_avg:5, rating_count:999, name_en:'Fake Govt Hospital'} → 201
-prov  PATCH /providers?id=eq.<own>  {verification:'verified', is_government:true}                                           → 200
-```
-A normal user can stand up a fake "verified government hospital" that will appear trusted to pet owners.
-
-**Fix:** Restrict `verification`, `is_government`, `rating_avg`, `rating_count` to admin-only (column-level policy or a trigger that rejects non-admin changes to those columns; funnel verification through the existing admin flow).
+### HIGH-15 · Prices for other services come from the browser — Confirmed for taxi and online vet
+- **Where:** `20261126020000_online_consultations.sql:45`, `20261126030000_pet_taxi.sql`
+- **Actual:** A 500 taka vet consultation was created for 1 taka. A taxi ride was saved as fare 0 and already `paid`. Pet sitting and training use the same design (Suspected).
+- **Fix:** Work out prices in the database.
 
 ---
 
-## 5. HIGH findings
+## 5. Medium
+
+| ID | Problem | Status | Where | Fix |
+|---|---|---|---|---|
+| MED-1 | Bookings are accepted in the past, at 3 am, with serial number −5, or for someone else's pet. Today's past slots are offered as free. | Confirmed | `20261119100000_bookings_rpcs.sql:84,272` | Check time, opening hours, serial and pet owner |
+| MED-2 | A buyer can set the shop delivery fee to 0. | Confirmed | `20261220103200_fix_shop_order_code_entropy.sql:5` | Set the fee in the database |
+| MED-3 | Smart adoption matching always fails (`smallint` returned where `integer` is declared). | Confirmed | `20261220103600_cleanup_adoption_match_sql.sql:5` | Cast the column |
+| MED-4 | Medical records never load (`vets.name_en` does not exist). | Confirmed | `packages/api/src/health/index.ts:268,288` | Use `full_name_en` / `full_name_bn` |
+| MED-5 | Service categories never load (`display_order` should be `sort_order`). | Confirmed | `packages/api/src/services/index.ts:46` | Rename |
+| MED-6 | Pet taxi booking always fails because a sample pet ID is written into the code. | Confirmed | `features/services/PetTaxiBooking.tsx:65` | Let the user choose a pet |
+| MED-7 | The rescue form rejects `01712345678` and shows `rescue:validation.invalid_phone`. | Confirmed | `packages/validation/src/rescue.ts:64`, `AnimalReportForm.tsx:431` | Accept local numbers and translate the message |
+| MED-8 | Maintenance mode and feature switches do nothing. | Confirmed (maintenance); by reading (switches) | `api/admin/settings/route.ts` | Read the settings in the app |
+| MED-9 | Shelters cannot merge duplicate reports (permission error). | Confirmed | `20261119100100_rescue_duplicate_detection_merge.sql:80` | Fix `notify` rights, add a role check |
+| MED-10 | A shop owner can change an order's total or mark it paid. Cancelling by direct edit does not return stock. | Confirmed | `20261220100700_fix_orders_update_rls.sql:9` | Limit what the shop can edit |
+| MED-11 | Any vet can add a medical record to any pet. Any signed-in user can list all pets with owner ID and microchip number. | Confirmed | `20261117001900_pets_health.sql:98,436` | Limit to pets with a booking; hide private fields |
+| MED-12 | Bad admin input gives error 500: `page=abc`, `type=toString`, a `null` body, numbers as titles. A 3 MB announcement was sent to every user. | Confirmed | `api/admin/*` | Validate all input and set length limits |
+| MED-13 | Admin can't grant `provider`; `groomer` and similar give error 500. Changing an unknown user says success. The role filter only filters the current page (last point: by reading). | Confirmed | `api/admin/users/route.ts`, `users/[id]/route.ts` | Use the real role list; filter in the query |
+| MED-14 | Lint does not run (ESLint missing), and the build is set to skip it. | Confirmed | `apps/web/next.config.mjs` | Add ESLint and its settings |
+| MED-15 | Five of the eight "end-to-end" test files import no app code. `booking-lifecycle`, for example, only changes values in memory and checks them, so these bugs pass. The 44 database tests are not run in CI. | Confirmed | `tests/e2e/`, `.github/workflows/ci.yml` | Add real database and browser tests |
+| MED-16 | Sign-up reveals whether a phone or email is registered. | Confirmed | `api/auth/signup/route.ts` | Limit requests; use a general message |
+| MED-17 | No Content-Security-Policy header. | Confirmed locally | `apps/web/next.config.mjs` | Add one |
+| MED-18 | Page rebuild errors (React 418/423/425) on lost-and-found, rescue assignments and adoption handover. | Confirmed; cause Suspected (dates formatted differently on server and browser) | `LostFoundCard.tsx:23` | Use a fixed time zone and locale |
+| MED-19 | `supabase/seed/clinics.sql` fails (`profiles.full_name_bn` does not exist). | Confirmed | `supabase/seed/clinics.sql` | Update the seed |
+| MED-20 | No migration creates photo storage or its rules, and photos are read into the page as text data, so uploads may fail or be very large. | Suspected | `AnimalReportForm.tsx:128`, `CreateAdoptionListingForm.tsx:102` | Add storage buckets, rules and size limits |
+
+## 6. Low
+
+| ID | Problem | Status |
+|---|---|---|
+| LOW-1 | `/api/health` is a saved copy from build time, so it says "healthy" even if the app or database is down. | Confirmed |
+| LOW-2 | Database error text is shown to users and API callers. | Confirmed |
+| LOW-3 | `/api/email/verification` shows the sender's email address to anyone. | Confirmed |
+| LOW-4 | Sending the same order request twice creates two orders. (A fast double-click in the browser made only one.) | Confirmed |
+| LOW-5 | Users can change their phone and email, and set `email_verified` themselves. | Confirmed |
+| LOW-6 | After login everyone goes to Pets, not the page they wanted. | Confirmed |
+| LOW-7 | 62 database links have no index. Not slow today; it may matter with more data. | Confirmed |
+| LOW-8 | `.env.example` turns demo login on by default. | Confirmed |
+| LOW-9 | If saving an audit log entry fails, nobody is told. | Suspected |
+| LOW-10 | Six functions have no fixed `search_path`. | Confirmed by reading |
 
 ---
 
-### FIND-07 — Any provider/vet can read and modify ALL bookings (not just their own)
-**Severity: High — Confirmed**
+## 7. UI bugs
 
-**Where:** RLS on `bookings`.
+| ID | Severity | Problem | Evidence | Fix |
+|---|---|---|---|---|
+| UI-1 | High | **Dark mode is unreadable in places.** Privacy and Terms headings are white on white. Headings on provider dashboard, prescription, schedule and adoption review are dark on dark. Boarding and livestock cards lose their titles. Selected filters are pale green on pale green (contrast 1.12; the minimum is 4.5). | `z-privacy.png`, `360-adoption_review.png`, `360-provider_dashboard.png`, `360-services_boarding.png`, `axe-dark.txt` | Replace fixed colours such as `bg-white` (`privacy/page.tsx:22`, `terms/page.tsx:22`) with theme colours |
+| UI-2 | Medium | Contrast failures: dark theme 96 places on 20 of 27 pages, light theme 62 on 14. Includes the "Reserved" badge (2.14) and rating stars. Some light results over photos may be false alarms. | `axe-dark.txt`, `axe-light.txt` | Adjust colour tokens within the brand greens |
+| UI-3 | Medium | Many fields have no linked label, e.g. 13 pages with an unnamed drop-down, adoption create/apply, clinic suggestion, pet taxi. | `axe-dark.txt`, `axe-light.txt` | Connect labels |
+| UI-4 | Medium | Small tap targets at 360 px: SOS 69×28, menu 36×36, home shortcuts 30 high. The project rule is 48. | crawl data | Enlarge |
+| UI-5 | Medium | At 360 px the booking buttons and payment text run off their cards. | `360-bookings.png`, `360-provider_bookings.png` | Mostly solved by HIGH-12; allow wrapping |
+| UI-6 | Low | Bangla text on English pages (payout captions, sample names, map area). | `x-payouts.png` | Move text into translations |
+| UI-7 | Low | Internal codes shown to users: "(APT-3)", "SVC-GRM", "MAP-11", "RSC-10". | `360-bookings.png` | Remove |
+| UI-8 | Low | 13 pages have no main heading and 12 no main landmark. | crawl data | Add |
 
-**Reproduce:** `rogue` (a provider unrelated to the booking) `GET /bookings` returns other owners' bookings (codes, owner_ids, prices); `rogue PATCH /bookings?id=eq.<bob's>` `{status:'cancelled_by_provider'}` → 200 (row changed). `update_booking_status` on another provider's booking also succeeds.
+**Worked well:** no page scrolled sideways at any of the three widths, no broken images, and all 14 keyboard stops checked on the shop page showed a visible focus outline.
 
-**Fix:** Scope provider SELECT/UPDATE policies to bookings where the provider owns the location/service; scope owner policies to their own rows and to non-trust columns only.
-
----
-
-### FIND-08 — Customers can create orders with arbitrary total and `payment_status='paid'`
-**Severity: High — Confirmed**
-
-**Where:** RLS `orders` "customer insert own".
-
-**Reproduce:** `alice POST /orders {total:1, payment_status:'paid', status:'delivered', …}` → 201. (The proper RPC `create_shop_order` validates correctly — see §6 — but the direct table insert bypasses it.)
-
-**Fix:** Remove direct INSERT on `orders` from `authenticated`; force all order creation through `create_shop_order`. Same review for `online_consultations`, `sitting_bookings`, `training_bookings`, and any table where the owner can write price/payment columns directly.
-
----
-
-### FIND-09 — Any provider/vet can overwrite another clinic's entire schedule
-**Severity: High — Confirmed**
-
-**Where:** `save_schedule_rules` / `add_availability_exception` (and `delete_availability_exception`).
-
-**Reproduce:** `rogue save_schedule_rules(p_location_id=<Audit Clinic, not rogue's>, …)` → 200, the clinic's rules replaced. Anonymous `delete_availability_exception(<Audit Clinic's holiday>)` → 200, deleted.
-
-**Fix:** Verify the caller owns the location/provider before writing; require auth.
+### Optional design suggestions (not bugs)
+1. Use one dark background; pages currently mix green-black, pure black and navy.
+2. Use one icon set instead of many emoji.
+3. Hide "Verify Email" until someone needs it.
+4. Show a short "sign in to save" note before long forms.
 
 ---
 
-### FIND-10 — Urgent (high/critical) rescue reports cannot be filed — broken trigger blocks a safety feature
-**Severity: High — Confirmed**
-
-**Where:** `notify_urgent_rescue_report` (trigger `trg_animal_reports_urgent_alert` on `animal_reports`); references `providers.verified` and `providers.district_id`, **neither column exists**.
-
-**Reproduce:** `alice POST /animal_reports {urgency:'low', …}` → 201 (OK). `alice POST /animal_reports {urgency:'critical', …}` → **400 `column p.verified does not exist`**. The AFTER/row trigger fires for high/critical urgency and errors, rolling back the insert. `plpgsql_check` confirms the bad column reference at line 49.
-
-**Impact:** The most time-critical reports (injured/critical animals) are exactly the ones that fail to save.
-
-**Fix:** Correct the column names (likely `verification`/`upazila_id`/a joined district) or guard the lookup; add a test that files a critical report.
-
----
-
-### FIND-11 — Account / contact enumeration (RPC + signup route)
-**Severity: High — Confirmed**
-
-**Where:** `check_signup_duplicates` (anon-executable) and `apps/web/app/api/auth/signup/route.ts`.
-
-**Reproduce:** anon `check_signup_duplicates(p_phone, p_email)` → `{phone_exists:true/false, email_exists:…}`. The signup route likewise returns `DUPLICATE_PHONE` vs `DUPLICATE_EMAIL` (409) distinguishing which identifier is registered. Lets an attacker enumerate which phones/emails have accounts.
-
-**Fix:** Do not expose per-field existence to unauthenticated callers; return a single generic message; rate-limit; consider requiring a captcha/throttle on signup.
-
----
-
-### FIND-12 — Any authenticated user can read every pet's full record (notes, microchip, allergies)
-**Severity: High — Confirmed**
-
-**Where:** RLS `pets` "authenticated read active".
-
-**Reproduce:** `alice GET /pets?select=name,owner_id,notes,microchip_no` → returns Bob's pets including private fields. (Profiles are correctly restricted — anon gets `[]`, Alice sees only her own row — so the fix pattern exists in the codebase already.)
-
-**Fix:** Scope the pets SELECT policy to `owner_id = auth.uid()` (plus provider/vet access only to pets involved in their bookings).
-
----
-
-### FIND-13 — Rescuer exact GPS location readable by any authenticated user
-**Severity: High — Confirmed**
-
-**Where:** RLS `rescuer_profiles`; also `nearby_rescuers` is anon-executable.
-
-**Reproduce:** `alice GET /rescuer_profiles?select=user_id,base_location` → returns exact PostGIS point of other rescuers. Exposes volunteers' home/base coordinates.
-
-**Fix:** Do not expose raw `base_location`; return only coarse area or distance via a vetted RPC; restrict the table SELECT.
-
----
-
-### FIND-14 — Over-broad Supabase default privileges to `anon`/`authenticated`
-**Severity: High — Confirmed (systemic root cause)**
-
-**Where:** Default privileges grant `anon`, `authenticated` full `arwdDxt` on all tables and `EXECUTE` on all functions. This is what turns FIND-03 and the `SECURITY DEFINER` grants into exploitable holes, and why ~79 definer functions (incl. cron/internal ones like `escalate_unreviewed_rescue_reports`, `process_due_adoption_followups`, `alert_nearby_users_for_lost_found`, `has_role`, `is_admin`) are callable by `anon`.
-
-**Reproduce:** `anon escalate_unreviewed_rescue_reports()` → 200 (runs an internal cron job).
-
-**Fix:** Add a migration that `REVOKE`s table write grants and blanket function `EXECUTE` from `anon`/`authenticated`, then `GRANT EXECUTE` back only on the functions that are genuinely public. Keep internal/cron functions `postgres`/`service_role` only. (This single migration neutralises a large share of the critical findings; do it alongside the per-function fixes, not instead of them.)
-
----
-
-### FIND-15 — Pet-taxi feature is 100% broken (every request rejected)
-**Severity: High — Confirmed**
-
-**Where:** `request_pet_taxi` vs table `pet_taxi_rides`. The function inserts `vehicle_type` values like `car`/`cng`/`ambulance`/`standard`/`microbus`, but the table CHECK allows only `bike_carrier`/`ac_car`/`van`.
-
-**Reproduce:** every vehicle type → `400 new row ... violates check constraint pet_taxi_rides_vehicle_type_check`.
-
-**Fix:** Align the function's allowed vehicle types with the table constraint (or widen the constraint), in both `bn`/`en` option lists in the UI too.
-
----
-
-### FIND-16 — Booking invoice is always broken
-**Severity: High — Confirmed**
-
-**Where:** `get_booking_invoice` references `ps.name_en` (column does not exist on that alias) and then reads an unassigned record. `plpgsql_check` flags line 16 + lines 26–40.
-
-**Reproduce:** owner reading their own invoice → `400 column ps.name_en does not exist`. The invoice page (`apps/web/app/[locale]/invoices/[id]/page.tsx`) additionally passes `null` as the client (FIND-26), so it never even reaches this.
-
-**Fix:** Correct the column reference (join `provider_services`/`services` for the localized name) and assign the record before use.
-
----
-
-### FIND-17 — OTP email code is brute-forceable (DB RPC attempts counter never persists)
-**Severity: High — Confirmed**
-
-**Where:** `confirm_email_verification` (`20261221100000_*.sql`, ~:332). The function increments `attempts` then `raise exception` on a wrong code — but the `raise` rolls back the increment, so the counter never advances.
-
-**Reproduce:** authenticated user, 12 consecutive wrong codes all returned "Invalid verification code (N attempts remaining)" with **N unchanged** across all 12, then the correct code succeeded. No lockout ever applies → a 6-digit code (10⁶) is brute-forceable.
-
-**Fix:** Persist the attempt count outside the aborted transaction (e.g. update-then-check in a separate statement, or use a `SECURITY DEFINER` helper that commits the counter via a separate mechanism), and lock the challenge after N failures.
-
----
-
-### (dependency) FIND-31 is cross-referenced here — see §8.
-
----
-
-## 6. Business-logic tests — what held up (and what didn't)
-
-These were run as real HTTP requests with state read-back. **The following behaved correctly** (good news — no finding):
-
-| Test | Result |
-|---|---|
-| 4 concurrent bookings on the same slot | 1 succeeded, 3 → "Selected slot is no longer available" ✅ |
-| 10 concurrent orders, stock = 4 | exactly 4 succeeded, stock → 0 ✅ |
-| Cancel order restores stock | stock 0 → 1 ✅ |
-| Order qty −3 / 0 / 1.5 / 99(>stock) | all rejected with clear errors ✅ |
-| Negative delivery fee | rejected ✅ |
-| Anonymous order / cancel | rejected ("Authentication required") ✅ |
-| Cancel someone else's order | rejected ("Unauthorized") ✅ |
-| Double-cancel | rejected ("Cannot cancel order in cancelled status") ✅ |
-| Direct self-grant of admin role (`user_roles` insert `status:'verified'`) | blocked by RLS ✅ |
-| SQL injection in PostgREST filters | parameterized, no injection ✅ |
-| Invalid UUID / wrong type to RPCs | clean 400, no stack trace ✅ |
-
-**The following are findings (Medium unless noted):**
-
-### FIND-18 — Price tampering on consults and owner-set booking price
-**Medium — Confirmed.** `create_online_consultation(p_fee_bdt:1)` → 200 (client sets the fee). Owner can `PATCH /bookings` own row to `price:1, payment_status:'paid'`. Fix: derive fees server-side; forbid owner writes to price/payment columns.
-
-### FIND-19 — Reminders/calls can be attached to other users' bookings; guessable video room
-**Medium — Confirmed.** `alice schedule_booking_reminders(<bob's booking>)` → 200 (and `on conflict do update` can overwrite Bob's reminders). `alice initiate_call(<bob's booking>)` → 200 with `room_name = pranora-video-99999999` (first 8 chars of the booking UUID — guessable, and no owner/vet id recorded). Fix: ownership check; use a random room token.
-
-### FIND-20 — Self-request of `admin` role (spam / queue pollution)
-**Low — Confirmed.** `alice POST /user_roles {role:'admin', status:'pending'}` → 201. Can't self-approve (good), but can spam the admin verification queue and, combined with FIND-11, probe. Fix: rate-limit role requests; restrict which roles are self-requestable.
-
-### FIND-21 — No max length on free-text booking note
-**Low — Confirmed.** `create_booking` accepted a 1 MB `p_problem_note`. Minor storage/DoS. Fix: length cap in zod + DB.
-
----
-
-## 7. Other broken database objects (static analysis — `plpgsql_check`)
-
-All **Suspected** (flagged by static analysis on the official image; not each driven to runtime, but the referenced columns/relations genuinely do not exist):
-
-### FIND-22 — `get_adoption_matches` broken
-Result-type mismatch at line 12 and `_tmp_adoption_matches` never created (lines 57/93/100). The adoption matching feature will error.
-
-### FIND-23 — `merge_animal_reports` broken
-References `rescue_case_updates.notes` (no such column).
-
-### FIND-24 — `register_shelter` broken
-References `provider_locations.division_id` (no such column) → shelter onboarding will fail.
-
-### FIND-25 — `trigger_send_reminders` broken (reminders cron)
-Calls `extensions.http_post(url, headers, body)` with a signature that does not exist → the `*/15` reminders cron job errors every run. (`update_app_release_config` also has an `invalid uuid "default"` path.)
-
-> Note: `audit_row_change` is flagged by `plpgsql_check` for `NEW.id`/`NEW.user_id` on tables lacking those columns, but my runtime inserts into `providers`, `user_roles`, and `animal_reports` all **succeeded**, so it is not fatally blocking writes. It may be silently skipping audit fields — worth a closer look, but I did not confirm a failure, so it is not counted as a finding.
-
----
-
-## 8. Web app, Edge Functions, config, dependencies
-
-### FIND-26 — Pages and API helpers fabricate success / show mock data instead of failing
-**High — Confirmed (code) / Confirmed (UI for admin pages)**
-
-- `apps/web/features/booking/BookingFlow.tsx:285` — a bare `catch {}` around `createBooking` **fabricates a booking code even when a signed-in user's real booking was rejected**, so the user sees "booked" when nothing was booked. Line 299 calls `createPaymentSession(null as any, …)`.
-- Pages that pass `null` as the Supabase client (so they never touch the backend and render fake data/success): `admin/payouts`, `admin/refunds`, `invoices/[id]`, `provider/payouts`, `features/training/BookTrainingModal.tsx`, `features/training/TrainingList.tsx`.
-- ~40 swallowed-error sites in `packages/api/src` fall back to fake success/mock data — worst in `payments/payouts.ts`, `payments/refunds.ts`, `payments/invoices.ts`, `clinics/*`, `sitting/index.ts`, `training/index.ts`, `shop/index.ts`, `ai/index.ts`.
-- `packages/api/src/ai/index.ts` `confirmProposedBooking` tells the user "successfully booked" with an invented code though nothing is booked.
-
-**Browser-confirmed:** `/bn/admin/refunds` renders a full refund queue with fabricated customer names, phone numbers, transaction IDs and "refund disbursed" admin notes; `/bn/provider/payouts` renders the withdrawal dashboard — both with **no login** (demo mode). See FIND-27.
-
-**Fix:** Remove fallback fabrication; surface real errors; stop passing `null` clients; gate demo/mock behind an explicit, non-production flag.
-
-### FIND-27 — Admin/provider pages are gated only on the client; demo mode exposes them
-**High — Confirmed.** `apps/web/app/[locale]/admin/layout.tsx` only hides content when `isConfigured && (!isAuthenticated || !isAdmin)`. In demo mode (`isConfigured=false`) the guard is skipped and admin pages render. Even configured, the gate is client-side React (no server-side authorization) — the data protection relies entirely on RLS, which §4–5 shows is weak. Fix: enforce authorization server-side (middleware / server components checking the session + role), independent of the client gate.
-
-### FIND-28 — Email-verification Next route: state lives only in a client cookie, and the code is recoverable from it offline
-**High — Confirmed.** `apps/web/app/api/email/verification/route.ts` keeps the cooldown and attempts counter only inside the HMAC-signed `pranora_email_verif` cookie. Dropping/replaying the cookie resets both (email bombing + attempt reset). Worse, the cookie's cleartext payload contains `id` and `email`, and `codeHash = sha256(id:email:code)` — so the 6-digit code can be brute-forced **offline** from the cookie. I recovered a code from a crafted cookie in **~8 seconds** (10⁶ hashes) in a local PoC. Fix: store challenges server-side (table keyed by user/email), never ship the code hash to the client, enforce cooldown/attempts server-side.
-
-### FIND-29 — Email-verification signing secret falls back to the SMTP password / service-role key
-**Medium — Confirmed (code).** `getSigningSecret()` falls back to `SMTP_PASS` then `SUPABASE_SERVICE_ROLE_KEY`, and to a hardcoded dev string when not production. Couples unrelated secrets; a leak of one compromises the other. Fix: require a dedicated `EMAIL_VERIFICATION_SECRET`.
-
-### FIND-30 — Online payment is non-functional and "demo-success" is forgeable
-**High — Suspected (code).** `ipnUrl` points to `/api/payments/ipn` which does not exist; `initiateSSLCommerzSession` is never called; the client `buildGatewayUrl` always uses the mock redirect (`status=VALID`); the verify RPC is service_role/admin-only so a payment can never legitimately become `paid`; the callback page shows success for any `?status=success&tran_id=x` (status even defaults to `success`), and the callback URL is hardcoded to `/bn`. Fix: implement the server-side IPN endpoint and signature verification; never trust client-reported payment status; remove the mock path from production builds.
-
-### FIND-31 — 95 vulnerable dependencies (6 critical / 58 high)
-**High — Confirmed.** `pnpm audit --prod`. Web: **Next.js 14.2.35** carries 3 critical advisories — GHSA-p293-qw3h-jr36 (RCE on Windows hosting), GHSA-2xp9-vwfh-vxw4 (AVIF image-optimizer RCE — **note `next.config.mjs` enables `image/avif`**, FIND-32), GHSA-2464-fhr4-w9xw (SVG image-optimizer RCE); fixes require Next ≥ 15.5.x. Also `postcss`, `zod 3.25.76` (high). The rest are via the mobile toolchain (tar, cross-spawn, xmldom, ws, image-size, …). `apps/styleguide` is clean (0). Fix: plan a Next 15 upgrade (behind a branch; it's a major bump), bump zod/postcss now, and triage the mobile chain.
-
-### FIND-32 — Edge Functions: missing auth, permissive CORS, OTP logged, fake success
-**High — Confirmed (code).**
-- `supabase/functions/send-sms/index.ts`: no auth check, CORS `*`, **logs the OTP and phone number**, and reports success without actually sending.
-- `rescue-alert`: any logged-in user can trigger alerts for any `reportId`.
-- `send-reminders`: a failed notify still marks the reminder as done.
-
-Fix: require a verified JWT / service-role secret on each function; lock CORS to the app origin; never log OTPs/PII; only mark work done on confirmed delivery.
-
-### FIND-33 — Build/security hardening gaps in `next.config.mjs`
-**Medium — Confirmed.** `eslint.ignoreDuringBuilds: true` (lint never gates builds; eslint not even installed), **no Content-Security-Policy** and no HSTS header (the headers block sets `X-Frame-Options`, `nosniff`, referrer and permissions policy — confirmed via `curl` — but no CSP/HSTS), and `image/avif` is enabled (feeds FIND-31's AVIF RCE). Fix: add a CSP and HSTS; install eslint and stop ignoring it; drop `avif` until Next is patched.
-
-### FIND-34 — Minor correctness / quality
-**Low — Confirmed/Suspected.**
-- Booking dates use `toISOString()` (UTC) rather than Asia/Dhaka local — off-by-timezone slot display. (Confirmed in `BookingFlow.tsx`.)
-- `packages/api/src/admin/index.ts` and `supabase/seed/clinics.sql` reference `profiles.full_name_bn` / `preferred_locale` columns that don't exist → the admin pending-role list and that seed will fail. (Confirmed: `user_roles?select=*,profiles(full_name_bn)` → PostgREST error.)
-- `profiles.sms_opt_in` defaults to `true` (opt-out rather than opt-in for SMS).
-- Six `SECURITY DEFINER` functions lack `SET search_path` (cancel_booking_reminders, create_online_consultation, initiate_call, end_call, schedule_booking_reminders, request_pet_taxi) — search_path-injection hardening gap.
-- ~60 foreign keys have no supporting index (e.g. `bookings.pet_id`, `payments.order_id`, `addresses.user_id`) — performance at scale.
-- `docs/ui-api-tasks.md:210` plans `NEXT_PUBLIC_GEMINI_API_KEY`, which would expose a key to browsers (no code uses it yet — flag before it ships).
-- **No `storage.objects` RLS policies exist in any migration** → uploads would be denied; the upload feature cannot work as shipped (Suspected — storage not exercised at runtime).
-
----
-
-## 9. Not tested / limitations (no invented results)
-
-- **Lighthouse / performance profiling / load test:** not run. Docker Desktop was shut down mid-session (the DB containers stopped), and memory on this machine was tight (~850 MB free); I prioritised the security/logic suite over a perf run. Bundle sizes from `next build` are recorded (shared JS ~87.5 kB; most routes 300–333 kB first-load) but no field metrics. **Recommend** a local Lighthouse pass before launch.
-- **Edge Functions at runtime:** reviewed by code only (the edge-runtime image is pulled but the functions need the full Supabase stack + secrets to run safely without sending real SMS/email, which the safety rules forbid). Marked Suspected.
-- **Storage/uploads:** not exercised (no bucket policies exist to test against).
-- **`pg_net`-dependent cron side-effects:** the cron jobs are registered, but I did not let them fire outbound HTTP (would attempt real calls).
-- **Browser walkthrough:** done for home, clinics, shop, admin/refunds, provider/payouts at desktop + mobile (375px) widths — layout is clean, no console errors, bottom-nav and hero render well on mobile. It was **against demo mode**, so data-driven flows (real booking success/failure) were validated through the DB/API suite instead of the UI.
-- **The live attack suite** ran against a local throwaway DB with the Supabase privilege model; the six most severe findings (FIND-01, 02, 03) were **re-confirmed on the official Supabase Postgres image**. The remaining confirmations are from the throwaway DB, which replicates Supabase default privileges and `auth.uid()`/`current_user` semantics faithfully.
-
----
-
-## 10. Suggested fix order for Phase 4 (on your approval)
-
-1. **FIND-14** (revoke blanket `anon`/`authenticated` grants) + **FIND-01/02/03/04/05** (fix the `current_user` / NULL-comparison auth idiom across all definer functions) + **FIND-03** view hardening — these are one coherent authorization pass and remove most of the critical exposure.
-2. **FIND-06, 07, 08, 09, 12, 13** — RLS policy tightening (trust columns, cross-tenant reads/writes, PII).
-3. **FIND-10, 15, 16, 22, 23, 24, 25, 34(col refs)** — broken features (wrong column/relation names); each is a small, targeted fix with a regression test.
-4. **FIND-17, 28, 29** — verification/OTP server-side state + brute-force lockout.
-5. **FIND-26, 27, 30, 32** — stop fabricating success; server-side authz; real payment/IPN; edge-function auth.
-6. **FIND-31, 33** — dependency upgrades + CSP/HSTS/eslint (Next 15 bump on its own branch).
-7. **FIND-18, 19, 20, 21, 34(rest)** — medium/low hardening.
-
-Per your brief: one commit per issue, root-cause fixes, no UI redesign, no weakening of tests, re-test each fix, full regression at the end, and the report updated with Fixed / Not fixed (reason) / Needs your action.
-
-> **Cross-ownership note:** these fixes span several `.pranora-member` ownership areas and the repo's `.cursorrules` say not to commit to `main`. I'm on `audit-fixes` as you instructed; I will not touch `main`. Flagging the ownership crossover so you can decide how you want it split for review.
-
----
-
-*End of report. Awaiting your approval to begin Phase 4.*
+## 8. Performance
+
+Lighthouse, phone simulation, on this Mac:
+
+| Page | Performance | Accessibility | Best practices | SEO | Main content shown |
+|---|---|---|---|---|---|
+| Home | 91 | 96 | 81 | 100 | 3.3 s |
+| Shop | 89 | 93 | 81 | 100 | 3.6 s |
+| Clinics | 92 | 96 | 81 | 100 | 3.2 s |
+
+- **Light load test** (20 users, 5 seconds each): home 470 requests/s, shop 1,037/s, no errors. This shows page serving on this Mac only, not Vercel or Supabase capacity.
+- **Database** with 20,000–30,000 rows per main table: most queries took under 65 ms. Counting all bookings took 266 ms.
+- **Possible savings:** about 84 KB of unused JavaScript; several pages load about 330 KB of JavaScript; `hero-pet.jpg` is 351 KB. The shop loads up to 1,000 products at once.
+
+## 9. Checks that passed
+
+- All 11 admin calls refused logged-out (401), fake-token (401) and normal-user (403) requests.
+- SQL injection attempts in admin search and sign-up did nothing.
+- A name containing `<script>` was shown as plain text.
+- Other websites are not given access to the API, and admin calls use a token rather than a cookie, which protects against CSRF.
+- The shop refused negative quantities, over-stock orders and split-line tricks. Product prices come from the database.
+- Users could not read other people's profiles, orders or payments, or give themselves a verified role.
+- A second booking for the same slot through the normal function was refused. (A direct insert gets around it; see CRIT-2.)
+- No secret keys were found in the tracked files or git history with the patterns I searched.
+
+## 10. Not tested
+
+- The real Supabase project: whether it matches these migrations, its login limits and its settings.
+- Real SMS codes, Gmail delivery, SSLCommerz, refunds and payouts.
+- Photo uploads to real storage, and the four edge functions (read only in part; Deno is not installed).
+- The **mobile app**, beyond type checking and the dependency audit.
+- Live video/audio calls, push notifications, AI assistant answers and scheduled jobs.
+- The 44 database test files (they need Docker or Postgres).
+- True simultaneous booking or stock races: the test database handles one request at a time.
+- Browsers other than Chrome, real phones and screen readers. The Bangla pages were not crawled separately.
+- Provider and shelter pages at 768 and 1440 px.
+- Vercel production behaviour.
+
+## 11. Proposed fix order (after approval)
+
+1. **Database security:** CRIT-1, 2, 3 and HIGH-4, 5, 10, 13, 15, as new migrations.
+2. **False success and made-up data:** CRIT-5, CRIT-6, HIGH-2.
+3. **Broken main features:** CRIT-4, HIGH-1, 6, 7, 12, 14.
+4. **Payment, email and limits:** HIGH-3, 8, 9, 11.
+5. **Next.js upgrade:** CRIT-7, on its own because it touches everything.
+6. Medium and UI issues, then Low.
+
+Each issue gets one commit on `afridi`, authored by `afridi2003-maverick`, with a re-test.
+
+**Needs your action:** applying new migrations to the real Supabase project, SSLCommerz account details, and setting a separate `EMAIL_VERIFICATION_SECRET` in Vercel.

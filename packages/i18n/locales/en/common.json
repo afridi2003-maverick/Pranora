@@ -106,5 +106,25 @@
   "disclaimer": {
     "notVetAdvice": "This is not a substitute for a vet's advice",
     "humanDecides": "Decisions are always made by humans, not AI"
+  },
+  "signInNotice": {
+    "message": "Please sign in to continue.",
+    "action": "Sign in"
+  },
+  "load": {
+    "loading": "Loading…",
+    "failed": "We could not load this. Check your connection and try again.",
+    "retry": "Try again",
+    "actionFailed": "That did not work. Nothing was changed. Please try again."
+  },
+  "refund": {
+    "sendMoneyFirst": "Approving only updates the record. Send the money back in the SSLCommerz panel first."
+  },
+  "closed": {
+    "maintenanceTitle": "We will be back soon",
+    "featureTitle": "Not available right now",
+    "featureText": "This part of Pranora is switched off at the moment. Please check back later.",
+    "home": "Go to the home page",
+    "emergency": "Emergency help"
   }
 }

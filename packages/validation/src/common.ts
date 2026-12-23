@@ -5,6 +5,31 @@ import { z } from 'zod';
  */
 export const bdPhoneRegex = /^\+8801[3-9]\d{8}$/;
 
+/**
+ * Normalizes Bangladeshi mobile numbers to E.164 format (+8801XXXXXXXXX).
+ * Accepts: 01712345678, 8801712345678, +8801712345678, 008801712345678, with spaces/hyphens.
+ */
+export function normalizeBdPhoneInput(raw: string): string {
+  const cleaned = raw.replace(/[\s\-()]/g, '').replace(/[^\d+]/g, '');
+  if (cleaned.startsWith('008801')) {
+    return `+${cleaned.slice(2)}`;
+  }
+  if (cleaned.startsWith('+8801')) {
+    return cleaned;
+  }
+  if (cleaned.startsWith('8801')) {
+    return `+${cleaned}`;
+  }
+  if (cleaned.startsWith('01')) {
+    return `+88${cleaned}`;
+  }
+  return cleaned;
+}
+
+/** Accepts a number the way people type it (01712345678) and returns +8801712345678. */
+export const typedPhoneSchema = (message: string) =>
+  z.string().transform(normalizeBdPhoneInput).pipe(z.string().regex(bdPhoneRegex, message));
+
 export const phoneSchema = z
   .string()
   .trim()
