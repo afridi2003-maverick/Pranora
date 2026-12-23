@@ -6,7 +6,7 @@
  * Owner: Afridi | Sprint: S4
  */
 
-import React, { useState, useCallback, useEffect } from 'react';
+import React, { useState, useCallback } from 'react';
 import { useLocale } from '@pranora/i18n';
 import { Button, Card, Chip, EmptyState, Modal } from '@pranora/ui';
 import {
@@ -16,63 +16,8 @@ import {
 } from '@pranora/api';
 import type { UrgencyLevel, AnimalReportKind, SpeciesType } from '@pranora/types';
 import { useSession } from '../../../../hooks/useSession';
-
-const MOCK_RESCUE_REPORTS: UrgentRescueReportItem[] = [
-  {
-    id: 'rsc-001',
-    reporter_id: 'u-101',
-    kind: 'injured',
-    species: 'dog',
-    urgency: 'critical',
-    last_seen_at: new Date(Date.now() - 1000 * 60 * 20).toISOString(),
-    contact_phone: '+8801711998877',
-    description: 'রাস্তার পাশে গুরুতর আঘাতপ্রাপ্ত কুকুর, রক্তক্ষরণ হচ্ছে। দ্রুত চিকিৎসার প্রয়োজন।',
-    photos: ['https://images.unsplash.com/photo-1543466835-00a7907e9de1?auto=format&fit=crop&w=400&q=80'],
-    area_text: 'ধানমন্ডি লেক সংলগ্ন রবীন্দ্র সরোবর, ঢাকা',
-    district_id: 1,
-    upazila_id: 10,
-    status: 'submitted',
-    created_at: new Date(Date.now() - 1000 * 60 * 25).toISOString(),
-    reporter_name: 'আরিফ রহমান',
-    reporter_phone: '+8801711998877',
-  },
-  {
-    id: 'rsc-002',
-    reporter_id: 'u-102',
-    kind: 'abandoned',
-    species: 'cat',
-    urgency: 'high',
-    last_seen_at: new Date(Date.now() - 1000 * 60 * 90).toISOString(),
-    contact_phone: '+8801822334455',
-    description: '৩টি ছোট বিড়ালছানা বক্সে করে ফেলে রেখে যাওয়া হয়েছে। মা বিড়াল নেই।',
-    photos: ['https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?auto=format&fit=crop&w=400&q=80'],
-    area_text: 'উত্তরা সেক্টর ৭, পার্কের কাছে, ঢাকা',
-    district_id: 1,
-    upazila_id: 12,
-    status: 'submitted',
-    created_at: new Date(Date.now() - 1000 * 60 * 95).toISOString(),
-    reporter_name: 'তানজিলা ইসলাম',
-    reporter_phone: '+8801822334455',
-  },
-  {
-    id: 'rsc-003',
-    reporter_id: 'u-103',
-    kind: 'injured',
-    species: 'bird',
-    urgency: 'medium',
-    last_seen_at: new Date(Date.now() - 1000 * 60 * 180).toISOString(),
-    contact_phone: '+8801933557799',
-    description: 'ডানা ভাঙা একটি চিল গাছে আটকে ছিল, নিচে নামানো হয়েছে।',
-    photos: [],
-    area_text: 'মিরপুর ২, কমার্স কলেজ রোড',
-    district_id: 1,
-    upazila_id: 15,
-    status: 'under_review',
-    created_at: new Date(Date.now() - 1000 * 60 * 190).toISOString(),
-    reporter_name: 'সোহেল আহমেদ',
-    reporter_phone: '+8801933557799',
-  },
-];
+import { useLiveData } from '../../../../hooks/useLiveData';
+import { LoadGate } from '../../../../components/LoadGate';
 
 const SPECIES_EMOJI: Record<SpeciesType, string> = {
   dog: '🐕',
@@ -103,22 +48,12 @@ const URGENCY_CONFIG: Record<UrgencyLevel, { bn: string; en: string; type: 'emer
 export default function AdminRescueQueuePage() {
   const { locale } = useLocale();
   const isBn = locale === 'bn';
-  const { supabase, isConfigured, isAuthenticated } = useSession();
+  const { supabase } = useSession();
 
-  const [reports, setReports] = useState<UrgentRescueReportItem[]>(MOCK_RESCUE_REPORTS);
-
-  useEffect(() => {
-    if (!isConfigured || !isAuthenticated) return;
-    let active = true;
-    listUrgentRescueReports(supabase)
-      .then((rows) => {
-        if (active && rows.length > 0) setReports(rows);
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
-  }, [isConfigured, isAuthenticated, supabase]);
+  const [reports, setReports, loadState] = useLiveData<UrgentRescueReportItem[]>(
+    (client) => listUrgentRescueReports(client),
+    { empty: [], sample: [] }
+  );
   const [urgencyFilter, setUrgencyFilter] = useState<UrgencyLevel | 'all'>('all');
   const [modalItem, setModalItem] = useState<{ report: UrgentRescueReportItem; accept: boolean } | null>(null);
   const [actionLoading, setActionLoading] = useState(false);
@@ -140,14 +75,10 @@ export default function AdminRescueQueuePage() {
     if (!modalItem) return;
     setActionLoading(true);
     try {
-      if (isConfigured && isAuthenticated) {
-        await reviewRescueReport(supabase, {
-          reportId: modalItem.report.id,
-          accept: modalItem.accept,
-        });
-      } else {
-        await new Promise((r) => setTimeout(r, 300));
-      }
+      await reviewRescueReport(supabase, {
+        reportId: modalItem.report.id,
+        accept: modalItem.accept,
+      });
       setReports((prev) => prev.filter((r) => r.id !== modalItem.report.id));
 
       showToast(
@@ -215,6 +146,7 @@ export default function AdminRescueQueuePage() {
 
       {/* Report Queue List */}
       <main className="max-w-4xl mx-auto px-4 py-4 pb-24 space-y-4">
+        <LoadGate state={loadState}>
         {filteredReports.length === 0 ? (
           <EmptyState
             icon="🚑"
@@ -309,6 +241,7 @@ export default function AdminRescueQueuePage() {
             );
           })
         )}
+        </LoadGate>
       </main>
 
       {/* Confirmation Modal */}

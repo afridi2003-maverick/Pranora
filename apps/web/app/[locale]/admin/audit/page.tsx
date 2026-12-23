@@ -6,67 +6,13 @@
  * Owner: Afridi | Sprint: S6 (unblocked in S4)
  */
 
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { useLocale } from '@pranora/i18n';
-import { Card, Chip, EmptyState, Modal, Button, Skeleton } from '@pranora/ui';
+import { Card, Chip, EmptyState, Modal, Button } from '@pranora/ui';
 import { listAuditLogs, type AuditLogEntry } from '@pranora/api';
-import { useSession } from '../../../../hooks/useSession';
+import { useLiveData } from '../../../../hooks/useLiveData';
+import { LoadGate } from '../../../../components/LoadGate';
 import { AdminAppReleaseCard } from '../../../../components/AdminAppReleaseCard';
-
-const MOCK_AUDIT_LOGS: AuditLogEntry[] = [
-  {
-    id: 101,
-    actor_id: 'a-001',
-    actor_name: 'Afridi (Admin)',
-    actor_phone: '+8801700000001',
-    action: 'UPDATE',
-    table_name: 'user_roles',
-    record_id: 'u-002',
-    old_data: { role: 'vet', status: 'pending', verified_by: null },
-    new_data: { role: 'vet', status: 'verified', verified_by: 'a-001', verified_at: new Date().toISOString() },
-    ip_address: '103.205.71.12',
-    created_at: new Date(Date.now() - 1000 * 60 * 12).toISOString(),
-  },
-  {
-    id: 102,
-    actor_id: 'a-001',
-    actor_name: 'Afridi (Admin)',
-    actor_phone: '+8801700000001',
-    action: 'UPDATE',
-    table_name: 'providers',
-    record_id: 'p-001',
-    old_data: { name_en: 'Dhaka Pet Clinic', verification: 'pending' },
-    new_data: { name_en: 'Dhaka Pet Clinic', verification: 'verified' },
-    ip_address: '103.205.71.12',
-    created_at: new Date(Date.now() - 1000 * 60 * 35).toISOString(),
-  },
-  {
-    id: 103,
-    actor_id: 'u-003',
-    actor_name: 'Prani Shelter BD',
-    actor_phone: '+8801933445566',
-    action: 'INSERT',
-    table_name: 'provider_documents',
-    record_id: 'd-001',
-    old_data: null,
-    new_data: { doc_type: 'trade_license', file_path: 'docs/trade_01.pdf', status: 'draft' },
-    ip_address: '202.4.112.5',
-    created_at: new Date(Date.now() - 1000 * 60 * 120).toISOString(),
-  },
-  {
-    id: 104,
-    actor_id: 'a-001',
-    actor_name: 'Afridi (Admin)',
-    actor_phone: '+8801700000001',
-    action: 'UPDATE',
-    table_name: 'app_config',
-    record_id: null,
-    old_data: { key: 'enable_sms_otp', value: true },
-    new_data: { key: 'enable_sms_otp', value: true, last_updated: '2026-11-18' },
-    ip_address: '103.205.71.12',
-    created_at: new Date(Date.now() - 1000 * 60 * 360).toISOString(),
-  },
-];
 
 const TABLE_FILTERS = [
   { key: 'all', labelBn: 'সকল টেবিল', labelEn: 'All Tables' },
@@ -86,34 +32,20 @@ const ACTION_FILTERS = [
 export default function AdminAuditPage() {
   const { locale } = useLocale();
   const isBn = locale === 'bn';
-  const { supabase, isConfigured, isAuthenticated } = useSession();
 
-  const [logs, setLogs] = useState<AuditLogEntry[]>(MOCK_AUDIT_LOGS);
-  const [loading, setLoading] = useState(false);
   const [tableFilter, setTableFilter] = useState('all');
   const [actionFilter, setActionFilter] = useState('all');
   const [selectedLog, setSelectedLog] = useState<AuditLogEntry | null>(null);
 
-  useEffect(() => {
-    if (!isConfigured || !isAuthenticated) return;
-    let active = true;
-    setLoading(true);
-    listAuditLogs(supabase, {
-      tableName: tableFilter === 'all' ? undefined : tableFilter,
-      action: actionFilter === 'all' ? undefined : actionFilter,
-      limit: 50,
-    })
-      .then((rows) => {
-        if (active && rows.length > 0) setLogs(rows);
-      })
-      .catch(() => {})
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, [isConfigured, isAuthenticated, supabase, tableFilter, actionFilter]);
+  const [logs, , loadState] = useLiveData<AuditLogEntry[]>(
+    (client) =>
+      listAuditLogs(client, {
+        tableName: tableFilter === 'all' ? undefined : tableFilter,
+        action: actionFilter === 'all' ? undefined : actionFilter,
+        limit: 50,
+      }),
+    { empty: [], sample: [], deps: [tableFilter, actionFilter] }
+  );
 
   const filteredLogs = logs.filter((log) => {
     const matchesTable = tableFilter === 'all' || log.table_name === tableFilter;
@@ -187,13 +119,8 @@ export default function AdminAuditPage() {
       {/* Content List */}
       <main className="max-w-4xl mx-auto px-4 py-4 pb-24 space-y-4">
         <AdminAppReleaseCard />
-        {loading ? (
-          <div className="space-y-3">
-            {[1, 2, 3].map((i) => (
-              <Skeleton key={i} className="h-24 w-full rounded-xl" />
-            ))}
-          </div>
-        ) : filteredLogs.length === 0 ? (
+        <LoadGate state={loadState}>
+        {filteredLogs.length === 0 ? (
           <EmptyState
             icon="📋"
             title={isBn ? 'কোনো অডিট রেকর্ড পাওয়া যায়নি' : 'No audit records found'}
@@ -250,6 +177,7 @@ export default function AdminAuditPage() {
             );
           })
         )}
+        </LoadGate>
       </main>
 
       {/* JSON Diff Details Modal */}

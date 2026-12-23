@@ -6,7 +6,7 @@
  * Owner: Afridi | Sprint: S5
  */
 
-import React, { useState, useCallback, useEffect } from 'react';
+import React, { useState, useCallback } from 'react';
 import Link from 'next/link';
 import { useLocale } from '@pranora/i18n';
 import { Button, Card, Chip, EmptyState, Modal } from '@pranora/ui';
@@ -18,85 +18,8 @@ import {
 } from '@pranora/api';
 import type { ModerationStatus, ReportTarget } from '@pranora/types';
 import { useSession } from '../../../../hooks/useSession';
-
-const MOCK_REPORTS: ContentReportItem[] = [
-  {
-    id: 'rep-001',
-    reporter_id: 'usr-201',
-    target_type: 'adoption_listing',
-    target_id: 'adp-771',
-    reason: 'fake',
-    details: 'এই লিস্টিংটি একটি বিদেশী সাইট থেকে পার্সিয়ান বিড়ালের ছবি চুরি করে দেওয়া হয়েছে। যোগাযোগের পর অগ্রিম ৩০০০ টাকা বিকাশ করতে বলা হচ্ছে।',
-    evidence_urls: ['https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?auto=format&fit=crop&w=400&q=80'],
-    status: 'open',
-    moderator_id: null,
-    moderator_notes: null,
-    action_taken: 'none',
-    resolved_at: null,
-    created_at: new Date(Date.now() - 1000 * 60 * 35).toISOString(),
-    updated_at: new Date(Date.now() - 1000 * 60 * 35).toISOString(),
-    reporter_name: 'তানভীর হাসান',
-    reporter_phone: '+8801712345678',
-    target_title: 'Pure Persian Kitten for Free Adoption (Dhaka)',
-  },
-  {
-    id: 'rep-002',
-    reporter_id: 'usr-202',
-    target_type: 'provider',
-    target_id: 'prv-330',
-    reason: 'inaccurate_info',
-    details: 'উক্ত ভেট ক্লিনিকটি গত মাসে গুলশান ২ থেকে ধানমন্ডি শিফট হয়েছে। কিন্তু প্রোফাইলে এখনো পুরনো ঠিকানা ও বন্ধ ফোন নম্বর দেওয়া আছে।',
-    evidence_urls: [],
-    status: 'open',
-    moderator_id: null,
-    moderator_notes: null,
-    action_taken: 'none',
-    resolved_at: null,
-    created_at: new Date(Date.now() - 1000 * 60 * 120).toISOString(),
-    updated_at: new Date(Date.now() - 1000 * 60 * 120).toISOString(),
-    reporter_name: 'ডাঃ ফারহানা কবির',
-    reporter_phone: '+8801819283746',
-    target_title: 'Central Pet Care & Vet Hospital',
-  },
-  {
-    id: 'rep-003',
-    reporter_id: 'usr-203',
-    target_type: 'animal_report',
-    target_id: 'rsc-882',
-    reason: 'spam',
-    details: 'উদ্ধার রিপোর্ট নয়, বরং এটি একটি পেট ফুড এবং আনুষাঙ্গিক পণ্য বিক্রির বিজ্ঞাপনী পোস্ট।',
-    evidence_urls: [],
-    status: 'open',
-    moderator_id: null,
-    moderator_notes: null,
-    action_taken: 'none',
-    resolved_at: null,
-    created_at: new Date(Date.now() - 1000 * 60 * 240).toISOString(),
-    updated_at: new Date(Date.now() - 1000 * 60 * 240).toISOString(),
-    reporter_name: 'মাহমুদুল হক',
-    reporter_phone: '+8801911223344',
-    target_title: 'Imported Royal Canin Cat Food 10kg Discount',
-  },
-  {
-    id: 'rep-004',
-    reporter_id: 'usr-204',
-    target_type: 'user',
-    target_id: 'usr-999',
-    reason: 'abusive',
-    details: 'বিভিন্ন অ্যাডপশন লিস্টিং পোস্টকারীদের ইনবক্সে অশালীন বার্তা এবং অবমাননাকর মন্তব্য পাঠাচ্ছে।',
-    evidence_urls: [],
-    status: 'open',
-    moderator_id: null,
-    moderator_notes: null,
-    action_taken: 'none',
-    resolved_at: null,
-    created_at: new Date(Date.now() - 1000 * 60 * 360).toISOString(),
-    updated_at: new Date(Date.now() - 1000 * 60 * 360).toISOString(),
-    reporter_name: 'সাদিয়া তাসনিম',
-    reporter_phone: '+8801611002233',
-    target_title: 'User Profile: fake_rescuer_bd',
-  },
-];
+import { useLiveData } from '../../../../hooks/useLiveData';
+import { LoadGate } from '../../../../components/LoadGate';
 
 const TARGET_ICONS: Record<ReportTarget, string> = {
   adoption_listing: '🐾',
@@ -128,22 +51,12 @@ const REASON_LABELS: Record<string, { bn: string; en: string; type: 'emergency' 
 export default function AdminModerationPage() {
   const { locale } = useLocale();
   const isBn = locale === 'bn';
-  const { supabase, isConfigured, isAuthenticated } = useSession();
+  const { supabase } = useSession();
 
-  const [reports, setReports] = useState<ContentReportItem[]>(MOCK_REPORTS);
-
-  useEffect(() => {
-    if (!isConfigured || !isAuthenticated) return;
-    let active = true;
-    listContentReports(supabase)
-      .then((res) => {
-        if (active && res.reports.length > 0) setReports(res.reports);
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
-  }, [isConfigured, isAuthenticated, supabase]);
+  const [reports, setReports, loadState] = useLiveData<ContentReportItem[]>(
+    async (client) => (await listContentReports(client)).reports,
+    { empty: [], sample: [] }
+  );
   const [statusTab, setStatusTab] = useState<ModerationStatus | 'all'>('open');
   const [targetFilter, setTargetFilter] = useState<ReportTarget | 'all'>('all');
   const [selectedReport, setSelectedReport] = useState<ContentReportItem | null>(null);
@@ -180,16 +93,12 @@ export default function AdminModerationPage() {
     setActionLoading(true);
 
     try {
-      if (isConfigured && isAuthenticated) {
-        await moderateContent(supabase, {
-          reportId: selectedReport.id,
-          action: actionType,
-          notes: moderatorNotes || undefined,
-          blockUser: blockUserChecked,
-        });
-      } else {
-        await new Promise((r) => setTimeout(r, 300));
-      }
+      await moderateContent(supabase, {
+        reportId: selectedReport.id,
+        action: actionType,
+        notes: moderatorNotes || undefined,
+        blockUser: blockUserChecked,
+      });
 
       const newStatus: ModerationStatus = actionType === 'dismissed' ? 'dismissed' : 'actioned';
 
@@ -355,6 +264,7 @@ export default function AdminModerationPage() {
         </div>
 
         {/* Content Reports List */}
+        <LoadGate state={loadState}>
         {filteredReports.length === 0 ? (
           <EmptyState
             icon={<span className="text-3xl">🛡️</span>}
@@ -477,6 +387,7 @@ export default function AdminModerationPage() {
             })}
           </div>
         )}
+        </LoadGate>
 
         {/* Moderation Confirmation Modal */}
         <Modal
