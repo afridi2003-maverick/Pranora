@@ -1,19 +1,27 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useLocale } from '@pranora/i18n';
 import { Button, Card, Chip } from '@pranora/ui';
 import {
-  getMyProviderProfile,
-  getMyProviderLocations,
+  getMyClinic,
+  listProviderBookings,
+  confirmBooking,
+  startConsultation,
+  completeBooking,
   getProviderDashboardSummary,
   getProviderSerialQueue,
   type ProviderRow,
   type ProviderLocationRow,
   type ProviderDashboardStats,
   type SerialQueueItem,
+  type TypedSupabaseClient,
 } from '@pranora/api';
 import { useSession } from '../../hooks/useSession';
+import { useLiveData } from '../../hooks/useLiveData';
+import { LoadGate } from '../../components/LoadGate';
+import { bookingErrorKey, formatTime, toDhakaDate } from '../../lib/booking';
+import { NoClinicNotice } from './NoClinicNotice';
 
 // ─── Mock Data ───────────────────────────────────────────────────────────────
 
@@ -69,7 +77,7 @@ const MOCK_STATS: ProviderDashboardStats = {
   todayRevenue: 8750,
 };
 
-interface MockBooking {
+interface ScheduleItem {
   id: string;
   code: string;
   petName: string;
@@ -79,7 +87,7 @@ interface MockBooking {
   status: string;
 }
 
-const MOCK_SCHEDULE: MockBooking[] = [
+const MOCK_SCHEDULE: ScheduleItem[] = [
   { id: 'b1', code: 'PB-20240120-001', petName: 'Moti', ownerName: 'Rahela Khanam', service: 'Wellness Check', startsAt: '09:00', status: 'completed' },
   { id: 'b2', code: 'PB-20240120-002', petName: 'Bilu', ownerName: 'Karim Uddin', service: 'Vaccination', startsAt: '10:00', status: 'completed' },
   { id: 'b3', code: 'PB-20240120-003', petName: 'Sona', ownerName: 'Nasrin Akter', service: 'Surgery Consult', startsAt: '11:00', status: 'in_progress' },
@@ -111,6 +119,14 @@ const STATUS_CHIP_MAP: Record<string, 'pending' | 'confirmed' | 'completed' | 'n
   no_show: 'emergency',
 };
 
+interface DashboardData {
+  profile: ProviderRow;
+  location: ProviderLocationRow;
+  stats: ProviderDashboardStats;
+  serials: SerialQueueItem[];
+  schedule: ScheduleItem[];
+}
+
 type TabKey = 'schedule' | 'serials' | 'bookings' | 'info';
 
 // ─── Component ───────────────────────────────────────────────────────────────
@@ -118,52 +134,51 @@ type TabKey = 'schedule' | 'serials' | 'bookings' | 'info';
 export function ProviderDashboard() {
   const { locale } = useLocale();
   const isBangla = locale === 'bn';
-  const { supabase, isConfigured, isAuthenticated } = useSession();
+  const { supabase, isLive } = useSession();
+  const { t: tr } = useLocale();
 
   const [activeTab, setActiveTab] = useState<TabKey>('schedule');
-  const [profile, setProfile] = useState<ProviderRow>(MOCK_PROFILE);
-  const [location, setLocation] = useState<ProviderLocationRow>(MOCK_LOCATION);
-  const [stats, setStats] = useState<ProviderDashboardStats>(MOCK_STATS);
-  const [serials, setSerials] = useState<SerialQueueItem[]>(MOCK_SERIALS);
-  const [schedule] = useState<MockBooking[]>(MOCK_SCHEDULE);
-  const [nowServing, setNowServing] = useState<number>(MOCK_STATS.currentServingSerial ?? 7);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (!isConfigured || !isAuthenticated) return;
-    let active = true;
-    const client = supabase;
-    getMyProviderProfile(client)
-      .then((p) => {
-        if (!active || !p) return;
-        setProfile(p);
-        getMyProviderLocations(client, p.id)
-          .then((locs) => {
-            if (!active) return;
-            const first = locs?.[0];
-            if (first) {
-              setLocation(first);
-              getProviderDashboardSummary(client, first.id)
-                .then((s) => {
-                  if (active && s) {
-                    setStats(s);
-                    setNowServing(s.currentServingSerial ?? 7);
-                  }
-                })
-                .catch(() => {});
-              getProviderSerialQueue(client, first.id)
-                .then((q) => {
-                  if (active && q && q.length > 0) setSerials(q);
-                })
-                .catch(() => {});
-            }
-          })
-          .catch(() => {});
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
-  }, [isConfigured, isAuthenticated, supabase]);
+  const [data, setData, loadState] = useLiveData<DashboardData | null>(
+    async (client) => {
+      const clinic = await getMyClinic(client);
+      if (!clinic) return null;
+      const locationId = clinic.location.id;
+      const [stats, serials, bookings] = await Promise.all([
+        getProviderDashboardSummary(client, locationId),
+        getProviderSerialQueue(client, locationId),
+        listProviderBookings(client, locationId, { date: toDhakaDate(new Date()) }),
+      ]);
+      return {
+        profile: clinic.provider,
+        location: clinic.location,
+        stats,
+        serials,
+        schedule: bookings.map((b) => ({
+          id: b.id,
+          code: b.code,
+          petName: b.petName ?? '—',
+          ownerName: b.ownerName ?? '—',
+          service: (isBangla ? b.serviceNameBn : null) ?? b.serviceNameEn ?? '—',
+          startsAt: b.startsAt ? formatTime(b.startsAt, isBangla) : '—',
+          status: b.status,
+        })),
+      };
+    },
+    {
+      empty: null,
+      sample: {
+        profile: MOCK_PROFILE,
+        location: MOCK_LOCATION,
+        stats: MOCK_STATS,
+        serials: MOCK_SERIALS,
+        schedule: MOCK_SCHEDULE,
+      },
+      deps: [isBangla],
+    }
+  );
 
   const t = {
     title: isBangla ? 'প্রদানকারী ড্যাশবোর্ড' : 'Provider Dashboard',
@@ -212,16 +227,73 @@ export function ProviderDashboard() {
     viewFullBookings: isBangla ? 'সম্পূর্ণ বুকিং ম্যানেজার দেখুন' : 'View Full Booking Manager',
   };
 
-  // ── Call Next Serial (optimistic) ──────────────────────────────────────────
+  if (loadState.status !== 'ready' || !data) {
+    return (
+      <div className="max-w-6xl mx-auto px-4 py-6 space-y-6">
+        <h1 className="text-2xl font-bold text-gray-900">{t.title}</h1>
+        <LoadGate state={loadState}>
+          <NoClinicNotice />
+        </LoadGate>
+      </div>
+    );
+  }
+
+  const { profile, location, stats, serials, schedule } = data;
+  const nowServing = serials.find((s) => s.status === 'serving')?.serialNo ?? null;
+  const nextInLine = serials.find((s) => s.status === 'waiting');
+
+  /** Saves a change, then loads the day again so every number matches the database. */
+  async function runAction(
+    id: string,
+    save: (client: TypedSupabaseClient) => Promise<unknown>,
+    demo: (prev: DashboardData) => DashboardData
+  ) {
+    setBusyId(id);
+    setActionError(null);
+    try {
+      if (isLive) await save(supabase);
+      else setData((prev) => prev && demo(prev));
+    } catch (err) {
+      setActionError(tr(`booking:errors.${bookingErrorKey(err, 'updateFailed')}`));
+    } finally {
+      if (isLive) loadState.reload();
+      setBusyId(null);
+    }
+  }
+
+  function changeStatus(id: string, status: 'confirmed' | 'in_progress' | 'completed') {
+    const save = { confirmed: confirmBooking, in_progress: startConsultation, completed: completeBooking }[status];
+    return runAction(
+      id,
+      (client) => save(client, id),
+      (prev) => ({
+        ...prev,
+        schedule: prev.schedule.map((b) => (b.id === id ? { ...b, status } : b)),
+      })
+    );
+  }
+
+  /** Finishes the pet being seen now and starts the next one in line. */
   function handleCallNext() {
-    const nextSerial = nowServing + 1;
-    setNowServing(nextSerial);
-    setStats((prev) => ({ ...prev, currentServingSerial: nextSerial }));
-    setSerials((prev) =>
-      prev.map((s) => {
-        if (s.serialNo === nowServing) return { ...s, status: 'completed' as const };
-        if (s.serialNo === nextSerial) return { ...s, status: 'serving' as const };
-        return s;
+    if (!nextInLine) return;
+    const serving = serials.find((s) => s.status === 'serving');
+    return runAction(
+      nextInLine.bookingId,
+      async (client) => {
+        if (serving) await completeBooking(client, serving.bookingId);
+        const booking = schedule.find((b) => b.id === nextInLine.bookingId);
+        if (booking?.status === 'pending') await confirmBooking(client, nextInLine.bookingId);
+        await startConsultation(client, nextInLine.bookingId);
+      },
+      (prev) => ({
+        ...prev,
+        serials: prev.serials.map((s) =>
+          s.bookingId === nextInLine.bookingId
+            ? { ...s, status: 'serving' as const }
+            : s.status === 'serving'
+              ? { ...s, status: 'completed' as const }
+              : s
+        ),
       })
     );
   }
@@ -230,7 +302,7 @@ export function ProviderDashboard() {
   const kpiCards = [
     { label: t.stats.todayAppts, value: stats.todayAppointmentsCount, color: '#2563eb' },
     { label: t.stats.activeSerials, value: stats.activeSerialsCount, color: '#7c3aed' },
-    { label: t.stats.nowServing, value: `#${nowServing}`, color: '#059669' },
+    { label: t.stats.nowServing, value: nowServing ? `#${nowServing}` : '—', color: '#059669' },
     { label: t.stats.pending, value: stats.pendingRequestsCount, color: '#d97706' },
     { label: t.stats.completed, value: stats.completedTodayCount, color: '#16a34a' },
     { label: t.stats.revenue, value: `৳${stats.todayRevenue.toLocaleString('en-BD')}`, color: '#dc2626' },
@@ -266,23 +338,23 @@ export function ProviderDashboard() {
                 <td className="px-4 py-3">
                   <Chip
                     variant="status"
-                    label={b.status.replace(/_/g, ' ')}
+                    label={tr(`booking:status.${b.status.replace(/_([a-z])/g, (_, c: string) => c.toUpperCase())}`)}
                     statusType={STATUS_CHIP_MAP[b.status] ?? 'neutral'}
                   />
                 </td>
                 <td className="px-4 py-3">
                   {b.status === 'pending' && (
-                    <Button size="sm" variant="secondary">
+                    <Button size="sm" variant="secondary" disabled={busyId !== null} onClick={() => changeStatus(b.id, 'confirmed')}>
                       {isBangla ? 'নিশ্চিত করুন' : 'Confirm'}
                     </Button>
                   )}
                   {b.status === 'confirmed' && (
-                    <Button size="sm" variant="primary">
+                    <Button size="sm" variant="primary" disabled={busyId !== null} onClick={() => changeStatus(b.id, 'in_progress')}>
                       {isBangla ? 'শুরু করুন' : 'Start'}
                     </Button>
                   )}
                   {b.status === 'in_progress' && (
-                    <Button size="sm" variant="secondary">
+                    <Button size="sm" variant="secondary" disabled={busyId !== null} onClick={() => changeStatus(b.id, 'completed')}>
                       {isBangla ? 'সম্পন্ন' : 'Complete'}
                     </Button>
                   )}
@@ -318,7 +390,7 @@ export function ProviderDashboard() {
               {t.serials.nowServingLabel}
             </div>
             <div className="text-7xl font-black text-green-700">
-              #{servingItem?.serialNo ?? nowServing}
+              {nowServing ? `#${nowServing}` : '—'}
             </div>
             {servingItem && (
               <div className="text-sm text-green-600 mt-1">{servingItem.patientName} ({servingItem.species})</div>
@@ -329,9 +401,9 @@ export function ProviderDashboard() {
               variant="primary"
               size="lg"
               onClick={handleCallNext}
-              disabled={!hasNext}
+              disabled={!hasNext || busyId !== null}
             >
-              {t.serials.callNext} #{nowServing + 1}
+              {t.serials.callNext}{nextInLine ? ` #${nextInLine.serialNo}` : ''}
             </Button>
             <div className="flex gap-4 text-sm text-gray-500">
               <span>⏳ {waitingItems.length} {t.serials.waiting}</span>
@@ -444,7 +516,7 @@ export function ProviderDashboard() {
           <div className="text-xs text-gray-500 uppercase tracking-wide mb-1">
             {isBangla ? 'বর্তমান সিরিয়াল' : 'Current Serial'}
           </div>
-          <div className="text-2xl font-bold text-green-600">#{nowServing}</div>
+          <div className="text-2xl font-bold text-green-600">{nowServing ? `#${nowServing}` : '—'}</div>
         </div>
       </div>
     );
@@ -473,6 +545,12 @@ export function ProviderDashboard() {
           statusType={profile.verification === 'verified' ? 'completed' : 'pending'}
         />
       </div>
+
+      {actionError && (
+        <p role="alert" className="p-4 bg-red-50 border border-red-200 rounded-xl text-red-800 text-sm">
+          {actionError}
+        </p>
+      )}
 
       {/* KPI Stats Bar */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">

@@ -1,9 +1,10 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useLocale } from '@pranora/i18n';
 import { Button, Card, Chip, Input } from '@pranora/ui';
 import {
+  getMyClinic,
   getVetSchedule,
   saveScheduleRules,
   addAvailabilityException,
@@ -12,6 +13,9 @@ import {
   type AvailabilityException,
 } from '@pranora/api';
 import { useSession } from '../../hooks/useSession';
+import { useLiveData } from '../../hooks/useLiveData';
+import { LoadGate } from '../../components/LoadGate';
+import { NoClinicNotice } from './NoClinicNotice';
 
 // ─── Default Weekly Rules ───────────────────────────────────────────────────
 
@@ -35,14 +39,45 @@ const DEFAULT_EXCEPTIONS: AvailabilityException[] = [
 const DAY_NAMES_EN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const DAY_NAMES_BN = ['রবিবার', 'সোমবার', 'মঙ্গলবার', 'বুধবার', 'বৃহস্পতিবার', 'শুক্রবার', 'শনিবার'];
 
+interface ScheduleData {
+  locationId: string | null;
+  rules: ScheduleRule[];
+  exceptions: AvailabilityException[];
+}
+
 export function VetScheduleManager() {
   const { locale } = useLocale();
   const isBangla = locale === 'bn';
-  const { supabase, isConfigured, isAuthenticated } = useSession();
+  const { t: tr } = useLocale();
+  const { supabase, isLive } = useSession();
 
   const [activeTab, setActiveTab] = useState<'weekly' | 'holidays'>('weekly');
-  const [rules, setRules] = useState<ScheduleRule[]>(DEFAULT_RULES);
-  const [exceptions, setExceptions] = useState<AvailabilityException[]>(DEFAULT_EXCEPTIONS);
+  const [{ locationId, rules, exceptions }, setData, loadState] = useLiveData<ScheduleData>(
+    async (client) => {
+      const clinic = await getMyClinic(client);
+      if (!clinic) return { locationId: null, rules: [], exceptions: [] };
+      const saved = await getVetSchedule(client, clinic.location.id);
+      return {
+        locationId: clinic.location.id,
+        // A day without a saved rule is closed; the default hours are only a starting point.
+        rules: DEFAULT_RULES.map((day) => {
+          const found = saved.rules.find((r) => r.weekday === day.weekday);
+          return found
+            ? { ...found, isActive: true }
+            : { ...day, locationId: clinic.location.id, isActive: false };
+        }),
+        exceptions: saved.exceptions,
+      };
+    },
+    {
+      empty: { locationId: null, rules: [], exceptions: [] },
+      sample: { locationId: 'loc-001', rules: DEFAULT_RULES, exceptions: DEFAULT_EXCEPTIONS },
+    }
+  );
+  const setRules = (update: (prev: ScheduleRule[]) => ScheduleRule[]) =>
+    setData((prev) => ({ ...prev, rules: update(prev.rules) }));
+  const setExceptions = (update: (prev: AvailabilityException[]) => AvailabilityException[]) =>
+    setData((prev) => ({ ...prev, exceptions: update(prev.exceptions) }));
   const [saving, setSaving] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -51,29 +86,6 @@ export function VetScheduleManager() {
   const [holidayDate, setHolidayDate] = useState('');
   const [holidayNote, setHolidayNote] = useState('');
   const [addingHoliday, setAddingHoliday] = useState(false);
-
-  useEffect(() => {
-    if (!isConfigured || !isAuthenticated) return;
-    let active = true;
-    getVetSchedule(supabase, 'loc-001')
-      .then((data) => {
-        if (!active) return;
-        if (data && data.rules && data.rules.length > 0) {
-          const merged = DEFAULT_RULES.map((def) => {
-            const found = data.rules.find((r) => r.weekday === def.weekday);
-            return found ? { ...found, isActive: true } : { ...def, isActive: false };
-          });
-          setRules(merged);
-        }
-        if (data && data.exceptions && data.exceptions.length > 0) {
-          setExceptions(data.exceptions);
-        }
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
-  }, [isConfigured, isAuthenticated, supabase]);
 
   const t = {
     title: isBangla ? 'পশুচিকিৎসক সময়সূচী ও প্রাপ্যতা' : 'Vet Schedule & Availability',
@@ -115,6 +127,7 @@ export function VetScheduleManager() {
   // ── Save Weekly Schedule ───────────────────────────────────────────────────
 
   async function handleSaveSchedule() {
+    if (!locationId) return;
     setErrorMsg(null);
     setSaveSuccess(false);
     const activeRules = rules.filter((r) => r.isActive);
@@ -130,21 +143,17 @@ export function VetScheduleManager() {
 
     setSaving(true);
     try {
-      if (isConfigured && isAuthenticated) {
+      if (isLive) {
         await saveScheduleRules(supabase, {
-          locationId: 'loc-001',
+          locationId,
           rules: activeRules,
         });
       }
       setSaveSuccess(true);
       setTimeout(() => setSaveSuccess(false), 4000);
-    } catch (err) {
+    } catch {
       setErrorMsg(
-        err instanceof Error
-          ? err.message
-          : isBangla
-            ? 'সময়সূচী সংরক্ষণ করা যায়নি।'
-            : 'Failed to save schedule.'
+        tr('common:load.actionFailed')
       );
     } finally {
       setSaving(false);
@@ -155,22 +164,22 @@ export function VetScheduleManager() {
 
   async function handleAddHoliday(e: React.FormEvent) {
     e.preventDefault();
-    if (!holidayDate) return;
+    if (!holidayDate || !locationId) return;
 
     setErrorMsg(null);
     setAddingHoliday(true);
     const newExc: AvailabilityException = {
       id: `exc-${Date.now()}`,
-      locationId: 'loc-001',
+      locationId,
       date: holidayDate,
       isClosed: true,
       note: holidayNote || null,
     };
 
     try {
-      if (isConfigured && isAuthenticated) {
+      if (isLive) {
         const res = await addAvailabilityException(supabase, {
-          locationId: 'loc-001',
+          locationId,
           date: holidayDate,
           isClosed: true,
           note: holidayNote,
@@ -184,13 +193,9 @@ export function VetScheduleManager() {
       );
       setHolidayDate('');
       setHolidayNote('');
-    } catch (err) {
+    } catch {
       setErrorMsg(
-        err instanceof Error
-          ? err.message
-          : isBangla
-            ? 'ছুটির দিন যোগ করা যায়নি।'
-            : 'Failed to add holiday exception.'
+        tr('common:load.actionFailed')
       );
     } finally {
       setAddingHoliday(false);
@@ -202,17 +207,13 @@ export function VetScheduleManager() {
   async function handleDeleteException(id: string) {
     setErrorMsg(null);
     try {
-      if (isConfigured && isAuthenticated) {
+      if (isLive) {
         await deleteAvailabilityException(supabase, id);
       }
       setExceptions((prev) => prev.filter((x) => x.id !== id));
-    } catch (err) {
+    } catch {
       setErrorMsg(
-        err instanceof Error
-          ? err.message
-          : isBangla
-            ? 'ছুটির দিন মুছে ফেলা যায়নি।'
-            : 'Failed to delete holiday exception.'
+        tr('common:load.actionFailed')
       );
     }
   }
@@ -238,7 +239,10 @@ export function VetScheduleManager() {
         </div>
       )}
 
-      {/* Tabs */}
+      <LoadGate state={loadState}>
+      {!locationId ? (
+        <NoClinicNotice />
+      ) : (
       <Card className="overflow-hidden">
         <div className="flex border-b border-gray-200">
           <button
@@ -493,6 +497,8 @@ export function VetScheduleManager() {
           )}
         </div>
       </Card>
+      )}
+      </LoadGate>
     </div>
   );
 }

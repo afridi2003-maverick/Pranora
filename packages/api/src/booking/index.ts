@@ -460,8 +460,8 @@ export async function listProviderBookings(
   }
 
   if (params?.date) {
-    const dayStart = `${params.date}T00:00:00.000Z`;
-    const dayEnd = `${params.date}T23:59:59.999Z`;
+    const dayStart = new Date(`${params.date}T00:00:00+06:00`).toISOString();
+    const dayEnd = new Date(`${params.date}T23:59:59.999+06:00`).toISOString();
     query = query.gte('starts_at', dayStart).lte('starts_at', dayEnd);
   }
 

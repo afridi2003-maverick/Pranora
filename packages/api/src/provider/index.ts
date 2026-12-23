@@ -150,6 +150,15 @@ export async function getMyClinic(client: TypedSupabaseClient): Promise<MyClinic
   return location ? { provider, location } : null;
 }
 
+/** Start and end of today in Dhaka, where the clinics are, whatever the device clock says. */
+function dhakaDay(): { start: Date; end: Date } {
+  const date = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Dhaka' });
+  return {
+    start: new Date(`${date}T00:00:00+06:00`),
+    end: new Date(`${date}T23:59:59.999+06:00`),
+  };
+}
+
 /**
  * PRV-2: Fetch dashboard metric summary for a provider location
  */
@@ -157,10 +166,7 @@ export async function getProviderDashboardSummary(
   client: TypedSupabaseClient,
   locationId: string
 ): Promise<ProviderDashboardStats> {
-  const todayStart = new Date();
-  todayStart.setHours(0, 0, 0, 0);
-  const todayEnd = new Date();
-  todayEnd.setHours(23, 59, 59, 999);
+  const { start: todayStart, end: todayEnd } = dhakaDay();
 
   const { data: bookings, error } = await client
     .from('bookings' as any)
@@ -181,15 +187,14 @@ export async function getProviderDashboardSummary(
     .filter((b) => b.payment_status === 'paid' && b.price != null)
     .reduce((acc, curr) => acc + Number(curr.price || 0), 0);
 
-  // Lowest incomplete serial is currently serving
-  const activeSerials = serialBookings.filter((b) => b.status !== 'completed' && b.status !== 'cancelled_by_owner');
-  const currentServing = activeSerials.length > 0
-    ? Math.min(...activeSerials.map((s) => s.serial_no ?? 1))
-    : 1;
+  const activeSerials = serialBookings.filter((b) =>
+    ['pending', 'confirmed', 'in_progress'].includes(b.status)
+  );
+  const currentServing = activeSerials.find((b) => b.status === 'in_progress')?.serial_no ?? undefined;
 
   return {
     todayAppointmentsCount: todayAppointments.length,
-    activeSerialsCount: serialBookings.length,
+    activeSerialsCount: activeSerials.length,
     currentServingSerial: currentServing,
     todayRevenue,
     pendingRequestsCount: pending.length,
@@ -204,8 +209,7 @@ export async function getProviderSerialQueue(
   client: TypedSupabaseClient,
   locationId: string
 ): Promise<SerialQueueItem[]> {
-  const todayStart = new Date();
-  todayStart.setHours(0, 0, 0, 0);
+  const { start: todayStart, end: todayEnd } = dhakaDay();
 
   const { data, error } = await client
     .from('bookings' as any)
@@ -213,6 +217,8 @@ export async function getProviderSerialQueue(
     .eq('location_id', locationId)
     .eq('type', 'serial')
     .gte('starts_at', todayStart.toISOString())
+    .lte('starts_at', todayEnd.toISOString())
+    .in('status', ['pending', 'confirmed', 'in_progress', 'completed'])
     .order('serial_no', { ascending: true });
 
   if (error) throw error;
