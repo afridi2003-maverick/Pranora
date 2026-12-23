@@ -182,7 +182,10 @@ Deno.serve(async (req: Request) => {
 
         const { error: notifyError } = await supabase.rpc('notify', rpcArgs);
         if (notifyError) {
+          // FIND-32: a failed notify must NOT mark the reminder as sent/done.
+          // Skip it so the next run retries instead of silently dropping it.
           console.warn(`[send-reminders] notify failed for ${reminder.id}:`, notifyError.message);
+          continue;
         }
 
         // Direct SMS invocation if enabled (HLT-6)
