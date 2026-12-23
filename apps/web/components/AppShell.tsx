@@ -3,7 +3,7 @@
 import React, { useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { useLocale } from '@pranora/i18n';
+import { useLocale, type Locale } from '@pranora/i18n';
 import { BottomNav } from '@pranora/ui';
 import { LanguageHeader } from './LanguageHeader';
 import { useSession } from '../hooks/useSession';
@@ -79,11 +79,19 @@ function ClosedNotice({ title, text, homeHref }: { title: string; text: string; 
 }
 
 export function AppShell({ children }: { children: React.ReactNode }) {
-  const { t, locale, isBangla } = useLocale();
+  const { t, locale, setLocale, isBangla } = useLocale();
   const pathname = usePathname() || '/';
   const router = useRouter();
   const { isLoading, isAuthenticated, isConfigured, isAdmin } = useSession();
   const settings = useAppSettings(pathname);
+
+  // The address decides the language, also after the browser's back and forward buttons
+  const addressLocale = /^\/(bn|en)(?=\/|$)/.exec(pathname)?.[1] as Locale | undefined;
+  useEffect(() => {
+    if (addressLocale && addressLocale !== locale) void setLocale(addressLocale);
+    // Only when the address changes: the language button updates both together
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pathname]);
 
   const isAuthPage = isPublicAuthPath(pathname);
   const requiresAuth = isProtectedPath(pathname);

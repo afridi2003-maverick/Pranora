@@ -18,7 +18,8 @@ import { useSession } from '../hooks/useSession';
 
 export function LanguageHeader() {
   const { locale, setLocale, isBangla } = useLocale();
-  const pathname = usePathname() || '/';
+  // Compare pages without regard to the language in the address
+  const pathname = (usePathname() || '/').replace(/^\/(bn|en)(?=\/|$)/, `/${locale}`);
   const router = useRouter();
   const { isAuthenticated, isDemo, user, profile, signOut } = useSession();
   const [theme, setTheme] = useState<'light' | 'dark'>('dark');
@@ -55,6 +56,19 @@ export function LanguageHeader() {
     }
     document.documentElement.setAttribute('data-theme', next);
     document.documentElement.classList.toggle('dark', next === 'dark');
+  };
+
+  // Change the address too, so a reload or a shared link opens in the same language.
+  // replaceState keeps the page mounted, so a half-filled form is not lost.
+  const handleLanguageToggle = () => {
+    const next = isBangla ? 'en' : 'bn';
+    void setLocale(next);
+    const { pathname: path, search, hash } = window.location;
+    window.history.replaceState(
+      null,
+      '',
+      path.replace(/^\/(bn|en)(?=\/|$)/, `/${next}`) + search + hash
+    );
   };
 
   const navLinks = [
@@ -168,7 +182,7 @@ export function LanguageHeader() {
           >
             <button
               type="button"
-              onClick={() => setLocale(isBangla ? 'en' : 'bn')}
+              onClick={handleLanguageToggle}
               aria-label={isBangla ? 'Switch to English' : 'বাংলায় দেখুন'}
               title={isBangla ? 'Switch to English' : 'বাংলায় দেখুন'}
               className={`h-7 px-2 rounded-full text-[11px] font-semibold whitespace-nowrap transition-colors cursor-pointer ${
@@ -355,7 +369,7 @@ export function LanguageHeader() {
             <div className="flex items-center gap-2">
               <button
                 type="button"
-                onClick={() => setLocale(isBangla ? 'en' : 'bn')}
+                onClick={handleLanguageToggle}
                 className="px-3 py-1.5 rounded-full border border-stroke-subtle bg-app-elevated text-xs font-semibold text-content-primary cursor-pointer"
               >
                 {isBangla ? 'English' : 'বাংলা'}
