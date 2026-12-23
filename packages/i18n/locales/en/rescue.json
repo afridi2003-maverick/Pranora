@@ -62,5 +62,19 @@
   "alert": {
     "urgent": "Urgent report! Needs immediate attention.",
     "escalated": "Case has been escalated"
+  },
+  "shelter": {
+    "dashboard": "Shelter dashboard",
+    "none": "You have not registered a shelter yet.",
+    "register": "Register a shelter"
+  },
+  "caseStatus": {
+    "submitted": "Submitted",
+    "underReview": "Under review",
+    "assigned": "Rescuer assigned",
+    "rescueInProgress": "Rescue in progress",
+    "closed": "Closed",
+    "rejected": "Declined",
+    "duplicate": "Duplicate"
   }
 }

@@ -21,9 +21,9 @@ const ALL_SPECIES = [
 
 export function ShelterOnboarding() {
   const router = useRouter();
-  const { locale } = useLocale();
+  const { t, locale } = useLocale();
   const isBn = locale === 'bn';
-  const { supabase, isConfigured, isAuthenticated } = useSession();
+  const { supabase, isLive, needsSignIn } = useSession();
 
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
   const [submitting, setSubmitting] = useState(false);
@@ -33,7 +33,7 @@ export function ShelterOnboarding() {
   // Form state
   const [name, setName] = useState('');
   const [nameBn, setNameBn] = useState('');
-  const [phone, setPhone] = useState('+8801700000000');
+  const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [address, setAddress] = useState('');
   const [addressBn, setAddressBn] = useState('');
@@ -63,6 +63,10 @@ export function ShelterOnboarding() {
   };
 
   const handleSubmit = async () => {
+    if (needsSignIn) {
+      setErrorMessage(t('common:signInNotice.message'));
+      return;
+    }
     setSubmitting(true);
     setErrorMessage(null);
     try {
@@ -81,12 +85,10 @@ export function ShelterOnboarding() {
         documents,
       };
 
-      await registerShelter(isConfigured && isAuthenticated ? supabase : (null as any), payload);
+      if (isLive) await registerShelter(supabase, payload);
       setSubmitted(true);
-    } catch (err: any) {
-      console.warn('Shelter onboarding API warning (using mock success):', err);
-      // For local development or mock auth session, treat as success
-      setSubmitted(true);
+    } catch {
+      setErrorMessage(t('common:load.actionFailed'));
     } finally {
       setSubmitting(false);
     }

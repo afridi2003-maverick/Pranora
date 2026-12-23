@@ -1,7 +1,6 @@
 import type { TypedSupabaseClient } from '../client';
 import type {
   ShelterOnboardingInput,
-  ShelterDashboardStats,
   RescueReviewQueueFilter,
 } from '@pranora/validation';
 import type { AnimalReportRow, RescueCaseRow } from '../rescue';
@@ -79,20 +78,29 @@ export async function getMyShelterProfile(
   return data as unknown as ShelterProviderRow | null;
 }
 
+/** How many animals the shelter said it can hold, or null when it has not said. */
+export async function getShelterCapacity(
+  client: TypedSupabaseClient,
+  shelterId: string
+): Promise<number | null> {
+  const { data, error } = await client
+    .from('provider_locations' as any)
+    .select('capacity')
+    .eq('provider_id', shelterId)
+    .order('created_at', { ascending: true })
+    .limit(1)
+    .maybeSingle();
+
+  if (error) throw error;
+  return (data as unknown as { capacity: number | null } | null)?.capacity ?? null;
+}
+
 /** Get animal_reports with status 'submitted' or 'under_review' for shelter queue, urgency desc */
 export async function getShelterRescueQueue(
   client: TypedSupabaseClient,
   _shelterId?: string
 ): Promise<AnimalReportRow[]> {
-  const { data, error } = await client
-    .from('animal_reports' as any)
-    .select('*')
-    .in('status', ['submitted', 'under_review'])
-    .order('urgency', { ascending: false })
-    .order('created_at', { ascending: true });
-
-  if (error) throw error;
-  return (data ?? []) as unknown as AnimalReportRow[];
+  return getRescueReviewQueue(client);
 }
 
 /**
@@ -105,7 +113,10 @@ export async function getRescueReviewQueue(
 ): Promise<AnimalReportRow[]> {
   let query = client
     .from('animal_reports' as any)
-    .select('*');
+    // An accepted report keeps its status until a rescuer is assigned, so a report
+    // that already has a case must be left out or it would be accepted twice.
+    .select('*, rescue_cases!rescue_cases_report_id_fkey(id)')
+    .is('rescue_cases', null);
 
   if (filter?.status && filter.status !== 'all') {
     query = query.eq('status', filter.status);
@@ -196,27 +207,3 @@ export async function getShelterPendingApplications(
   return (data ?? []) as unknown as AdoptionApplicationRow[];
 }
 
-/** Aggregate dashboard stats for a shelter */
-export async function getShelterDashboardStats(
-  client: TypedSupabaseClient,
-  shelterId: string
-): Promise<ShelterDashboardStats> {
-  const [queue, cases, listings, apps] = await Promise.allSettled([
-    getShelterRescueQueue(client, shelterId),
-    getShelterActiveCases(client, shelterId),
-    getShelterAdoptionListings(client, shelterId),
-    getShelterPendingApplications(client, shelterId),
-  ]);
-
-  return {
-    totalCapacity: 50,
-    currentOccupancy: cases.status === 'fulfilled' ? cases.value.length : 0,
-    pendingQueueCount: queue.status === 'fulfilled' ? queue.value.length : 0,
-    activeCasesCount: cases.status === 'fulfilled' ? cases.value.length : 0,
-    availableListingsCount:
-      listings.status === 'fulfilled'
-        ? listings.value.filter((l) => l.status === 'available').length
-        : 0,
-    pendingApplicationsCount: apps.status === 'fulfilled' ? apps.value.length : 0,
-  };
-}

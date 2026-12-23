@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useLocale } from '@pranora/i18n';
 import { Button, Card, Chip } from '@pranora/ui';
 import {
@@ -8,9 +8,10 @@ import {
   reviewAnimalReport,
   getMyShelterProfile,
   type AnimalReportRow,
-  type ShelterProviderRow,
 } from '@pranora/api';
 import { useSession } from '../../hooks/useSession';
+import { useLiveData } from '../../hooks/useLiveData';
+import { LoadGate } from '../../components/LoadGate';
 
 const MOCK_REVIEW_REPORTS: AnimalReportRow[] = [
   {
@@ -104,36 +105,33 @@ const MOCK_REVIEW_REPORTS: AnimalReportRow[] = [
 ];
 
 export function RescueReviewQueue() {
-  const { locale } = useLocale();
+  const { t, locale } = useLocale();
   const isBn = locale === 'bn';
-  const { supabase, isConfigured, isAuthenticated } = useSession();
+  const { supabase, isLive } = useSession();
 
-  const [reports, setReports] = useState<AnimalReportRow[]>(MOCK_REVIEW_REPORTS);
-  const [shelter, setShelter] = useState<ShelterProviderRow | null>(null);
+  const [{ reports, shelterId }, setData, loadState] = useLiveData<{
+    reports: AnimalReportRow[];
+    shelterId: string | null;
+  }>(
+    async (client) => {
+      const [shelter, reports] = await Promise.all([
+        getMyShelterProfile(client),
+        getRescueReviewQueue(client),
+      ]);
+      return { reports, shelterId: shelter?.id ?? null };
+    },
+    {
+      empty: { reports: [], shelterId: null },
+      sample: { reports: MOCK_REVIEW_REPORTS, shelterId: null },
+    }
+  );
+  const [actionError, setActionError] = useState<string | null>(null);
   const [actionInProgress, setActionInProgress] = useState<string | null>(null);
   const [expandedReportId, setExpandedReportId] = useState<string | null>(null);
 
   // Filters
   const [urgencyFilter, setUrgencyFilter] = useState<string>('all');
   const [speciesFilter, setSpeciesFilter] = useState<string>('all');
-
-  useEffect(() => {
-    if (!isConfigured || !isAuthenticated) return;
-    async function loadQueue() {
-      try {
-        const profile = await getMyShelterProfile(supabase);
-        if (profile) setShelter(profile);
-
-        const data = await getRescueReviewQueue(supabase);
-        if (data && data.length > 0) {
-          setReports(data);
-        }
-      } catch (err) {
-        console.warn('Rescue review queue notice:', err);
-      }
-    }
-    loadQueue();
-  }, []);
 
   // Filtered and priority sorted reports (Critical first)
   const filteredReports = useMemo(() => {
@@ -153,26 +151,17 @@ export function RescueReviewQueue() {
     [reports]
   );
 
-  const handleAcceptReport = async (reportId: string) => {
+  const review = async (reportId: string, accept: boolean) => {
     setActionInProgress(reportId);
+    setActionError(null);
     try {
-      await reviewAnimalReport(isConfigured && isAuthenticated ? supabase : (null as any), reportId, true, shelter?.id);
+      if (isLive) await reviewAnimalReport(supabase, reportId, accept, accept ? shelterId : null);
+      setData((prev) => ({ ...prev, reports: prev.reports.filter((r) => r.id !== reportId) }));
     } catch {
-      // optimistic fallback
+      setActionError(t('common:load.actionFailed'));
+    } finally {
+      setActionInProgress(null);
     }
-    setReports((prev) => prev.filter((r) => r.id !== reportId));
-    setActionInProgress(null);
-  };
-
-  const handleDeclineReport = async (reportId: string) => {
-    setActionInProgress(reportId);
-    try {
-      await reviewAnimalReport(isConfigured && isAuthenticated ? supabase : (null as any), reportId, false);
-    } catch {
-      // optimistic fallback
-    }
-    setReports((prev) => prev.filter((r) => r.id !== reportId));
-    setActionInProgress(null);
   };
 
   const formatElapsed = (iso: string) => {
@@ -208,6 +197,13 @@ export function RescueReviewQueue() {
         </div>
       </div>
 
+      {actionError && (
+        <p role="alert" className="p-4 bg-status-emergency/10 border border-status-emergency/30 rounded-lg text-sm text-status-emergency">
+          {actionError}
+        </p>
+      )}
+
+      <LoadGate state={loadState}>
       {/* Critical Alert Banner if critical reports are pending */}
       {criticalCount > 0 && (
         <div className="p-4 bg-status-emergency/10 border-l-4 border-status-emergency rounded-r-lg flex items-center justify-between">
@@ -404,14 +400,14 @@ export function RescueReviewQueue() {
                   <div className="flex items-center gap-2 self-end md:self-center">
                     <Button
                       variant="secondary"
-                      onClick={() => handleDeclineReport(report.id)}
+                      onClick={() => review(report.id, false)}
                       disabled={actionInProgress === report.id}
                     >
                       {isBn ? 'বাতিল' : 'Decline'}
                     </Button>
                     <Button
                       variant={isCritical ? 'danger' : 'primary'}
-                      onClick={() => handleAcceptReport(report.id)}
+                      onClick={() => review(report.id, true)}
                       disabled={actionInProgress === report.id}
                     >
                       {actionInProgress === report.id
@@ -425,6 +421,7 @@ export function RescueReviewQueue() {
           })
         )}
       </div>
+      </LoadGate>
     </div>
   );
 }
