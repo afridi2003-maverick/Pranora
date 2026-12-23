@@ -23,7 +23,7 @@ import { emailSchema, phoneSchema } from '@pranora/validation';
 import { useSession } from '../../../../hooks/useSession';
 import { authErrorMessage, authLimitMessage } from '../../../../lib/authErrors';
 import { useToast } from '../../../../components/ToastProvider';
-import { safeNextPath } from '../../../../lib/auth-redirect';
+import { afterSignInPath, signupHref } from '../../../../lib/auth-redirect';
 
 type FieldErrors = Partial<Record<'phone' | 'otp', string>>;
 
@@ -51,14 +51,16 @@ export default function LoginPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [next, setNext] = useState<string>();
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
-  const getDestination = () =>
-    safeNextPath(new URLSearchParams(window.location.search).get('next'), `/${locale}/pets`);
+  useEffect(() => {
+    setNext(new URLSearchParams(window.location.search).get('next') ?? undefined);
+  }, []);
 
   useEffect(() => {
     if (isAuthenticated) {
-      router.replace(getDestination());
+      router.replace(afterSignInPath(locale));
     }
   }, [isAuthenticated, locale, router]);
 
@@ -86,7 +88,7 @@ export default function LoginPage() {
         ? 'ডেমো মোডে লগইন হয়েছে (নমুনা ডেটা)'
         : 'Signed in as Demo User (sample data)',
     });
-    router.push(getDestination());
+    router.push(afterSignInPath(locale));
   };
 
   const handleSendOtp = async (e: React.FormEvent) => {
@@ -168,7 +170,7 @@ export default function LoginPage() {
         type: 'success',
         message: isBangla ? 'সফলভাবে লগইন হয়েছে!' : 'Successfully signed in!',
       });
-      router.push(getDestination());
+      router.push(afterSignInPath(locale));
     } catch (err) {
       console.error('Sign-in failed', err);
       setErrorMsg(authErrorMessage(t));
@@ -199,7 +201,7 @@ export default function LoginPage() {
         return;
       }
       await refreshSession();
-      router.push(getDestination());
+      router.push(afterSignInPath(locale));
     } catch (err) {
       console.error('Sign-in failed', err);
       setErrorMsg(authErrorMessage(t));
@@ -439,7 +441,7 @@ export default function LoginPage() {
           <div className="mt-6 pt-4 border-t border-stroke-subtle text-center text-sm text-content-secondary">
             <span>{isBangla ? 'নতুন ব্যবহারকারী?' : "Don't have an account?"} </span>
             <Link
-              href={`/${locale}/signup`}
+              href={signupHref(locale, next)}
               className="font-semibold text-accent hover:underline"
             >
               {isBangla ? 'সাইন আপ' : 'Sign Up'}

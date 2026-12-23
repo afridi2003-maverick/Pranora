@@ -1,6 +1,13 @@
 'use client';
 
-import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 import {
   getProfile,
   getUserRoles,
@@ -55,11 +62,17 @@ const DEMO_ROLES: UserRoleRecord[] = [
   },
 ];
 
+export type RolesStatus = 'loading' | 'ready' | 'error';
+
 export interface SessionContextValue {
   supabase: TypedSupabaseClient;
   user: SessionUser | null;
   profile: ProfileRow | null;
   roles: UserRoleRecord[];
+  /** Types of the businesses this person owns, e.g. 'vet_clinic' or 'pet_shop'. */
+  providerTypes: string[];
+  /** Roles arrive a moment after the session. Never decide on access before this is 'ready'. */
+  rolesStatus: RolesStatus;
   accessToken: string | null;
   isAdmin: boolean;
   isDemo: boolean;
@@ -77,6 +90,18 @@ export interface SessionContextValue {
   authFetch: (input: string, init?: RequestInit) => Promise<Response>;
 }
 
+async function loadAccess(client: TypedSupabaseClient, userId: string) {
+  const roles = await getUserRoles(client, userId);
+  if (!roles.some((r) => r.role === 'provider')) return { roles, providerTypes: [] };
+
+  const { data, error } = await client
+    .from('providers')
+    .select('type')
+    .eq('owner_user_id', userId);
+  if (error) throw error;
+  return { roles, providerTypes: (data ?? []).map((p) => String(p.type)) };
+}
+
 const SessionContext = createContext<SessionContextValue | null>(null);
 
 export function SessionProvider({ children }: { children: React.ReactNode }) {
@@ -84,6 +109,11 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<SessionUser | null>(null);
   const [profile, setProfile] = useState<ProfileRow | null>(null);
   const [roles, setRoles] = useState<UserRoleRecord[]>([]);
+  const [providerTypes, setProviderTypes] = useState<string[]>([]);
+  const [rolesStatus, setRolesStatus] = useState<RolesStatus>('loading');
+  /** The user whose roles are loaded, so refreshing a token does not blank the page. */
+  const rolesOwner = useRef<string | null>(null);
+  const currentUserId = useRef<string | null>(null);
   const [accessToken, setAccessToken] = useState<string | null>(null);
   const [isDemo, setIsDemo] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
@@ -93,6 +123,10 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     setUser(null);
     setProfile(null);
     setRoles([]);
+    setProviderTypes([]);
+    setRolesStatus('loading');
+    rolesOwner.current = null;
+    currentUserId.current = null;
     setAccessToken(null);
     setIsDemo(false);
     if (typeof window !== 'undefined') {
@@ -126,6 +160,8 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     setUser(DEMO_USER);
     setProfile(DEMO_PROFILE);
     setRoles(DEMO_ROLES);
+    setProviderTypes([]);
+    setRolesStatus('ready');
     setAccessToken(null);
     setIsDemo(true);
     setIsLoading(false);
@@ -147,14 +183,26 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
         email: authUser.email ?? null,
       });
       setAccessToken(token);
+      currentUserId.current = authUser.id;
+      if (rolesOwner.current !== authUser.id) setRolesStatus('loading');
 
       try {
-        const [prof, userRoles] = await Promise.all([
+        const [prof, access] = await Promise.all([
           getProfile(supabase, authUser.id).catch(() => null),
-          getUserRoles(supabase, authUser.id).catch(() => []),
+          loadAccess(supabase, authUser.id).catch(() => null),
         ]);
+        if (currentUserId.current !== authUser.id) return;
         setProfile(prof);
-        setRoles(userRoles);
+        if (access) {
+          setRoles(access.roles);
+          setProviderTypes(access.providerTypes);
+          setRolesStatus('ready');
+          rolesOwner.current = authUser.id;
+        } else if (rolesOwner.current !== authUser.id) {
+          setRoles([]);
+          setProviderTypes([]);
+          setRolesStatus('error');
+        }
       } catch {
         // Keep auth user even if profile/roles fail temporarily
       }
@@ -180,6 +228,8 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
             setUser(DEMO_USER);
             setProfile(DEMO_PROFILE);
             setRoles(DEMO_ROLES);
+            setProviderTypes([]);
+            setRolesStatus('ready');
             setAccessToken(null);
             setIsDemo(true);
             return;
@@ -272,6 +322,8 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
         user,
         profile,
         roles,
+        providerTypes,
+        rolesStatus,
         accessToken,
         isAdmin,
         isDemo,

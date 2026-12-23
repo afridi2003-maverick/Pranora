@@ -1,0 +1,11 @@
+{
+  "title": "Admin dashboard",
+  "super": {
+    "title": "Super admin dashboard",
+    "links": {
+      "admin": "Admin panel",
+      "settings": "Platform settings",
+      "audit": "Audit log"
+    }
+  }
+}
