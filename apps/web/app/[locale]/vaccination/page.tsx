@@ -247,23 +247,23 @@ export default function VaccinationPage() {
   };
 
   return (
-    <div className="min-h-screen bg-app-bg">
-      <main className="max-w-6xl mx-auto px-4 py-8">
-        <LoadGate state={petsState}>
-        {pets.length === 0 ? <NoPetsNotice /> : (
-        <LoadGate state={vaccinesState}>
-        <VaccineList
-          pets={pets}
-          selectedPet={selectedPet}
-          onSelectPet={setSelectedPet}
-          vaccinations={currentVaccines}
-          onAutoGenerate={handleAutoGenerate}
-          onRecordDose={handleRecordDose}
-        />
-        </LoadGate>
+    <>
+      <LoadGate state={petsState}>
+        {pets.length === 0 ? (
+          <NoPetsNotice />
+        ) : (
+          <LoadGate state={vaccinesState}>
+            <VaccineList
+              pets={pets}
+              selectedPet={selectedPet}
+              onSelectPet={setSelectedPet}
+              vaccinations={currentVaccines}
+              onAutoGenerate={handleAutoGenerate}
+              onRecordDose={handleRecordDose}
+            />
+          </LoadGate>
         )}
-        </LoadGate>
-      </main>
-    </div>
+      </LoadGate>
+    </>
   );
 }

@@ -49,7 +49,7 @@ const MOCK_NOTIFICATIONS: NotificationItem[] = [
     titleBn: 'টিকার স্মরণিকা',
     titleEn: 'Vaccine Reminder',
     bodyBn: 'মাইলোর র্যাবিস টিকার নির্ধারিত তারিখ আগামী পরশু।',
-    bodyEn: 'Milo\'s Rabies booster vaccine is due in 2 days.',
+    bodyEn: "Milo's Rabies booster vaccine is due in 2 days.",
     data: { screen: 'health', petId: 'pet-001' },
     channel: 'in_app',
     readAt: new Date(Date.now() - 1000 * 60 * 60 * 24).toISOString(),
@@ -68,14 +68,15 @@ export default function NotificationsPage() {
   );
   const [filter, setFilter] = useState<'all' | 'unread'>('all');
 
-  const filteredItems = items.filter((item) =>
-    filter === 'unread' ? !item.isRead : true
-  );
+  const filteredItems = items.filter((item) => (filter === 'unread' ? !item.isRead : true));
 
   const unreadCount = items.filter((item) => !item.isRead).length;
 
   /** Updates the list at once, and puts it back if the server refuses. */
-  const change = async (update: (prev: NotificationItem[]) => NotificationItem[], save: () => Promise<void>) => {
+  const change = async (
+    update: (prev: NotificationItem[]) => NotificationItem[],
+    save: () => Promise<void>
+  ) => {
     const before = items;
     setItems(update);
     if (!isLive) return;
@@ -87,7 +88,11 @@ export default function NotificationsPage() {
     }
   };
 
-  const asRead = (item: NotificationItem) => ({ ...item, isRead: true, readAt: new Date().toISOString() });
+  const asRead = (item: NotificationItem) => ({
+    ...item,
+    isRead: true,
+    readAt: new Date().toISOString(),
+  });
 
   const handleMarkAsRead = (id: string) =>
     change(
@@ -138,40 +143,38 @@ export default function NotificationsPage() {
   };
 
   return (
-    <div className="min-h-screen bg-app-bg text-content-primary">
-      <main className="max-w-3xl mx-auto px-4 py-8">
-        {/* Header */}
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-bold font-bangla text-accent flex items-center gap-2">
-              <span>🔔</span>
-              <span>{isBangla ? 'বিজ্ঞপ্তি' : 'Notifications'}</span>
-              {unreadCount > 0 && (
-                <span className="text-xs bg-green-600 text-white font-sans px-2.5 py-0.5 rounded-full">
-                  {unreadCount}
-                </span>
-              )}
-            </h1>
-            <p className="text-sm text-content-secondary mt-1 font-bangla">
-              {isBangla
-                ? 'আপনার বুকিং, উদ্ধার ও টিকার সকল হালনাগাদ এখানে পাবেন'
-                : 'All updates about your bookings, rescues, and vaccine schedules'}
-            </p>
-          </div>
-
-          {unreadCount > 0 && (
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={handleMarkAllRead}
-              className="text-xs shrink-0"
-            >
-              ✓ {isBangla ? 'সব পড়া হিসেবে চিহ্নিত করুন' : 'Mark all as read'}
-            </Button>
-          )}
+    <>
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div>
+          <h1 className="flex items-center gap-2 text-2xl font-bold text-content-primary sm:text-3xl">
+            <span>{isBangla ? 'বিজ্ঞপ্তি' : 'Notifications'}</span>
+            {unreadCount > 0 && (
+              <span className="text-xs bg-green-600 text-white font-sans px-2.5 py-0.5 rounded-full">
+                {unreadCount}
+              </span>
+            )}
+          </h1>
+          <p className="mt-1 text-base text-content-secondary">
+            {isBangla
+              ? 'আপনার বুকিং, উদ্ধার ও টিকার সকল হালনাগাদ এখানে পাবেন'
+              : 'All updates about your bookings, rescues, and vaccine schedules'}
+          </p>
         </div>
 
-        <LoadGate state={loadState}>
+        {unreadCount > 0 && (
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={handleMarkAllRead}
+            className="text-xs shrink-0"
+          >
+            ✓ {isBangla ? 'সব পড়া হিসেবে চিহ্নিত করুন' : 'Mark all as read'}
+          </Button>
+        )}
+      </div>
+
+      <LoadGate state={loadState}>
         {/* Filter Chips */}
         <div className="flex items-center gap-2 mb-4">
           <Chip
@@ -230,7 +233,11 @@ export default function NotificationsPage() {
                         {body}
                       </p>
                       <div className="flex items-center justify-between text-xs text-content-secondary">
-                        <span>{new Date(item.createdAt).toLocaleDateString(locale === 'bn' ? 'bn-BD' : 'en-GB')}</span>
+                        <span>
+                          {new Date(item.createdAt).toLocaleDateString(
+                            locale === 'bn' ? 'bn-BD' : 'en-GB'
+                          )}
+                        </span>
                         <div className="flex items-center gap-3">
                           {!item.isRead && (
                             <button
@@ -261,8 +268,7 @@ export default function NotificationsPage() {
             })}
           </div>
         )}
-        </LoadGate>
-      </main>
-    </div>
+      </LoadGate>
+    </>
   );
 }

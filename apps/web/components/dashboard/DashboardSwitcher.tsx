@@ -15,7 +15,11 @@ export function DashboardSwitcher({ current }: { current: DashboardKey }) {
   const router = useRouter();
   const id = useId();
 
-  const options = access.allowed.includes(current) ? access.allowed : [current, ...access.allowed];
+  // The super admin menu already contains the admin pages
+  const allowed = access.allowed.filter(
+    (key) => key !== 'admin' || !access.allowed.includes('superadmin')
+  );
+  const options = allowed.includes(current) ? allowed : [current, ...allowed];
   if (status !== 'ready' || !user || options.length < 2) return null;
 
   const handleChange = (event: React.ChangeEvent<HTMLSelectElement>) => {

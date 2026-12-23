@@ -17,6 +17,7 @@ import {
   type UserRoleRecord,
 } from '@pranora/api';
 import { isAdminRole } from '../lib/adminRoles';
+import { saveDashboardChoice } from '../lib/dashboardRoles';
 import { getSupabaseBrowserClient, isSupabaseConfigured } from '../lib/supabase';
 
 export interface SessionUser {
@@ -30,38 +31,50 @@ export const isDemoLoginEnabled =
 
 const DEMO_STORAGE_KEY = 'pranora-demo-session';
 
-const DEMO_USER: SessionUser = {
-  id: 'demo-user-pranora',
-  phone: '+8801700000000',
-  email: null,
-};
+export type DemoRole = 'consumer' | 'admin' | 'superadmin';
 
-const DEMO_PROFILE: ProfileRow = {
-  id: 'demo-user-pranora',
-  full_name: 'ডেমো ব্যবহারকারী',
-  phone: '+8801700000000',
-  email: null,
-  email_verified: true,
-  email_verified_at: '2026-01-01T00:00:00.000Z',
-  avatar_url: null,
-  locale: 'bn',
-  district_id: 18,
-  push_token: null,
-  sms_opt_in: false,
-  created_at: '2026-01-01T00:00:00.000Z',
-  updated_at: '2026-01-01T00:00:00.000Z',
-};
-
-const DEMO_ROLES: UserRoleRecord[] = [
-  {
-    user_id: 'demo-user-pranora',
-    role: 'owner',
+/** Demo people have no access token, so whatever role they show, the server refuses them. */
+function createDemo(role: DemoRole) {
+  const id = role === 'consumer' ? 'demo-user-pranora' : `demo-${role}-pranora`;
+  const since = '2026-01-01T00:00:00.000Z';
+  const profile: ProfileRow = {
+    id,
+    full_name: 'ডেমো ব্যবহারকারী',
+    phone: '+8801700000000',
+    email: null,
+    email_verified: true,
+    email_verified_at: since,
+    avatar_url: null,
+    locale: 'bn',
+    district_id: 18,
+    push_token: null,
+    sms_opt_in: false,
+    created_at: since,
+    updated_at: since,
+  };
+  const held = role === 'consumer' ? (['owner'] as const) : (['owner', role] as const);
+  const roles: UserRoleRecord[] = held.map((name) => ({
+    user_id: id,
+    role: name,
     status: 'verified',
     verified_by: null,
     verified_at: null,
-    created_at: '2026-01-01T00:00:00.000Z',
-  },
-];
+    created_at: since,
+  }));
+  return { user: { id, phone: profile.phone, email: null } as SessionUser, profile, roles };
+}
+
+/** The demo chosen in this browser tab, if any. */
+function savedDemo(): DemoRole | null {
+  if (!isDemoLoginEnabled || typeof window === 'undefined') return null;
+  try {
+    const saved = window.sessionStorage.getItem(DEMO_STORAGE_KEY);
+    if (saved === 'admin' || saved === 'superadmin') return saved;
+    return saved ? 'consumer' : null;
+  } catch {
+    return null;
+  }
+}
 
 export type RolesStatus = 'loading' | 'ready' | 'error';
 
@@ -86,7 +99,7 @@ export interface SessionContextValue {
   /** Real backend, but nobody is signed in: actions must ask for sign-in, not pretend to work. */
   needsSignIn: boolean;
   refreshSession: () => Promise<void>;
-  signInDemo: () => void;
+  signInDemo: (role?: DemoRole) => void;
   signOut: () => Promise<void>;
   authFetch: (input: string, init?: RequestInit) => Promise<Response>;
 }
@@ -149,24 +162,31 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
-  const signInDemo = useCallback(() => {
-    if (!isDemoLoginEnabled) return;
-    if (typeof window !== 'undefined') {
-      try {
-        window.sessionStorage.setItem(DEMO_STORAGE_KEY, 'true');
-      } catch {
-        // ignore storage errors
-      }
-    }
-    setUser(DEMO_USER);
-    setProfile(DEMO_PROFILE);
-    setRoles(DEMO_ROLES);
+  const showDemo = useCallback((role: DemoRole) => {
+    const demo = createDemo(role);
+    setUser(demo.user);
+    setProfile(demo.profile);
+    setRoles(demo.roles);
     setProviderTypes([]);
     setRolesStatus('ready');
     setAccessToken(null);
     setIsDemo(true);
     setIsLoading(false);
   }, []);
+
+  const signInDemo = useCallback(
+    (role: DemoRole = 'consumer') => {
+      if (!isDemoLoginEnabled) return;
+      try {
+        window.sessionStorage.setItem(DEMO_STORAGE_KEY, role);
+      } catch {
+        // The demo still opens; it only ends at the next reload
+      }
+      showDemo(role);
+      saveDashboardChoice(createDemo(role).user.id, role);
+    },
+    [showDemo]
+  );
 
   const loadUserDetails = useCallback(
     async (
@@ -222,22 +242,10 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   const refreshSession = useCallback(async () => {
     setIsLoading(true);
     try {
-      // Restore preset demo session when enabled
-      if (isDemoLoginEnabled && typeof window !== 'undefined') {
-        try {
-          if (window.sessionStorage.getItem(DEMO_STORAGE_KEY) === 'true') {
-            setUser(DEMO_USER);
-            setProfile(DEMO_PROFILE);
-            setRoles(DEMO_ROLES);
-            setProviderTypes([]);
-            setRolesStatus('ready');
-            setAccessToken(null);
-            setIsDemo(true);
-            return;
-          }
-        } catch {
-          // ignore storage errors
-        }
+      const demo = savedDemo();
+      if (demo) {
+        showDemo(demo);
+        return;
       }
 
       const { data, error } = await supabase.auth.getSession();
@@ -263,18 +271,14 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     } finally {
       setIsLoading(false);
     }
-  }, [supabase, loadUserDetails, clearLocalSessionState]);
+  }, [supabase, loadUserDetails, clearLocalSessionState, showDemo]);
 
   useEffect(() => {
     void refreshSession();
 
     const { data: subscription } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === 'SIGNED_OUT' || !session) {
-        const keepDemo =
-          isDemoLoginEnabled &&
-          typeof window !== 'undefined' &&
-          window.sessionStorage.getItem(DEMO_STORAGE_KEY) === 'true';
-        if (!keepDemo) {
+        if (!savedDemo()) {
           clearLocalSessionState();
         }
         setIsLoading(false);
@@ -292,6 +296,10 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
 
   const authFetch = useCallback(
     async (input: string, init: RequestInit = {}) => {
+      if (isDemo && /^\/api\/(admin|superadmin)\//.test(input)) {
+        const { demoAdminResponse } = await import('../lib/demoAdmin');
+        return demoAdminResponse(input, init);
+      }
       const { data } = await supabase.auth.getSession();
       const token = data.session?.access_token ?? accessToken;
 
@@ -309,10 +317,10 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       }
       return res;
     },
-    [supabase, accessToken, handleSignOut]
+    [supabase, accessToken, handleSignOut, isDemo]
   );
 
-  // Demo user ALWAYS has normal owner role only (never admin)
+  // True only for real admins. A demo of the admin pages never counts as one.
   const isAdmin =
     !isDemo && roles.some((r) => isAdminRole(r.role) && r.status === 'verified');
 

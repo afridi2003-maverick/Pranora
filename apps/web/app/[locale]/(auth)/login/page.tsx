@@ -13,11 +13,13 @@ import {
   AlertCircle,
 } from '@pranora/ui';
 import { emailSchema } from '@pranora/validation';
-import { useSession } from '../../../../hooks/useSession';
+import { useSession, type DemoRole } from '../../../../hooks/useSession';
 import { authErrorMessage, authLimitMessage } from '../../../../lib/authErrors';
 import { sendConfirmationEmail } from '../../../../lib/confirmEmail';
 import { useToast } from '../../../../components/ToastProvider';
 import { afterSignInPath, signupHref } from '../../../../lib/auth-redirect';
+
+const DEMOS: DemoRole[] = ['consumer', 'admin', 'superadmin'];
 
 export default function LoginPage() {
   const router = useRouter();
@@ -50,15 +52,9 @@ export default function LoginPage() {
     }
   }, [isAuthenticated, locale, router]);
 
-  const handleDemoLogin = () => {
-    signInDemo();
-    showToast({
-      type: 'success',
-      message: isBangla
-        ? 'ডেমো মোডে লগইন হয়েছে (নমুনা ডেটা)'
-        : 'Signed in as Demo User (sample data)',
-    });
-    router.push(afterSignInPath(locale));
+  const openDemo = (role: DemoRole) => {
+    signInDemo(role);
+    showToast({ type: 'success', message: t('dash-core:demo.started') });
   };
 
   const handleEmailSignIn = async (e: React.FormEvent) => {
@@ -199,13 +195,22 @@ export default function LoginPage() {
           </form>
 
           {isDemoLoginEnabled && (
-            <button
-              type="button"
-              onClick={handleDemoLogin}
-              className="mt-3 w-full min-h-[48px] px-4 py-2.5 rounded-full border border-stroke-medium bg-transparent hover:bg-app-elevated text-sm font-semibold text-content-primary transition-colors cursor-pointer"
+            <section
+              aria-labelledby="demo-title"
+              className="mt-4 space-y-3 border-t border-stroke-subtle pt-5"
             >
-              {isBangla ? 'ডেমো লগইন' : 'Demo Login'}
-            </button>
+              <div>
+                <h2 id="demo-title" className="text-lg font-bold text-content-primary">
+                  {t('dash-core:demo.title')}
+                </h2>
+                <p className="text-sm text-content-secondary">{t('dash-core:demo.note')}</p>
+              </div>
+              {DEMOS.map((role) => (
+                <Button key={role} variant="secondary" isFullWidth onClick={() => openDemo(role)}>
+                  {t(`dash-core:roles.${role}`)}
+                </Button>
+              ))}
+            </section>
           )}
 
           <div className="mt-6 pt-4 border-t border-stroke-subtle text-center text-sm text-content-secondary">

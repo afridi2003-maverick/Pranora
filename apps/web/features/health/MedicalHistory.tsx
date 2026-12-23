@@ -64,8 +64,8 @@ export function MedicalHistory({
     <div className="w-full space-y-6">
       {/* Header & Pet Selection */}
       <div className="bg-app-card border border-stroke-subtle rounded-2xl p-5 shadow-sm">
-        <h1 className="text-xl sm:text-2xl font-bold text-content-primary mb-3">
-          📋 {t('health:medicalHistory.label')}
+        <h1 className="mb-3 text-2xl font-bold text-content-primary sm:text-3xl">
+          {t('health:medicalHistory.label')}
         </h1>
         <PetPicker
           pets={pets}

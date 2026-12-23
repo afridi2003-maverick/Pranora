@@ -30,5 +30,21 @@
     "rejectedText": "Your \"{{role}}\" role is not active. Contact us if you think this is a mistake.",
     "openConsumer": "Open my dashboard",
     "requestRole": "Request a role"
+  },
+  "groups": {
+    "pets": "My animals",
+    "orders": "Bookings and orders",
+    "community": "Adoption and rescue",
+    "messages": "Messages",
+    "queues": "Needs action",
+    "manage": "Manage",
+    "history": "History",
+    "platform": "Platform"
+  },
+  "demoNote": "Demo with sample data. Your changes stay on this screen and are not saved.",
+  "demo": {
+    "title": "Try a demo",
+    "note": "Sample data only. No account needed.",
+    "started": "Demo opened with sample data"
   }
 }

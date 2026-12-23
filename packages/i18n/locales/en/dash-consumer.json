@@ -7,7 +7,9 @@
     "vaccination": "Vaccines",
     "orders": "Shop orders",
     "adoption": "Adoption applications",
-    "reports": "My rescue reports"
+    "reports": "My rescue reports",
+    "medical": "Health records",
+    "notifications": "Notifications"
   },
   "seeAll": "See all",
   "attention": {
@@ -82,5 +84,6 @@
       "rejected": "Not accepted",
       "duplicate": "Already reported"
     }
-  }
+  },
+  "subtitle": "Your animals, bookings and orders in one place."
 }

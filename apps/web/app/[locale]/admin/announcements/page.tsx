@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { useLocale } from '@pranora/i18n';
 import { Button, Card, Input } from '@pranora/ui';
+import { PageHeading } from '../../../../components/dashboard';
 import { useSession } from '../../../../hooks/useSession';
 
 export default function AdminAnnouncementsPage() {
@@ -40,7 +41,9 @@ export default function AdminAnnouncementsPage() {
       const data = await res.json();
       if (!res.ok) {
         // Part of the list may already be notified, and the server says how many.
-        setErrorMsg(/notified before/.test(data.error ?? '') ? data.error : t('common:load.actionFailed'));
+        setErrorMsg(
+          /notified before/.test(data.error ?? '') ? data.error : t('common:load.actionFailed')
+        );
         return;
       }
       setResultMsg(
@@ -60,19 +63,17 @@ export default function AdminAnnouncementsPage() {
   };
 
   return (
-    <div className="max-w-2xl space-y-5">
-      <div>
-        <h1 className="text-2xl font-bold text-content-primary">
-          {isBangla ? 'নোটিফিকেশন ও ঘোষণা' : 'Notifications & Announcements'}
-        </h1>
-        <p className="text-sm text-content-secondary">
-          {isBangla
-            ? 'সকল নিবন্ধিত ব্যবহারকারীর ইনবক্সে একসাথে ঘোষণা পাঠান।'
-            : 'Send an in-app announcement to all registered users.'}
-        </p>
-      </div>
+    <>
+      <PageHeading
+        title={t('dash-admin:nav.announcements')}
+        text={
+          isBangla
+            ? 'নিবন্ধিত সব ব্যবহারকারীর ইনবক্সে একসাথে ঘোষণা পাঠান।'
+            : 'Send an in-app announcement to all registered users.'
+        }
+      />
 
-      <Card className="p-6 border border-stroke-subtle bg-app-card">
+      <Card className="max-w-2xl p-6 border border-stroke-subtle bg-app-card">
         <form onSubmit={handleBroadcast} className="space-y-4">
           <Input
             label={t('admin:announce.titleBn')}
@@ -99,7 +100,7 @@ export default function AdminAnnouncementsPage() {
               value={bodyBn}
               onChange={(e) => setBodyBn(e.target.value)}
               rows={3}
-              className="w-full rounded-xl border border-stroke-subtle bg-app-elevated px-3 py-2 text-sm text-content-primary"
+              className="w-full rounded-xl border border-stroke-subtle bg-app-card px-3 py-2 text-base text-content-primary"
               placeholder="আপনার বার্তা লিখুন..."
             />
           </div>
@@ -114,18 +115,18 @@ export default function AdminAnnouncementsPage() {
               value={bodyEn}
               onChange={(e) => setBodyEn(e.target.value)}
               rows={3}
-              className="w-full rounded-xl border border-stroke-subtle bg-app-elevated px-3 py-2 text-sm text-content-primary"
+              className="w-full rounded-xl border border-stroke-subtle bg-app-card px-3 py-2 text-base text-content-primary"
               placeholder="Write your announcement message..."
             />
           </div>
 
           {errorMsg && (
-            <div className="rounded-lg bg-danger-soft border border-danger-line p-3 text-xs text-danger">
+            <div className="rounded-lg bg-danger-soft border border-danger-line p-3 text-base text-danger">
               {errorMsg}
             </div>
           )}
           {resultMsg && (
-            <div className="rounded-lg bg-app-tinted border border-stroke-medium p-3 text-xs text-accent">
+            <div className="rounded-lg bg-app-tinted border border-stroke-medium p-3 text-base text-accent">
               {resultMsg}
             </div>
           )}
@@ -141,6 +142,6 @@ export default function AdminAnnouncementsPage() {
           </Button>
         </form>
       </Card>
-    </div>
+    </>
   );
 }

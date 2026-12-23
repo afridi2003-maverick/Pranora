@@ -6,9 +6,9 @@
  * Owner: Afridi | Sprint: S4
  */
 
-import React, { useState, useCallback } from 'react';
-import { useLocale } from '@pranora/i18n';
-import { Button, Card, Chip, EmptyState, Modal, Tabs, Textarea } from '@pranora/ui';
+import React, { useState } from 'react';
+import { formatNumber, useLocale } from '@pranora/i18n';
+import { Button, Card, Chip, FileText, Modal, Textarea, User } from '@pranora/ui';
 import {
   listPendingProviders,
   listPendingRoleRequests,
@@ -20,19 +20,14 @@ import {
 } from '@pranora/api';
 import { useSession } from '../../../../hooks/useSession';
 import { useLiveData } from '../../../../hooks/useLiveData';
+import { EmptyState, FilterTabs, PageHeading } from '../../../../components/dashboard';
 import { LoadGate } from '../../../../components/LoadGate';
+import { useToast } from '../../../../components/ToastProvider';
+import { demoState } from '../../../../lib/demoAdmin';
 
 // ─────────────────────────────────────────────
 // Helpers
 // ─────────────────────────────────────────────
-
-const ROLE_EMOJI: Record<VerifiableRole, string> = {
-  rescuer: '🚑',
-  shelter: '🏠',
-  vet: '🩺',
-  provider: '🏥',
-  adoption_lister: '🐾',
-};
 
 const DOC_TYPE_LABEL: Record<string, { bn: string; en: string }> = {
   bvc_certificate: { bn: 'BVC সনদপত্র', en: 'BVC Certificate' },
@@ -69,7 +64,15 @@ interface ConfirmModalProps {
   loading: boolean;
 }
 
-function ConfirmModal({ isOpen, action, targetName, locale, onConfirm, onClose, loading }: ConfirmModalProps) {
+function ConfirmModal({
+  isOpen,
+  action,
+  targetName,
+  locale,
+  onConfirm,
+  onClose,
+  loading,
+}: ConfirmModalProps) {
   const [note, setNote] = useState('');
   const isApprove = action === 'approve';
 
@@ -96,9 +99,7 @@ function ConfirmModal({ isOpen, action, targetName, locale, onConfirm, onClose, 
   return (
     <Modal isOpen={isOpen} onClose={onClose} title={isApprove ? t.approveTitle : t.rejectTitle}>
       <div className="space-y-4">
-        <p className="text-sm text-content-secondary">
-          {isApprove ? t.approveDesc : t.rejectDesc}
-        </p>
+        <p className="text-sm text-content-secondary">{isApprove ? t.approveDesc : t.rejectDesc}</p>
         {!isApprove && (
           <Textarea
             placeholder={t.notePlaceholder}
@@ -155,44 +156,36 @@ function RoleRequestCard({ req, locale, onAction }: RoleCardProps) {
 
   return (
     <Card className="p-4">
-      <div className="flex items-start gap-4">
+      <div className="flex flex-wrap items-start gap-4">
         <div className="w-12 h-12 rounded-full bg-app-tinted flex items-center justify-center text-2xl flex-shrink-0">
           {req.avatar_url ? (
-            <img src={req.avatar_url} alt={name ?? ''} className="w-12 h-12 rounded-full object-cover" />
+            <img
+              src={req.avatar_url}
+              alt={name ?? ''}
+              className="w-12 h-12 rounded-full object-cover"
+            />
           ) : (
-            ROLE_EMOJI[req.role]
+            <User className="h-6 w-6 text-accent" aria-hidden="true" />
           )}
         </div>
 
-        <div className="flex-1 min-w-0">
+        <div className="min-w-0 flex-1 basis-40">
           <div className="flex flex-wrap items-center gap-2 mb-1">
-            <span className="font-semibold text-content-primary truncate">
-              {name ?? '—'}
-            </span>
+            <span className="font-semibold text-content-primary truncate">{name ?? '—'}</span>
             <Chip label={roleLabel} variant="status" statusType="pending" />
           </div>
-          {req.phone && (
-            <p className="text-sm text-content-secondary mb-1">📞 {req.phone}</p>
-          )}
-          <p className="text-xs text-content-secondary">
+          {req.phone && <p className="text-sm text-content-secondary mb-1">{req.phone}</p>}
+          <p className="text-sm text-content-secondary">
             {isBn ? 'আবেদন:' : 'Requested:'} {formatRelativeTime(req.created_at, locale)}
           </p>
         </div>
 
-        <div className="flex flex-col sm:flex-row gap-2 flex-shrink-0">
-          <Button
-            size="sm"
-            variant="primary"
-            onClick={() => onAction(req, 'approve')}
-          >
-            {isBn ? '✅ অনুমোদন' : '✅ Approve'}
+        <div className="flex w-full flex-wrap gap-2 sm:w-auto">
+          <Button variant="primary" onClick={() => onAction(req, 'approve')}>
+            {isBn ? 'অনুমোদন' : 'Approve'}
           </Button>
-          <Button
-            size="sm"
-            variant="danger"
-            onClick={() => onAction(req, 'reject')}
-          >
-            {isBn ? '❌ প্রত্যাখ্যান' : '❌ Reject'}
+          <Button variant="danger" onClick={() => onAction(req, 'reject')}>
+            {isBn ? 'প্রত্যাখ্যান' : 'Reject'}
           </Button>
         </div>
       </div>
@@ -219,16 +212,14 @@ function ProviderDocCard({ doc, locale, onAction }: ProviderDocCardProps) {
 
   return (
     <Card className="p-4">
-      <div className="flex items-start gap-4">
+      <div className="flex flex-wrap items-start gap-4">
         <div className="w-12 h-12 rounded-full bg-app-elevated flex items-center justify-center text-2xl flex-shrink-0">
-          🏥
+          <FileText className="h-6 w-6 text-content-secondary" aria-hidden="true" />
         </div>
 
-        <div className="flex-1 min-w-0">
+        <div className="min-w-0 flex-1 basis-40">
           <div className="flex flex-wrap items-center gap-2 mb-1">
-            <span className="font-semibold text-content-primary truncate">
-              {provName ?? '—'}
-            </span>
+            <span className="font-semibold text-content-primary truncate">{provName ?? '—'}</span>
             <Chip label={isBn ? docLabel.bn : docLabel.en} variant="status" statusType="neutral" />
             <Chip
               label={
@@ -237,31 +228,32 @@ function ProviderDocCard({ doc, locale, onAction }: ProviderDocCardProps) {
                     ? 'অপেক্ষামান'
                     : 'খসড়া'
                   : doc.status === 'pending'
-                  ? 'Pending'
-                  : 'Draft'
+                    ? 'Pending'
+                    : 'Draft'
               }
               variant="status"
               statusType={doc.status === 'pending' ? 'pending' : 'neutral'}
             />
           </div>
-          <p className="text-xs text-content-secondary mb-2">
-            {isBn ? 'জমা দেওয়া হয়েছে:' : 'Submitted:'} {formatRelativeTime(doc.created_at, locale)}
+          <p className="text-sm text-content-secondary mb-2">
+            {isBn ? 'জমা দেওয়া হয়েছে:' : 'Submitted:'}{' '}
+            {formatRelativeTime(doc.created_at, locale)}
           </p>
           <a
             href={`#doc-${doc.id}`}
-            className="text-xs text-accent hover:underline"
+            className="text-sm text-accent hover:underline"
             onClick={(e) => e.preventDefault()}
           >
-            {isBn ? '📎 ডকুমেন্ট দেখুন' : '📎 View Document'}
+            {isBn ? 'ডকুমেন্ট দেখুন' : 'View Document'}
           </a>
         </div>
 
-        <div className="flex flex-col sm:flex-row gap-2 flex-shrink-0">
-          <Button size="sm" variant="primary" onClick={() => onAction(doc, 'approve')}>
-            {isBn ? '✅ অনুমোদন' : '✅ Approve'}
+        <div className="flex w-full flex-wrap gap-2 sm:w-auto">
+          <Button variant="primary" onClick={() => onAction(doc, 'approve')}>
+            {isBn ? 'অনুমোদন' : 'Approve'}
           </Button>
-          <Button size="sm" variant="danger" onClick={() => onAction(doc, 'reject')}>
-            {isBn ? '❌ প্রত্যাখ্যান' : '❌ Reject'}
+          <Button variant="danger" onClick={() => onAction(doc, 'reject')}>
+            {isBn ? 'প্রত্যাখ্যান' : 'Reject'}
           </Button>
         </div>
       </div>
@@ -285,7 +277,7 @@ const ROLE_FILTERS: Array<{ key: VerifiableRole | 'all'; labelBn: string; labelE
 export default function AdminVerificationsPage() {
   const { locale } = useLocale();
   const isBn = locale === 'bn';
-  const { supabase, user } = useSession();
+  const { supabase, user, isLive } = useSession();
 
   const [activeTab, setActiveTab] = useState<'roles' | 'providers'>('roles');
   const [roleFilter, setRoleFilter] = useState<VerifiableRole | 'all'>('all');
@@ -301,7 +293,7 @@ export default function AdminVerificationsPage() {
     },
     {
       empty: { roleRequests: [] as PendingRoleRequest[], providerDocs: [] as ProviderPendingDoc[] },
-      sample: { roleRequests: [] as PendingRoleRequest[], providerDocs: [] as ProviderPendingDoc[] },
+      sample: () => ({ ...demoState().verifications }),
     }
   );
 
@@ -312,12 +304,9 @@ export default function AdminVerificationsPage() {
     target: PendingRoleRequest | ProviderPendingDoc;
   } | null>(null);
 
-  const [toast, setToast] = useState<{ message: string; kind: 'success' | 'error' } | null>(null);
-
-  const showToast = useCallback((message: string, kind: 'success' | 'error') => {
-    setToast({ message, kind });
-    setTimeout(() => setToast(null), 3000);
-  }, []);
+  const { showToast: addToast } = useToast();
+  const showToast = (message: string, kind: 'success' | 'error') =>
+    addToast({ type: kind === 'error' ? 'warning' : kind, message });
 
   const filteredRoles =
     roleFilter === 'all' ? roleRequests : roleRequests.filter((r) => r.role === roleFilter);
@@ -338,40 +327,40 @@ export default function AdminVerificationsPage() {
     try {
       if (pendingAction.type === 'role') {
         const req = pendingAction.target as PendingRoleRequest;
-        await verifyRoleRequest(supabase, {
-          userId: req.user_id,
-          role: req.role,
-          action: pendingAction.action,
-          adminId: user.id,
-        });
-        setQueues((prev) => ({
-          ...prev,
-          roleRequests: prev.roleRequests.filter(
-            (r) => !(r.user_id === req.user_id && r.role === req.role)
-          ),
-        }));
+        if (isLive)
+          await verifyRoleRequest(supabase, {
+            userId: req.user_id,
+            role: req.role,
+            action: pendingAction.action,
+            adminId: user.id,
+          });
+        const others = roleRequests.filter(
+          (r) => !(r.user_id === req.user_id && r.role === req.role)
+        );
+        if (!isLive) demoState().verifications.roleRequests = others;
+        setQueues((prev) => ({ ...prev, roleRequests: others }));
       } else {
         const doc = pendingAction.target as ProviderPendingDoc;
-        await verifyProviderDocument(supabase, {
-          documentId: doc.id,
-          action: pendingAction.action,
-          adminId: user.id,
-          note: note || undefined,
-        });
-        setQueues((prev) => ({
-          ...prev,
-          providerDocs: prev.providerDocs.filter((d) => d.id !== doc.id),
-        }));
+        if (isLive)
+          await verifyProviderDocument(supabase, {
+            documentId: doc.id,
+            action: pendingAction.action,
+            adminId: user.id,
+            note: note || undefined,
+          });
+        const others = providerDocs.filter((d) => d.id !== doc.id);
+        if (!isLive) demoState().verifications.providerDocs = others;
+        setQueues((prev) => ({ ...prev, providerDocs: others }));
       }
 
       showToast(
         pendingAction.action === 'approve'
           ? isBn
-            ? 'সফলভাবে অনুমোদিত হয়েছে ✅'
-            : 'Successfully approved ✅'
+            ? 'সফলভাবে অনুমোদিত হয়েছে'
+            : 'Successfully approved'
           : isBn
-          ? 'প্রত্যাখ্যাত হয়েছে ❌'
-          : 'Request rejected ❌',
+            ? 'প্রত্যাখ্যাত হয়েছে'
+            : 'Request rejected',
         'success'
       );
       setModalOpen(false);
@@ -394,116 +383,86 @@ export default function AdminVerificationsPage() {
     }
     const doc = pendingAction.target as ProviderPendingDoc;
     return isBn
-      ? doc.provider_name_bn ?? doc.provider_name_en ?? '—'
-      : doc.provider_name_en ?? doc.provider_name_bn ?? '—';
+      ? (doc.provider_name_bn ?? doc.provider_name_en ?? '—')
+      : (doc.provider_name_en ?? doc.provider_name_bn ?? '—');
   }
 
   return (
-    <div className="min-h-screen bg-app-bg">
-      {/* Header */}
-      <div className="bg-app-card border-b border-stroke-subtle px-4 py-5">
-        <div className="max-w-3xl mx-auto">
-          <div className="flex items-center gap-3 mb-1">
-            <span className="text-2xl">🛡️</span>
-            <h1 className="text-xl font-bold text-content-primary">
-              {isBn ? 'যাচাই ব্যবস্থাপনা' : 'Verification Management'}
-            </h1>
-            {roleRequests.length + providerDocs.length > 0 && (
-              <span className="ml-auto bg-emergency-600 text-white text-xs font-bold rounded-full px-2 py-0.5">
-                {roleRequests.length + providerDocs.length}
-              </span>
-            )}
-          </div>
-          <p className="text-sm text-content-secondary">
-            {isBn ? 'অপেক্ষামান আবেদনসমূহ পর্যালোচনা করুন' : 'Review pending verification requests'}
-          </p>
-        </div>
-      </div>
+    <>
+      <PageHeading
+        title={isBn ? 'যাচাই' : 'Verifications'}
+        text={
+          isBn ? 'অপেক্ষমাণ আবেদন ও কাগজপত্র দেখুন।' : 'Review waiting role requests and documents.'
+        }
+      />
+      <FilterTabs
+        label={isBn ? 'কী যাচাই করবেন' : 'What to review'}
+        value={activeTab}
+        onChange={setActiveTab}
+        options={[
+          {
+            value: 'roles',
+            label: `${isBn ? 'রোলের আবেদন' : 'Role requests'} (${formatNumber(roleRequests.length, locale)})`,
+          },
+          {
+            value: 'providers',
+            label: `${isBn ? 'সেবাদাতার কাগজপত্র' : 'Provider documents'} (${formatNumber(providerDocs.length, locale)})`,
+          },
+        ]}
+      />
 
-      {/* Tabs */}
-      <div className="max-w-3xl mx-auto px-4 pt-4">
-        <Tabs
-          items={[
-            {
-              id: 'roles',
-              label: isBn ? 'ভূমিকা অনুরোধ' : 'Role Requests',
-              count: roleRequests.length,
-            },
-            {
-              id: 'providers',
-              label: isBn ? 'প্রদানকারী ডকুমেন্ট' : 'Provider Documents',
-              count: providerDocs.length,
-            },
-          ]}
-          activeId={activeTab}
-          onChange={(id) => setActiveTab(id as 'roles' | 'providers')}
-        />
-      </div>
-
-      {/* Content */}
-      <div className="max-w-3xl mx-auto px-4 py-4 pb-24 space-y-4">
+      <div className="space-y-4">
         <LoadGate state={loadState}>
-        {activeTab === 'roles' ? (
-          <>
-            {/* Role filter chips */}
-            <div className="flex gap-2 flex-wrap">
-              {ROLE_FILTERS.map((f) => (
-                <Chip
-                  key={f.key}
-                  label={isBn ? f.labelBn : f.labelEn}
-                  variant="filter"
-                  isSelected={roleFilter === f.key}
-                  onSelect={() => setRoleFilter(f.key as VerifiableRole | 'all')}
-                  className="cursor-pointer"
-                />
-              ))}
-            </div>
+          {activeTab === 'roles' ? (
+            <>
+              <label className="flex max-w-xs flex-col gap-1 text-sm font-medium text-content-secondary">
+                {isBn ? 'কোন রোল' : 'Role'}
+                <select
+                  value={roleFilter}
+                  onChange={(e) => setRoleFilter(e.target.value as VerifiableRole | 'all')}
+                  className="min-h-[48px] rounded-xl border border-stroke-medium bg-app-card px-3 text-base text-content-primary"
+                >
+                  {ROLE_FILTERS.map((f) => (
+                    <option key={f.key} value={f.key}>
+                      {isBn ? f.labelBn : f.labelEn}
+                    </option>
+                  ))}
+                </select>
+              </label>
 
-            {filteredRoles.length === 0 ? (
-              <EmptyState
-                icon="✅"
-                title={isBn ? 'কোনো অপেক্ষামান আবেদন নেই' : 'No pending verifications'}
-                description={
-                  isBn
-                    ? 'সব যাচাই আবেদন পর্যালোচনা করা হয়েছে।'
-                    : 'All verification requests have been reviewed.'
-                }
-              />
-            ) : (
-              filteredRoles.map((req) => (
-                <RoleRequestCard
-                  key={`${req.user_id}-${req.role}`}
-                  req={req}
-                  locale={locale}
-                  onAction={handleRoleAction}
+              {filteredRoles.length === 0 ? (
+                <EmptyState
+                  title={isBn ? 'কোনো অপেক্ষামান আবেদন নেই' : 'No pending verifications'}
                 />
-              ))
-            )}
-          </>
-        ) : (
-          <>
-            {providerDocs.length === 0 ? (
-              <EmptyState
-                icon="✅"
-                title={isBn ? 'কোনো অপেক্ষামান ডকুমেন্ট নেই' : 'No pending documents'}
-                description={
-                  isBn
-                    ? 'সব প্রদানকারীর ডকুমেন্ট পর্যালোচনা করা হয়েছে।'
-                    : 'All provider documents have been reviewed.'
-                }
-              />
-            ) : (
-              providerDocs.map((doc) => (
-                <ProviderDocCard
-                  key={doc.id}
-                  doc={doc}
-                  locale={locale}
-                  onAction={handleProviderAction}
+              ) : (
+                filteredRoles.map((req) => (
+                  <RoleRequestCard
+                    key={`${req.user_id}-${req.role}`}
+                    req={req}
+                    locale={locale}
+                    onAction={handleRoleAction}
+                  />
+                ))
+              )}
+            </>
+          ) : (
+            <>
+              {providerDocs.length === 0 ? (
+                <EmptyState
+                  title={isBn ? 'কোনো অপেক্ষামান ডকুমেন্ট নেই' : 'No pending documents'}
                 />
-              ))
-            )}
-          </>
-        )}
+              ) : (
+                providerDocs.map((doc) => (
+                  <ProviderDocCard
+                    key={doc.id}
+                    doc={doc}
+                    locale={locale}
+                    onAction={handleProviderAction}
+                  />
+                ))
+              )}
+            </>
+          )}
         </LoadGate>
       </div>
 
@@ -520,17 +479,6 @@ export default function AdminVerificationsPage() {
         }}
         loading={actionLoading}
       />
-
-      {/* Toast */}
-      {toast && (
-        <div
-          className={`fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-xl shadow-lg text-white text-sm font-medium ${
-            toast.kind === 'success' ? 'bg-green-600' : 'bg-emergency-600'
-          }`}
-        >
-          {toast.message}
-        </div>
-      )}
-    </div>
+    </>
   );
 }

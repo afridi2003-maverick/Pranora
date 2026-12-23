@@ -1,4 +1,12 @@
-export { DashboardShell, type DashboardNavItem, type DashboardShellProps } from './DashboardShell';
+export {
+  DashboardShell,
+  type DashboardNavGroup,
+  type DashboardNavItem,
+  type DashboardShellProps,
+} from './DashboardShell';
+export { ConsumerFrame } from './ConsumerFrame';
+export { FilterTabs } from './FilterTabs';
+export { isConsumerPage, useAdminMenu } from './menus';
 export { PageHeading } from './PageHeading';
 export { ReasonDialog } from './ReasonDialog';
 export { DashboardSwitcher } from './DashboardSwitcher';

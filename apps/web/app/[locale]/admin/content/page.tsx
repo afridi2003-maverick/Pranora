@@ -1,8 +1,9 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { useLocale } from '@pranora/i18n';
+import { formatNumber, useLocale } from '@pranora/i18n';
 import { Button, Card } from '@pranora/ui';
+import { EmptyState, FilterTabs, PageHeading } from '../../../../components/dashboard';
 import { AdminPager } from '../../../../components/AdminPager';
 import { useSession } from '../../../../hooks/useSession';
 
@@ -18,7 +19,10 @@ function describe(tab: ContentTab, item: any): { state: string; actions: Content
   }
   const state: string = tab === 'providers' ? item.verification : item.status;
   const can = {
-    adoption: { approve: ['draft', 'withdrawn', 'removed'], reject: ['draft', 'available', 'withdrawn'] },
+    adoption: {
+      approve: ['draft', 'withdrawn', 'removed'],
+      reject: ['draft', 'available', 'withdrawn'],
+    },
     rescue: { approve: ['submitted', 'rejected'], reject: ['submitted', 'under_review'] },
     providers: {
       approve: ['draft', 'pending', 'rejected', 'suspended'],
@@ -32,7 +36,7 @@ function describe(tab: ContentTab, item: any): { state: string; actions: Content
 }
 
 export default function AdminContentPage() {
-  const { t, isBangla } = useLocale();
+  const { t, locale, isBangla } = useLocale();
   const { authFetch } = useSession();
 
   const [tab, setTab] = useState<ContentTab>('adoption');
@@ -73,7 +77,8 @@ export default function AdminContentPage() {
         body: JSON.stringify({ type: tab, id, action }),
       });
       await loadContent();
-      if (!res.ok) setError(t(res.status === 409 ? 'admin:content.changed' : 'common:load.actionFailed'));
+      if (!res.ok)
+        setError(t(res.status === 409 ? 'admin:content.changed' : 'common:load.actionFailed'));
     } catch {
       setError(t('common:load.actionFailed'));
     } finally {
@@ -82,7 +87,9 @@ export default function AdminContentPage() {
   };
 
   const handleDelete = async (id: string) => {
-    if (!window.confirm(isBangla ? 'আপনি কি এটি মুছে ফেলতে চান?' : 'Delete this record permanently?')) {
+    if (
+      !window.confirm(isBangla ? 'আপনি কি এটি মুছে ফেলতে চান?' : 'Delete this record permanently?')
+    ) {
       return;
     }
     setBusyId(id);
@@ -92,7 +99,8 @@ export default function AdminContentPage() {
         method: 'DELETE',
       });
       await loadContent();
-      if (!res.ok) setError(t(res.status === 409 ? 'admin:content.inUse' : 'common:load.actionFailed'));
+      if (!res.ok)
+        setError(t(res.status === 409 ? 'admin:content.inUse' : 'common:load.actionFailed'));
     } catch {
       setError(t('common:load.actionFailed'));
     } finally {
@@ -110,39 +118,35 @@ export default function AdminContentPage() {
   const totalPages = Math.max(1, Math.ceil(total / 15));
 
   return (
-    <div className="space-y-5">
-      <div>
-        <h1 className="text-2xl font-bold text-content-primary">
-          {isBangla ? 'কন্টেন্ট ও ডেটা ব্যবস্থাপনা' : 'Content & Data Management'}
-        </h1>
-        <p className="text-sm text-content-secondary">
-          {isBangla ? `মোট ${total} টি রেকর্ড` : `${total} records`}
-        </p>
-      </div>
-
-      <div className="flex flex-wrap gap-2">
-        {tabs.map((option) => (
-          <button
-            key={option.id}
-            onClick={() => {
-              setPage(1);
-              setTab(option.id);
-            }}
-            className={`px-4 py-2 rounded-full text-xs font-semibold border transition-colors cursor-pointer ${
-              tab === option.id
-                ? 'bg-btn-primary text-btn-primary-text border-transparent'
-                : 'bg-app-card border-stroke-subtle text-content-secondary hover:text-content-primary'
-            }`}
-          >
-            {isBangla ? option.labelBn : option.labelEn}
-          </button>
-        ))}
-      </div>
+    <>
+      <PageHeading
+        title={t('dash-admin:nav.content')}
+        text={
+          isBangla
+            ? `মোট ${formatNumber(total, locale)} টি রেকর্ড`
+            : `${formatNumber(total, locale)} records`
+        }
+      />
+      <FilterTabs
+        label={t('dash-admin:nav.content')}
+        value={tab}
+        onChange={(value) => {
+          setPage(1);
+          setTab(value);
+        }}
+        options={tabs.map((option) => ({
+          value: option.id,
+          label: isBangla ? option.labelBn : option.labelEn,
+        }))}
+      />
 
       {error && (
-        <div className="rounded-xl border border-danger-line bg-danger-soft p-3 text-sm text-danger">
+        <p
+          role="alert"
+          className="rounded-xl border border-danger-line bg-danger-soft p-3 text-base text-danger"
+        >
           {error}
-        </div>
+        </p>
       )}
 
       {loading ? (
@@ -150,9 +154,7 @@ export default function AdminContentPage() {
           {isBangla ? 'ডেটা লোড হচ্ছে...' : 'Loading records...'}
         </Card>
       ) : items.length === 0 ? (
-        <Card className="p-8 text-center text-sm text-content-secondary">
-          {isBangla ? 'কোনো রেকর্ড পাওয়া যায়নি।' : 'No records found.'}
-        </Card>
+        <EmptyState title={isBangla ? 'কোনো রেকর্ড পাওয়া যায়নি' : 'No records found'} />
       ) : (
         <div className="space-y-3">
           {items.map((item) => (
@@ -161,7 +163,7 @@ export default function AdminContentPage() {
               className="p-4 border border-stroke-subtle bg-app-card flex flex-col sm:flex-row sm:items-center justify-between gap-4"
             >
               <div className="min-w-0 space-y-1">
-                <p className="text-sm font-semibold text-content-primary truncate">
+                <p className="break-words text-base font-semibold text-content-primary">
                   {(isBangla ? item.title_bn || item.name_bn : item.title_en || item.name_en) ||
                     item.title_en ||
                     item.title_bn ||
@@ -172,9 +174,10 @@ export default function AdminContentPage() {
                     item.species ||
                     item.id}
                 </p>
-                <p className="text-xs text-content-secondary">
-                  ID: <span className="font-mono">{String(item.id).slice(0, 8)}</span> ·{' '}
-                  {t(`admin:content.state.${describe(tab, item).state}` as 'admin:content.state.pending')}
+                <p className="text-sm text-content-secondary">
+                  {t(
+                    `admin:content.state.${describe(tab, item).state}` as 'admin:content.state.pending'
+                  )}
                 </p>
               </div>
               <div className="flex flex-wrap gap-2 shrink-0">
@@ -203,6 +206,6 @@ export default function AdminContentPage() {
       )}
 
       <AdminPager page={page} totalPages={totalPages} onChange={setPage} />
-    </div>
+    </>
   );
 }

@@ -4,7 +4,10 @@ import React from 'react';
 import { useRouter } from 'next/navigation';
 import { useLocale } from '@pranora/i18n';
 import { Button } from '@pranora/ui';
-import { AdoptionApplicationStatusTracker, MOCK_MY_APPLICATIONS } from '../../../../features/adoption';
+import {
+  AdoptionApplicationStatusTracker,
+  MOCK_MY_APPLICATIONS,
+} from '../../../../features/adoption';
 import {
   getMyApplicationsWithListings,
   withdrawAdoptionApplication,
@@ -47,39 +50,31 @@ export default function MyAdoptionApplicationsPage() {
   };
 
   return (
-    <div className="min-h-screen bg-app-bg text-content-primary">
-      <main className="max-w-4xl mx-auto px-4 sm:px-6 py-8">
-        <div className="flex items-center justify-between gap-4 mb-6">
-          <div>
-            <div className="flex items-center gap-2">
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => router.push(`/${locale}/adoption`)}
-              >
-                ← {isBangla ? 'পাবলিক তালিকায় ফিরুন' : 'Back to Listings'}
-              </Button>
-            </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-content-primary mt-2">
-              {isBangla ? 'আমার দত্তক আবেদনসমূহ' : 'My Adoption Applications'}
-            </h1>
-            <p className="text-sm text-content-secondary mt-1">
-              {isBangla
-                ? 'আবেদনের বর্তমান স্থিতি ও মানব পর্যালোচনার অগ্রগতি ট্র্যাক করুন।'
-                : 'Track the status and review progress of your adoption requests.'}
-            </p>
-          </div>
+    <>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold text-content-primary sm:text-3xl">
+            {isBangla ? 'আমার দত্তক আবেদনসমূহ' : 'My Adoption Applications'}
+          </h1>
+          <p className="mt-1 text-base text-content-secondary">
+            {isBangla
+              ? 'আবেদনের বর্তমান স্থিতি ও মানব পর্যালোচনার অগ্রগতি ট্র্যাক করুন।'
+              : 'Track the status and review progress of your adoption requests.'}
+          </p>
         </div>
+        <Button variant="secondary" onClick={() => router.push(`/${locale}/adoption`)}>
+          {t('dash-consumer:adoption.browse')}
+        </Button>
+      </div>
 
-        <LoadGate state={loadState}>
+      <LoadGate state={loadState}>
         <AdoptionApplicationStatusTracker
           initialApplications={applications}
           onWithdrawApplication={handleWithdraw}
           onViewListing={handleViewListing}
           onGoToHandover={handleGoToHandover}
         />
-        </LoadGate>
-      </main>
-    </div>
+      </LoadGate>
+    </>
   );
 }
