@@ -11,7 +11,7 @@
   --bg-app: #10140F;
   --surface-card: #1A1F18;
   --surface-elevated: #222820;
-  --surface-tinted: rgba(111, 175, 122, 0.14);
+  --surface-tinted: #223026;
   --surface-glass: rgba(16, 20, 15, 0.48);
   --surface-secondary: #222820;
 
@@ -54,6 +54,15 @@
   --color-emergency-500: #D13B32;
   --color-emergency-600: #D13B32;
   --color-emergency-700: #B52F27;
+
+  /* Status colours: readable text, a soft background and a line, per theme */
+  --text-danger: #FF8B84;
+  --surface-danger: rgba(209, 59, 50, 0.16);
+  --border-danger: rgba(255, 139, 132, 0.36);
+  --text-warning: #F2C46D;
+  --surface-warning: rgba(232, 166, 43, 0.14);
+  --border-warning: rgba(242, 196, 109, 0.36);
+  --surface-warning-solid: #85560A;
 
   --shadow-1: none;
   --shadow-2: 0 4px 16px rgba(0, 0, 0, 0.24);
@@ -111,9 +120,48 @@
   --btn-primary-bg: #2F6B45;
   --btn-primary-text: #FFFFFF;
 
+  --color-star: #946200;
+  --text-danger: #A32A22;
+  --surface-danger: #FBE9E7;
+  --border-danger: rgba(163, 42, 34, 0.32);
+  --text-warning: #7A4E00;
+  --surface-warning: #FBF1DC;
+  --border-warning: rgba(122, 78, 0, 0.32);
+
   --shadow-1: 0 1px 2px rgba(20, 24, 18, 0.04);
   --shadow-2: 0 6px 20px rgba(20, 24, 18, 0.08);
   --shadow-3: 0 12px 32px rgba(20, 24, 18, 0.12);
+}
+
+/* On touch screens every control is at least 48px high, whatever its padding. */
+@layer base {
+  @media (pointer: coarse) {
+    button:not([role='switch']),
+    select,
+    input:not([type='checkbox'], [type='radio'], [type='hidden'], [type='range']),
+    a[class*='px-'][class*='py-'],
+    a[class*='inline-flex'],
+    a[href^='tel:'],
+    a[href^='mailto:'],
+    footer a,
+    label:has(> input[type='checkbox'], > input[type='radio']) {
+      min-height: 48px;
+    }
+
+    a[class*='px-'][class*='py-'],
+    a[href^='tel:'],
+    a[href^='mailto:'],
+    footer a {
+      display: inline-flex;
+      align-items: center;
+    }
+
+    input[type='checkbox'],
+    input[type='radio'] {
+      min-width: 24px;
+      min-height: 24px;
+    }
+  }
 }
 
 html {

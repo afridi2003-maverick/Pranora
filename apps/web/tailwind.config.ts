@@ -1,5 +1,15 @@
 import type { Config } from 'tailwindcss';
 
+/**
+ * A colour from globals.css. Tailwind writes nothing at all for `bg-accent/20` when the colour is a
+ * plain `var()`, so classes with an opacity are mixed here.
+ */
+const token = (name: string) =>
+  (({ opacityValue }: { opacityValue?: string | number }) =>
+    opacityValue === undefined || Number.isNaN(Number(opacityValue))
+      ? `var(${name})`
+      : `color-mix(in srgb, var(${name}) ${Number(opacityValue) * 100}%, transparent)`) as unknown as string;
+
 const config: Config = {
   darkMode: ['class', '[data-theme="dark"]'],
   content: [
@@ -11,58 +21,71 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        primary: 'var(--color-accent)',
-        accent: 'var(--color-accent)',
-        star: 'var(--color-star)',
+        primary: token('--color-accent'),
+        accent: token('--color-accent'),
+        star: token('--color-star'),
         btn: {
-          primary: 'var(--btn-primary-bg)',
-          'primary-text': 'var(--btn-primary-text)',
+          primary: token('--btn-primary-bg'),
+          'primary-text': token('--btn-primary-text'),
         },
         green: {
-          50: 'var(--color-green-50)',
-          100: 'var(--color-green-100)',
-          200: 'var(--color-green-200)',
-          300: 'var(--color-green-300)',
-          400: 'var(--color-green-400)',
-          500: 'var(--color-green-500)',
-          600: 'var(--color-green-600)',
-          700: 'var(--color-green-700)',
-          800: 'var(--color-green-800)',
-          900: 'var(--color-green-900)',
+          50: token('--color-green-50'),
+          100: token('--color-green-100'),
+          200: token('--color-green-200'),
+          300: token('--color-green-300'),
+          400: token('--color-green-400'),
+          500: token('--color-green-500'),
+          600: token('--color-green-600'),
+          700: token('--color-green-700'),
+          800: token('--color-green-800'),
+          900: token('--color-green-900'),
+          // Near-black green, for text on white or light green in both themes
+          ink: '#10140F',
         },
         lime: {
-          300: 'var(--color-lime-300)',
-          400: 'var(--color-lime-400)',
-          500: 'var(--color-lime-500)',
+          300: token('--color-lime-300'),
+          400: token('--color-lime-400'),
+          500: token('--color-lime-500'),
         },
         emergency: {
-          50: 'var(--color-emergency-50)',
-          500: 'var(--color-emergency-500)',
-          600: 'var(--color-emergency-600)',
-          700: 'var(--color-emergency-700)',
+          50: token('--color-emergency-50'),
+          500: token('--color-emergency-500'),
+          600: token('--color-emergency-600'),
+          700: token('--color-emergency-700'),
+        },
+        danger: {
+          DEFAULT: token('--text-danger'),
+          soft: token('--surface-danger'),
+          line: token('--border-danger'),
+        },
+        warning: {
+          DEFAULT: token('--text-warning'),
+          soft: token('--surface-warning'),
+          line: token('--border-warning'),
+          solid: token('--surface-warning-solid'),
         },
         app: {
-          bg: 'var(--bg-app)',
-          card: 'var(--surface-card)',
-          elevated: 'var(--surface-elevated)',
-          tinted: 'var(--surface-tinted)',
-          glass: 'var(--surface-glass)',
+          bg: token('--bg-app'),
+          card: token('--surface-card'),
+          elevated: token('--surface-elevated'),
+          tinted: token('--surface-tinted'),
+          glass: token('--surface-glass'),
         },
         surface: {
-          secondary: 'var(--surface-secondary)',
+          secondary: token('--surface-secondary'),
         },
         content: {
-          primary: 'var(--text-primary)',
-          secondary: 'var(--text-secondary)',
-          disabled: 'var(--text-disabled)',
-          inverse: 'var(--text-inverse)',
+          primary: token('--text-primary'),
+          secondary: token('--text-secondary'),
+          disabled: token('--text-disabled'),
+          inverse: token('--text-inverse'),
         },
         stroke: {
-          subtle: 'var(--border-subtle)',
-          medium: 'var(--border-medium)',
-          active: 'var(--border-active)',
-          focus: 'var(--border-focus)',
-          glass: 'var(--border-glass)',
+          subtle: token('--border-subtle'),
+          medium: token('--border-medium'),
+          active: token('--border-active'),
+          focus: token('--border-focus'),
+          glass: token('--border-glass'),
         },
       },
       fontFamily: {
