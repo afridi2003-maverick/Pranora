@@ -17,7 +17,8 @@ export type LocationHourInput = z.infer<typeof locationHourSchema>;
  * Provider initial service item schema
  */
 export const providerServiceItemSchema = z.object({
-  serviceName: z.string().min(2, 'Service name must be at least 2 characters'),
+  serviceId: z.number().int().positive(),
+  serviceName: z.string().min(1),
   price: z.number().nonnegative('Price must be non-negative'),
   durationMinutes: z.number().int().positive().default(30),
   species: z.array(speciesTypeSchema).optional(),

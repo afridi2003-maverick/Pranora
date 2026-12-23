@@ -63,44 +63,62 @@ export interface RegisterProviderResponse {
 
 // ── Client Methods ──────────────────────────────────────────────────────────
 
-/** Register a new provider business via register_provider RPC */
+/** Register a new provider business together with its opening hours and services */
 export async function registerProvider(
   client: TypedSupabaseClient,
   input: ProviderOnboardingInput
 ): Promise<RegisterProviderResponse> {
-  const formattedHours = input.hours.map((h) => ({
-    weekday: h.weekday,
-    open_time: h.openTime,
-    close_time: h.closeTime,
-  }));
-
-  const { data, error } = await (client.rpc as unknown as (fn: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: unknown }>)(
-    'register_provider',
-    {
-      p_type: input.type,
-      p_name_en: input.name,
-      p_name_bn: input.nameBn ?? null,
-      p_phone: input.phone,
-      p_email: input.email || null,
-      p_trade_license_no: input.tradeLicenseNo || null,
-      p_website: input.website || null,
-      p_address_en: input.address,
-      p_address_bn: input.addressBn ?? null,
-      p_latitude: input.latitude ?? 23.8103,
-      p_longitude: input.longitude ?? 90.4125,
-      p_upazila_id: input.upazilaId ?? null,
-      p_is_24h: input.is24h,
-      p_has_emergency: input.hasEmergency,
-      p_offers_home_visit: input.offersHomeVisit,
-      p_cancel_cutoff_hours: input.cancelCutoffHours,
-      p_species_treated: input.speciesTreated,
-      p_hours: formattedHours,
-      p_documents: input.documents,
-    }
-  );
+  const { data, error } = await (client as any).rpc('register_provider_with_services', {
+    p_provider: {
+      type: input.type,
+      name_en: input.name,
+      name_bn: input.nameBn || null,
+      phone: input.phone,
+      email: input.email || null,
+      trade_license_no: input.tradeLicenseNo || null,
+      website: input.website || null,
+      address_en: input.address,
+      address_bn: input.addressBn || null,
+      latitude: input.latitude,
+      longitude: input.longitude,
+      upazila_id: input.upazilaId ?? null,
+      is_24h: input.is24h,
+      has_emergency: input.hasEmergency,
+      offers_home_visit: input.offersHomeVisit,
+      cancel_cutoff_hours: input.cancelCutoffHours,
+      species_treated: input.speciesTreated,
+      hours: input.hours
+        .filter((h) => !h.isClosed)
+        .map((h) => ({ weekday: h.weekday, open_time: h.openTime, close_time: h.closeTime })),
+      documents: input.documents,
+    },
+    p_services: input.services.map((s) => ({
+      service_id: s.serviceId,
+      price: s.price,
+      duration_min: s.durationMinutes,
+    })),
+  });
 
   if (error) throw error;
   return data as RegisterProviderResponse;
+}
+
+export interface ServiceOption {
+  id: number;
+  name_en: string;
+  name_bn: string;
+}
+
+/** Catalogue services a business can sell; rescue and adoption are not sold. */
+export async function listSellableServices(client: TypedSupabaseClient): Promise<ServiceOption[]> {
+  const { data, error } = await (client as any)
+    .from('services')
+    .select('id, name_en, name_bn')
+    .eq('is_active', true)
+    .not('slug', 'in', '(shelter_intake,rescue_report,list_for_adoption,adopt_pet)')
+    .order('sort_order');
+  if (error) throw error;
+  return data ?? [];
 }
 
 /** Fetch provider profile owned by the current authenticated user */

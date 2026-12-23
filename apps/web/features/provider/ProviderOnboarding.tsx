@@ -4,9 +4,16 @@ import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useLocale } from '@pranora/i18n';
 import { Button, Card, Input, Textarea, ProgressBar } from '@pranora/ui';
-import { registerProvider } from '@pranora/api';
-import type { ProviderOnboardingInput, ProviderType } from '@pranora/validation';
+import { listSellableServices, registerProvider, type ServiceOption } from '@pranora/api';
+import {
+  bdPhoneRegex,
+  normalizeBdPhoneInput,
+  type ProviderOnboardingInput,
+  type ProviderType,
+} from '@pranora/validation';
+import { useLiveData } from '../../hooks/useLiveData';
 import { useSession } from '../../hooks/useSession';
+import { getCurrentCoords } from '../../lib/geolocation';
 
 const PROVIDER_TYPES: { id: ProviderType; labelEn: string; labelBn: string }[] = [
   { id: 'vet_clinic', labelEn: 'Veterinary Clinic', labelBn: 'ভেটেরিনারি ক্লিনিক' },
@@ -38,10 +45,15 @@ const WEEKDAYS = [
   { day: 5, labelEn: 'Friday', labelBn: 'শুক্রবার' },
 ];
 
+const SAMPLE_SERVICES: ServiceOption[] = [
+  { id: 3, name_en: 'Clinic Visit', name_bn: 'ক্লিনিক ভিজিট' },
+  { id: 5, name_en: 'Vaccination at Clinic', name_bn: 'ক্লিনিকে টিকা' },
+];
+
 export function ProviderOnboarding() {
   const router = useRouter();
-  const { locale, isBangla } = useLocale();
-  const { supabase, isConfigured, isAuthenticated } = useSession();
+  const { t, locale, isBangla } = useLocale();
+  const { supabase, isLive, needsSignIn } = useSession();
 
   const [step, setStep] = useState<1 | 2 | 3 | 4 | 5>(1);
   const [submitting, setSubmitting] = useState(false);
@@ -52,7 +64,7 @@ export function ProviderOnboarding() {
   const [type, setType] = useState<ProviderType>('vet_clinic');
   const [name, setName] = useState('');
   const [nameBn, setNameBn] = useState('');
-  const [phone, setPhone] = useState('+8801700000000');
+  const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [tradeLicenseNo, setTradeLicenseNo] = useState('');
   const [website, setWebsite] = useState('');
@@ -60,10 +72,10 @@ export function ProviderOnboarding() {
   // Step 2: Location
   const [address, setAddress] = useState('');
   const [addressBn, setAddressBn] = useState('');
-  const [latitude, setLatitude] = useState('23.8103');
-  const [longitude, setLongitude] = useState('90.4125');
+  const [latitude, setLatitude] = useState('');
+  const [longitude, setLongitude] = useState('');
   const [is24h, setIs24h] = useState(false);
-  const [hasEmergency, setHasEmergency] = useState(true);
+  const [hasEmergency, setHasEmergency] = useState(false);
   const [offersHomeVisit, setOffersHomeVisit] = useState(false);
   const [cancelCutoffHours, setCancelCutoffHours] = useState(2);
   const [speciesTreated, setSpeciesTreated] = useState<string[]>(['dog', 'cat']);
@@ -79,12 +91,13 @@ export function ProviderOnboarding() {
   );
 
   // Step 4: Services
-  const [services, setServices] = useState<{ serviceName: string; price: number; durationMinutes: number }[]>([
-    { serviceName: 'General Consultation', price: 500, durationMinutes: 20 },
-    { serviceName: 'Rabies & Core Vaccination', price: 800, durationMinutes: 15 },
-  ]);
-  const [newServiceName, setNewServiceName] = useState('');
-  const [newServicePrice, setNewServicePrice] = useState('500');
+  const [catalogue] = useLiveData<ServiceOption[]>((client) => listSellableServices(client), {
+    empty: [],
+    sample: SAMPLE_SERVICES,
+  });
+  const [services, setServices] = useState<ProviderOnboardingInput['services']>([]);
+  const [newServiceId, setNewServiceId] = useState('');
+  const [newServicePrice, setNewServicePrice] = useState('');
 
   // Step 5: Documents
   const [docUrl, setDocUrl] = useState('');
@@ -101,17 +114,30 @@ export function ProviderOnboarding() {
   };
 
   const handleAddService = () => {
-    if (newServiceName.trim()) {
-      setServices([
-        ...services,
-        {
-          serviceName: newServiceName.trim(),
-          price: Number(newServicePrice) || 500,
-          durationMinutes: 20,
-        },
-      ]);
-      setNewServiceName('');
+    const service = catalogue.find((s) => String(s.id) === newServiceId);
+    const price = Number(newServicePrice);
+    if (!service || !newServicePrice.trim() || !(price >= 0)) return;
+    setServices([
+      ...services.filter((s) => s.serviceId !== service.id),
+      {
+        serviceId: service.id,
+        serviceName: isBangla ? service.name_bn : service.name_en,
+        price,
+        durationMinutes: 20,
+      },
+    ]);
+    setNewServiceId('');
+  };
+
+  const handleUseMyLocation = async () => {
+    const coords = await getCurrentCoords();
+    if (!coords) {
+      setErrorMessage(t('provider:onboarding.locationUnavailable'));
+      return;
     }
+    setErrorMessage(null);
+    setLatitude(coords.lat.toFixed(6));
+    setLongitude(coords.lng.toFixed(6));
   };
 
   const handleAddDoc = () => {
@@ -129,14 +155,14 @@ export function ProviderOnboarding() {
       type,
       name: name.trim(),
       nameBn: nameBn.trim() || undefined,
-      phone: phone.trim(),
+      phone: normalizeBdPhoneInput(phone),
       email: email.trim() || undefined,
       tradeLicenseNo: tradeLicenseNo.trim() || undefined,
       website: website.trim() || undefined,
       address: address.trim(),
       addressBn: addressBn.trim() || undefined,
-      latitude: parseFloat(latitude) || 23.8103,
-      longitude: parseFloat(longitude) || 90.4125,
+      latitude: parseFloat(latitude),
+      longitude: parseFloat(longitude),
       is24h,
       hasEmergency,
       offersHomeVisit,
@@ -153,18 +179,16 @@ export function ProviderOnboarding() {
     };
 
     try {
-      if (isConfigured && isAuthenticated) {
+      if (needsSignIn) {
+        setErrorMessage(t('common:signInNotice.message'));
+        return;
+      }
+      if (isLive) {
         await registerProvider(supabase, payload);
       }
       setSubmitted(true);
-    } catch (err) {
-      setErrorMessage(
-        err instanceof Error
-          ? err.message
-          : isBangla
-            ? 'নিবন্ধন জমা দেওয়া যায়নি। আবার চেষ্টা করুন।'
-            : 'Failed to submit provider registration. Please try again.'
-      );
+    } catch {
+      setErrorMessage(t('common:load.actionFailed'));
     } finally {
       setSubmitting(false);
     }
@@ -199,6 +223,10 @@ export function ProviderOnboarding() {
   }
 
   const stepProgress = step * 20;
+  // Bangladesh lies within these bounds; anything else is a typing mistake.
+  const lat = parseFloat(latitude);
+  const lng = parseFloat(longitude);
+  const hasValidCoords = lat > 20 && lat < 27 && lng > 88 && lng < 93;
 
   return (
     <div className="max-w-3xl mx-auto py-8 px-4 space-y-6">
@@ -331,6 +359,10 @@ export function ProviderOnboarding() {
                 onChange={(e) => setLongitude(e.target.value)}
               />
             </div>
+
+            <Button type="button" variant="secondary" onClick={handleUseMyLocation}>
+              {t('provider:onboarding.useMyLocation')}
+            </Button>
 
             <div className="space-y-3 pt-2">
               <div className="flex items-center gap-3">
@@ -504,13 +536,19 @@ export function ProviderOnboarding() {
                 {isBangla ? 'নতুন সেবা যোগ করুন:' : 'Add a service:'}
               </span>
               <div className="flex gap-2">
-                <input
-                  type="text"
-                  placeholder={isBangla ? 'সেবার নাম' : 'Service name'}
-                  value={newServiceName}
-                  onChange={(e) => setNewServiceName(e.target.value)}
-                  className="flex-1 text-sm px-3 py-2 border rounded-md"
-                />
+                <select
+                  aria-label={isBangla ? 'সেবা' : 'Service'}
+                  value={newServiceId}
+                  onChange={(e) => setNewServiceId(e.target.value)}
+                  className="flex-1 min-w-0 min-h-[48px] text-base px-3 border rounded-md bg-app-card text-content-primary"
+                >
+                  <option value="">{t('provider:onboarding.chooseService')}</option>
+                  {catalogue.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {isBangla ? s.name_bn : s.name_en}
+                    </option>
+                  ))}
+                </select>
                 <input
                   type="number"
                   placeholder="৳"
@@ -601,8 +639,20 @@ export function ProviderOnboarding() {
                   setErrorMessage(isBangla ? 'ক্লিনিকের নাম লিখুন' : 'Please provide clinic name');
                   return;
                 }
+                if (step === 1 && !bdPhoneRegex.test(normalizeBdPhoneInput(phone))) {
+                  setErrorMessage(t('rescue:validation.invalid_phone'));
+                  return;
+                }
                 if (step === 2 && !address.trim()) {
                   setErrorMessage(isBangla ? 'ক্লিনিকের ঠিকানা লিখুন' : 'Please provide clinic address');
+                  return;
+                }
+                if (step === 2 && !hasValidCoords) {
+                  setErrorMessage(t('provider:onboarding.locationRequired'));
+                  return;
+                }
+                if (step === 3 && !is24h && hours.every((h) => h.isClosed)) {
+                  setErrorMessage(t('provider:onboarding.hoursRequired'));
                   return;
                 }
                 setErrorMessage(null);
