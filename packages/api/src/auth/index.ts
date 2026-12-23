@@ -598,6 +598,7 @@ export async function confirmEmailVerification(
 
   const result = (data ?? {}) as {
     success?: boolean;
+    error?: string;
     verification_id?: string;
     email?: string;
     purpose?: EmailVerificationPurpose;
@@ -607,6 +608,9 @@ export async function confirmEmailVerification(
 
   return {
     success: Boolean(result.success ?? true),
+    // FIND-17: surface the RPC's failure message (wrong code / lockout), which
+    // now arrives as a success:false payload rather than a thrown error.
+    error: result.success === false ? result.error : undefined,
     verificationId: result.verification_id,
     email: result.email ?? email,
     purpose: result.purpose ?? purpose,

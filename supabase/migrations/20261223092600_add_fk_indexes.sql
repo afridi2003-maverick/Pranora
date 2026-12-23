@@ -1,0 +1,66 @@
+-- Performance: index unindexed foreign keys (AUDIT FIND-34)
+-- ~61 FKs had no supporting index, hurting joins and cascade checks at
+-- scale (e.g. bookings.pet_id, payments.order_id, addresses.user_id).
+-- Generated from the catalog; idempotent (IF NOT EXISTS). Forward-only.
+
+create index if not exists idx_addresses_upazila_id on public.addresses (upazila_id);
+create index if not exists idx_addresses_user_id on public.addresses (user_id);
+create index if not exists idx_adopter_preferences_district_id on public.adopter_preferences (district_id);
+create index if not exists idx_adoption_applications_reviewed_by on public.adoption_applications (reviewed_by);
+create index if not exists idx_adoption_handovers_to_user_id on public.adoption_handovers (to_user_id);
+create index if not exists idx_adoption_listings_district_id on public.adoption_listings (district_id);
+create index if not exists idx_adoption_listings_upazila_id on public.adoption_listings (upazila_id);
+create index if not exists idx_animal_reports_reviewed_by on public.animal_reports (reviewed_by);
+create index if not exists idx_animal_reports_upazila_id on public.animal_reports (upazila_id);
+create index if not exists idx_app_release_config_updated_by on public.app_release_config (updated_by);
+create index if not exists idx_articles_author_id on public.articles (author_id);
+create index if not exists idx_availability_exceptions_vet_id on public.availability_exceptions (vet_id);
+create index if not exists idx_availability_rules_vet_id on public.availability_rules (vet_id);
+create index if not exists idx_booking_reminders_user_id on public.booking_reminders (user_id);
+create index if not exists idx_bookings_address_id on public.bookings (address_id);
+create index if not exists idx_bookings_pet_id on public.bookings (pet_id);
+create index if not exists idx_bookings_provider_service_id on public.bookings (provider_service_id);
+create index if not exists idx_call_recording_consents_user_id on public.call_recording_consents (user_id);
+create index if not exists idx_call_sessions_initiated_by_user_id on public.call_sessions (initiated_by_user_id);
+create index if not exists idx_content_reports_moderator_id on public.content_reports (moderator_id);
+create index if not exists idx_districts_division_id on public.districts (division_id);
+create index if not exists idx_email_verifications_provider_id on public.email_verifications (provider_id);
+create index if not exists idx_invoices_order_id on public.invoices (order_id);
+create index if not exists idx_invoices_payment_id on public.invoices (payment_id);
+create index if not exists idx_invoices_provider_id on public.invoices (provider_id);
+create index if not exists idx_lost_found_sightings_reporter_user_id on public.lost_found_sightings (reporter_user_id);
+create index if not exists idx_medical_records_created_by on public.medical_records (created_by);
+create index if not exists idx_medical_records_rescue_case_id on public.medical_records (rescue_case_id);
+create index if not exists idx_online_consultations_booking_id on public.online_consultations (booking_id);
+create index if not exists idx_online_consultations_call_session_id on public.online_consultations (call_session_id);
+create index if not exists idx_online_consultations_pet_id on public.online_consultations (pet_id);
+create index if not exists idx_orders_address_id on public.orders (address_id);
+create index if not exists idx_payments_order_id on public.payments (order_id);
+create index if not exists idx_pet_documents_uploaded_by on public.pet_documents (uploaded_by);
+create index if not exists idx_pet_ownership_history_from_user_id on public.pet_ownership_history (from_user_id);
+create index if not exists idx_pet_ownership_history_to_user_id on public.pet_ownership_history (to_user_id);
+create index if not exists idx_pet_taxi_rides_pet_id on public.pet_taxi_rides (pet_id);
+create index if not exists idx_pet_weights_pet_id on public.pet_weights (pet_id);
+create index if not exists idx_pets_breed_id on public.pets (breed_id);
+create index if not exists idx_pets_rescue_case_id on public.pets (rescue_case_id);
+create index if not exists idx_pets_shelter_id on public.pets (shelter_id);
+create index if not exists idx_prescriptions_medical_record_id on public.prescriptions (medical_record_id);
+create index if not exists idx_profiles_district_id on public.profiles (district_id);
+create index if not exists idx_provider_documents_reviewed_by on public.provider_documents (reviewed_by);
+create index if not exists idx_provider_earnings_ledger_booking_id on public.provider_earnings_ledger (booking_id);
+create index if not exists idx_provider_earnings_ledger_payment_id on public.provider_earnings_ledger (payment_id);
+create index if not exists idx_provider_earnings_ledger_payout_id on public.provider_earnings_ledger (payout_id);
+create index if not exists idx_provider_payouts_processed_by on public.provider_payouts (processed_by);
+create index if not exists idx_provider_payouts_requested_by on public.provider_payouts (requested_by);
+create index if not exists idx_reminders_vaccination_id on public.reminders (vaccination_id);
+create index if not exists idx_rescue_assignments_assigned_by on public.rescue_assignments (assigned_by);
+create index if not exists idx_rescuer_profiles_district_id on public.rescuer_profiles (district_id);
+create index if not exists idx_reviews_vet_id on public.reviews (vet_id);
+create index if not exists idx_sitters_user_id on public.sitters (user_id);
+create index if not exists idx_sitting_bookings_pet_id on public.sitting_bookings (pet_id);
+create index if not exists idx_trainers_user_id on public.trainers (user_id);
+create index if not exists idx_training_bookings_pet_id on public.training_bookings (pet_id);
+create index if not exists idx_upazilas_district_id on public.upazilas (district_id);
+create index if not exists idx_user_roles_verified_by on public.user_roles (verified_by);
+create index if not exists idx_vaccinations_given_by_vet_id on public.vaccinations (given_by_vet_id);
+create index if not exists idx_vaccinations_template_id on public.vaccinations (template_id);

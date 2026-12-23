@@ -279,11 +279,10 @@ export function BookingFlow({
       };
 
       let result: CreateBookingResult;
-      try {
-        if (!isConfigured || !isAuthenticated) throw new Error('Demo mode');
-        result = await createBooking(supabase, payload);
-      } catch {
-        // Fallback simulated booking for development/smoke testing
+      if (!isConfigured || !isAuthenticated) {
+        // Demo mode only (no real backend): simulate a booking for smoke testing.
+        // FIND-26: never do this for a configured, signed-in user — a real
+        // rejection must surface as an error, not a fabricated "booked" code.
         result = {
           bookingId: `bk-${Date.now()}`,
           code: `PRN-${Math.random().toString(36).substring(2, 8).toUpperCase()}`,
@@ -291,6 +290,10 @@ export function BookingFlow({
           serialNo: scheduleMode === 'serial' ? selectedSerialNo : null,
           startsAt: payload.startsAt,
         };
+      } else {
+        // Real booking: let any error propagate to the outer catch so the user
+        // sees the actual failure instead of a false success.
+        result = await createBooking(supabase, payload);
       }
 
       // If user selected online payment (SSLCommerz: bKash, Nagad, Rocket, card)

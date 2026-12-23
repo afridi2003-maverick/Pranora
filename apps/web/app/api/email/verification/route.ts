@@ -28,21 +28,23 @@ interface SignedVerifiedPayload {
   verifiedAt: string;
 }
 
-function getSigningSecret(smtpPass?: string): string {
-  const secret =
-    process.env.EMAIL_VERIFICATION_SECRET?.trim() ||
-    smtpPass?.trim() ||
-    process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
-
+function getSigningSecret(): string {
+  // FIND-29: use a dedicated secret only. Falling back to SMTP_PASS or the
+  // service-role key coupled unrelated secrets, so leaking one broke the other.
+  const secret = process.env.EMAIL_VERIFICATION_SECRET?.trim();
   if (secret) return secret;
   if (process.env.NODE_ENV !== 'production') {
     return 'pranora-local-dev-email-secret';
   }
-  throw new Error('EMAIL_VERIFICATION_SECRET or SMTP_PASS must be set in production');
+  throw new Error('EMAIL_VERIFICATION_SECRET must be set in production');
 }
 
-function sha256Hex(value: string): string {
-  return crypto.createHash('sha256').update(value, 'utf8').digest('hex');
+// FIND-28: key the challenge hashes with the server secret. The cookie carries
+// id + email in cleartext, so a plain sha256(id:email:code) let the 6-digit code
+// be brute-forced offline from a stolen cookie (~10^6 hashes). A keyed HMAC can
+// only be computed with the server-side secret, which is never sent to the client.
+function keyedHash(value: string, secret: string): string {
+  return crypto.createHmac('sha256', secret).update(value, 'utf8').digest('hex');
 }
 
 function signPayload(payload: object, secret: string): string {
@@ -134,7 +136,7 @@ function buildVerificationEmailContent(params: {
 
 export async function GET() {
   const smtp = readSmtpConfigFromEnv();
-  const secret = getSigningSecret(smtp?.pass);
+  const secret = getSigningSecret();
   const cookieStore = cookies();
 
   const verified = verifySignedPayload<SignedVerifiedPayload>(
@@ -182,7 +184,7 @@ export async function POST(req: Request) {
     );
   }
 
-  const secret = getSigningSecret(smtp.pass);
+  const secret = getSigningSecret();
   const cookieStore = cookies();
   const body = (await req.json().catch(() => ({}))) as {
     action?: 'request' | 'confirm';
@@ -252,8 +254,8 @@ export async function POST(req: Request) {
     const challenge: SignedChallengePayload = {
       id,
       email: parsed.data,
-      codeHash: sha256Hex(`${id}:${parsed.data}:${code}`),
-      tokenHash: sha256Hex(`token:${token}`),
+      codeHash: keyedHash(`${id}:${parsed.data}:${code}`, secret),
+      tokenHash: keyedHash(`token:${token}`, secret),
       attempts: 0,
       maxAttempts: MAX_ATTEMPTS,
       iatMs: nowMs,
@@ -305,7 +307,7 @@ export async function POST(req: Request) {
     const code = body.code?.trim();
 
     if (token) {
-      if (sha256Hex(`token:${token}`) !== challenge.tokenHash) {
+      if (keyedHash(`token:${token}`, secret) !== challenge.tokenHash) {
         return NextResponse.json(
           { error: 'Invalid verification link.' },
           { status: 400 }
@@ -324,7 +326,7 @@ export async function POST(req: Request) {
           { status: 429 }
         );
       }
-      const codeHash = sha256Hex(`${challenge.id}:${challenge.email}:${code}`);
+      const codeHash = keyedHash(`${challenge.id}:${challenge.email}:${code}`, secret);
       if (codeHash !== challenge.codeHash) {
         const nextAttempts = challenge.attempts + 1;
         const left = Math.max(0, challenge.maxAttempts - nextAttempts);
