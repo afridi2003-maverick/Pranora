@@ -21,6 +21,7 @@ import {
 import { phoneSchema } from '@pranora/validation';
 import { useSession } from '../../../../hooks/useSession';
 import { useToast } from '../../../../components/ToastProvider';
+import { safeNextPath } from '../../../../lib/auth-redirect';
 
 type FieldErrors = Partial<Record<'phone' | 'otp', string>>;
 
@@ -47,9 +48,12 @@ export default function LoginPage() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
+  const getDestination = () =>
+    safeNextPath(new URLSearchParams(window.location.search).get('next'), `/${locale}/pets`);
+
   useEffect(() => {
     if (isAuthenticated) {
-      router.replace(`/${locale}/pets`);
+      router.replace(getDestination());
     }
   }, [isAuthenticated, locale, router]);
 
@@ -77,7 +81,7 @@ export default function LoginPage() {
         ? 'ডেমো মোডে লগইন হয়েছে (নমুনা ডেটা)'
         : 'Signed in as Demo User (sample data)',
     });
-    router.push(`/${locale}/pets`);
+    router.push(getDestination());
   };
 
   const handleSendOtp = async (e: React.FormEvent) => {
@@ -189,7 +193,7 @@ export default function LoginPage() {
         type: 'success',
         message: isBangla ? 'সফলভাবে লগইন হয়েছে!' : 'Successfully signed in!',
       });
-      router.push(`/${locale}/pets`);
+      router.push(getDestination());
     } catch (err) {
       setErrorMsg(
         err instanceof Error

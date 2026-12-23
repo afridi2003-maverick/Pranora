@@ -106,5 +106,9 @@
   "disclaimer": {
     "notVetAdvice": "This is not a substitute for a vet's advice",
     "humanDecides": "Decisions are always made by humans, not AI"
+  },
+  "signInNotice": {
+    "message": "Please sign in to continue.",
+    "action": "Sign in"
   }
 }

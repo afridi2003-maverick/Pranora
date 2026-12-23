@@ -106,5 +106,9 @@
   "disclaimer": {
     "notVetAdvice": "এটি চিকিৎসকের পরামর্শের বিকল্প নয়",
     "humanDecides": "সিদ্ধান্ত সবসময় মানুষ নেন, AI নয়"
+  },
+  "signInNotice": {
+    "message": "চালিয়ে যেতে লগইন করুন।",
+    "action": "লগইন করুন"
   }
 }

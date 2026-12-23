@@ -29,7 +29,9 @@
     },
     "submit": "Submit Report",
     "submitting": "Submitting...",
-    "submitted": "Report submitted"
+    "submitted": "Report submitted",
+    "signIn": "Sign in to send this report, so rescuers can contact you. If the animal is in immediate danger, call 999 or the nearest vet now.",
+    "failed": "Your report was not sent. Check your connection and try again. If it is urgent, call 999."
   },
   "status": {
     "label": "Case Status",

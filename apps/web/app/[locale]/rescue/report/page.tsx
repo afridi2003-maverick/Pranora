@@ -7,6 +7,7 @@ import { Button, Card } from '@pranora/ui';
 import { AnimalReportForm } from '../../../../features/rescue';
 import { createAnimalReport, listMyPets, type CreateReportPayload, type PetRow } from '@pranora/api';
 import { useSession } from '../../../../hooks/useSession';
+import { SignInNotice } from '../../../../components/SignInNotice';
 
 const MOCK_USER_PETS: PetRow[] = [
   {
@@ -61,14 +62,19 @@ const MOCK_USER_PETS: PetRow[] = [
 
 export default function RescueReportPage() {
   const router = useRouter();
-  const { isBangla, locale } = useLocale();
-  const { supabase, user, isConfigured, isAuthenticated } = useSession();
-  const [pets, setPets] = useState<PetRow[]>(MOCK_USER_PETS);
+  const { t, isBangla, locale } = useLocale();
+  const { supabase, user, isLive, isAuthenticated, isLoading } = useSession();
+  const [pets, setPets] = useState<PetRow[]>([]);
   const [submittedReportId, setSubmittedReportId] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
-    if (!isConfigured || !isAuthenticated) return;
+    if (isLoading) return;
+    if (!isLive) {
+      setPets(MOCK_USER_PETS);
+      return;
+    }
+    if (!isAuthenticated) return;
     let active = true;
     async function loadPets() {
       const res = await listMyPets(supabase);
@@ -79,25 +85,27 @@ export default function RescueReportPage() {
     return () => {
       active = false;
     };
-  }, [isConfigured, isAuthenticated, supabase]);
+  }, [isLive, isLoading, isAuthenticated, supabase]);
 
   const handleSubmit = async (payload: CreateReportPayload): Promise<{ error?: string; reportId?: string }> => {
     setIsSubmitting(true);
     try {
-      if (isConfigured && isAuthenticated && user) {
+      if (isLive) {
+        // Never claim a report was sent when nobody received it
+        if (!isAuthenticated || !user) return { error: t('rescue:report.signIn') };
         const created = await createAnimalReport(supabase, user.id, payload);
         setSubmittedReportId(created.id);
         return { reportId: created.id };
       }
 
-      // Demo fallback when offline/unauthenticated
+      // Demo mode only
       await new Promise((resolve) => setTimeout(resolve, 400));
       const generatedId = `rep-${Date.now().toString(36)}`;
       setSubmittedReportId(generatedId);
       return { reportId: generatedId };
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'Failed to submit animal report';
-      return { error: message };
+      console.error('Animal report failed:', err);
+      return { error: t('rescue:report.failed') };
     } finally {
       setIsSubmitting(false);
     }
@@ -168,6 +176,10 @@ export default function RescueReportPage() {
                   : 'Report injured, lost, found, or abandoned animals to activate local rescue and volunteer networks.'}
               </p>
             </div>
+
+            {isLive && !isLoading && !isAuthenticated && (
+              <SignInNotice message={t('rescue:report.signIn')} className="mb-6" />
+            )}
 
             <AnimalReportForm
               userPets={pets}
