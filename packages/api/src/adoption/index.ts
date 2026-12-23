@@ -1,3 +1,4 @@
+import { storePhotos } from '../photos';
 import type { TypedSupabaseClient } from '../client';
 import type {
   SpeciesType,
@@ -340,7 +341,7 @@ export async function createAdoptionListing(
       title_en: payload.title_en ?? null,
       description_bn: payload.description_bn ?? null,
       description_en: payload.description_en ?? null,
-      photos: payload.photos ?? [],
+      photos: await storePhotos(client, payload.photos),
       is_vaccinated: payload.is_vaccinated ?? false,
       is_neutered: payload.is_neutered ?? false,
       district_id: payload.district_id,
@@ -659,7 +660,7 @@ export async function submitAdoptionFollowup(
     p_followup_id: followupId,
     p_wellbeing: wellbeing,
     p_note: note ?? null,
-    p_photos: photos,
+    p_photos: await storePhotos(client, photos),
   });
 
   if (error) throw error;

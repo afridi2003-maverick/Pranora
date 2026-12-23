@@ -1,3 +1,4 @@
+import { storePhotos } from '../photos';
 import type { TypedSupabaseClient } from '../client';
 import type {
   Database,
@@ -152,7 +153,7 @@ export async function createAnimalReport(
       last_seen_at: payload.last_seen_at ?? null,
       contact_phone: payload.contact_phone ?? null,
       description: payload.description ?? null,
-      photos: payload.photos ?? [],
+      photos: await storePhotos(client, payload.photos),
       location: `POINT(${payload.longitude} ${payload.latitude})`,
       area_text: payload.area_text ?? null,
       upazila_id: payload.upazila_id ?? null,
@@ -366,7 +367,7 @@ export async function addRescueCaseUpdate(
       author_id: authorId,
       status: payload.status ?? null,
       note: payload.note ?? null,
-      photos: payload.photos ?? [],
+      photos: await storePhotos(client, payload.photos),
     })
     .select()
     .single();
@@ -694,7 +695,7 @@ export async function submitLostFoundSighting(
     p_report_id: params.reportId,
     p_message: params.message,
     p_location_text: params.locationText ?? null,
-    p_photos: params.photos ?? [],
+    p_photos: await storePhotos(client, params.photos),
     p_contact_phone: params.contactPhone ?? null,
   });
 
