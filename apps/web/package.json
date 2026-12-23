@@ -10,16 +10,18 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@pranora/api": "workspace:*",
+    "@pranora/i18n": "workspace:*",
+    "@pranora/types": "workspace:*",
+    "@pranora/ui": "workspace:*",
+    "@pranora/validation": "workspace:*",
+    "bcryptjs": "^3.0.3",
     "next": "^14.2.24",
     "react": "^18.3.1",
-    "react-dom": "^18.3.1",
-    "@pranora/types": "workspace:*",
-    "@pranora/validation": "workspace:*",
-    "@pranora/api": "workspace:*",
-    "@pranora/ui": "workspace:*",
-    "@pranora/i18n": "workspace:*"
+    "react-dom": "^18.3.1"
   },
   "devDependencies": {
+    "@types/bcryptjs": "^3.0.0",
     "@types/node": "^20.17.24",
     "@types/react": "^18.3.18",
     "@types/react-dom": "^18.3.5",
@@ -29,4 +31,3 @@
     "typescript": "^5.8.0"
   }
 }
-

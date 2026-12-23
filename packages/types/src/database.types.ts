@@ -182,6 +182,11 @@ export interface Database {
           district_id: number | null;
           push_token: string | null;
           sms_opt_in: boolean;
+          is_blocked: boolean;
+          account_status: 'active' | 'suspended' | 'blocked';
+          suspended_reason: string | null;
+          blocked_at: string | null;
+          last_active_at: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -197,6 +202,11 @@ export interface Database {
           district_id?: number | null;
           push_token?: string | null;
           sms_opt_in?: boolean;
+          is_blocked?: boolean;
+          account_status?: 'active' | 'suspended' | 'blocked';
+          suspended_reason?: string | null;
+          blocked_at?: string | null;
+          last_active_at?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -212,8 +222,49 @@ export interface Database {
           district_id?: number | null;
           push_token?: string | null;
           sms_opt_in?: boolean;
+          is_blocked?: boolean;
+          account_status?: 'active' | 'suspended' | 'blocked';
+          suspended_reason?: string | null;
+          blocked_at?: string | null;
+          last_active_at?: string | null;
           created_at?: string;
           updated_at?: string;
+        };
+        Relationships: [];
+      };
+      announcements: {
+        Row: {
+          id: string;
+          title_bn: string;
+          title_en: string;
+          body_bn: string;
+          body_en: string;
+          audience: string;
+          sent_count: number;
+          created_by: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          title_bn: string;
+          title_en: string;
+          body_bn: string;
+          body_en: string;
+          audience?: string;
+          sent_count?: number;
+          created_by?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          title_bn?: string;
+          title_en?: string;
+          body_bn?: string;
+          body_en?: string;
+          audience?: string;
+          sent_count?: number;
+          created_by?: string | null;
+          created_at?: string;
         };
         Relationships: [];
       };
@@ -1826,6 +1877,60 @@ export interface Database {
             created_at: string;
             attempts_remaining: number;
           } | null;
+        };
+      };
+      admin_dashboard_stats: {
+        Args: Record<string, never>;
+        Returns: {
+          totalUsers: number;
+          newUsersToday: number;
+          newUsersWeek: number;
+          activeUsers: number;
+          blockedUsers: number;
+          pendingVerifications: number;
+          openReports: number;
+          urgentRescues: number;
+          totalBookings: number;
+          totalOrders: number;
+        };
+      };
+      admin_update_user_status: {
+        Args: {
+          p_user_id: string;
+          p_status: 'active' | 'suspended' | 'blocked';
+          p_reason?: string | null;
+        };
+        Returns: {
+          success: boolean;
+          userId: string;
+          accountStatus: string;
+        };
+      };
+      admin_set_user_role: {
+        Args: {
+          p_user_id: string;
+          p_role: UserRole;
+          p_status?: VerificationStatus;
+        };
+        Returns: {
+          success: boolean;
+          userId: string;
+          role: UserRole;
+          status: VerificationStatus;
+        };
+      };
+      admin_broadcast_announcement: {
+        Args: {
+          p_title_bn: string;
+          p_title_en: string;
+          p_body_bn: string;
+          p_body_en: string;
+          p_audience?: string;
+        };
+        Returns: {
+          success: boolean;
+          announcementId: string;
+          sentCount: number;
         };
       };
     };

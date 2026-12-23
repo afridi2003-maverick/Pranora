@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
 import { emailSchema } from '@pranora/validation';
+import { requireAuth } from '../../../../lib/server-auth';
 import { readSmtpConfigFromEnv, sendMailViaSmtp } from '../../../../lib/smtp';
 
 export const runtime = 'nodejs';
@@ -132,7 +133,12 @@ function buildVerificationEmailContent(params: {
   return { subject, html, text };
 }
 
-export async function GET() {
+export async function GET(req: Request) {
+  const auth = await requireAuth(req);
+  if (!auth.ok) {
+    return auth.response;
+  }
+
   const smtp = readSmtpConfigFromEnv();
   const secret = getSigningSecret(smtp?.pass);
   const cookieStore = cookies();
@@ -193,6 +199,11 @@ export async function POST(req: Request) {
   };
 
   if (body.action === 'request') {
+    const auth = await requireAuth(req);
+    if (!auth.ok) {
+      return auth.response;
+    }
+
     const parsed = emailSchema.safeParse((body.email || '').trim().toLowerCase());
     if (!parsed.success) {
       return NextResponse.json(

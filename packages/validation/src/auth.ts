@@ -77,3 +77,33 @@ export const requestRoleSchema = z.object({
   notes: z.string().max(500).optional(),
 });
 
+export const passwordSchema = z
+  .string()
+  .min(8, { message: 'Password must be at least 8 characters' })
+  .max(128, { message: 'Password must be under 128 characters' })
+  .regex(/[A-Za-z]/, { message: 'Password must contain at least one letter' })
+  .regex(/[0-9]/, { message: 'Password must contain at least one number' });
+
+export const registerSchema = z.object({
+  fullName: z.string().trim().min(2, 'Full name is required').max(100),
+  email: emailSchema,
+  phone: phoneSchema.optional().or(z.literal('')),
+  password: passwordSchema,
+});
+
+export const loginPasswordSchema = z.object({
+  email: emailSchema,
+  password: z.string().min(1, 'Password is required').max(128),
+});
+
+export const forgotPasswordSchema = z.object({
+  email: emailSchema,
+  locale: z.enum(['bn', 'en']).default('bn'),
+});
+
+export const resetPasswordSchema = z.object({
+  email: emailSchema,
+  code: z.string().trim().regex(/^\d{6}$/, 'Reset code must be 6 digits'),
+  newPassword: passwordSchema,
+});
+

@@ -20,7 +20,7 @@ export function LanguageHeader() {
   const { locale, setLocale, isBangla } = useLocale();
   const pathname = usePathname() || '/';
   const router = useRouter();
-  const { isAuthenticated, user, profile, signOut } = useSession();
+  const { isAuthenticated, isAdmin, user, profile, signOut } = useSession();
   const [theme, setTheme] = useState<'light' | 'dark'>('dark');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -74,6 +74,9 @@ export function LanguageHeader() {
     { href: `/${locale}/vaccination`, label: isBangla ? 'টিকা ও স্বাস্থ্য' : 'Vaccines & Health' },
     { href: `/${locale}/verify-email`, label: isBangla ? 'ইমেইল যাচাই' : 'Verify Email' },
     { href: `/${locale}/provider/dashboard`, label: isBangla ? 'প্রোভাইডার পোর্টাল' : 'Provider Portal' },
+    ...(isAdmin
+      ? [{ href: `/${locale}/admin`, label: isBangla ? 'অ্যাডমিন প্যানেল' : 'Admin Panel' }]
+      : []),
   ];
 
   const handleSignOut = async () => {
@@ -222,6 +225,18 @@ export function LanguageHeader() {
           {/* Login / Account */}
           {isAuthenticated ? (
             <div className="hidden sm:flex items-center gap-1.5">
+              {isAdmin && (
+                <Link
+                  href={`/${locale}/admin`}
+                  className={`px-2.5 py-1 rounded-full text-[11px] font-semibold whitespace-nowrap transition-colors ${
+                    overHero
+                      ? 'bg-emerald-400/20 text-emerald-100 border border-emerald-300/40 hover:bg-emerald-400/30'
+                      : 'bg-green-100 text-green-900 dark:bg-green-900/40 dark:text-lime-300 hover:opacity-90'
+                  }`}
+                >
+                  🛡️ {isBangla ? 'অ্যাডমিন' : 'Admin'}
+                </Link>
+              )}
               {!profile?.email_verified && (
                 <Link
                   href={`/${locale}/verify-email`}

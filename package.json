@@ -13,7 +13,8 @@
     "test": "node --experimental-strip-types tests/e2e/runner.ts",
     "test:e2e": "node --experimental-strip-types tests/e2e/runner.ts",
     "clean": "turbo clean",
-    "db:types": "supabase gen types typescript --local > packages/types/src/database.types.ts"
+    "db:types": "supabase gen types typescript --local > packages/types/src/database.types.ts",
+    "seed:admin": "node --experimental-strip-types scripts/seed-admin.ts"
   },
   "devDependencies": {
     "turbo": "^2.4.4",
