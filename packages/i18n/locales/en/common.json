@@ -110,5 +110,11 @@
   "signInNotice": {
     "message": "Please sign in to continue.",
     "action": "Sign in"
+  },
+  "load": {
+    "loading": "Loading…",
+    "failed": "We could not load this. Check your connection and try again.",
+    "retry": "Try again",
+    "actionFailed": "That did not work. Nothing was changed. Please try again."
   }
 }
