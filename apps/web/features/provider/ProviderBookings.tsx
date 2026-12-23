@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { useLocale } from '@pranora/i18n';
 import { Button, Card, Chip, ConfirmModal, Textarea } from '@pranora/ui';
 import {
@@ -130,7 +131,8 @@ const MOCK_PROVIDER_BOOKINGS: BookingDetails[] = [
 type ProviderTab = 'pending' | 'confirmed' | 'in_progress' | 'completed';
 
 export function ProviderBookings() {
-  const { t, isBangla } = useLocale();
+  const { t, isBangla, locale } = useLocale();
+  const router = useRouter();
   const { supabase, isLive } = useSession();
   const [tab, setTab] = useState<ProviderTab>('pending');
   const [data, setData, loadState] = useLiveData<{ hasClinic: boolean; bookings: BookingDetails[] }>(
@@ -493,6 +495,16 @@ export function ProviderBookings() {
                         {isLoading ? '...' : t('booking:provider.actions.startVisit')}
                       </Button>
                     </>
+                  )}
+
+                  {booking.petId && ['in_progress', 'completed'].includes(booking.status) && (
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => router.push(`/${locale}/provider/prescription?booking=${booking.id}`)}
+                    >
+                      {t('health:prescription.write')}
+                    </Button>
                   )}
 
                   {/* IN_PROGRESS: Complete */}

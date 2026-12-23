@@ -1,85 +1,115 @@
 'use client';
 
 import React, { useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { useLocale } from '@pranora/i18n';
 import { Button, Card, Chip, Input } from '@pranora/ui';
 import {
   createDigitalPrescription,
+  getPrescribingContext,
   type DigitalPrescriptionInput,
+  type PrescribingVet,
   type PrescriptionItemInput,
+  type PrescriptionVisit,
 } from '@pranora/api';
 import { useSession } from '../../hooks/useSession';
+import { useLiveData } from '../../hooks/useLiveData';
+import { LoadGate } from '../../components/LoadGate';
 
-interface PatientData {
-  petId: string;
-  petName: string;
-  species: string;
-  breed?: string;
-  ownerName: string;
-  bookingId?: string;
-  bookingCode?: string;
-}
-
-const DEFAULT_PATIENT: PatientData = {
+const SAMPLE_VISIT: PrescriptionVisit = {
   petId: 'pet-001',
   petName: 'মতি (Moti)',
   species: 'cat',
-  breed: 'Domestic Short Hair',
   ownerName: 'রাহেলা খানম (Rahela Khanam)',
   bookingId: 'book-001',
   bookingCode: 'PB-20260320-001',
-};
-
-const DEFAULT_VET = {
-  vetId: 'vet-001',
-  vetName: 'ডাঃ আমিনা বেগম (Dr. Amina Begum)',
-  qualifications: 'DVM (BAU), MS in Small Animal Surgery',
-  bvcRegNo: 'BVC-VET-4821',
   clinicName: 'PranoraCare Veterinary Clinic, Dhanmondi',
-  phone: '+8801711000111',
+  clinicPhone: '+8801711000111',
 };
 
+const SAMPLE_VET: PrescribingVet = {
+  vetId: 'vet-001',
+  nameBn: 'ডাঃ আমিনা বেগম',
+  nameEn: 'Dr. Amina Begum',
+  degrees: 'DVM (BAU), MS in Small Animal Surgery',
+  bvcRegNo: 'BVC-VET-4821',
+};
+
+const EMPTY_MEDICINE: PrescriptionItemInput = {
+  medicine: '',
+  dosage: '',
+  frequency: '',
+  duration_days: null,
+  instructions: '',
+};
+
+/** Lets a verified vet pick one of their visits, then write its prescription. */
 export function DigitalPrescriptionForm() {
-  const { locale } = useLocale();
-  const isBangla = locale === 'bn';
-  const { supabase, isConfigured, isAuthenticated } = useSession();
+  const { t, isBangla } = useLocale();
+  const { user } = useSession();
+  const requested = useSearchParams()?.get('booking') ?? '';
+  const [chosenId, setChosenId] = useState(requested);
+  const [{ vet, visits }, , loadState] = useLiveData<{
+    vet: PrescribingVet | null;
+    visits: PrescriptionVisit[];
+  }>((client) => getPrescribingContext(client, user!.id), {
+    empty: { vet: null, visits: [] },
+    sample: { vet: SAMPLE_VET, visits: [SAMPLE_VISIT] },
+  });
+  const visit = visits.find((v) => v.bookingId === chosenId);
 
-  // Form State
-  const [patient] = useState<PatientData>(DEFAULT_PATIENT);
-  const [vet] = useState(DEFAULT_VET);
-  const [visitDate, setVisitDate] = useState(new Date().toISOString().slice(0, 10));
-  const [diagnosis, setDiagnosis] = useState('Acute Bacterial Gastritis');
-  const [findings, setFindings] = useState('Mild fever (39.2°C), abdominal palpation discomfort, slight dehydration.');
-  const [weightKg, setWeightKg] = useState('4.2');
-  const [temperatureC, setTemperatureC] = useState('39.2');
-  const [advice, setAdvice] = useState('Feed soft boiled chicken broth and rice for 3 days. Ensure clean drinking water at all times. Avoid milk products.');
-  const [followUpDate, setFollowUpDate] = useState(
-    new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10)
+  return (
+    <LoadGate state={loadState}>
+      {!vet || visits.length === 0 ? (
+        <Card className="p-8 text-center text-foreground">
+          {t(vet ? 'health:prescription.noVisits' : 'health:prescription.vetOnlyNotice')}
+        </Card>
+      ) : (
+        <>
+          <label className="block max-w-4xl mx-auto px-4 pt-6 text-sm font-semibold text-foreground print:hidden">
+            {t('health:prescription.chooseVisit')}
+            <select
+              value={visit ? chosenId : ''}
+              onChange={(e) => setChosenId(e.target.value)}
+              className="mt-1 block w-full min-h-[48px] rounded-xl border border-stroke-subtle bg-app-card px-3 text-base font-normal"
+            >
+              <option value="">{t('health:prescription.chooseVisitHint')}</option>
+              {visits.map((v) => (
+                <option key={v.bookingId} value={v.bookingId}>
+                  {[v.petName, v.ownerName, v.bookingCode].filter(Boolean).join(' · ')}
+                </option>
+              ))}
+            </select>
+          </label>
+          {visit && (
+            <PrescriptionEditor key={visit.bookingId} patient={visit} vet={vet} isBangla={isBangla} />
+          )}
+        </>
+      )}
+    </LoadGate>
   );
+}
 
-  const [medicines, setMedicines] = useState<PrescriptionItemInput[]>([
-    {
-      medicine: 'Cefpet (Cefpodoxime Proxetil) 50mg',
-      dosage: '1 tablet',
-      frequency: '1-0-1 (Twice daily)',
-      duration_days: 7,
-      instructions: 'Give after meal',
-    },
-    {
-      medicine: 'Metrogyl (Metronidazole) Oral Suspension',
-      dosage: '2.5 ml',
-      frequency: '1-0-1 (Twice daily)',
-      duration_days: 5,
-      instructions: 'Shake bottle well before giving',
-    },
-    {
-      medicine: 'Protexin Pro-Kolin Paste',
-      dosage: '1 ml',
-      frequency: '0-1-0 (Once daily)',
-      duration_days: 5,
-      instructions: 'Directly in mouth 1 hour after lunch',
-    },
-  ]);
+interface PrescriptionEditorProps {
+  patient: PrescriptionVisit;
+  vet: PrescribingVet;
+  isBangla: boolean;
+}
+
+function PrescriptionEditor({ patient, vet, isBangla }: PrescriptionEditorProps) {
+  const { t: translate } = useLocale();
+  const { supabase, isLive } = useSession();
+  const vetName = (isBangla ? vet.nameBn : vet.nameEn) || vet.nameEn;
+
+  // Every clinical field starts empty: a pre-filled diagnosis or medicine could be issued by mistake.
+  const [visitDate, setVisitDate] = useState(new Date().toISOString().slice(0, 10));
+  const [diagnosis, setDiagnosis] = useState('');
+  const [findings, setFindings] = useState('');
+  const [weightKg, setWeightKg] = useState('');
+  const [temperatureC, setTemperatureC] = useState('');
+  const [advice, setAdvice] = useState('');
+  const [followUpDate, setFollowUpDate] = useState('');
+  const [medicines, setMedicines] = useState<PrescriptionItemInput[]>([{ ...EMPTY_MEDICINE }]);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
@@ -120,7 +150,7 @@ export function DigitalPrescriptionForm() {
   function handleAddMedicine() {
     setMedicines((prev) => [
       ...prev,
-      { medicine: '', dosage: '', frequency: '', duration_days: 5, instructions: '' },
+      { ...EMPTY_MEDICINE },
     ]);
   }
 
@@ -168,23 +198,23 @@ export function DigitalPrescriptionForm() {
       temperatureC: temperatureC ? parseFloat(temperatureC) : null,
       medicines: validMedicines,
       advice: advice.trim(),
-      followUpDate,
+      followUpDate: followUpDate || null,
     };
 
     try {
-      if (isConfigured && isAuthenticated) {
-        await createDigitalPrescription(supabase, payload);
+      if (isLive) {
+        const { error } = await createDigitalPrescription(supabase, payload);
+        if (error) {
+          setErrorMsg(
+            translate((error.startsWith('health:') ? error : 'common:load.actionFailed') as 'common:load.actionFailed')
+          );
+          return;
+        }
       }
       setIsSuccess(true);
       setViewMode('preview');
-    } catch (err) {
-      setErrorMsg(
-        err instanceof Error
-          ? err.message
-          : isBangla
-            ? 'প্রেসক্রিপশন সংরক্ষণ করা যায়নি।'
-            : 'Failed to issue prescription.'
-      );
+    } catch {
+      setErrorMsg(translate('common:load.actionFailed'));
     } finally {
       setIsSubmitting(false);
     }
@@ -245,7 +275,7 @@ export function DigitalPrescriptionForm() {
               <div>
                 <span className="text-gray-400 block">{isBangla ? 'পোষা প্রাণী' : 'Pet'}:</span>
                 <span className="font-bold text-gray-900 text-sm">{patient.petName}</span>
-                <span className="text-gray-500 block capitalize">{patient.species} ({patient.breed})</span>
+                <span className="text-gray-500 block capitalize">{patient.species}</span>
               </div>
               <div>
                 <span className="text-gray-400 block">{isBangla ? 'মালিক' : 'Owner'}:</span>
@@ -430,6 +460,7 @@ export function DigitalPrescriptionForm() {
               size="lg"
               onClick={handleSavePrescription}
               isLoading={isSubmitting}
+              disabled={isSuccess}
             >
               {isSubmitting ? t.saving : t.saveAndIssue}
             </Button>
@@ -443,19 +474,19 @@ export function DigitalPrescriptionForm() {
           {/* Letterhead Header */}
           <div className="border-b-2 border-blue-600 pb-4 flex flex-col sm:flex-row justify-between items-start gap-4">
             <div>
-              <h2 className="text-xl font-bold text-blue-900">{vet.vetName}</h2>
-              <p className="text-xs text-gray-600">{vet.qualifications}</p>
+              <h2 className="text-xl font-bold text-blue-900">{vetName}</h2>
+              <p className="text-xs text-gray-600">{vet.degrees}</p>
               <div className="mt-1 flex items-center gap-2">
                 <Chip
                   variant="status"
-                  label={`${t.regNo}: ${vet.bvcRegNo}`}
+                  label={`${t.regNo}: ${vet.bvcRegNo ?? '—'}`}
                   statusType="confirmed"
                 />
               </div>
             </div>
             <div className="sm:text-right">
-              <div className="font-bold text-sm text-gray-800">{vet.clinicName}</div>
-              <div className="text-xs text-gray-500">Phone: {vet.phone}</div>
+              <div className="font-bold text-sm text-gray-800">{patient.clinicName}</div>
+              <div className="text-xs text-gray-500">{patient.clinicPhone}</div>
               <div className="text-xs text-gray-400 font-mono mt-1">Rx #{patient.bookingCode}</div>
             </div>
           </div>
@@ -465,7 +496,7 @@ export function DigitalPrescriptionForm() {
             <div>
               <span className="text-gray-400 block">{isBangla ? 'রোগী' : 'Patient'}:</span>
               <span className="font-bold text-gray-900 text-sm">{patient.petName}</span>
-              <span className="text-gray-500 block capitalize">{patient.species} ({patient.breed})</span>
+              <span className="text-gray-500 block capitalize">{patient.species}</span>
             </div>
             <div>
               <span className="text-gray-400 block">{isBangla ? 'মালিক' : 'Owner'}:</span>
@@ -473,7 +504,7 @@ export function DigitalPrescriptionForm() {
             </div>
             <div>
               <span className="text-gray-400 block">{isBangla ? 'ওজন / তাপমাত্রা' : 'Weight / Temp'}:</span>
-              <span className="font-semibold text-gray-800">{weightKg} kg · {temperatureC}°C</span>
+              <span className="font-semibold text-gray-800">{weightKg ? `${weightKg} kg` : '—'} · {temperatureC ? `${temperatureC}°C` : '—'}</span>
             </div>
             <div>
               <span className="text-gray-400 block">{t.date}:</span>
@@ -546,9 +577,11 @@ export function DigitalPrescriptionForm() {
 
             <div className="text-center sm:text-right">
               <div className="w-48 border-b border-gray-400 mb-1" />
-              <div className="font-bold text-gray-800">{vet.vetName}</div>
+              <div className="font-bold text-gray-800">{vetName}</div>
               <div className="text-gray-500 font-mono text-[11px]">{vet.bvcRegNo}</div>
-              <div className="text-[10px] text-green-700 font-bold mt-1">Verified Digital Signature ✓</div>
+              <div className={`text-xs font-bold mt-1 ${isSuccess ? 'text-green-800' : 'text-red-700'}`}>
+                {translate(isSuccess ? 'health:prescription.issued' : 'health:prescription.draft')}
+              </div>
             </div>
           </div>
 

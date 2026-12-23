@@ -182,6 +182,23 @@
     "saveAndIssue": "Save & Issue Prescription",
     "saving": "Issuing Prescription...",
     "saveSuccess": "Prescription issued successfully!",
-    "print": "Print / Download PDF"
+    "print": "Print / Download PDF",
+    "noVisits": "You have no confirmed visits to write a prescription for.",
+    "chooseVisit": "Visit",
+    "chooseVisitHint": "Choose a visit",
+    "write": "Write prescription",
+    "issued": "Issued through Pranora",
+    "draft": "Draft, not issued"
+  },
+  "validation": {
+    "date_required": "Choose a date.",
+    "diagnosis_required": "Enter a diagnosis.",
+    "file_required": "Add a file.",
+    "invalid_date": "This date is not valid.",
+    "invalid_datetime": "This date or time is not valid.",
+    "invalid_pet": "Choose a pet.",
+    "medicine_required": "Enter the medicine name.",
+    "name_required": "Enter a name.",
+    "title_required": "Enter a title."
   }
 }

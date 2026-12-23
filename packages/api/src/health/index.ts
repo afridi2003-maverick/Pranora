@@ -1,6 +1,6 @@
 import type { TypedSupabaseClient } from '../client';
 import type { SpeciesType } from '@pranora/types';
-import type { DigitalPrescriptionInput } from '@pranora/validation';
+import { digitalPrescriptionSchema, type DigitalPrescriptionInput } from '@pranora/validation';
 
 export type { DigitalPrescriptionInput };
 
@@ -394,22 +394,36 @@ export async function createDigitalPrescription(
     return { data: null, error: 'User not authenticated' };
   }
 
+  const parsed = digitalPrescriptionSchema.safeParse(input);
+  if (!parsed.success) {
+    return { data: null, error: parsed.error.issues[0]?.message || 'Invalid prescription' };
+  }
+  const rx = parsed.data;
+
+  const vitals = [
+    rx.weightKg ? `Weight: ${rx.weightKg} kg` : '',
+    rx.temperatureC ? `Temperature: ${rx.temperatureC}°C` : '',
+  ].filter(Boolean);
+  const notes = [
+    rx.notes,
+    rx.advice && `Advice: ${rx.advice}`,
+    rx.followUpDate && `Follow-up: ${rx.followUpDate}`,
+  ].filter(Boolean);
+
   // 1. Insert medical record
   const { data: record, error: recordError } = await client
     .from('medical_records' as never)
     .insert({
-      pet_id: input.petId,
-      booking_id: input.bookingId || null,
-      vet_id: input.vetId,
-      visit_date: input.visitDate,
-      diagnosis: input.diagnosis,
-      findings: input.findings || null,
-      notes: input.advice
-        ? `Advice: ${input.advice}${input.followUpDate ? `\nFollow-up: ${input.followUpDate}` : ''}`
-        : input.notes || null,
+      pet_id: rx.petId,
+      booking_id: rx.bookingId || null,
+      vet_id: rx.vetId,
+      visit_date: rx.visitDate,
+      diagnosis: rx.diagnosis,
+      findings: [rx.findings, ...vitals].filter(Boolean).join('\n') || null,
+      notes: notes.join('\n') || null,
       created_by: user.user.id,
     } as never)
-    .select(`*, vet:vets(id, bvc_reg_no, profile:profiles(full_name, phone))`)
+    .select('*')
     .single();
 
   if (recordError || !record) {
@@ -419,26 +433,92 @@ export async function createDigitalPrescription(
   const typedRecord = record as unknown as MedicalRecordRow;
 
   // 2. Insert prescription items
-  if (input.medicines && input.medicines.length > 0) {
-    const presPayload = input.medicines.map((m) => ({
+  const { error: presError } = await client.from('prescriptions' as never).insert(
+    rx.medicines.map((m) => ({
       medical_record_id: typedRecord.id,
       medicine: m.medicine,
       dosage: m.dosage || null,
       frequency: m.frequency || null,
       duration_days: m.duration_days || null,
       instructions: m.instructions || null,
-    }));
+    })) as never
+  );
 
-    const { error: presError } = await client
-      .from('prescriptions' as never)
-      .insert(presPayload as never);
-
-    if (presError) {
-      return { data: typedRecord, error: `Prescription saved with items error: ${presError.message}` };
-    }
+  if (presError) {
+    // A record without its medicines would look like a finished prescription.
+    await client.from('medical_records' as never).delete().eq('id', typedRecord.id);
+    return { data: null, error: presError.message };
   }
 
   return { data: typedRecord };
+}
+
+export interface PrescriptionVisit {
+  bookingId: string;
+  bookingCode: string;
+  petId: string;
+  petName: string;
+  species: string;
+  ownerName: string;
+  clinicName: string;
+  clinicPhone: string;
+}
+
+export interface PrescribingVet {
+  vetId: string;
+  nameEn: string;
+  nameBn: string | null;
+  degrees: string | null;
+  bvcRegNo: string | null;
+}
+
+/** The signed-in vet and the visits they can prescribe for; vet is null for anyone else. */
+export async function getPrescribingContext(
+  client: TypedSupabaseClient,
+  userId: string
+): Promise<{ vet: PrescribingVet | null; visits: PrescriptionVisit[] }> {
+  const { data: vet, error: vetError } = await (client as any)
+    .from('vets')
+    .select('id, full_name_en, full_name_bn, degrees, bvc_reg_no')
+    .eq('user_id', userId)
+    .eq('verification', 'verified')
+    .maybeSingle();
+  if (vetError) throw vetError;
+  if (!vet) return { vet: null, visits: [] };
+
+  const { data, error } = await (client as any)
+    .from('bookings')
+    .select(
+      'id, code, pet:pets(id, name, species), owner:profiles(full_name), location:provider_locations(name_en, name_bn, phone)'
+    )
+    .neq('owner_id', userId)
+    .in('status', ['confirmed', 'in_progress', 'completed'])
+    .not('pet_id', 'is', null)
+    .order('starts_at', { ascending: false, nullsFirst: false })
+    .limit(50);
+  if (error) throw error;
+
+  return {
+    vet: {
+      vetId: vet.id,
+      nameEn: vet.full_name_en,
+      nameBn: vet.full_name_bn,
+      degrees: vet.degrees,
+      bvcRegNo: vet.bvc_reg_no,
+    },
+    visits: (data ?? [])
+      .filter((b: any) => b.pet)
+      .map((b: any) => ({
+        bookingId: b.id,
+        bookingCode: b.code,
+        petId: b.pet.id,
+        petName: b.pet.name,
+        species: b.pet.species,
+        ownerName: b.owner?.full_name ?? '',
+        clinicName: b.location?.name_en ?? b.location?.name_bn ?? '',
+        clinicPhone: b.location?.phone ?? '',
+      })),
+  };
 }
 
 /**
