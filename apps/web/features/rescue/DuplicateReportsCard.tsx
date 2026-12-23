@@ -107,7 +107,7 @@ export function DuplicateReportsCard({
                 <img
                   src={
                     dup.photos[0] ||
-                    'https://images.unsplash.com/photo-1543466835-00a7907e9de1?w=400'
+                    '/images/no-pet-photo.svg'
                   }
                   alt="Duplicate photo"
                   className="w-14 h-14 rounded-lg object-cover flex-shrink-0 border border-stroke-subtle"
@@ -176,7 +176,7 @@ export function DuplicateReportsCard({
                 <img
                   src={
                     currentReport.photos[0] ||
-                    'https://images.unsplash.com/photo-1543466835-00a7907e9de1?w=600'
+                    '/images/no-pet-photo.svg'
                   }
                   alt="Primary report"
                   className="w-full h-36 rounded-lg object-cover border border-emerald-200"
@@ -205,7 +205,7 @@ export function DuplicateReportsCard({
                 <img
                   src={
                     selectedCandidate.photos[0] ||
-                    'https://images.unsplash.com/photo-1583511655857-d19b40a7a54e?w=600'
+                    '/images/no-pet-photo.svg'
                   }
                   alt="Candidate report"
                   className="w-full h-36 rounded-lg object-cover border border-amber-200"

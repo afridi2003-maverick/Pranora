@@ -16,9 +16,7 @@ export function LostFoundCard({ item, onOpenSightingModal }: LostFoundCardProps)
   const isLost = item.kind === 'lost';
   const photo = item.photos && item.photos.length > 0
     ? item.photos[0]
-    : isLost
-    ? 'https://images.unsplash.com/photo-1543466835-00a7907e9de1?w=600'
-    : 'https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?w=600';
+    : '/images/no-pet-photo.svg';
 
   const timeString = new Date(item.created_at).toLocaleDateString(
     isBangla ? 'bn-BD' : 'en-US',

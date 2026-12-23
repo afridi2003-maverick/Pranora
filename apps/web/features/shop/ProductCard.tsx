@@ -39,7 +39,7 @@ export function ProductCard({ product, onAddToCart, cartQuantity = 0 }: ProductC
       {/* Image container */}
       <div className="relative aspect-square w-full bg-muted overflow-hidden">
         <img
-          src={product.images[0] || 'https://images.unsplash.com/photo-1589924691995-400dc9ecc119?w=500&auto=format&fit=crop&q=60'}
+          src={product.images[0] || '/images/no-pet-photo.svg'}
           alt={title}
           className="w-full h-full object-cover transition-transform duration-300 hover:scale-105"
         />

@@ -100,7 +100,7 @@ export default function ClinicsDirectoryPage() {
           {filteredClinics.map((clinic) => {
             const name = (isBangla ? clinic.provider.nameBn : clinic.provider.nameEn) || clinic.provider.nameEn;
             const address = (isBangla ? clinic.location.addressBn : clinic.location.addressEn) || clinic.location.addressEn;
-            const photo = clinic.location.photos[0] || 'https://images.unsplash.com/photo-1584820927498-cfe5211fd8bf?w=800';
+            const photo = clinic.location.photos[0] || '/images/no-photo.svg';
 
             return (
               <Card

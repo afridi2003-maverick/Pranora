@@ -238,7 +238,7 @@ export default function ClinicDetailPage() {
   const photos =
     location.photos && location.photos.length > 0
       ? location.photos
-      : ['https://images.unsplash.com/photo-1584820927498-cfe5211fd8bf?w=800'];
+      : ['/images/no-photo.svg'];
 
   const currentDayIndex = new Date().getDay(); // 0 = Sunday
 
@@ -569,12 +569,21 @@ export default function ClinicDetailPage() {
               const subName = isBangla ? vet.fullNameEn : vet.fullNameBn;
               return (
                 <Card key={vet.id} className="p-4 flex gap-4 items-start">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={vet.photoUrl || 'https://images.unsplash.com/photo-1622253692010-333f2da6031d?w=200'}
-                    alt={vetName}
-                    className="w-16 h-16 rounded-full object-cover border-2 border-green-500 shrink-0"
-                  />
+                  {vet.photoUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={vet.photoUrl}
+                      alt={vetName}
+                      className="w-16 h-16 rounded-full object-cover border-2 border-green-500 shrink-0"
+                    />
+                  ) : (
+                    <span
+                      aria-hidden="true"
+                      className="w-16 h-16 rounded-full border-2 border-green-500 bg-green-50 dark:bg-green-950 text-3xl flex items-center justify-center shrink-0"
+                    >
+                      🩺
+                    </span>
+                  )}
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between gap-1 mb-0.5">
                       <h3 className="text-base font-bold font-bangla text-gray-900 dark:text-gray-100 truncate">

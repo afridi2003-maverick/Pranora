@@ -69,7 +69,7 @@ export function CartDrawer({
                 return (
                   <div key={prod.id} className="py-3 flex gap-3 items-center">
                     <img
-                      src={prod.images[0] || 'https://images.unsplash.com/photo-1589924691995-400dc9ecc119?w=500&auto=format&fit=crop&q=60'}
+                      src={prod.images[0] || '/images/no-pet-photo.svg'}
                       alt={title}
                       className="w-16 h-16 rounded-lg object-cover bg-muted shrink-0"
                     />
