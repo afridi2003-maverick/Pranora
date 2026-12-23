@@ -29,7 +29,7 @@ export const Chip: React.FC<ChipProps> = ({
       pending: 'bg-warning-soft text-warning border-warning-line',
       confirmed: 'bg-green-600 text-white border-transparent',
       completed: 'bg-app-tinted text-accent border-stroke-medium',
-      emergency: 'bg-emergency-600 text-white border-transparent font-bold animate-pulse',
+      emergency: 'bg-emergency-600 text-white border-transparent font-bold',
       neutral: 'bg-app-elevated text-content-secondary border-stroke-subtle',
     }[statusType];
 

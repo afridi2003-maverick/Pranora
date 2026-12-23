@@ -148,14 +148,15 @@ export interface ReportItem {
 
 export async function loadReports(
   client: TypedSupabaseClient,
-  userId: string
+  userId: string,
+  limit = ROWS
 ): Promise<ReportItem[]> {
   const { data, error } = await client
     .from('animal_reports')
     .select('id, kind, species, status, created_at')
     .eq('reporter_id', userId)
     .order('created_at', { ascending: false })
-    .limit(ROWS);
+    .limit(limit);
   if (error) throw error;
   return (data ?? []) as unknown as ReportItem[];
 }

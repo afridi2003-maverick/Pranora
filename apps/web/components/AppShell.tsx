@@ -6,7 +6,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useLocale, type Locale } from '@pranora/i18n';
 import { BottomNav } from '@pranora/ui';
 import { LanguageHeader } from './LanguageHeader';
-import { DashboardSwitcher } from './dashboard';
+import { ConsumerFrame, DashboardSwitcher, isConsumerPage } from './dashboard';
 import { useSession } from '../hooks/useSession';
 import { featureForPath, useAppSettings } from '../hooks/useAppSettings';
 
@@ -182,11 +182,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }
 
   const getActiveId = () => {
-    if (pathname.includes('/pets')) return 'pets';
+    if (isConsumerPage(path) || /^\/(dashboard|admin|superadmin)(\/|$)/.test(path)) return 'mine';
     if (pathname.includes('/clinics') || pathname.includes('/map')) return 'clinics';
     if (
       pathname.includes('/services') ||
-      pathname.includes('/bookings') ||
       pathname.includes('/shop') ||
       pathname.includes('/training') ||
       pathname.includes('/sitting') ||
@@ -205,8 +204,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       icon: <span className="text-lg leading-none">🏠</span>,
     },
     {
-      id: 'pets',
-      label: isBangla ? 'প্রাণী' : 'Pets',
+      id: 'mine',
+      label: isAuthenticated ? t('dash-core:openDashboard') : isBangla ? 'প্রাণী' : 'Pets',
       icon: <span className="text-lg leading-none">🐾</span>,
     },
     {
@@ -226,7 +225,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const handleNavChange = (id: string) => {
     if (id === 'home') router.push(`/${locale}`);
-    else if (id === 'pets') router.push(`/${locale}/pets`);
+    else if (id === 'mine') router.push(`/${locale}/${isAuthenticated ? 'dashboard' : 'pets'}`);
     else if (id === 'clinics') router.push(`/${locale}/clinics`);
     else if (id === 'services') router.push(`/${locale}/services`);
   };
@@ -234,7 +233,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <div
       lang={locale}
-      className="min-h-screen w-full overflow-x-hidden flex flex-col bg-app-bg text-content-primary"
+      className="min-h-screen w-full overflow-x-clip flex flex-col bg-app-bg text-content-primary"
     >
       <LanguageHeader />
       <div className="flex-1 min-w-0 w-full pb-24 md:pb-8">
@@ -245,7 +244,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </div>
           </div>
         )}
-        {children}
+        {isConsumerPage(path) ? <ConsumerFrame>{children}</ConsumerFrame> : children}
       </div>
       <div className="fixed bottom-0 inset-x-0 z-40 md:hidden">
         <BottomNav

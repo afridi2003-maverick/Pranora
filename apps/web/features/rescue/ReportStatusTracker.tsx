@@ -122,7 +122,7 @@ export function ReportStatusTracker({
   const isTerminalOther = report && (report.status === 'rejected' || report.status === 'duplicate');
 
   return (
-    <div className="space-y-6 max-w-2xl mx-auto p-4">
+    <div className="space-y-6">
       {/* Search Bar */}
       <Card className="p-4 sm:p-5 bg-app-card border-stroke-subtle">
         <label className="block text-sm font-semibold mb-2 text-content-primary">

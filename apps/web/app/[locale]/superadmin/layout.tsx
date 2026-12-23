@@ -2,30 +2,15 @@
 
 import React from 'react';
 import { useLocale } from '@pranora/i18n';
-import { DashboardShell, RoleGate } from '@/components/dashboard';
-
-const PAGES = ['admins', 'settings', 'app-release', 'audit'] as const;
+import { DashboardShell, RoleGate, useAdminMenu } from '@/components/dashboard';
 
 export default function SuperAdminLayout({ children }: { children: React.ReactNode }) {
-  const { t, locale } = useLocale();
-  const home = `/${locale}/superadmin`;
+  const { t } = useLocale();
+  const { role, menu } = useAdminMenu();
 
   return (
     <RoleGate role="superadmin">
-      <DashboardShell
-        role="superadmin"
-        title={t('dash-admin:super.title')}
-        hideTitle
-        wide
-        navItems={[
-          { href: home, label: t('dash-core:overview'), exact: true },
-          ...PAGES.map((page) => ({
-            href: `${home}/${page}`,
-            label: t(`dash-admin:super.nav.${page}`),
-          })),
-          { href: `/${locale}/admin`, label: t('dash-admin:super.nav.admin') },
-        ]}
-      >
+      <DashboardShell role={role} title={t('dash-admin:super.title')} hideTitle navItems={menu}>
         {children}
       </DashboardShell>
     </RoleGate>

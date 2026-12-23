@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type DependencyList } from 'react';
 import type { TypedSupabaseClient } from '@pranora/api';
+import { useLocale } from '@pranora/i18n';
 import { useSession } from './useSession';
 
 export type LiveStatus = 'loading' | 'ready' | 'error' | 'signedOut';
@@ -31,6 +32,9 @@ export function useLiveData<T>(
   { empty, sample, deps = [], requireAuth = true }: LiveDataOptions<T>
 ): [T, React.Dispatch<React.SetStateAction<T>>, LiveState] {
   const { supabase, user, isLive, isLoading } = useSession();
+  const { locale } = useLocale();
+  // Samples are written in one language, so they change with it
+  const sampleLocale = isLive ? null : locale;
   const [data, setData] = useState<T>(empty);
   const [status, setStatus] = useState<LiveStatus>('loading');
   const [attempt, setAttempt] = useState(0);
@@ -72,7 +76,7 @@ export function useLiveData<T>(
       active = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isLoading, isLive, requireAuth, userId, supabase, attempt, ...deps]);
+  }, [isLoading, isLive, requireAuth, userId, supabase, attempt, sampleLocale, ...deps]);
 
   const reload = useCallback(() => setAttempt((n) => n + 1), []);
   return [data, setData, { status, reload }];

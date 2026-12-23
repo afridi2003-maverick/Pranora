@@ -112,7 +112,7 @@ export function AdoptionApplicationStatusTracker({
   }
 
   return (
-    <div className="space-y-6 max-w-3xl mx-auto">
+    <div className="space-y-6">
       {applications.map(({ application, listing }) => {
         const isApproved = application.status === 'approved';
         const isRejected = application.status === 'rejected';
@@ -251,7 +251,7 @@ export function AdoptionApplicationStatusTracker({
                     {isBangla ? 'অভিনন্দন! আপনার আবেদন অনুমোদিত হয়েছে' : 'Congratulations! Application Approved'}
                   </h4>
                 </div>
-                <p className="text-xs opacity-90 leading-relaxed">
+                <p className="text-sm leading-relaxed">
                   {isBangla
                     ? 'আশ্রয়কেন্দ্র বা লিস্টার আপনার আবেদনটি মঞ্জুর করেছেন। পরবর্তী ধাপ হিসেবে দুই-পক্ষীয় সুরক্ষিত হস্তান্তরের (Handover) মাধ্যমে প্রাণীর চূড়ান্ত মালিকানা ও স্বাস্থ্য রেকর্ড নামে স্থানান্তর করা হবে।'
                     : 'The caretaker has approved your application! Next, proceed to the two-sided handover finalize ownership transfer.'}
