@@ -1,7 +1,9 @@
 export {
   checkCancellationCutoff,
   CANCELLATION_REASONS,
+  scheduleBookingRemindersSchema,
 } from '@pranora/validation';
+import { scheduleBookingRemindersSchema } from '@pranora/validation';
 export type {
   BookingType,
   BookingStatus,
@@ -66,6 +68,7 @@ export interface AvailableSlotsResponse {
   date: string;
   locationId: string;
   vetId?: string | null;
+  isClosed?: boolean;
   slots?: AvailableSlot[];
   serials?: AvailableSerial[];
   nextAvailableSerial?: number | null;
@@ -93,6 +96,55 @@ export interface BookingDetails {
   cancelReason?: string | null;
   createdAt: string;
   updatedAt: string;
+  /** Names from the linked clinic, service, pet and vet, when the viewer may see them. */
+  clinicNameEn?: string | null;
+  clinicNameBn?: string | null;
+  cancelCutoffHours?: number | null;
+  serviceNameEn?: string | null;
+  serviceNameBn?: string | null;
+  petName?: string | null;
+  ownerName?: string | null;
+}
+
+const BOOKING_SELECT = `
+  *,
+  location:provider_locations(name_en, name_bn, cancel_cutoff_hours),
+  provider_service:provider_services(service:services(name_en, name_bn)),
+  pet:pets(name),
+  owner:people(full_name)
+`;
+
+function toBookingDetails(row: any): BookingDetails {
+  return {
+    id: row.id,
+    code: row.code,
+    ownerId: row.owner_id,
+    petId: row.pet_id,
+    locationId: row.location_id,
+    vetId: row.vet_id,
+    providerServiceId: row.provider_service_id,
+    type: row.type,
+    status: row.status,
+    startsAt: row.starts_at,
+    endsAt: row.ends_at,
+    serialNo: row.serial_no,
+    addressId: row.address_id,
+    problemNote: row.problem_note,
+    attachments: row.attachments ?? [],
+    price: row.price == null ? null : Number(row.price),
+    paymentMethod: row.payment_method,
+    paymentStatus: row.payment_status,
+    cancelReason: row.cancel_reason,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+    clinicNameEn: row.location?.name_en,
+    clinicNameBn: row.location?.name_bn,
+    cancelCutoffHours: row.location?.cancel_cutoff_hours,
+    serviceNameEn: row.provider_service?.service?.name_en,
+    serviceNameBn: row.provider_service?.service?.name_bn,
+    petName: row.pet?.name,
+    ownerName: row.owner?.full_name,
+  };
 }
 
 export interface CreateBookingResult {
@@ -235,7 +287,7 @@ export async function getBookingById(
 ): Promise<BookingDetails | null> {
   const { data, error } = await client
     .from('bookings')
-    .select('*')
+    .select(BOOKING_SELECT)
     .eq('id', bookingId)
     .single();
 
@@ -244,7 +296,7 @@ export async function getBookingById(
     throw new Error(`Failed to fetch booking: ${error.message}`);
   }
 
-  return data as unknown as BookingDetails;
+  return toBookingDetails(data);
 }
 
 /**
@@ -258,9 +310,15 @@ export async function listUserBookings(
     offset?: number;
   }
 ): Promise<BookingDetails[]> {
+  const { data: auth } = await client.auth.getSession();
+  const userId = auth.session?.user.id;
+  if (!userId) throw new Error('Authentication required');
+
+  // Clinic staff can also read their clinic's bookings, so ask only for the person's own
   let query = client
     .from('bookings')
-    .select('*')
+    .select(BOOKING_SELECT)
+    .eq('owner_id', userId)
     .order('starts_at', { ascending: false });
 
   if (params?.status) {
@@ -281,7 +339,7 @@ export async function listUserBookings(
     throw new Error(`Failed to list bookings: ${error.message}`);
   }
 
-  return (data ?? []) as unknown as BookingDetails[];
+  return (data ?? []).map(toBookingDetails);
 }
 
 /**
@@ -393,7 +451,7 @@ export async function listProviderBookings(
 ): Promise<BookingDetails[]> {
   let query = client
     .from('bookings')
-    .select('*')
+    .select(BOOKING_SELECT)
     .eq('location_id', locationId)
     .order('starts_at', { ascending: true });
 
@@ -402,8 +460,8 @@ export async function listProviderBookings(
   }
 
   if (params?.date) {
-    const dayStart = `${params.date}T00:00:00.000Z`;
-    const dayEnd = `${params.date}T23:59:59.999Z`;
+    const dayStart = new Date(`${params.date}T00:00:00+06:00`).toISOString();
+    const dayEnd = new Date(`${params.date}T23:59:59.999+06:00`).toISOString();
     query = query.gte('starts_at', dayStart).lte('starts_at', dayEnd);
   }
 
@@ -421,7 +479,7 @@ export async function listProviderBookings(
     throw new Error(`Failed to list provider bookings: ${error.message}`);
   }
 
-  return (data ?? []) as unknown as BookingDetails[];
+  return (data ?? []).map(toBookingDetails);
 }
 
 /**
@@ -588,10 +646,45 @@ export interface BookingReminderItem {
   appointmentAt?: string;
 }
 
+async function getBookingAuthUserId(
+  client: TypedSupabaseClient | null | undefined
+): Promise<string | null> {
+  if (!client) return null;
+  try {
+    const { data } = await client.auth.getUser();
+    return data?.user?.id ?? null;
+  } catch {
+    return null;
+  }
+}
+
 export async function getBookingReminders(
-  _client: TypedSupabaseClient,
+  client: TypedSupabaseClient,
   bookingId?: string
 ): Promise<BookingReminderItem[]> {
+  const userId = await getBookingAuthUserId(client);
+  if (userId) {
+    let query = (client as any)
+      .from('booking_reminders')
+      .select('*')
+      .eq('user_id', userId)
+      .order('remind_at', { ascending: true });
+    if (bookingId) query = query.eq('booking_id', bookingId);
+    const { data, error } = await query;
+    if (error) {
+      throw new Error(`Failed to fetch booking reminders: ${error.message}`);
+    }
+    return (data ?? []).map((row: any) => ({
+      id: row.id,
+      bookingId: row.booking_id,
+      reminderWindow: row.reminder_window,
+      remindAt: row.remind_at,
+      sentAt: row.sent_at ?? undefined,
+      status: row.status,
+      channel: row.channel,
+    }));
+  }
+
   const tomorrow = new Date(Date.now() + 26 * 3600 * 1000).toISOString();
   const sample: BookingReminderItem[] = [
     {
@@ -621,33 +714,65 @@ export async function getBookingReminders(
 }
 
 export async function scheduleBookingReminders(
-  _client: TypedSupabaseClient,
+  client: TypedSupabaseClient,
   input: ScheduleBookingRemindersInput
 ): Promise<BookingReminderItem[]> {
-  const scheduled = new Date(input.scheduledAt).getTime();
+  const parsed = scheduleBookingRemindersSchema.parse(input);
+  const userId = await getBookingAuthUserId(client);
+
+  if (userId) {
+    const { data, error } = await (
+      client.rpc as unknown as (
+        fn: string,
+        args: Record<string, unknown>
+      ) => Promise<{ data: any[]; error: { message: string } | null }>
+    )('schedule_booking_reminders', {
+      p_booking_id: parsed.bookingId,
+      p_scheduled_at: parsed.scheduledAt,
+      p_enable_24h: parsed.enable24h,
+      p_enable_1h: parsed.enable1h,
+      p_channel: parsed.channel,
+    });
+
+    if (error) {
+      throw new Error(`Failed to schedule booking reminders: ${error.message}`);
+    }
+
+    return (data ?? []).map((row: any) => ({
+      id: row.id,
+      bookingId: row.booking_id,
+      reminderWindow: row.reminder_window,
+      remindAt: row.remind_at,
+      sentAt: row.sent_at ?? undefined,
+      status: row.status,
+      channel: row.channel,
+    }));
+  }
+
+  const scheduled = new Date(parsed.scheduledAt).getTime();
   const result: BookingReminderItem[] = [];
 
-  if (input.enable24h) {
+  if (parsed.enable24h) {
     result.push({
       id: `br-24h-${Date.now()}`,
-      bookingId: input.bookingId,
+      bookingId: parsed.bookingId,
       reminderWindow: '24h',
       remindAt: new Date(scheduled - 24 * 3600 * 1000).toISOString(),
       status: 'pending',
-      channel: input.channel,
-      appointmentAt: input.scheduledAt,
+      channel: parsed.channel,
+      appointmentAt: parsed.scheduledAt,
     });
   }
 
-  if (input.enable1h) {
+  if (parsed.enable1h) {
     result.push({
       id: `br-1h-${Date.now()}`,
-      bookingId: input.bookingId,
+      bookingId: parsed.bookingId,
       reminderWindow: '1h',
       remindAt: new Date(scheduled - 1 * 3600 * 1000).toISOString(),
       status: 'pending',
-      channel: input.channel,
-      appointmentAt: input.scheduledAt,
+      channel: parsed.channel,
+      appointmentAt: parsed.scheduledAt,
     });
   }
 
@@ -655,9 +780,22 @@ export async function scheduleBookingReminders(
 }
 
 export async function cancelBookingReminders(
-  _client: TypedSupabaseClient,
+  client: TypedSupabaseClient,
   bookingId: string
 ): Promise<{ success: boolean; bookingId: string }> {
+  const userId = await getBookingAuthUserId(client);
+  if (userId) {
+    const { error } = await (
+      client.rpc as unknown as (
+        fn: string,
+        args: Record<string, unknown>
+      ) => Promise<{ data: any; error: { message: string } | null }>
+    )('cancel_booking_reminders', { p_booking_id: bookingId });
+
+    if (error) {
+      throw new Error(`Failed to cancel booking reminders: ${error.message}`);
+    }
+  }
   return { success: true, bookingId };
 }
 

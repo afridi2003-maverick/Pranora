@@ -2,38 +2,40 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import { useLocale } from '@pranora/i18n';
-import { Button, Card, Chip, EmptyState, Input, Modal, Textarea } from '@pranora/ui';
+import { Button, Card, Input } from '@pranora/ui';
+import { AdminPager } from '../../../../components/AdminPager';
+import { useSession } from '../../../../hooks/useSession';
+import { USER_ROLES } from '../../../../lib/adminRoles';
 
-interface ManagedUser {
+interface AdminUserRow {
   id: string;
-  fullName: string;
-  email: string;
+  full_name: string | null;
+  email: string | null;
   phone: string | null;
-  emailVerified: boolean;
-  role: 'user' | 'admin';
-  roles: string[];
-  status: 'active' | 'suspended' | 'blocked';
-  suspendedReason: string | null;
-  lastActiveAt: string | null;
-  createdAt: string;
+  locale: string;
+  account_status: 'active' | 'suspended' | 'blocked';
+  created_at: string;
+  roles: Array<{ role: string; status: string }>;
 }
 
 export default function AdminUsersPage() {
-  const { isBangla } = useLocale();
-  const [users, setUsers] = useState<ManagedUser[]>([]);
+  const { t, isBangla } = useLocale();
+  const { authFetch, user: currentAdmin } = useSession();
+
+  const [users, setUsers] = useState<AdminUserRow[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
+  const pageSize = 15;
+
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [roleFilter, setRoleFilter] = useState('all');
+
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [actionBusy, setActionBusy] = useState(false);
-
-  const [selectedUser, setSelectedUser] = useState<ManagedUser | null>(null);
-  const [deleteTarget, setDeleteTarget] = useState<ManagedUser | null>(null);
-  const [reasonNote, setReasonNote] = useState('');
+  const [selectedUser, setSelectedUser] = useState<AdminUserRow | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<AdminUserRow | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
 
   const loadUsers = useCallback(async () => {
     setLoading(true);
@@ -41,362 +43,334 @@ export default function AdminUsersPage() {
     try {
       const qs = new URLSearchParams({
         page: String(page),
-        limit: '10',
+        pageSize: String(pageSize),
+        search,
         status: statusFilter,
         role: roleFilter,
-        search,
       });
-      const resp = await fetch(`/api/admin/users?${qs.toString()}`, {
-        credentials: 'include',
-        cache: 'no-store',
-      });
-      const json = (await resp.json()) as {
-        users?: ManagedUser[];
-        total?: number;
-        totalPages?: number;
-        error?: string;
-      };
-      if (!resp.ok) throw new Error(json.error || 'Failed to load users.');
-      setUsers(json.users ?? []);
-      setTotal(json.total ?? 0);
-      setTotalPages(json.totalPages ?? 1);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to fetch users.');
+      const res = await authFetch(`/api/admin/users?${qs.toString()}`);
+      const data = await res.json();
+      if (!res.ok) throw new Error();
+      setUsers(data.users || []);
+      setTotal(data.total || 0);
+    } catch {
+      setUsers([]);
+      setError(t('common:load.failed'));
     } finally {
       setLoading(false);
     }
-  }, [page, statusFilter, roleFilter, search]);
+  }, [authFetch, page, search, statusFilter, roleFilter, t]);
 
   useEffect(() => {
     void loadUsers();
   }, [loadUsers]);
 
-  const handleUpdateUser = async (
-    userId: string,
-    payload: { status?: 'active' | 'suspended' | 'blocked'; role?: 'user' | 'admin'; reason?: string }
+  const updateUser = async (
+    id: string,
+    payload: Record<string, unknown>
   ) => {
-    setActionBusy(true);
+    setBusyId(id);
     setError(null);
     try {
-      const resp = await fetch('/api/admin/users', {
+      const res = await authFetch(`/api/admin/users/${id}`, {
         method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify({ userId, ...payload }),
+        body: JSON.stringify(payload),
       });
-      const json = (await resp.json()) as { error?: string; user?: ManagedUser };
-      if (!resp.ok) throw new Error(json.error || 'Update failed.');
-      setReasonNote('');
-      if (json.user && selectedUser?.id === userId) {
-        setSelectedUser(json.user);
-      }
+      if (!res.ok) throw new Error();
       await loadUsers();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Operation failed.');
+      setSelectedUser(null);
+    } catch {
+      setError(t('common:load.actionFailed'));
     } finally {
-      setActionBusy(false);
+      setBusyId(null);
     }
   };
 
-  const handleDeleteUser = async () => {
+  const toggleAdmin = (target: AdminUserRow, isAdminNow: boolean) => {
+    const name = target.full_name || target.email || target.id.slice(0, 8);
+    const question = t(isAdminNow ? 'admin:users.confirmRemoveAdmin' : 'admin:users.confirmMakeAdmin', { name });
+    if (!window.confirm(question)) return;
+    void updateUser(target.id, { role: 'admin', role_action: isAdminNow ? 'revoke' : 'grant' });
+  };
+
+  const confirmDelete = async () => {
     if (!deleteTarget) return;
-    setActionBusy(true);
+    setBusyId(deleteTarget.id);
     setError(null);
     try {
-      const resp = await fetch(`/api/admin/users?userId=${encodeURIComponent(deleteTarget.id)}`, {
+      const res = await authFetch(`/api/admin/users/${deleteTarget.id}`, {
         method: 'DELETE',
-        credentials: 'include',
       });
-      const json = (await resp.json()) as { error?: string };
-      if (!resp.ok) throw new Error(json.error || 'Delete failed.');
+      if (!res.ok) throw new Error();
       setDeleteTarget(null);
       setSelectedUser(null);
       await loadUsers();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Delete failed.');
+    } catch {
+      setDeleteTarget(null);
+      setError(t('common:load.actionFailed'));
     } finally {
-      setActionBusy(false);
+      setBusyId(null);
     }
   };
 
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-bold text-content-primary">
-            👥 {isBangla ? 'ব্যবহারকারী ব্যবস্থাপনা' : 'User Management'}
-          </h1>
-          <p className="text-xs text-content-secondary">
-            {isBangla ? `মোট ব্যবহারকারী: ${total}` : `Total accounts: ${total}`}
-          </p>
-        </div>
+      <div>
+        <h1 className="text-2xl font-bold text-content-primary">
+          {isBangla ? 'ব্যবহারকারী ব্যবস্থাপনা' : 'User Management'}
+        </h1>
+        <p className="text-sm text-content-secondary">
+          {isBangla ? `মোট ${total} জন ব্যবহারকারী` : `${total} total users`}
+        </p>
       </div>
 
       {/* Filters */}
-      <Card className="p-4 bg-app-card border border-stroke-subtle flex flex-col sm:flex-row gap-3">
-        <Input
-          type="text"
-          value={search}
-          onChange={(e) => {
-            setPage(1);
-            setSearch(e.target.value);
-          }}
-          placeholder={isBangla ? 'নাম, ইমেইল বা ফোন দিয়ে খুঁজুন...' : 'Search name, email, or phone...'}
-          className="flex-1"
-        />
-        <select
+      <Card className="p-4 border border-stroke-subtle bg-app-card grid grid-cols-1 sm:grid-cols-4 gap-3">
+        <div className="sm:col-span-2">
+          <Input
+            placeholder={isBangla ? 'নাম, ইমেইল বা ফোন দিয়ে খুঁজুন...' : 'Search name, email, or phone...'}
+            value={search}
+            onChange={(e: any) => {
+              setPage(1);
+              setSearch(e.target.value);
+            }}
+          />
+        </div>
+        <select aria-label={isBangla ? 'অবস্থা' : 'Status'}
           value={statusFilter}
           onChange={(e) => {
             setPage(1);
             setStatusFilter(e.target.value);
           }}
-          className="px-3 py-2 rounded-lg border border-stroke-subtle bg-app-bg text-sm text-content-primary"
+          className="rounded-xl border border-stroke-subtle bg-app-elevated px-3 py-2 text-sm text-content-primary"
         >
-          <option value="all">{isBangla ? 'সব স্ট্যাটাস' : 'All Statuses'}</option>
+          <option value="all">{isBangla ? 'সব অবস্থা' : 'All Statuses'}</option>
           <option value="active">{isBangla ? 'সক্রিয়' : 'Active'}</option>
           <option value="suspended">{isBangla ? 'সাসপেন্ডেড' : 'Suspended'}</option>
           <option value="blocked">{isBangla ? 'ব্লকড' : 'Blocked'}</option>
         </select>
-        <select
+        <select aria-label={isBangla ? 'ভূমিকা' : 'Role'}
           value={roleFilter}
           onChange={(e) => {
             setPage(1);
             setRoleFilter(e.target.value);
           }}
-          className="px-3 py-2 rounded-lg border border-stroke-subtle bg-app-bg text-sm text-content-primary"
+          className="rounded-xl border border-stroke-subtle bg-app-elevated px-3 py-2 text-sm text-content-primary"
         >
           <option value="all">{isBangla ? 'সব রোল' : 'All Roles'}</option>
-          <option value="user">user</option>
-          <option value="admin">admin</option>
+          {USER_ROLES.map((role) => (
+            <option key={role} value={role}>
+              {t(`admin:users.role.${role}`)}
+            </option>
+          ))}
         </select>
       </Card>
 
       {error && (
-        <div className="p-3 text-sm rounded-lg border border-red-300 bg-red-50 dark:bg-red-900/30 text-red-700 dark:text-red-200">
+        <div className="rounded-xl border border-danger-line bg-danger-soft p-3 text-sm text-danger">
           {error}
         </div>
       )}
 
-      {loading ? (
-        <div className="space-y-3">
-          {[1, 2, 3].map((i) => (
-            <div key={i} className="h-20 rounded-xl bg-app-card border border-stroke-subtle animate-pulse" />
-          ))}
-        </div>
-      ) : users.length === 0 ? (
-        <EmptyState
-          title={isBangla ? 'কোনো ব্যবহারকারী পাওয়া যায়নি' : 'No Users Found'}
-          description={isBangla ? 'অনুসন্ধান ফিল্টার পরিবর্তন করে দেখুন।' : 'Try adjusting your search or filter criteria.'}
-        />
-      ) : (
-        <div className="space-y-3">
-          {users.map((u) => (
-            <Card
-              key={u.id}
-              className="p-4 bg-app-card border border-stroke-subtle flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-            >
-              <div className="space-y-1 min-w-0">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-semibold text-sm text-content-primary">{u.fullName}</span>
-                  <Chip variant={u.role === 'admin' ? 'info' : 'neutral'} size="sm">
-                    {u.role}
-                  </Chip>
-                  <Chip
-                    variant={
-                      u.status === 'active'
-                        ? 'success'
-                        : u.status === 'suspended'
-                        ? 'warning'
-                        : 'error'
-                    }
-                    size="sm"
-                  >
-                    {u.status}
-                  </Chip>
-                </div>
-                <div className="text-xs text-content-secondary truncate">
-                  {u.email} {u.phone ? `• ${u.phone}` : ''}
-                </div>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2 shrink-0">
-                <Button size="sm" variant="secondary" onClick={() => setSelectedUser(u)}>
-                  {isBangla ? 'বিস্তারিত' : 'Details / Edit'}
-                </Button>
-                {u.status === 'active' ? (
-                  <Button
-                    size="sm"
-                    variant="danger"
-                    disabled={actionBusy}
-                    onClick={() => void handleUpdateUser(u.id, { status: 'blocked', reason: 'Blocked by administrator' })}
-                  >
-                    {isBangla ? 'ব্লক' : 'Block'}
-                  </Button>
-                ) : (
-                  <Button
-                    size="sm"
-                    variant="primary"
-                    disabled={actionBusy}
-                    onClick={() => void handleUpdateUser(u.id, { status: 'active' })}
-                  >
-                    {isBangla ? 'আনব্লক' : 'Unblock'}
-                  </Button>
-                )}
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  disabled={actionBusy}
-                  onClick={() => setDeleteTarget(u)}
-                >
-                  🗑️
-                </Button>
-              </div>
-            </Card>
-          ))}
-        </div>
-      )}
+      {/* Table / List */}
+      <Card className="border border-stroke-subtle bg-app-card overflow-x-auto">
+        {loading ? (
+          <div className="p-8 text-center text-sm text-content-secondary animate-pulse">
+            {isBangla ? 'ব্যবহারকারী লোড হচ্ছে...' : 'Loading users...'}
+          </div>
+        ) : users.length === 0 ? (
+          <div className="p-8 text-center text-sm text-content-secondary">
+            {isBangla ? 'কোনো ব্যবহারকারী পাওয়া যায়নি।' : 'No users found.'}
+          </div>
+        ) : (
+          <table className="w-full text-left text-sm min-w-[680px]">
+            <thead className="border-b border-stroke-subtle text-xs uppercase text-content-secondary">
+              <tr>
+                <th className="px-4 py-3">{isBangla ? 'ব্যবহারকারী' : 'User'}</th>
+                <th className="px-4 py-3">{isBangla ? 'যোগাযোগ' : 'Contact'}</th>
+                <th className="px-4 py-3">{isBangla ? 'রোল' : 'Roles'}</th>
+                <th className="px-4 py-3">{isBangla ? 'অবস্থা' : 'Status'}</th>
+                <th className="px-4 py-3 text-right">{isBangla ? 'অ্যাকশন' : 'Actions'}</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-stroke-subtle">
+              {users.map((u) => {
+                const isSelf = u.id === currentAdmin?.id;
+                const hasAdmin = u.roles.some((r) => r.role === 'admin' && r.status === 'verified');
+                return (
+                  <tr key={u.id} className="hover:bg-app-elevated/40">
+                    <td className="px-4 py-3">
+                      <p className="font-semibold text-content-primary">
+                        {u.full_name || (isBangla ? 'নাম নেই' : 'Unnamed')}
+                        {isSelf ? ` (${t('admin:users.you')})` : ''}
+                      </p>
+                      <p className="text-[11px] font-mono text-content-secondary">{u.id.slice(0, 8)}…</p>
+                    </td>
+                    <td className="px-4 py-3 text-xs text-content-secondary">
+                      <p>{u.email || '—'}</p>
+                      <p>{u.phone || '—'}</p>
+                    </td>
+                    <td className="px-4 py-3">
+                      <div className="flex flex-wrap gap-1">
+                        {u.roles.map((r) => (
+                          <span
+                            key={r.role}
+                            className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${
+                              r.role === 'admin'
+                                ? 'bg-accent/20 text-accent'
+                                : 'bg-app-elevated text-content-secondary'
+                            }`}
+                          >
+                            {t(`admin:users.role.${r.role}` as 'admin:users.role.owner')}
+                            {r.status !== 'verified' && ` (${t(`admin:content.state.${r.status}` as 'admin:content.state.pending')})`}
+                          </span>
+                        ))}
+                      </div>
+                    </td>
+                    <td className="px-4 py-3">
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${
+                          u.account_status === 'active'
+                            ? 'bg-app-tinted text-accent'
+                            : u.account_status === 'suspended'
+                              ? 'bg-warning-soft text-warning'
+                              : 'bg-danger-soft text-danger'
+                        }`}
+                      >
+                        {t(`admin:users.status.${u.account_status}`)}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3">
+                      <div className="flex items-center justify-end gap-2">
+                        <Button size="sm" variant="secondary" onClick={() => setSelectedUser(u)}>
+                          {isBangla ? 'বিস্তারিত' : 'Details'}
+                        </Button>
+                        {!isSelf && (
+                          <Button
+                            size="sm"
+                            variant="secondary"
+                            disabled={busyId === u.id}
+                            onClick={() => toggleAdmin(u, hasAdmin)}
+                          >
+                            {t(hasAdmin ? 'admin:users.removeAdmin' : 'admin:users.makeAdmin')}
+                          </Button>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        )}
+      </Card>
 
       {/* Pagination */}
-      {totalPages > 1 && (
-        <div className="flex items-center justify-between pt-2">
-          <Button
-            size="sm"
-            variant="secondary"
-            disabled={page <= 1}
-            onClick={() => setPage((p) => Math.max(1, p - 1))}
-          >
-            ← {isBangla ? 'পূর্ববর্তী' : 'Prev'}
-          </Button>
-          <span className="text-xs text-content-secondary">
-            {isBangla ? `পৃষ্ঠা ${page} / ${totalPages}` : `Page ${page} of ${totalPages}`}
-          </span>
-          <Button
-            size="sm"
-            variant="secondary"
-            disabled={page >= totalPages}
-            onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-          >
-            {isBangla ? 'পরবর্তী' : 'Next'} →
-          </Button>
+      <AdminPager page={page} totalPages={totalPages} onChange={setPage} />
+
+      {/* User Detail Modal */}
+      {selectedUser && (
+        <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
+          <Card className="w-full max-w-md p-6 border border-stroke-medium bg-app-card space-y-4">
+            <div className="flex items-start justify-between">
+              <div>
+                <h2 className="text-lg font-bold text-content-primary">
+                  {selectedUser.full_name || (isBangla ? 'নাম নেই' : 'Unnamed')}
+                </h2>
+                <p className="text-xs text-content-secondary">{selectedUser.email || selectedUser.phone}</p>
+              </div>
+              <button
+                onClick={() => setSelectedUser(null)}
+                aria-label={t('common:actions.close')}
+                className="text-content-secondary hover:text-content-primary text-sm cursor-pointer"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="text-xs space-y-1 text-content-secondary">
+              <p>ID: <span className="font-mono text-content-primary">{selectedUser.id}</span></p>
+              <p>
+                {t('admin:users.joined')}: {new Date(selectedUser.created_at).toLocaleString(isBangla ? 'bn-BD' : 'en-GB')}
+              </p>
+              <p>
+                {t('admin:users.accountStatus')}:{' '}
+                <strong className="text-content-primary">
+                  {t(`admin:users.status.${selectedUser.account_status}`)}
+                </strong>
+              </p>
+            </div>
+
+            {selectedUser.id !== currentAdmin?.id && (
+              <div className="flex flex-wrap gap-2 pt-2 border-t border-stroke-subtle">
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  disabled={busyId === selectedUser.id}
+                  onClick={() => updateUser(selectedUser.id, { account_status: 'active' })}
+                >
+                  {t('admin:users.activate')}
+                </Button>
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  disabled={busyId === selectedUser.id}
+                  onClick={() => updateUser(selectedUser.id, { account_status: 'suspended' })}
+                >
+                  {t('admin:users.suspend')}
+                </Button>
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  disabled={busyId === selectedUser.id}
+                  onClick={() => updateUser(selectedUser.id, { account_status: 'blocked' })}
+                >
+                  {t('admin:users.block')}
+                </Button>
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  className="text-danger border-danger-line"
+                  onClick={() => setDeleteTarget(selectedUser)}
+                >
+                  {t('admin:users.delete')}
+                </Button>
+              </div>
+            )}
+          </Card>
         </div>
       )}
 
-      {/* User Detail & Role/Status Modal */}
-      <Modal
-        isOpen={Boolean(selectedUser)}
-        onClose={() => setSelectedUser(null)}
-        title={isBangla ? 'ব্যবহারকারীর বিস্তারিত' : 'User Details & Actions'}
-      >
-        {selectedUser && (
-          <div className="space-y-4 text-sm">
-            <div className="grid grid-cols-2 gap-2 text-xs bg-app-elevated p-3 rounded-lg">
-              <div>
-                <span className="text-content-secondary block">Name</span>
-                <strong className="text-content-primary">{selectedUser.fullName}</strong>
-              </div>
-              <div>
-                <span className="text-content-secondary block">Role</span>
-                <strong className="text-content-primary">{selectedUser.role}</strong>
-              </div>
-              <div>
-                <span className="text-content-secondary block">Email</span>
-                <strong className="text-content-primary break-all">{selectedUser.email}</strong>
-              </div>
-              <div>
-                <span className="text-content-secondary block">Status</span>
-                <strong className="text-content-primary">{selectedUser.status}</strong>
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-content-secondary mb-1">
-                {isBangla ? 'কারণ (সাসপেন্ড/ব্লকের জন্য)' : 'Suspension / Block Reason'}
-              </label>
-              <Textarea
-                rows={2}
-                value={reasonNote}
-                onChange={(e) => setReasonNote(e.target.value)}
-                placeholder={isBangla ? 'ঐচ্ছিক নোট...' : 'Optional reason...'}
-              />
-            </div>
-
-            <div className="flex flex-wrap gap-2">
-              <Button
-                size="sm"
-                variant="secondary"
-                disabled={actionBusy}
-                onClick={() =>
-                  void handleUpdateUser(selectedUser.id, {
-                    role: selectedUser.role === 'admin' ? 'user' : 'admin',
-                  })
-                }
-              >
-                {selectedUser.role === 'admin'
-                  ? isBangla
-                    ? 'user রোলে নামান'
-                    : 'Set Role: user'
-                  : isBangla
-                  ? 'admin রোল দিন'
-                  : 'Promote to admin'}
-              </Button>
-              <Button
-                size="sm"
-                variant="secondary"
-                disabled={actionBusy}
-                onClick={() =>
-                  void handleUpdateUser(selectedUser.id, {
-                    status: 'suspended',
-                    reason: reasonNote || 'Temporarily suspended',
-                  })
-                }
-              >
-                {isBangla ? 'সাসপেন্ড' : 'Suspend'}
+      {/* Delete Confirmation Modal */}
+      {deleteTarget && (
+        <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
+          <Card className="w-full max-w-sm p-6 border border-danger-line bg-app-card space-y-4">
+            <h2 className="text-lg font-bold text-danger">
+              {isBangla ? 'ব্যবহারকারী মুছে ফেলবেন?' : 'Delete User Permanently?'}
+            </h2>
+            <p className="text-sm text-content-secondary">
+              {deleteTarget.email || deleteTarget.phone || deleteTarget.id}
+            </p>
+            <p className="text-sm text-content-primary">{t('admin:users.deleteWarning')}</p>
+            <div className="flex justify-end gap-2">
+              <Button size="sm" variant="secondary" onClick={() => setDeleteTarget(null)}>
+                {isBangla ? 'বাতিল' : 'Cancel'}
               </Button>
               <Button
                 size="sm"
                 variant="primary"
-                disabled={actionBusy}
-                onClick={() => void handleUpdateUser(selectedUser.id, { status: 'active' })}
+                className="bg-emergency-600 hover:bg-emergency-700 text-white"
+                disabled={busyId === deleteTarget.id}
+                onClick={confirmDelete}
               >
-                {isBangla ? 'সক্রিয় করুন' : 'Activate'}
-              </Button>
-              <Button
-                size="sm"
-                variant="danger"
-                disabled={actionBusy}
-                onClick={() => setDeleteTarget(selectedUser)}
-              >
-                {isBangla ? 'মুছে ফেলুন' : 'Delete User'}
+                {isBangla ? 'নিশ্চিত মুছুন' : 'Confirm Delete'}
               </Button>
             </div>
-          </div>
-        )}
-      </Modal>
-
-      {/* Delete Confirmation Modal */}
-      <Modal
-        isOpen={Boolean(deleteTarget)}
-        onClose={() => setDeleteTarget(null)}
-        title={isBangla ? 'ব্যবহারকারী মুছে ফেলবেন?' : 'Confirm User Deletion'}
-      >
-        {deleteTarget && (
-          <div className="space-y-4">
-            <p className="text-sm text-content-secondary">
-              {isBangla
-                ? `"${deleteTarget.fullName}" (${deleteTarget.email}) স্থায়ীভাবে মুছে ফেলতে নিশ্চিত করুন।`
-                : `Are you sure you want to permanently delete "${deleteTarget.fullName}" (${deleteTarget.email})?`}
-            </p>
-            <div className="flex justify-end gap-2">
-              <Button size="sm" variant="ghost" onClick={() => setDeleteTarget(null)}>
-                {isBangla ? 'বাতিল' : 'Cancel'}
-              </Button>
-              <Button size="sm" variant="danger" isLoading={actionBusy} onClick={() => void handleDeleteUser()}>
-                {isBangla ? 'স্থায়ীভাবে মুছুন' : 'Delete Permanently'}
-              </Button>
-            </div>
-          </div>
-        )}
-      </Modal>
+          </Card>
+        </div>
+      )}
     </div>
   );
 }

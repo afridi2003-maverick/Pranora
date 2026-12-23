@@ -6,7 +6,7 @@
  * Owner: Afridi | Sprint: S4
  */
 
-import React, { useState, useCallback, useEffect } from 'react';
+import React, { useState, useCallback } from 'react';
 import { useLocale } from '@pranora/i18n';
 import { Button, Card, Chip, EmptyState, Modal } from '@pranora/ui';
 import {
@@ -16,63 +16,8 @@ import {
 } from '@pranora/api';
 import type { UrgencyLevel, AnimalReportKind, SpeciesType } from '@pranora/types';
 import { useSession } from '../../../../hooks/useSession';
-
-const MOCK_RESCUE_REPORTS: UrgentRescueReportItem[] = [
-  {
-    id: 'rsc-001',
-    reporter_id: 'u-101',
-    kind: 'injured',
-    species: 'dog',
-    urgency: 'critical',
-    last_seen_at: new Date(Date.now() - 1000 * 60 * 20).toISOString(),
-    contact_phone: '+8801711998877',
-    description: 'রাস্তার পাশে গুরুতর আঘাতপ্রাপ্ত কুকুর, রক্তক্ষরণ হচ্ছে। দ্রুত চিকিৎসার প্রয়োজন।',
-    photos: ['https://images.unsplash.com/photo-1543466835-00a7907e9de1?auto=format&fit=crop&w=400&q=80'],
-    area_text: 'ধানমন্ডি লেক সংলগ্ন রবীন্দ্র সরোবর, ঢাকা',
-    district_id: 1,
-    upazila_id: 10,
-    status: 'submitted',
-    created_at: new Date(Date.now() - 1000 * 60 * 25).toISOString(),
-    reporter_name: 'আরিফ রহমান',
-    reporter_phone: '+8801711998877',
-  },
-  {
-    id: 'rsc-002',
-    reporter_id: 'u-102',
-    kind: 'abandoned',
-    species: 'cat',
-    urgency: 'high',
-    last_seen_at: new Date(Date.now() - 1000 * 60 * 90).toISOString(),
-    contact_phone: '+8801822334455',
-    description: '৩টি ছোট বিড়ালছানা বক্সে করে ফেলে রেখে যাওয়া হয়েছে। মা বিড়াল নেই।',
-    photos: ['https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?auto=format&fit=crop&w=400&q=80'],
-    area_text: 'উত্তরা সেক্টর ৭, পার্কের কাছে, ঢাকা',
-    district_id: 1,
-    upazila_id: 12,
-    status: 'submitted',
-    created_at: new Date(Date.now() - 1000 * 60 * 95).toISOString(),
-    reporter_name: 'তানজিলা ইসলাম',
-    reporter_phone: '+8801822334455',
-  },
-  {
-    id: 'rsc-003',
-    reporter_id: 'u-103',
-    kind: 'injured',
-    species: 'bird',
-    urgency: 'medium',
-    last_seen_at: new Date(Date.now() - 1000 * 60 * 180).toISOString(),
-    contact_phone: '+8801933557799',
-    description: 'ডানা ভাঙা একটি চিল গাছে আটকে ছিল, নিচে নামানো হয়েছে।',
-    photos: [],
-    area_text: 'মিরপুর ২, কমার্স কলেজ রোড',
-    district_id: 1,
-    upazila_id: 15,
-    status: 'under_review',
-    created_at: new Date(Date.now() - 1000 * 60 * 190).toISOString(),
-    reporter_name: 'সোহেল আহমেদ',
-    reporter_phone: '+8801933557799',
-  },
-];
+import { useLiveData } from '../../../../hooks/useLiveData';
+import { LoadGate } from '../../../../components/LoadGate';
 
 const SPECIES_EMOJI: Record<SpeciesType, string> = {
   dog: '🐕',
@@ -103,22 +48,12 @@ const URGENCY_CONFIG: Record<UrgencyLevel, { bn: string; en: string; type: 'emer
 export default function AdminRescueQueuePage() {
   const { locale } = useLocale();
   const isBn = locale === 'bn';
-  const { supabase, isConfigured, isAuthenticated } = useSession();
+  const { supabase } = useSession();
 
-  const [reports, setReports] = useState<UrgentRescueReportItem[]>(MOCK_RESCUE_REPORTS);
-
-  useEffect(() => {
-    if (!isConfigured || !isAuthenticated) return;
-    let active = true;
-    listUrgentRescueReports(supabase)
-      .then((rows) => {
-        if (active && rows.length > 0) setReports(rows);
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
-  }, [isConfigured, isAuthenticated, supabase]);
+  const [reports, setReports, loadState] = useLiveData<UrgentRescueReportItem[]>(
+    (client) => listUrgentRescueReports(client),
+    { empty: [], sample: [] }
+  );
   const [urgencyFilter, setUrgencyFilter] = useState<UrgencyLevel | 'all'>('all');
   const [modalItem, setModalItem] = useState<{ report: UrgentRescueReportItem; accept: boolean } | null>(null);
   const [actionLoading, setActionLoading] = useState(false);
@@ -140,14 +75,10 @@ export default function AdminRescueQueuePage() {
     if (!modalItem) return;
     setActionLoading(true);
     try {
-      if (isConfigured && isAuthenticated) {
-        await reviewRescueReport(supabase, {
-          reportId: modalItem.report.id,
-          accept: modalItem.accept,
-        });
-      } else {
-        await new Promise((r) => setTimeout(r, 300));
-      }
+      await reviewRescueReport(supabase, {
+        reportId: modalItem.report.id,
+        accept: modalItem.accept,
+      });
       setReports((prev) => prev.filter((r) => r.id !== modalItem.report.id));
 
       showToast(
@@ -169,22 +100,22 @@ export default function AdminRescueQueuePage() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-950">
+    <div className="min-h-screen bg-app-bg">
       {/* Header */}
-      <div className="bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-800 px-4 py-5">
+      <div className="bg-app-card border-b border-stroke-subtle px-4 py-5">
         <div className="max-w-4xl mx-auto">
           <div className="flex items-center gap-3 mb-1">
             <span className="text-2xl">🚑</span>
-            <h1 className="text-xl font-bold text-gray-900 dark:text-white">
+            <h1 className="text-xl font-bold text-content-primary">
               {isBn ? 'জরুরি উদ্ধার কিউ' : 'Urgent Rescue Queue'}
             </h1>
             {criticalCount > 0 && (
-              <span className="ml-auto bg-red-600 text-white text-xs font-bold px-2.5 py-1 rounded-full animate-pulse">
+              <span className="ml-auto bg-emergency-600 text-white text-xs font-bold px-2.5 py-1 rounded-full animate-pulse">
                 {criticalCount} {isBn ? 'জীবনঝুঁকি' : 'Critical'}
               </span>
             )}
           </div>
-          <p className="text-sm text-gray-500 dark:text-gray-400">
+          <p className="text-sm text-content-secondary">
             {isBn
               ? 'বিপন্ন ও আহত প্রাণীদের জরুরি রিপোর্ট দ্রুত পর্যালোচনা ও উদ্ধার সমন্বয়'
               : 'Review urgent animal rescue reports and dispatch rescue coordination'}
@@ -194,7 +125,7 @@ export default function AdminRescueQueuePage() {
 
       {/* Filters */}
       <div className="max-w-4xl mx-auto px-4 pt-4 flex gap-2 flex-wrap items-center">
-        <span className="text-xs font-semibold text-gray-500 uppercase mr-1">
+        <span className="text-xs font-semibold text-content-secondary uppercase mr-1">
           {isBn ? 'জরুরিতা:' : 'Urgency:'}
         </span>
         {(['all', 'critical', 'high', 'medium', 'low'] as const).map((lvl) => (
@@ -214,7 +145,8 @@ export default function AdminRescueQueuePage() {
       </div>
 
       {/* Report Queue List */}
-      <main className="max-w-4xl mx-auto px-4 py-4 pb-24 space-y-4">
+      <div className="max-w-4xl mx-auto px-4 py-4 pb-24 space-y-4">
+        <LoadGate state={loadState}>
         {filteredReports.length === 0 ? (
           <EmptyState
             icon="🚑"
@@ -236,10 +168,10 @@ export default function AdminRescueQueuePage() {
                 key={report.id}
                 className={`p-5 border-l-4 ${
                   report.urgency === 'critical'
-                    ? 'border-l-red-600 dark:border-l-red-500 bg-red-50/20'
+                    ? 'border-l-emergency-600 bg-danger-soft'
                     : report.urgency === 'high'
-                    ? 'border-l-amber-500 bg-amber-50/20'
-                    : 'border-l-green-600'
+                    ? 'border-l-warning-line bg-warning-soft'
+                    : 'border-l-stroke-active'
                 }`}
               >
                 <div className="flex flex-col md:flex-row gap-4 items-start">
@@ -251,7 +183,7 @@ export default function AdminRescueQueuePage() {
                       className="w-full md:w-36 h-36 object-cover rounded-xl flex-shrink-0"
                     />
                   ) : (
-                    <div className="w-full md:w-36 h-36 bg-gray-100 dark:bg-gray-800 rounded-xl flex items-center justify-center text-4xl flex-shrink-0">
+                    <div className="w-full md:w-36 h-36 bg-app-elevated rounded-xl flex items-center justify-center text-4xl flex-shrink-0">
                       {emoji}
                     </div>
                   )}
@@ -260,19 +192,19 @@ export default function AdminRescueQueuePage() {
                   <div className="flex-1 space-y-2 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
                       <Chip label={isBn ? urgency.bn : urgency.en} variant="status" statusType={urgency.type} />
-                      <span className="font-semibold text-xs px-2 py-0.5 rounded bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300">
+                      <span className="font-semibold text-xs px-2 py-0.5 rounded bg-app-elevated text-content-primary">
                         {emoji} {isBn ? kind.bn : kind.en}
                       </span>
-                      <span className="text-xs text-gray-400">
+                      <span className="text-xs text-content-secondary">
                         {new Date(report.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                       </span>
                     </div>
 
-                    <p className="text-sm font-medium text-gray-900 dark:text-gray-100">
+                    <p className="text-sm font-medium text-content-primary">
                       {report.description ?? (isBn ? 'কোনো বিবরণ দেওয়া হয়নি' : 'No description provided')}
                     </p>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-1 text-xs text-gray-600 dark:text-gray-400 pt-1">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-1 text-xs text-content-secondary pt-1">
                       <div>
                         📍 <span className="font-semibold">{isBn ? 'স্থান:' : 'Area:'}</span> {report.area_text ?? '—'}
                       </div>
@@ -309,7 +241,8 @@ export default function AdminRescueQueuePage() {
             );
           })
         )}
-      </main>
+        </LoadGate>
+      </div>
 
       {/* Confirmation Modal */}
       {modalItem && (
@@ -323,7 +256,7 @@ export default function AdminRescueQueuePage() {
           }
         >
           <div className="space-y-4">
-            <p className="text-sm text-gray-600 dark:text-gray-300">
+            <p className="text-sm text-content-secondary">
               {modalItem.accept
                 ? isBn
                   ? 'এই রিপোর্টটি অনুমোদন করলে স্বয়ংক্রিয়ভাবে একটি রেসকিউ কেস তৈরি হবে এবং উদ্ধারকারীদের নিকট নোটিফিকেশন পাঠানো যাবে।'
@@ -352,7 +285,7 @@ export default function AdminRescueQueuePage() {
       {toast && (
         <div
           className={`fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-xl shadow-lg text-white text-sm font-medium ${
-            toast.kind === 'success' ? 'bg-green-600' : 'bg-red-600'
+            toast.kind === 'success' ? 'bg-green-600' : 'bg-emergency-600'
           }`}
         >
           {toast.message}

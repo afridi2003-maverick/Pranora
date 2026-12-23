@@ -22,3 +22,4 @@ export * from './provider.ts';
 export * from './reviews.ts';
 export * from './calls.ts';
 export * from './shop.ts';
+export * from './app-release.ts';

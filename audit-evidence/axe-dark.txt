@@ -1,0 +1,28 @@
+## 1280 dark applied dark|dark
+color-contrast [serious] nodes=96 pages=20
+    /pets 1.06 #bef264 on #b8e6b5 <span>MI</span>
+    /clinics 1.12 #bef264 on #e1f3e1 <span>All</span>
+    /map 1.12 #bef264 on #e1f3e1 <span>All Species</span>
+    /notifications 1.12 #bef264 on #e1f3e1 <span>All</span>
+    /invoices/99999999-0000 1.12 #bef264 on #e1f3e1 <span>✓ PAID</span>
+    /training 1.49 #a3a89f on #858785 <p class="text-content-secondary text-sm sm:text-base">Certified positive-reinforcement trainers for obedience
+    /sitting 1.49 #a3a89f on #858785 <p class="text-content-secondary text-sm sm:text-base">Trusted &amp; verified local pet sitters and dog walker
+    /clinics/22222222-0000- 1.52 #8cd2a3 on #e1f3e1 <span>Wednesday</span>
+    /clinics/22222222-0000- 1.52 #8cd2a3 on #e1f3e1 <span>Closed</span>
+    /map 1.52 #8cd2a3 on #e1f3e1 <span>ধানমন্ডি, ঢাকা</span>
+    /vaccination 1.54 #154537 on #1a1f18 <h3 class="text-lg font-bold text-green-900">🎉 Vaccines up to date</h3>
+    /services 1.85 #6faf7a on #b8e6b5 <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-pill text-xs font-semibold border bg-green-1
+    /services 1.85 #6faf7a on #b8e6b5 <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-pill text-xs font-semibold border bg-green-1
+    /services 1.85 #6faf7a on #b8e6b5 <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-pill text-xs font-semibold border bg-green-1
+    /vaccination 2.06 #1d5a3f on #1a1f18 <span class="text-xs font-bold uppercase tracking-wider text-green-800">Next Vaccine Due</span>
+    /adoption 2.14 #ffffff on #f59e0b <span class="px-2.5 py-1 text-xs font-semibold rounded-full bg-amber-500 text-white shadow-sm">Reserved</span>
+select-name [critical] nodes=8 pages=5
+    /rescue/report <select class="w-full px-3 py-2 border border-stroke-subtle rounded-lg bg-white dark:bg-neutral-900 text-foreg
+    /adoption/create <select class="w-full px-3 py-2 text-sm rounded-lg border border-stroke-subtle bg-white dark:bg-neutral-800 te
+    /adoption <select class="px-3 py-2 border border-stroke-subtle rounded-lg bg-white dark:bg-neutral-900 text-foreground t
+    /adoption <select class="px-3 py-2 border border-stroke-subtle rounded-lg bg-white dark:bg-neutral-900 text-foreground t
+label [critical] nodes=4 pages=2
+    /rescue/report <input type="file" accept="image/*" multiple="" class="block w-full text-sm text-neutral-500 file:mr-4 file:py
+    /pet-taxi <input id=":Ricjttptkq:" class="w-full min-h-[44px] ..." required="" value="Road 7, Dhanmondi, D...">
+    /pet-taxi <input id=":Rkcjttptkq:" class="w-full min-h-[44px] ..." required="" value="PranoraCare Veterina...">
+    /pet-taxi <input id=":Risjttptkq:" class="w-full min-h-[44px] ..." type="number" min="1" max="100" value="7">

@@ -40,9 +40,9 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
             id={inputId}
             ref={ref}
             disabled={disabled}
-            className={`w-full min-h-[44px] px-3.5 py-2.5 rounded-md text-base bg-app-card text-content-primary border transition-colors duration-150
-              placeholder:text-content-disabled focus:outline-none focus:ring-2 focus:ring-green-600 focus:border-transparent
-              disabled:opacity-50 disabled:bg-gray-100 dark:disabled:bg-green-900/20 disabled:cursor-not-allowed
+            className={`w-full min-h-[48px] px-3.5 py-2.5 rounded-md text-base bg-app-card text-content-primary border transition-colors duration-150
+              placeholder:text-content-secondary focus:outline-none focus:ring-2 focus:ring-stroke-focus focus:border-transparent
+              disabled:opacity-50 disabled:bg-app-elevated disabled:cursor-not-allowed
               ${isPhone ? 'pl-20' : leftIcon ? 'pl-10' : 'pl-3.5'}
               ${rightIcon || error ? 'pr-10' : 'pr-3.5'}
               ${error ? 'border-emergency-500 ring-1 ring-emergency-500' : 'border-stroke-subtle hover:border-stroke-medium'}
@@ -52,7 +52,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
           />
 
           {error ? (
-            <span className="absolute right-3.5 text-emergency-500 pointer-events-none">
+            <span className="absolute right-3.5 text-danger pointer-events-none">
               <AlertCircle className="w-5 h-5" />
             </span>
           ) : (
@@ -65,7 +65,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
         </div>
 
         {error ? (
-          <p className="text-xs text-emergency-600 dark:text-emergency-500 font-medium flex items-center gap-1">
+          <p className="text-xs text-danger font-medium flex items-center gap-1">
             {error}
           </p>
         ) : helperText ? (

@@ -1,15 +1,17 @@
-import React, { useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import {
   View,
   Text,
   FlatList,
   TouchableOpacity,
-  SafeAreaView,
+  RefreshControl,
   Alert,
-  ActivityIndicator,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocale, formatPetAge } from '@pranora/i18n';
 import type { PetRow, BreedRow, AddPetPayload, PetOwnershipHistoryRow, OwnershipReason } from '@pranora/api';
+import { useTheme } from '../../theme/ThemeProvider';
+import { AppButton, AppCardSkeleton, AppStateView } from '../../components/ui';
 import { PetForm } from './PetForm';
 import { OwnershipTransferModal } from './OwnershipTransferModal';
 
@@ -40,9 +42,16 @@ export function PetListScreen({
   loading = false,
 }: PetListScreenProps) {
   const { t, locale } = useLocale();
+  const { colors, spacing } = useTheme();
   const [view, setView] = useState<'list' | 'add' | 'edit'>('list');
   const [selectedPet, setSelectedPet] = useState<PetRow | null>(null);
   const [transferringPet, setTransferringPet] = useState<PetRow | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const onRefresh = useCallback(() => {
+    setRefreshing(true);
+    setTimeout(() => setRefreshing(false), 450);
+  }, []);
   const [history, setHistory] = useState<PetOwnershipHistoryRow[]>([]);
   const [loadingHistory, setLoadingHistory] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -106,7 +115,7 @@ export function PetListScreen({
 
   if (view === 'add' || view === 'edit') {
     return (
-      <SafeAreaView className="flex-1 bg-white">
+      <SafeAreaView edges={['bottom', 'left', 'right']} style={{ flex: 1, backgroundColor: colors.bg }}>
         <PetForm
           breeds={breeds}
           initialValues={selectedPet ?? undefined}
@@ -122,48 +131,55 @@ export function PetListScreen({
   }
 
   return (
-    <SafeAreaView className="flex-1 bg-gray-50">
-      {/* Header */}
-      <View className="flex-row justify-between items-center px-4 py-3 bg-white border-b border-gray-200">
-        <Text className="text-xl font-bold text-gray-900">
-          🐾 {t('pets:myPets')}
+    <SafeAreaView edges={['bottom', 'left', 'right']} style={{ flex: 1, backgroundColor: colors.bg }}>
+      {/* Action Bar */}
+      <View
+        style={{
+          flexDirection: 'row',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          paddingHorizontal: spacing.lg,
+          paddingVertical: spacing.md,
+          backgroundColor: colors.card,
+          borderBottomWidth: 1,
+          borderBottomColor: colors.border,
+        }}
+      >
+        <Text style={{ fontSize: 18, fontWeight: '700', color: colors.text }}>
+          {t('pets:myPets')}
         </Text>
-        <TouchableOpacity
-          onPress={handleStartAdd}
-          className="bg-primary px-4 py-2 rounded-lg"
-          activeOpacity={0.8}
-        >
-          <Text className="text-white font-bold text-sm">+ {t('pets:add')}</Text>
-        </TouchableOpacity>
+        <AppButton title={`+ ${t('pets:add')}`} onPress={handleStartAdd} variant="primary" />
       </View>
 
       {/* Content */}
       {loading ? (
-        <View className="flex-1 justify-center items-center">
-          <ActivityIndicator size="large" color="#2F7B53" />
+        <View style={{ padding: spacing.lg, gap: spacing.md }}>
+          <AppCardSkeleton />
+          <AppCardSkeleton />
         </View>
       ) : pets.length === 0 ? (
-        <View className="flex-1 justify-center items-center px-6">
-          <Text className="text-5xl mb-4">🐕</Text>
-          <Text className="text-lg font-bold text-gray-900 text-center mb-1">
-            {t('pets:noPets')}
-          </Text>
-          <Text className="text-sm text-gray-500 text-center mb-6">
-            {t('pets:noPetsDesc')}
-          </Text>
-          <TouchableOpacity
-            onPress={handleStartAdd}
-            className="bg-primary px-6 py-3 rounded-xl"
-            activeOpacity={0.8}
-          >
-            <Text className="text-white font-bold text-base">{t('pets:add')}</Text>
-          </TouchableOpacity>
+        <View style={{ flex: 1, justifyContent: 'center', padding: spacing.lg }}>
+          <AppStateView
+            icon="paw"
+            title={t('pets:noPets')}
+            description={t('pets:noPetsDesc')}
+            actionTitle={`+ ${t('pets:add')}`}
+            onAction={handleStartAdd}
+          />
         </View>
       ) : (
         <FlatList
           data={pets}
           keyExtractor={(item) => item.id}
-          contentContainerStyle={{ padding: 16 }}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={onRefresh}
+              tintColor={colors.accent}
+              colors={[colors.accent]}
+            />
+          }
+          contentContainerStyle={{ padding: spacing.lg, gap: spacing.md }}
           renderItem={({ item }) => {
             const breedName = item.breed
               ? (locale === 'bn' && item.breed.name_bn ? item.breed.name_bn : item.breed.name_en)

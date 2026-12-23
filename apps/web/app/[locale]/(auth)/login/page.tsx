@@ -1,56 +1,66 @@
 'use client';
 
-import React, { useState, useEffect, Suspense } from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import { useLocale } from '@pranora/i18n';
-import { Button, Card, Input } from '@pranora/ui';
+import {
+  Button,
+  Card,
+  Input,
+  Phone,
+  Mail,
+  Lock,
+  CheckCircle2,
+  AlertCircle,
+} from '@pranora/ui';
 import {
   normalizeBdPhone,
-  signInWithEmailOtp,
   signInWithPhoneOtp,
-  verifyEmailOtp,
   verifyPhoneOtp,
 } from '@pranora/api';
-import { phoneSchema, emailSchema, loginPasswordSchema } from '@pranora/validation';
+import { emailSchema, phoneSchema } from '@pranora/validation';
 import { useSession } from '../../../../hooks/useSession';
+import { authErrorMessage, authLimitMessage } from '../../../../lib/authErrors';
 import { useToast } from '../../../../components/ToastProvider';
+import { safeNextPath } from '../../../../lib/auth-redirect';
 
-function safeNextPath(nextParam: string | null, fallback: string): string {
-  if (!nextParam) return fallback;
-  const trimmed = nextParam.trim();
-  if (!trimmed.startsWith('/') || trimmed.startsWith('//')) return fallback;
-  return trimmed;
-}
+type FieldErrors = Partial<Record<'phone' | 'otp', string>>;
 
-function LoginContent() {
+export default function LoginPage() {
   const router = useRouter();
-  const searchParams = useSearchParams();
-  const { locale, setLocale, isBangla } = useLocale();
-  const { supabase, isConfigured, isAuthenticated, isAdmin, refreshSession } = useSession();
+  const { t, locale, isBangla } = useLocale();
+  const {
+    supabase,
+    isConfigured,
+    isAuthenticated,
+    isDemoLoginEnabled,
+    signInDemo,
+    refreshSession,
+  } = useSession();
   const { showToast } = useToast();
 
-  const [activeTab, setActiveTab] = useState<'password' | 'phone' | 'email_otp'>('password');
   const [phone, setPhone] = useState('');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
   const [otpToken, setOtpToken] = useState('');
 
-  const [step, setStep] = useState<'input' | 'verify'>('input');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+
+  const [step, setStep] = useState<'input' | 'verify' | 'email'>('input');
   const [countdown, setCountdown] = useState(0);
   const [isLoading, setIsLoading] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
+  const getDestination = () =>
+    safeNextPath(new URLSearchParams(window.location.search).get('next'), `/${locale}/pets`);
+
   useEffect(() => {
     if (isAuthenticated) {
-      const nextUrl = safeNextPath(
-        searchParams.get('next'),
-        isAdmin ? `/${locale}/admin` : `/${locale}`
-      );
-      router.replace(nextUrl);
+      router.replace(getDestination());
     }
-  }, [isAuthenticated, isAdmin, locale, router, searchParams]);
+  }, [isAuthenticated, locale, router]);
 
   useEffect(() => {
     if (countdown <= 0) return;
@@ -58,54 +68,25 @@ function LoginContent() {
     return () => clearTimeout(timer);
   }, [countdown]);
 
-  const handlePasswordLogin = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setErrorMsg(null);
-    setSuccessMsg(null);
-
-    const parsed = loginPasswordSchema.safeParse({
-      email: email.trim().toLowerCase(),
-      password,
+  const clearFieldError = (field: keyof FieldErrors) => {
+    setFieldErrors((prev) => {
+      if (!prev[field]) return prev;
+      const next = { ...prev };
+      delete next[field];
+      return next;
     });
-    if (!parsed.success) {
-      setErrorMsg(parsed.error.issues[0]?.message || 'Enter a valid email and password.');
-      return;
-    }
+    if (errorMsg) setErrorMsg(null);
+  };
 
-    setIsLoading(true);
-    try {
-      const resp = await fetch('/api/auth/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify(parsed.data),
-      });
-      const json = (await resp.json().catch(() => ({}))) as {
-        success?: boolean;
-        error?: string;
-        user?: { role?: 'user' | 'admin' };
-      };
-
-      if (!resp.ok || !json.success) {
-        setErrorMsg(json.error || (isBangla ? 'ইমেইল বা পাসওয়ার্ড সঠিক নয়।' : 'Invalid credentials.'));
-        return;
-      }
-
-      await refreshSession();
-      showToast({
-        type: 'success',
-        message: isBangla ? 'সফলভাবে লগইন হয়েছে!' : 'Signed in successfully!',
-      });
-      const target = safeNextPath(
-        searchParams.get('next'),
-        json.user?.role === 'admin' ? `/${locale}/admin` : `/${locale}`
-      );
-      router.replace(target);
-    } catch {
-      setErrorMsg(isBangla ? 'সার্ভারের সাথে সংযোগ করা যায়নি।' : 'Unable to reach auth server.');
-    } finally {
-      setIsLoading(false);
-    }
+  const handleDemoLogin = () => {
+    signInDemo();
+    showToast({
+      type: 'success',
+      message: isBangla
+        ? 'ডেমো মোডে লগইন হয়েছে (নমুনা ডেটা)'
+        : 'Signed in as Demo User (sample data)',
+    });
+    router.push(getDestination());
   };
 
   const handleSendOtp = async (e: React.FormEvent) => {
@@ -113,37 +94,30 @@ function LoginContent() {
     setErrorMsg(null);
     setSuccessMsg(null);
 
-    if (activeTab === 'phone') {
-      const normalized = normalizeBdPhone(phone);
-      const validation = phoneSchema.safeParse(normalized);
-      if (!validation.success) {
-        setErrorMsg(
-          isBangla
-            ? 'সঠিক বাংলাদেশি মোবাইল নম্বর দিন (যেমন: 01712345678)'
-            : 'Enter a valid Bangladeshi phone number (e.g. 01712345678)'
-        );
-        return;
-      }
-    } else {
-      const validation = emailSchema.safeParse(email);
-      if (!validation.success) {
-        setErrorMsg(isBangla ? 'সঠিক ইমেইল ঠিকানা দিন' : 'Enter a valid email address');
-        return;
-      }
+    const normalized = normalizeBdPhone(phone);
+    const validation = phoneSchema.safeParse(normalized);
+    if (!validation.success) {
+      const msg = isBangla
+        ? 'সঠিক বাংলাদেশি মোবাইল নম্বর দিন (যেমন: 01712345678 বা +8801712345678)'
+        : 'Enter a valid Bangladeshi phone number (e.g. 01712345678 or +8801712345678)';
+      setFieldErrors({ phone: msg });
+      setErrorMsg(msg);
+      return;
     }
 
+    setFieldErrors({});
     setIsLoading(true);
     try {
-      const res =
-        activeTab === 'phone'
-          ? await signInWithPhoneOtp(supabase, phone)
-          : await signInWithEmailOtp(supabase, email);
+      const limited = await authLimitMessage(t, phone);
+      if (limited) {
+        setErrorMsg(limited);
+        return;
+      }
+
+      const res = await signInWithPhoneOtp(supabase, phone);
 
       if (!res.success) {
-        setErrorMsg(
-          res.error ||
-            (isBangla ? 'OTP পাঠানো যায়নি, আবার চেষ্টা করুন।' : 'Could not send OTP. Please try again.')
-        );
+        setErrorMsg(authErrorMessage(t, res.code));
         return;
       }
 
@@ -155,13 +129,8 @@ function LoginContent() {
           : 'OTP code has been sent. Valid for 5 minutes.'
       );
     } catch (err) {
-      setErrorMsg(
-        err instanceof Error
-          ? err.message
-          : isBangla
-          ? 'সার্ভারের সাথে সংযোগ করা যায়নি।'
-          : 'Unable to reach authentication server.'
-      );
+      console.error('Sign-in failed', err);
+      setErrorMsg(authErrorMessage(t));
     } finally {
       setIsLoading(false);
     }
@@ -172,29 +141,26 @@ function LoginContent() {
     setErrorMsg(null);
 
     if (otpToken.length !== 6) {
-      setErrorMsg(isBangla ? '৬ সংখ্যার সঠিক OTP কোড দিন' : 'Enter 6-digit OTP code');
+      const msg = isBangla ? '৬ সংখ্যার সঠিক OTP কোড দিন' : 'Enter 6-digit OTP code';
+      setFieldErrors({ otp: msg });
+      setErrorMsg(msg);
       return;
     }
 
+    setFieldErrors({});
     setIsLoading(true);
     try {
-      const res =
-        activeTab === 'phone'
-          ? await verifyPhoneOtp(supabase, phone, otpToken)
-          : await verifyEmailOtp(supabase, email, otpToken);
-
-      if (!res.success) {
-        setErrorMsg(res.error || (isBangla ? 'OTP যাচাই সফল হয়নি।' : 'OTP verification failed.'));
+      const limited = await authLimitMessage(t, phone);
+      if (limited) {
+        setErrorMsg(limited);
         return;
       }
 
-      if (res.session?.access_token) {
-        await fetch('/api/auth/session', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          credentials: 'include',
-          body: JSON.stringify({ supabaseAccessToken: res.session.access_token }),
-        });
+      const res = await verifyPhoneOtp(supabase, phone, otpToken);
+
+      if (!res.success) {
+        setErrorMsg(authErrorMessage(t, res.code));
+        return;
       }
 
       await refreshSession();
@@ -202,201 +168,170 @@ function LoginContent() {
         type: 'success',
         message: isBangla ? 'সফলভাবে লগইন হয়েছে!' : 'Successfully signed in!',
       });
-      router.replace(safeNextPath(searchParams.get('next'), `/${locale}`));
+      router.push(getDestination());
     } catch (err) {
-      setErrorMsg(
-        err instanceof Error
-          ? err.message
-          : isBangla
-          ? 'যাচাইকরণে সমস্যা হয়েছে।'
-          : 'Verification failed.'
-      );
+      console.error('Sign-in failed', err);
+      setErrorMsg(authErrorMessage(t));
     } finally {
       setIsLoading(false);
     }
   };
 
-  return (
-    <main className="min-h-screen flex flex-col items-center justify-center p-4 bg-app-bg">
-      <div className="w-full max-w-md space-y-5">
-        <div className="flex justify-end">
-          <button
-            type="button"
-            onClick={() => setLocale(isBangla ? 'en' : 'bn')}
-            className="px-3 py-1 rounded-full border border-stroke-subtle bg-app-card text-xs font-semibold text-content-primary cursor-pointer"
-          >
-            {isBangla ? 'English' : 'বাংলা'}
-          </button>
-        </div>
+  const handleEmailSignIn = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErrorMsg(null);
+    const address = email.trim().toLowerCase();
+    if (!emailSchema.safeParse(address).success || !password) {
+      setErrorMsg(t('auth:errors.badLogin'));
+      return;
+    }
 
+    setIsLoading(true);
+    try {
+      const limited = await authLimitMessage(t, address);
+      if (limited) {
+        setErrorMsg(limited);
+        return;
+      }
+      const { error } = await supabase.auth.signInWithPassword({ email: address, password });
+      if (error) {
+        setErrorMsg(authErrorMessage(t, error.code ?? 'invalid_credentials'));
+        return;
+      }
+      await refreshSession();
+      router.push(getDestination());
+    } catch (err) {
+      console.error('Sign-in failed', err);
+      setErrorMsg(authErrorMessage(t));
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const switchTo = (next: 'input' | 'email') => {
+    setStep(next);
+    setErrorMsg(null);
+    setSuccessMsg(null);
+    setFieldErrors({});
+  };
+
+  return (
+    <main className="min-h-[calc(100vh-80px)] flex items-center justify-center p-4 py-8 sm:py-12">
+      <div className="w-full max-w-md space-y-5">
         <div className="text-center">
-          <span className="text-4xl mb-2 inline-block">🐾</span>
-          <h1 className="text-2xl sm:text-3xl font-bold text-green-800 dark:text-lime-400">
-            {isBangla ? 'প্রাণোরায় স্বাগতম' : 'Welcome to Pranora'}
+          <span className="text-4xl mb-2 inline-block" aria-hidden="true">
+            🐾
+          </span>
+          <h1 className="text-2xl sm:text-3xl font-bold text-accent">
+            {isBangla ? 'প্রাণোরায় লগইন করুন' : 'Sign In to Pranora'}
           </h1>
           <p className="text-sm text-content-secondary mt-1">
             {isBangla
-              ? 'সেবা ব্যবহার করতে লগইন বা নতুন অ্যাকাউন্ট তৈরি করুন'
-              : 'Sign in or create an account to access Pranora'}
+              ? 'আপনার পোষা প্রাণীর যত্ন পরিচালনা করতে লগইন করুন'
+              : 'Sign in to manage and care for your pets'}
           </p>
         </div>
 
         <Card className="p-6 sm:p-8 bg-app-card shadow-2 rounded-xl border border-stroke-subtle">
-          {step === 'input' && (
-            <div className="flex border-b border-stroke-subtle mb-5">
-              <button
-                type="button"
-                onClick={() => {
-                  setActiveTab('password');
-                  setErrorMsg(null);
-                }}
-                className={`flex-1 py-2.5 text-xs sm:text-sm font-semibold border-b-2 transition-colors cursor-pointer ${
-                  activeTab === 'password'
-                    ? 'border-green-600 text-green-700 dark:text-lime-400'
-                    : 'border-transparent text-content-secondary hover:text-content-primary'
-                }`}
-              >
-                🔐 {isBangla ? 'পাসওয়ার্ড' : 'Password'}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setActiveTab('phone');
-                  setErrorMsg(null);
-                }}
-                className={`flex-1 py-2.5 text-xs sm:text-sm font-semibold border-b-2 transition-colors cursor-pointer ${
-                  activeTab === 'phone'
-                    ? 'border-green-600 text-green-700 dark:text-lime-400'
-                    : 'border-transparent text-content-secondary hover:text-content-primary'
-                }`}
-              >
-                📱 {isBangla ? 'ফোন OTP' : 'Phone OTP'}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setActiveTab('email_otp');
-                  setErrorMsg(null);
-                }}
-                className={`flex-1 py-2.5 text-xs sm:text-sm font-semibold border-b-2 transition-colors cursor-pointer ${
-                  activeTab === 'email_otp'
-                    ? 'border-green-600 text-green-700 dark:text-lime-400'
-                    : 'border-transparent text-content-secondary hover:text-content-primary'
-                }`}
-              >
-                ✉️ {isBangla ? 'ইমেইল OTP' : 'Email OTP'}
-              </button>
+          {!isConfigured && (
+            <div className="p-3 mb-5 rounded-lg border border-warning-line bg-warning-soft text-warning text-xs flex items-start gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+              <span>
+                {isBangla
+                  ? 'লোকাল মোড: Supabase কী কনফিগার করা নেই (.env.local)। রিয়েল OTP পেতে Supabase সংযুক্ত করুন।'
+                  : 'Local mode: Supabase credentials are using placeholders in .env.local. Configure real keys for live OTP.'}
+              </span>
             </div>
           )}
 
           {errorMsg && (
-            <div className="p-3 mb-4 text-sm text-red-700 bg-red-50 dark:bg-red-900/30 dark:text-red-200 rounded-lg border border-red-200 dark:border-red-800">
-              {errorMsg}
+            <div
+              role="alert"
+              className="p-3 mb-5 text-sm text-danger bg-danger-soft rounded-lg border border-danger-line flex items-start gap-2"
+            >
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+              <span>{errorMsg}</span>
             </div>
           )}
 
           {successMsg && (
-            <div className="p-3 mb-4 text-sm text-green-700 bg-green-50 dark:bg-green-900/30 dark:text-green-200 rounded-lg border border-green-200 dark:border-green-800">
-              {successMsg}
+            <div
+              role="status"
+              className="p-3 mb-5 text-sm text-accent bg-app-tinted rounded-lg border border-stroke-medium flex items-start gap-2"
+            >
+              <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
+              <span>{successMsg}</span>
             </div>
           )}
 
-          {activeTab === 'password' ? (
-            <form onSubmit={handlePasswordLogin} className="space-y-4">
-              <div>
-                <label className="block text-xs font-semibold text-content-secondary mb-1">
-                  {isBangla ? 'ইমেইল ঠিকানা' : 'Email Address'}
-                </label>
-                <Input
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="name@example.com"
-                  required
-                />
-              </div>
-
-              <div>
-                <div className="flex items-center justify-between mb-1">
-                  <label className="block text-xs font-semibold text-content-secondary">
-                    {isBangla ? 'পাসওয়ার্ড' : 'Password'}
-                  </label>
-                  <Link
-                    href={`/${locale}/forgot-password`}
-                    className="text-xs text-green-700 dark:text-lime-400 hover:underline"
-                  >
-                    {isBangla ? 'পাসওয়ার্ড ভুলে গেছেন?' : 'Forgot password?'}
-                  </Link>
-                </div>
-                <Input
-                  type="password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••"
-                  required
-                />
-              </div>
+          {step === 'email' ? (
+            <form onSubmit={handleEmailSignIn} noValidate className="space-y-4">
+              <Input
+                id="login-email"
+                name="email"
+                type="email"
+                autoComplete="username"
+                required
+                label={t('auth:signup.emailLabel')}
+                placeholder={t('auth:signup.emailPlaceholder')}
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                leftIcon={<Mail className="w-4 h-4" />}
+              />
+              <Input
+                id="login-password"
+                name="password"
+                type="password"
+                autoComplete="current-password"
+                required
+                label={t('auth:signup.passwordLabel')}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                leftIcon={<Lock className="w-4 h-4" />}
+              />
+              <Button type="submit" variant="primary" size="lg" disabled={isLoading} isFullWidth>
+                {isLoading ? t('auth:login.signingIn') : t('auth:login.signIn')}
+              </Button>
+              <Link
+                href={`/${locale}/forgot-password`}
+                className="flex min-h-[48px] items-center justify-center text-sm font-semibold text-accent hover:underline"
+              >
+                {t('auth:login.forgot')}
+              </Link>
+            </form>
+          ) : step === 'input' ? (
+            <form onSubmit={handleSendOtp} noValidate className="space-y-4">
+              <Input
+                id="login-phone"
+                name="phone"
+                type="tel"
+                inputMode="tel"
+                autoComplete="tel"
+                required
+                label={`${isBangla ? 'মোবাইল নম্বর' : 'Mobile Number'} *`}
+                placeholder="01712345678"
+                value={phone}
+                onChange={(e) => {
+                  setPhone(e.target.value);
+                  clearFieldError('phone');
+                }}
+                leftIcon={<Phone className="w-4 h-4" />}
+                error={fieldErrors.phone}
+                helperText={
+                  isBangla
+                    ? 'আমরা এই নম্বরে ৬ সংখ্যার একটি OTP পাঠাব'
+                    : 'We will send a 6-digit OTP to this number'
+                }
+                className="font-mono text-base"
+              />
 
               <Button
                 type="submit"
                 variant="primary"
                 size="lg"
                 disabled={isLoading}
-                className="w-full"
-              >
-                {isLoading
-                  ? isBangla
-                    ? 'লগইন হচ্ছে...'
-                    : 'Signing in...'
-                  : isBangla
-                  ? 'লগইন করুন'
-                  : 'Sign In'}
-              </Button>
-            </form>
-          ) : step === 'input' ? (
-            <form onSubmit={handleSendOtp} className="space-y-4">
-              {!isConfigured && (
-                <div className="p-2.5 rounded-lg border border-amber-300 bg-amber-50 dark:bg-amber-900/30 text-amber-900 dark:text-amber-200 text-xs">
-                  {isBangla
-                    ? 'OTP লগইন-এর জন্য Supabase প্রয়োজন; লোকাল মোডে ইমেইল+পাসওয়ার্ড ট্যাব ব্যবহার করুন।'
-                    : 'Supabase is required for OTP login. Use the Password tab in local mode.'}
-                </div>
-              )}
-              {activeTab === 'phone' ? (
-                <div>
-                  <label className="block text-xs font-semibold text-content-secondary mb-1">
-                    {isBangla ? 'মোবাইল নম্বর' : 'Mobile Number'}
-                  </label>
-                  <Input
-                    type="tel"
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    placeholder="01712345678"
-                    required
-                    className="font-mono text-base"
-                  />
-                </div>
-              ) : (
-                <div>
-                  <label className="block text-xs font-semibold text-content-secondary mb-1">
-                    {isBangla ? 'ইমেইল ঠিকানা' : 'Email Address'}
-                  </label>
-                  <Input
-                    type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="user@example.com"
-                    required
-                  />
-                </div>
-              )}
-
-              <Button
-                type="submit"
-                variant="primary"
-                size="lg"
-                disabled={isLoading || !isConfigured}
-                className="w-full"
+                isFullWidth
+                className="mt-2"
               >
                 {isLoading
                   ? isBangla
@@ -406,40 +341,61 @@ function LoginContent() {
                   ? 'OTP কোড পাঠান'
                   : 'Send OTP Code'}
               </Button>
+
+              {isDemoLoginEnabled && (
+                <button
+                  type="button"
+                  onClick={handleDemoLogin}
+                  className="w-full min-h-[48px] px-4 py-2.5 rounded-full border border-stroke-medium bg-transparent hover:bg-app-elevated text-sm font-semibold text-content-primary transition-colors cursor-pointer"
+                >
+                  {isBangla ? 'ডেমো লগইন' : 'Demo Login'}
+                </button>
+              )}
             </form>
           ) : (
-            <form onSubmit={handleVerifyOtp} className="space-y-4">
-              <div className="flex items-center justify-between mb-1">
-                <label className="block text-xs font-semibold text-content-secondary">
-                  {isBangla ? 'OTP কোড লিখুন' : 'Enter OTP Code'}
-                </label>
+            <form onSubmit={handleVerifyOtp} noValidate className="space-y-4">
+              <div className="flex items-center justify-between text-xs text-content-secondary">
+                <span>{phone}</span>
                 <button
                   type="button"
                   onClick={() => {
                     setStep('input');
                     setOtpToken('');
+                    setFieldErrors({});
                     setErrorMsg(null);
                   }}
-                  className="text-xs text-green-600 dark:text-lime-400 hover:underline cursor-pointer"
+                  className="font-semibold text-accent hover:underline cursor-pointer"
                 >
                   {isBangla ? 'পরিবর্তন করুন' : 'Change'}
                 </button>
               </div>
+
               <Input
+                id="login-otp"
+                name="otp"
                 type="text"
+                inputMode="numeric"
                 maxLength={6}
-                value={otpToken}
-                onChange={(e) => setOtpToken(e.target.value.replace(/\D/g, ''))}
-                placeholder="••••••"
                 required
+                label={`${isBangla ? 'OTP কোড লিখুন' : 'Enter OTP Code'} *`}
+                placeholder="••••••"
+                value={otpToken}
+                onChange={(e) => {
+                  setOtpToken(e.target.value.replace(/\D/g, ''));
+                  clearFieldError('otp');
+                }}
+                leftIcon={<Lock className="w-4 h-4" />}
+                error={fieldErrors.otp}
                 className="text-center tracking-widest text-xl font-bold font-mono"
               />
+
               <Button
                 type="submit"
                 variant="primary"
                 size="lg"
                 disabled={isLoading}
-                className="w-full"
+                isFullWidth
+                className="mt-2"
               >
                 {isLoading
                   ? isBangla
@@ -449,16 +405,19 @@ function LoginContent() {
                   ? 'যাচাই করুন ও প্রবেশ করুন'
                   : 'Verify & Sign In'}
               </Button>
-              <div className="text-center mt-2">
+
+              <div className="text-center pt-1">
                 {countdown > 0 ? (
                   <span className="text-xs text-content-secondary">
-                    {isBangla ? `${countdown} সেকেন্ড পর` : `Resend in ${countdown}s`}
+                    {isBangla
+                      ? `${countdown} সেকেন্ড পর পুনরায় কোড পাঠানো যাবে`
+                      : `Resend code in ${countdown}s`}
                   </span>
                 ) : (
                   <button
                     type="button"
                     onClick={handleSendOtp}
-                    className="text-xs font-semibold text-green-700 dark:text-lime-400 hover:underline cursor-pointer"
+                    className="text-xs font-semibold text-accent hover:underline cursor-pointer"
                   >
                     {isBangla ? 'আবার OTP পাঠান' : 'Resend OTP'}
                   </button>
@@ -467,31 +426,27 @@ function LoginContent() {
             </form>
           )}
 
-          <div className="mt-5 pt-4 border-t border-stroke-subtle text-center text-xs text-content-secondary">
-            {isBangla ? 'নতুন ব্যবহারকারী?' : "Don't have an account?"}{' '}
-            <Link
-              href={`/${locale}/register`}
-              className="font-semibold text-green-700 dark:text-lime-400 hover:underline"
+          {step !== 'verify' && (
+            <button
+              type="button"
+              onClick={() => switchTo(step === 'email' ? 'input' : 'email')}
+              className="mt-3 w-full min-h-[48px] text-sm font-semibold text-accent hover:underline cursor-pointer"
             >
-              {isBangla ? 'রেজিস্ট্রেশন করুন' : 'Create Account'}
+              {step === 'email' ? t('auth:login.usePhone') : t('auth:login.useEmail')}
+            </button>
+          )}
+
+          <div className="mt-6 pt-4 border-t border-stroke-subtle text-center text-sm text-content-secondary">
+            <span>{isBangla ? 'নতুন ব্যবহারকারী?' : "Don't have an account?"} </span>
+            <Link
+              href={`/${locale}/signup`}
+              className="font-semibold text-accent hover:underline"
+            >
+              {isBangla ? 'সাইন আপ' : 'Sign Up'}
             </Link>
           </div>
         </Card>
       </div>
     </main>
-  );
-}
-
-export default function LoginPage() {
-  return (
-    <Suspense
-      fallback={
-        <main className="min-h-screen flex items-center justify-center bg-app-bg">
-          <div className="text-sm text-content-secondary">Loading...</div>
-        </main>
-      }
-    >
-      <LoginContent />
-    </Suspense>
   );
 }

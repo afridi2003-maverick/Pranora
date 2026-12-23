@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { bdPhoneRegex } from './common.ts';
+import { typedPhoneSchema } from './common.ts';
 import { SpeciesSchema } from './pets.ts';
 
 // ── Enums ───────────────────────────────────────────────────────────────────
@@ -59,9 +59,7 @@ export const CreateAnimalReportSchema = z.object({
   species: SpeciesSchema.default('other'),
   urgency: UrgencyLevelSchema.default('medium'),
   last_seen_at: z.string().datetime().nullable().optional(),
-  contact_phone: z
-    .string()
-    .regex(bdPhoneRegex, 'rescue:validation.invalid_phone')
+  contact_phone: typedPhoneSchema('rescue:validation.invalid_phone')
     .nullable()
     .optional(),
   description: z.string().max(1000).nullable().optional(),
@@ -169,9 +167,7 @@ export const SubmitLostFoundSightingSchema = z.object({
   message: z.string().min(3, 'rescue:validation.message_too_short').max(1000),
   location_text: z.string().max(200).optional(),
   photos: z.array(z.string().url()).max(5).default([]),
-  contact_phone: z
-    .string()
-    .regex(bdPhoneRegex, 'rescue:validation.invalid_phone')
+  contact_phone: typedPhoneSchema('rescue:validation.invalid_phone')
     .optional(),
 });
 export type SubmitLostFoundSightingInput = z.infer<typeof SubmitLostFoundSightingSchema>;

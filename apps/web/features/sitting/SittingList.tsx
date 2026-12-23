@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useLocale } from '@pranora/i18n';
 import { Card, Button } from '@pranora/ui';
 import {
@@ -10,41 +10,37 @@ import {
 } from '@pranora/api';
 import { BookSittingModal } from './BookSittingModal';
 import { SittingBookings } from './SittingBookings';
-import { useSession } from '../../hooks/useSession';
+import { useLiveData } from '../../hooks/useLiveData';
+import { LoadGate } from '../../components/LoadGate';
+import { pickLanguage } from '../../lib/bilingual';
 
 export function SittingList() {
   const { t, isBangla } = useLocale();
-  const { supabase, isConfigured } = useSession();
 
   const [activeTab, setActiveTab] = useState<'sitters' | 'myBookings'>('sitters');
-  const [sitters, setSitters] = useState<SitterProfile[]>([]);
   const [selectedService, setSelectedService] = useState<SittingServiceType | 'all'>('all');
   const [selectedArea, setSelectedArea] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
-  const [isLoading, setIsLoading] = useState<boolean>(true);
 
   // Booking Modal
   const [selectedSitterForBooking, setSelectedSitterForBooking] = useState<SitterProfile | null>(null);
   const [refreshBookingsTrigger, setRefreshBookingsTrigger] = useState<number>(0);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
-  const fetchSitters = async () => {
-    setIsLoading(true);
-    try {
-      const data = await listSitters(isConfigured ? supabase : null, {
-        service_type: selectedService === 'all' ? undefined : selectedService,
-        area: selectedArea === 'all' ? undefined : selectedArea,
-        search: searchQuery.trim() || undefined,
-      });
-      setSitters(data);
-    } finally {
-      setIsLoading(false);
-    }
+  const filters = {
+    service_type: selectedService === 'all' ? undefined : selectedService,
+    area: selectedArea === 'all' ? undefined : selectedArea,
+    search: searchQuery.trim() || undefined,
   };
-
-  useEffect(() => {
-    fetchSitters();
-  }, [selectedService, selectedArea, searchQuery]);
+  const [sitters, , loadState] = useLiveData<SitterProfile[]>(
+    (client) => listSitters(client, filters),
+    {
+      empty: [],
+      sample: () => listSitters(null, filters),
+      deps: [selectedService, selectedArea, searchQuery],
+      requireAuth: false,
+    }
+  );
 
   const handleBookingSuccess = () => {
     setToastMessage(t('sitting:modal.successToast'));
@@ -65,7 +61,7 @@ export function SittingList() {
 
       {/* Header */}
       <div className="text-center max-w-2xl mx-auto mb-8">
-        <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-green-50 border border-green-200 text-green-800 text-xs font-semibold mb-3">
+        <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-app-tinted border border-stroke-medium text-accent text-xs font-semibold mb-3">
           <span>🐾</span>
           <span>{isBangla ? 'ভেরিফায়েড পেট কেয়ারার্স' : 'Verified Pet Care'}</span>
         </div>
@@ -78,13 +74,13 @@ export function SittingList() {
 
         {/* Tab switch */}
         <div className="flex justify-center mt-6">
-          <div className="bg-gray-100 p-1 rounded-xl inline-flex">
+          <div className="bg-app-elevated p-1 rounded-xl inline-flex">
             <button
               onClick={() => setActiveTab('sitters')}
               className={`px-5 py-2 text-sm font-bold rounded-lg transition-all ${
                 activeTab === 'sitters'
-                  ? 'bg-white text-green-700 shadow-sm'
-                  : 'text-gray-600 hover:text-gray-900'
+                  ? 'bg-app-card text-accent shadow-sm'
+                  : 'text-content-secondary hover:text-content-primary'
               }`}
             >
               🐾 {t('sitting:tabs.sitters')}
@@ -93,8 +89,8 @@ export function SittingList() {
               onClick={() => setActiveTab('myBookings')}
               className={`px-5 py-2 text-sm font-bold rounded-lg transition-all ${
                 activeTab === 'myBookings'
-                  ? 'bg-white text-green-700 shadow-sm'
-                  : 'text-gray-600 hover:text-gray-900'
+                  ? 'bg-app-card text-accent shadow-sm'
+                  : 'text-content-secondary hover:text-content-primary'
               }`}
             >
               📋 {t('sitting:tabs.myBookings')}
@@ -108,7 +104,7 @@ export function SittingList() {
       ) : (
         <>
           {/* Filters Bar */}
-          <div className="bg-white p-4 rounded-2xl border border-gray-200/80 shadow-sm mb-6 space-y-4">
+          <div className="bg-app-card p-4 rounded-2xl border border-stroke-subtle shadow-sm mb-6 space-y-4">
             <div className="flex flex-col sm:flex-row gap-3">
               <div className="flex-1">
                 <input
@@ -116,28 +112,28 @@ export function SittingList() {
                   placeholder={t('sitting:searchPlaceholder')}
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full rounded-xl border border-gray-300 px-4 py-2.5 text-sm focus:border-green-500 focus:outline-none"
+                  className="w-full rounded-xl border border-stroke-medium px-4 py-2.5 text-sm focus:border-stroke-active focus:outline-none"
                 />
               </div>
 
               {/* Area select */}
               <div className="w-full sm:w-48">
-                <select
+                <select aria-label={isBangla ? 'এলাকা' : 'Area'}
                   value={selectedArea}
                   onChange={(e) => setSelectedArea(e.target.value)}
-                  className="w-full rounded-xl border border-gray-300 px-3 py-2.5 text-sm focus:border-green-500 focus:outline-none bg-white text-gray-700"
+                  className="w-full rounded-xl border border-stroke-medium px-3 py-2.5 text-sm focus:border-stroke-active focus:outline-none bg-app-card text-content-primary"
                 >
                   <option value="all">{t('sitting:areaFilter.all')}</option>
-                  <option value="ধানমন্ডি">ধানমন্ডি (Dhanmondi)</option>
-                  <option value="গুলশান">গুলশান (Gulshan)</option>
-                  <option value="উত্তরা">উত্তরা (Uttara)</option>
-                  <option value="মিরপুর">মিরপুর (Mirpur)</option>
+                  <option value="ধানমন্ডি">{isBangla ? 'ধানমন্ডি' : 'Dhanmondi'}</option>
+                  <option value="গুলশান">{isBangla ? 'গুলশান' : 'Gulshan'}</option>
+                  <option value="উত্তরা">{isBangla ? 'উত্তরা' : 'Uttara'}</option>
+                  <option value="মিরপুর">{isBangla ? 'মিরপুর' : 'Mirpur'}</option>
                 </select>
               </div>
             </div>
 
             {/* Service Type Filter Chips */}
-            <div className="flex flex-wrap gap-2 pt-1 border-t border-gray-100">
+            <div className="flex flex-wrap gap-2 pt-1 border-t border-stroke-subtle">
               {(
                 [
                   'all',
@@ -153,7 +149,7 @@ export function SittingList() {
                   className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
                     selectedService === type
                       ? 'bg-green-600 text-white shadow-sm'
-                      : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                      : 'bg-app-elevated text-content-primary hover:opacity-90'
                   }`}
                 >
                   {t(`sitting:serviceTypes.${type}` as any)}
@@ -163,13 +159,9 @@ export function SittingList() {
           </div>
 
           {/* Sitters Grid */}
-          {isLoading ? (
-            <div className="py-20 text-center text-content-secondary">
-              <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-green-600 mb-3" />
-              <p className="text-sm">সিটার তালিকা লোড হচ্ছে...</p>
-            </div>
-          ) : sitters.length === 0 ? (
-            <div className="py-16 text-center bg-gray-50/60 rounded-2xl border border-dashed border-gray-200">
+          <LoadGate state={loadState}>
+          {sitters.length === 0 ? (
+            <div className="py-16 text-center bg-app-elevated rounded-2xl border border-dashed border-stroke-subtle">
               <span className="text-5xl block mb-3">🔍</span>
               <h4 className="text-lg font-bold text-content-primary mb-1">
                 {t('sitting:emptySitters')}
@@ -185,38 +177,38 @@ export function SittingList() {
               {sitters.map((s) => (
                 <Card
                   key={s.id}
-                  className="p-6 border border-gray-200/90 hover:border-green-400 hover:shadow-lg transition-all bg-white flex flex-col justify-between"
+                  className="p-6 border border-stroke-subtle hover:border-stroke-medium hover:shadow-lg transition-all bg-app-card flex flex-col justify-between"
                 >
                   <div>
                     {/* Top row */}
-                    <div className="flex items-start justify-between gap-4">
-                      <div className="flex items-center space-x-3">
-                        <div className="w-14 h-14 rounded-2xl bg-green-100 text-green-800 flex items-center justify-center text-2xl font-black shadow-inner">
+                    <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+                      <div className="flex min-w-0 items-center space-x-3">
+                        <div className="w-14 h-14 rounded-2xl bg-app-tinted text-accent flex items-center justify-center text-2xl font-black shadow-inner">
                           {s.full_name_en.charAt(0)}
                         </div>
                         <div>
-                          <div className="flex items-center space-x-2">
+                          <div className="flex flex-wrap items-center gap-x-2">
                             <h3 className="font-bold text-lg text-content-primary">
                               {isBangla ? s.full_name_bn : s.full_name_en}
                             </h3>
                             <span
-                              className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-green-100 text-green-800"
+                              className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-app-tinted text-accent"
                               title={t('sitting:sitterCard.verified')}
                             >
-                              ✓ Verified
+                              ✓ {isBangla ? 'যাচাইকৃত' : 'Verified'}
                             </span>
                           </div>
-                          <div className="flex items-center space-x-2 text-xs text-content-secondary mt-0.5">
-                            <span className="text-amber-500 font-bold">★ {s.rating}</span>
-                            <span>({s.review_count} রিভিউ)</span>
+                          <div className="flex flex-wrap items-center gap-x-2 text-xs text-content-secondary mt-0.5">
+                            <span className="text-warning font-bold">★ {s.rating}</span>
+                            <span>({s.review_count} {isBangla ? 'রিভিউ' : 'reviews'})</span>
                             <span>•</span>
-                            <span>{s.experience_years} বছরের অভিজ্ঞতা</span>
+                            <span>{t('sitting:sitterCard.experience', { years: s.experience_years })}</span>
                           </div>
                         </div>
                       </div>
 
                       <div className="text-right">
-                        <span className="text-2xl font-black text-green-700">
+                        <span className="text-2xl font-black text-accent">
                           ৳{s.hourly_rate}
                         </span>
                         <span className="text-xs text-content-secondary block">
@@ -232,14 +224,14 @@ export function SittingList() {
 
                     {/* Services Tags */}
                     <div className="mt-4">
-                      <span className="text-xs font-semibold text-gray-500 block mb-1.5">
+                      <span className="text-xs font-semibold text-content-secondary block mb-1.5">
                         {t('sitting:sitterCard.servicesTitle')}
                       </span>
                       <div className="flex flex-wrap gap-1.5">
                         {s.service_types.map((st) => (
                           <span
                             key={st}
-                            className="px-2 py-0.5 rounded-md bg-gray-100 text-gray-700 text-xs font-medium"
+                            className="px-2 py-0.5 rounded-md bg-app-elevated text-content-primary text-xs font-medium"
                           >
                             {t(`sitting:serviceTypes.${st}` as any)}
                           </span>
@@ -249,17 +241,17 @@ export function SittingList() {
 
                     {/* Areas Coverage */}
                     <div className="mt-3">
-                      <span className="text-xs font-semibold text-gray-500 block mb-1">
+                      <span className="text-xs font-semibold text-content-secondary block mb-1">
                         {t('sitting:sitterCard.areasTitle')}
                       </span>
-                      <p className="text-xs text-gray-600 line-clamp-1">
-                        📍 {s.areas.join(' • ')}
+                      <p className="text-xs text-content-secondary line-clamp-1">
+                        📍 {s.areas.map((area) => pickLanguage(area, isBangla)).join(' • ')}
                       </p>
                     </div>
                   </div>
 
                   {/* Actions */}
-                  <div className="flex items-center space-x-3 pt-5 mt-4 border-t border-gray-100">
+                  <div className="flex items-center space-x-3 pt-5 mt-4 border-t border-stroke-subtle">
                     <Button
                       variant="primary"
                       className="flex-1"
@@ -269,7 +261,7 @@ export function SittingList() {
                     </Button>
                     <a
                       href={`tel:${s.phone}`}
-                      className="px-4 py-2 border border-gray-300 rounded-xl text-xs font-semibold text-gray-700 hover:bg-gray-50 transition-colors flex items-center space-x-1"
+                      className="px-4 py-2 border border-stroke-medium rounded-xl text-xs font-semibold text-content-primary hover:bg-app-elevated transition-colors flex items-center space-x-1"
                     >
                       <span>📞</span>
                       <span>{t('sitting:sitterCard.callBtn')}</span>
@@ -279,6 +271,7 @@ export function SittingList() {
               ))}
             </div>
           )}
+          </LoadGate>
         </>
       )}
 

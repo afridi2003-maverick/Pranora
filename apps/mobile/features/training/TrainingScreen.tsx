@@ -25,7 +25,6 @@ import {
   listMyTrainingBookings,
   createTrainingBooking,
   cancelTrainingBooking,
-  createPaymentSession,
 } from '@pranora/api';
 
 const SPECIALTIES: Array<{ id: TrainingPackageType | 'all'; en: string; bn: string }> = [
@@ -121,24 +120,6 @@ export function TrainingScreen() {
       if (res.error || !res.booking) {
         Alert.alert('Error', res.error ?? 'Failed to create booking');
         return;
-      }
-
-      if (paymentMethod !== 'cash') {
-        const fee =
-          bookingMode === 'single_session'
-            ? bookingTrainer.session_rate
-            : bookingTrainer.package_rate;
-        try {
-          await createPaymentSession(null as any, {
-            bookingId: res.booking.id,
-            amount: fee,
-            method: paymentMethod as any,
-            customerName: 'Pet Owner',
-            customerPhone: '+8801700000000',
-          });
-        } catch {
-          // Offline / mock mode already records paid status on training booking
-        }
       }
 
       setBookingTrainer(null);

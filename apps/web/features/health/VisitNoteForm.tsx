@@ -91,7 +91,7 @@ export function VisitNoteForm({
   };
 
   return (
-    <Card className="p-6 bg-white shadow-sm border border-stroke-subtle">
+    <Card className="p-6 bg-app-card shadow-sm border border-stroke-subtle">
       <form onSubmit={handleSubmit} className="space-y-5">
         <div className="border-b border-stroke-subtle pb-4">
           <h3 className="text-lg font-bold text-content-primary">
@@ -105,7 +105,7 @@ export function VisitNoteForm({
         </div>
 
         {errorMsg && (
-          <div className="p-3 bg-red-50 text-red-700 text-xs rounded-lg border border-red-200">
+          <div className="p-3 bg-danger-soft text-danger text-xs rounded-lg border border-danger-line">
             {errorMsg}
           </div>
         )}
@@ -147,7 +147,7 @@ export function VisitNoteForm({
         />
 
         {/* Prescriptions */}
-        <div className="bg-surface-secondary/30 p-4 rounded-xl border border-stroke-subtle space-y-3">
+        <div className="bg-app-elevated p-4 rounded-xl border border-stroke-subtle space-y-3">
           <div className="flex justify-between items-center">
             <label className="text-sm font-bold text-content-primary">
               💊 {t('health:medicalHistory.prescription')}
@@ -175,7 +175,7 @@ export function VisitNoteForm({
                   <button
                     type="button"
                     onClick={() => handleRemoveMedicine(idx)}
-                    className="text-xs text-red-500 hover:text-red-700 cursor-pointer font-bold"
+                    className="text-xs text-danger hover:text-danger cursor-pointer font-bold"
                   >
                     ✕
                   </button>

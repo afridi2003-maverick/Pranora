@@ -3,10 +3,10 @@
 import React, { useState } from 'react';
 import { useLocale } from '@pranora/i18n';
 import { Card, Button, Modal } from '@pranora/ui';
-import type { AssignmentWithReport } from './assignmentMockData';
+import type { RescueAssignmentWithReport } from '@pranora/api';
 
 interface RescuerAssignmentCardProps {
-  item: AssignmentWithReport;
+  item: RescueAssignmentWithReport;
   onRespond: (assignmentId: string, accept: boolean, declineReason?: string) => Promise<void>;
   onViewCase?: (caseId: string) => void;
   isSubmitting?: boolean;
@@ -51,7 +51,7 @@ export function RescuerAssignmentCard({
   const isAccepted = assignment.status === 'accepted';
 
   return (
-    <Card className="p-5 bg-white dark:bg-neutral-900 border-stroke-subtle space-y-4 shadow-sm hover:shadow-md transition-shadow">
+    <Card className="p-5 bg-app-card border-stroke-subtle space-y-4 shadow-sm hover:shadow-md transition-shadow">
       {/* Header Row */}
       <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-stroke-subtle">
         <div className="flex items-center gap-2">
@@ -65,10 +65,10 @@ export function RescuerAssignmentCard({
               : '📦'}
           </span>
           <div>
-            <h3 className="font-bold text-base text-foreground capitalize">
+            <h3 className="font-bold text-base text-content-primary capitalize">
               {report.species} · {report.kind}
             </h3>
-            <p className="text-xs text-neutral-500 font-mono">
+            <p className="text-xs text-content-secondary font-mono">
               Case #{rescueCase.id.slice(0, 8)} · Assignment #{assignment.id.slice(0, 8)}
             </p>
           </div>
@@ -78,9 +78,9 @@ export function RescuerAssignmentCard({
           <span
             className={`text-xs px-2.5 py-1 rounded-full font-bold ${
               isCritical
-                ? 'bg-red-600 text-white animate-pulse'
+                ? 'bg-emergency-600 text-white animate-pulse'
                 : report.urgency === 'high'
-                ? 'bg-amber-600 text-white'
+                ? 'bg-warning-solid text-white'
                 : 'bg-green-700 text-white'
             }`}
           >
@@ -88,13 +88,13 @@ export function RescuerAssignmentCard({
           </span>
 
           {isOffered && (
-            <span className="text-xs px-2.5 py-1 rounded-full bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-800 font-semibold">
+            <span className="text-xs px-2.5 py-1 rounded-full bg-warning-soft text-warning border border-warning-line font-semibold">
               🔔 {isBangla ? 'নতুন প্রস্তাবনা' : 'New Offer'}
             </span>
           )}
 
           {isAccepted && (
-            <span className="text-xs px-2.5 py-1 rounded-full bg-green-50 dark:bg-green-950/40 text-green-800 dark:text-green-300 border border-green-300 dark:border-green-800 font-semibold">
+            <span className="text-xs px-2.5 py-1 rounded-full bg-app-tinted text-accent border border-stroke-medium font-semibold">
               ✓ {isBangla ? 'গৃহীত কেস' : 'Accepted'}
             </span>
           )}
@@ -105,7 +105,7 @@ export function RescuerAssignmentCard({
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
         {/* Photo Thumbnail */}
         {report.photos && report.photos.length > 0 && (
-          <div className="md:col-span-1 rounded-xl overflow-hidden aspect-video md:aspect-square bg-neutral-100 dark:bg-neutral-800 border border-stroke-subtle">
+          <div className="md:col-span-1 rounded-xl overflow-hidden aspect-video md:aspect-square bg-app-elevated border border-stroke-subtle">
             <img
               src={report.photos[0]}
               alt="Rescue Animal"
@@ -117,25 +117,25 @@ export function RescuerAssignmentCard({
         {/* Details & Location */}
         <div className={`${report.photos?.length ? 'md:col-span-3' : 'md:col-span-4'} space-y-2`}>
           {report.area_text && (
-            <p className="text-sm font-semibold text-foreground flex items-center gap-1.5">
+            <p className="text-sm font-semibold text-content-primary flex items-center gap-1.5">
               <span>📍</span> {report.area_text}
             </p>
           )}
 
           {report.description && (
-            <p className="text-xs text-neutral-600 dark:text-neutral-300 leading-relaxed line-clamp-3">
+            <p className="text-xs text-content-secondary leading-relaxed line-clamp-3">
               {report.description}
             </p>
           )}
 
           {/* Assigned Rescuer-Only Confidential Phone Access */}
           {report.contact_phone && (
-            <div className="p-2.5 rounded-lg bg-green-50 dark:bg-green-950/30 border border-green-200 dark:border-green-900/60 text-xs flex items-center justify-between">
+            <div className="p-2.5 rounded-lg bg-app-tinted border border-stroke-medium text-xs flex items-center justify-between">
               <div>
-                <span className="font-semibold text-green-900 dark:text-green-300">
+                <span className="font-semibold text-accent">
                   📞 {isBangla ? 'রিপোর্টার হটলাইন (গোপনীয়): ' : 'Reporter Contact (Confidential): '}
                 </span>
-                <span className="font-mono font-bold text-green-800 dark:text-green-400">
+                <span className="font-mono font-bold text-accent">
                   {report.contact_phone}
                 </span>
               </div>
@@ -148,7 +148,7 @@ export function RescuerAssignmentCard({
             </div>
           )}
 
-          <p className="text-[11px] text-neutral-400">
+          <p className="text-[11px] text-content-secondary">
             {isBangla ? 'প্রস্তাবনার সময়: ' : 'Offered At: '}
             {new Date(assignment.created_at).toLocaleString(isBangla ? 'bn-BD' : 'en-US')}
           </p>
@@ -189,7 +189,7 @@ export function RescuerAssignmentCard({
         )}
 
         {assignment.status === 'declined' && (
-          <span className="text-xs text-neutral-500 italic">
+          <span className="text-xs text-content-secondary italic">
             {isBangla ? 'প্রত্যাখ্যানের কারণ: ' : 'Decline Reason: '}
             {assignment.decline_reason || 'N/A'}
           </span>
@@ -203,7 +203,7 @@ export function RescuerAssignmentCard({
         title={isBangla ? 'কেস প্রত্যাখ্যানের কারণ' : 'Decline Assignment Reason'}
       >
         <div className="space-y-4 max-w-md">
-          <p className="text-xs text-neutral-600 dark:text-neutral-300">
+          <p className="text-xs text-content-secondary">
             {isBangla
               ? 'আপনার প্রত্যাখ্যানের পর কেসটি পুনরায় পর্যালোচনার জন্য সমন্বয়কারীর কাছে চলে যাবে যাতে অন্য উদ্ধারকারী নিয়োগ করা যায়।'
               : 'Declining will revert this case to the coordinator queue so another verified rescuer can be dispatched immediately.'}
@@ -216,7 +216,7 @@ export function RescuerAssignmentCard({
                 className={`flex items-center gap-2.5 p-3 rounded-xl border cursor-pointer text-xs transition-colors ${
                   selectedReason === r.id
                     ? 'border-primary bg-primary/5 font-semibold text-primary'
-                    : 'border-stroke-subtle hover:bg-neutral-50 dark:hover:bg-neutral-800 text-foreground'
+                    : 'border-stroke-subtle hover:bg-app-elevated text-content-primary'
                 }`}
               >
                 <input
@@ -238,7 +238,7 @@ export function RescuerAssignmentCard({
               placeholder={isBangla ? 'সংক্ষেপে কারণ লিখুন...' : 'Briefly describe your reason...'}
               value={customReason}
               onChange={(e) => setCustomReason(e.target.value)}
-              className="w-full p-2.5 text-xs rounded-lg border border-stroke-subtle bg-white dark:bg-neutral-900 text-foreground"
+              className="w-full p-2.5 text-xs rounded-lg border border-stroke-subtle bg-app-card text-content-primary"
             />
           )}
 

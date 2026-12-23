@@ -10,11 +10,11 @@ import {
   Text,
   FlatList,
   TouchableOpacity,
-  SafeAreaView,
   Modal,
   ScrollView,
   StyleSheet,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocale } from '@pranora/i18n';
 import type { AuditLogEntry } from '@pranora/api';
 

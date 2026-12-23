@@ -1,81 +1,85 @@
-import crypto from 'node:crypto';
-import { NextResponse } from 'next/server';
-import { getClientIp } from '../../../../lib/rate-limit';
-import { requireAdmin } from '../../../../lib/server-auth';
-import { appendAuditLog, getStore, saveStore } from '../../../../lib/server-store';
+import { NextRequest, NextResponse } from 'next/server';
+import {
+  badRequest,
+  logAdminAudit,
+  readJsonObject,
+  requireAdmin,
+  serverError,
+} from '../../../../lib/adminAuth';
 
-export const runtime = 'nodejs';
+const BATCH = 500;
 
-export async function GET(req: Request) {
-  const auth = await requireAdmin(req);
-  if (!auth.ok) return auth.response;
+export async function POST(req: NextRequest) {
+  const ctx = await requireAdmin(req);
+  if (ctx instanceof NextResponse) return ctx;
 
-  const store = await getStore();
-  return NextResponse.json({
-    announcements: store.announcements,
-    total: store.announcements.length,
-  });
-}
+  const body = await readJsonObject(req);
+  if (!body) return badRequest('Invalid JSON body.');
 
-export async function POST(req: Request) {
-  const auth = await requireAdmin(req);
-  if (!auth.ok) return auth.response;
+  const text = (value: unknown) => (typeof value === 'string' ? value.trim() : '');
+  const titleBn = text(body.title_bn);
+  const titleEn = text(body.title_en);
+  const bodyBn = text(body.body_bn);
+  const bodyEn = text(body.body_en);
 
-  const body = (await req.json().catch(() => ({}))) as {
-    titleBn?: string;
-    titleEn?: string;
-    bodyBn?: string;
-    bodyEn?: string;
-    audience?: string;
-  };
+  if ((!titleBn && !titleEn) || (!bodyBn && !bodyEn)) {
+    return badRequest('Title and message body are required.');
+  }
+  if (Math.max(titleBn.length, titleEn.length) > 120) {
+    return badRequest('The title can be at most 120 characters.');
+  }
+  if (Math.max(bodyBn.length, bodyEn.length) > 1000) {
+    return badRequest('The message can be at most 1000 characters.');
+  }
 
-  const titleEn = (body.titleEn || body.titleBn || '').trim();
-  const titleBn = (body.titleBn || titleEn).trim();
-  const bodyEn = (body.bodyEn || body.bodyBn || '').trim();
-  const bodyBn = (body.bodyBn || bodyEn).trim();
-  const audience = (body.audience || 'all').trim();
+  // The API returns at most 1000 rows at a time, so walk through everyone in order of id.
+  let recipients = 0;
+  let lastId = '00000000-0000-0000-0000-000000000000';
+  let failure: unknown = null;
 
-  if (!titleEn || !bodyEn) {
-    return NextResponse.json(
-      { error: 'Announcement title and body are required.' },
-      { status: 400 }
+  for (;;) {
+    const { data: users, error } = await ctx.supabaseAdmin
+      .from('profiles')
+      .select('id')
+      .gt('id', lastId)
+      .order('id', { ascending: true })
+      .limit(BATCH);
+    failure = error;
+    if (error || !users?.length) break;
+
+    const { error: insertError } = await ctx.supabaseAdmin.from('notifications').insert(
+      users.map((u: { id: string }) => ({
+        user_id: u.id,
+        title_bn: titleBn || titleEn,
+        title_en: titleEn || titleBn,
+        body_bn: bodyBn || bodyEn,
+        body_en: bodyEn || bodyBn,
+        channel: 'in_app',
+        data: { type: 'announcement', sent_by: ctx.adminUser.id },
+      }))
+    );
+    failure = insertError;
+    if (insertError) break;
+
+    recipients += users.length;
+    lastId = users[users.length - 1]!.id;
+  }
+
+  if (recipients > 0) {
+    await logAdminAudit(ctx, 'ANNOUNCEMENT_BROADCAST', 'notifications', null, null, {
+      recipients,
+      complete: !failure,
+      title_en: titleEn || titleBn,
+    });
+  }
+  if (failure && recipients === 0) return serverError('send announcement', failure);
+  if (failure) {
+    console.error('[admin] announcement stopped early', failure);
+    return badRequest(
+      `Only ${recipients} people were notified before an error. Sending again would notify them twice.`,
+      500
     );
   }
 
-  const store = await getStore();
-  const matchingUsers = store.users.filter((u) => {
-    if (u.status !== 'active') return false;
-    if (audience === 'all') return true;
-    return (
-      u.role === audience ||
-      u.extraRoles.some((r) => r.role === audience && r.status === 'verified')
-    );
-  });
-
-  const item = {
-    id: crypto.randomUUID(),
-    titleBn,
-    titleEn,
-    bodyBn,
-    bodyEn,
-    audience,
-    sentCount: matchingUsers.length,
-    createdBy: auth.ctx.user.sub,
-    createdByName: auth.ctx.user.fullName || 'Admin',
-    createdAt: new Date().toISOString(),
-  };
-
-  store.announcements.unshift(item);
-  appendAuditLog(store, {
-    actorId: auth.ctx.user.sub,
-    actorName: auth.ctx.user.fullName,
-    action: 'BROADCAST_ANNOUNCEMENT',
-    tableName: 'announcements',
-    recordId: item.id,
-    newData: { titleEn, audience, sentCount: item.sentCount },
-    ipAddress: getClientIp(req),
-  });
-  saveStore(store);
-
-  return NextResponse.json({ success: true, announcement: item }, { status: 201 });
+  return NextResponse.json({ success: true, recipients });
 }

@@ -1,45 +1,20 @@
-import { NextResponse } from 'next/server';
-import { requireAdmin } from '../../../../lib/server-auth';
-import { getStore } from '../../../../lib/server-store';
+import { NextRequest, NextResponse } from 'next/server';
+import { readPaging, requireAdmin, serverError } from '../../../../lib/adminAuth';
 
-export const runtime = 'nodejs';
+export async function GET(req: NextRequest) {
+  const ctx = await requireAdmin(req);
+  if (ctx instanceof NextResponse) return ctx;
 
-export async function GET(req: Request) {
-  const auth = await requireAdmin(req);
-  if (!auth.ok) return auth.response;
+  const { page, pageSize, from, to } = readPaging(new URL(req.url).searchParams, 25, 100);
+  const { data, count, error } = await ctx.supabaseAdmin
+    .from('audit_logs')
+    .select('id, actor_id, action, table_name, record_id, old_data, new_data, ip_address, created_at', {
+      count: 'exact',
+    })
+    .order('created_at', { ascending: false })
+    .range(from, to);
 
-  const { searchParams } = new URL(req.url);
-  const tableName = (searchParams.get('tableName') || 'all').trim();
-  const action = (searchParams.get('action') || 'all').trim();
-  const search = (searchParams.get('search') || '').trim().toLowerCase();
-  const page = Math.max(1, Number(searchParams.get('page') || '1'));
-  const limit = Math.min(50, Math.max(1, Number(searchParams.get('limit') || '15')));
+  if (error && error.code !== 'PGRST103') return serverError('read audit log', error);
 
-  const store = await getStore();
-  let logs = [...store.auditLogs];
-
-  if (tableName !== 'all') {
-    logs = logs.filter((l) => l.table_name === tableName);
-  }
-  if (action !== 'all') {
-    logs = logs.filter((l) => l.action === action);
-  }
-  if (search) {
-    logs = logs.filter(
-      (l) =>
-        (l.actor_name && l.actor_name.toLowerCase().includes(search)) ||
-        l.action.toLowerCase().includes(search) ||
-        l.table_name.toLowerCase().includes(search)
-    );
-  }
-
-  const total = logs.length;
-  const offset = (page - 1) * limit;
-  return NextResponse.json({
-    logs: logs.slice(offset, offset + limit),
-    total,
-    page,
-    limit,
-    totalPages: Math.max(1, Math.ceil(total / limit)),
-  });
+  return NextResponse.json({ logs: data ?? [], total: count ?? 0, page, pageSize });
 }

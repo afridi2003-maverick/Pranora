@@ -1,9 +1,11 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { useLocale } from '@pranora/i18n';
 import { Button, Card, Chip, ConfirmModal, Textarea } from '@pranora/ui';
 import {
+  getMyClinic,
   listProviderBookings,
   confirmBooking,
   rejectBooking,
@@ -15,6 +17,10 @@ import {
   type BookingStatus,
 } from '@pranora/api';
 import { useSession } from '../../hooks/useSession';
+import { useLiveData } from '../../hooks/useLiveData';
+import { LoadGate } from '../../components/LoadGate';
+import { bookingErrorKey, formatDateTime } from '../../lib/booking';
+import { NoClinicNotice } from './NoClinicNotice';
 
 const STATUS_TYPE_MAP: Record<string, 'pending' | 'confirmed' | 'completed' | 'emergency' | 'neutral'> = {
   pending: 'pending',
@@ -26,21 +32,6 @@ const STATUS_TYPE_MAP: Record<string, 'pending' | 'confirmed' | 'completed' | 'e
   no_show: 'emergency',
   expired: 'neutral',
 };
-
-function formatDateTime(isoString?: string | null): string {
-  if (!isoString) return '—';
-  try {
-    return new Date(isoString).toLocaleString('en-GB', {
-      day: '2-digit',
-      month: 'short',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    });
-  } catch {
-    return isoString;
-  }
-}
 
 const MOCK_PROVIDER_BOOKINGS: BookingDetails[] = [
   {
@@ -139,18 +130,25 @@ const MOCK_PROVIDER_BOOKINGS: BookingDetails[] = [
 
 type ProviderTab = 'pending' | 'confirmed' | 'in_progress' | 'completed';
 
-export interface ProviderBookingsProps {
-  locationId?: string;
-}
-
-export function ProviderBookings({
-  locationId = 'loc-dhaka-mirpur',
-}: ProviderBookingsProps) {
-  const { t, isBangla } = useLocale();
-  const { supabase, isConfigured, isAuthenticated } = useSession();
+export function ProviderBookings() {
+  const { t, isBangla, locale } = useLocale();
+  const router = useRouter();
+  const { supabase, isLive } = useSession();
   const [tab, setTab] = useState<ProviderTab>('pending');
-  const [bookings, setBookings] = useState<BookingDetails[]>([]);
-  const [loading, setLoading] = useState<boolean>(true);
+  const [data, setData, loadState] = useLiveData<{ hasClinic: boolean; bookings: BookingDetails[] }>(
+    async (client) => {
+      const clinic = await getMyClinic(client);
+      if (!clinic) return { hasClinic: false, bookings: [] };
+      return { hasClinic: true, bookings: await listProviderBookings(client, clinic.location.id) };
+    },
+    {
+      empty: { hasClinic: true, bookings: [] },
+      sample: { hasClinic: true, bookings: MOCK_PROVIDER_BOOKINGS },
+    }
+  );
+  const { bookings } = data;
+  const setBookings = (update: (prev: BookingDetails[]) => BookingDetails[]) =>
+    setData((prev) => ({ ...prev, bookings: update(prev.bookings) }));
   const [actionLoadingId, setActionLoadingId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
@@ -161,29 +159,6 @@ export function ProviderBookings({
   // Cash Receipt Modal State (PAY-1)
   const [receiptBooking, setReceiptBooking] = useState<BookingDetails | null>(null);
   const [noShowTargetId, setNoShowTargetId] = useState<string | null>(null);
-
-  useEffect(() => {
-    let isMounted = true;
-    async function fetchBookings() {
-      setLoading(true);
-      try {
-        if (!isConfigured || !isAuthenticated) {
-          if (isMounted) setBookings(MOCK_PROVIDER_BOOKINGS);
-          return;
-        }
-        const data = await listProviderBookings(supabase, locationId);
-        if (isMounted) setBookings(data.length > 0 ? data : MOCK_PROVIDER_BOOKINGS);
-      } catch {
-        if (isMounted) setBookings(MOCK_PROVIDER_BOOKINGS);
-      } finally {
-        if (isMounted) setLoading(false);
-      }
-    }
-    fetchBookings();
-    return () => {
-      isMounted = false;
-    };
-  }, [locationId]);
 
   // Tab Filtering
   const pendingList = bookings.filter((b) => b.status === 'pending');
@@ -207,12 +182,12 @@ export function ProviderBookings({
     setActionLoadingId(bookingId);
     setActionError(null);
     try {
-      await confirmBooking(isConfigured && isAuthenticated ? supabase : (null as any), bookingId);
+      if (isLive) await confirmBooking(supabase, bookingId);
       setBookings((prev) =>
         prev.map((b) => (b.id === bookingId ? { ...b, status: 'confirmed' } : b))
       );
     } catch (err: unknown) {
-      setActionError(err instanceof Error ? err.message : 'Confirmation failed');
+      setActionError(t(`booking:errors.${bookingErrorKey(err, 'updateFailed')}`));
     } finally {
       setActionLoadingId(null);
     }
@@ -223,7 +198,7 @@ export function ProviderBookings({
     setActionLoadingId(declineTargetId);
     setActionError(null);
     try {
-      await rejectBooking(isConfigured && isAuthenticated ? supabase : (null as any), declineTargetId, declineReason || 'Declined by clinic');
+      if (isLive) await rejectBooking(supabase, declineTargetId, declineReason || 'Declined by clinic');
       setBookings((prev) =>
         prev.map((b) =>
           b.id === declineTargetId
@@ -234,7 +209,7 @@ export function ProviderBookings({
       setDeclineTargetId(null);
       setDeclineReason('');
     } catch (err: unknown) {
-      setActionError(err instanceof Error ? err.message : 'Decline failed');
+      setActionError(t(`booking:errors.${bookingErrorKey(err, 'updateFailed')}`));
     } finally {
       setActionLoadingId(null);
     }
@@ -244,12 +219,12 @@ export function ProviderBookings({
     setActionLoadingId(bookingId);
     setActionError(null);
     try {
-      await startConsultation(isConfigured && isAuthenticated ? supabase : (null as any), bookingId);
+      if (isLive) await startConsultation(supabase, bookingId);
       setBookings((prev) =>
         prev.map((b) => (b.id === bookingId ? { ...b, status: 'in_progress' } : b))
       );
     } catch (err: unknown) {
-      setActionError(err instanceof Error ? err.message : 'Check-in failed');
+      setActionError(t(`booking:errors.${bookingErrorKey(err, 'updateFailed')}`));
     } finally {
       setActionLoadingId(null);
     }
@@ -259,12 +234,12 @@ export function ProviderBookings({
     setActionLoadingId(bookingId);
     setActionError(null);
     try {
-      await completeBooking(isConfigured && isAuthenticated ? supabase : (null as any), bookingId);
+      if (isLive) await completeBooking(supabase, bookingId);
       setBookings((prev) =>
         prev.map((b) => (b.id === bookingId ? { ...b, status: 'completed' } : b))
       );
     } catch (err: unknown) {
-      setActionError(err instanceof Error ? err.message : 'Completion failed');
+      setActionError(t(`booking:errors.${bookingErrorKey(err, 'updateFailed')}`));
     } finally {
       setActionLoadingId(null);
     }
@@ -279,13 +254,13 @@ export function ProviderBookings({
     setActionLoadingId(noShowTargetId);
     setActionError(null);
     try {
-      await markNoShow(isConfigured && isAuthenticated ? supabase : (null as any), noShowTargetId);
+      if (isLive) await markNoShow(supabase, noShowTargetId);
       setBookings((prev) =>
         prev.map((b) => (b.id === noShowTargetId ? { ...b, status: 'no_show' } : b))
       );
       setNoShowTargetId(null);
     } catch (err: unknown) {
-      setActionError(err instanceof Error ? err.message : 'Action failed');
+      setActionError(t(`booking:errors.${bookingErrorKey(err, 'updateFailed')}`));
     } finally {
       setActionLoadingId(null);
     }
@@ -295,9 +270,9 @@ export function ProviderBookings({
     setActionLoadingId(booking.id);
     setActionError(null);
     try {
-      await recordCashPayment(isConfigured && isAuthenticated ? supabase : (null as any), {
+      if (isLive) await recordCashPayment(supabase, {
         bookingId: booking.id,
-        amount: booking.price ?? 500,
+        amount: booking.price ?? undefined,
       });
       setBookings((prev) =>
         prev.map((b) =>
@@ -306,7 +281,7 @@ export function ProviderBookings({
       );
       setReceiptBooking({ ...booking, paymentStatus: 'paid', paymentMethod: 'cash' });
     } catch (err: unknown) {
-      setActionError(err instanceof Error ? err.message : 'Cash collection failed');
+      setActionError(t(`booking:errors.${bookingErrorKey(err, 'updateFailed')}`));
     } finally {
       setActionLoadingId(null);
     }
@@ -314,14 +289,14 @@ export function ProviderBookings({
 
   const statusLabel = (status: BookingStatus): string => {
     const map: Record<string, string> = {
-      pending: t('booking.status.pending'),
-      confirmed: t('booking.status.confirmed'),
-      in_progress: t('booking.status.inProgress'),
-      completed: t('booking.status.completed'),
-      cancelled_by_owner: t('booking.status.cancelledByOwner'),
-      cancelled_by_provider: t('booking.status.cancelledByProvider'),
-      no_show: t('booking.status.noShow'),
-      expired: t('booking.status.expired'),
+      pending: t('booking:status.pending'),
+      confirmed: t('booking:status.confirmed'),
+      in_progress: t('booking:status.inProgress'),
+      completed: t('booking:status.completed'),
+      cancelled_by_owner: t('booking:status.cancelledByOwner'),
+      cancelled_by_provider: t('booking:status.cancelledByProvider'),
+      no_show: t('booking:status.noShow'),
+      expired: t('booking:status.expired'),
     };
     return map[status] ?? status;
   };
@@ -330,87 +305,83 @@ export function ProviderBookings({
     <div className="space-y-6">
       {/* Header */}
       <div>
-        <h1 className="text-2xl font-bold text-foreground">
-          {t('booking.provider.title')}
+        <h1 className="text-2xl font-bold text-content-primary">
+          {t('booking:provider.title')}
         </h1>
         <p className="text-sm text-content-secondary mt-1">
-          {t('booking.provider.subtitle')}
+          {t('booking:provider.subtitle')}
         </p>
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-2 border-b border-border pb-2 overflow-x-auto">
+      <div className="flex gap-2 border-b border-stroke-subtle pb-2 overflow-x-auto">
         <button
           className={`px-4 py-2 text-sm font-semibold rounded-t transition-colors whitespace-nowrap ${
             tab === 'pending'
               ? 'text-primary border-b-2 border-primary'
-              : 'text-content-secondary hover:text-foreground'
+              : 'text-content-secondary hover:text-content-primary'
           }`}
           onClick={() => setTab('pending')}
         >
-          {t('booking.provider.tabs.pending')} ({pendingList.length})
+          {t('booking:provider.tabs.pending')} ({pendingList.length})
         </button>
         <button
           className={`px-4 py-2 text-sm font-semibold rounded-t transition-colors whitespace-nowrap ${
             tab === 'confirmed'
               ? 'text-primary border-b-2 border-primary'
-              : 'text-content-secondary hover:text-foreground'
+              : 'text-content-secondary hover:text-content-primary'
           }`}
           onClick={() => setTab('confirmed')}
         >
-          {t('booking.provider.tabs.confirmed')} ({confirmedList.length})
+          {t('booking:provider.tabs.confirmed')} ({confirmedList.length})
         </button>
         <button
           className={`px-4 py-2 text-sm font-semibold rounded-t transition-colors whitespace-nowrap ${
             tab === 'in_progress'
               ? 'text-primary border-b-2 border-primary'
-              : 'text-content-secondary hover:text-foreground'
+              : 'text-content-secondary hover:text-content-primary'
           }`}
           onClick={() => setTab('in_progress')}
         >
-          {t('booking.provider.tabs.inProgress')} ({inProgressList.length})
+          {t('booking:provider.tabs.inProgress')} ({inProgressList.length})
         </button>
         <button
           className={`px-4 py-2 text-sm font-semibold rounded-t transition-colors whitespace-nowrap ${
             tab === 'completed'
               ? 'text-primary border-b-2 border-primary'
-              : 'text-content-secondary hover:text-foreground'
+              : 'text-content-secondary hover:text-content-primary'
           }`}
           onClick={() => setTab('completed')}
         >
-          {t('booking.provider.tabs.completed')} ({historyList.length})
+          {t('booking:provider.tabs.completed')} ({historyList.length})
         </button>
       </div>
 
       {/* Action Error Alert */}
       {actionError && (
-        <div className="p-3 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 rounded-xl text-red-700 dark:text-red-400 text-sm">
+        <div className="p-3 bg-danger-soft border border-danger-line rounded-xl text-danger text-sm">
           {actionError}
         </div>
       )}
 
-      {/* Loading Spinner */}
-      {loading && (
-        <div className="flex justify-center py-12">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
-        </div>
-      )}
+      <LoadGate state={loadState}>
+      {!data.hasClinic && <NoClinicNotice />}
 
       {/* Empty State */}
-      {!loading && currentList.length === 0 && (
+      {data.hasClinic && currentList.length === 0 && (
         <div className="py-16 text-center text-content-secondary text-sm">
           {tab === 'pending'
-            ? t('booking.provider.empty.pending')
+            ? t('booking:provider.empty.pending')
             : tab === 'confirmed'
-            ? t('booking.provider.empty.confirmed')
+            ? t('booking:provider.empty.confirmed')
             : tab === 'in_progress'
-            ? t('booking.provider.empty.inProgress')
-            : t('booking.provider.empty.completed')}
+            ? t('booking:provider.empty.inProgress')
+            : t('booking:provider.empty.completed')}
         </div>
       )}
 
       {/* Bookings Grid */}
-      {!loading && (
+      {currentList.length > 0 && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {currentList.map((booking) => {
             const isLoading = actionLoadingId === booking.id;
@@ -422,10 +393,10 @@ export function ProviderBookings({
                     <span className="text-xs font-mono text-content-secondary block">
                       Ref: {booking.code}
                     </span>
-                    <span className="font-semibold text-base text-foreground mt-0.5 block">
+                    <span className="font-semibold text-base text-content-primary mt-0.5 block">
                       {booking.type === 'serial' && booking.serialNo != null
                         ? `${isBangla ? 'সিরিয়াল' : 'Serial'} #${booking.serialNo}`
-                        : formatDateTime(booking.startsAt)}
+                        : formatDateTime(booking.startsAt, isBangla)}
                     </span>
                   </div>
                   <Chip
@@ -436,23 +407,24 @@ export function ProviderBookings({
                 </div>
 
                 {/* Patient & Service details */}
-                <div className="grid grid-cols-2 gap-2 text-xs text-content-secondary bg-surface-secondary/40 p-3 rounded-xl">
+                <div className="grid grid-cols-2 gap-2 text-xs text-content-secondary bg-app-elevated p-3 rounded-xl">
                   <div>
-                    <span className="font-medium text-foreground">{t('booking.summary.pet')}: </span>
-                    {booking.petId ? 'Pet #' + booking.petId.substring(0, 5) : (isBangla ? 'সাধারণ' : 'General')}
+                    <span className="font-medium text-content-primary">{t('booking:summary.pet')}: </span>
+                    {booking.petName || (isBangla ? 'উল্লেখ নেই' : 'Not given')}
+                    {booking.ownerName ? ` (${booking.ownerName})` : ''}
                   </div>
                   <div>
-                    <span className="font-medium text-foreground">{t('booking.summary.price')}: </span>
-                    ৳{booking.price ?? 500}
+                    <span className="font-medium text-content-primary">{t('booking:summary.price')}: </span>
+                    {booking.price != null ? `৳${booking.price}` : '—'}
                   </div>
                   <div className="col-span-2 flex items-center justify-between pt-1 border-t border-stroke-subtle">
                     <div>
-                      <span className="font-medium text-foreground">{t('booking.payment.method')}: </span>
-                      {booking.paymentMethod === 'cash' ? t('booking.payment.cash') : booking.paymentMethod}
+                      <span className="font-medium text-content-primary">{t('booking:payment.method')}: </span>
+                      {booking.paymentMethod === 'cash' ? t('booking:payment.cash') : booking.paymentMethod}
                       <span className={`ml-2 font-mono text-[11px] font-bold uppercase ${
-                        booking.paymentStatus === 'paid' ? 'text-green-600 dark:text-lime-400' : 'text-amber-600'
+                        booking.paymentStatus === 'paid' ? 'text-accent' : 'text-warning'
                       }`}>
-                        ({booking.paymentStatus === 'paid' ? t('booking.payment.paid') : t('booking.payment.pending')})
+                        ({booking.paymentStatus === 'paid' ? t('booking:payment.paid') : t('booking:payment.pending')})
                       </span>
                     </div>
                     {booking.paymentStatus !== 'paid' && !['cancelled_by_owner', 'cancelled_by_provider'].includes(booking.status) && (
@@ -463,15 +435,15 @@ export function ProviderBookings({
                         onClick={() => handleCollectCash(booking)}
                         className="text-xs"
                       >
-                        💵 {t('booking.payment.collectCash')}
+                        💵 {t('booking:payment.collectCash')}
                       </Button>
                     )}
                   </div>
                 </div>
 
                 {booking.problemNote && (
-                  <p className="text-xs text-content-secondary italic line-clamp-2 bg-neutral-100 dark:bg-neutral-900 p-2.5 rounded-lg">
-                    "{booking.problemNote}"
+                  <p className="text-xs text-content-secondary italic line-clamp-2 bg-app-elevated p-2.5 rounded-lg">
+                    &ldquo;{booking.problemNote}&rdquo;
                   </p>
                 )}
 
@@ -489,7 +461,7 @@ export function ProviderBookings({
                           setDeclineReason('');
                         }}
                       >
-                        {t('booking.provider.actions.decline')}
+                        {t('booking:provider.actions.decline')}
                       </Button>
                       <Button
                         variant="primary"
@@ -497,7 +469,7 @@ export function ProviderBookings({
                         disabled={isLoading}
                         onClick={() => handleConfirm(booking.id)}
                       >
-                        {isLoading ? '...' : t('booking.provider.actions.confirm')}
+                        {isLoading ? '...' : t('booking:provider.actions.confirm')}
                       </Button>
                     </>
                   )}
@@ -508,11 +480,11 @@ export function ProviderBookings({
                       <Button
                         variant="ghost"
                         size="sm"
-                        className="text-red-500 hover:text-red-600"
+                        className="text-danger hover:text-danger"
                         disabled={isLoading}
                         onClick={() => handleNoShow(booking.id)}
                       >
-                        {t('booking.provider.actions.noShow')}
+                        {t('booking:provider.actions.noShow')}
                       </Button>
                       <Button
                         variant="primary"
@@ -520,9 +492,19 @@ export function ProviderBookings({
                         disabled={isLoading}
                         onClick={() => handleStartConsultation(booking.id)}
                       >
-                        {isLoading ? '...' : t('booking.provider.actions.startVisit')}
+                        {isLoading ? '...' : t('booking:provider.actions.startVisit')}
                       </Button>
                     </>
+                  )}
+
+                  {booking.petId && ['in_progress', 'completed'].includes(booking.status) && (
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => router.push(`/${locale}/provider/prescription?booking=${booking.id}`)}
+                    >
+                      {t('health:prescription.write')}
+                    </Button>
                   )}
 
                   {/* IN_PROGRESS: Complete */}
@@ -533,13 +515,13 @@ export function ProviderBookings({
                       disabled={isLoading}
                       onClick={() => handleComplete(booking.id)}
                     >
-                      {isLoading ? '...' : t('booking.provider.actions.complete')}
+                      {isLoading ? '...' : t('booking:provider.actions.complete')}
                     </Button>
                   )}
 
                   {/* HISTORY: Just display cancel reason if exists */}
                   {booking.cancelReason && (
-                    <span className="text-xs text-red-500">
+                    <span className="text-xs text-danger">
                       Reason: {booking.cancelReason}
                     </span>
                   )}
@@ -550,22 +532,24 @@ export function ProviderBookings({
         </div>
       )}
 
+      </LoadGate>
+
       {/* Decline Reason Modal */}
       {declineTargetId && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
           <div className="bg-app-card border border-stroke-medium rounded-2xl max-w-md w-full p-6 space-y-4 shadow-xl">
-            <h3 className="text-lg font-bold text-foreground">
-              {t('booking.provider.declineModal.title')}
+            <h3 className="text-lg font-bold text-content-primary">
+              {t('booking:provider.declineModal.title')}
             </h3>
             <div className="space-y-1">
-              <label className="text-xs font-semibold text-content-secondary">
-                {t('booking.provider.declineModal.reasonLabel')}
+              <label htmlFor="provider-bookings-1" className="text-xs font-semibold text-content-secondary">
+                {t('booking:provider.declineModal.reasonLabel')}
               </label>
-              <Textarea
+              <Textarea id="provider-bookings-1"
                 rows={3}
                 value={declineReason}
                 onChange={(e) => setDeclineReason(e.target.value)}
-                placeholder={t('booking.provider.declineModal.reasonPlaceholder')}
+                placeholder={t('booking:provider.declineModal.reasonPlaceholder')}
                 className="w-full text-sm"
               />
             </div>
@@ -578,7 +562,7 @@ export function ProviderBookings({
                   setDeclineReason('');
                 }}
               >
-                {t('booking.provider.declineModal.cancel')}
+                {t('booking:provider.declineModal.cancel')}
               </Button>
               <Button
                 variant="danger"
@@ -588,7 +572,7 @@ export function ProviderBookings({
               >
                 {actionLoadingId === declineTargetId
                   ? '...'
-                  : t('booking.provider.declineModal.confirm')}
+                  : t('booking:provider.declineModal.confirm')}
               </Button>
             </div>
           </div>
@@ -602,33 +586,33 @@ export function ProviderBookings({
             <div className="flex items-center gap-3">
               <span className="text-3xl">🧾</span>
               <div>
-                <h3 className="text-lg font-bold text-foreground">
-                  {t('booking.payment.receipt')}
+                <h3 className="text-lg font-bold text-content-primary">
+                  {t('booking:payment.receipt')}
                 </h3>
                 <p className="text-xs text-content-secondary">
-                  {t('booking.payment.receiptNotice')}
+                  {t('booking:payment.receiptNotice')}
                 </p>
               </div>
             </div>
 
-            <div className="bg-surface-secondary/60 p-4 rounded-xl space-y-2 text-xs">
+            <div className="bg-app-elevated p-4 rounded-xl space-y-2 text-xs">
               <div className="flex justify-between py-1 border-b border-stroke-subtle">
                 <span className="text-content-secondary">Booking Ref:</span>
-                <span className="font-mono font-bold text-foreground">{receiptBooking.code}</span>
+                <span className="font-mono font-bold text-content-primary">{receiptBooking.code}</span>
               </div>
               <div className="flex justify-between py-1 border-b border-stroke-subtle">
-                <span className="text-content-secondary">{t('booking.summary.price')}:</span>
-                <span className="font-bold text-green-600 dark:text-lime-400 text-sm">
-                  ৳{receiptBooking.price ?? 500}
+                <span className="text-content-secondary">{t('booking:summary.price')}:</span>
+                <span className="font-bold text-accent text-sm">
+                  {receiptBooking.price != null ? `৳${receiptBooking.price}` : '—'}
                 </span>
               </div>
               <div className="flex justify-between py-1 border-b border-stroke-subtle">
-                <span className="text-content-secondary">{t('booking.payment.method')}:</span>
-                <span className="font-semibold text-foreground">{t('booking.payment.cash')}</span>
+                <span className="text-content-secondary">{t('booking:payment.method')}:</span>
+                <span className="font-semibold text-content-primary">{t('booking:payment.cash')}</span>
               </div>
               <div className="flex justify-between py-1">
                 <span className="text-content-secondary">Status:</span>
-                <Chip variant="status" statusType="confirmed" label={t('booking.payment.paid')} />
+                <Chip variant="status" statusType="confirmed" label={t('booking:payment.paid')} />
               </div>
             </div>
 

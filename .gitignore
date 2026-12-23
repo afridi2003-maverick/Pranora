@@ -29,7 +29,6 @@ android/
 # Supabase local
 supabase/.branches/
 supabase/.temp/
-.pranora-data/
 
 # Env & secrets
 .env
@@ -46,3 +45,6 @@ Thumbs.db
 .vscode/*
 !.vscode/extensions.json
 .idea/
+
+# Local auth store
+.pranora-data/

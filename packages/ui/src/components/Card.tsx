@@ -25,12 +25,12 @@ export const Card: React.FC<CardProps> = ({
   const variantClasses = {
     basic: 'bg-app-card border border-stroke-subtle shadow-1',
     glass: 'bg-app-glass backdrop-blur-md border border-stroke-glass shadow-2',
-    tinted: 'bg-green-50 dark:bg-green-900/30 border border-green-200 dark:border-green-800',
+    tinted: 'bg-app-tinted border border-stroke-medium',
     outline: 'bg-transparent border-2 border-stroke-medium',
   }[variant];
 
   const interactiveClasses = isInteractive
-    ? 'cursor-pointer hover:border-green-400 hover:shadow-2 active:scale-[0.99] transition-all duration-200'
+    ? 'cursor-pointer hover:border-stroke-medium hover:shadow-2 active:scale-[0.99] transition-all duration-200'
     : '';
 
   return (

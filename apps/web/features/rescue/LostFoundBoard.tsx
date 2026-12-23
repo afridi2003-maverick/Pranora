@@ -7,11 +7,10 @@ import type { LostFoundBoardItem } from '@pranora/api';
 import type { SpeciesType } from '@pranora/types';
 import { LostFoundCard } from './LostFoundCard';
 import { ReportSightingModal } from './ReportSightingModal';
-import { MOCK_LOST_FOUND_ITEMS } from './lostFoundMockData';
 
 interface LostFoundBoardProps {
-  initialItems?: LostFoundBoardItem[];
-  onSubmitSighting?: (params: {
+  initialItems: LostFoundBoardItem[];
+  onSubmitSighting: (params: {
     reportId: string;
     message: string;
     locationText?: string;
@@ -20,7 +19,7 @@ interface LostFoundBoardProps {
 }
 
 export function LostFoundBoard({
-  initialItems = MOCK_LOST_FOUND_ITEMS,
+  initialItems,
   onSubmitSighting,
 }: LostFoundBoardProps) {
   const { isBangla } = useLocale();
@@ -51,19 +50,6 @@ export function LostFoundBoard({
     setIsSightingModalOpen(true);
   };
 
-  const handleSubmitSighting = async (params: {
-    reportId: string;
-    message: string;
-    locationText?: string;
-    contactPhone?: string;
-  }) => {
-    if (onSubmitSighting) {
-      return onSubmitSighting(params);
-    }
-    await new Promise((r) => setTimeout(r, 400));
-    return { success: true };
-  };
-
   const SPECIES_OPTIONS: { id: SpeciesType | 'all'; bn: string; en: string; icon: string }[] = [
     { id: 'all', bn: 'সকল প্রাণী', en: 'All', icon: '🐾' },
     { id: 'dog', bn: 'কুকুর', en: 'Dogs', icon: '🐕' },
@@ -75,17 +61,17 @@ export function LostFoundBoard({
   return (
     <div className="space-y-6">
       {/* Controls & Filter Bar */}
-      <div className="bg-white dark:bg-neutral-900 border border-stroke-subtle p-4 rounded-2xl shadow-sm space-y-4">
+      <div className="bg-app-card border border-stroke-subtle p-4 rounded-2xl shadow-sm space-y-4">
         {/* Kind Toggle Pills */}
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex gap-1.5 p-1 bg-neutral-100 dark:bg-neutral-800 rounded-xl">
+          <div className="flex gap-1.5 p-1 bg-app-elevated rounded-xl">
             <button
               type="button"
               onClick={() => setKindFilter('all')}
               className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all ${
                 kindFilter === 'all'
-                  ? 'bg-white dark:bg-neutral-900 text-foreground shadow-sm'
-                  : 'text-neutral-500 hover:text-foreground'
+                  ? 'bg-app-card text-content-primary shadow-sm'
+                  : 'text-content-secondary hover:text-content-primary'
               }`}
             >
               {isBangla ? 'সকল রিপোর্ট' : 'All Reports'} ({items.length})
@@ -95,8 +81,8 @@ export function LostFoundBoard({
               onClick={() => setKindFilter('lost')}
               className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1 ${
                 kindFilter === 'lost'
-                  ? 'bg-rose-600 text-white shadow-sm'
-                  : 'text-neutral-500 hover:text-foreground'
+                  ? 'bg-emergency-600 text-white shadow-sm'
+                  : 'text-content-secondary hover:text-content-primary'
               }`}
             >
               <span>⚠️</span>
@@ -107,8 +93,8 @@ export function LostFoundBoard({
               onClick={() => setKindFilter('found')}
               className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1 ${
                 kindFilter === 'found'
-                  ? 'bg-emerald-600 text-white shadow-sm'
-                  : 'text-neutral-500 hover:text-foreground'
+                  ? 'bg-green-600 text-white shadow-sm'
+                  : 'text-content-secondary hover:text-content-primary'
               }`}
             >
               <span>🐾</span>
@@ -116,9 +102,9 @@ export function LostFoundBoard({
             </button>
           </div>
 
-          <div className="text-xs text-neutral-500">
+          <div className="text-xs text-content-secondary">
             {isBangla ? 'মোট ফলাফল: ' : 'Showing: '}
-            <span className="font-bold text-foreground">{filteredItems.length}</span>
+            <span className="font-bold text-content-primary">{filteredItems.length}</span>
           </div>
         </div>
 
@@ -132,8 +118,8 @@ export function LostFoundBoard({
                 onClick={() => setSpeciesFilter(sp.id)}
                 className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center gap-1 ${
                   speciesFilter === sp.id
-                    ? 'bg-primary text-white shadow-sm'
-                    : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-300 hover:bg-neutral-200'
+                    ? 'bg-green-600 text-white shadow-sm'
+                    : 'bg-app-elevated text-content-secondary hover:opacity-90'
                 }`}
               >
                 <span>{sp.icon}</span>
@@ -164,12 +150,12 @@ export function LostFoundBoard({
           ))}
         </div>
       ) : (
-        <div className="p-12 text-center bg-white dark:bg-neutral-900 border border-stroke-subtle rounded-2xl">
+        <div className="p-12 text-center bg-app-card border border-stroke-subtle rounded-2xl">
           <span className="text-4xl block mb-2">🔍</span>
-          <h3 className="text-base font-bold text-foreground mb-1">
+          <h3 className="text-base font-bold text-content-primary mb-1">
             {isBangla ? 'কোনো রিপোর্ট পাওয়া যায়নি' : 'No Reports Found'}
           </h3>
-          <p className="text-xs text-neutral-500 max-w-sm mx-auto mb-4">
+          <p className="text-xs text-content-secondary max-w-sm mx-auto mb-4">
             {isBangla
               ? 'আপনার অনুসন্ধান বা ফিল্টারের সাথে মিলে এমন কোনো উন্মুক্ত হারানো/পাওয়া প্রাণীর তথ্য এই মুহূর্তে নেই।'
               : 'No matching lost or found animal reports found for the selected filters.'}
@@ -193,7 +179,7 @@ export function LostFoundBoard({
         item={selectedItem}
         isOpen={isSightingModalOpen}
         onClose={() => setIsSightingModalOpen(false)}
-        onSubmitSighting={handleSubmitSighting}
+        onSubmitSighting={onSubmitSighting}
       />
     </div>
   );

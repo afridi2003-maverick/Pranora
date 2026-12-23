@@ -4,8 +4,34 @@ import { SessionProvider } from '../hooks/useSession';
 import { ToastProvider } from '../components/ToastProvider';
 
 export const metadata: Metadata = {
-  title: 'Pranora · প্রাণোরা',
-  description: 'আপনার পোষা প্রাণীর সম্পূর্ণ যত্ন, এক জায়গায়।',
+  metadataBase: new URL('https://pranora.com.bd'),
+  title: {
+    default: 'Pranora · প্রাণোরা — Khamari, Veterinary Care & Pet Shop Bangladesh',
+    template: '%s | Pranora · প্রাণোরা',
+  },
+  description:
+    'বাংলাদেশের খামারি (গরু, ছাগল, হাঁস-মুরগি), পোষা প্রাণীর ভেটেরিনারি চিকিৎসা, অনলাইন ভেট পরামর্শ, টিকা, গ্রুমিং ও পেট শপ—সব এক প্ল্যাটফর্মে।',
+  keywords: [
+    'Pranora',
+    'প্রাণোরা',
+    'khamari Bangladesh',
+    'livestock vet Bangladesh',
+    'poultry vaccine Bangladesh',
+    'pet care Bangladesh',
+    'vet clinic Dhaka',
+    'pet shop Bangladesh',
+    'pet food Dhaka',
+    'online vet consultation',
+  ],
+  openGraph: {
+    type: 'website',
+    siteName: 'Pranora · প্রাণোরা',
+    locale: 'bn_BD',
+    alternateLocale: ['en_US'],
+  },
+  twitter: {
+    card: 'summary_large_image',
+  },
 };
 
 const THEME_INIT_SCRIPT = `

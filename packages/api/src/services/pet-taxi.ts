@@ -3,13 +3,13 @@ export type {
   PetTaxiStatus,
   RequestPetTaxiInput,
 } from '@pranora/validation';
+import { requestPetTaxiSchema } from '@pranora/validation';
 import type {
   PetTaxiVehicle,
   PetTaxiStatus,
   RequestPetTaxiInput,
 } from '@pranora/validation';
 import type { TypedSupabaseClient } from '../client';
-import { buildGatewayUrl } from '../payments/sslcommerz';
 
 export interface PetTaxiRide {
   id: string;
@@ -27,8 +27,19 @@ export interface PetTaxiRide {
   status: PetTaxiStatus;
   driverName?: string;
   driverPhone?: string;
-  checkoutUrl?: string;
   createdAt: string;
+}
+
+async function getAuthenticatedUserId(
+  client: TypedSupabaseClient | null | undefined
+): Promise<string | null> {
+  if (!client) return null;
+  try {
+    const { data } = await client.auth.getUser();
+    return data?.user?.id ?? null;
+  } catch {
+    return null;
+  }
 }
 
 export function estimatePetTaxiFare(
@@ -37,64 +48,116 @@ export function estimatePetTaxiFare(
   roundTrip: boolean,
   needsCrate: boolean
 ): number {
+  const safeDistance = Number.isFinite(distanceKm) ? Math.max(1, Math.min(100, distanceKm)) : 1;
   const base =
     vehicleType === 'bike_carrier' ? 150 : vehicleType === 'ac_car' ? 350 : 600;
   const perKm =
     vehicleType === 'bike_carrier' ? 25 : vehicleType === 'ac_car' ? 45 : 70;
-  const oneWay = Math.round(base + Math.max(1, distanceKm) * perKm);
+  const oneWay = Math.round(base + safeDistance * perKm);
   const tripFare = roundTrip ? Math.round(oneWay * 1.8) : oneWay;
   return tripFare + (needsCrate ? 80 : 0);
 }
 
 export async function requestPetTaxi(
-  _client: TypedSupabaseClient,
+  client: TypedSupabaseClient | null,
   input: RequestPetTaxiInput,
   options?: {
     petName?: string;
-    customerName?: string;
-    customerPhone?: string;
-    originUrl?: string;
   }
 ): Promise<PetTaxiRide> {
-  let checkoutUrl: string | undefined;
-  if (input.paymentMethod === 'sslcommerz') {
-    const origin = options?.originUrl ?? 'https://pranora.com.bd';
-    const gateway = buildGatewayUrl({
-      transactionId: `TAXI-${Date.now()}`,
-      amount: input.estimatedFareBdt,
-      customerName: options?.customerName ?? 'Pet Owner',
-      customerPhone: options?.customerPhone ?? '+8801700000000',
-      productName: `Pranora Pet Taxi (${input.vehicleType})`,
-      successUrl: `${origin}/en/checkout/callback`,
-      failUrl: `${origin}/en/checkout/callback?status=FAILED`,
-      cancelUrl: `${origin}/en/checkout/callback?status=CANCELLED`,
-      ipnUrl: `${origin}/api/payments/ipn`,
+  const parsed = requestPetTaxiSchema.parse(input);
+  const userId = await getAuthenticatedUserId(client);
+  if (client && !userId) throw new Error('Authentication required');
+
+  let createdId = `taxi-${Date.now()}`;
+  let status: PetTaxiStatus = 'requested';
+  let createdAt = new Date().toISOString();
+  let fare = parsed.estimatedFareBdt;
+
+  if (client) {
+    const { data, error } = await (
+      client.rpc as unknown as (
+        fn: string,
+        args: Record<string, unknown>
+      ) => Promise<{ data: any; error: { message: string } | null }>
+    )('request_pet_taxi', {
+      p_pet_id: parsed.petId,
+      p_pickup_address: parsed.pickupAddress,
+      p_dropoff_address: parsed.dropoffAddress,
+      p_vehicle_type: parsed.vehicleType,
+      p_needs_crate: parsed.needsCrate,
+      p_round_trip: parsed.roundTrip,
+      p_scheduled_at: parsed.scheduledAt,
+      p_estimated_fare_bdt: parsed.estimatedFareBdt,
+      p_payment_method: parsed.paymentMethod,
     });
-    checkoutUrl = gateway.GatewayPageURL;
+
+    if (error) {
+      throw new Error(`Failed to request Pet Taxi: ${error.message}`);
+    }
+    if (data) {
+      createdId = data.id;
+      status = data.status ?? 'requested';
+      fare = data.estimated_fare_bdt ?? fare;
+      createdAt = data.created_at ?? createdAt;
+    }
   }
 
   return {
-    id: `taxi-${Date.now()}`,
-    petId: input.petId,
+    id: createdId,
+    petId: parsed.petId,
     petName: options?.petName ?? 'মতি (Moti)',
-    pickupAddress: input.pickupAddress,
-    dropoffAddress: input.dropoffAddress,
-    vehicleType: input.vehicleType,
-    needsCrate: input.needsCrate,
-    roundTrip: input.roundTrip,
-    scheduledAt: input.scheduledAt,
-    estimatedFareBdt: input.estimatedFareBdt,
-    paymentMethod: input.paymentMethod,
+    pickupAddress: parsed.pickupAddress,
+    dropoffAddress: parsed.dropoffAddress,
+    vehicleType: parsed.vehicleType,
+    needsCrate: parsed.needsCrate,
+    roundTrip: parsed.roundTrip,
+    scheduledAt: parsed.scheduledAt,
+    estimatedFareBdt: fare,
+    paymentMethod: parsed.paymentMethod,
     paymentStatus: 'pending',
-    status: 'requested',
-    checkoutUrl,
-    createdAt: new Date().toISOString(),
+    status,
+    createdAt,
   };
 }
 
 export async function getMyPetTaxiRides(
-  _client: TypedSupabaseClient
+  client: TypedSupabaseClient | null
 ): Promise<PetTaxiRide[]> {
+  const userId = await getAuthenticatedUserId(client);
+  if (client && !userId) throw new Error('Authentication required');
+
+  if (client) {
+    const { data, error } = await (client as any)
+      .from('pet_taxi_rides')
+      .select('*, pet:pets(name)')
+      .eq('owner_user_id', userId)
+      .order('created_at', { ascending: false });
+
+    if (error) {
+      throw new Error(`Failed to load Pet Taxi rides: ${error.message}`);
+    }
+
+    return (data ?? []).map((row: any) => ({
+      id: row.id,
+      petId: row.pet_id ?? '',
+      petName: row.pet?.name ?? '',
+      pickupAddress: row.pickup_address,
+      dropoffAddress: row.dropoff_address,
+      vehicleType: row.vehicle_type,
+      needsCrate: row.needs_crate,
+      roundTrip: row.round_trip,
+      scheduledAt: row.scheduled_at,
+      estimatedFareBdt: row.estimated_fare_bdt,
+      paymentMethod: row.payment_method,
+      paymentStatus: row.payment_status,
+      status: row.status,
+      driverName: row.driver_name ?? undefined,
+      driverPhone: row.driver_phone ?? undefined,
+      createdAt: row.created_at,
+    }));
+  }
+
   return [
     {
       id: 'taxi-001',

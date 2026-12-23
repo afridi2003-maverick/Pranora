@@ -7,12 +7,13 @@ import { useLocale } from '@pranora/i18n';
 import { confirmEmailVerification } from '@pranora/api';
 import { Button, Card } from '@pranora/ui';
 import { useSession } from '../../../hooks/useSession';
+import { authErrorMessage } from '../../../lib/authErrors';
 import { EmailVerificationCard } from '../../../features/auth/EmailVerificationCard';
 
 function VerifyEmailContent() {
   const searchParams = useSearchParams();
   const token = searchParams.get('token')?.trim() || '';
-  const { locale, isBangla } = useLocale();
+  const { t, locale, isBangla } = useLocale();
   const { supabase, isConfigured, refreshSession } = useSession();
 
   const [linkState, setLinkState] = useState<'idle' | 'verifying' | 'verified' | 'error'>(
@@ -28,54 +29,13 @@ function VerifyEmailContent() {
     async function verifyFromToken() {
       setLinkState('verifying');
       try {
-        if (!isConfigured) {
-          const statusResp = await fetch('/api/email/verification', { cache: 'no-store' });
-          if (statusResp.ok) {
-            const statusJson = (await statusResp.json()) as { configured?: boolean };
-            if (statusJson.configured) {
-              const confirmResp = await fetch('/api/email/verification', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ action: 'confirm', token }),
-              });
-              const confirmJson = (await confirmResp.json().catch(() => ({}))) as {
-                success?: boolean;
-                email?: string;
-                error?: string;
-              };
-              if (!confirmResp.ok || !confirmJson.success) {
-                if (!cancelled) {
-                  setLinkState('error');
-                  setLinkError(
-                    confirmJson.error ||
-                      (isBangla
-                        ? 'ভেরিফিকেশন লিংকটি অবৈধ বা মেয়াদোত্তীর্ণ।'
-                        : 'Verification link is invalid or expired.')
-                  );
-                }
-                return;
-              }
-              if (!cancelled) {
-                setVerifiedEmail(confirmJson.email ?? null);
-                setLinkState('verified');
-              }
-              return;
-            }
-          }
-        }
-
         const res = await confirmEmailVerification(isConfigured ? supabase : null, {
           token,
         });
         if (!res.success) {
           if (!cancelled) {
             setLinkState('error');
-            setLinkError(
-              res.error ||
-                (isBangla
-                  ? 'ভেরিফিকেশন লিংকটি অবৈধ বা মেয়াদোত্তীর্ণ।'
-                  : 'Verification link is invalid or expired.')
-            );
+            setLinkError(authErrorMessage(t, res.code ?? 'link_invalid'));
           }
           return;
         }
@@ -90,13 +50,8 @@ function VerifyEmailContent() {
       } catch (err) {
         if (!cancelled) {
           setLinkState('error');
-          setLinkError(
-            err instanceof Error
-              ? err.message
-              : isBangla
-              ? 'ইমেইল যাচাই করা যায়নি।'
-              : 'Unable to verify email link.'
-          );
+          console.error('Email link failed', err);
+          setLinkError(authErrorMessage(t));
         }
       }
     }
@@ -105,7 +60,7 @@ function VerifyEmailContent() {
     return () => {
       cancelled = true;
     };
-  }, [token, isConfigured, supabase, refreshSession, isBangla]);
+  }, [token, isConfigured, supabase, refreshSession, t]);
 
   if (token) {
     return (
@@ -128,7 +83,7 @@ function VerifyEmailContent() {
           {linkState === 'verified' && (
             <>
               <div className="text-4xl">✅</div>
-              <h1 className="text-xl font-bold text-green-700 dark:text-lime-400">
+              <h1 className="text-xl font-bold text-accent">
                 {isBangla ? 'ইমেইল যাচাই সম্পন্ন হয়েছে!' : 'Email Verified!'}
               </h1>
               {verifiedEmail && (
@@ -152,7 +107,7 @@ function VerifyEmailContent() {
           {linkState === 'error' && (
             <>
               <div className="text-4xl">⚠️</div>
-              <h1 className="text-xl font-bold text-red-600 dark:text-red-400">
+              <h1 className="text-xl font-bold text-danger">
                 {isBangla ? 'যাচাইকরণ ব্যর্থ হয়েছে' : 'Verification Failed'}
               </h1>
               <p className="text-sm text-content-secondary">

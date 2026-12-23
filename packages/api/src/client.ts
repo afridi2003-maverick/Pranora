@@ -5,10 +5,44 @@ export type TypedSupabaseClient = SupabaseClient<Database>;
 
 const LOCAL_SUPABASE_URL = 'http://127.0.0.1:54321';
 
+declare const process:
+  | {
+      env?: {
+        NEXT_PUBLIC_SUPABASE_URL?: string;
+        EXPO_PUBLIC_SUPABASE_URL?: string;
+        NEXT_PUBLIC_SUPABASE_ANON_KEY?: string;
+        EXPO_PUBLIC_SUPABASE_ANON_KEY?: string;
+        [key: string]: string | undefined;
+      };
+    }
+  | undefined;
+
+function normalizeEnv(value: string | undefined): string | undefined {
+  return value && value.trim().length > 0 ? value.trim() : undefined;
+}
+
+// Static property accesses are required so Next.js and Expo bundlers inline
+// public env vars into client bundles instead of leaving them undefined.
+const STATIC_NEXT_URL =
+  typeof process !== 'undefined' && process.env
+    ? normalizeEnv(process.env.NEXT_PUBLIC_SUPABASE_URL)
+    : undefined;
+const STATIC_EXPO_URL =
+  typeof process !== 'undefined' && process.env
+    ? normalizeEnv(process.env.EXPO_PUBLIC_SUPABASE_URL)
+    : undefined;
+const STATIC_NEXT_KEY =
+  typeof process !== 'undefined' && process.env
+    ? normalizeEnv(process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY)
+    : undefined;
+const STATIC_EXPO_KEY =
+  typeof process !== 'undefined' && process.env
+    ? normalizeEnv(process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY)
+    : undefined;
+
 function readEnv(name: string): string | undefined {
   const proc = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process;
-  const value = proc?.env?.[name];
-  return value && value.trim().length > 0 ? value.trim() : undefined;
+  return normalizeEnv(proc?.env?.[name]);
 }
 
 function isPlaceholderUrl(url: string | undefined): boolean {
@@ -39,8 +73,13 @@ export function resolvePublicSupabaseConfig(
   supabaseKey?: string
 ): { url: string; key: string; isConfigured: boolean } {
   const envUrl =
-    readEnv('NEXT_PUBLIC_SUPABASE_URL') ?? readEnv('EXPO_PUBLIC_SUPABASE_URL');
+    STATIC_NEXT_URL ??
+    STATIC_EXPO_URL ??
+    readEnv('NEXT_PUBLIC_SUPABASE_URL') ??
+    readEnv('EXPO_PUBLIC_SUPABASE_URL');
   const envKey =
+    STATIC_NEXT_KEY ??
+    STATIC_EXPO_KEY ??
     readEnv('NEXT_PUBLIC_SUPABASE_ANON_KEY') ??
     readEnv('EXPO_PUBLIC_SUPABASE_ANON_KEY');
 

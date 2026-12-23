@@ -1,4 +1,3 @@
-import type { TypedSupabaseClient } from '../client';
 import { getAllMockClinics } from './mock.ts';
 
 export type BoardingRoomType = 'standard_kennel' | 'deluxe_ac' | 'vip_suite';
@@ -152,12 +151,9 @@ export async function getBoardingHostels(_userLat: number, _userLng: number) {
     }));
 }
 
-/**
- * Submits pet boarding reservation
- */
+/** Demo mode only: simulates a request. The live app books through createBooking. */
 export async function submitBoardingBooking(
-  input: BoardingBookingInput,
-  client?: TypedSupabaseClient | null
+  input: BoardingBookingInput
 ): Promise<BoardingBookingResult> {
   if (!input.petName || input.petName.trim().length === 0) {
     throw new Error('Pet name is required');
@@ -196,29 +192,6 @@ export async function submitBoardingBooking(
     paymentMethod: input.paymentMethod || 'cash',
     createdAt: new Date().toISOString(),
   };
-
-  if (client) {
-    try {
-      const { data, error } = await (client as any).from('bookings').insert({
-        id: bookingId,
-        code,
-        location_id: input.locationId,
-        booking_type: 'date_range',
-        status: 'pending',
-        problem_note: `Boarding: ${room.nameEn}. Nights: ${cost.nights}. Diet: ${input.dietaryInstructions ?? 'Standard'}`,
-        payment_method: input.paymentMethod || 'cash',
-        starts_at: `${input.checkInDate}T12:00:00Z`,
-        ends_at: `${input.checkOutDate}T12:00:00Z`,
-      }).select().single();
-
-      if (!error && data) {
-        result.bookingId = data.id;
-        result.code = data.code || code;
-      }
-    } catch {
-      // Fall through to in-memory record
-    }
-  }
 
   MOCK_BOARDING_BOOKINGS.unshift(result);
   return result;

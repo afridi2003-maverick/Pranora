@@ -142,31 +142,17 @@ export async function listSitters(
   client?: TypedSupabaseClient | null,
   filters?: SittingFilter
 ): Promise<SitterProfile[]> {
-  try {
-    if (client) {
-      let query = (client as any).from('sitters').select('*').eq('is_verified', true);
-
-      if (filters?.area) {
-        query = query.contains('areas', [filters.area]);
-      }
-      if (filters?.species) {
-        query = query.contains('accepted_species', [filters.species]);
-      }
-      if (filters?.service_type) {
-        query = query.contains('service_types', [filters.service_type]);
-      }
-
-      const { data, error } = await query;
-      if (!error && data && data.length > 0) {
-        return data as SitterProfile[];
-      }
-    }
-  } catch (err) {
-    // Graceful fallback to mock sitters
-  }
-
-  // Filter in-memory fallback
   let result = [...MOCK_SITTERS];
+
+  if (client) {
+    const { data, error } = await (client as any)
+      .from('sitters')
+      .select('*')
+      .eq('is_verified', true)
+      .order('rating', { ascending: false });
+    if (error) throw new Error(`Failed to load sitters: ${error.message}`);
+    result = (data ?? []) as SitterProfile[];
+  }
 
   if (filters?.service_type) {
     result = result.filter((s) => s.service_types.includes(filters.service_type as SittingServiceType));
@@ -201,15 +187,14 @@ export async function getSitterById(
 ): Promise<SitterProfile | null> {
   if (!sitterId) return null;
 
-  try {
-    if (client) {
-      const { data, error } = await (client as any).from('sitters').select('*').eq('id', sitterId).single();
-      if (!error && data) {
-        return data as SitterProfile;
-      }
-    }
-  } catch (err) {
-    // fallback
+  if (client) {
+    const { data, error } = await (client as any)
+      .from('sitters')
+      .select('*')
+      .eq('id', sitterId)
+      .maybeSingle();
+    if (error) throw new Error(`Failed to load the sitter: ${error.message}`);
+    return (data as SitterProfile | null) ?? null;
   }
 
   return MOCK_SITTERS.find((s) => s.id === sitterId) ?? null;
@@ -223,44 +208,34 @@ export async function createSittingBooking(
   input: CreateSittingBookingInput,
   userId: string = 'mock-user-1'
 ): Promise<{ data: SittingBooking | null; error?: string }> {
+  if (client) {
+    const { data: auth } = await client.auth.getUser();
+    if (!auth.user) return { data: null, error: 'Authentication required' };
+
+    // Price and payment status are set by the database
+    const { data, error } = await (client as any)
+      .from('sitting_bookings')
+      .insert({
+        sitter_id: input.sitter_id,
+        owner_id: auth.user.id,
+        pet_id: input.pet_id ?? null,
+        service_type: input.service_type,
+        start_date: input.start_date,
+        start_time: input.start_time,
+        duration_hours: input.duration_hours,
+        payment_method: input.payment_method,
+        address: input.address,
+        notes: input.notes ?? null,
+      })
+      .select('*, sitter:sitters(*)')
+      .single();
+    if (error) return { data: null, error: error.message };
+    return { data: data as SittingBooking };
+  }
+
   const sitter = MOCK_SITTERS.find((s) => s.id === input.sitter_id);
   const hourlyRate = sitter?.hourly_rate ?? 300;
   const totalPrice = input.duration_hours * hourlyRate;
-
-  try {
-    if (client) {
-      const { data, error } = await (client as any)
-        .from('sitting_bookings')
-        .insert({
-          sitter_id: input.sitter_id,
-          owner_id: userId,
-          pet_id: input.pet_id ?? null,
-          service_type: input.service_type,
-          start_date: input.start_date,
-          start_time: input.start_time,
-          duration_hours: input.duration_hours,
-          total_price: totalPrice,
-          payment_method: input.payment_method,
-          payment_status: 'pending',
-          address: input.address,
-          notes: input.notes ?? null,
-          status: 'pending',
-        })
-        .select('*')
-        .single();
-
-      if (!error && data) {
-        const booking: SittingBooking = {
-          ...(data as any),
-          sitter: sitter ?? undefined,
-        };
-        inMemoryBookings.unshift(booking);
-        return { data: booking };
-      }
-    }
-  } catch (err: any) {
-    // fallback
-  }
 
   // In-memory fallback
   const newBooking: SittingBooking = {
@@ -293,20 +268,16 @@ export async function listMySittingBookings(
   client?: TypedSupabaseClient | null,
   userId: string = 'mock-user-1'
 ): Promise<SittingBooking[]> {
-  try {
-    if (client) {
-      const { data, error } = await (client as any)
-        .from('sitting_bookings')
-        .select('*, sitter:sitters(*)')
-        .eq('owner_id', userId)
-        .order('created_at', { ascending: false });
-
-      if (!error && data && data.length > 0) {
-        return data as SittingBooking[];
-      }
-    }
-  } catch (err) {
-    // fallback
+  if (client) {
+    const { data: auth } = await client.auth.getUser();
+    if (!auth.user) throw new Error('Authentication required');
+    const { data, error } = await (client as any)
+      .from('sitting_bookings')
+      .select('*, sitter:sitters(*)')
+      .eq('owner_id', auth.user.id)
+      .order('created_at', { ascending: false });
+    if (error) throw new Error(`Failed to load sitting bookings: ${error.message}`);
+    return (data ?? []) as SittingBooking[];
   }
 
   return inMemoryBookings.filter((b) => b.owner_id === userId);
@@ -317,27 +288,17 @@ export async function listMySittingBookings(
  */
 export async function cancelSittingBooking(
   client: TypedSupabaseClient | null,
-  bookingId: string,
-  userId: string = 'mock-user-1'
+  bookingId: string
 ): Promise<{ success: boolean; error?: string }> {
-  try {
-    if (client) {
-      const { error } = await (client as any)
-        .from('sitting_bookings')
-        .update({ status: 'cancelled' })
-        .eq('id', bookingId)
-        .eq('owner_id', userId);
-
-      if (!error) {
-        const idx = inMemoryBookings.findIndex((b) => b.id === bookingId);
-        if (idx !== -1) {
-          inMemoryBookings[idx]!.status = 'cancelled';
-        }
-        return { success: true };
-      }
-    }
-  } catch (err: any) {
-    // fallback
+  if (client) {
+    const { data, error } = await (client as any)
+      .from('sitting_bookings')
+      .update({ status: 'cancelled' })
+      .eq('id', bookingId)
+      .select('id');
+    if (error) return { success: false, error: error.message };
+    if (!data?.length) return { success: false, error: 'Booking not found' };
+    return { success: true };
   }
 
   const booking = inMemoryBookings.find((b) => b.id === bookingId);

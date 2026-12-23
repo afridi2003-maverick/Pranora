@@ -48,6 +48,14 @@ export function BookingRemindersCard({
   }, [bookingId, isBangla]);
 
   const handleSave = async () => {
+    if (!enable24h && !enable1h) {
+      setErrorMsg(
+        isBangla
+          ? 'অন্তত একটি রিমাইন্ডার সময় (২৪ ঘণ্টা বা ১ ঘণ্টা) নির্বাচন করুন।'
+          : 'Please enable at least one reminder window (24h or 1h).'
+      );
+      return;
+    }
     setIsSaving(true);
     setSavedNotice(false);
     setErrorMsg(null);
@@ -83,10 +91,10 @@ export function BookingRemindersCard({
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-foreground">
+        <h1 className="text-2xl font-bold text-content-primary">
           {isBangla ? 'অ্যাপয়েন্টমেন্ট রিমাইন্ডার' : 'Appointment Reminders'}
         </h1>
-        <p className="text-sm text-neutral-600 dark:text-neutral-400">
+        <p className="text-sm text-content-secondary">
           {isBangla
             ? 'ভিজিটের ২৪ ঘণ্টা ও ১ ঘণ্টা আগে নোটিফিকেশন পান'
             : 'Get notified 24 hours and 1 hour before your vet visit'}
@@ -94,14 +102,14 @@ export function BookingRemindersCard({
       </div>
 
       {errorMsg && (
-        <Card className="p-3 border-red-300 bg-red-50 dark:bg-red-950/30">
-          <p className="text-sm text-red-700 dark:text-red-300">{errorMsg}</p>
+        <Card className="p-3 border-danger-line bg-danger-soft">
+          <p className="text-sm text-danger">{errorMsg}</p>
         </Card>
       )}
 
       {savedNotice && (
-        <Card className="p-3 border-emerald-300 bg-emerald-50 dark:bg-emerald-950/30">
-          <p className="text-sm text-emerald-800 dark:text-emerald-200">
+        <Card className="p-3 border-stroke-medium bg-app-tinted">
+          <p className="text-sm text-accent">
             {isBangla
               ? 'বুকিং রিমাইন্ডার আপডেট হয়েছে!'
               : 'Booking reminders updated!'}
@@ -110,36 +118,36 @@ export function BookingRemindersCard({
       )}
 
       <Card className="p-5 space-y-4">
-        <h2 className="text-base font-semibold text-foreground">
+        <h2 className="text-base font-semibold text-content-primary">
           {isBangla ? 'রিমাইন্ডার সেটিংস' : 'Reminder Windows'}
         </h2>
 
         <label className="flex items-center justify-between gap-3 cursor-pointer">
-          <span className="text-sm text-foreground">
+          <span className="text-sm text-content-primary">
             {isBangla ? '২৪ ঘণ্টা আগে (24h)' : '24 hours before appointment'}
           </span>
           <input
             type="checkbox"
             checked={enable24h}
             onChange={(e) => setEnable24h(e.target.checked)}
-            className="h-4 w-4 accent-emerald-600"
+            className="h-4 w-4 accent-primary"
           />
         </label>
 
         <label className="flex items-center justify-between gap-3 cursor-pointer">
-          <span className="text-sm text-foreground">
+          <span className="text-sm text-content-primary">
             {isBangla ? '১ ঘণ্টা আগে (1h)' : '1 hour before appointment'}
           </span>
           <input
             type="checkbox"
             checked={enable1h}
             onChange={(e) => setEnable1h(e.target.checked)}
-            className="h-4 w-4 accent-emerald-600"
+            className="h-4 w-4 accent-primary"
           />
         </label>
 
         <div className="pt-2 space-y-2">
-          <p className="text-xs font-medium text-neutral-500">
+          <p className="text-xs font-medium text-content-secondary">
             {isBangla ? 'নোটিফিকেশন মাধ্যম' : 'Notification Channel'}
           </p>
           <div className="flex flex-wrap gap-2">
@@ -182,7 +190,7 @@ export function BookingRemindersCard({
       </Card>
 
       <div className="space-y-3">
-        <h2 className="text-base font-semibold text-foreground">
+        <h2 className="text-base font-semibold text-content-primary">
           {isBangla ? 'নির্ধারিত রিমাইন্ডার' : 'Scheduled Reminders'}
         </h2>
         {reminders.map((rem) => (
@@ -191,7 +199,7 @@ export function BookingRemindersCard({
             className="p-4 flex flex-wrap items-center justify-between gap-3"
           >
             <div>
-              <p className="font-medium text-foreground">
+              <p className="font-medium text-content-primary">
                 {rem.reminderWindow === '24h'
                   ? isBangla
                     ? '২৪ ঘণ্টা আগে রিমাইন্ডার'
@@ -200,8 +208,8 @@ export function BookingRemindersCard({
                     ? '১ ঘণ্টা আগে রিমাইন্ডার'
                     : '1-Hour Reminder'}
               </p>
-              <p className="text-xs text-neutral-500">
-                {new Date(rem.remindAt).toLocaleString()} • {rem.channel}
+              <p className="text-xs text-content-secondary">
+                {new Date(rem.remindAt).toLocaleString(isBangla ? 'bn-BD' : 'en-US')} • {rem.channel}
               </p>
             </div>
             <Chip

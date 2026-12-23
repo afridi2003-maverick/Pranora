@@ -44,22 +44,19 @@ export interface InvoiceData {
  * Retrieves the full digital invoice for a booking.
  */
 export async function getBookingInvoice(
-  client: TypedSupabaseClient,
+  client: TypedSupabaseClient | null,
   bookingId: string
 ): Promise<InvoiceData> {
   if (client) {
-    try {
-      const { data, error } = await (client.rpc as any)('get_booking_invoice', {
-        p_booking_id: bookingId,
-      });
-      if (error) throw error;
-      if (data) return data as InvoiceData;
-    } catch {
-      // Fallback
-    }
+    const { data, error } = await (client.rpc as any)('get_booking_invoice', {
+      p_booking_id: bookingId,
+    });
+    if (error) throw new Error(error.message);
+    if (!data) throw new Error('Invoice not found');
+    return data as InvoiceData;
   }
 
-  // Realistic mock invoice fallback
+  // Demo mode only: invoice fallback
   return {
     invoiceNumber: `INV-${new Date().toISOString().slice(2, 10).replace(/-/g, '')}-${bookingId.slice(0, 6)}`,
     bookingId,

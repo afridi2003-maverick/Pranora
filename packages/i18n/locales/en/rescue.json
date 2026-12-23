@@ -29,7 +29,9 @@
     },
     "submit": "Submit Report",
     "submitting": "Submitting...",
-    "submitted": "Report submitted"
+    "submitted": "Report submitted",
+    "signIn": "Sign in to send this report, so rescuers can contact you. If the animal is in immediate danger, call 999 or the nearest vet now.",
+    "failed": "Your report was not sent. Check your connection and try again. If it is urgent, call 999."
   },
   "status": {
     "label": "Case Status",
@@ -46,7 +48,12 @@
     "outcome": "Outcome",
     "close": "Close Case",
     "notes": "Case Notes",
-    "photos": "Photo Updates"
+    "photos": "Photo Updates",
+    "notFound": "This case does not exist, or you are not part of it.",
+    "assign": "Assign a rescuer",
+    "assigned": "Rescuer assigned",
+    "merged": "Reports merged",
+    "open": "Open case"
   },
   "myReports": {
     "title": "My Reports",
@@ -55,10 +62,30 @@
   "rescuer": {
     "accept": "Accept Rescue Assignment",
     "decline": "Decline Assignment",
-    "assigned": "You have been assigned"
+    "assigned": "You have been assigned",
+    "needLocation": "Allow location access so we can offer you cases near you.",
+    "notRescuer": "This page is for verified rescuers. Ask for the rescuer role from your profile."
   },
   "alert": {
     "urgent": "Urgent report! Needs immediate attention.",
     "escalated": "Case has been escalated"
+  },
+  "shelter": {
+    "dashboard": "Shelter dashboard",
+    "none": "You have not registered a shelter yet.",
+    "register": "Register a shelter"
+  },
+  "caseStatus": {
+    "submitted": "Submitted",
+    "underReview": "Under review",
+    "assigned": "Rescuer assigned",
+    "rescueInProgress": "Rescue in progress",
+    "closed": "Closed",
+    "rejected": "Declined",
+    "duplicate": "Duplicate"
+  },
+  "validation": {
+    "invalid_phone": "Enter a Bangladeshi mobile number, like 01712345678.",
+    "message_too_short": "Please write a little more."
   }
 }

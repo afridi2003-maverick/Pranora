@@ -217,62 +217,69 @@ export function calculateReviewSummary(reviews: ReviewItem[]): ReviewSummary {
 }
 
 /**
- * Fetches all reviews for a provider (DB with mock fallback)
+ * Fetches all reviews for a provider (sample reviews only when there is no client)
  */
 export async function getProviderReviews(
   providerId: string,
   client?: TypedSupabaseClient | null
 ): Promise<ReviewItem[]> {
   if (client) {
-    try {
-      const { data, error } = await (client as any)
-        .from('reviews')
-        .select('*, profiles(full_name, avatar_url), vets(full_name_bn, full_name_en)')
-        .eq('provider_id', providerId)
-        .eq('is_hidden', false)
-        .order('created_at', { ascending: false });
-
-      if (!error && Array.isArray(data) && data.length > 0) {
-        return data.map((r: any) => ({
-          id: r.id,
-          bookingId: r.booking_id,
-          authorId: r.author_id,
-          authorName: r.profiles?.full_name || 'Pet Parent',
-          authorAvatar: r.profiles?.avatar_url || null,
-          providerId: r.provider_id,
-          vetId: r.vet_id,
-          vetName: r.vets?.full_name_bn || r.vets?.full_name_en || null,
-          rating: Number(r.rating),
-          comment: r.comment,
-          isVerifiedVisit: true,
-          createdAt: r.created_at,
-        }));
-      }
-    } catch {
-      // Fall through to mock
-    }
+    const { data, error } = await (client as any)
+      .from('reviews')
+      .select('*, people(full_name, avatar_url), vets(full_name_bn, full_name_en)')
+      .eq('provider_id', providerId)
+      .eq('is_hidden', false)
+      .order('created_at', { ascending: false });
+    if (error) throw new Error(`Failed to load reviews: ${error.message}`);
+    return (data ?? []).map((r: any) => ({
+      id: r.id,
+      bookingId: r.booking_id,
+      authorId: r.author_id,
+      authorName: r.people?.full_name || 'Pet Parent',
+      authorAvatar: r.people?.avatar_url || null,
+      providerId: r.provider_id,
+      vetId: r.vet_id,
+      vetName: r.vets?.full_name_bn || r.vets?.full_name_en || null,
+      rating: Number(r.rating),
+      comment: r.comment,
+      isVerifiedVisit: true,
+      createdAt: r.created_at,
+    }));
   }
 
-  return MOCK_REVIEWS[providerId] ?? [
-    {
-      id: `rev-gen-${providerId.slice(0, 4)}`,
-      bookingId: 'b-default',
-      authorId: 'u-default',
-      authorName: 'Verified Pet Parent',
-      authorAvatar: null,
-      providerId,
-      vetId: null,
-      vetName: null,
-      rating: 5,
-      comment: 'খুব ভালো চিকিৎসা ও সঠিক পরামর্শ পেয়েছি। সময়মতো সেবা পেয়েছি।',
-      isVerifiedVisit: true,
-      createdAt: new Date().toISOString(),
-    },
-  ];
+  return MOCK_REVIEWS[providerId] ?? [];
 }
 
 /**
- * Submits a new review (DB with in-memory fallback)
+ * The user's newest finished booking at this provider that has no review yet.
+ * Only such a visit can be reviewed (enforced by the database too).
+ */
+export async function findReviewableBooking(
+  client: TypedSupabaseClient,
+  providerId: string
+): Promise<string | null> {
+  const { data: auth } = await client.auth.getUser();
+  if (!auth.user) return null;
+
+  const [bookings, reviewed] = await Promise.all([
+    (client as any)
+      .from('bookings')
+      .select('id, provider_locations!inner(provider_id)')
+      .eq('owner_id', auth.user.id)
+      .eq('status', 'completed')
+      .eq('provider_locations.provider_id', providerId)
+      .order('starts_at', { ascending: false }),
+    (client as any).from('reviews').select('booking_id').eq('author_id', auth.user.id),
+  ]);
+  const error = bookings.error ?? reviewed.error;
+  if (error) throw new Error(`Failed to check past visits: ${error.message}`);
+
+  const done = new Set((reviewed.data ?? []).map((r: { booking_id: string }) => r.booking_id));
+  return (bookings.data ?? []).find((b: { id: string }) => !done.has(b.id))?.id ?? null;
+}
+
+/**
+ * Submits a new review (kept in memory only when there is no client)
  */
 export async function submitProviderReview(
   input: CreateReviewInput,

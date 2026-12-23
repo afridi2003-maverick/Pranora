@@ -1,5 +1,6 @@
 import { getAllMockClinics } from './mock.ts';
-import { calculateDistanceMeters } from '../map/index.ts';
+import { calculateDistanceMeters, getNearbyClinics } from '../map/index.ts';
+import type { TypedSupabaseClient } from '../client.ts';
 
 /**
  * Service Catalog item metadata conforming to DB-7 & schema.md §7.2
@@ -162,6 +163,20 @@ export function getServiceBySlug(slug: string): ServiceCatalogItem | undefined {
   return SERVICE_CATALOG.find((item) => item.slug === resolved);
 }
 
+/** Name of any active service, including those without an entry in SERVICE_CATALOG. */
+export async function getServiceName(
+  client: TypedSupabaseClient,
+  slug: string
+): Promise<{ nameBn: string; nameEn: string } | null> {
+  const { data, error } = await (client as any)
+    .from('services')
+    .select('name_bn, name_en')
+    .eq('slug', resolveServiceSlug(slug))
+    .maybeSingle();
+  if (error) throw error;
+  return data ? { nameBn: data.name_bn, nameEn: data.name_en } : null;
+}
+
 export interface GetProvidersByServiceOptions {
   lat?: number;
   lng?: number;
@@ -239,4 +254,80 @@ export function getProvidersByServiceSlug(
   results.sort((a, b) => a.distanceM - b.distanceM);
 
   return results;
+}
+
+/** Real providers near the user that offer a service, nearest first. */
+export async function listServiceOfferings(
+  client: TypedSupabaseClient,
+  serviceSlug: string,
+  options?: GetProvidersByServiceOptions
+): Promise<ProviderServiceOffering[]> {
+  const slug = resolveServiceSlug(serviceSlug);
+  const nearby = await getNearbyClinics(client, {
+    lat: options?.lat ?? 23.7465,
+    lng: options?.lng ?? 90.3752,
+    radiusM: 50000,
+    openNow: options?.openNow,
+    service: slug,
+    types: ['vet_clinic', 'pet_hospital', 'govt_vet_hospital', 'freelance_vet', 'groomer', 'boarding'],
+    limit: 50,
+  });
+  if (nearby.length === 0) return [];
+
+  const { data, error } = await client
+    .from('provider_services')
+    .select('id, location_id, price, duration_min, services!inner(slug, name_bn, name_en)')
+    .eq('is_active', true)
+    .eq('services.slug' as never, slug as never)
+    .in(
+      'location_id',
+      nearby.map((c) => c.locationId)
+    );
+  if (error) throw new Error(`Failed to load service prices: ${error.message}`);
+
+  type Row = {
+    id: string;
+    location_id: string;
+    price: number | null;
+    duration_min: number | null;
+    services: { slug: string; name_bn: string; name_en: string };
+  };
+  const byLocation = new Map((data as unknown as Row[]).map((row) => [row.location_id, row]));
+
+  return nearby.flatMap((c) => {
+    const row = byLocation.get(c.locationId);
+    const price = Number(row?.price ?? 0);
+    if (!row) return [];
+    if (options?.govt === 'govt' && !c.isGovernment) return [];
+    if (options?.govt === 'private' && c.isGovernment) return [];
+    if (options?.maxPrice && price > options.maxPrice) return [];
+    return [
+      {
+        locationId: c.locationId,
+        providerId: c.providerId,
+        clinicNameBn: c.nameBn ?? c.nameEn ?? '',
+        clinicNameEn: c.nameEn ?? c.nameBn ?? '',
+        addressBn: c.addressBn ?? c.addressEn ?? '',
+        addressEn: c.addressEn ?? c.addressBn ?? '',
+        phone: c.phone ?? '',
+        ratingAvg: c.ratingAvg,
+        ratingCount: c.ratingCount,
+        isGovernment: c.isGovernment,
+        is24h: c.is24h,
+        hasEmergency: c.hasEmergency,
+        offersHomeVisit: c.offersHomeVisit,
+        isOpenNow: c.isOpenNow,
+        lat: c.lat,
+        lng: c.lng,
+        distanceM: c.distanceM,
+        serviceId: row.id,
+        serviceSlug: slug,
+        serviceNameBn: row.services.name_bn,
+        serviceNameEn: row.services.name_en,
+        price,
+        durationMinutes: row.duration_min ?? 20,
+        vetsCount: 0,
+      },
+    ];
+  });
 }

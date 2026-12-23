@@ -49,7 +49,7 @@ export function PetList({
     return (
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {[1, 2, 3].map((i) => (
-          <div key={i} className="h-48 rounded-xl bg-surface-secondary animate-pulse" />
+          <div key={i} className="h-48 rounded-xl bg-app-elevated animate-pulse" />
         ))}
       </div>
     );
@@ -70,9 +70,9 @@ export function PetList({
   return (
     <div className="space-y-6">
       <div className="flex justify-between items-center">
-        <h2 className="text-xl font-bold text-content-primary">
+        <h1 className="text-xl font-bold text-content-primary">
           {t('pets:myPets')} ({pets.length})
-        </h2>
+        </h1>
         <Button variant="primary" onClick={onAddPet}>
           + {t('pets:add')}
         </Button>
@@ -118,7 +118,7 @@ export function PetList({
                   </div>
                 </div>
 
-                <div className="space-y-1.5 text-sm text-content-secondary border-t border-border pt-3">
+                <div className="space-y-1.5 text-sm text-content-secondary border-t border-stroke-subtle pt-3">
                   {ageStr && (
                     <div className="flex justify-between">
                       <span>{t('pets:age.label')}:</span>
@@ -159,7 +159,7 @@ export function PetList({
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="flex-1 !rounded-xl text-xs whitespace-nowrap border border-stroke-subtle text-primary hover:bg-green-50 dark:hover:bg-green-900/30"
+                    className="flex-1 !rounded-xl text-xs whitespace-nowrap border border-stroke-subtle text-primary hover:bg-app-tinted"
                     onClick={() => handleOpenTransfer(pet)}
                   >
                     🔄 {locale === 'bn' ? 'হস্তান্তর' : 'Transfer'}

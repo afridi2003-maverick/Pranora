@@ -1,3 +1,4 @@
+import { storePhotos } from '../photos';
 import type { TypedSupabaseClient } from '../client';
 import type {
   SpeciesType,
@@ -340,7 +341,7 @@ export async function createAdoptionListing(
       title_en: payload.title_en ?? null,
       description_bn: payload.description_bn ?? null,
       description_en: payload.description_en ?? null,
-      photos: payload.photos ?? [],
+      photos: await storePhotos(client, payload.photos),
       is_vaccinated: payload.is_vaccinated ?? false,
       is_neutered: payload.is_neutered ?? false,
       district_id: payload.district_id,
@@ -363,12 +364,12 @@ export async function submitAdoptionApplication(
   // Check listing availability & prevent applying to own listing
   const { data: listing } = await client
     .from('adoption_listings')
-    .select('id, lister_id, status')
+    .select('id, posted_by, status')
     .eq('id', payload.listing_id)
     .maybeSingle();
 
   if (listing) {
-    if ((listing as any).lister_id === applicantId) {
+    if ((listing as any).posted_by === applicantId) {
       throw new Error('You cannot apply to your own adoption listing.');
     }
     if ((listing as any).status && !['open', 'available'].includes((listing as any).status)) {
@@ -448,7 +449,8 @@ export async function getMyApplicationsWithListings(
 
   return apps.map((app: any) => ({
     application: app as unknown as AdoptionApplicationRow,
-    listing: listingMap.get(app.listing_id) || ({} as AdoptionListingRow),
+    // A listing that was adopted by someone else or removed is no longer readable.
+    listing: listingMap.get(app.listing_id) ?? ({ id: app.listing_id, photos: [] } as unknown as AdoptionListingRow),
   }));
 }
 
@@ -458,14 +460,16 @@ export async function withdrawAdoptionApplication(
   applicationId: string,
   applicantId: string
 ): Promise<boolean> {
-  const { error } = await client
+  const { data, error } = await client
     .from('adoption_applications')
     .update({ status: 'withdrawn', updated_at: new Date().toISOString() })
     .eq('id', applicationId)
     .eq('applicant_id', applicantId)
-    .in('status', ['submitted', 'under_review']);
+    .in('status', ['submitted', 'under_review'])
+    .select('id');
 
   if (error) throw error;
+  if (!data?.length) throw new Error('This application can no longer be withdrawn');
   return true;
 }
 
@@ -544,6 +548,74 @@ export async function getFollowupById(
   return data as unknown as AdoptionFollowupRow | null;
 }
 
+export interface HandoverDetails {
+  handover: AdoptionHandoverRow;
+  listing: AdoptionListingRow;
+  petName: string | null;
+  /** Null when the viewer may not read that person's profile. */
+  giverName: string | null;
+  adopterName: string | null;
+}
+
+export interface FollowupDetails {
+  followup: AdoptionFollowupRow;
+  handover: AdoptionHandoverRow;
+  listing: AdoptionListingRow;
+  petName: string | null;
+}
+
+const HANDOVER_SELECT = `
+  *,
+  listing:adoption_listings!adoption_handovers_listing_id_fkey(*),
+  pet:pets!adoption_handovers_pet_id_fkey(name),
+  giver:people!adoption_handovers_from_user_id_fkey(full_name),
+  adopter:people!adoption_handovers_to_user_id_fkey(full_name)
+`;
+
+/** A handover with its listing and names, found by handover id or listing id. */
+export async function getHandoverDetails(
+  client: TypedSupabaseClient,
+  handoverOrListingId: string
+): Promise<HandoverDetails | null> {
+  const { data, error } = await (client as any)
+    .from('adoption_handovers')
+    .select(HANDOVER_SELECT)
+    .or(`id.eq.${handoverOrListingId},listing_id.eq.${handoverOrListingId}`)
+    .limit(1)
+    .maybeSingle();
+
+  if (error) throw new Error(error.message);
+  if (!data) return null;
+  const { listing, pet, giver, adopter, ...handover } = data;
+  return {
+    handover,
+    listing: listing ?? { id: handover.listing_id, photos: [] },
+    petName: pet?.name ?? null,
+    giverName: giver?.full_name ?? null,
+    adopterName: adopter?.full_name ?? null,
+  };
+}
+
+/** Every follow-up of one adoption, found by follow-up id or handover id. */
+export async function getFollowupDetails(
+  client: TypedSupabaseClient,
+  followupOrHandoverId: string
+): Promise<FollowupDetails[]> {
+  const single = await getFollowupById(client, followupOrHandoverId);
+  const handoverId = single?.handover_id ?? followupOrHandoverId;
+  const [details, followups] = await Promise.all([
+    getHandoverDetails(client, handoverId),
+    getHandoverFollowups(client, handoverId),
+  ]);
+  if (!details) return [];
+  return followups.map((followup) => ({
+    followup,
+    handover: details.handover,
+    listing: details.listing,
+    petName: details.petName,
+  }));
+}
+
 // ── RPC Invocations ─────────────────────────────────────────────────────────
 
 /** Human reviewer approves or rejects an application */
@@ -588,7 +660,7 @@ export async function submitAdoptionFollowup(
     p_followup_id: followupId,
     p_wellbeing: wellbeing,
     p_note: note ?? null,
-    p_photos: photos,
+    p_photos: await storePhotos(client, photos),
   });
 
   if (error) throw error;
@@ -671,7 +743,7 @@ export async function getReviewableAdoptionApplications(
       reviewed_at,
       decision_note,
       created_at,
-      applicant:profiles!adoption_applications_applicant_id_fkey(full_name, phone, email),
+      applicant:people!adoption_applications_applicant_id_fkey(full_name, phone, email),
       listing:adoption_listings!adoption_applications_listing_id_fkey(
         title_en,
         title_bn,
@@ -680,6 +752,10 @@ export async function getReviewableAdoptionApplications(
         pet:pets(name, species)
       )
     `);
+
+  // People can also read their own applications; those are not theirs to review.
+  const { data: auth } = await client.auth.getUser();
+  if (auth.user) query = query.neq('applicant_id', auth.user.id);
 
   if (shelterId) {
     query = query.eq('listing.shelter_id', shelterId);

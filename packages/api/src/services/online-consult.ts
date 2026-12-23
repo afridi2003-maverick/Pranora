@@ -3,13 +3,13 @@ export type {
   OnlineConsultMode,
   OnlineConsultStatus,
 } from '@pranora/validation';
+import { createOnlineConsultSchema } from '@pranora/validation';
 import type {
   CreateOnlineConsultInput,
   OnlineConsultMode,
   OnlineConsultStatus,
 } from '@pranora/validation';
 import type { TypedSupabaseClient } from '../client';
-import { buildGatewayUrl } from '../payments/sslcommerz';
 
 export interface OnlineVetOption {
   vetId: string;
@@ -34,15 +34,48 @@ export interface OnlineConsultation {
   feeBdt: number;
   paymentStatus: 'pending' | 'paid' | 'refunded';
   transactionId: string;
-  checkoutUrl?: string;
   scheduledAt: string;
   status: OnlineConsultStatus;
   createdAt: string;
 }
 
+async function getAuthenticatedUserId(
+  client: TypedSupabaseClient | null | undefined
+): Promise<string | null> {
+  if (!client) return null;
+  try {
+    const { data } = await client.auth.getUser();
+    return data?.user?.id ?? null;
+  } catch {
+    return null;
+  }
+}
+
 export async function listOnlineConsultVets(
-  _client: TypedSupabaseClient
+  client: TypedSupabaseClient | null
 ): Promise<OnlineVetOption[]> {
+  if (client) {
+    const { data, error } = await (client as any)
+      .from('vets')
+      .select('id, full_name_bn, full_name_en, specialization, consultation_fee')
+      .eq('online_consult', true)
+      .eq('verification', 'verified')
+      .not('consultation_fee', 'is', null)
+      .order('consultation_fee', { ascending: true });
+    if (error) throw new Error(`Failed to load vets: ${error.message}`);
+    return (data ?? []).map((v: any) => ({
+      vetId: v.id,
+      nameEn: v.full_name_en ?? v.full_name_bn ?? '',
+      nameBn: v.full_name_bn ?? v.full_name_en ?? '',
+      specialtyEn: v.specialization ?? '',
+      specialtyBn: v.specialization ?? '',
+      clinicName: '',
+      feeBdt: Math.round(Number(v.consultation_fee)),
+      rating: 0,
+      availableNow: false,
+    }));
+  }
+
   return [
     {
       vetId: '550e8400-e29b-41d4-a716-446655440101',
@@ -81,51 +114,101 @@ export async function listOnlineConsultVets(
 }
 
 export async function createOnlineConsultation(
-  _client: TypedSupabaseClient,
+  client: TypedSupabaseClient | null,
   input: CreateOnlineConsultInput,
   options?: {
     vetName?: string;
     petName?: string;
-    customerName?: string;
-    customerPhone?: string;
-    originUrl?: string;
   }
 ): Promise<OnlineConsultation> {
-  const tranId = `ONL-${Date.now()}`;
-  const origin = options?.originUrl ?? 'https://pranora.com.bd';
-  const gateway = buildGatewayUrl({
-    transactionId: tranId,
-    amount: input.feeBdt,
-    customerName: options?.customerName ?? 'Pet Owner',
-    customerPhone: options?.customerPhone ?? '+8801700000000',
-    productName: `Online Vet Consultation (${input.callMode})`,
-    successUrl: `${origin}/en/checkout/callback`,
-    failUrl: `${origin}/en/checkout/callback?status=FAILED`,
-    cancelUrl: `${origin}/en/checkout/callback?status=CANCELLED`,
-    ipnUrl: `${origin}/api/payments/ipn`,
-  });
+  const parsed = createOnlineConsultSchema.parse(input);
+  const userId = await getAuthenticatedUserId(client);
+  if (client && !userId) throw new Error('Authentication required');
+
+  let createdId = `onl-${Date.now()}`;
+  let tranId = `ONL-${Date.now()}`;
+  let status: OnlineConsultStatus = 'confirmed';
+  let feeBdt = parsed.feeBdt;
+  let createdAt = new Date().toISOString();
+
+  if (client) {
+    const { data, error } = await (
+      client.rpc as unknown as (
+        fn: string,
+        args: Record<string, unknown>
+      ) => Promise<{ data: any; error: { message: string } | null }>
+    )('create_online_consultation', {
+      p_vet_id: parsed.vetId,
+      p_pet_id: parsed.petId,
+      p_call_mode: parsed.callMode,
+      p_chief_complaint: parsed.chiefComplaint,
+      p_fee_bdt: parsed.feeBdt,
+      p_scheduled_at: parsed.scheduledAt,
+    });
+
+    if (error) {
+      throw new Error(`Failed to create online consultation: ${error.message}`);
+    }
+    if (data) {
+      createdId = data.id;
+      tranId = data.transaction_id ?? tranId;
+      status = data.status ?? 'pending_payment';
+      feeBdt = data.fee_bdt ?? feeBdt;
+      createdAt = data.created_at ?? createdAt;
+    }
+  }
 
   return {
-    id: `onl-${Date.now()}`,
-    vetId: input.vetId,
+    id: createdId,
+    vetId: parsed.vetId,
     vetName: options?.vetName ?? 'Dr. Sumaiya Akter',
-    petId: input.petId,
+    petId: parsed.petId,
     petName: options?.petName ?? 'মতি (Moti)',
-    callMode: input.callMode,
-    chiefComplaint: input.chiefComplaint,
-    feeBdt: input.feeBdt,
+    callMode: parsed.callMode,
+    chiefComplaint: parsed.chiefComplaint,
+    feeBdt,
     paymentStatus: 'pending',
     transactionId: tranId,
-    checkoutUrl: gateway.GatewayPageURL,
-    scheduledAt: input.scheduledAt,
-    status: 'confirmed',
-    createdAt: new Date().toISOString(),
+    scheduledAt: parsed.scheduledAt,
+    status,
+    createdAt,
   };
 }
 
 export async function getMyOnlineConsultations(
-  _client: TypedSupabaseClient
+  client: TypedSupabaseClient | null
 ): Promise<OnlineConsultation[]> {
+  const userId = await getAuthenticatedUserId(client);
+  if (client && !userId) throw new Error('Authentication required');
+
+  if (client) {
+    const { data, error } = await (client as any)
+      .from('online_consultations')
+      .select('*, vet:vets(full_name_bn, full_name_en), pet:pets(name)')
+      .eq('owner_user_id', userId)
+      .order('created_at', { ascending: false });
+
+    if (error) {
+      throw new Error(`Failed to load online consultations: ${error.message}`);
+    }
+
+    return (data ?? []).map((row: any) => ({
+      id: row.id,
+      vetId: row.vet_id ?? '',
+      vetName: row.vet?.full_name_bn ?? row.vet?.full_name_en ?? '',
+      petId: row.pet_id ?? '',
+      petName: row.pet?.name ?? '',
+      callMode: row.call_mode,
+      chiefComplaint: row.chief_complaint,
+      feeBdt: row.fee_bdt,
+      paymentStatus: row.payment_status,
+      transactionId: row.transaction_id ?? '',
+      scheduledAt: row.scheduled_at,
+      status: row.status,
+      createdAt: row.created_at,
+    }));
+  }
+
   return [
     {
       id: 'onl-001',

@@ -92,8 +92,8 @@ export function UrgentReportAlertBanner({
     <div
       className={`rounded-xl border p-4 mb-4 transition-all shadow-sm ${
         isCritical
-          ? 'bg-rose-50/90 dark:bg-rose-950/30 border-rose-300 dark:border-rose-800 text-rose-950 dark:text-rose-100'
-          : 'bg-amber-50/90 dark:bg-amber-950/30 border-amber-300 dark:border-amber-800 text-amber-950 dark:text-amber-100'
+          ? 'bg-danger-soft border-danger-line text-danger'
+          : 'bg-warning-soft border-warning-line text-warning'
       }`}
     >
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
@@ -103,7 +103,7 @@ export function UrgentReportAlertBanner({
           </div>
           <div>
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="font-bold text-sm tracking-wide uppercase px-2 py-0.5 rounded bg-white/70 dark:bg-black/30 border border-current/20">
+              <span className="font-bold text-sm tracking-wide uppercase px-2 py-0.5 rounded bg-app-card border border-current">
                 {isCritical
                   ? isBangla ? 'অতি জরুরি উদ্ধার' : 'Critical Urgency'
                   : isBangla ? 'জরুরি উদ্ধার' : 'High Urgency'}
@@ -113,8 +113,8 @@ export function UrgentReportAlertBanner({
                 <span
                   className={`text-xs font-semibold px-2 py-0.5 rounded-full ${
                     countdown.isOverdue
-                      ? 'bg-rose-600 text-white animate-bounce'
-                      : 'bg-amber-200 dark:bg-amber-800 text-amber-900 dark:text-amber-100'
+                      ? 'bg-emergency-600 text-white animate-bounce'
+                      : 'bg-warning-soft text-warning'
                   }`}
                 >
                   {countdown.isOverdue
@@ -139,7 +139,7 @@ export function UrgentReportAlertBanner({
             <p className="text-xs opacity-75 mt-0.5">
               {isBangla
                 ? 'অন-ডিউটি কর্মকর্তাদের পুশ ও এসএমএস নোটিফিকেশন পাঠানো হয়েছে। ১৫ মিনিটে পর্যালোচনা না হলে প্রশাসকদের সতর্ক করা হবে।'
-                : 'Push and SMS dispatched to on-duty reviewers. Automatically escalates to system admins if unreviewed after 15 minutes.'}
+                : 'Push and SMS dispatched to on-duty reviewers. Automatically escalates system admins if unreviewed after 15 minutes.'}
             </p>
           </div>
         </div>
@@ -184,7 +184,7 @@ export function UrgentReportAlertBanner({
       </div>
 
       {feedbackMsg && (
-        <div className="mt-2 text-xs font-semibold px-2 py-1 bg-white/60 dark:bg-black/40 rounded border border-current/10">
+        <div className="mt-2 text-xs font-semibold px-2 py-1 bg-app-card rounded border border-current">
           {feedbackMsg}
         </div>
       )}

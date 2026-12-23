@@ -1,176 +1,67 @@
-import { NextResponse } from 'next/server';
-import { getClientIp } from '../../../../lib/rate-limit';
-import { requireAdmin } from '../../../../lib/server-auth';
-import { appendAuditLog, getStore, saveStore, toPublicUser, type AccountStatus } from '../../../../lib/server-store';
+import { NextRequest, NextResponse } from 'next/server';
+import { readPaging, requireAdmin, sanitizeSearch, serverError } from '../../../../lib/adminAuth';
+import { ACCOUNT_STATUSES, USER_ROLES } from '../../../../lib/adminRoles';
 
-export const runtime = 'nodejs';
+const COLUMNS = 'id, full_name, email, phone, locale, created_at, updated_at, account_status';
 
-export async function GET(req: Request) {
-  const auth = await requireAdmin(req);
-  if (!auth.ok) return auth.response;
+export async function GET(req: NextRequest) {
+  const ctx = await requireAdmin(req);
+  if (ctx instanceof NextResponse) return ctx;
 
+  const { supabaseAdmin } = ctx;
   const { searchParams } = new URL(req.url);
-  const search = (searchParams.get('search') || '').trim().toLowerCase();
-  const status = (searchParams.get('status') || 'all').trim();
-  const role = (searchParams.get('role') || 'all').trim();
-  const page = Math.max(1, Number(searchParams.get('page') || '1'));
-  const limit = Math.min(50, Math.max(1, Number(searchParams.get('limit') || '10')));
+  const { page, pageSize, from, to } = readPaging(searchParams, 15, 50);
+  const search = sanitizeSearch(searchParams.get('search'));
+  const status = searchParams.get('status') ?? 'all';
+  const role = searchParams.get('role') ?? 'all';
+  const byRole = (USER_ROLES as readonly string[]).includes(role);
 
-  const store = await getStore();
-  let filtered = store.users.map(toPublicUser);
+  // Filtering by role happens in the query, so pages and totals stay right.
+  let query = supabaseAdmin
+    .from('profiles')
+    .select(byRole ? `${COLUMNS}, user_roles!user_roles_user_id_fkey!inner(role)` : COLUMNS, {
+      count: 'exact',
+    })
+    .order('created_at', { ascending: false });
 
-  if (status !== 'all') {
-    filtered = filtered.filter((u) => u.status === status);
-  }
-  if (role !== 'all') {
-    filtered = filtered.filter((u) => u.role === role || u.roles.includes(role));
+  if (byRole) query = query.eq('user_roles.role', role);
+  if ((ACCOUNT_STATUSES as readonly string[]).includes(status)) {
+    query = query.eq('account_status', status);
   }
   if (search) {
-    filtered = filtered.filter(
-      (u) =>
-        u.fullName.toLowerCase().includes(search) ||
-        u.email.toLowerCase().includes(search) ||
-        (u.phone && u.phone.toLowerCase().includes(search))
-    );
+    query = query.or(`full_name.ilike.%${search}%,email.ilike.%${search}%,phone.ilike.%${search}%`);
   }
 
-  filtered.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const { data, count, error } = await query.range(from, to);
+  if (error && error.code !== 'PGRST103') return serverError('list users', error);
 
-  const total = filtered.length;
-  const totalPages = Math.max(1, Math.ceil(total / limit));
-  const offset = (page - 1) * limit;
-  const items = filtered.slice(offset, offset + limit);
+  const profiles = (data ?? []) as unknown as Array<{ id: string; user_roles?: unknown }>;
+  const rolesByUser = new Map<string, Array<{ role: string; status: string }>>();
+
+  if (profiles.length > 0) {
+    const { data: roleRows, error: rolesError } = await supabaseAdmin
+      .from('user_roles')
+      .select('user_id, role, status')
+      .in(
+        'user_id',
+        profiles.map((p) => p.id)
+      );
+    if (rolesError) return serverError('list user roles', rolesError);
+    for (const r of roleRows ?? []) {
+      rolesByUser.set(r.user_id, [
+        ...(rolesByUser.get(r.user_id) ?? []),
+        { role: r.role, status: r.status },
+      ]);
+    }
+  }
 
   return NextResponse.json({
-    users: items,
-    total,
+    users: profiles.map(({ user_roles: _filter, ...p }) => ({
+      ...p,
+      roles: rolesByUser.get(p.id) ?? [],
+    })),
+    total: count ?? 0,
     page,
-    limit,
-    totalPages,
+    pageSize,
   });
-}
-
-export async function PATCH(req: Request) {
-  const auth = await requireAdmin(req);
-  if (!auth.ok) return auth.response;
-
-  const body = (await req.json().catch(() => ({}))) as {
-    userId?: string;
-    status?: AccountStatus;
-    reason?: string;
-    role?: 'user' | 'admin';
-  };
-
-  if (!body.userId) {
-    return NextResponse.json({ error: 'userId is required.' }, { status: 400 });
-  }
-
-  const store = await getStore();
-  const target = store.users.find((u) => u.id === body.userId);
-  if (!target) {
-    return NextResponse.json({ error: 'User not found.' }, { status: 404 });
-  }
-
-  const oldSnapshot = {
-    status: target.status,
-    role: target.role,
-    suspendedReason: target.suspendedReason,
-  };
-
-  if (body.status) {
-    if (!['active', 'suspended', 'blocked'].includes(body.status)) {
-      return NextResponse.json({ error: 'Invalid account status.' }, { status: 400 });
-    }
-    if (target.id === auth.ctx.user.sub && body.status !== 'active') {
-      return NextResponse.json(
-        { error: 'Admins cannot block or suspend their own account.' },
-        { status: 400 }
-      );
-    }
-    target.status = body.status;
-    target.suspendedReason =
-      body.status === 'active' ? null : body.reason?.trim() || null;
-    target.blockedAt = body.status === 'active' ? null : new Date().toISOString();
-  }
-
-  if (body.role) {
-    if (!['user', 'admin'].includes(body.role)) {
-      return NextResponse.json({ error: 'Invalid role.' }, { status: 400 });
-    }
-    if (target.id === auth.ctx.user.sub && body.role !== 'admin') {
-      return NextResponse.json(
-        { error: 'Admins cannot revoke their own admin role.' },
-        { status: 400 }
-      );
-    }
-    target.role = body.role;
-    target.extraRoles = target.extraRoles.filter((r) => r.role !== 'admin');
-    if (body.role === 'admin') {
-      target.extraRoles.push({ role: 'admin', status: 'verified' });
-    }
-  }
-
-  target.updatedAt = new Date().toISOString();
-
-  appendAuditLog(store, {
-    actorId: auth.ctx.user.sub,
-    actorName: auth.ctx.user.fullName,
-    actorPhone: auth.ctx.user.phone,
-    action: 'UPDATE',
-    tableName: 'profiles',
-    recordId: target.id,
-    oldData: oldSnapshot,
-    newData: {
-      status: target.status,
-      role: target.role,
-      suspendedReason: target.suspendedReason,
-    },
-    ipAddress: getClientIp(req),
-  });
-  saveStore(store);
-
-  return NextResponse.json({ success: true, user: toPublicUser(target) });
-}
-
-export async function DELETE(req: Request) {
-  const auth = await requireAdmin(req);
-  if (!auth.ok) return auth.response;
-
-  const { searchParams } = new URL(req.url);
-  const body = (await req.json().catch(() => ({}))) as { userId?: string };
-  const userId = searchParams.get('userId') || body.userId;
-
-  if (!userId) {
-    return NextResponse.json({ error: 'userId is required.' }, { status: 400 });
-  }
-
-  if (userId === auth.ctx.user.sub) {
-    return NextResponse.json(
-      { error: 'Admins cannot delete their own active account.' },
-      { status: 400 }
-    );
-  }
-
-  const store = await getStore();
-  const idx = store.users.findIndex((u) => u.id === userId);
-  if (idx === -1) {
-    return NextResponse.json({ error: 'User not found.' }, { status: 404 });
-  }
-
-  const removed = store.users[idx]!;
-  store.users.splice(idx, 1);
-
-  appendAuditLog(store, {
-    actorId: auth.ctx.user.sub,
-    actorName: auth.ctx.user.fullName,
-    actorPhone: auth.ctx.user.phone,
-    action: 'DELETE',
-    tableName: 'profiles',
-    recordId: removed.id,
-    oldData: { email: removed.email, fullName: removed.fullName, role: removed.role },
-    ipAddress: getClientIp(req),
-  });
-  saveStore(store);
-
-  return NextResponse.json({ success: true, deletedUserId: userId });
 }

@@ -7,6 +7,8 @@ import { useLocale } from '@pranora/i18n';
 import { ArrowUpRight, Sparkles, HeartHandshake, Siren, CalendarCheck, FileText } from '@pranora/ui';
 import { ServicesSection } from './ServicesSection';
 import { ScrollStatement } from './ScrollStatement';
+import { AeoFaqSection } from './AeoFaqSection';
+import { AppDownloadBanner } from './AppDownloadBanner';
 import { Footer } from './Footer';
 import { useSession } from '../hooks/useSession';
 
@@ -46,7 +48,7 @@ export function HomeDashboard() {
       <div className="p-3">
         <section
           aria-label={isBangla ? 'প্রাণোরা হিরো' : 'Pranora Hero'}
-          className="relative min-h-[90vh] w-full rounded-[20px] overflow-hidden border border-stroke-subtle bg-[#e8efe9] flex flex-col justify-between"
+          className="relative min-h-[90vh] w-full rounded-[20px] overflow-hidden bg-green-ink flex flex-col justify-between"
         >
           {/* Background Photo */}
           <Image
@@ -81,12 +83,12 @@ export function HomeDashboard() {
             <div className="max-w-4xl min-w-0 space-y-5">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 backdrop-blur-md border border-white/15 text-xs font-medium text-white/95">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#6FAF7A]" aria-hidden="true" />
+                  <span className="w-1.5 h-1.5 rounded-full bg-green-300" aria-hidden="true" />
                   {isBangla ? 'পেট কেয়ার বাংলাদেশ' : 'Pet Care Bangladesh'}
                 </span>
 
                 {isAuthenticated && (
-                  <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#6FAF7A]/20 backdrop-blur-md border border-[#6FAF7A]/35 text-xs font-medium text-white">
+                  <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-green-300/20 backdrop-blur-md border border-green-300/35 text-xs font-medium text-white">
                     {isBangla
                       ? `স্বাগতম, ${profile?.full_name || user?.phone || 'অভিভাবক'}`
                       : `Welcome, ${profile?.full_name || user?.phone || 'Pet Parent'}`}
@@ -118,7 +120,7 @@ export function HomeDashboard() {
                 href={`/${locale}/assistant`}
                 className="group w-full sm:w-[272px] rounded-[16px] bg-black/40 hover:bg-black/55 backdrop-blur-xl border border-white/15 p-3 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
               >
-                <div className="relative h-28 w-full rounded-[12px] overflow-hidden mb-3 bg-[#e8efe9]">
+                <div className="relative h-28 w-full rounded-[12px] overflow-hidden mb-3 bg-app-elevated">
                   <Image
                     src={HERO_MEDIA.aiVetCard.src}
                     alt={isBangla ? HERO_MEDIA.aiVetCard.altBn : HERO_MEDIA.aiVetCard.altEn}
@@ -133,7 +135,7 @@ export function HomeDashboard() {
                     className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent"
                   />
                   <span className="absolute top-2.5 left-2.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-black/50 backdrop-blur-md border border-white/15 text-[11px] font-medium text-white">
-                    <Sparkles className="w-3 h-3 text-[#6FAF7A]" aria-hidden="true" />
+                    <Sparkles className="w-3 h-3 text-green-300" aria-hidden="true" />
                     <span>{isBangla ? '২৪/৭ সহায়ক' : '24/7 Assistant'}</span>
                   </span>
                 </div>
@@ -164,7 +166,7 @@ export function HomeDashboard() {
                 <div className="flex flex-wrap items-center gap-3">
                   <Link
                     href={`/${locale}/clinics`}
-                    className="group inline-flex items-center gap-2 px-6 py-3 rounded-full bg-white text-[#10140F] hover:bg-white/90 text-sm font-semibold transition-colors"
+                    className="group inline-flex items-center gap-2 px-6 py-3 rounded-full bg-white text-green-ink hover:bg-white/90 text-sm font-semibold transition-colors"
                   >
                     <span>{isBangla ? 'ভেট খুঁজুন' : 'Find a Vet'}</span>
                     <ArrowUpRight className="w-4 h-4 arrow-nudge" aria-hidden="true" />
@@ -189,14 +191,14 @@ export function HomeDashboard() {
         className="border-y border-stroke-subtle py-6"
       >
         <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 flex flex-wrap items-center justify-center sm:justify-between gap-x-8 gap-y-3">
-          <span className="text-xs font-medium text-content-disabled">
+          <span className="text-xs font-medium text-content-secondary">
             {isBangla ? 'বিশ্বস্ত ইকোসিস্টেম' : 'Trusted Ecosystem'}
           </span>
           <div className="flex flex-wrap items-center justify-center gap-x-8 gap-y-2">
             {partnerEcosystem.map((name) => (
               <span
                 key={name}
-                className="text-xs sm:text-sm font-medium tracking-wide text-content-secondary/80 hover:text-content-primary transition-colors"
+                className="text-xs sm:text-sm font-medium tracking-wide text-content-secondary hover:text-content-primary transition-colors"
               >
                 {name}
               </span>
@@ -250,7 +252,7 @@ export function HomeDashboard() {
               <div className="w-14 h-14 rounded-2xl bg-app-elevated border border-stroke-subtle flex items-center justify-center text-accent/80">
                 <HeartHandshake className="w-7 h-7" strokeWidth={1.6} aria-hidden="true" />
               </div>
-              <p className="text-xs text-content-disabled font-mono">
+              <p className="text-xs text-content-secondary font-mono">
                 {isBangla
                   ? 'ছবি প্রয়োজন: adoption-duo.webp (৪:৩)'
                   : 'Image slot: adoption-duo.webp (4:3)'}
@@ -272,14 +274,14 @@ export function HomeDashboard() {
           </Link>
 
           {/* Right (~40%): Emergency Rescue Card (replaces unverified testimonial slot) */}
-          <div className="lg:col-span-5 rounded-[20px] border border-[#D13B32]/30 bg-app-card p-6 sm:p-8 flex flex-col justify-between gap-6 relative overflow-hidden">
+          <div className="lg:col-span-5 rounded-[20px] border border-emergency-600/30 bg-app-card p-6 sm:p-8 flex flex-col justify-between gap-6 relative overflow-hidden">
             <div
               aria-hidden="true"
-              className="absolute -top-16 -right-16 w-48 h-48 rounded-full bg-[#D13B32]/10 blur-2xl pointer-events-none"
+              className="absolute -top-16 -right-16 w-48 h-48 rounded-full bg-emergency-600/10 blur-2xl pointer-events-none"
             />
 
             <div className="relative z-10 space-y-4">
-              <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#D13B32]/15 border border-[#D13B32]/35 text-xs font-semibold text-[#B52F27] dark:text-[#ff8b84]">
+              <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emergency-600/15 border border-emergency-600/35 text-xs font-semibold text-danger">
                 <Siren className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>{isBangla ? 'জরুরি উদ্ধার' : 'Emergency Rescue'}</span>
               </span>
@@ -300,7 +302,7 @@ export function HomeDashboard() {
             <div className="relative z-10 flex flex-wrap items-center gap-3 pt-2">
               <Link
                 href={`/${locale}/rescue/report`}
-                className="group inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#D13B32] hover:bg-[#b52f27] text-white text-sm font-semibold transition-colors"
+                className="group inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-emergency-600 hover:bg-emergency-700 text-white text-sm font-semibold transition-colors"
               >
                 <span>{isBangla ? 'উদ্ধার রিপোর্ট' : 'Report Rescue'}</span>
                 <ArrowUpRight className="w-4 h-4 arrow-nudge" aria-hidden="true" />
@@ -360,7 +362,13 @@ export function HomeDashboard() {
             </div>
           </div>
         </section>
+
+        {/* ── AEO / GEO Quick Answers & FAQ ── */}
+        <AeoFaqSection />
       </main>
+
+      {/* ── ADMIN-CONTROLLED APP DOWNLOAD BANNER (ABOVE FOOTER) ── */}
+      <AppDownloadBanner />
 
       {/* ── F. FOOTER ── */}
       <Footer />

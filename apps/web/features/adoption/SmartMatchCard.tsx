@@ -4,7 +4,7 @@ import React from 'react';
 import { useLocale } from '@pranora/i18n';
 import { Card, Button } from '@pranora/ui';
 import type { AdoptionMatch } from '@pranora/validation';
-import { DISTRICT_MAP } from './mockData';
+import { DISTRICT_MAP } from '../../lib/districts';
 import { formatAge } from './AdoptionCard';
 
 interface SmartMatchCardProps {
@@ -27,14 +27,14 @@ export function SmartMatchCard({ match, onSelect }: SmartMatchCardProps) {
     ? 'বাংলাদেশ'
     : 'Bangladesh';
 
-  const photo = match.photos[0] || 'https://images.unsplash.com/photo-1543466835-00a7907e9de1?w=600';
+  const photo = match.photos[0] || '/images/no-pet-photo.svg';
 
   const scoreColor =
     match.score >= 85
-      ? 'bg-emerald-600 text-white'
+      ? 'bg-green-600 text-white'
       : match.score >= 70
-      ? 'bg-amber-600 text-white'
-      : 'bg-blue-600 text-white';
+      ? 'bg-warning-solid text-white'
+      : 'bg-green-600 text-white';
 
   const speciesMap: Record<string, { bn: string; en: string }> = {
     dog: { bn: '🐶 কুকুর', en: '🐶 Dog' },
@@ -52,9 +52,9 @@ export function SmartMatchCard({ match, onSelect }: SmartMatchCardProps) {
   const genderLabel = genderMap[match.gender] ?? genderMap.unknown!;
 
   return (
-    <Card className="overflow-hidden flex flex-col h-full bg-white dark:bg-neutral-900 border-stroke-subtle hover:shadow-md transition-shadow group">
+    <Card className="overflow-hidden flex flex-col h-full bg-app-card border-stroke-subtle hover:shadow-md transition-shadow group">
       {/* Photo Container */}
-      <div className="relative aspect-[4/3] w-full bg-neutral-100 dark:bg-neutral-800 overflow-hidden">
+      <div className="relative aspect-[4/3] w-full bg-app-elevated overflow-hidden">
         <img
           src={photo}
           alt={title}
@@ -82,10 +82,10 @@ export function SmartMatchCard({ match, onSelect }: SmartMatchCardProps) {
       {/* Body */}
       <div className="p-4 flex-1 flex flex-col justify-between gap-3">
         <div>
-          <h3 className="font-bold text-base text-foreground line-clamp-1 mb-1" title={title}>
+          <h3 className="font-bold text-base text-content-primary line-clamp-1 mb-1" title={title}>
             {title}
           </h3>
-          <p className="text-xs text-muted-foreground flex items-center gap-2">
+          <p className="text-xs text-content-secondary flex items-center gap-2">
             <span>📍 {district}</span>
             <span>•</span>
             <span>🎂 {formatAge(match.age_months, isBangla)}</span>
@@ -94,12 +94,12 @@ export function SmartMatchCard({ match, onSelect }: SmartMatchCardProps) {
           {/* Health tags */}
           <div className="flex flex-wrap gap-1 mt-2.5">
             {match.is_vaccinated && (
-              <span className="text-[11px] px-2 py-0.5 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 rounded font-medium">
+              <span className="text-[11px] px-2 py-0.5 bg-app-tinted text-accent rounded font-medium">
                 💉 {isBangla ? 'ভ্যাকসিনেটেড' : 'Vaccinated'}
               </span>
             )}
             {match.is_neutered && (
-              <span className="text-[11px] px-2 py-0.5 bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 rounded font-medium">
+              <span className="text-[11px] px-2 py-0.5 bg-app-elevated text-content-primary rounded font-medium">
                 ✂️ {isBangla ? 'নিউটার্ড' : 'Neutered'}
               </span>
             )}
@@ -107,7 +107,7 @@ export function SmartMatchCard({ match, onSelect }: SmartMatchCardProps) {
         </div>
 
         {/* CTA */}
-        <div className="pt-2 border-t border-border/40">
+        <div className="pt-2 border-t border-stroke-subtle">
           <Button
             variant="primary"
             size="sm"

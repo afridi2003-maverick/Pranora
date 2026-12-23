@@ -25,7 +25,10 @@ export interface AuthSessionUser {
  * Normalizes phone numbers to Bangladeshi E.164 format (+8801XXXXXXXXX)
  */
 export function normalizeBdPhone(phone: string): string {
-  const digitsOnly = phone.replace(/[^\d+]/g, '');
+  const digitsOnly = phone.replace(/[\s\-()]/g, '').replace(/[^\d+]/g, '');
+  if (digitsOnly.startsWith('008801')) {
+    return `+${digitsOnly.slice(2)}`;
+  }
   if (digitsOnly.startsWith('+8801')) {
     return digitsOnly;
   }
@@ -38,20 +41,80 @@ export function normalizeBdPhone(phone: string): string {
   return digitsOnly;
 }
 
+export interface SignUpRequest {
+  fullName: string;
+  phone: string;
+  email: string;
+  password: string;
+  confirmPassword: string;
+  locale?: 'bn' | 'en';
+}
+
+export interface SignUpUserSummary {
+  id: string;
+  fullName: string;
+  phone: string;
+  email: string;
+  locale: 'bn' | 'en';
+  role: UserRole;
+  createdAt: string;
+}
+
+export interface SignUpApiResponse {
+  success: boolean;
+  mode?: 'supabase' | 'local';
+  requiresEmailVerification?: boolean;
+  message?: string;
+  code?: 'VALIDATION_ERROR' | 'DUPLICATE_ACCOUNT' | 'RATE_LIMITED' | 'SERVER_ERROR';
+  error?: string;
+  fieldErrors?: Record<string, string>;
+  user?: SignUpUserSummary;
+}
+
+/**
+ * Registers a new user account via the backend signup API endpoint.
+ * Enforces mandatory phone number, validation, duplicate checks, and secure hashing on the server.
+ */
+export async function registerUserAccount(
+  input: SignUpRequest,
+  endpoint = '/api/auth/signup'
+): Promise<SignUpApiResponse> {
+  const response = await fetch(endpoint, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      ...input,
+      phone: normalizeBdPhone(input.phone),
+      email: input.email.trim().toLowerCase(),
+    }),
+  });
+
+  const data = (await response.json().catch(() => null)) as SignUpApiResponse | null;
+  if (!data) {
+    return {
+      success: false,
+      code: 'SERVER_ERROR',
+      error: 'Unexpected response from authentication server.',
+    };
+  }
+
+  return data;
+}
+
 /**
  * Send Phone OTP via Supabase Auth
  */
 export async function signInWithPhoneOtp(
   client: TypedSupabaseClient,
   phone: string
-): Promise<{ success: boolean; error?: string }> {
+): Promise<{ success: boolean; error?: string; code?: string }> {
   const normalized = normalizeBdPhone(phone);
   const { error } = await client.auth.signInWithOtp({
     phone: normalized,
   });
 
   if (error) {
-    return { success: false, error: error.message };
+    return { success: false, error: error.message, code: error.code };
   }
 
   return { success: true };
@@ -64,7 +127,7 @@ export async function verifyPhoneOtp(
   client: TypedSupabaseClient,
   phone: string,
   token: string
-): Promise<{ success: boolean; session?: any; error?: string }> {
+): Promise<{ success: boolean; session?: any; error?: string; code?: string }> {
   const normalized = normalizeBdPhone(phone);
   const { data, error } = await client.auth.verifyOtp({
     phone: normalized,
@@ -73,7 +136,7 @@ export async function verifyPhoneOtp(
   });
 
   if (error) {
-    return { success: false, error: error.message };
+    return { success: false, error: error.message, code: error.code };
   }
 
   return { success: true, session: data.session };
@@ -85,7 +148,7 @@ export async function verifyPhoneOtp(
 export async function signInWithEmailOtp(
   client: TypedSupabaseClient,
   email: string
-): Promise<{ success: boolean; error?: string }> {
+): Promise<{ success: boolean; error?: string; code?: string }> {
   const { error } = await client.auth.signInWithOtp({
     email: email.trim().toLowerCase(),
     options: {
@@ -94,7 +157,7 @@ export async function signInWithEmailOtp(
   });
 
   if (error) {
-    return { success: false, error: error.message };
+    return { success: false, error: error.message, code: error.code };
   }
 
   return { success: true };
@@ -107,7 +170,7 @@ export async function verifyEmailOtp(
   client: TypedSupabaseClient,
   email: string,
   token: string
-): Promise<{ success: boolean; session?: any; error?: string }> {
+): Promise<{ success: boolean; session?: any; error?: string; code?: string }> {
   const { data, error } = await client.auth.verifyOtp({
     email: email.trim().toLowerCase(),
     token: token.trim(),
@@ -115,7 +178,7 @@ export async function verifyEmailOtp(
   });
 
   if (error) {
-    return { success: false, error: error.message };
+    return { success: false, error: error.message, code: error.code };
   }
 
   return { success: true, session: data.session };
@@ -251,6 +314,7 @@ export interface RequestEmailVerificationInput {
 
 export interface RequestEmailVerificationResult {
   success: boolean;
+  code?: string;
   verificationId?: string;
   email?: string;
   purpose?: EmailVerificationPurpose;
@@ -278,6 +342,7 @@ export interface ConfirmEmailVerificationResult {
   providerId?: string | null;
   verifiedAt?: string;
   error?: string;
+  code?: string;
 }
 
 export interface PendingEmailVerification {
@@ -535,12 +600,17 @@ export async function confirmEmailVerification(
 
   const result = (data ?? {}) as {
     success?: boolean;
+    code?: string;
     verification_id?: string;
     email?: string;
     purpose?: EmailVerificationPurpose;
     provider_id?: string | null;
     verified_at?: string;
   };
+
+  if (result.success === false) {
+    return { success: false, code: result.code, error: 'Email verification failed' };
+  }
 
   return {
     success: Boolean(result.success ?? true),

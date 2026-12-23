@@ -15,7 +15,7 @@ export const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(
     return (
       <label
         htmlFor={checkboxId}
-        className={`inline-flex items-start gap-3 min-h-[44px] cursor-pointer select-none py-1.5 ${
+        className={`inline-flex items-start gap-3 min-h-[48px] cursor-pointer select-none py-1.5 ${
           disabled ? 'opacity-50 cursor-not-allowed' : ''
         } ${className}`}
       >
@@ -32,11 +32,11 @@ export const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(
           />
           <div
             className={`w-5 h-5 rounded-sm border transition-all duration-150 flex items-center justify-center
-              peer-focus-visible:ring-2 peer-focus-visible:ring-green-600 peer-focus-visible:ring-offset-2
+              peer-focus-visible:ring-2 peer-focus-visible:ring-stroke-focus peer-focus-visible:ring-offset-2
               ${
                 checked || indeterminate
-                  ? 'bg-green-600 border-green-600 text-white'
-                  : 'bg-app-card border-stroke-medium hover:border-green-600'
+                  ? 'bg-green-600 border-stroke-active text-white'
+                  : 'bg-app-card border-stroke-medium hover:border-stroke-active'
               }
             `}
           >

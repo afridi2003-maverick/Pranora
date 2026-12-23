@@ -97,20 +97,13 @@ export async function getNearbyClinics(
 
 /**
  * Resolves nearby clinics using Postgres RPC when available,
- * falling back to client-side spatial calculation over seeded clinics.
+ * or calculates over sample clinics when there is no client (demo mode).
  */
 export async function getNearbyClinicsWithFallback(
   params: NearbyClinicsQueryInput,
   client?: TypedSupabaseClient | null
 ): Promise<NearbyClinicResult[]> {
-  if (client) {
-    try {
-      const live = await getNearbyClinics(client, params);
-      if (live && live.length > 0) return live;
-    } catch {
-      // Fall through to mock calculation
-    }
-  }
+  if (client) return getNearbyClinics(client, params);
 
   const all = getAllMockClinics();
   const results: NearbyClinicResult[] = [];

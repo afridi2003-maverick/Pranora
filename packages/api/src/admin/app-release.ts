@@ -1,0 +1,126 @@
+export type { AppReleaseStatus, UpdateAppReleaseInput } from '@pranora/validation';
+export { AppReleaseStatusSchema, appReleaseConfigSchema } from '@pranora/validation';
+
+import { appReleaseConfigSchema } from '@pranora/validation';
+import type { AppReleaseStatus, UpdateAppReleaseInput } from '@pranora/validation';
+import type { TypedSupabaseClient } from '../client';
+
+export interface AppReleaseConfig {
+  id: 'default';
+  status: AppReleaseStatus;
+  version_label: string;
+  android_url: string | null;
+  ios_url: string | null;
+  apk_url: string | null;
+  release_note_en: string;
+  release_note_bn: string;
+  updated_at: string;
+}
+
+export const DEFAULT_APP_RELEASE_CONFIG: AppReleaseConfig = {
+  id: 'default',
+  status: 'in_progress',
+  version_label: 'v1.0.0-beta',
+  android_url: null,
+  ios_url: null,
+  apk_url: null,
+  release_note_en:
+    'Pranora mobile app for iOS and Android is currently in active development.',
+  release_note_bn:
+    'প্রাণোরার অ্যান্ড্রয়েড ও আইওএস মোবাইল অ্যাপ বর্তমানে নির্মাণাধীন ও বিটা পরীক্ষায় রয়েছে।',
+  updated_at: '2026-12-21T00:00:00Z',
+};
+
+export async function getAppReleaseConfig(
+  client: TypedSupabaseClient | null | undefined
+): Promise<AppReleaseConfig> {
+  if (!client) return DEFAULT_APP_RELEASE_CONFIG;
+
+  try {
+    const { data, error } = await (client as any)
+      .from('app_release_config')
+      .select('*')
+      .eq('id', 'default')
+      .maybeSingle();
+
+    if (error || !data) {
+      return DEFAULT_APP_RELEASE_CONFIG;
+    }
+
+    return {
+      id: 'default',
+      status: data.status === 'public' ? 'public' : 'in_progress',
+      version_label: data.version_label ?? DEFAULT_APP_RELEASE_CONFIG.version_label,
+      android_url: data.android_url ?? null,
+      ios_url: data.ios_url ?? null,
+      apk_url: data.apk_url ?? null,
+      release_note_en:
+        data.release_note_en ?? DEFAULT_APP_RELEASE_CONFIG.release_note_en,
+      release_note_bn:
+        data.release_note_bn ?? DEFAULT_APP_RELEASE_CONFIG.release_note_bn,
+      updated_at: data.updated_at ?? DEFAULT_APP_RELEASE_CONFIG.updated_at,
+    };
+  } catch {
+    return DEFAULT_APP_RELEASE_CONFIG;
+  }
+}
+
+export async function updateAppReleaseConfig(
+  client: TypedSupabaseClient | null | undefined,
+  input: UpdateAppReleaseInput
+): Promise<AppReleaseConfig> {
+  const parsed = appReleaseConfigSchema.parse(input);
+
+  if (!client) {
+    return {
+      ...DEFAULT_APP_RELEASE_CONFIG,
+      status: parsed.status,
+      version_label: parsed.version_label,
+      android_url: parsed.android_url || null,
+      ios_url: parsed.ios_url || null,
+      apk_url: parsed.apk_url || null,
+      release_note_en:
+        parsed.release_note_en || DEFAULT_APP_RELEASE_CONFIG.release_note_en,
+      release_note_bn:
+        parsed.release_note_bn || DEFAULT_APP_RELEASE_CONFIG.release_note_bn,
+      updated_at: new Date().toISOString(),
+    };
+  }
+
+  const { data, error } = await (
+    client.rpc as unknown as (
+      fn: string,
+      args: Record<string, unknown>
+    ) => Promise<{ data: any; error: { message: string } | null }>
+  )('update_app_release_config', {
+    p_status: parsed.status,
+    p_version_label: parsed.version_label,
+    p_android_url: parsed.android_url || null,
+    p_ios_url: parsed.ios_url || null,
+    p_apk_url: parsed.apk_url || null,
+    p_release_note_en: parsed.release_note_en || null,
+    p_release_note_bn: parsed.release_note_bn || null,
+  });
+
+  if (error) {
+    throw new Error(`Failed to update app release config: ${error.message}`);
+  }
+
+  return {
+    id: 'default',
+    status: data?.status === 'public' ? 'public' : 'in_progress',
+    version_label: data?.version_label ?? parsed.version_label,
+    android_url: data?.android_url ?? null,
+    ios_url: data?.ios_url ?? null,
+    apk_url: data?.apk_url ?? null,
+    release_note_en:
+      data?.release_note_en ??
+      parsed.release_note_en ??
+      DEFAULT_APP_RELEASE_CONFIG.release_note_en,
+    release_note_bn:
+      data?.release_note_bn ??
+      parsed.release_note_bn ??
+      DEFAULT_APP_RELEASE_CONFIG.release_note_bn,
+    updated_at: data?.updated_at ?? new Date().toISOString(),
+  };
+}

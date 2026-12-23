@@ -10,62 +10,67 @@ import { useSession } from '../../../hooks/useSession';
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const { locale, isBangla } = useLocale();
   const pathname = usePathname() || '';
-  const { isLoading, isAuthenticated, isAdmin, user } = useSession();
+  const { isLoading, isAuthenticated, isAdmin } = useSession();
+
+  const navItems = [
+    { href: `/${locale}/admin`, labelBn: 'ড্যাশবোর্ড', labelEn: 'Dashboard', exact: true },
+    { href: `/${locale}/admin/users`, labelBn: 'ব্যবহারকারী', labelEn: 'Users' },
+    { href: `/${locale}/admin/content`, labelBn: 'কন্টেন্ট', labelEn: 'Content' },
+    { href: `/${locale}/admin/moderation`, labelBn: 'মডারেশন', labelEn: 'Moderation' },
+    { href: `/${locale}/admin/verifications`, labelBn: 'যাচাইকরণ', labelEn: 'Verifications' },
+    { href: `/${locale}/admin/rescue-queue`, labelBn: 'উদ্ধার কিউ', labelEn: 'Rescue Queue' },
+    { href: `/${locale}/admin/payouts`, labelBn: 'পেআউট', labelEn: 'Payouts' },
+    { href: `/${locale}/admin/refunds`, labelBn: 'রিফান্ড', labelEn: 'Refunds' },
+    { href: `/${locale}/admin/announcements`, labelBn: 'ঘোষণা', labelEn: 'Announcements' },
+    { href: `/${locale}/admin/settings`, labelBn: 'সেটিংস', labelEn: 'Settings' },
+    { href: `/${locale}/admin/audit`, labelBn: 'অডিট লগ', labelEn: 'Audit Log' },
+  ];
 
   if (isLoading) {
     return (
-      <div className="max-w-5xl mx-auto px-4 py-16 flex justify-center">
-        <div className="animate-pulse text-sm font-medium text-content-secondary">
-          {isBangla ? 'অ্যাডমিন অনুমতি যাচাই হচ্ছে...' : 'Verifying administrator permissions...'}
+      <div className="max-w-6xl mx-auto px-4 py-16 flex justify-center">
+        <div className="flex flex-col items-center gap-3">
+          <div className="w-7 h-7 rounded-full border-2 border-accent border-t-transparent animate-spin" />
+          <div className="text-sm font-medium text-content-secondary">
+            {isBangla ? 'অ্যাডমিন অ্যাক্সেস যাচাই করা হচ্ছে...' : 'Verifying admin access...'}
+          </div>
         </div>
       </div>
     );
   }
 
-  if (!isAuthenticated) {
+  // Strict RBAC: always deny non-admin users with 403 UI
+  if (!isAuthenticated || !isAdmin) {
     return (
       <main className="max-w-lg mx-auto px-4 py-16">
-        <Card className="p-6 text-center space-y-4 border border-stroke-subtle bg-app-card">
-          <div className="text-3xl">🔐</div>
-          <h1 className="text-xl font-bold text-content-primary">
-            {isBangla ? 'লগইন প্রয়োজন (401)' : 'Authentication Required (401)'}
-          </h1>
-          <p className="text-sm text-content-secondary">
-            {isBangla
-              ? 'অ্যাডমিন প্যানেলে প্রবেশ করতে আগে আপনার অ্যাকাউন্টে লগইন করুন।'
-              : 'Please sign in to verify your role before opening the Admin Panel.'}
-          </p>
-          <div className="flex justify-center pt-2">
-            <Link href={`/${locale}/login`}>
-              <Button variant="primary" size="sm">
-                {isBangla ? 'লগইন করুন' : 'Sign In'}
-              </Button>
-            </Link>
+        <Card className="p-8 text-center space-y-4 border border-danger-line bg-app-card">
+          <div className="inline-flex items-center justify-center px-3 py-1 rounded-full bg-danger-soft text-danger text-xs font-bold">
+            {isAuthenticated ? '403 · Forbidden' : '401 · Unauthorized'}
           </div>
-        </Card>
-      </main>
-    );
-  }
-
-  if (!isAdmin) {
-    return (
-      <main className="max-w-lg mx-auto px-4 py-16">
-        <Card className="p-6 text-center space-y-4 border border-red-200 dark:border-red-900/50 bg-app-card">
-          <div className="text-3xl">⛔</div>
-          <h1 className="text-xl font-bold text-red-600 dark:text-red-400">
-            {isBangla ? '৪০৩ — অ্যাক্সেস অনুমোদিত নয়' : '403 — Access Denied'}
+          <h1 className="text-xl font-bold text-content-primary">
+            {isAuthenticated
+              ? isBangla
+                ? 'অ্যাক্সেস প্রত্যাখ্যাত (Access Denied)'
+                : 'Access Denied'
+              : isBangla
+                ? 'লগইন প্রয়োজন'
+                : 'Authentication Required'}
           </h1>
           <p className="text-sm text-content-secondary">
             {isBangla
-              ? 'এই অ্যাডমিন প্যানেলটি শুধুমাত্র যাচাইকৃত প্রাণোরা অ্যাডমিনদের জন্য। আপনার অ্যাকাউন্টে অ্যাডমিন অনুমতি নেই।'
-              : 'This Admin Panel is restricted strictly to administrators. Your account does not hold the admin role.'}
-          </p>
-          <p className="text-xs font-mono text-content-secondary">
-            Signed in as: {user?.email || user?.phone || user?.id} ({user?.role || 'user'})
+              ? 'এই অ্যাডমিন প্যানেলটি শুধুমাত্র যাচাইকৃত প্রাণোরা অ্যাডমিনদের জন্য সংরক্ষিত।'
+              : 'This Admin Panel is restricted to verified Pranora administrators only.'}
           </p>
           <div className="flex items-center justify-center gap-3 pt-2">
+            {!isAuthenticated && (
+              <Link href={`/${locale}/login`}>
+                <Button variant="primary" size="sm">
+                  {isBangla ? 'লগইন করুন' : 'Sign In'}
+                </Button>
+              </Link>
+            )}
             <Link href={`/${locale}`}>
-              <Button variant="primary" size="sm">
+              <Button variant="secondary" size="sm">
                 {isBangla ? 'হোমে ফিরুন' : 'Back to Home'}
               </Button>
             </Link>
@@ -75,82 +80,61 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     );
   }
 
-  const navItems = [
-    { href: `/${locale}/admin`, exact: true, icon: '📊', labelBn: 'ড্যাশবোর্ড', labelEn: 'Dashboard' },
-    { href: `/${locale}/admin/users`, icon: '👥', labelBn: 'ব্যবহারকারী', labelEn: 'Users' },
-    { href: `/${locale}/admin/content`, icon: '🗂️', labelBn: 'কনটেন্ট', labelEn: 'Content' },
-    { href: `/${locale}/admin/verifications`, icon: '✅', labelBn: 'ভেরিফিকেশন', labelEn: 'Verifications' },
-    { href: `/${locale}/admin/moderation`, icon: '🚩', labelBn: 'মডারেশন', labelEn: 'Reports' },
-    { href: `/${locale}/admin/rescue-queue`, icon: '🚨', labelBn: 'উদ্ধার কিউ', labelEn: 'Rescue Queue' },
-    { href: `/${locale}/admin/announcements`, icon: '📢', labelBn: 'ঘোষণা', labelEn: 'Announcements' },
-    { href: `/${locale}/admin/payouts`, icon: '💳', labelBn: 'পে-আউট', labelEn: 'Payouts' },
-    { href: `/${locale}/admin/refunds`, icon: '💰', labelBn: 'রিফান্ড', labelEn: 'Refunds' },
-    { href: `/${locale}/admin/settings`, icon: '⚙️', labelBn: 'সেটিংস', labelEn: 'Settings' },
-    { href: `/${locale}/admin/audit`, icon: '📝', labelBn: 'অডিট লগ', labelEn: 'Audit Logs' },
-  ];
-
   return (
-    <div className="max-w-[1360px] mx-auto px-3 sm:px-6 py-5 flex flex-col lg:flex-row gap-6">
+    <div className="max-w-[1380px] mx-auto px-4 py-6 flex flex-col lg:flex-row gap-6">
       {/* Desktop Sidebar */}
-      <aside className="hidden lg:block w-60 shrink-0">
-        <Card className="p-3 bg-app-card border border-stroke-subtle sticky top-20 space-y-1">
-          <div className="px-3 py-2 border-b border-stroke-subtle mb-2">
-            <div className="text-xs font-bold uppercase tracking-wider text-green-700 dark:text-lime-400">
-              🛡️ {isBangla ? 'অ্যাডমিন প্যানেল' : 'Admin Console'}
-            </div>
-            <div className="text-[11px] text-content-secondary truncate mt-0.5">
-              {user?.email || user?.fullName}
-            </div>
+      <aside className="hidden lg:block w-56 shrink-0">
+        <div className="sticky top-20 rounded-[16px] border border-stroke-subtle bg-app-card p-3 space-y-1">
+          <div className="px-3 py-2 mb-1 border-b border-stroke-subtle">
+            <p className="text-xs font-bold uppercase tracking-wider text-accent">
+              {isBangla ? 'অ্যাডমিন প্যানেল' : 'Admin Panel'}
+            </p>
           </div>
-
           {navItems.map((item) => {
             const active = item.exact
-              ? pathname === item.href
+              ? pathname === item.href || pathname === `${item.href}/`
               : pathname.startsWith(item.href);
             return (
               <Link
                 key={item.href}
                 href={item.href}
-                className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
+                className={`block px-3 py-2 rounded-xl text-sm font-medium transition-colors ${
                   active
                     ? 'bg-btn-primary text-btn-primary-text font-semibold'
-                    : 'text-content-primary hover:bg-app-elevated'
+                    : 'text-content-secondary hover:text-content-primary hover:bg-app-elevated'
                 }`}
               >
-                <span>{item.icon}</span>
-                <span>{isBangla ? item.labelBn : item.labelEn}</span>
-              </Link>
-            );
-          })}
-        </Card>
-      </aside>
-
-      {/* Mobile / Tablet Horizontal Tabs */}
-      <div className="lg:hidden overflow-x-auto pb-1">
-        <div className="flex gap-1.5 min-w-max">
-          {navItems.map((item) => {
-            const active = item.exact
-              ? pathname === item.href
-              : pathname.startsWith(item.href);
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={`px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap border transition-colors ${
-                  active
-                    ? 'bg-btn-primary text-btn-primary-text border-transparent'
-                    : 'bg-app-card border-stroke-subtle text-content-primary'
-                }`}
-              >
-                {item.icon} {isBangla ? item.labelBn : item.labelEn}
+                {isBangla ? item.labelBn : item.labelEn}
               </Link>
             );
           })}
         </div>
-      </div>
+      </aside>
+
+      {/* Mobile Horizontal Nav */}
+      <nav className="lg:hidden flex gap-2 overflow-x-auto pb-2" aria-label="Admin navigation">
+        {navItems.map((item) => {
+          const active = item.exact
+            ? pathname === item.href || pathname === `${item.href}/`
+            : pathname.startsWith(item.href);
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors ${
+                active
+                  ? 'bg-btn-primary text-btn-primary-text border-transparent'
+                  : 'bg-app-card border-stroke-subtle text-content-secondary'
+              }`}
+            >
+              {isBangla ? item.labelBn : item.labelEn}
+            </Link>
+          );
+        })}
+      </nav>
 
       {/* Main Content */}
-      <div className="flex-1 min-w-0">{children}</div>
+      <main className="flex-1 min-w-0">{children}</main>
     </div>
   );
 }

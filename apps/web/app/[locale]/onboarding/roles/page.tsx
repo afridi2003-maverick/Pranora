@@ -138,15 +138,15 @@ export default function RolesOnboardingPage() {
   };
 
   return (
-    <div className="min-h-screen bg-green-50/40 dark:bg-gray-900 text-content-primary flex flex-col">
+    <div className="min-h-screen bg-app-bg text-content-primary flex flex-col">
       <main className="max-w-3xl mx-auto px-4 py-8 flex-1">
         {/* Header */}
         <div className="text-center mb-8">
           <span className="text-4xl mb-2 inline-block">👥</span>
-          <h1 className="text-2xl sm:text-3xl font-bold font-bangla text-green-900 dark:text-green-300">
+          <h1 className="text-2xl sm:text-3xl font-bold font-bangla text-accent">
             {isBangla ? 'আপনার ভূমিকা ও পরিচয়' : 'Your Roles & Identity'}
           </h1>
-          <p className="text-sm text-gray-600 dark:text-gray-400 mt-2 font-bangla max-w-lg mx-auto">
+          <p className="text-sm text-content-secondary mt-2 font-bangla max-w-lg mx-auto">
             {isBangla
               ? 'প্রাণোরায় আপনি একই সাথে পোষা প্রাণীর মালিক, উদ্ধারকারী বা ডাক্তার হতে পারবেন। একাধিক ভূমিকা বেছে নিয়ে সহজেই সুইচ করুন।'
               : 'You can hold multiple roles on Pranora. Choose the roles that fit your activities and switch between them anytime.'}
@@ -154,17 +154,17 @@ export default function RolesOnboardingPage() {
         </div>
 
         {/* Active Role Switcher Card */}
-        <Card className="p-5 mb-6 bg-white dark:bg-gray-800 shadow-sm border border-green-200 dark:border-green-800 rounded-2xl">
+        <Card className="p-5 mb-6 bg-app-card shadow-sm border border-stroke-medium rounded-2xl">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
             <div>
-              <span className="text-xs uppercase tracking-wider text-gray-500 font-semibold font-bangla">
+              <span className="text-xs uppercase tracking-wider text-content-secondary font-semibold font-bangla">
                 {isBangla ? 'বর্তমান সক্রিয় ভূমিকা' : 'Current Active Role'}
               </span>
               <div className="flex items-center gap-2 mt-1">
                 <span className="text-2xl">
                   {AVAILABLE_ROLES.find((r) => r.role === activeRole)?.icon}
                 </span>
-                <span className="text-lg font-bold text-green-900 dark:text-green-300 font-bangla">
+                <span className="text-lg font-bold text-accent font-bangla">
                   {isBangla
                     ? AVAILABLE_ROLES.find((r) => r.role === activeRole)?.titleBn
                     : AVAILABLE_ROLES.find((r) => r.role === activeRole)?.titleEn}
@@ -200,8 +200,8 @@ export default function RolesOnboardingPage() {
           <div
             className={`p-4 rounded-xl mb-6 text-sm font-bangla ${
               feedbackMsg.type === 'success'
-                ? 'bg-green-50 text-green-800 border border-green-200 dark:bg-green-900/40 dark:text-green-200'
-                : 'bg-red-50 text-red-800 border border-red-200 dark:bg-red-900/40 dark:text-red-200'
+                ? 'bg-app-tinted text-accent border border-stroke-medium'
+                : 'bg-danger-soft text-danger border border-danger-line'
             }`}
           >
             {feedbackMsg.text}
@@ -221,40 +221,40 @@ export default function RolesOnboardingPage() {
                 onClick={() => handleRoleClick(opt)}
                 className={`p-4 sm:p-5 rounded-2xl border-2 transition-all cursor-pointer flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
                   isCurrentActive
-                    ? 'border-green-600 bg-green-50/70 dark:bg-green-900/30 shadow-sm'
-                    : 'border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 hover:border-green-300'
+                    ? 'border-stroke-active bg-app-tinted shadow-sm'
+                    : 'border-stroke-subtle bg-app-card hover:border-stroke-medium'
                 }`}
               >
                 <div className="flex items-start gap-3.5">
-                  <div className="w-12 h-12 rounded-2xl bg-gray-100 dark:bg-gray-700/60 flex items-center justify-center text-2xl shrink-0">
+                  <div className="w-12 h-12 rounded-2xl bg-app-elevated flex items-center justify-center text-2xl shrink-0">
                     {opt.icon}
                   </div>
                   <div>
                     <div className="flex items-center gap-2 flex-wrap">
-                      <h3 className="text-base sm:text-lg font-bold text-gray-900 dark:text-gray-100 font-bangla">
+                      <h3 className="text-base sm:text-lg font-bold text-content-primary font-bangla">
                         {isBangla ? opt.titleBn : opt.titleEn}
                       </h3>
 
                       {status === 'verified' && (
-                        <span className="text-xs bg-green-100 text-green-800 dark:bg-green-900/50 dark:text-green-300 px-2 py-0.5 rounded-full font-bangla font-semibold">
+                        <span className="text-xs bg-app-tinted text-accent px-2 py-0.5 rounded-full font-bangla font-semibold">
                           ✓ {isBangla ? 'যাচাইকৃত' : 'Verified'}
                         </span>
                       )}
 
                       {status === 'pending' && (
-                        <span className="text-xs bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300 px-2 py-0.5 rounded-full font-bangla font-semibold">
+                        <span className="text-xs bg-warning-soft text-warning px-2 py-0.5 rounded-full font-bangla font-semibold">
                           ⏳ {isBangla ? 'যাচাইকরণ অপেক্ষামান' : 'Pending Review'}
                         </span>
                       )}
 
                       {!owned && opt.requiresVerification && (
-                        <span className="text-xs text-gray-500 dark:text-gray-400 font-bangla">
+                        <span className="text-xs text-content-secondary font-bangla">
                           ({isBangla ? 'যাচাইকরণ প্রয়োজন' : 'Verification Required'})
                         </span>
                       )}
                     </div>
 
-                    <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-300 mt-1 font-bangla leading-relaxed">
+                    <p className="text-xs sm:text-sm text-content-secondary mt-1 font-bangla leading-relaxed">
                       {isBangla ? opt.descBn : opt.descEn}
                     </p>
                   </div>
@@ -301,11 +301,11 @@ export default function RolesOnboardingPage() {
         {/* Verification Modal / Form */}
         {requestingRole && (
           <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-            <Card className="w-full max-w-md p-6 bg-white dark:bg-gray-800 rounded-2xl shadow-xl">
-              <h3 className="text-xl font-bold font-bangla text-gray-900 dark:text-gray-100 mb-2">
+            <Card className="w-full max-w-md p-6 bg-app-card rounded-2xl shadow-xl">
+              <h3 className="text-xl font-bold font-bangla text-content-primary mb-2">
                 {isBangla ? 'ভূমিকা যাচাইকরণের আবেদন' : 'Role Verification Request'}
               </h3>
-              <p className="text-xs text-gray-600 dark:text-gray-400 font-bangla mb-4">
+              <p className="text-xs text-content-secondary font-bangla mb-4">
                 {isBangla
                   ? `${AVAILABLE_ROLES.find((r) => r.role === requestingRole)?.titleBn} হিসেবে কাজ করতে আপনার লাইসেন্স, রেজিষ্ট্রেশন বা পরিচয়পত্র নম্বর দিন।`
                   : `Please provide your registration or license details for ${AVAILABLE_ROLES.find((r) => r.role === requestingRole)?.titleEn}.`}
@@ -313,14 +313,14 @@ export default function RolesOnboardingPage() {
 
               <form onSubmit={handleSubmitVerification} className="space-y-4">
                 <div>
-                  <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1 font-bangla">
+                  <label htmlFor="roles-1" className="block text-xs font-semibold text-content-primary mb-1 font-bangla">
                     {requestingRole === 'vet'
                       ? isBangla ? 'BVC রেজিস্ট্রেশন নম্বর' : 'BVC Reg Number'
                       : requestingRole === 'provider'
                       ? isBangla ? 'ট্রেড লাইসেন্স নম্বর' : 'Trade License No'
                       : isBangla ? 'সংস্থা বা জাতীয় পরিচয়পত্র নম্বর' : 'NID or Org Registration'}
                   </label>
-                  <Input
+                  <Input id="roles-1"
                     type="text"
                     required
                     value={docNote}

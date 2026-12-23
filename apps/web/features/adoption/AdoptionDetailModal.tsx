@@ -5,7 +5,7 @@ import { useLocale } from '@pranora/i18n';
 import { Modal, Button } from '@pranora/ui';
 import type { AdoptionListingRow } from '@pranora/api';
 import type { ListingReportReason } from '@pranora/validation';
-import { DISTRICT_MAP } from './mockData';
+import { DISTRICT_MAP } from '../../lib/districts';
 import { formatAge } from './AdoptionCard';
 import { ReportListingModal } from './ReportListingModal';
 
@@ -62,14 +62,14 @@ export function AdoptionDetailModal<T extends AdoptionListingPreview = AdoptionL
 
   const photos = listing.photos.length > 0
     ? listing.photos
-    : ['https://images.unsplash.com/photo-1543466835-00a7907e9de1?w=800'];
+    : ['/images/no-pet-photo.svg'];
 
   return (
     <>
     <Modal isOpen={isOpen} onClose={onClose} title={title}>
       <div className="space-y-5 max-w-lg">
         {/* Main Photo */}
-        <div className="relative aspect-[16/10] w-full rounded-xl overflow-hidden bg-neutral-100 dark:bg-neutral-800">
+        <div className="relative aspect-[16/10] w-full rounded-xl overflow-hidden bg-app-elevated">
           <img
             src={photos[activePhotoIdx] || photos[0]}
             alt={title}
@@ -82,7 +82,7 @@ export function AdoptionDetailModal<T extends AdoptionListingPreview = AdoptionL
                 {isBangla ? 'দত্তকের জন্য প্রস্তুত' : 'Ready for Adoption'}
               </span>
             ) : (
-              <span className="px-3 py-1 text-xs font-semibold rounded-full bg-amber-500 text-white shadow-sm">
+              <span className="px-3 py-1 text-xs font-semibold rounded-full bg-warning-solid text-white shadow-sm">
                 {isBangla ? 'সংরক্ষিত' : 'Reserved'}
               </span>
             )}
@@ -110,18 +110,18 @@ export function AdoptionDetailModal<T extends AdoptionListingPreview = AdoptionL
         )}
 
         {/* Key Attributes Grid */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 p-3 rounded-xl bg-neutral-50 dark:bg-neutral-800/60 border border-stroke-subtle text-xs">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 p-3 rounded-xl bg-app-elevated border border-stroke-subtle text-xs">
           <div>
-            <span className="text-neutral-500 block">{isBangla ? 'প্রজাতি' : 'Species'}</span>
-            <span className="font-bold text-foreground capitalize">{listing.species}</span>
+            <span className="text-content-secondary block">{isBangla ? 'প্রজাতি' : 'Species'}</span>
+            <span className="font-bold text-content-primary capitalize">{listing.species}</span>
           </div>
           <div>
-            <span className="text-neutral-500 block">{isBangla ? 'বয়স' : 'Age'}</span>
-            <span className="font-bold text-foreground">{formatAge(listing.age_months, isBangla)}</span>
+            <span className="text-content-secondary block">{isBangla ? 'বয়স' : 'Age'}</span>
+            <span className="font-bold text-content-primary">{formatAge(listing.age_months, isBangla)}</span>
           </div>
           <div>
-            <span className="text-neutral-500 block">{isBangla ? 'লিঙ্গ' : 'Gender'}</span>
-            <span className="font-bold text-foreground">
+            <span className="text-content-secondary block">{isBangla ? 'লিঙ্গ' : 'Gender'}</span>
+            <span className="font-bold text-content-primary">
               {listing.gender === 'male'
                 ? isBangla ? 'পুরুষ ♂' : 'Male ♂'
                 : listing.gender === 'female'
@@ -130,8 +130,8 @@ export function AdoptionDetailModal<T extends AdoptionListingPreview = AdoptionL
             </span>
           </div>
           <div>
-            <span className="text-neutral-500 block">{isBangla ? 'এলাকা' : 'Area'}</span>
-            <span className="font-bold text-foreground">{district}</span>
+            <span className="text-content-secondary block">{isBangla ? 'এলাকা' : 'Area'}</span>
+            <span className="font-bold text-content-primary">{district}</span>
           </div>
         </div>
 
@@ -140,8 +140,8 @@ export function AdoptionDetailModal<T extends AdoptionListingPreview = AdoptionL
           <span
             className={`px-3 py-1 rounded-full text-xs font-medium border ${
               listing.is_vaccinated
-                ? 'bg-green-50 text-green-800 border-green-200 dark:bg-green-950/40 dark:text-green-300 dark:border-green-800'
-                : 'bg-neutral-100 text-neutral-600 border-neutral-200 dark:bg-neutral-800 dark:text-neutral-400'
+                ? 'bg-app-tinted text-accent border-stroke-medium'
+                : 'bg-app-elevated text-content-secondary border-stroke-subtle'
             }`}
           >
             💉 {isBangla ? 'টিকা সম্পন্ন' : 'Vaccinated'}:{' '}
@@ -151,8 +151,8 @@ export function AdoptionDetailModal<T extends AdoptionListingPreview = AdoptionL
           <span
             className={`px-3 py-1 rounded-full text-xs font-medium border ${
               listing.is_neutered
-                ? 'bg-green-50 text-green-800 border-green-200 dark:bg-green-950/40 dark:text-green-300 dark:border-green-800'
-                : 'bg-neutral-100 text-neutral-600 border-neutral-200 dark:bg-neutral-800 dark:text-neutral-400'
+                ? 'bg-app-tinted text-accent border-stroke-medium'
+                : 'bg-app-elevated text-content-secondary border-stroke-subtle'
             }`}
           >
             ✂️ {isBangla ? 'নির্বীজিত' : 'Neutered'}:{' '}
@@ -160,7 +160,7 @@ export function AdoptionDetailModal<T extends AdoptionListingPreview = AdoptionL
           </span>
 
           {listing.shelter_id && (
-            <span className="px-3 py-1 rounded-full text-xs font-medium bg-blue-50 text-blue-800 border border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800">
+            <span className="px-3 py-1 rounded-full text-xs font-medium bg-app-elevated text-content-primary border border-stroke-medium">
               🏛️ {isBangla ? 'যাচাইকৃত শেল্টার তালিকা' : 'Verified Shelter Listing'}
             </span>
           )}
@@ -169,17 +169,17 @@ export function AdoptionDetailModal<T extends AdoptionListingPreview = AdoptionL
         {/* Detailed Story / Description */}
         {description && (
           <div>
-            <h4 className="text-sm font-semibold text-foreground mb-1">
+            <h4 className="text-sm font-semibold text-content-primary mb-1">
               {isBangla ? 'প্রাণীর বিবরণ ও স্বভাব' : 'About this Animal'}
             </h4>
-            <p className="text-xs text-neutral-600 dark:text-neutral-300 leading-relaxed whitespace-pre-line">
+            <p className="text-xs text-content-secondary leading-relaxed whitespace-pre-line">
               {description}
             </p>
           </div>
         )}
 
         {/* Safety & Location Disclaimer */}
-        <div className="p-3 rounded-xl bg-neutral-100 dark:bg-neutral-800/50 text-[11px] text-neutral-500 leading-normal">
+        <div className="p-3 rounded-xl bg-app-elevated text-[11px] text-content-secondary leading-normal">
           🔒 {isBangla
             ? 'সুরক্ষা নিশ্চিত করতে সঠিক বাসা বা উদ্ধারকারীর ব্যক্তিগত ঠিকানা জনসমক্ষে প্রকাশ করা হয় না। কেবল জেলা ও এলাকা উল্লেখ রয়েছে।'
             : 'For safety, exact residential addresses are not published publicly; only district and general area are shown.'}
@@ -207,7 +207,7 @@ export function AdoptionDetailModal<T extends AdoptionListingPreview = AdoptionL
               </Button>
             )}
           </div>
-          <p className="text-[11px] text-center text-neutral-500">
+          <p className="text-[11px] text-center text-content-secondary">
             {isBangla
               ? 'আবেদন করার জন্য একাউন্টে লগইন করতে হবে। অনুমোদন সরাসরি লিস্টার দ্বারা নিয়ন্ত্রিত হয়।'
               : 'Requires logging in to submit application. Approvals are always decided by humans.'}
@@ -218,7 +218,7 @@ export function AdoptionDetailModal<T extends AdoptionListingPreview = AdoptionL
             <button
               type="button"
               onClick={() => setIsReportOpen(true)}
-              className="text-xs text-neutral-400 hover:text-rose-600 transition-colors flex items-center gap-1.5"
+              className="text-xs text-content-secondary hover:text-danger transition-colors flex items-center gap-1.5"
             >
               <span>🚩</span>
               <span>{isBangla ? 'বিজ্ঞাপনটি রিপোর্ট করুন' : 'Report this listing'}</span>

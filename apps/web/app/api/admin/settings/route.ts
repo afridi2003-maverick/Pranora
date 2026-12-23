@@ -1,52 +1,71 @@
-import { NextResponse } from 'next/server';
-import { getClientIp } from '../../../../lib/rate-limit';
-import { requireAdmin } from '../../../../lib/server-auth';
-import { appendAuditLog, getStore, saveStore } from '../../../../lib/server-store';
+import { NextRequest, NextResponse } from 'next/server';
+import {
+  badRequest,
+  logAdminAudit,
+  readJsonObject,
+  requireAdmin,
+  serverError,
+} from '../../../../lib/adminAuth';
+import { DEFAULT_FEATURE_FLAGS, DEFAULT_MAINTENANCE, readSetting } from '../../../../lib/appSettings';
 
-export const runtime = 'nodejs';
+export async function GET(req: NextRequest) {
+  const ctx = await requireAdmin(req);
+  if (ctx instanceof NextResponse) return ctx;
 
-export async function GET(req: Request) {
-  const auth = await requireAdmin(req);
-  if (!auth.ok) return auth.response;
+  const { data, error } = await ctx.supabaseAdmin
+    .from('app_settings')
+    .select('key, value, description, updated_at')
+    .order('key', { ascending: true });
 
-  const store = await getStore();
-  return NextResponse.json({ settings: store.settings });
+  // The settings table is missing until its migration has been applied.
+  if (error && ['42P01', 'PGRST205'].includes(error.code)) {
+    return NextResponse.json({
+      settings: [
+        { key: 'maintenance_mode', value: DEFAULT_MAINTENANCE },
+        { key: 'feature_flags', value: DEFAULT_FEATURE_FLAGS },
+      ],
+      needsMigration: true,
+    });
+  }
+  if (error) return serverError('read settings', error);
+
+  return NextResponse.json({ settings: data ?? [], needsMigration: false });
 }
 
-export async function PATCH(req: Request) {
-  const auth = await requireAdmin(req);
-  if (!auth.ok) return auth.response;
+export async function PATCH(req: NextRequest) {
+  const ctx = await requireAdmin(req);
+  if (ctx instanceof NextResponse) return ctx;
 
-  const body = (await req.json().catch(() => ({}))) as {
-    key?: string;
-    value?: boolean | string | number;
-  };
+  const body = await readJsonObject(req);
+  const key = body?.key;
+  const value = body && typeof key === 'string' ? readSetting(key, body.value) : null;
+  if (typeof key !== 'string' || !value) return badRequest('Invalid settings key or value.');
 
-  if (!body.key || body.value === undefined) {
-    return NextResponse.json({ error: 'key and value are required.' }, { status: 400 });
-  }
+  const { data: before, error: readError } = await ctx.supabaseAdmin
+    .from('app_settings')
+    .select('value')
+    .eq('key', key)
+    .maybeSingle();
+  if (readError) return serverError('read setting', readError);
 
-  const store = await getStore();
-  const setting = store.settings.find((s) => s.key === body.key);
-  if (!setting) {
-    return NextResponse.json({ error: 'Setting key not found.' }, { status: 404 });
-  }
+  const { error } = await ctx.supabaseAdmin.from('app_settings').upsert(
+    {
+      key,
+      value,
+      updated_by: ctx.adminUser.id,
+      updated_at: new Date().toISOString(),
+    },
+    { onConflict: 'key' }
+  );
+  if (error) return serverError('save setting', error);
 
-  const oldValue = setting.value;
-  setting.value = body.value;
-  setting.updatedAt = new Date().toISOString();
-
-  appendAuditLog(store, {
-    actorId: auth.ctx.user.sub,
-    actorName: auth.ctx.user.fullName,
-    action: 'UPDATE',
-    tableName: 'app_config',
-    recordId: null,
-    oldData: { key: setting.key, value: oldValue },
-    newData: { key: setting.key, value: setting.value },
-    ipAddress: getClientIp(req),
-  });
-  saveStore(store);
-
-  return NextResponse.json({ success: true, setting });
+  await logAdminAudit(
+    ctx,
+    'SETTINGS_UPDATE',
+    'app_settings',
+    null,
+    before && { key, value: before.value },
+    { key, value }
+  );
+  return NextResponse.json({ success: true });
 }

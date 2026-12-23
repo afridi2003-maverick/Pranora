@@ -1,9 +1,9 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useLocale } from '@pranora/i18n';
-import { Button } from '@pranora/ui';
+import { Button, Card } from '@pranora/ui';
 import {
   AdoptionApplicationForm,
   MOCK_ADOPTION_LISTINGS,
@@ -15,56 +15,47 @@ import {
   type CreateApplicationPayload,
 } from '@pranora/api';
 import { useSession } from '../../../../../hooks/useSession';
+import { SignInNotice } from '../../../../../components/SignInNotice';
+import { useLiveData } from '../../../../../hooks/useLiveData';
+import { LoadGate } from '../../../../../components/LoadGate';
 import { useToast } from '../../../../../components/ToastProvider';
 
 export default function AdoptionApplyPage() {
-  const { isBangla, locale } = useLocale();
+  const { t, isBangla, locale } = useLocale();
   const router = useRouter();
   const params = useParams<{ id: string }>();
-  const listingId = params?.id || 'adp-001';
-  const { supabase, user, isConfigured, isAuthenticated } = useSession();
+  const listingId = params?.id ?? '';
+  const { supabase, user, isLive, needsSignIn } = useSession();
   const { showToast } = useToast();
 
-  const fallbackListing =
-    MOCK_ADOPTION_LISTINGS.find((l) => l.id === listingId) ||
-    MOCK_ADOPTION_LISTINGS[0]!;
-  const [listing, setListing] = useState<AdoptionListingRow>(fallbackListing);
-
-  useEffect(() => {
-    if (!isConfigured || !listingId) return;
-    let active = true;
-    getAdoptionListingById(supabase, listingId)
-      .then((row) => {
-        if (active && row) setListing(row);
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
-  }, [isConfigured, listingId, supabase]);
+  const [listing, , loadState] = useLiveData<AdoptionListingRow | null>(
+    (client) => getAdoptionListingById(client, listingId),
+    {
+      empty: null,
+      sample: () => MOCK_ADOPTION_LISTINGS.find((l) => l.id === listingId) ?? null,
+      deps: [listingId],
+      requireAuth: false,
+    }
+  );
 
   const handleApplicationSubmit = async (payload: CreateApplicationPayload) => {
-    if (isConfigured && isAuthenticated && user) {
-      try {
-        await submitAdoptionApplication(supabase, user.id, payload);
-        showToast({
-          type: 'success',
-          message: isBangla ? 'আবেদন জমা হয়েছে!' : 'Application submitted!',
-        });
-        return { success: true };
-      } catch (err) {
-        return {
-          success: false,
-          error: err instanceof Error ? err.message : 'Submission failed',
-        };
-      }
+    if (needsSignIn) return { success: false, error: t('common:signInNotice.message') };
+    try {
+      if (isLive) await submitAdoptionApplication(supabase, user!.id, payload);
+      showToast({
+        type: 'success',
+        message: isBangla ? 'আবেদন জমা হয়েছে!' : 'Application submitted!',
+      });
+      return { success: true };
+    } catch {
+      return { success: false, error: t('common:load.actionFailed') };
     }
-    return { success: true };
   };
 
   return (
-    <div className="min-h-screen bg-neutral-50 dark:bg-neutral-950 text-foreground">
+    <div className="min-h-screen bg-app-bg text-content-primary">
       <main className="max-w-3xl mx-auto px-4 sm:px-6 py-8">
+        <h1 className="sr-only">{isBangla ? 'দত্তক আবেদন' : 'Adoption application'}</h1>
         <div className="mb-6 flex items-center justify-between">
           <Button
             variant="ghost"
@@ -75,11 +66,19 @@ export default function AdoptionApplyPage() {
           </Button>
         </div>
 
+        <LoadGate state={loadState}>
+        {needsSignIn ? (
+          <SignInNotice />
+        ) : listing?.status !== 'available' ? (
+          <Card className="p-8 text-center text-content-primary">{t('adoption:listing.unavailable')}</Card>
+        ) : (
         <AdoptionApplicationForm
           listing={listing}
           onSubmitApplication={handleApplicationSubmit}
           onCancel={() => router.push(`/${locale}/adoption`)}
         />
+        )}
+        </LoadGate>
       </main>
     </div>
   );

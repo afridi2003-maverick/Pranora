@@ -1,0 +1,355 @@
+'use client';
+
+import React, { useState, useEffect } from 'react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useLocale } from '@pranora/i18n';
+import {
+  Button,
+  Card,
+  Input,
+  Phone,
+  Lock,
+  CheckCircle2,
+  AlertCircle,
+} from '@pranora/ui';
+import {
+  normalizeBdPhone,
+  signInWithPhoneOtp,
+  verifyPhoneOtp,
+} from '@pranora/api';
+import { phoneSchema } from '@pranora/validation';
+import { useSession } from '../../../../hooks/useSession';
+import { authErrorMessage, authLimitMessage } from '../../../../lib/authErrors';
+import { useToast } from '../../../../components/ToastProvider';
+
+type FieldErrors = Partial<Record<'phone' | 'otp', string>>;
+
+export default function SignUpPage() {
+  const router = useRouter();
+  const { t, locale, isBangla } = useLocale();
+  const {
+    supabase,
+    isConfigured,
+    isAuthenticated,
+    isDemoLoginEnabled,
+    signInDemo,
+    refreshSession,
+  } = useSession();
+  const { showToast } = useToast();
+
+  const [phone, setPhone] = useState('');
+  const [otpToken, setOtpToken] = useState('');
+
+  const [step, setStep] = useState<'input' | 'verify'>('input');
+  const [countdown, setCountdown] = useState(0);
+  const [isLoading, setIsLoading] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [successMsg, setSuccessMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (isAuthenticated) {
+      router.replace(`/${locale}/pets`);
+    }
+  }, [isAuthenticated, locale, router]);
+
+  useEffect(() => {
+    if (countdown <= 0) return;
+    const timer = setTimeout(() => setCountdown((c) => c - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [countdown]);
+
+  const clearFieldError = (field: keyof FieldErrors) => {
+    setFieldErrors((prev) => {
+      if (!prev[field]) return prev;
+      const next = { ...prev };
+      delete next[field];
+      return next;
+    });
+    if (errorMsg) setErrorMsg(null);
+  };
+
+  const handleDemoLogin = () => {
+    signInDemo();
+    showToast({
+      type: 'success',
+      message: isBangla
+        ? 'ডেমো মোডে লগইন হয়েছে (নমুনা ডেটা)'
+        : 'Signed in as Demo User (sample data)',
+    });
+    router.push(`/${locale}/pets`);
+  };
+
+  const handleSendOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErrorMsg(null);
+    setSuccessMsg(null);
+
+    const normalized = normalizeBdPhone(phone);
+    const validation = phoneSchema.safeParse(normalized);
+    if (!validation.success) {
+      const msg = isBangla
+        ? 'সঠিক বাংলাদেশি মোবাইল নম্বর দিন (যেমন: 01712345678 বা +8801712345678)'
+        : 'Enter a valid Bangladeshi phone number (e.g. 01712345678 or +8801712345678)';
+      setFieldErrors({ phone: msg });
+      setErrorMsg(msg);
+      return;
+    }
+
+    setFieldErrors({});
+    setIsLoading(true);
+    try {
+      const limited = await authLimitMessage(t, phone);
+      if (limited) {
+        setErrorMsg(limited);
+        return;
+      }
+
+      const res = await signInWithPhoneOtp(supabase, phone);
+
+      if (!res.success) {
+        setErrorMsg(authErrorMessage(t, res.code));
+        return;
+      }
+
+      setStep('verify');
+      setCountdown(60);
+      setSuccessMsg(
+        isBangla
+          ? 'আপনার কোড পাঠানো হয়েছে। ৫ মিনিটের মধ্যে ব্যবহার করুন।'
+          : 'OTP code has been sent. Valid for 5 minutes.'
+      );
+    } catch (err) {
+      console.error('Sign-in failed', err);
+      setErrorMsg(authErrorMessage(t));
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleVerifyOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErrorMsg(null);
+
+    if (otpToken.length !== 6) {
+      const msg = isBangla ? '৬ সংখ্যার সঠিক OTP কোড দিন' : 'Enter 6-digit OTP code';
+      setFieldErrors({ otp: msg });
+      setErrorMsg(msg);
+      return;
+    }
+
+    setFieldErrors({});
+    setIsLoading(true);
+    try {
+      const res = await verifyPhoneOtp(supabase, phone, otpToken);
+
+      if (!res.success) {
+        setErrorMsg(authErrorMessage(t, res.code));
+        return;
+      }
+
+      await refreshSession();
+      showToast({
+        type: 'success',
+        message: isBangla ? 'সফলভাবে অ্যাকাউন্ট তৈরি হয়েছে!' : 'Account created successfully!',
+      });
+      router.push(`/${locale}/pets`);
+    } catch (err) {
+      console.error('Sign-in failed', err);
+      setErrorMsg(authErrorMessage(t));
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  return (
+    <main className="min-h-[calc(100vh-80px)] flex items-center justify-center p-4 py-8 sm:py-12">
+      <div className="w-full max-w-md space-y-5">
+        <div className="text-center">
+          <span className="text-4xl mb-2 inline-block" aria-hidden="true">
+            🐾
+          </span>
+          <h1 className="text-2xl sm:text-3xl font-bold text-accent">
+            {isBangla ? 'প্রাণোরায় সাইন আপ করুন' : 'Sign Up for Pranora'}
+          </h1>
+          <p className="text-sm text-content-secondary mt-1">
+            {isBangla
+              ? 'আপনার পোষা প্রাণীর যত্ন শুরু করতে অ্যাকাউন্ট তৈরি করুন'
+              : 'Create an account to start caring for your pets'}
+          </p>
+        </div>
+
+        <Card className="p-6 sm:p-8 bg-app-card shadow-2 rounded-xl border border-stroke-subtle">
+          {!isConfigured && (
+            <div className="p-3 mb-5 rounded-lg border border-warning-line bg-warning-soft text-warning text-xs flex items-start gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+              <span>
+                {isBangla
+                  ? 'লোকাল মোড: Supabase কী কনফিগার করা নেই (.env.local)। রিয়েল OTP পেতে Supabase সংযুক্ত করুন।'
+                  : 'Local mode: Supabase credentials are using placeholders in .env.local. Configure real keys for live OTP.'}
+              </span>
+            </div>
+          )}
+
+          {errorMsg && (
+            <div
+              role="alert"
+              className="p-3 mb-5 text-sm text-danger bg-danger-soft rounded-lg border border-danger-line flex items-start gap-2"
+            >
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+              <span>{errorMsg}</span>
+            </div>
+          )}
+
+          {successMsg && (
+            <div
+              role="status"
+              className="p-3 mb-5 text-sm text-accent bg-app-tinted rounded-lg border border-stroke-medium flex items-start gap-2"
+            >
+              <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
+              <span>{successMsg}</span>
+            </div>
+          )}
+
+          {step === 'input' ? (
+            <form onSubmit={handleSendOtp} noValidate className="space-y-4">
+              <Input
+                id="signup-phone"
+                name="phone"
+                type="tel"
+                inputMode="tel"
+                autoComplete="tel"
+                required
+                label={`${isBangla ? 'মোবাইল নম্বর' : 'Mobile Number'} *`}
+                placeholder="01712345678"
+                value={phone}
+                onChange={(e) => {
+                  setPhone(e.target.value);
+                  clearFieldError('phone');
+                }}
+                leftIcon={<Phone className="w-4 h-4" />}
+                error={fieldErrors.phone}
+                helperText={
+                  isBangla
+                    ? 'আমরা এই নম্বরে ৬ সংখ্যার একটি OTP পাঠাব'
+                    : 'We will send a 6-digit OTP to this number'
+                }
+                className="font-mono text-base"
+              />
+
+              <Button
+                type="submit"
+                variant="primary"
+                size="lg"
+                disabled={isLoading}
+                isFullWidth
+                className="mt-2"
+              >
+                {isLoading
+                  ? isBangla
+                    ? 'পাঠানো হচ্ছে...'
+                    : 'Sending...'
+                  : isBangla
+                  ? 'OTP কোড পাঠান'
+                  : 'Send OTP Code'}
+              </Button>
+
+              {isDemoLoginEnabled && (
+                <button
+                  type="button"
+                  onClick={handleDemoLogin}
+                  className="w-full min-h-[48px] px-4 py-2.5 rounded-full border border-stroke-medium bg-transparent hover:bg-app-elevated text-sm font-semibold text-content-primary transition-colors cursor-pointer"
+                >
+                  {isBangla ? 'ডেমো লগইন' : 'Demo Login'}
+                </button>
+              )}
+            </form>
+          ) : (
+            <form onSubmit={handleVerifyOtp} noValidate className="space-y-4">
+              <div className="flex items-center justify-between text-xs text-content-secondary">
+                <span>{phone}</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setStep('input');
+                    setOtpToken('');
+                    setFieldErrors({});
+                    setErrorMsg(null);
+                  }}
+                  className="font-semibold text-accent hover:underline cursor-pointer"
+                >
+                  {isBangla ? 'পরিবর্তন করুন' : 'Change'}
+                </button>
+              </div>
+
+              <Input
+                id="signup-otp"
+                name="otp"
+                type="text"
+                inputMode="numeric"
+                maxLength={6}
+                required
+                label={`${isBangla ? 'OTP কোড লিখুন' : 'Enter OTP Code'} *`}
+                placeholder="••••••"
+                value={otpToken}
+                onChange={(e) => {
+                  setOtpToken(e.target.value.replace(/\D/g, ''));
+                  clearFieldError('otp');
+                }}
+                leftIcon={<Lock className="w-4 h-4" />}
+                error={fieldErrors.otp}
+                className="text-center tracking-widest text-xl font-bold font-mono"
+              />
+
+              <Button
+                type="submit"
+                variant="primary"
+                size="lg"
+                disabled={isLoading}
+                isFullWidth
+                className="mt-2"
+              >
+                {isLoading
+                  ? isBangla
+                    ? 'যাচাই হচ্ছে...'
+                    : 'Verifying...'
+                  : isBangla
+                  ? 'যাচাই করুন ও প্রবেশ করুন'
+                  : 'Verify & Sign Up'}
+              </Button>
+
+              <div className="text-center pt-1">
+                {countdown > 0 ? (
+                  <span className="text-xs text-content-secondary">
+                    {isBangla
+                      ? `${countdown} সেকেন্ড পর পুনরায় কোড পাঠানো যাবে`
+                      : `Resend code in ${countdown}s`}
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={handleSendOtp}
+                    className="text-xs font-semibold text-accent hover:underline cursor-pointer"
+                  >
+                    {isBangla ? 'আবার OTP পাঠান' : 'Resend OTP'}
+                  </button>
+                )}
+              </div>
+            </form>
+          )}
+
+          <div className="mt-6 pt-4 border-t border-stroke-subtle text-center text-sm text-content-secondary">
+            <span>{isBangla ? 'আগেই অ্যাকাউন্ট আছে?' : 'Already have an account?'} </span>
+            <Link
+              href={`/${locale}/login`}
+              className="font-semibold text-accent hover:underline"
+            >
+              {isBangla ? 'লগইন' : 'Sign In'}
+            </Link>
+          </div>
+        </Card>
+      </div>
+    </main>
+  );
+}

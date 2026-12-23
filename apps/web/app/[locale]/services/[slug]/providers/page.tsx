@@ -6,7 +6,9 @@ import { useLocale } from '@pranora/i18n';
 import { Button, Card, Chip, SearchBar, EmptyState } from '@pranora/ui';
 import {
   getServiceBySlug,
+  getServiceName,
   getProvidersByServiceSlug,
+  listServiceOfferings,
   type ProviderServiceOffering,
   buildBookingUrl,
   buildDirectionsUrl,
@@ -16,6 +18,8 @@ import {
   getUpazilasByDistrict,
   getUpazilaById,
 } from '@pranora/api';
+import { useLiveData } from '../../../../../hooks/useLiveData';
+import { LoadGate } from '../../../../../components/LoadGate';
 
 const DEFAULT_DHAKA_COORDS = { lat: 23.7465, lng: 90.3752 };
 
@@ -29,7 +33,7 @@ export default function ServiceProvidersPage() {
 
   // Location & Filter state
   const [userCoords, setUserCoords] = useState<{ lat: number; lng: number }>(DEFAULT_DHAKA_COORDS);
-  const [locationName, setLocationName] = useState<string>('ধানমন্ডি, ঢাকা');
+  const [locationName, setLocationName] = useState<string>(isBangla ? 'ধানমন্ডি, ঢাকা' : 'Dhanmondi, Dhaka');
   const [viewMode, setViewMode] = useState<'list' | 'map'>('list');
 
   // Filters
@@ -61,16 +65,31 @@ export default function ServiceProvidersPage() {
     }
   }, [isBangla]);
 
+  const [storedName] = useLiveData((client) => getServiceName(client, slug), {
+    empty: null,
+    sample: null,
+    deps: [slug],
+  });
+  const name = service ?? storedName;
+  const serviceName = (isBangla ? name?.nameBn : name?.nameEn) ?? (isBangla ? 'সেবা' : 'Service');
+
   // Fetch Providers
-  const providers = useMemo(() => {
-    return getProvidersByServiceSlug(slug, {
-      lat: userCoords.lat,
-      lng: userCoords.lng,
-      openNow: filterOpenNow,
-      govt: filterGovt,
-      maxPrice: maxPrice ?? undefined,
-    });
-  }, [slug, userCoords, filterOpenNow, filterGovt, maxPrice]);
+  const searchOptions = {
+    lat: userCoords.lat,
+    lng: userCoords.lng,
+    openNow: filterOpenNow,
+    govt: filterGovt,
+    maxPrice: maxPrice ?? undefined,
+  };
+  const [providers, , loadState] = useLiveData<ProviderServiceOffering[]>(
+    (client) => listServiceOfferings(client, slug, searchOptions),
+    {
+      empty: [],
+      sample: () => getProvidersByServiceSlug(slug, searchOptions),
+      deps: [slug, userCoords.lat, userCoords.lng, filterOpenNow, filterGovt, maxPrice],
+      requireAuth: false,
+    }
+  );
 
   // Filtered by Search Query
   const displayedProviders = useMemo(() => {
@@ -112,11 +131,11 @@ export default function ServiceProvidersPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50/50 dark:bg-gray-900 text-content-primary">
+    <div className="min-h-screen bg-app-bg text-content-primary">
       {/* Top Banner & Breadcrumb */}
-      <div className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700">
+      <div className="bg-app-card border-b border-stroke-subtle">
         <div className="max-w-6xl mx-auto px-4 py-4 sm:py-6">
-          <div className="flex items-center gap-2 text-xs text-gray-500 mb-3">
+          <div className="flex items-center gap-2 text-xs text-content-secondary mb-3">
             <button
               onClick={() => router.push(`/${locale}/services`)}
               className="hover:underline flex items-center gap-1 font-bangla"
@@ -125,39 +144,41 @@ export default function ServiceProvidersPage() {
               <span>{isBangla ? 'সকল সেবা' : 'All Services'}</span>
             </button>
             <span>/</span>
-            <span className="text-gray-800 dark:text-gray-200 font-semibold font-bangla">
-              {isBangla ? service?.nameBn : service?.nameEn}
+            <span className="text-content-primary font-semibold font-bangla">
+              {serviceName}
             </span>
           </div>
 
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div className="flex items-start gap-4">
-              <span className="text-4xl p-3 bg-green-50 dark:bg-green-950/40 rounded-2xl border border-green-200 select-none">
+              <span className="text-4xl p-3 bg-app-tinted rounded-2xl border border-stroke-medium select-none">
                 {service?.icon || '🩺'}
               </span>
               <div>
                 <div className="flex items-center gap-2 mb-1">
-                  <h1 className="text-2xl font-bold font-bangla text-gray-900 dark:text-gray-100">
-                    {isBangla ? service?.nameBn : service?.nameEn}
+                  <h1 className="text-2xl font-bold font-bangla text-content-primary">
+                    {serviceName}
                   </h1>
-                  <span className="text-xs bg-green-100 text-green-800 px-2.5 py-0.5 rounded-full font-bold font-bangla">
-                    {isBangla ? service?.priceRangeBn : service?.priceRangeEn}
-                  </span>
+                  {service && (
+                    <span className="text-xs bg-app-tinted text-accent px-2.5 py-0.5 rounded-full font-bold font-bangla">
+                      {isBangla ? service.priceRangeBn : service.priceRangeEn}
+                    </span>
+                  )}
                 </div>
-                <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-400 font-bangla max-w-2xl">
+                <p className="text-xs sm:text-sm text-content-secondary font-bangla max-w-2xl">
                   {isBangla ? service?.descriptionBn : service?.descriptionEn}
                 </p>
               </div>
             </div>
 
             {/* List / Map Switcher */}
-            <div className="flex items-center gap-1 bg-gray-100 dark:bg-gray-700 p-1 rounded-xl self-start md:self-auto shrink-0 shadow-inner">
+            <div className="flex items-center gap-1 bg-app-elevated p-1 rounded-xl self-start md:self-auto shrink-0 shadow-inner">
               <button
                 onClick={() => setViewMode('list')}
                 className={`px-4 py-2 rounded-lg text-xs font-bangla font-bold flex items-center gap-1.5 transition cursor-pointer ${
                   viewMode === 'list'
-                    ? 'bg-white dark:bg-gray-800 text-green-800 dark:text-green-300 shadow-sm'
-                    : 'text-gray-600 dark:text-gray-400 hover:text-gray-900'
+                    ? 'bg-app-card text-accent shadow-sm'
+                    : 'text-content-secondary hover:text-content-primary'
                 }`}
               >
                 <span>📋</span>
@@ -167,8 +188,8 @@ export default function ServiceProvidersPage() {
                 onClick={() => setViewMode('map')}
                 className={`px-4 py-2 rounded-lg text-xs font-bangla font-bold flex items-center gap-1.5 transition cursor-pointer ${
                   viewMode === 'map'
-                    ? 'bg-white dark:bg-gray-800 text-green-800 dark:text-green-300 shadow-sm'
-                    : 'text-gray-600 dark:text-gray-400 hover:text-gray-900'
+                    ? 'bg-app-card text-accent shadow-sm'
+                    : 'text-content-secondary hover:text-content-primary'
                 }`}
               >
                 <span>🗺️</span>
@@ -178,11 +199,11 @@ export default function ServiceProvidersPage() {
           </div>
 
           {/* 3 Steps Guide Accordion/Pills */}
-          <div className="mt-5 pt-4 border-t border-gray-100 dark:border-gray-700 grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="mt-5 pt-4 border-t border-stroke-subtle grid grid-cols-1 sm:grid-cols-3 gap-3">
             {(isBangla ? service?.howItWorksBn : service?.howItWorksEn)?.map((step, idx) => (
               <div
                 key={idx}
-                className="flex items-center gap-2.5 text-xs text-gray-600 dark:text-gray-400 font-bangla bg-gray-50 dark:bg-gray-900/40 p-2.5 rounded-xl border border-gray-100 dark:border-gray-800"
+                className="flex items-center gap-2.5 text-xs text-content-secondary font-bangla bg-app-elevated p-2.5 rounded-xl border border-stroke-subtle"
               >
                 <span className="w-5 h-5 rounded-full bg-green-700 text-white font-bold flex items-center justify-center text-[10px] shrink-0">
                   {idx + 1}
@@ -195,16 +216,16 @@ export default function ServiceProvidersPage() {
       </div>
 
       {/* Filter & Search Bar */}
-      <div className="sticky top-0 z-30 bg-white/95 dark:bg-gray-800/95 backdrop-blur-xs border-b border-gray-200 dark:border-gray-700 py-3 px-4 shadow-xs">
+      <div className="sticky top-0 z-30 bg-app-card/95 backdrop-blur-xs border-b border-stroke-subtle py-3 px-4 shadow-sm">
         <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-3">
           {/* Location Chip */}
           <button
             onClick={() => setAreaModalOpen(true)}
-            className="px-3 py-1.5 rounded-full border border-green-300 bg-green-50 dark:bg-green-900/30 text-green-900 dark:text-green-200 flex items-center gap-1.5 font-bangla font-semibold text-xs transition hover:bg-green-100 shadow-xs cursor-pointer"
+            className="px-3 py-1.5 rounded-full border border-stroke-medium bg-app-tinted text-accent flex items-center gap-1.5 font-bangla font-semibold text-xs transition hover:opacity-90 shadow-sm cursor-pointer"
           >
             <span>🎯</span>
             <span>{locationName}</span>
-            <span className="text-[10px] bg-green-200 dark:bg-green-800 px-1.5 py-0.5 rounded-md">
+            <span className="text-[10px] bg-app-tinted px-1.5 py-0.5 rounded-md">
               {isBangla ? 'পরিবর্তন' : 'Change'}
             </span>
           </button>
@@ -247,6 +268,7 @@ export default function ServiceProvidersPage() {
 
       {/* Main Content Area */}
       <main className="max-w-6xl mx-auto px-4 py-6">
+        <LoadGate state={loadState}>
         {displayedProviders.length === 0 ? (
           <EmptyState
             icon={<span className="text-2xl">🏥</span>}
@@ -265,66 +287,67 @@ export default function ServiceProvidersPage() {
               return (
                 <Card
                   key={p.locationId}
-                  className="p-5 flex flex-col justify-between border hover:shadow-md transition-shadow bg-white dark:bg-gray-800"
+                  className="p-5 flex flex-col justify-between border hover:shadow-md transition-shadow bg-app-card"
                 >
                   <div>
                     {/* Header: Verified / Govt Badge & Rating */}
                     <div className="flex items-start justify-between gap-2 mb-2">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="font-bold text-base font-bangla text-gray-900 dark:text-gray-100">
+                        <span className="font-bold text-base font-bangla text-content-primary">
                           {isBangla ? p.clinicNameBn : p.clinicNameEn}
                         </span>
                         {p.isGovernment ? (
-                          <span className="text-[11px] bg-blue-100 text-blue-800 px-2 py-0.5 rounded font-bangla font-semibold">
+                          <span className="text-[11px] bg-app-elevated text-content-primary px-2 py-0.5 rounded font-bangla font-semibold">
                             🏛️ {isBangla ? 'সরকারি' : 'Govt'}
                           </span>
                         ) : (
-                          <span className="text-[11px] bg-green-100 text-green-800 px-2 py-0.5 rounded font-bangla font-semibold">
+                          <span className="text-[11px] bg-app-tinted text-accent px-2 py-0.5 rounded font-bangla font-semibold">
                             ✓ {isBangla ? 'যাচাইকৃত' : 'Verified'}
                           </span>
                         )}
                         {p.isOpenNow ? (
-                          <span className="text-[11px] bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded font-bangla font-medium">
+                          <span className="text-[11px] bg-app-tinted text-accent px-2 py-0.5 rounded font-bangla font-medium">
                             ● {isBangla ? 'খোলা' : 'Open'}
                           </span>
                         ) : (
-                          <span className="text-[11px] bg-gray-100 text-gray-600 px-2 py-0.5 rounded font-bangla">
+                          <span className="text-[11px] bg-app-elevated text-content-secondary px-2 py-0.5 rounded font-bangla">
                             {isBangla ? 'বন্ধ' : 'Closed'}
                           </span>
                         )}
                       </div>
-                      <div className="flex items-center gap-1 text-xs font-bold text-amber-600 shrink-0">
+                      <div className="flex items-center gap-1 text-xs font-bold text-warning shrink-0">
                         <span>★</span>
                         <span>{p.ratingAvg.toFixed(1)}</span>
-                        <span className="text-gray-400 font-normal">({p.ratingCount})</span>
+                        <span className="text-content-secondary font-normal">({p.ratingCount})</span>
                       </div>
                     </div>
 
                     {/* Address & Distance */}
-                    <p className="text-xs text-gray-500 font-bangla mb-3">
+                    <p className="text-xs text-content-secondary font-bangla mb-3">
                       📍 {isBangla ? p.addressBn : p.addressEn} •{' '}
-                      <span className="font-bold text-green-700 dark:text-green-400">
+                      <span className="font-bold text-accent">
                         {distanceKm} {isBangla ? 'কিমি দূরে' : 'km away'}
                       </span>
                     </p>
 
                     {/* Service Price Box */}
-                    <div className="bg-green-50/60 dark:bg-green-950/30 p-3 rounded-xl border border-green-100 dark:border-green-800 flex items-center justify-between mb-4">
+                    <div className="bg-app-tinted p-3 rounded-xl border border-stroke-medium flex items-center justify-between mb-4">
                       <div>
-                        <div className="text-xs font-semibold text-gray-800 dark:text-gray-200 font-bangla">
+                        <div className="text-xs font-semibold text-content-primary font-bangla">
                           {isBangla ? p.serviceNameBn : p.serviceNameEn}
                         </div>
-                        <div className="text-[11px] text-gray-500 font-bangla">
-                          ⏱️ {isBangla ? `${p.durationMinutes} মিনিট` : `${p.durationMinutes} mins`} •{' '}
-                          👨‍⚕️ {isBangla ? `${p.vetsCount} জন ডাক্তার` : `${p.vetsCount} Doctor(s)`}
+                        <div className="text-[11px] text-content-secondary font-bangla">
+                          ⏱️ {isBangla ? `${p.durationMinutes} মিনিট` : `${p.durationMinutes} mins`}
+                          {p.vetsCount > 0 &&
+                            ` • 👨‍⚕️ ${isBangla ? `${p.vetsCount} জন ডাক্তার` : `${p.vetsCount} Doctor(s)`}`}
                         </div>
                       </div>
                       <div className="text-right">
-                        <div className="text-lg font-bold text-green-800 dark:text-green-300 font-bangla">
+                        <div className="text-lg font-bold text-accent font-bangla">
                           ৳{p.price}
                         </div>
                         {p.isGovernment && (
-                          <div className="text-[10px] text-blue-600 font-bangla">
+                          <div className="text-[10px] text-content-primary font-bangla">
                             {isBangla ? 'সরকারি ভর্তুকি' : 'Govt Subsidized'}
                           </div>
                         )}
@@ -333,7 +356,7 @@ export default function ServiceProvidersPage() {
                   </div>
 
                   {/* Actions */}
-                  <div className="flex items-center gap-2 pt-2 border-t border-gray-100 dark:border-gray-700">
+                  <div className="flex items-center gap-2 pt-2 border-t border-stroke-subtle">
                     <Button
                       variant="primary"
                       size="sm"
@@ -344,7 +367,7 @@ export default function ServiceProvidersPage() {
                     </Button>
                     <button
                       onClick={() => window.open(buildDirectionsUrl(p.lat, p.lng), '_blank')}
-                      className="p-2 rounded-lg border border-gray-200 hover:bg-gray-50 text-gray-700 dark:text-gray-300 text-xs font-bangla flex items-center gap-1 cursor-pointer"
+                      className="p-2 rounded-lg border border-stroke-subtle hover:bg-app-elevated text-content-primary text-xs font-bangla flex items-center gap-1 cursor-pointer"
                       title={isBangla ? 'পথ দেখুন' : 'Directions'}
                     >
                       <span>🗺️</span>
@@ -352,7 +375,7 @@ export default function ServiceProvidersPage() {
                     </button>
                     <button
                       onClick={() => (window.location.href = buildTelUrl(p.phone))}
-                      className="p-2 rounded-lg border border-gray-200 hover:bg-gray-50 text-gray-700 dark:text-gray-300 text-xs font-bangla flex items-center gap-1 cursor-pointer"
+                      className="p-2 rounded-lg border border-stroke-subtle hover:bg-app-elevated text-content-primary text-xs font-bangla flex items-center gap-1 cursor-pointer"
                       title={isBangla ? 'কল করুন' : 'Call'}
                     >
                       <span>📞</span>
@@ -360,7 +383,7 @@ export default function ServiceProvidersPage() {
                     </button>
                     <button
                       onClick={() => router.push(`/${locale}/clinics/${p.locationId}`)}
-                      className="px-3 py-2 rounded-lg border border-gray-200 hover:bg-gray-50 text-gray-700 dark:text-gray-300 text-xs font-bangla cursor-pointer"
+                      className="px-3 py-2 rounded-lg border border-stroke-subtle hover:bg-app-elevated text-content-primary text-xs font-bangla cursor-pointer"
                     >
                       {isBangla ? 'বিস্তারিত' : 'Detail'}
                     </button>
@@ -375,9 +398,9 @@ export default function ServiceProvidersPage() {
             {/* Left Column: Interactive Radar Canvas */}
             <div className="lg:col-span-2 bg-slate-900 rounded-3xl p-6 relative overflow-hidden shadow-2xl min-h-[500px] flex items-center justify-center">
               {/* Radar Grid Circles */}
-              <div className="absolute w-[450px] h-[450px] rounded-full border border-green-500/15" />
-              <div className="absolute w-[320px] h-[320px] rounded-full border border-green-500/25" />
-              <div className="absolute w-[180px] h-[180px] rounded-full border border-green-500/40" />
+              <div className="absolute w-[450px] h-[450px] rounded-full border border-stroke-medium" />
+              <div className="absolute w-[320px] h-[320px] rounded-full border border-stroke-medium" />
+              <div className="absolute w-[180px] h-[180px] rounded-full border border-stroke-medium" />
 
               {/* User Center Pin */}
               <div className="z-10 flex flex-col items-center">
@@ -406,7 +429,7 @@ export default function ServiceProvidersPage() {
                   >
                     <div
                       className={`px-2 py-1 rounded-full text-white font-bold text-[11px] shadow-lg flex items-center gap-1 border-2 border-white ${
-                        p.isGovernment ? 'bg-blue-600' : 'bg-green-700'
+                        p.isGovernment ? 'bg-green-600' : 'bg-green-700'
                       }`}
                     >
                       <span>৳{p.price}</span>
@@ -421,38 +444,38 @@ export default function ServiceProvidersPage() {
 
             {/* Right Column: Selected Provider Floating Card */}
             {selectedProvider && (
-              <Card className="p-5 border border-green-200 dark:border-green-800 shadow-xl bg-white dark:bg-gray-800 space-y-4">
+              <Card className="p-5 border border-stroke-medium shadow-xl bg-app-card space-y-4">
                 <div>
                   <div className="flex items-center gap-2 mb-1">
-                    <span className="text-xs bg-green-100 text-green-800 px-2 py-0.5 rounded font-bold font-bangla">
+                    <span className="text-xs bg-app-tinted text-accent px-2 py-0.5 rounded font-bold font-bangla">
                       {selectedProvider.isGovernment ? '🏛️ সরকারি হাসপাতাল' : '✓ যাচাইকৃত ক্লিনিক'}
                     </span>
-                    <span className="text-xs text-amber-600 font-bold">
+                    <span className="text-xs text-warning font-bold">
                       ★ {selectedProvider.ratingAvg.toFixed(1)}
                     </span>
                   </div>
-                  <h3 className="text-lg font-bold font-bangla text-gray-900 dark:text-gray-100">
+                  <h3 className="text-lg font-bold font-bangla text-content-primary">
                     {isBangla ? selectedProvider.clinicNameBn : selectedProvider.clinicNameEn}
                   </h3>
-                  <p className="text-xs text-gray-500 font-bangla mt-1">
+                  <p className="text-xs text-content-secondary font-bangla mt-1">
                     📍 {isBangla ? selectedProvider.addressBn : selectedProvider.addressEn}
                   </p>
-                  <p className="text-xs font-bold text-green-700 dark:text-green-400 font-bangla mt-1">
+                  <p className="text-xs font-bold text-accent font-bangla mt-1">
                     {(selectedProvider.distanceM / 1000).toFixed(1)} {isBangla ? 'কিমি দূরে' : 'km away'}
                   </p>
                 </div>
 
-                <div className="p-3 bg-gray-50 dark:bg-gray-900/50 rounded-xl border border-gray-100 flex items-center justify-between">
+                <div className="p-3 bg-app-elevated rounded-xl border border-stroke-subtle flex items-center justify-between">
                   <div>
-                    <div className="text-xs font-semibold text-gray-800 dark:text-gray-200 font-bangla">
+                    <div className="text-xs font-semibold text-content-primary font-bangla">
                       {isBangla ? selectedProvider.serviceNameBn : selectedProvider.serviceNameEn}
                     </div>
-                    <div className="text-[11px] text-gray-500 font-bangla">
+                    <div className="text-[11px] text-content-secondary font-bangla">
                       {selectedProvider.durationMinutes} {isBangla ? 'মিনিট' : 'mins'}
                     </div>
                   </div>
                   <div className="text-right">
-                    <div className="text-xl font-bold text-green-800 dark:text-green-300 font-bangla">
+                    <div className="text-xl font-bold text-accent font-bangla">
                       ৳{selectedProvider.price}
                     </div>
                   </div>
@@ -467,16 +490,16 @@ export default function ServiceProvidersPage() {
                   📅 {isBangla ? 'সরাসরি বুক করুন' : 'Book Appointment'}
                 </Button>
 
-                <div className="grid grid-cols-2 gap-2 pt-2 border-t border-gray-100">
+                <div className="grid grid-cols-2 gap-2 pt-2 border-t border-stroke-subtle">
                   <button
                     onClick={() => window.open(buildDirectionsUrl(selectedProvider.lat, selectedProvider.lng), '_blank')}
-                    className="p-2 border rounded-lg text-xs font-bangla font-semibold text-center hover:bg-gray-50 cursor-pointer"
+                    className="p-2 border rounded-lg text-xs font-bangla font-semibold text-center hover:bg-app-elevated cursor-pointer"
                   >
                     🗺️ {isBangla ? 'দিকনির্দেশনা' : 'Directions'}
                   </button>
                   <button
                     onClick={() => (window.location.href = buildTelUrl(selectedProvider.phone))}
-                    className="p-2 border rounded-lg text-xs font-bangla font-semibold text-center hover:bg-gray-50 cursor-pointer"
+                    className="p-2 border rounded-lg text-xs font-bangla font-semibold text-center hover:bg-app-elevated cursor-pointer"
                   >
                     📞 {isBangla ? 'কল করুন' : 'Call'}
                   </button>
@@ -485,22 +508,23 @@ export default function ServiceProvidersPage() {
             )}
           </div>
         )}
+        </LoadGate>
       </main>
 
       {/* Cascading Area Picker Modal */}
       {areaModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
-          <div className="bg-white dark:bg-gray-800 rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-gray-100">
-              <h3 className="text-base font-bold font-bangla text-gray-900">
+          <div className="bg-app-card rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-stroke-subtle">
+              <h3 className="text-base font-bold font-bangla text-content-primary">
                 📍 {isBangla ? 'এলাকা নির্বাচন করুন' : 'Select Location'}
               </h3>
-              <button onClick={() => setAreaModalOpen(false)} className="text-gray-400 hover:text-gray-600">✕</button>
+              <button onClick={() => setAreaModalOpen(false)} className="text-content-secondary hover:text-content-secondary">✕</button>
             </div>
 
             <div className="space-y-3">
               <div>
-                <label className="block text-xs font-bold text-gray-600 mb-1">১. বিভাগ</label>
+                <label className="block text-xs font-bold text-content-secondary mb-1">{isBangla ? '১. বিভাগ' : '1. Division'}</label>
                 <div className="grid grid-cols-4 gap-1">
                   {availableDivisions.map((div) => (
                     <button
@@ -517,7 +541,7 @@ export default function ServiceProvidersPage() {
                         }
                       }}
                       className={`p-1.5 rounded-lg text-xs font-bangla border ${
-                        selectedDivisionId === div.id ? 'bg-green-700 text-white font-bold' : 'bg-gray-50'
+                        selectedDivisionId === div.id ? 'bg-green-700 text-white font-bold' : 'bg-app-elevated'
                       }`}
                     >
                       {isBangla ? div.nameBn : div.nameEn}
@@ -527,7 +551,7 @@ export default function ServiceProvidersPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-gray-600 mb-1">২. জেলা</label>
+                <label className="block text-xs font-bold text-content-secondary mb-1">{isBangla ? '২. জেলা' : '2. District'}</label>
                 <div className="grid grid-cols-3 gap-1 max-h-36 overflow-y-auto p-1 border rounded-lg">
                   {availableDistricts.map((dist) => (
                     <button
@@ -539,7 +563,7 @@ export default function ServiceProvidersPage() {
                         if (firstUpazila) setSelectedUpazilaId(firstUpazila.id);
                       }}
                       className={`p-1.5 rounded-md text-xs font-bangla border ${
-                        selectedDistrictId === dist.id ? 'bg-blue-600 text-white font-bold' : 'bg-gray-50'
+                        selectedDistrictId === dist.id ? 'bg-green-600 text-white font-bold' : 'bg-app-elevated'
                       }`}
                     >
                       {isBangla ? dist.nameBn : dist.nameEn}
@@ -549,14 +573,14 @@ export default function ServiceProvidersPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-gray-600 mb-1">৩. উপজেলা/থানা</label>
+                <label className="block text-xs font-bold text-content-secondary mb-1">{isBangla ? '৩. উপজেলা/থানা' : '3. Upazila/Thana'}</label>
                 <div className="grid grid-cols-2 gap-1 max-h-36 overflow-y-auto p-1 border rounded-lg">
                   {availableUpazilas.map((u) => (
                     <button
                       key={u.id}
                       onClick={() => setSelectedUpazilaId(u.id)}
                       className={`p-1.5 rounded-md text-xs font-bangla border text-left ${
-                        selectedUpazilaId === u.id ? 'bg-green-100 border-green-600 font-bold' : 'bg-gray-50'
+                        selectedUpazilaId === u.id ? 'bg-app-tinted border-stroke-active font-bold' : 'bg-app-elevated'
                       }`}
                     >
                       {isBangla ? u.nameBn : u.nameEn}

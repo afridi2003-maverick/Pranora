@@ -135,10 +135,10 @@ export function ReportListingModal({
       {isSuccess ? (
         <div className="py-6 text-center space-y-4">
           <span className="text-4xl block">🛡️</span>
-          <h3 className="text-base font-bold text-foreground">
+          <h3 className="text-base font-bold text-content-primary">
             {isBangla ? 'রিপোর্ট সফলভাবে জমা হয়েছে' : 'Report Submitted Successfully'}
           </h3>
-          <p className="text-xs text-foreground-secondary max-w-sm mx-auto leading-relaxed">
+          <p className="text-xs text-content-secondary max-w-sm mx-auto leading-relaxed">
             {isBangla
               ? 'আমাদের মডারেশন টিম অভিযোগটি গুরুত্বের সাথে পর্যালোচনা করবে। সুরক্ষা নিশ্চিত করতে প্রয়োজনবোধে বিজ্ঞাপনটি সরিয়ে দেওয়া হবে।'
               : 'Our moderation team will review this report carefully. The listing will be taken down if guidelines are violated.'}
@@ -152,11 +152,11 @@ export function ReportListingModal({
       ) : (
         <form onSubmit={handleSubmit} className="space-y-4 max-w-md">
           <div>
-            <p className="text-xs text-foreground-secondary font-medium">
+            <p className="text-xs text-content-secondary font-medium">
               {isBangla ? 'বিজ্ঞাপন: ' : 'Target Listing: '}
-              <span className="font-bold text-foreground">{title}</span>
+              <span className="font-bold text-content-primary">{title}</span>
             </p>
-            <p className="text-[11px] text-foreground-secondary mt-0.5">
+            <p className="text-[11px] text-content-secondary mt-0.5">
               {isBangla
                 ? 'প্রাণোরায় পোষা প্রাণী সম্পূর্ণ বিনামূল্যে দত্তক দেওয়া বাধ্যতামূলক। কোনো প্রকার অর্থ লেনদেন বা ভুয়া তথ্য নিষিদ্ধ।'
                 : 'Adoption on Pranora must be 100% free. Any monetary demand or fraudulent posting is strictly prohibited.'}
@@ -165,7 +165,7 @@ export function ReportListingModal({
 
           {/* Reason Radio Group */}
           <div className="space-y-2">
-            <label className="block text-xs font-bold text-foreground">
+            <label className="block text-xs font-bold text-content-primary">
               {isBangla ? 'রিপোর্টের কারণ নির্বাচন করুন:*' : 'Select Reason:*'}
             </label>
             <div className="space-y-1.5 max-h-56 overflow-y-auto pr-1">
@@ -178,19 +178,19 @@ export function ReportListingModal({
                     onClick={() => setReason(r.id)}
                     className={`w-full p-2.5 rounded-lg border text-left transition-all flex flex-col gap-0.5 ${
                       isSelected
-                        ? 'border-rose-500 bg-rose-50/50 dark:bg-rose-950/20 ring-1 ring-rose-500'
-                        : 'border-stroke-subtle hover:bg-neutral-50 dark:hover:bg-neutral-800/50'
+                        ? 'border-danger-line bg-danger-soft ring-1 ring-emergency-600'
+                        : 'border-stroke-subtle hover:bg-app-elevated'
                     }`}
                   >
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold text-foreground">
+                      <span className="text-xs font-bold text-content-primary">
                         {isBangla ? r.bn : r.en}
                       </span>
-                      <span className={`text-xs ${isSelected ? 'text-rose-600' : 'text-neutral-400'}`}>
+                      <span className={`text-xs ${isSelected ? 'text-danger' : 'text-content-secondary'}`}>
                         {isSelected ? '●' : '○'}
                       </span>
                     </div>
-                    <span className="text-[11px] text-foreground-secondary">
+                    <span className="text-[11px] text-content-secondary">
                       {isBangla ? r.descBn : r.descEn}
                     </span>
                   </button>
@@ -201,10 +201,10 @@ export function ReportListingModal({
 
           {/* Additional Details */}
           <div className="space-y-1">
-            <label className="block text-xs font-bold text-foreground">
+            <label htmlFor="report-listing-modal-1" className="block text-xs font-bold text-content-primary">
               {isBangla ? 'অতিরিক্ত তথ্য (ঐচ্ছিক):' : 'Additional Details (Optional):'}
             </label>
-            <textarea
+            <textarea id="report-listing-modal-1"
               value={details}
               onChange={(e) => setDetails(e.target.value)}
               rows={3}
@@ -213,12 +213,12 @@ export function ReportListingModal({
                   ? 'কোনো স্ক্রিনশট লিংক, ফোন আলাপ বা সুনির্দিষ্ট তথ্যের উল্লেখ থাকলে লিখুন...'
                   : 'Mention any specific evidence, phone conversation, or details...'
               }
-              className="w-full text-xs p-2.5 rounded-lg border border-stroke-subtle bg-white dark:bg-neutral-900 text-foreground focus:outline-none focus:ring-2 focus:ring-rose-500 resize-none"
+              className="w-full text-xs p-2.5 rounded-lg border border-stroke-subtle bg-app-card text-content-primary focus:outline-none focus:ring-2 focus:ring-emergency-600 resize-none"
             />
           </div>
 
           {errorMessage && (
-            <div className="p-2.5 bg-rose-100 text-rose-900 rounded-lg text-xs font-semibold">
+            <div className="p-2.5 bg-danger-soft text-danger rounded-lg text-xs font-semibold">
               {errorMessage}
             </div>
           )}

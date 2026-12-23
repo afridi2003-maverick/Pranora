@@ -10,13 +10,13 @@ import {
   Text,
   FlatList,
   TouchableOpacity,
-  SafeAreaView,
   Modal,
   TextInput,
   ScrollView,
   ActivityIndicator,
   StyleSheet,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocale } from '@pranora/i18n';
 import type { VerifiableRole, PendingRoleRequest, ProviderPendingDoc } from '@pranora/api';
 
@@ -33,7 +33,6 @@ const MOCK_ROLE_REQUESTS: PendingRoleRequest[] = [
     verified_at: null,
     verified_by: null,
     full_name: 'Kamal Hossain',
-    full_name_bn: 'কামাল হোসেন',
     phone: '+8801711223344',
     avatar_url: null,
   },
@@ -45,7 +44,6 @@ const MOCK_ROLE_REQUESTS: PendingRoleRequest[] = [
     verified_at: null,
     verified_by: null,
     full_name: 'Dr. Nadia Akter',
-    full_name_bn: 'ডা. নাদিয়া আক্তার',
     phone: '+8801855667788',
     avatar_url: null,
   },
@@ -57,7 +55,6 @@ const MOCK_ROLE_REQUESTS: PendingRoleRequest[] = [
     verified_at: null,
     verified_by: null,
     full_name: 'Prani Shelter BD',
-    full_name_bn: 'প্রাণী আশ্রয় BD',
     phone: '+8801933445566',
     avatar_url: null,
   },
@@ -293,9 +290,7 @@ export default function AdminVerificationsScreen() {
     if (!pendingAction) return '';
     if (pendingAction.type === 'role') {
       const req = pendingAction.target as PendingRoleRequest;
-      return isBn
-        ? (req.full_name_bn ?? req.full_name ?? '—')
-        : (req.full_name ?? req.full_name_bn ?? '—');
+      return req.full_name ?? '—';
     }
     const doc = pendingAction.target as ProviderPendingDoc;
     return isBn
@@ -305,7 +300,7 @@ export default function AdminVerificationsScreen() {
 
   // ── Render Role Card ──
   function renderRoleCard({ item }: { item: PendingRoleRequest }) {
-    const name = isBn ? (item.full_name_bn ?? item.full_name) : (item.full_name ?? item.full_name_bn);
+    const name = item.full_name;
     const roleLabel = isBn ? ROLE_LABEL_BN[item.role] : ROLE_LABEL_EN[item.role];
     return (
       <View style={styles.card}>

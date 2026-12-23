@@ -72,7 +72,7 @@ export function UploadDocumentModal({
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         {errorMsg && (
-          <div className="p-3 bg-red-50 text-red-700 text-xs rounded-lg border border-red-200">
+          <div className="p-3 bg-danger-soft text-danger text-xs rounded-lg border border-danger-line">
             {errorMsg}
           </div>
         )}

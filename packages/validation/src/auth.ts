@@ -1,5 +1,40 @@
 import { z } from 'zod';
-import { phoneSchema, emailSchema } from './common.ts';
+import { phoneSchema, emailSchema, normalizeBdPhoneInput } from './common.ts';
+
+export { normalizeBdPhoneInput };
+
+export const passwordSchema = z
+  .string()
+  .min(8, { message: 'Password must be at least 8 characters long' })
+  .max(128, { message: 'Password must be 128 characters or fewer' })
+  .regex(/[A-Za-z]/, { message: 'Password must contain at least one letter' })
+  .regex(/\d/, { message: 'Password must contain at least one number' });
+
+export const signUpSchema = z
+  .object({
+    fullName: z
+      .string()
+      .trim()
+      .min(2, { message: 'Full name must be at least 2 characters' })
+      .max(100, { message: 'Full name must be 100 characters or fewer' }),
+    phone: z
+      .string()
+      .trim()
+      .min(1, { message: 'Phone number is required' })
+      .transform(normalizeBdPhoneInput)
+      .pipe(phoneSchema),
+    email: emailSchema.transform((val) => val.toLowerCase()),
+    password: passwordSchema,
+    confirmPassword: z.string().min(1, { message: 'Please confirm your password' }),
+    locale: z.enum(['bn', 'en']).default('bn'),
+  })
+  .refine((data) => data.password === data.confirmPassword, {
+    message: 'Passwords do not match',
+    path: ['confirmPassword'],
+  });
+
+export type SignUpInput = z.input<typeof signUpSchema>;
+export type ValidatedSignUpInput = z.output<typeof signUpSchema>;
 
 export const sendPhoneOtpSchema = z.object({
   phone: phoneSchema,
@@ -75,35 +110,5 @@ export const requestRoleSchema = z.object({
   }),
   document_urls: z.array(z.string().url()).optional(),
   notes: z.string().max(500).optional(),
-});
-
-export const passwordSchema = z
-  .string()
-  .min(8, { message: 'Password must be at least 8 characters' })
-  .max(128, { message: 'Password must be under 128 characters' })
-  .regex(/[A-Za-z]/, { message: 'Password must contain at least one letter' })
-  .regex(/[0-9]/, { message: 'Password must contain at least one number' });
-
-export const registerSchema = z.object({
-  fullName: z.string().trim().min(2, 'Full name is required').max(100),
-  email: emailSchema,
-  phone: phoneSchema.optional().or(z.literal('')),
-  password: passwordSchema,
-});
-
-export const loginPasswordSchema = z.object({
-  email: emailSchema,
-  password: z.string().min(1, 'Password is required').max(128),
-});
-
-export const forgotPasswordSchema = z.object({
-  email: emailSchema,
-  locale: z.enum(['bn', 'en']).default('bn'),
-});
-
-export const resetPasswordSchema = z.object({
-  email: emailSchema,
-  code: z.string().trim().regex(/^\d{6}$/, 'Reset code must be 6 digits'),
-  newPassword: passwordSchema,
 });
 

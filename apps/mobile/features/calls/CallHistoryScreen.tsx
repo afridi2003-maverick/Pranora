@@ -10,6 +10,7 @@ import { useLocale } from '@pranora/i18n';
 import {
   getCallHistory,
   createSupabaseClient,
+  resolvePublicSupabaseConfig,
   type CallHistoryItem,
   type CallType,
 } from '@pranora/api';
@@ -30,17 +31,19 @@ export function CallHistoryScreen() {
 
   useEffect(() => {
     let active = true;
-    const supabase = createSupabaseClient(
-      'https://placeholder.supabase.co',
-      'placeholder'
-    );
+    const { url, key } = resolvePublicSupabaseConfig();
+    const supabase = createSupabaseClient(url, key);
     getCallHistory(supabase, {
       call_type: filterType === 'all' ? undefined : filterType,
       limit: 20,
       offset: 0,
-    }).then((res) => {
-      if (active) setItems(res);
-    });
+    })
+      .then((res) => {
+        if (active) setItems(res);
+      })
+      .catch(() => {
+        if (active) setItems([]);
+      });
     return () => {
       active = false;
     };
@@ -134,7 +137,7 @@ export function CallHistoryScreen() {
                     : isBangla
                       ? 'অডিও কল'
                       : 'Audio'}{' '}
-                  • {new Date(item.createdAt).toLocaleDateString()}
+                  • {new Date(item.createdAt).toLocaleDateString(isBangla ? 'bn-BD' : 'en-US')}
                   {item.durationSeconds
                     ? ` • ${formatDuration(item.durationSeconds)}`
                     : ''}
