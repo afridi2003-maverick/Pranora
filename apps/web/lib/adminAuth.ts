@@ -55,6 +55,8 @@ export function getSupabaseAdminClient(): SupabaseClient {
 
   return createClient(url, serviceKey, {
     auth: { autoRefreshToken: false, persistSession: false },
+    // Next.js would otherwise keep old answers and serve them again
+    global: { fetch: (input, init) => fetch(input, { ...init, cache: 'no-store' }) },
   });
 }
 

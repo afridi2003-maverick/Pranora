@@ -86,7 +86,9 @@ export async function validateSSLCommerzPayment(
     store_passwd: store.storePassword,
     format: 'json',
   });
-  const res = await fetch(`${host(store)}/validator/api/validationserverAPI.php?${query}`);
+  const res = await fetch(`${host(store)}/validator/api/validationserverAPI.php?${query}`, {
+    cache: 'no-store',
+  });
   if (!res.ok) throw new Error(`SSLCommerz validation answered HTTP ${res.status}`);
 
   const data = (await res.json()) as Record<string, string | undefined>;
