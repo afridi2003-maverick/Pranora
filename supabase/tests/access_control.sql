@@ -176,6 +176,20 @@ reset role;
 select set_config('request.jwt.claim.role', 'service_role', true);
 select is((select array_agg(public.take_request_slot('k', 2, 60) > 0) from generate_series(1, 3)), array[false, false, true], 'the third request over a limit of two must wait');
 
+-- ---------- Lost and found board, and call rooms ----------
+reset role;
+insert into public.animal_reports (id, reporter_id, kind, species, status, location) values
+  ('ac900000-0000-0000-0000-000000000001', 'ac000000-0000-0000-0000-000000000002', 'lost', 'cat', 'submitted', st_setsrid(st_makepoint(90.4, 23.8), 4326)::geography);
+select pg_temp.act_as('ac000000-0000-0000-0000-000000000001');
+select is((select count(*)::int from public.lost_found_board where id = 'ac900000-0000-0000-0000-000000000001'), 1, 'everyone can see other people''s lost posts on the board');
+select throws_ok($$ delete from public.lost_found_board where id = 'ac900000-0000-0000-0000-000000000001' $$, '42501', null, 'reports cannot be deleted through the board');
+select is(
+  (select (public.initiate_call(b.id, 'video')).room_name from public.bookings b where b.owner_id = auth.uid() order by b.id limit 1),
+  (select (public.initiate_call(b.id, 'video')).room_name from public.bookings b where b.owner_id = auth.uid() order by b.id limit 1),
+  'both sides of a call join the same room');
+select unalike((select room_name from public.call_sessions order by created_at desc limit 1),
+  '%' || (select left(b.id::text, 8) from public.bookings b where b.owner_id = auth.uid() order by b.id limit 1) || '%', 'the room name does not give away the booking');
+
 -- ---------- Signed-out visitors ----------
 reset role;
 select is_empty($$

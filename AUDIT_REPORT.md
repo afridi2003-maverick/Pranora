@@ -4,7 +4,12 @@
 
 ## Fix status (23 December 2026)
 
-Everything is committed on `afridi`. Nothing has been pushed, and no migration has been run on the real database.
+Everything is on the `afridi` branch. No migration has been run on the real database.
+
+A second audit was fixed on `main` at the same time (FIND-01 to FIND-34, see [`AUDIT_REPORT_ZIHAD.md`](AUDIT_REPORT_ZIHAD.md)). Both sets are merged here.
+`20261223130000_reconcile_parallel_fixes.sql` settles the places where they overlapped. From that audit this branch gained a read-only lost and found board
+(before, anyone could delete reports through it), private rescuer locations, SMS off by default, a locked `send-sms` function and call room names that cannot be guessed.
+
 Tested on a local copy with dummy data and a fake payment gateway and mail server.
 
 | Status | Issues |

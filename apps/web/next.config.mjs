@@ -21,6 +21,7 @@ const contentSecurityPolicy = [
 const nextConfig = {
   reactStrictMode: true,
   eslint: {
+    // CI runs ESLint as its own step
     ignoreDuringBuilds: true,
   },
   transpilePackages: [
@@ -31,7 +32,9 @@ const nextConfig = {
     '@pranora/i18n',
   ],
   images: {
-    formats: ['image/avif', 'image/webp'],
+    // AUDIT FIND-33/31: AVIF optimizer dropped until Next is patched for the
+    // AVIF image-optimizer advisory. WebP retained.
+    formats: ['image/webp'],
   },
   async headers() {
     return [
