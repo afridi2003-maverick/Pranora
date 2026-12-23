@@ -7,6 +7,7 @@ import { Button, Card, Chip, SearchBar, EmptyState } from '@pranora/ui';
 import {
   getServiceBySlug,
   getProvidersByServiceSlug,
+  listServiceOfferings,
   type ProviderServiceOffering,
   buildBookingUrl,
   buildDirectionsUrl,
@@ -16,6 +17,8 @@ import {
   getUpazilasByDistrict,
   getUpazilaById,
 } from '@pranora/api';
+import { useLiveData } from '../../../../../hooks/useLiveData';
+import { LoadGate } from '../../../../../components/LoadGate';
 
 const DEFAULT_DHAKA_COORDS = { lat: 23.7465, lng: 90.3752 };
 
@@ -62,15 +65,22 @@ export default function ServiceProvidersPage() {
   }, [isBangla]);
 
   // Fetch Providers
-  const providers = useMemo(() => {
-    return getProvidersByServiceSlug(slug, {
-      lat: userCoords.lat,
-      lng: userCoords.lng,
-      openNow: filterOpenNow,
-      govt: filterGovt,
-      maxPrice: maxPrice ?? undefined,
-    });
-  }, [slug, userCoords, filterOpenNow, filterGovt, maxPrice]);
+  const searchOptions = {
+    lat: userCoords.lat,
+    lng: userCoords.lng,
+    openNow: filterOpenNow,
+    govt: filterGovt,
+    maxPrice: maxPrice ?? undefined,
+  };
+  const [providers, , loadState] = useLiveData<ProviderServiceOffering[]>(
+    (client) => listServiceOfferings(client, slug, searchOptions),
+    {
+      empty: [],
+      sample: () => getProvidersByServiceSlug(slug, searchOptions),
+      deps: [slug, userCoords.lat, userCoords.lng, filterOpenNow, filterGovt, maxPrice],
+      requireAuth: false,
+    }
+  );
 
   // Filtered by Search Query
   const displayedProviders = useMemo(() => {
@@ -247,6 +257,7 @@ export default function ServiceProvidersPage() {
 
       {/* Main Content Area */}
       <main className="max-w-6xl mx-auto px-4 py-6">
+        <LoadGate state={loadState}>
         {displayedProviders.length === 0 ? (
           <EmptyState
             icon={<span className="text-2xl">🏥</span>}
@@ -315,8 +326,9 @@ export default function ServiceProvidersPage() {
                           {isBangla ? p.serviceNameBn : p.serviceNameEn}
                         </div>
                         <div className="text-[11px] text-gray-500 font-bangla">
-                          ⏱️ {isBangla ? `${p.durationMinutes} মিনিট` : `${p.durationMinutes} mins`} •{' '}
-                          👨‍⚕️ {isBangla ? `${p.vetsCount} জন ডাক্তার` : `${p.vetsCount} Doctor(s)`}
+                          ⏱️ {isBangla ? `${p.durationMinutes} মিনিট` : `${p.durationMinutes} mins`}
+                          {p.vetsCount > 0 &&
+                            ` • 👨‍⚕️ ${isBangla ? `${p.vetsCount} জন ডাক্তার` : `${p.vetsCount} Doctor(s)`}`}
                         </div>
                       </div>
                       <div className="text-right">
@@ -485,6 +497,7 @@ export default function ServiceProvidersPage() {
             )}
           </div>
         )}
+        </LoadGate>
       </main>
 
       {/* Cascading Area Picker Modal */}

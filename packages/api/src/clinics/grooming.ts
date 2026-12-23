@@ -1,4 +1,3 @@
-import type { TypedSupabaseClient } from '../client';
 import { getAllMockClinics } from './mock.ts';
 
 export type GroomingPackageType = 'bath_brush' | 'full_groom' | 'medicated_bath' | 'nail_ear_care';
@@ -159,12 +158,9 @@ export async function getGroomingSalons(_userLat: number, _userLng: number) {
   });
 }
 
-/**
- * Submits grooming appointment booking
- */
+/** Demo mode only: simulates a request. The live app books through createBooking. */
 export async function submitGroomingBooking(
-  input: GroomingBookingInput,
-  client?: TypedSupabaseClient | null
+  input: GroomingBookingInput
 ): Promise<GroomingBookingResult> {
   if (!input.petName || input.petName.trim().length === 0) {
     throw new Error('Pet name is required');
@@ -193,28 +189,6 @@ export async function submitGroomingBooking(
     paymentMethod: input.paymentMethod || 'cash',
     createdAt: new Date().toISOString(),
   };
-
-  if (client) {
-    try {
-      const { data, error } = await (client as any).from('bookings').insert({
-        id: bookingId,
-        code,
-        location_id: input.locationId,
-        booking_type: 'slot',
-        status: 'pending',
-        problem_note: `Grooming: ${pkg.nameEn}. Size: ${input.petSize}. Note: ${input.specialInstructions ?? 'None'}`,
-        payment_method: input.paymentMethod || 'cash',
-        starts_at: `${input.appointmentDate}T${input.appointmentTime}:00Z`,
-      }).select().single();
-
-      if (!error && data) {
-        result.bookingId = data.id;
-        result.code = data.code || code;
-      }
-    } catch {
-      // Fall through to in-memory record
-    }
-  }
 
   MOCK_GROOMING_BOOKINGS.unshift(result);
   return result;

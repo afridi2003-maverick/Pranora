@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
 import { useLocale } from '@pranora/i18n';
 import { Button, Card, Chip } from '@pranora/ui';
@@ -12,50 +12,49 @@ import {
   type OnlineConsultation,
   type OnlineConsultMode,
 } from '@pranora/api';
-import { getSupabaseBrowserClient } from '../../lib/supabase';
+import { useSession } from '../../hooks/useSession';
+import { useLiveData } from '../../hooks/useLiveData';
+import { useMyPets } from '../../hooks/useMyPets';
+import { LoadGate } from '../../components/LoadGate';
+import { NoPetsNotice } from '../../components/NoPetsNotice';
+import { PetPicker } from '../pets/PetPicker';
+import { DEMO_PETS } from './demoPets';
 
 export function OnlineConsultBooking() {
-  const { locale } = useLocale();
+  const { t, locale } = useLocale();
+  const { supabase, isLive, needsSignIn } = useSession();
+  const { pets, petsState, selectedPet, setSelectedPet } = useMyPets(DEMO_PETS);
   const isBangla = locale === 'bn';
 
-  const [vets, setVets] = useState<OnlineVetOption[]>([]);
+  const [vets, , vetsState] = useLiveData<OnlineVetOption[]>(listOnlineConsultVets, {
+    empty: [],
+    sample: () => listOnlineConsultVets(null),
+    requireAuth: false,
+  });
   const [selectedVetId, setSelectedVetId] = useState<string>('');
   const [callMode, setCallMode] = useState<OnlineConsultMode>('video');
   const [chiefComplaint, setChiefComplaint] = useState('');
-  const [consultations, setConsultations] = useState<OnlineConsultation[]>([]);
+  const [consultations, setConsultations, historyState] = useLiveData<OnlineConsultation[]>(
+    getMyOnlineConsultations,
+    { empty: [], sample: () => getMyOnlineConsultations(null) }
+  );
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [lastCreated, setLastCreated] = useState<OnlineConsultation | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-
-  useEffect(() => {
-    let active = true;
-    const supabase = getSupabaseBrowserClient();
-    listOnlineConsultVets(supabase)
-      .then((list) => {
-        if (!active) return;
-        setVets(list);
-        if (list[0]) setSelectedVetId(list[0].vetId);
-      })
-      .catch(() => {
-        if (active) setErrorMsg(isBangla ? 'চিকিৎসক তালিকা লোড করা যায়নি।' : 'Could not load vets.');
-      });
-    getMyOnlineConsultations(supabase)
-      .then((list) => {
-        if (active) setConsultations(list);
-      })
-      .catch(() => {
-        // Ignore history fetch errors
-      });
-    return () => {
-      active = false;
-    };
-  }, [isBangla]);
 
   const selectedVet = vets.find((v) => v.vetId === selectedVetId) ?? vets[0];
 
   const handleBook = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedVet) return;
+    if (needsSignIn) {
+      setErrorMsg(t('common:signInNotice.message'));
+      return;
+    }
+    if (!selectedPet) {
+      setErrorMsg(t('pets:needPet.message'));
+      return;
+    }
     if (chiefComplaint.trim().length < 5) {
       setErrorMsg(
         isBangla
@@ -67,12 +66,11 @@ export function OnlineConsultBooking() {
     setIsSubmitting(true);
     setErrorMsg(null);
     try {
-      const supabase = getSupabaseBrowserClient();
       const created = await createOnlineConsultation(
-        supabase,
+        isLive ? supabase : null,
         {
           vetId: selectedVet.vetId,
-          petId: '550e8400-e29b-41d4-a716-446655440201',
+          petId: selectedPet.id,
           callMode,
           chiefComplaint: chiefComplaint.trim(),
           scheduledAt: new Date(Date.now() + 1800 * 1000).toISOString(),
@@ -80,20 +78,15 @@ export function OnlineConsultBooking() {
         },
         {
           vetName: isBangla ? selectedVet.nameBn : selectedVet.nameEn,
-          originUrl: typeof window !== 'undefined' ? window.location.origin : undefined,
-          locale,
+          petName: selectedPet.name,
         }
       );
       setLastCreated(created);
       setConsultations((prev) => [created, ...prev]);
       setChiefComplaint('');
-    } catch (err) {
+    } catch {
       setErrorMsg(
-        err instanceof Error
-          ? err.message
-          : isBangla
-            ? 'বুকিং সম্পন্ন করা যায়নি। আবার চেষ্টা করুন।'
-            : 'Failed to create consultation booking.'
+        t('common:load.actionFailed')
       );
     } finally {
       setIsSubmitting(false);
@@ -123,24 +116,11 @@ export function OnlineConsultBooking() {
         <Card className="p-4 border-emerald-300 bg-emerald-50 dark:bg-emerald-950/30 space-y-2">
           <p className="text-sm font-medium text-emerald-900 dark:text-emerald-100">
             {isBangla
-              ? `পরামর্শ নিশ্চিত হয়েছে (${lastCreated.transactionId}) — ৳${lastCreated.feeBdt}`
-              : `Consultation booked (${lastCreated.transactionId}) — ৳${lastCreated.feeBdt}`}
+              ? `পরামর্শের অনুরোধ জমা হয়েছে (${lastCreated.transactionId}) — ৳${lastCreated.feeBdt}`
+              : `Consultation requested (${lastCreated.transactionId}) — ৳${lastCreated.feeBdt}`}
           </p>
           <div className="flex flex-wrap gap-3">
-            {lastCreated.checkoutUrl && (
-              <a
-                href={lastCreated.checkoutUrl}
-                className="text-xs font-semibold text-emerald-700 underline"
-              >
-                {isBangla ? 'SSLCommerz দিয়ে পেমেন্ট সম্পন্ন করুন' : 'Complete Payment via SSLCommerz'}
-              </a>
-            )}
-            <Link
-              href={`/${locale}/calls/${lastCreated.callMode}`}
-              className="text-xs font-semibold text-emerald-700 underline"
-            >
-              {isBangla ? 'কল রুমে যোগ দিন →' : 'Join Call Room →'}
-            </Link>
+            <p className="text-sm text-emerald-900 dark:text-emerald-100">{t('booking:consult.awaitingPayment')}</p>
           </div>
         </Card>
       )}
@@ -150,6 +130,8 @@ export function OnlineConsultBooking() {
           <h2 className="text-base font-semibold text-foreground">
             {isBangla ? 'অনলাইন পশু চিকিৎসক বেছে নিন' : 'Choose an Online Vet'}
           </h2>
+          <LoadGate state={vetsState}>
+          {vets.length === 0 && <p className="text-sm text-content-secondary">{t('booking:consult.noVets')}</p>}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
             {vets.map((vet) => {
               const selected = vet.vetId === selectedVetId;
@@ -192,9 +174,21 @@ export function OnlineConsultBooking() {
               );
             })}
           </div>
+          </LoadGate>
         </Card>
 
         <Card className="p-5 space-y-4">
+          <LoadGate state={petsState}>
+            {pets.length === 0 ? (
+              <NoPetsNotice />
+            ) : (
+              <PetPicker
+                pets={pets}
+                selectedPetId={selectedPet?.id ?? null}
+                onSelectPet={setSelectedPet}
+              />
+            )}
+          </LoadGate>
           <div className="space-y-2">
             <p className="text-sm font-semibold text-foreground">
               {isBangla ? 'পরামর্শের মাধ্যম' : 'Consultation Mode'}
@@ -218,10 +212,11 @@ export function OnlineConsultBooking() {
           </div>
 
           <div className="space-y-2">
-            <label className="block text-sm font-semibold text-foreground">
+            <label htmlFor="consult-complaint" className="block text-sm font-semibold text-foreground">
               {isBangla ? 'পোষ্যের লক্ষণ / মূল সমস্যা' : 'Pet Symptoms / Chief Complaint'}
             </label>
             <textarea
+              id="consult-complaint"
               rows={3}
               required
               minLength={5}
@@ -240,7 +235,7 @@ export function OnlineConsultBooking() {
             <p className="text-sm font-semibold text-foreground">
               {isBangla ? 'পরামর্শ ফি:' : 'Consultation Fee:'}{' '}
               <span className="text-emerald-700 dark:text-emerald-400">
-                ৳{selectedVet?.feeBdt ?? 500}
+                {selectedVet ? `৳${selectedVet.feeBdt}` : '—'}
               </span>
             </p>
             <Button
@@ -253,8 +248,8 @@ export function OnlineConsultBooking() {
                   ? 'প্রক্রিয়াকরণ...'
                   : 'Processing...'
                 : isBangla
-                  ? 'পেমেন্ট করে কনফার্ম করুন'
-                  : 'Pay & Confirm Consultation'}
+                  ? 'পরামর্শের অনুরোধ করুন'
+                  : 'Request Consultation'}
             </Button>
           </div>
         </Card>
@@ -264,6 +259,9 @@ export function OnlineConsultBooking() {
         <h2 className="text-base font-semibold text-foreground">
           {isBangla ? 'আমার অনলাইন পরামর্শসমূহ' : 'My Online Consultations'}
         </h2>
+        {historyState.status === 'error' && (
+          <p className="text-sm text-red-700 dark:text-red-300">{t('common:load.failed')}</p>
+        )}
         {consultations.map((c) => (
           <Card
             key={c.id}
@@ -288,11 +286,13 @@ export function OnlineConsultBooking() {
                 statusType={c.paymentStatus === 'paid' ? 'confirmed' : 'pending'}
                 label={c.paymentStatus}
               />
+              {c.status !== 'pending_payment' && (
               <Link href={`/${locale}/calls/${c.callMode}`}>
                 <Button variant="secondary">
                   {isBangla ? 'কল রুমে যোগ দিন' : 'Join Call'}
                 </Button>
               </Link>
+              )}
             </div>
           </Card>
         ))}

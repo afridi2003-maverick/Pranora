@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useLocale } from '@pranora/i18n';
+import { useSession } from '../../../../hooks/useSession';
 import { Card, Button } from '@pranora/ui';
 import {
   submitClinicSuggestion,
@@ -11,7 +12,8 @@ import {
 
 export default function SuggestClinicPage() {
   const router = useRouter();
-  const { isBangla, locale } = useLocale();
+  const { t, isBangla, locale } = useLocale();
+  const { supabase, isLive, needsSignIn } = useSession();
 
   const [name, setName] = useState('');
   const [nameEn, setNameEn] = useState('');
@@ -41,6 +43,10 @@ export default function SuggestClinicPage() {
     e.preventDefault();
     setErrorMsg(null);
 
+    if (needsSignIn) {
+      setErrorMsg(t('common:signInNotice.message'));
+      return;
+    }
     if (!name.trim() || name.length < 2) {
       setErrorMsg(isBangla ? 'ক্লিনিকের সঠিক নাম লিখুন' : 'Enter valid clinic name');
       return;
@@ -67,10 +73,10 @@ export default function SuggestClinicPage() {
         services: selectedServices,
         notes: notes.trim() || undefined,
         photoUrl: photoUrl.trim() || undefined,
-      });
+      }, isLive ? supabase : null);
       setSubmitted(res);
-    } catch (err: any) {
-      setErrorMsg(err.message || 'Failed to submit suggestion');
+    } catch {
+      setErrorMsg(t('common:load.actionFailed'));
     } finally {
       setSubmitting(false);
     }

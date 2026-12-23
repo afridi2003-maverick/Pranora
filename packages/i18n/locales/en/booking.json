@@ -174,5 +174,12 @@
       "sent": "Sent",
       "cancelled": "Muted"
     }
+  },
+  "review": {
+    "needVisit": "You can review this clinic after a completed visit booked here."
+  },
+  "consult": {
+    "awaitingPayment": "The call opens after the fee is paid. Your request is waiting for payment.",
+    "noVets": "No vets are offering online calls right now."
   }
 }

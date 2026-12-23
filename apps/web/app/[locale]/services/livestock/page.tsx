@@ -13,8 +13,17 @@ import {
   type LivestockCallResult,
   type LivestockSpecies,
 } from '@pranora/api';
+import { DemoOnly } from '../../../../components/DemoOnly';
 
 export default function LivestockServicesPage() {
+  return (
+    <DemoOnly liveHref="/clinics">
+      <LivestockServicesPageDemo />
+    </DemoOnly>
+  );
+}
+
+function LivestockServicesPageDemo() {
   const router = useRouter();
   const { isBangla, locale } = useLocale();
 

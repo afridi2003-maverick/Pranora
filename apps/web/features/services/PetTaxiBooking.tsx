@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { useLocale } from '@pranora/i18n';
 import { Button, Card, Chip, Input } from '@pranora/ui';
 import {
@@ -10,43 +10,47 @@ import {
   type PetTaxiRide,
   type PetTaxiVehicle,
 } from '@pranora/api';
-import { getSupabaseBrowserClient } from '../../lib/supabase';
+import { useSession } from '../../hooks/useSession';
+import { useLiveData } from '../../hooks/useLiveData';
+import { useMyPets } from '../../hooks/useMyPets';
+import { LoadGate } from '../../components/LoadGate';
+import { NoPetsNotice } from '../../components/NoPetsNotice';
+import { PetPicker } from '../pets/PetPicker';
+import { DEMO_PETS } from './demoPets';
 
 export function PetTaxiBooking() {
-  const { locale } = useLocale();
+  const { t, locale } = useLocale();
+  const { supabase, isLive, needsSignIn } = useSession();
+  const { pets, petsState, selectedPet, setSelectedPet } = useMyPets(DEMO_PETS);
   const isBangla = locale === 'bn';
 
-  const [pickupAddress, setPickupAddress] = useState('Road 7, Dhanmondi, Dhaka');
-  const [dropoffAddress, setDropoffAddress] = useState('PranoraCare Veterinary Clinic, Gulshan 2');
+  const [pickupAddress, setPickupAddress] = useState('');
+  const [dropoffAddress, setDropoffAddress] = useState('');
   const [vehicleType, setVehicleType] = useState<PetTaxiVehicle>('ac_car');
   const [needsCrate, setNeedsCrate] = useState(true);
   const [roundTrip, setRoundTrip] = useState(false);
   const [distanceKm, setDistanceKm] = useState(7);
-  const [paymentMethod, setPaymentMethod] = useState<'sslcommerz' | 'cash'>('sslcommerz');
-  const [rides, setRides] = useState<PetTaxiRide[]>([]);
+  const [paymentMethod, setPaymentMethod] = useState<'sslcommerz' | 'cash'>('cash');
+  const [rides, setRides, ridesState] = useLiveData<PetTaxiRide[]>(getMyPetTaxiRides, {
+    empty: [],
+    sample: () => getMyPetTaxiRides(null),
+  });
   const [lastRide, setLastRide] = useState<PetTaxiRide | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const estimatedFare = estimatePetTaxiFare(vehicleType, distanceKm, roundTrip, needsCrate);
 
-  useEffect(() => {
-    let active = true;
-    const supabase = getSupabaseBrowserClient();
-    getMyPetTaxiRides(supabase)
-      .then((list) => {
-        if (active) setRides(list);
-      })
-      .catch(() => {
-        // Keep empty rides list on failure
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
-
   const handleBook = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (needsSignIn) {
+      setErrorMsg(t('common:signInNotice.message'));
+      return;
+    }
+    if (!selectedPet) {
+      setErrorMsg(t('pets:needPet.message'));
+      return;
+    }
     if (pickupAddress.trim().length < 4 || dropoffAddress.trim().length < 4) {
       setErrorMsg(
         isBangla
@@ -58,11 +62,10 @@ export function PetTaxiBooking() {
     setIsSubmitting(true);
     setErrorMsg(null);
     try {
-      const supabase = getSupabaseBrowserClient();
       const created = await requestPetTaxi(
-        supabase,
+        isLive ? supabase : null,
         {
-          petId: '550e8400-e29b-41d4-a716-446655440201',
+          petId: selectedPet.id,
           pickupAddress: pickupAddress.trim(),
           dropoffAddress: dropoffAddress.trim(),
           vehicleType,
@@ -73,19 +76,14 @@ export function PetTaxiBooking() {
           paymentMethod,
         },
         {
-          originUrl: typeof window !== 'undefined' ? window.location.origin : undefined,
-          locale,
+          petName: selectedPet.name,
         }
       );
       setLastRide(created);
       setRides((prev) => [created, ...prev]);
-    } catch (err) {
+    } catch {
       setErrorMsg(
-        err instanceof Error
-          ? err.message
-          : isBangla
-            ? 'পেট ট্যাক্সি বুকিং ব্যর্থ হয়েছে। আবার চেষ্টা করুন।'
-            : 'Failed to request Pet Taxi.'
+        t('common:load.actionFailed')
       );
     } finally {
       setIsSubmitting(false);
@@ -118,21 +116,22 @@ export function PetTaxiBooking() {
               ? `পেট ট্যাক্সি অনুরোধ পাঠানো হয়েছে — আনুমানিক ভাড়া ৳${lastRide.estimatedFareBdt}`
               : `Pet Taxi requested — Estimated fare ৳${lastRide.estimatedFareBdt}`}
           </p>
-          {lastRide.checkoutUrl && (
-            <a
-              href={lastRide.checkoutUrl}
-              className="inline-block text-xs font-semibold text-emerald-700 underline"
-            >
-              {isBangla
-                ? 'SSLCommerz দিয়ে পেমেন্ট সম্পন্ন করুন →'
-                : 'Complete Payment via SSLCommerz →'}
-            </a>
-          )}
         </Card>
       )}
 
       <form onSubmit={handleBook}>
         <Card className="p-5 space-y-4">
+          <LoadGate state={petsState}>
+            {pets.length === 0 ? (
+              <NoPetsNotice />
+            ) : (
+              <PetPicker
+                pets={pets}
+                selectedPetId={selectedPet?.id ?? null}
+                onSelectPet={setSelectedPet}
+              />
+            )}
+          </LoadGate>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <label className="block text-sm font-medium text-foreground mb-1">
@@ -220,6 +219,7 @@ export function PetTaxiBooking() {
 
           <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-neutral-200 dark:border-neutral-800">
             <div className="flex items-center gap-2">
+              {!isLive && (
               <Button
                 type="button"
                 variant={paymentMethod === 'sslcommerz' ? 'secondary' : 'ghost'}
@@ -227,6 +227,7 @@ export function PetTaxiBooking() {
               >
                 {isBangla ? 'অনলাইন পেমেন্ট' : 'Online Payment'}
               </Button>
+              )}
               <Button
                 type="button"
                 variant={paymentMethod === 'cash' ? 'secondary' : 'ghost'}
@@ -263,6 +264,9 @@ export function PetTaxiBooking() {
         <h2 className="text-base font-semibold text-foreground">
           {isBangla ? 'আমার পেট ট্যাক্সি রাইডসমূহ' : 'My Pet Taxi Rides'}
         </h2>
+        {ridesState.status === 'error' && (
+          <p className="text-sm text-red-700 dark:text-red-300">{t('common:load.failed')}</p>
+        )}
         {rides.map((ride) => (
           <Card
             key={ride.id}

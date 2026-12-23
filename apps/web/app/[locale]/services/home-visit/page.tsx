@@ -10,8 +10,17 @@ import {
   type HomeVisitProviderOption,
   type HomeVisitBookingResult,
 } from '@pranora/api';
+import { DemoOnly } from '../../../../components/DemoOnly';
 
 export default function HomeVisitPage() {
+  return (
+    <DemoOnly liveHref="/services/home_vet_visit/providers">
+      <HomeVisitPageDemo />
+    </DemoOnly>
+  );
+}
+
+function HomeVisitPageDemo() {
   const router = useRouter();
   const { isBangla, locale } = useLocale();
 

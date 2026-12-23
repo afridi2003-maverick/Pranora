@@ -15,7 +15,7 @@ interface LiveDataOptions<T> {
   /** Shown while loading, when signed out, and after an error. */
   empty: T;
   /** Shown only in the demo account or when no backend is set up. */
-  sample: T | (() => T);
+  sample: T | (() => T | Promise<T>);
   /** Reload when any of these change. */
   deps?: DependencyList;
   /** Set to false for data anyone can read. */
@@ -43,12 +43,7 @@ export function useLiveData<T>(
     if (isLoading) return;
     const now = latest.current;
 
-    if (!isLive) {
-      setData(typeof now.sample === 'function' ? (now.sample as () => T)() : now.sample);
-      setStatus('ready');
-      return;
-    }
-    if (requireAuth && !userId) {
+    if (isLive && requireAuth && !userId) {
       setData(now.empty);
       setStatus('signedOut');
       return;
@@ -56,8 +51,12 @@ export function useLiveData<T>(
 
     let active = true;
     setStatus('loading');
-    now
-      .load(supabase)
+    const request = isLive
+      ? now.load(supabase)
+      : Promise.resolve(
+          typeof now.sample === 'function' ? (now.sample as () => T | Promise<T>)() : now.sample
+        );
+    request
       .then((result) => {
         if (!active) return;
         setData(result);

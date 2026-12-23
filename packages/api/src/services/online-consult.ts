@@ -10,7 +10,6 @@ import type {
   OnlineConsultStatus,
 } from '@pranora/validation';
 import type { TypedSupabaseClient } from '../client';
-import { buildGatewayUrl } from '../payments/sslcommerz';
 
 export interface OnlineVetOption {
   vetId: string;
@@ -35,7 +34,6 @@ export interface OnlineConsultation {
   feeBdt: number;
   paymentStatus: 'pending' | 'paid' | 'refunded';
   transactionId: string;
-  checkoutUrl?: string;
   scheduledAt: string;
   status: OnlineConsultStatus;
   createdAt: string;
@@ -54,8 +52,30 @@ async function getAuthenticatedUserId(
 }
 
 export async function listOnlineConsultVets(
-  _client: TypedSupabaseClient
+  client: TypedSupabaseClient | null
 ): Promise<OnlineVetOption[]> {
+  if (client) {
+    const { data, error } = await (client as any)
+      .from('vets')
+      .select('id, full_name_bn, full_name_en, specialization, consultation_fee')
+      .eq('online_consult', true)
+      .eq('verification', 'verified')
+      .not('consultation_fee', 'is', null)
+      .order('consultation_fee', { ascending: true });
+    if (error) throw new Error(`Failed to load vets: ${error.message}`);
+    return (data ?? []).map((v: any) => ({
+      vetId: v.id,
+      nameEn: v.full_name_en ?? v.full_name_bn ?? '',
+      nameBn: v.full_name_bn ?? v.full_name_en ?? '',
+      specialtyEn: v.specialization ?? '',
+      specialtyBn: v.specialization ?? '',
+      clinicName: '',
+      feeBdt: Math.round(Number(v.consultation_fee)),
+      rating: 0,
+      availableNow: false,
+    }));
+  }
+
   return [
     {
       vetId: '550e8400-e29b-41d4-a716-446655440101',
@@ -94,28 +114,24 @@ export async function listOnlineConsultVets(
 }
 
 export async function createOnlineConsultation(
-  client: TypedSupabaseClient,
+  client: TypedSupabaseClient | null,
   input: CreateOnlineConsultInput,
   options?: {
     vetName?: string;
     petName?: string;
-    customerName?: string;
-    customerPhone?: string;
-    originUrl?: string;
-    locale?: string;
   }
 ): Promise<OnlineConsultation> {
   const parsed = createOnlineConsultSchema.parse(input);
-  const locale = options?.locale === 'en' ? 'en' : 'bn';
-  const origin = options?.originUrl ?? 'https://pranora.com.bd';
   const userId = await getAuthenticatedUserId(client);
+  if (client && !userId) throw new Error('Authentication required');
 
   let createdId = `onl-${Date.now()}`;
   let tranId = `ONL-${Date.now()}`;
   let status: OnlineConsultStatus = 'confirmed';
+  let feeBdt = parsed.feeBdt;
   let createdAt = new Date().toISOString();
 
-  if (userId) {
+  if (client) {
     const { data, error } = await (
       client.rpc as unknown as (
         fn: string,
@@ -137,21 +153,10 @@ export async function createOnlineConsultation(
       createdId = data.id;
       tranId = data.transaction_id ?? tranId;
       status = data.status ?? 'pending_payment';
+      feeBdt = data.fee_bdt ?? feeBdt;
       createdAt = data.created_at ?? createdAt;
     }
   }
-
-  const gateway = buildGatewayUrl({
-    transactionId: tranId,
-    amount: parsed.feeBdt,
-    customerName: options?.customerName ?? 'Pet Owner',
-    customerPhone: options?.customerPhone ?? '+8801700000000',
-    productName: `Online Vet Consultation (${parsed.callMode})`,
-    successUrl: `${origin}/${locale}/checkout/callback`,
-    failUrl: `${origin}/${locale}/checkout/callback?status=FAILED`,
-    cancelUrl: `${origin}/${locale}/checkout/callback?status=CANCELLED`,
-    ipnUrl: `${origin}/api/payments/ipn`,
-  });
 
   return {
     id: createdId,
@@ -161,10 +166,9 @@ export async function createOnlineConsultation(
     petName: options?.petName ?? 'মতি (Moti)',
     callMode: parsed.callMode,
     chiefComplaint: parsed.chiefComplaint,
-    feeBdt: parsed.feeBdt,
+    feeBdt,
     paymentStatus: 'pending',
     transactionId: tranId,
-    checkoutUrl: gateway.GatewayPageURL,
     scheduledAt: parsed.scheduledAt,
     status,
     createdAt,
@@ -172,14 +176,15 @@ export async function createOnlineConsultation(
 }
 
 export async function getMyOnlineConsultations(
-  client: TypedSupabaseClient
+  client: TypedSupabaseClient | null
 ): Promise<OnlineConsultation[]> {
   const userId = await getAuthenticatedUserId(client);
+  if (client && !userId) throw new Error('Authentication required');
 
-  if (userId) {
+  if (client) {
     const { data, error } = await (client as any)
       .from('online_consultations')
-      .select('*')
+      .select('*, vet:vets(full_name_bn, full_name_en), pet:pets(name)')
       .eq('owner_user_id', userId)
       .order('created_at', { ascending: false });
 
@@ -190,9 +195,9 @@ export async function getMyOnlineConsultations(
     return (data ?? []).map((row: any) => ({
       id: row.id,
       vetId: row.vet_id ?? '',
-      vetName: 'Verified Veterinarian',
+      vetName: row.vet?.full_name_bn ?? row.vet?.full_name_en ?? '',
       petId: row.pet_id ?? '',
-      petName: 'Pet',
+      petName: row.pet?.name ?? '',
       callMode: row.call_mode,
       chiefComplaint: row.chief_complaint,
       feeBdt: row.fee_bdt,

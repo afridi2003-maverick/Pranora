@@ -12,11 +12,13 @@ import {
   buildTelUrl,
   getProviderReviews,
   calculateReviewSummary,
+  findReviewableBooking,
   submitProviderReview,
   type ReviewItem,
 } from '@pranora/api';
 import { ReportModal } from '../../components/ReportModal';
 import { useSession } from '../../../../hooks/useSession';
+import { useLiveData } from '../../../../hooks/useLiveData';
 
 const WEEKDAYS_EN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const WEEKDAYS_BN = ['রবিবার', 'সোমবার', 'মঙ্গলবার', 'বুধবার', 'বৃহস্পতিবার', 'শুক্রবার', 'শনিবার'];
@@ -24,31 +26,55 @@ const WEEKDAYS_BN = ['রবিবার', 'সোমবার', 'মঙ্গ�
 export default function ClinicDetailPage() {
   const params = useParams();
   const router = useRouter();
-  const { isBangla, locale } = useLocale();
-  const { supabase, isConfigured } = useSession();
+  const { t, isBangla, locale } = useLocale();
+  const { supabase, isLive, isLoading: sessionLoading, needsSignIn, user, profile } = useSession();
 
   const clinicId = (Array.isArray(params?.id) ? params.id[0] : (params?.id as string)) || '';
 
   const [clinic, setClinic] = useState<ClinicFullDetail | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
+  const [loadFailed, setLoadFailed] = useState<boolean>(false);
   const [selectedPhotoIdx, setSelectedPhotoIdx] = useState<number>(0);
   const [showAllHours, setShowAllHours] = useState<boolean>(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [reportModalOpen, setReportModalOpen] = useState<boolean>(false);
 
   // Reviews state (REV-1)
-  const [reviews, setReviews] = useState<ReviewItem[]>([]);
+  const [reviewBookingId, setReviewBookingId] = useState<string>('');
   const [writeReviewModalOpen, setWriteReviewModalOpen] = useState<boolean>(false);
   const [reviewRating, setReviewRating] = useState<number>(5);
   const [reviewVetId, setReviewVetId] = useState<string>('');
   const [reviewComment, setReviewComment] = useState<string>('');
   const [submittingReview, setSubmittingReview] = useState<boolean>(false);
 
-  useEffect(() => {
-    if (clinic?.provider.id) {
-      getProviderReviews(clinic.provider.id, isConfigured ? supabase : null).then(setReviews);
+  const providerId = clinic?.provider.id;
+  const [reviews, setReviews, reviewsState] = useLiveData<ReviewItem[]>(
+    async (client) => (providerId ? getProviderReviews(providerId, client) : []),
+    { empty: [], sample: [], deps: [providerId], requireAuth: false }
+  );
+
+  /** Only a finished visit can be reviewed, so find one before opening the form. */
+  const openReviewForm = async () => {
+    if (!providerId) return;
+    if (needsSignIn) {
+      showToast(t('common:signInNotice.message'));
+      return;
     }
-  }, [clinic?.provider.id, isConfigured, supabase]);
+    if (isLive) {
+      try {
+        const bookingId = await findReviewableBooking(supabase, providerId);
+        if (!bookingId) {
+          showToast(t('booking:review.needVisit'));
+          return;
+        }
+        setReviewBookingId(bookingId);
+      } catch {
+        showToast(t('common:load.actionFailed'));
+        return;
+      }
+    }
+    setWriteReviewModalOpen(true);
+  };
 
   const reviewSummary = useMemo(() => calculateReviewSummary(reviews), [reviews]);
 
@@ -58,24 +84,24 @@ export default function ClinicDetailPage() {
     try {
       const newRev = await submitProviderReview(
         {
-          bookingId: typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `b-${Date.now()}`,
+          bookingId: reviewBookingId || `demo-${Date.now()}`,
           providerId: clinic.provider.id,
           vetId: reviewVetId || undefined,
           rating: reviewRating,
           comment: reviewComment,
         },
         {
-          id: 'current-user',
-          name: isBangla ? 'পেট অভিভাবক' : 'Verified Pet Parent',
+          id: user?.id ?? 'demo-user',
+          name: profile?.full_name || (isBangla ? 'পেট অভিভাবক' : 'Pet Parent'),
         },
-        isConfigured ? supabase : null
+        isLive ? supabase : null
       );
       setReviews((prev) => [newRev, ...prev]);
       setWriteReviewModalOpen(false);
       setReviewComment('');
-      setToastMessage(isBangla ? 'রিভিউ সফলভাবে জমা হয়েছে!' : 'Review submitted successfully!');
-    } catch (err) {
-      console.error(err);
+      showToast(isBangla ? 'রিভিউ সফলভাবে জমা হয়েছে!' : 'Review submitted successfully!');
+    } catch {
+      showToast(t('common:load.actionFailed'));
     } finally {
       setSubmittingReview(false);
     }
@@ -88,14 +114,17 @@ export default function ClinicDetailPage() {
         setLoading(false);
         return;
       }
+      if (sessionLoading) return;
       setLoading(true);
+      setLoadFailed(false);
       try {
-        const data = await getClinicFullDetail(clinicId, isConfigured ? supabase : null);
+        const data = await getClinicFullDetail(clinicId, isLive ? supabase : null);
         if (isMounted) {
           setClinic(data);
         }
       } catch (err) {
         console.error('Failed to load clinic detail:', err);
+        if (isMounted) setLoadFailed(true);
       } finally {
         if (isMounted) setLoading(false);
       }
@@ -104,7 +133,7 @@ export default function ClinicDetailPage() {
     return () => {
       isMounted = false;
     };
-  }, [clinicId, isConfigured, supabase]);
+  }, [clinicId, isLive, sessionLoading, supabase]);
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
@@ -180,9 +209,11 @@ export default function ClinicDetailPage() {
         <Card className="p-8">
           <EmptyState
             icon={<span className="text-4xl">🏥</span>}
-            title={isBangla ? 'ক্লিনিক পাওয়া যায়নি' : 'Clinic Not Found'}
+            title={loadFailed ? t('common:load.failed') : isBangla ? 'ক্লিনিক পাওয়া যায়নি' : 'Clinic Not Found'}
             description={
-              isBangla
+              loadFailed
+                ? ''
+                : isBangla
                 ? 'অনুরোধকৃত ক্লিনিকের তথ্য খুঁজে পাওয়া যায়নি অথবা এটি মুছে ফেলা হয়েছে।'
                 : 'The requested clinic could not be found or has been removed.'
             }
@@ -674,7 +705,7 @@ export default function ClinicDetailPage() {
             <Button
               variant="primary"
               size="sm"
-              onClick={() => setWriteReviewModalOpen(true)}
+              onClick={openReviewForm}
               className="bg-green-700 hover:bg-green-800 text-white font-bangla font-semibold flex items-center gap-1.5 self-start sm:self-auto cursor-pointer"
             >
               <span>✍️</span>
@@ -716,7 +747,7 @@ export default function ClinicDetailPage() {
           <div className="space-y-4">
             {reviews.length === 0 ? (
               <p className="text-xs text-gray-400 font-bangla text-center py-6">
-                {isBangla ? 'এখনও কোনো রিভিউ জমা পড়েনি।' : 'No reviews submitted yet.'}
+                {reviewsState.status === 'error' ? t('common:load.failed') : isBangla ? 'এখনও কোনো রিভিউ জমা পড়েনি।' : 'No reviews submitted yet.'}
               </p>
             ) : (
               reviews.map((rev) => (
