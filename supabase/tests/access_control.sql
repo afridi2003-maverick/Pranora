@@ -69,6 +69,77 @@ select pg_temp.act_as('ac000000-0000-0000-0000-000000000002');
 select lives_ok($$ select public.update_booking_status('ac400000-0000-0000-0000-000000000001', 'confirmed') $$, 'the clinic can confirm its booking');
 select lives_ok($$ select public.record_cash_payment('ac400000-0000-0000-0000-000000000001', 500) $$, 'the clinic can record a cash payment');
 
+-- ---------- Direct writes to money and booking tables ----------
+select pg_temp.act_as('ac000000-0000-0000-0000-000000000001');
+select throws_ok($$ insert into public.payments (booking_id, user_id, amount, method, status, gateway_tran_id) values ('ac400000-0000-0000-0000-000000000001', 'ac000000-0000-0000-0000-000000000001', 1, 'bkash', 'paid', 'FAKE') $$, '42501', null, 'customers cannot create payments');
+select throws_ok($$ insert into public.orders (code, owner_id, provider_id, shipping_address, phone, subtotal, total, payment_status) values ('FAKE', 'ac000000-0000-0000-0000-000000000001', 'ac100000-0000-0000-0000-000000000001', 'a', '1', 1, 1, 'paid') $$, '42501', null, 'customers cannot create orders directly');
+select is_empty($$ update public.bookings set price = 1 where id = 'ac400000-0000-0000-0000-000000000001' returning id $$, 'customers cannot edit their booking price');
+
+-- ---------- Provider trust fields ----------
+select throws_ok($$ insert into public.providers (owner_user_id, type, name_en, phone, verification) values ('ac000000-0000-0000-0000-000000000001', 'vet_clinic', 'Fake', '1', 'verified') $$, null, null, 'nobody can register an already verified clinic');
+select lives_ok($$ insert into public.providers (owner_user_id, type, name_en, phone, verification) values ('ac000000-0000-0000-0000-000000000001', 'vet_clinic', 'New', '1', 'pending') $$, 'an application for review is accepted');
+select throws_ok($$ update public.providers set verification = 'verified' where name_en = 'New' $$, null, null, 'owners cannot verify themselves');
+select lives_ok($$ update public.providers set phone = '2' where name_en = 'New' $$, 'owners can still edit contact details');
+
+-- ---------- Schedules and booking times ----------
+select pg_temp.act_as('ac000000-0000-0000-0000-000000000003');
+select throws_ok($$ select public.save_schedule_rules('ac200000-0000-0000-0000-000000000001', null, '[]') $$, null, null, 'an unrelated clinic cannot change opening hours');
+select is_empty($$ select id from public.bookings where id = 'ac400000-0000-0000-0000-000000000001' $$, 'an unrelated clinic cannot read the booking');
+
+select pg_temp.act_as('ac000000-0000-0000-0000-000000000002');
+select lives_ok($$ select public.save_schedule_rules('ac200000-0000-0000-0000-000000000001', null,
+  (select jsonb_agg(jsonb_build_object('weekday', d, 'startTime', '10:00', 'endTime', '17:00', 'mode', 'slot', 'slotMinutes', 20, 'capacity', 1)) from generate_series(0, 6) d)) $$, 'the clinic can set its opening hours');
+select isnt_empty($$ select id from public.bookings where id = 'ac400000-0000-0000-0000-000000000001' $$, 'the clinic can read its booking');
+
+create function pg_temp.slot(p_days int, p_time time) returns timestamptz language sql as $$
+  select ((now() at time zone 'Asia/Dhaka')::date + p_days + p_time) at time zone 'Asia/Dhaka' $$;
+create function pg_temp.book(p_at timestamptz) returns jsonb language sql as $$
+  select public.create_booking('ac200000-0000-0000-0000-000000000001', 'ac300000-0000-0000-0000-000000000001', 'slot', null, null, p_at) $$;
+
+select pg_temp.act_as('ac000000-0000-0000-0000-000000000001');
+select throws_ok($$ select pg_temp.book(pg_temp.slot(-7, '10:20')) $$, null, null, 'a past slot is refused');
+select throws_ok($$ select pg_temp.book(pg_temp.slot(7, '03:00')) $$, null, null, 'a slot outside opening hours is refused');
+select throws_ok($$ select pg_temp.book(pg_temp.slot(7, '10:07')) $$, null, null, 'a time between slots is refused');
+select throws_ok($$ select pg_temp.book(pg_temp.slot(7, '16:50')) $$, null, null, 'a slot that runs past closing is refused');
+select lives_ok($$ select pg_temp.book(pg_temp.slot(7, '10:20')) $$, 'an open slot can be booked');
+select throws_ok($$ select pg_temp.book(pg_temp.slot(7, '10:20')) $$, null, null, 'the same slot cannot be booked twice');
+select is((select price from public.bookings where starts_at = pg_temp.slot(7, '10:20')), 500.00, 'the price comes from the clinic');
+select lives_ok($$ select public.reschedule_booking((select id from public.bookings where starts_at = pg_temp.slot(7, '10:20')), pg_temp.slot(8, '11:00')) $$, 'a booking can be moved to an open slot');
+select lives_ok($$ select public.cancel_booking((select id from public.bookings where starts_at = pg_temp.slot(8, '11:00')), 'x') $$, 'a booking can be cancelled');
+select throws_ok($$ select public.reschedule_booking((select id from public.bookings where starts_at = pg_temp.slot(8, '11:00')), pg_temp.slot(9, '11:00')) $$, null, null, 'a cancelled booking cannot be revived');
+
+-- ---------- Rescue reports ----------
+select lives_ok($$ insert into public.animal_reports (reporter_id, kind, species, urgency, location) values ('ac000000-0000-0000-0000-000000000001', 'injured', 'dog', 'critical', st_setsrid(st_makepoint(90.4, 23.7), 4326)) $$, 'a critical rescue report is saved');
 reset role;
+select isnt_empty($$ select id from public.notifications where user_id = 'ac000000-0000-0000-0000-000000000004' $$, 'an admin is alerted when no shelter covers the area');
+
+-- ---------- Admin role and blocked accounts ----------
+select pg_temp.act_as('ac000000-0000-0000-0000-000000000001');
+select throws_ok($$ insert into public.user_roles (user_id, role, status) values ('ac000000-0000-0000-0000-000000000001', 'admin', 'pending') $$, '42501', null, 'admin rights cannot be requested');
+select lives_ok($$ insert into public.user_roles (user_id, role, status) values ('ac000000-0000-0000-0000-000000000001', 'rescuer', 'pending') $$, 'other roles can be requested');
+
+reset role;
+select set_config('request.jwt.claim.role', 'service_role', true);
+insert into public.payments (booking_id, user_id, amount, method, status, gateway_tran_id)
+  values ('ac400000-0000-0000-0000-000000000001', 'ac000000-0000-0000-0000-000000000001', 500, 'bkash', 'paid', 'AC-TRAN');
+update public.bookings set status = 'cancelled_by_provider' where id = 'ac400000-0000-0000-0000-000000000001';
+select is((select refund_status from public.payments where gateway_tran_id = 'AC-TRAN'), 'requested', 'cancelling a paid booking requests a refund');
+update public.profiles set account_status = 'blocked', is_blocked = true where id = 'ac000000-0000-0000-0000-000000000001';
+
+select pg_temp.act_as('ac000000-0000-0000-0000-000000000001');
+select throws_ok($$ update public.profiles set is_blocked = false where id = 'ac000000-0000-0000-0000-000000000001' $$, null, null, 'a blocked user cannot unblock themselves');
+select throws_ok($$ select pg_temp.book(pg_temp.slot(10, '10:20')) $$, null, null, 'a blocked user cannot book');
+
+-- ---------- Signed-out visitors ----------
+reset role;
+select is_empty($$
+  select p.proname from pg_proc p
+  where p.pronamespace = 'public'::regnamespace and p.prosecdef and p.prokind = 'f' and p.prorettype <> 'trigger'::regtype
+    and has_function_privilege('anon', p.oid, 'execute')
+    and not exists (select 1 from pg_depend d where d.objid = p.oid and d.deptype = 'e')
+    and p.proname not in ('is_admin', 'has_role', 'can_manage_location', 'can_manage_booking', 'available_slots',
+      'get_vet_schedule', 'is_location_open', 'nearby_clinics', 'confirm_email_verification')
+$$, 'only public lookups are open to signed-out visitors');
+
 select * from finish();
 rollback;
