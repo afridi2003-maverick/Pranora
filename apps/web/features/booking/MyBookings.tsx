@@ -14,6 +14,8 @@ import {
   type BookingDetails,
 } from '@pranora/api';
 import { useSession } from '../../hooks/useSession';
+import { useToast } from '../../components/ToastProvider';
+import { useOnlinePayment } from '../../hooks/useOnlinePayment';
 import { useLiveData } from '../../hooks/useLiveData';
 import { LoadGate } from '../../components/LoadGate';
 import { bookingErrorKey, formatDateTime, formatTime, toDhakaDate } from '../../lib/booking';
@@ -85,6 +87,20 @@ type BookingTab = 'upcoming' | 'past';
 export function MyBookings() {
   const { t, isBangla } = useLocale();
   const { supabase, isLive } = useSession();
+  const { available: canPayOnline, pay } = useOnlinePayment();
+  const { showToast } = useToast();
+  const [payingId, setPayingId] = useState<string | null>(null);
+
+  const payOnline = async (bookingId: string) => {
+    setPayingId(bookingId);
+    try {
+      await pay({ bookingId }, 'card');
+    } catch (err) {
+      console.error('Payment could not be started', err);
+      showToast({ type: 'warning', message: t('booking:online.startFailed') });
+      setPayingId(null);
+    }
+  };
   const [tab, setTab] = useState<BookingTab>('upcoming');
   const [bookings, setBookings, loadState] = useLiveData<BookingDetails[]>(listUserBookings, {
     empty: [],
@@ -394,7 +410,17 @@ export function MyBookings() {
                     </div>
                   )}
 
-                  <div className="flex items-center gap-2 self-end sm:self-auto">
+                  <div className="flex flex-wrap items-center gap-2 self-end sm:self-auto">
+                    {canPayOnline && booking.paymentStatus !== 'paid' && !!booking.price && (
+                      <Button
+                        variant="primary"
+                        size="sm"
+                        disabled={payingId !== null}
+                        onClick={() => payOnline(booking.id)}
+                      >
+                        {t('booking:online.payNow')}
+                      </Button>
+                    )}
                     {cutoff.canModify ? (
                       <>
                         <Button

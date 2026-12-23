@@ -1,8 +1,9 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { useLocale } from '@pranora/i18n';
 import { Modal, Button, Input, Textarea } from '@pranora/ui';
+import { useOnlinePayment } from '../../hooks/useOnlinePayment';
 import type { CartItem, CreateShopOrderInput } from '@pranora/validation';
 
 interface CheckoutModalProps {
@@ -27,7 +28,7 @@ export function CheckoutModal({
   onConfirmOrder,
   onOrderSuccess,
 }: CheckoutModalProps) {
-  const { isBangla } = useLocale();
+  const { t, isBangla } = useLocale();
 
   const [customerName, setCustomerName] = useState('');
   const [phone, setPhone] = useState('');
@@ -35,9 +36,13 @@ export function CheckoutModal({
   const [deliveryArea, setDeliveryArea] = useState<'dhaka' | 'outside'>('dhaka');
   const [paymentMethod, setPaymentMethod] = useState<'cash' | 'card'>('cash');
   const [notes, setNotes] = useState('');
+  const { available: canPayOnline, pay } = useOnlinePayment();
+  // The same number is sent when an order is retried, so it cannot be placed twice
+  const orderRef = useRef<string | null>(null);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [payNotice, setPayNotice] = useState<string | null>(null);
   const [createdOrderCode, setCreatedOrderCode] = useState<string | null>(null);
   const [createdOrderTotal, setCreatedOrderTotal] = useState<number | null>(null);
 
@@ -88,14 +93,26 @@ export function CheckoutModal({
         payment_method: paymentMethod,
         delivery_fee: deliveryFee,
         notes: combinedNotes || undefined,
+        client_ref: (orderRef.current ??= crypto.randomUUID()),
       };
 
       const result = await onConfirmOrder(orderPayload);
       setCreatedOrderTotal(result.total);
       setCreatedOrderCode(result.order_code);
+      orderRef.current = null;
       onOrderSuccess(result.order_code);
-    } catch (err: any) {
-      setErrorMsg(err.message || (isBangla ? 'অর্ডার প্রক্রিয়া সম্পন্ন করতে ব্যর্থ হয়েছে' : 'Failed to place order'));
+      if (paymentMethod === 'card' && canPayOnline) {
+        try {
+          await pay({ orderId: result.order_id }, 'card');
+        } catch (payErr) {
+          console.error('Payment could not be started', payErr);
+          setPayNotice(t('booking:online.orderSavedPayFailed'));
+        }
+      }
+    } catch (err) {
+      console.error('Order failed', err);
+      const outOfStock = err instanceof Error && /insufficient stock|not available/i.test(err.message);
+      setErrorMsg(t(outOfStock ? 'services:shop.outOfStockNow' : 'services:shop.orderFailed'));
     } finally {
       setIsSubmitting(false);
     }
@@ -163,6 +180,12 @@ export function CheckoutModal({
               </span>
             </div>
           </div>
+
+          {payNotice && (
+            <p role="alert" className="text-sm text-red-700 dark:text-red-200">
+              {payNotice}
+            </p>
+          )}
 
           <Button variant="primary" size="md" onClick={handleModalClose} className="w-full">
             {isBangla ? 'অর্ডার সমাপ্ত করুন' : 'Done'}
@@ -302,6 +325,7 @@ export function CheckoutModal({
                 </div>
               </label>
 
+              {canPayOnline && (
               <label
                 className={`flex items-start gap-2.5 p-3 rounded-xl border cursor-pointer text-xs transition-all ${
                   paymentMethod === 'card'
@@ -326,6 +350,7 @@ export function CheckoutModal({
                   </div>
                 </div>
               </label>
+              )}
             </div>
           </div>
 

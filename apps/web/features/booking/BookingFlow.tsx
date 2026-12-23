@@ -15,10 +15,10 @@ import {
   type CreateBookingResult,
   type PetRow,
   listMyPets,
-  createPaymentSession,
 } from '@pranora/api';
 import { PetPicker } from '../pets/PetPicker';
 import { useSession } from '../../hooks/useSession';
+import { useOnlinePayment, type OnlineMethod } from '../../hooks/useOnlinePayment';
 import { bookingErrorKey, formatTime, toDhakaDate } from '../../lib/booking';
 import { SignInNotice } from '../../components/SignInNotice';
 
@@ -31,6 +31,13 @@ export interface BookingFlowProps {
   onSuccess?: (result: CreateBookingResult) => void;
   onCancel?: () => void;
 }
+
+const PAYMENT_CHOICES: { method: 'cash' | OnlineMethod; icon: string }[] = [
+  { method: 'cash', icon: '💵' },
+  { method: 'bkash', icon: '📱' },
+  { method: 'nagad', icon: '⚡' },
+  { method: 'card', icon: '💳' },
+];
 
 export function BookingFlow({
   initialLocationId,
@@ -85,7 +92,10 @@ export function BookingFlow({
   const [problemNote, setProblemNote] = useState<string>('');
   const [attachmentUrl, setAttachmentUrl] = useState<string>('');
   const [attachments, setAttachments] = useState<string[]>([]);
-  const [paymentMethod, setPaymentMethod] = useState<'cash' | 'bkash' | 'nagad' | 'rocket' | 'card'>('cash');
+  const [paymentMethod, setPaymentMethod] = useState<'cash' | OnlineMethod>('cash');
+  const { available: canPayOnline, pay } = useOnlinePayment();
+  const [paymentError, setPaymentError] = useState<string | null>(null);
+  const [isPaying, setIsPaying] = useState(false);
 
   // Submission & Result
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
@@ -255,6 +265,19 @@ export function BookingFlow({
     setAttachmentUrl('');
   };
 
+  // The booking is already saved here, so a payment problem must not look like a booking problem
+  const startPayment = async (bookingId: string, method: OnlineMethod) => {
+    setPaymentError(null);
+    setIsPaying(true);
+    try {
+      await pay({ bookingId }, method);
+    } catch (err) {
+      console.error('Payment could not be started', err);
+      setPaymentError(t('booking:online.bookingSavedPayFailed'));
+      setIsPaying(false);
+    }
+  };
+
   // ── 6. Final Booking Submission ──────────────────────────────
   const handleConfirmBooking = async () => {
     if (!clinic || !selectedServiceId) {
@@ -308,28 +331,10 @@ export function BookingFlow({
         };
       }
 
-      // If user selected online payment (SSLCommerz: bKash, Nagad, Rocket, card)
-      if (paymentMethod !== 'cash') {
-        try {
-          const session = await createPaymentSession(null as any, {
-            bookingId: result.bookingId,
-            amount: selectedService?.price || 500,
-            method: paymentMethod,
-            customerName: selectedPet?.name || 'Pet Owner',
-            customerPhone: '01700000000',
-          });
-          if (session?.gatewayUrl && typeof window !== 'undefined') {
-            window.location.href = session.gatewayUrl;
-            return;
-          }
-        } catch {
-          // Fall through to show confirmation with pending payment
-        }
-      }
-
       setBookingResult(result);
       setCurrentStep(6);
       if (onSuccess) onSuccess(result);
+      if (isLive && paymentMethod !== 'cash') await startPayment(result.bookingId, paymentMethod);
     } catch (err) {
       console.error('Booking failed:', err);
       setSubmitError(t(`booking:errors.${bookingErrorKey(err)}`));
@@ -337,6 +342,8 @@ export function BookingFlow({
       setIsSubmitting(false);
     }
   };
+
+  const paymentChoices = PAYMENT_CHOICES.filter((c) => c.method === 'cash' || canPayOnline);
 
   // Step names
   const stepLabels = [
@@ -796,129 +803,44 @@ export function BookingFlow({
             </Card>
 
             {/* Payment Method Selector (PAY-1 & PAY-2) */}
-            <div className="space-y-3">
-              <h3 className="text-sm font-bold text-content-primary">
+            <fieldset className="space-y-3">
+              <legend className="text-sm font-bold text-content-primary mb-3">
                 💳 {t('booking:payment.method')}
-              </h3>
-
+              </legend>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                {/* Cash at clinic */}
-                <div
-                  onClick={() => setPaymentMethod('cash')}
-                  className={`p-3 rounded-xl border cursor-pointer flex items-center justify-between transition-all ${
-                    paymentMethod === 'cash'
-                      ? 'border-primary bg-green-50/50 dark:bg-green-950/20 ring-2 ring-primary/40'
-                      : 'border-stroke-subtle hover:border-stroke-medium'
-                  }`}
-                >
-                  <div className="flex items-center gap-2.5">
-                    <span className="text-xl">💵</span>
-                    <div>
-                      <div className="font-bold text-xs text-content-primary">
-                        {t('booking:payment.cash')}
-                      </div>
-                      <div className="text-[10px] text-content-secondary">
-                        {t('booking:payment.cashDesc')}
-                      </div>
-                    </div>
-                  </div>
-                  <input
-                    type="radio"
-                    name="payment"
-                    checked={paymentMethod === 'cash'}
-                    readOnly
-                    className="text-primary w-3.5 h-3.5"
-                  />
-                </div>
-
-                {/* bKash */}
-                <div
-                  onClick={() => setPaymentMethod('bkash')}
-                  className={`p-3 rounded-xl border cursor-pointer flex items-center justify-between transition-all ${
-                    paymentMethod === 'bkash'
-                      ? 'border-primary bg-pink-50/50 dark:bg-pink-950/20 ring-2 ring-primary/40'
-                      : 'border-stroke-subtle hover:border-stroke-medium'
-                  }`}
-                >
-                  <div className="flex items-center gap-2.5">
-                    <span className="text-xl">📱</span>
-                    <div>
-                      <div className="font-bold text-xs text-content-primary">
-                        {isBangla ? 'বিকাশ (bKash)' : 'bKash Online'}
-                      </div>
-                      <div className="text-[10px] text-content-secondary">
-                        {isBangla ? 'তাৎক্ষণিক পেমেন্ট ও নিশ্চিতকরণ' : 'Instant digital payment'}
-                      </div>
-                    </div>
-                  </div>
-                  <input
-                    type="radio"
-                    name="payment"
-                    checked={paymentMethod === 'bkash'}
-                    readOnly
-                    className="text-primary w-3.5 h-3.5"
-                  />
-                </div>
-
-                {/* Nagad */}
-                <div
-                  onClick={() => setPaymentMethod('nagad')}
-                  className={`p-3 rounded-xl border cursor-pointer flex items-center justify-between transition-all ${
-                    paymentMethod === 'nagad'
-                      ? 'border-primary bg-orange-50/50 dark:bg-orange-950/20 ring-2 ring-primary/40'
-                      : 'border-stroke-subtle hover:border-stroke-medium'
-                  }`}
-                >
-                  <div className="flex items-center gap-2.5">
-                    <span className="text-xl">⚡</span>
-                    <div>
-                      <div className="font-bold text-xs text-content-primary">
-                        {isBangla ? 'নগদ (Nagad)' : 'Nagad Online'}
-                      </div>
-                      <div className="text-[10px] text-content-secondary">
-                        {isBangla ? 'সহজ ও নিরাপদ মোবাইল পেমেন্ট' : 'Direct mobile banking'}
-                      </div>
-                    </div>
-                  </div>
-                  <input
-                    type="radio"
-                    name="payment"
-                    checked={paymentMethod === 'nagad'}
-                    readOnly
-                    className="text-primary w-3.5 h-3.5"
-                  />
-                </div>
-
-                {/* Card / SSLCommerz */}
-                <div
-                  onClick={() => setPaymentMethod('card')}
-                  className={`p-3 rounded-xl border cursor-pointer flex items-center justify-between transition-all ${
-                    paymentMethod === 'card'
-                      ? 'border-primary bg-blue-50/50 dark:bg-blue-950/20 ring-2 ring-primary/40'
-                      : 'border-stroke-subtle hover:border-stroke-medium'
-                  }`}
-                >
-                  <div className="flex items-center gap-2.5">
-                    <span className="text-xl">💳</span>
-                    <div>
-                      <div className="font-bold text-xs text-content-primary">
-                        {isBangla ? 'ভিসা / মাস্টারকার্ড / ইন্টারনেট ব্যাংকিং' : 'Debit/Credit Cards'}
-                      </div>
-                      <div className="text-[10px] text-content-secondary">
-                        {isBangla ? 'SSLCommerz সুরক্ষিত গেটওয়ে' : 'Secure SSLCommerz gateway'}
-                      </div>
-                    </div>
-                  </div>
-                  <input
-                    type="radio"
-                    name="payment"
-                    checked={paymentMethod === 'card'}
-                    readOnly
-                    className="text-primary w-3.5 h-3.5"
-                  />
-                </div>
+                {paymentChoices.map((choice) => (
+                  <label
+                    key={choice.method}
+                    className={`p-3 min-h-[56px] rounded-xl border cursor-pointer flex items-center justify-between gap-3 transition-colors ${
+                      paymentMethod === choice.method
+                        ? 'border-primary bg-green-50/50 dark:bg-green-950/20 ring-2 ring-primary/40'
+                        : 'border-stroke-subtle hover:border-stroke-medium'
+                    }`}
+                  >
+                    <span className="flex items-center gap-2.5 min-w-0">
+                      <span className="text-xl" aria-hidden="true">
+                        {choice.icon}
+                      </span>
+                      <span className="min-w-0">
+                        <span className="block font-bold text-sm text-content-primary">
+                          {t(`booking:payment.${choice.method}`)}
+                        </span>
+                        <span className="block text-xs text-content-secondary">
+                          {t(`booking:payment.${choice.method}Desc`)}
+                        </span>
+                      </span>
+                    </span>
+                    <input
+                      type="radio"
+                      name="payment"
+                      checked={paymentMethod === choice.method}
+                      onChange={() => setPaymentMethod(choice.method)}
+                      className="accent-primary w-4 h-4 shrink-0"
+                    />
+                  </label>
+                ))}
               </div>
-            </div>
+            </fieldset>
 
             <div className="flex justify-between pt-4 border-t border-stroke-subtle">
               <Button variant="ghost" size="sm" onClick={() => setCurrentStep(4)}>
@@ -976,6 +898,25 @@ export function BookingFlow({
             <p className="text-xs text-content-secondary max-w-sm mx-auto">
               {t('booking:success.instructions')}
             </p>
+
+            {paymentMethod !== 'cash' && isLive && (
+              <div className="max-w-sm mx-auto space-y-3">
+                {paymentError && (
+                  <p role="alert" className="text-sm text-red-700 dark:text-red-200">
+                    {paymentError}
+                  </p>
+                )}
+                <Button
+                  variant="primary"
+                  size="lg"
+                  isFullWidth
+                  disabled={isPaying}
+                  onClick={() => startPayment(bookingResult.bookingId, paymentMethod)}
+                >
+                  {t(isPaying ? 'booking:online.opening' : 'booking:online.payNow')}
+                </Button>
+              </div>
+            )}
 
             <div className="flex justify-center gap-3 pt-6 border-t border-stroke-subtle">
               <Button

@@ -90,7 +90,10 @@
     "paid": "Paid",
     "pending": "Pending",
     "receipt": "Cash Receipt",
-    "receiptNotice": "Cash collected at reception desk"
+    "receiptNotice": "Cash collected at reception desk",
+    "bkashDesc": "Pay from your bKash account",
+    "nagadDesc": "Pay from your Nagad account",
+    "cardDesc": "Card or internet banking"
   },
   "summary": {
     "clinic": "Clinic",
@@ -181,5 +184,28 @@
   "consult": {
     "awaitingPayment": "The call opens after the fee is paid. Your request is waiting for payment.",
     "noVets": "No vets are offering online calls right now."
+  },
+  "online": {
+    "payNow": "Pay online",
+    "opening": "Opening the payment page...",
+    "payAgain": "Try payment again",
+    "checkAgain": "Check again",
+    "startFailed": "The payment page could not be opened. Please try again.",
+    "bookingSavedPayFailed": "Your booking is saved, but the payment page could not be opened. Try again, or pay at the clinic.",
+    "orderSavedPayFailed": "Your order is saved, but the payment page could not be opened. You can pay when it is delivered.",
+    "paidTitle": "Payment received",
+    "paidText": "Thank you. Your payment is confirmed.",
+    "pendingTitle": "Checking your payment",
+    "pendingText": "We have not received confirmation yet. This can take a minute. Please do not pay again.",
+    "cancelledTitle": "Payment cancelled",
+    "cancelledText": "You have not been charged.",
+    "failedTitle": "Payment not completed",
+    "failedText": "The payment did not go through. If money left your account, contact support with the number below.",
+    "notFound": "We could not find this payment.",
+    "transaction": "Transaction ID",
+    "amountPaid": "Amount paid",
+    "amountDue": "Amount",
+    "toBookings": "View my bookings",
+    "toShop": "Back to the shop"
   }
 }
