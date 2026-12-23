@@ -8,7 +8,6 @@ import type {
   ProductFilter,
   CreateShopOrderInput,
   ShopOrder,
-  PaymentMethod,
 } from '@pranora/validation';
 
 export const MOCK_SHOP_PRODUCTS: Product[] = [
@@ -258,7 +257,8 @@ export async function createShopOrder(
       p_payment_method: input.payment_method as any,
       p_delivery_fee: input.delivery_fee,
       p_notes: input.notes ?? null,
-    });
+      p_client_ref: input.client_ref ?? null,
+    } as any);
 
     if (error) throw new Error(error.message || 'Failed to place shop order');
     return data as any;
@@ -360,44 +360,6 @@ export async function cancelShopOrder(
     success: true,
     order_id: orderId,
     status: 'cancelled',
-  };
-}
-
-/**
- * Initiates online payment for a shop order.
- */
-export async function initOrderOnlinePayment(
-  client: TypedSupabaseClient | null,
-  orderId: string,
-  method: PaymentMethod = 'card'
-): Promise<{
-  paymentId?: string;
-  orderId: string;
-  transactionId: string;
-  amount: number;
-  currency: string;
-  method: string;
-  status: string;
-}> {
-  if (client) {
-    const { data, error } = await client.rpc('init_order_online_payment', {
-      p_order_id: orderId,
-      p_method: method as any,
-      p_gateway: 'sslcommerz',
-    });
-
-    if (error) throw new Error(error.message || 'Failed to initiate order payment');
-    return data as any;
-  }
-
-  return {
-    paymentId: `pay-${Date.now()}`,
-    orderId,
-    transactionId: `PRN-ORD-${Date.now()}`,
-    amount: 1500,
-    currency: 'BDT',
-    method,
-    status: 'pending',
   };
 }
 

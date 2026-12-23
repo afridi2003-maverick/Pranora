@@ -32,7 +32,7 @@ select has_column('public', 'orders', 'payment_method',
 -- ── 3. RPC function existence checks ─────────────────────────
 
 select has_function('public', 'create_shop_order',
-  array['uuid', 'uuid', 'text', 'text', 'jsonb', 'payment_method', 'numeric', 'text'],
+  array['uuid', 'uuid', 'text', 'text', 'jsonb', 'payment_method', 'numeric', 'text', 'uuid'],
   'function public.create_shop_order exists');
 
 select has_function('public', 'cancel_shop_order',
