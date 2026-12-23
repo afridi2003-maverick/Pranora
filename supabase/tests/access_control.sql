@@ -139,6 +139,43 @@ select pg_temp.act_as('ac000000-0000-0000-0000-000000000003');
 select is_empty($$ select 1 from public.people where id = 'ac000000-0000-0000-0000-000000000001' $$, 'an unrelated clinic cannot see that owner');
 select throws_ok($$ update public.people set full_name = 'x' $$, '42501', null, 'nobody can write through the people view');
 
+-- ---------- Payments, email codes, limits, orders ----------
+reset role;
+select set_config('request.jwt.claim.role', 'service_role', true);
+update public.profiles set account_status = 'active', is_blocked = false where id = 'ac000000-0000-0000-0000-000000000001';
+insert into public.bookings (id, code, owner_id, location_id, provider_service_id, type, status, starts_at, price)
+  select 'ac400000-0000-0000-0000-000000000009', 'AC-PAY', owner_id, location_id, provider_service_id, 'slot', 'pending', now() + interval '20 days', 1000
+  from public.bookings where id = 'ac400000-0000-0000-0000-000000000001';
+insert into public.payments (booking_id, user_id, amount, method, status, gateway_tran_id)
+  values ('ac400000-0000-0000-0000-000000000009', 'ac000000-0000-0000-0000-000000000001', 1000, 'bkash', 'pending', 'AC-PAY-1');
+
+select throws_ok($$ select public.verify_and_complete_payment('AC-PAY-1', 'V1', '{"amount": 10, "currency": "BDT"}') $$, null, null, 'a payment of the wrong amount is refused');
+select throws_ok($$ select public.verify_and_complete_payment('AC-PAY-1', 'V1', '{}') $$, null, null, 'a payment without a confirmed amount is refused');
+select lives_ok($$ select public.verify_and_complete_payment('AC-PAY-1', 'V1', '{"amount": 1000, "currency": "BDT"}') $$, 'a confirmed payment completes');
+select is((select status::text || '/' || payment_status::text from public.bookings where id = 'ac400000-0000-0000-0000-000000000009'), 'confirmed/paid', 'the paid booking is confirmed');
+select is((select count(*)::int from public.provider_earnings_ledger where booking_id = 'ac400000-0000-0000-0000-000000000009'), 0, 'nothing is earned before the visit');
+update public.bookings set status = 'completed' where id = 'ac400000-0000-0000-0000-000000000009';
+select is((select net_amount from public.provider_earnings_ledger where booking_id = 'ac400000-0000-0000-0000-000000000009'), 900.00, 'the provider earns 90% after the visit');
+
+insert into public.email_verifications (id, user_id, email, purpose, code_hash, token_hash, expires_at)
+  values ('ac500000-0000-0000-0000-000000000001', 'ac000000-0000-0000-0000-000000000001', 'ac@test.local', 'account_email',
+    encode(sha256(convert_to('ac500000-0000-0000-0000-000000000001:ac@test.local:123456', 'UTF8')), 'hex'), 'x', now() + interval '10 minutes');
+select pg_temp.act_as('ac000000-0000-0000-0000-000000000001');
+select is((select count(*)::int from generate_series(1, 5) n where (public.confirm_email_verification('ac@test.local', '00000' || n) ->> 'success')::boolean), 0, 'wrong email codes are refused');
+select is(public.confirm_email_verification('ac@test.local', '123456') ->> 'code', 'too_many_attempts', 'after five wrong codes even the right one is refused');
+select throws_ok($$ select public.take_request_slot('k', 1, 60) $$, '42501', null, 'users cannot touch the request limits');
+select throws_ok($$ select public.check_signup_duplicates('+8801700000099', null) $$, '42501', null, 'users cannot look up who has an account');
+
+reset role;
+update auth.users set phone = '8801700000099', phone_confirmed_at = now() where id = 'ac000000-0000-0000-0000-000000000001';
+select pg_temp.act_as('ac000000-0000-0000-0000-000000000001');
+select throws_ok($$ update public.profiles set phone = '+8801711111111' where id = 'ac000000-0000-0000-0000-000000000001' $$, null, null, 'a confirmed phone number cannot be swapped for someone else''s');
+select lives_ok($$ update public.profiles set full_name = 'Customer Two' where id = 'ac000000-0000-0000-0000-000000000001' $$, 'the rest of the profile can still be edited');
+
+reset role;
+select set_config('request.jwt.claim.role', 'service_role', true);
+select is((select array_agg(public.take_request_slot('k', 2, 60) > 0) from generate_series(1, 3)), array[false, false, true], 'the third request over a limit of two must wait');
+
 -- ---------- Signed-out visitors ----------
 reset role;
 select is_empty($$
