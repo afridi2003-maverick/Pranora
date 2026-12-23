@@ -1,11 +1,13 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useCallback } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { useLocale } from '@pranora/i18n';
 import { ReportStatusTracker } from '../../../../features/rescue';
 import { getMyReportStatus, type MyReportStatusResponse } from '@pranora/api';
 import { useSession } from '../../../../hooks/useSession';
+import { useLiveData } from '../../../../hooks/useLiveData';
+import { LoadGate } from '../../../../components/LoadGate';
 
 const MOCK_REPORTS: Record<string, MyReportStatusResponse> = {
   'rep-demo-1': {
@@ -46,56 +48,38 @@ const MOCK_REPORTS: Record<string, MyReportStatusResponse> = {
   },
 };
 
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
 export default function RescueStatusPage() {
-  const { isBangla, locale } = useLocale();
+  const { t, isBangla, locale } = useLocale();
   const searchParams = useSearchParams();
   const router = useRouter();
-  const { supabase, isConfigured } = useSession();
+  const { supabase, isLive, needsSignIn } = useSession();
   const initialId = searchParams.get('id');
 
-  const [initialReport, setInitialReport] = useState<MyReportStatusResponse | null>(null);
+  const [initialReport, , loadState] = useLiveData<MyReportStatusResponse | null>(
+    async (client) => (initialId && UUID.test(initialId) ? getMyReportStatus(client, initialId) : null),
+    {
+      empty: null,
+      sample: () => (initialId && MOCK_REPORTS[initialId]) || null,
+      deps: [initialId],
+      requireAuth: Boolean(initialId),
+    }
+  );
 
-  const fetchReport = useCallback(async (reportId: string): Promise<MyReportStatusResponse | null> => {
-    if (isConfigured) {
+  const fetchReport = useCallback(
+    async (reportId: string): Promise<MyReportStatusResponse | null> => {
+      if (!isLive) return MOCK_REPORTS[reportId] ?? null;
+      if (needsSignIn) throw new Error(t('common:signInNotice.message'));
+      if (!UUID.test(reportId)) return null;
       try {
-        const live = await getMyReportStatus(supabase, reportId);
-        if (live) return live;
+        return await getMyReportStatus(supabase, reportId);
       } catch {
-        // Fallback to mock lookup when offline/demo ID
+        throw new Error(t('common:load.failed'));
       }
-    }
-
-    await new Promise((resolve) => setTimeout(resolve, 300));
-
-    if (MOCK_REPORTS[reportId]) {
-      return MOCK_REPORTS[reportId];
-    }
-
-    if (reportId.startsWith('rep-') || reportId.length > 5) {
-      return {
-        reportId,
-        kind: 'injured',
-        species: 'dog',
-        status: 'submitted',
-        statusBn: 'জমা',
-        statusEn: 'Submitted',
-        urgency: 'high',
-        areaText: 'Dhaka Metropolitan Area',
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-      };
-    }
-
-    return null;
-  }, [isConfigured, supabase]);
-
-  useEffect(() => {
-    if (initialId) {
-      fetchReport(initialId).then((data) => {
-        if (data) setInitialReport(data);
-      });
-    }
-  }, [initialId, fetchReport]);
+    },
+    [isLive, needsSignIn, supabase, t]
+  );
 
   return (
     <div className="min-h-screen bg-neutral-50 dark:bg-neutral-950 text-foreground">
@@ -111,11 +95,14 @@ export default function RescueStatusPage() {
           </p>
         </div>
 
+        <LoadGate state={loadState}>
         <ReportStatusTracker
+          key={initialId ?? ''}
           initialReport={initialReport}
           onSearch={fetchReport}
           onNewReport={() => router.push(`/${locale}/rescue/report`)}
         />
+        </LoadGate>
       </main>
     </div>
   );

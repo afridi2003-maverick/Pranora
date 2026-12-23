@@ -130,7 +130,7 @@ export function ReportStatusTracker({
         </label>
         <form onSubmit={handleSearch} className="flex gap-2">
           <Input
-            placeholder={isBangla ? 'যেমন: rep-123xyz বা UUID' : 'e.g. rep-123xyz or UUID'}
+            placeholder={isBangla ? 'রিপোর্ট জমার পর পাওয়া আইডি' : 'The ID you got after reporting'}
             value={reportIdInput}
             onChange={(e) => setReportIdInput(e.target.value)}
             className="flex-1"

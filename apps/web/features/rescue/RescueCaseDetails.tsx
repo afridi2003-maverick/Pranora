@@ -10,7 +10,6 @@ import { AddCaseUpdateForm } from './AddCaseUpdateForm';
 import { CloseCaseOutcomeModal } from './CloseCaseOutcomeModal';
 import { UrgentReportAlertBanner } from './UrgentReportAlertBanner';
 import { DuplicateReportsCard } from './DuplicateReportsCard';
-import { getMockDuplicatesForReport } from './caseDetailMockData';
 import type { PotentialDuplicateReport } from '@pranora/api';
 
 interface RescueCaseDetailsProps {
@@ -167,7 +166,7 @@ export function RescueCaseDetails({
       {/* Potential Duplicate Reports Detection & Merge (RSC-8) */}
       <DuplicateReportsCard
         currentReport={report}
-        duplicates={initialDuplicates ?? getMockDuplicatesForReport(report.id)}
+        duplicates={initialDuplicates}
         onMergeDuplicate={handleMergeDuplicate}
       />
 

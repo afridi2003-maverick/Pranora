@@ -3,10 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { useLocale } from '@pranora/i18n';
 import { Modal, Button, Input } from '@pranora/ui';
-import {
-  MOCK_VERIFIED_RESCUERS,
-  type RescuerProfileBrief,
-} from './assignmentMockData';
+import type { RescuerProfileBrief } from './assignmentMockData';
 
 interface AssignRescuerModalProps {
   isOpen: boolean;
@@ -17,8 +14,7 @@ interface AssignRescuerModalProps {
   lat?: number;
   lng?: number;
   onAssign: (caseId: string, rescuerId: string) => Promise<{ success: boolean; error?: string }>;
-  onFindNearby?: (params: { lat: number; lng: number; radius_m?: number }) => Promise<RescuerProfileBrief[]>;
-  rescuers?: RescuerProfileBrief[];
+  onFindNearby: (params: { lat: number; lng: number; radius_m?: number }) => Promise<RescuerProfileBrief[]>;
 }
 
 export function AssignRescuerModal({
@@ -31,31 +27,31 @@ export function AssignRescuerModal({
   lng,
   onAssign,
   onFindNearby,
-  rescuers = MOCK_VERIFIED_RESCUERS,
 }: AssignRescuerModalProps) {
-  const { isBangla } = useLocale();
+  const { t, isBangla } = useLocale();
   const [search, setSearch] = useState('');
   const [radiusFilterKm, setRadiusFilterKm] = useState<number | 'all'>('all');
-  const [activeList, setActiveList] = useState<RescuerProfileBrief[]>(rescuers);
+  const [activeList, setActiveList] = useState<RescuerProfileBrief[]>([]);
   const [isSubmittingId, setIsSubmittingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
-    if (lat != null && lng != null && onFindNearby) {
-      const radiusM = radiusFilterKm === 'all' ? undefined : radiusFilterKm * 1000;
-      onFindNearby({ lat, lng, radius_m: radiusM })
-        .then((items) => {
-          if (active && items.length > 0) setActiveList(items);
-        })
-        .catch(() => {});
-    } else {
-      setActiveList(rescuers);
-    }
+    if (!isOpen || lat == null || lng == null) return;
+    const radiusM = radiusFilterKm === 'all' ? undefined : radiusFilterKm * 1000;
+    onFindNearby({ lat, lng, radius_m: radiusM })
+      .then((items) => {
+        if (active) setActiveList(items);
+      })
+      .catch(() => {
+        if (!active) return;
+        setActiveList([]);
+        setError(t('common:load.failed'));
+      });
     return () => {
       active = false;
     };
-  }, [lat, lng, onFindNearby, radiusFilterKm, rescuers]);
+  }, [isOpen, lat, lng, onFindNearby, radiusFilterKm, t]);
 
   const filteredRescuers = activeList
     .filter((r) => {
@@ -67,8 +63,8 @@ export function AssignRescuerModal({
       return (
         r.name.toLowerCase().includes(q) ||
         r.name_bn.includes(q) ||
-        r.district_name_en.toLowerCase().includes(q) ||
-        r.district_name_bn.includes(q)
+        r.district_name_en?.toLowerCase().includes(q) ||
+        r.district_name_bn?.includes(q)
       );
     })
     .sort((a, b) => {
@@ -88,9 +84,8 @@ export function AssignRescuerModal({
       } else if (res.error) {
         setError(res.error);
       }
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Failed to assign rescuer';
-      setError(msg);
+    } catch {
+      setError(t('common:load.actionFailed'));
     } finally {
       setIsSubmittingId(null);
     }
@@ -209,9 +204,11 @@ export function AssignRescuerModal({
                     )}
                   </div>
 
-                  <p className="text-xs text-neutral-500">
-                    📍 {isBangla ? rescuer.district_name_bn : rescuer.district_name_en}
-                  </p>
+                  {rescuer.district_name_en && (
+                    <p className="text-xs text-neutral-500">
+                      📍 {isBangla ? rescuer.district_name_bn : rescuer.district_name_en}
+                    </p>
+                  )}
 
                   <div className="flex items-center gap-2 flex-wrap">
                     <span

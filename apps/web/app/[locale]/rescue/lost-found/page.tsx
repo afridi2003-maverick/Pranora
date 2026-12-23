@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import Link from 'next/link';
 import { useLocale } from '@pranora/i18n';
 import { Button } from '@pranora/ui';
@@ -14,31 +14,17 @@ import {
   type LostFoundBoardItem,
 } from '@pranora/api';
 import { useSession } from '../../../../hooks/useSession';
-import { useToast } from '../../../../components/ToastProvider';
+import { useLiveData } from '../../../../hooks/useLiveData';
+import { LoadGate } from '../../../../components/LoadGate';
 
 export default function LostFoundBoardPage() {
-  const { isBangla, locale } = useLocale();
-  const { supabase, isConfigured, isAuthenticated } = useSession();
-  const { showToast } = useToast();
+  const { t, isBangla, locale } = useLocale();
+  const { supabase, isLive, needsSignIn } = useSession();
 
-  const [items, setItems] = useState<LostFoundBoardItem[]>(MOCK_LOST_FOUND_ITEMS);
-
-  useEffect(() => {
-    if (!isConfigured) return;
-    let active = true;
-
-    getLostFoundBoard(supabase)
-      .then((data) => {
-        if (active && data && data.length > 0) {
-          setItems(data);
-        }
-      })
-      .catch(() => {});
-
-    return () => {
-      active = false;
-    };
-  }, [supabase, isConfigured]);
+  const [items, , loadState] = useLiveData<LostFoundBoardItem[]>(
+    (client) => getLostFoundBoard(client),
+    { empty: [], sample: MOCK_LOST_FOUND_ITEMS, requireAuth: false }
+  );
 
   const handleSubmitSighting = async (params: {
     reportId: string;
@@ -46,29 +32,13 @@ export default function LostFoundBoardPage() {
     locationText?: string;
     contactPhone?: string;
   }): Promise<{ success: boolean; error?: string }> => {
-    if (isConfigured && isAuthenticated) {
-      try {
-        await submitLostFoundSighting(supabase, params);
-        showToast({
-          type: 'success',
-          message: isBangla
-            ? 'সন্ধান বার্তা সফলভাবে পাঠানো হয়েছে'
-            : 'Sighting reported to pet owner',
-        });
-        return { success: true };
-      } catch (err) {
-        return {
-          success: false,
-          error: err instanceof Error ? err.message : 'Failed to submit sighting',
-        };
-      }
+    if (needsSignIn) return { success: false, error: t('common:signInNotice.message') };
+    try {
+      if (isLive) await submitLostFoundSighting(supabase, params);
+      return { success: true };
+    } catch {
+      return { success: false, error: t('common:load.actionFailed') };
     }
-    await new Promise((r) => setTimeout(r, 400));
-    showToast({
-      type: 'success',
-      message: isBangla ? 'সন্ধান বার্তা জমা হয়েছে' : 'Sighting sent',
-    });
-    return { success: true };
   };
 
   return (
@@ -99,10 +69,12 @@ export default function LostFoundBoardPage() {
         </div>
 
         {/* Board Component */}
+        <LoadGate state={loadState}>
         <LostFoundBoard
           initialItems={items}
           onSubmitSighting={handleSubmitSighting}
         />
+        </LoadGate>
       </main>
     </div>
   );

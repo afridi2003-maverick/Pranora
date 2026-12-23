@@ -3,10 +3,10 @@
 import React, { useState } from 'react';
 import { useLocale } from '@pranora/i18n';
 import { Card, Button, Modal } from '@pranora/ui';
-import type { AssignmentWithReport } from './assignmentMockData';
+import type { RescueAssignmentWithReport } from '@pranora/api';
 
 interface RescuerAssignmentCardProps {
-  item: AssignmentWithReport;
+  item: RescueAssignmentWithReport;
   onRespond: (assignmentId: string, accept: boolean, declineReason?: string) => Promise<void>;
   onViewCase?: (caseId: string) => void;
   isSubmitting?: boolean;

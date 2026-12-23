@@ -24,13 +24,14 @@ export function RescuerProfileCard({
   districtName,
   onSave,
 }: RescuerProfileCardProps) {
-  const { isBangla } = useLocale();
+  const { t, isBangla } = useLocale();
 
   const [isAvailable, setIsAvailable] = useState(initialAvailable);
   const [radiusKm, setRadiusKm] = useState(initialRadiusKm);
   const [species, setSpecies] = useState<SpeciesType[]>(initialSpecies);
   const [isSaving, setIsSaving] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
 
   const RADIUS_OPTIONS = [3, 5, 10, 15, 25];
 
@@ -54,12 +55,16 @@ export function RescuerProfileCard({
   const handleSave = async () => {
     setIsSaving(true);
     setSaveSuccess(false);
+    setSaveError(null);
     try {
       if (onSave) {
         await onSave({ isAvailable, radiusKm, species });
       }
       setSaveSuccess(true);
       setTimeout(() => setSaveSuccess(false), 3000);
+    } catch (err) {
+      const needsLocation = err instanceof Error && err.message === t('rescue:rescuer.needLocation');
+      setSaveError(needsLocation ? err.message : t('common:load.actionFailed'));
     } finally {
       setIsSaving(false);
     }
@@ -177,7 +182,9 @@ export function RescuerProfileCard({
 
       {/* Save Button */}
       <div className="mt-4 pt-3 border-t border-stroke-subtle flex items-center justify-between">
-        {saveSuccess ? (
+        {saveError ? (
+          <span role="alert" className="text-sm text-red-700 dark:text-red-300">{saveError}</span>
+        ) : saveSuccess ? (
           <span className="text-xs text-green-600 font-semibold flex items-center gap-1">
             ✓ {isBangla ? 'প্রোফাইল সেটিংস সংরক্ষিত হয়েছে' : 'Coverage profile updated'}
           </span>

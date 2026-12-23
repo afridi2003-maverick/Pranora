@@ -514,6 +514,9 @@ export function ShelterDashboard() {
                     </div>
                   </div>
                   <div className="flex items-center gap-2 self-end md:self-center">
+                    <Button variant="secondary" onClick={() => router.push(`/${locale}/rescue/cases/${c.id}`)}>
+                      {t('rescue:case.open')}
+                    </Button>
                     <Button
                       variant="primary"
                       onClick={() => setClosingCaseId(c.id)}

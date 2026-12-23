@@ -23,6 +23,8 @@ export interface AnimalReportRow {
   description: string | null;
   photos: string[];
   location: unknown;
+  lat?: number | null;
+  lng?: number | null;
   area_text: string | null;
   upazila_id: number | null;
   district_id: number | null;
@@ -244,6 +246,55 @@ export async function getRescueCaseById(
 
   if (error) throw error;
   return data as unknown as RescueCaseRow | null;
+}
+
+export interface RescueCaseWithReport {
+  rescueCase: RescueCaseRow;
+  report: AnimalReportRow;
+}
+
+/** A rescue case together with the report it came from. */
+export async function getRescueCaseWithReport(
+  client: TypedSupabaseClient,
+  caseId: string
+): Promise<RescueCaseWithReport | null> {
+  const { data, error } = await (client as any)
+    .from('rescue_cases')
+    .select('*, report:animal_reports!rescue_cases_report_id_fkey(*)')
+    .eq('id', caseId)
+    .maybeSingle();
+
+  if (error) throw error;
+  if (!data?.report) return null;
+  const { report, ...rescueCase } = data;
+  return { rescueCase, report };
+}
+
+export interface RescueAssignmentWithReport extends RescueCaseWithReport {
+  assignment: RescueAssignmentRow;
+}
+
+/** A rescuer's offers and accepted cases, each with its report. */
+export async function getMyAssignmentsWithReports(
+  client: TypedSupabaseClient,
+  rescuerId: string
+): Promise<RescueAssignmentWithReport[]> {
+  const { data, error } = await (client as any)
+    .from('rescue_assignments')
+    .select(
+      '*, rescue_case:rescue_cases!rescue_assignments_case_id_fkey(*, report:animal_reports!rescue_cases_report_id_fkey(*))'
+    )
+    .eq('rescuer_id', rescuerId)
+    .order('created_at', { ascending: false });
+
+  if (error) throw error;
+  return (data ?? [])
+    .filter((row: any) => row.rescue_case?.report)
+    .map(({ rescue_case: { report, ...rescueCase }, ...assignment }: any) => ({
+      assignment,
+      rescueCase,
+      report,
+    }));
 }
 
 /** Fetch cases assigned to the current rescuer */

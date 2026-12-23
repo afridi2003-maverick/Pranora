@@ -1,16 +1,11 @@
-import type {
-  RescueAssignmentRow,
-  AnimalReportRow,
-  RescueCaseRow,
-} from '@pranora/api';
+import type { RescueAssignmentWithReport } from '@pranora/api';
 
 export interface RescuerProfileBrief {
   id: string;
   name: string;
   name_bn: string;
-  phone: string;
-  district_name_bn: string;
-  district_name_en: string;
+  district_name_bn?: string;
+  district_name_en?: string;
   active_cases_count: number;
   is_available: boolean;
   distance_meters?: number;
@@ -18,18 +13,11 @@ export interface RescuerProfileBrief {
   species?: string[];
 }
 
-export interface AssignmentWithReport {
-  assignment: RescueAssignmentRow;
-  rescueCase: RescueCaseRow;
-  report: AnimalReportRow;
-}
-
 export const MOCK_VERIFIED_RESCUERS: RescuerProfileBrief[] = [
   {
     id: 'rescuer-001',
     name: 'Tanvir Ahmed',
     name_bn: 'তানভীর আহমেদ',
-    phone: '+8801712345678',
     district_name_bn: 'ঢাকা (মিরপুর, উত্তরা)',
     district_name_en: 'Dhaka (Mirpur, Uttara)',
     active_cases_count: 1,
@@ -42,7 +30,6 @@ export const MOCK_VERIFIED_RESCUERS: RescuerProfileBrief[] = [
     id: 'rescuer-002',
     name: 'Sultana Razia',
     name_bn: 'সুলতানা রাজিয়া',
-    phone: '+8801819876543',
     district_name_bn: 'ঢাকা (ধানমন্ডি, মোহাম্মদপুর)',
     district_name_en: 'Dhaka (Dhanmondi, Mohammadpur)',
     active_cases_count: 0,
@@ -55,7 +42,6 @@ export const MOCK_VERIFIED_RESCUERS: RescuerProfileBrief[] = [
     id: 'rescuer-003',
     name: 'Rashedul Karim',
     name_bn: 'রাশেদুল করিম',
-    phone: '+8801911223344',
     district_name_bn: 'চট্টগ্রাম (জিইসি, আগ্রাবাদ)',
     district_name_en: 'Chattogram (GEC, Agrabad)',
     active_cases_count: 2,
@@ -66,7 +52,7 @@ export const MOCK_VERIFIED_RESCUERS: RescuerProfileBrief[] = [
   },
 ];
 
-export const MOCK_ASSIGNMENTS: AssignmentWithReport[] = [
+export const MOCK_ASSIGNMENTS: RescueAssignmentWithReport[] = [
   {
     assignment: {
       id: 'asg-101',
@@ -107,7 +93,7 @@ export const MOCK_ASSIGNMENTS: AssignmentWithReport[] = [
       location: null,
       area_text: 'মিরপুর ১০ গোল চত্বর, ফায়ার সার্ভিসের বিপরীত পাশে, ঢাকা',
       upazila_id: null,
-      district_id: 1,
+      district_id: 18,
       status: 'assigned',
       duplicate_of: null,
       reviewed_by: 'user-admin-1',
@@ -157,7 +143,7 @@ export const MOCK_ASSIGNMENTS: AssignmentWithReport[] = [
       location: null,
       area_text: 'ধানমন্ডি লেক পার্ক, রবীন্দ্র সরোবরের নিকট, ঢাকা',
       upazila_id: null,
-      district_id: 1,
+      district_id: 18,
       status: 'rescue_in_progress',
       duplicate_of: null,
       reviewed_by: 'user-shelter-1',

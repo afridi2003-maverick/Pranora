@@ -48,7 +48,12 @@
     "outcome": "Outcome",
     "close": "Close Case",
     "notes": "Case Notes",
-    "photos": "Photo Updates"
+    "photos": "Photo Updates",
+    "notFound": "This case does not exist, or you are not part of it.",
+    "assign": "Assign a rescuer",
+    "assigned": "Rescuer assigned",
+    "merged": "Reports merged",
+    "open": "Open case"
   },
   "myReports": {
     "title": "My Reports",
@@ -57,7 +62,9 @@
   "rescuer": {
     "accept": "Accept Rescue Assignment",
     "decline": "Decline Assignment",
-    "assigned": "You have been assigned"
+    "assigned": "You have been assigned",
+    "needLocation": "Allow location access so we can offer you cases near you.",
+    "notRescuer": "This page is for verified rescuers. Ask for the rescuer role from your profile."
   },
   "alert": {
     "urgent": "Urgent report! Needs immediate attention.",

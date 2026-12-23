@@ -2,33 +2,32 @@
 
 import React, { useState } from 'react';
 import { useLocale } from '@pranora/i18n';
-import {
-  MOCK_ASSIGNMENTS,
-  type AssignmentWithReport,
-} from './assignmentMockData';
+import type { RescueAssignmentWithReport } from '@pranora/api';
 import { RescuerAssignmentCard } from './RescuerAssignmentCard';
 
 interface RescuerCasesListProps {
-  initialAssignments?: AssignmentWithReport[];
+  initialAssignments: RescueAssignmentWithReport[];
   onRespond?: (assignmentId: string, accept: boolean, declineReason?: string) => Promise<void>;
   onViewCase?: (caseId: string) => void;
 }
 
 export function RescuerCasesList({
-  initialAssignments = MOCK_ASSIGNMENTS,
+  initialAssignments,
   onRespond,
   onViewCase,
 }: RescuerCasesListProps) {
-  const { isBangla } = useLocale();
-  const [items, setItems] = useState<AssignmentWithReport[]>(initialAssignments);
+  const { t, isBangla } = useLocale();
+  const [items, setItems] = useState<RescueAssignmentWithReport[]>(initialAssignments);
   const [activeTab, setActiveTab] = useState<'offered' | 'accepted' | 'all'>('offered');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [hasError, setHasError] = useState(false);
 
   const offeredCount = items.filter((i) => i.assignment.status === 'offered').length;
   const acceptedCount = items.filter((i) => i.assignment.status === 'accepted').length;
 
   const handleRespond = async (assignmentId: string, accept: boolean, declineReason?: string) => {
     setIsSubmitting(true);
+    setHasError(false);
     try {
       if (onRespond) {
         await onRespond(assignmentId, accept, declineReason);
@@ -55,6 +54,8 @@ export function RescuerCasesList({
           return i;
         })
       );
+    } catch {
+      setHasError(true);
     } finally {
       setIsSubmitting(false);
     }
@@ -116,6 +117,12 @@ export function RescuerCasesList({
           📋 {isBangla ? 'সকল রেকর্ড' : 'All History'}
         </button>
       </div>
+
+      {hasError && (
+        <p role="alert" className="p-3 rounded-lg border border-red-300 bg-red-50 text-red-800 text-sm">
+          {t('common:load.actionFailed')}
+        </p>
+      )}
 
       {/* List of Case Cards */}
       {filteredItems.length > 0 ? (

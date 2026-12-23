@@ -1,99 +1,102 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useLocale } from '@pranora/i18n';
-import { Button } from '@pranora/ui';
+import { Button, Card } from '@pranora/ui';
 import {
+  AssignRescuerModal,
   RescueCaseDetails,
+  MOCK_POTENTIAL_DUPLICATES,
+  MOCK_VERIFIED_RESCUERS,
   MOCK_CASE_DETAILS,
   type RescueCaseFullDetails,
 } from '../../../../../features/rescue';
 import {
   addRescueCaseUpdate,
   closeRescueCase,
-  getRescueCaseById,
+  assignRescuer,
+  findNearbyRescuers,
+  findPotentialDuplicateReports,
+  getRescueCaseWithReport,
+  mergeAnimalReports,
   getRescueCaseUpdates,
+  type PotentialDuplicateReport,
 } from '@pranora/api';
 import type { RescueStatus, RescueOutcome } from '@pranora/types';
 import { useSession } from '../../../../../hooks/useSession';
+import { useLiveData } from '../../../../../hooks/useLiveData';
+import { LoadGate } from '../../../../../components/LoadGate';
 import { useToast } from '../../../../../components/ToastProvider';
 
 export default function RescueCasePage() {
-  const { isBangla, locale } = useLocale();
+  const { t, isBangla, locale } = useLocale();
   const params = useParams<{ id: string }>();
   const router = useRouter();
-  const caseId = params?.id || 'case-201';
-  const { supabase, user, isConfigured, isAuthenticated } = useSession();
+  const caseId = params?.id ?? '';
+  const { supabase, user, roles, isLive, isLoading } = useSession();
   const { showToast } = useToast();
 
-  // Load from mock data or generate fallback
-  const fallbackCaseData: RescueCaseFullDetails = MOCK_CASE_DETAILS[caseId] || {
-    rescueCase: {
-      id: caseId,
-      report_id: `rep-${caseId}`,
-      status: 'rescue_in_progress',
-      shelter_id: null,
-      assigned_rescuer_id: 'rescuer-current',
-      pet_id: null,
-      outcome: null,
-      outcome_note: null,
-      closed_at: null,
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
+  // Shelters and admins send rescuers and merge reports; rescuers only work on their case.
+  const canDispatch =
+    !isLive ||
+    roles.some((r) => (r.role === 'shelter' || r.role === 'admin') && r.status === 'verified');
+  const [isAssignOpen, setIsAssignOpen] = useState(false);
+
+  const [data, , loadState] = useLiveData<{
+    details: RescueCaseFullDetails;
+    duplicates: PotentialDuplicateReport[];
+  } | null>(
+    async (client) => {
+      const found = await getRescueCaseWithReport(client, caseId);
+      if (!found) return null;
+      const [updates, duplicates] = await Promise.all([
+        getRescueCaseUpdates(client, caseId),
+        canDispatch ? findPotentialDuplicateReports(client, found.report.id) : [],
+      ]);
+      return { details: { ...found, updates }, duplicates };
     },
-    report: {
-      id: `rep-${caseId}`,
-      reporter_id: 'user-reporter-1',
-      kind: 'injured',
-      species: 'dog',
-      urgency: 'high',
-      pet_id: null,
-      last_seen_at: null,
-      contact_phone: '+8801711223344',
-      description: 'জরুরি উদ্ধারের প্রয়োজন। ভেটেরিনারি কেয়ারের জন্য প্রস্তুতি নেওয়া হচ্ছে।',
-      photos: ['https://images.unsplash.com/photo-1543466835-00a7907e9de1?w=800'],
-      location: null,
-      area_text: 'মিরপুর, ঢাকা',
-      upazila_id: null,
-      district_id: 1,
-      status: 'rescue_in_progress',
-      duplicate_of: null,
-      reviewed_by: null,
-      reviewed_at: null,
-      escalated_at: null,
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
-    },
-    updates: [],
+    {
+      empty: null,
+      sample: () => {
+        const details = MOCK_CASE_DETAILS[caseId];
+        return details
+          ? { details, duplicates: MOCK_POTENTIAL_DUPLICATES[details.report.id] ?? [] }
+          : null;
+      },
+      deps: [caseId, canDispatch, isLoading],
+    }
+  );
+
+  /** Runs a change, then loads the case again so the page shows what was really saved. */
+  const save = async (change: () => Promise<unknown>, message: string) => {
+    try {
+      if (isLive) await change();
+      showToast({ type: 'success', message });
+      if (isLive) loadState.reload();
+      return { success: true };
+    } catch {
+      return { success: false, error: t('common:load.actionFailed') };
+    }
   };
 
-  const [caseData, setCaseData] = useState<RescueCaseFullDetails>(fallbackCaseData);
-
-  useEffect(() => {
-    if (!isConfigured || !caseId) return;
-    let active = true;
-    async function loadCase() {
-      try {
-        const [rc, updates] = await Promise.all([
-          getRescueCaseById(supabase, caseId),
-          getRescueCaseUpdates(supabase, caseId),
-        ]);
-        if (!active || !rc) return;
-        setCaseData((prev) => ({
-          ...prev,
-          rescueCase: rc,
-          updates,
-        }));
-      } catch {
-        // Fallback to mock
-      }
-    }
-    void loadCase();
-    return () => {
-      active = false;
-    };
-  }, [isConfigured, caseId, supabase]);
+  const handleFindNearby = useCallback(
+    async (params: { lat: number; lng: number; radius_m?: number }) => {
+      if (!isLive) return MOCK_VERIFIED_RESCUERS;
+      const rescuers = await findNearbyRescuers(supabase, params);
+      return rescuers.map((r) => ({
+        id: r.rescuer_id,
+        name: r.display_name || 'Rescuer',
+        name_bn: r.display_name || 'উদ্ধারকারী',
+        active_cases_count: r.active_cases_count,
+        is_available: r.is_available,
+        distance_meters: r.distance_meters,
+        radius_km: Number(r.radius_km),
+        species: r.species,
+      }));
+    },
+    [isLive, supabase]
+  );
 
   const handleAddUpdate = async (payload: {
     case_id: string;
@@ -101,17 +104,10 @@ export default function RescueCasePage() {
     status?: RescueStatus | null;
     photos?: string[];
   }): Promise<{ error?: string }> => {
-    if (isConfigured && isAuthenticated && user) {
-      try {
-        await addRescueCaseUpdate(supabase, user.id, payload);
-        showToast({ type: 'success', message: isBangla ? 'আপডেট যোগ হয়েছে' : 'Update added' });
-        return {};
-      } catch (err) {
-        return { error: err instanceof Error ? err.message : 'Failed to add update' };
-      }
-    }
-    await new Promise((resolve) => setTimeout(resolve, 300));
-    return {};
+    return save(
+      () => addRescueCaseUpdate(supabase, user!.id, payload),
+      isBangla ? 'আপডেট যোগ হয়েছে' : 'Update added'
+    );
   };
 
   const handleCloseCase = async (payload: {
@@ -120,23 +116,10 @@ export default function RescueCasePage() {
     note?: string | null;
     pet_id?: string | null;
   }): Promise<{ error?: string }> => {
-    if (isConfigured && isAuthenticated) {
-      try {
-        await closeRescueCase(
-          supabase,
-          payload.case_id,
-          payload.outcome,
-          payload.note,
-          payload.pet_id
-        );
-        showToast({ type: 'success', message: isBangla ? 'কেস সম্পন্ন হয়েছে' : 'Case closed' });
-        return {};
-      } catch (err) {
-        return { error: err instanceof Error ? err.message : 'Failed to close case' };
-      }
-    }
-    await new Promise((resolve) => setTimeout(resolve, 300));
-    return {};
+    return save(
+      () => closeRescueCase(supabase, payload.case_id, payload.outcome, payload.note, payload.pet_id),
+      isBangla ? 'কেস সম্পন্ন হয়েছে' : 'Case closed'
+    );
   };
 
   return (
@@ -154,11 +137,46 @@ export default function RescueCasePage() {
         </div>
 
         {/* Case Details & Updates Timeline */}
-        <RescueCaseDetails
-          initialDetails={caseData}
-          onAddUpdate={handleAddUpdate}
-          onCloseCase={handleCloseCase}
-        />
+        <LoadGate state={loadState}>
+          {!data ? (
+            <Card className="p-8 text-center text-foreground">{t('rescue:case.notFound')}</Card>
+          ) : (
+            <>
+              {canDispatch && ['under_review', 'assigned'].includes(data.details.rescueCase.status) && (
+                <div className="mb-4 flex justify-end">
+                  <Button variant="primary" onClick={() => setIsAssignOpen(true)}>
+                    {t('rescue:case.assign')}
+                  </Button>
+                </div>
+              )}
+              <RescueCaseDetails
+                initialDetails={data.details}
+                initialDuplicates={data.duplicates}
+                onAddUpdate={handleAddUpdate}
+                onCloseCase={handleCloseCase}
+                onMergeDuplicate={(duplicateId, targetId) =>
+                  save(
+                    () => mergeAnimalReports(supabase, duplicateId, targetId),
+                    t('rescue:case.merged')
+                  )
+                }
+              />
+              <AssignRescuerModal
+                isOpen={isAssignOpen}
+                onClose={() => setIsAssignOpen(false)}
+                caseId={caseId}
+                reportSpecies={data.details.report.species}
+                reportArea={data.details.report.area_text ?? undefined}
+                lat={data.details.report.lat ?? undefined}
+                lng={data.details.report.lng ?? undefined}
+                onAssign={(id, rescuerId) =>
+                  save(() => assignRescuer(supabase, id, rescuerId), t('rescue:case.assigned'))
+                }
+                onFindNearby={handleFindNearby}
+              />
+            </>
+          )}
+        </LoadGate>
       </main>
     </div>
   );
