@@ -88,7 +88,8 @@
     "invalid_date": "Date must be in YYYY-MM-DD format",
     "weight_positive": "Weight must be a positive number",
     "weight_too_large": "Weight seems too large",
-    "invalid_url": "Invalid photo URL"
+    "invalid_url": "Invalid photo URL",
+    "future_date_not_allowed": "The date cannot be in the future."
   },
   "actions": {
     "save": "Save",

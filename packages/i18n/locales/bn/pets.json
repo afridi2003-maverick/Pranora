@@ -88,7 +88,8 @@
     "invalid_date": "তারিখ YYYY-MM-DD ফরম্যাটে হতে হবে",
     "weight_positive": "ওজন অবশ্যই ধনাত্মক সংখ্যা হতে হবে",
     "weight_too_large": "ওজন অস্বাভাবিক মনে হচ্ছে",
-    "invalid_url": "ছবির URL ভুল"
+    "invalid_url": "ছবির URL ভুল",
+    "future_date_not_allowed": "ভবিষ্যতের তারিখ দেওয়া যাবে না।"
   },
   "actions": {
     "save": "সংরক্ষণ করুন",

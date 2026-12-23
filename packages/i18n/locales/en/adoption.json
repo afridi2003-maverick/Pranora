@@ -111,5 +111,12 @@
     "notApproved": "Only verified shelters and approved listers can post animals. Ask for approval from your profile.",
     "noPets": "Add the animal to your pet profiles first, then list it here.",
     "addPet": "Add a pet"
+  },
+  "validation": {
+    "district_required": "Choose a district.",
+    "invalid_listing_id": "This listing is not valid.",
+    "invalid_pet_id": "Choose a pet.",
+    "reason_too_long": "Please make this shorter.",
+    "reason_too_short": "Please write a little more."
   }
 }
