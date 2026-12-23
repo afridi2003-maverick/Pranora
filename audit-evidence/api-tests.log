@@ -1,0 +1,115 @@
+## access control
+401 acl | GET /api/admin/stats [anon] 18ms :: {"error":"Authentication required. Missing Bearer token."}
+401 acl | GET /api/admin/users [anon] 2ms :: {"error":"Authentication required. Missing Bearer token."}
+401 acl | PATCH /api/admin/users/b0000000-0000-4000-8000-000000000002 [anon] 2ms :: {"error":"Authentication required. Missing Bearer token."}
+401 acl | DELETE /api/admin/users/b0000000-0000-4000-8000-000000000002 [anon] 2ms :: {"error":"Authentication required. Missing Bearer token."}
+401 acl | GET /api/admin/content?type=reviews [anon] 3ms :: {"error":"Authentication required. Missing Bearer token."}
+401 acl | PATCH /api/admin/content [anon] 2ms :: {"error":"Authentication required. Missing Bearer token."}
+401 acl | DELETE /api/admin/content?type=reviews&id=b0000000-0000-4000-8000-00000000000 [anon] 2ms :: {"error":"Authentication required. Missing Bearer token."}
+401 acl | POST /api/admin/announcements [anon] 2ms :: {"error":"Authentication required. Missing Bearer token."}
+401 acl | GET /api/admin/audit [anon] 2ms :: {"error":"Authentication required. Missing Bearer token."}
+401 acl | GET /api/admin/settings [anon] 2ms :: {"error":"Authentication required. Missing Bearer token."}
+401 acl | PATCH /api/admin/settings [anon] 2ms :: {"error":"Authentication required. Missing Bearer token."}
+401 acl | GET /api/admin/stats [bad] 4ms :: {"error":"Invalid or expired session token."}
+401 acl | GET /api/admin/users [bad] 4ms :: {"error":"Invalid or expired session token."}
+401 acl | PATCH /api/admin/users/b0000000-0000-4000-8000-000000000002 [bad] 4ms :: {"error":"Invalid or expired session token."}
+401 acl | DELETE /api/admin/users/b0000000-0000-4000-8000-000000000002 [bad] 3ms :: {"error":"Invalid or expired session token."}
+401 acl | GET /api/admin/content?type=reviews [bad] 3ms :: {"error":"Invalid or expired session token."}
+401 acl | PATCH /api/admin/content [bad] 4ms :: {"error":"Invalid or expired session token."}
+401 acl | DELETE /api/admin/content?type=reviews&id=b0000000-0000-4000-8000-00000000000 [bad] 3ms :: {"error":"Invalid or expired session token."}
+401 acl | POST /api/admin/announcements [bad] 4ms :: {"error":"Invalid or expired session token."}
+401 acl | GET /api/admin/audit [bad] 3ms :: {"error":"Invalid or expired session token."}
+401 acl | GET /api/admin/settings [bad] 4ms :: {"error":"Invalid or expired session token."}
+401 acl | PATCH /api/admin/settings [bad] 4ms :: {"error":"Invalid or expired session token."}
+403 acl | GET /api/admin/stats [user] 5ms :: {"error":"Forbidden: verified admin role required."}
+403 acl | GET /api/admin/users [user] 5ms :: {"error":"Forbidden: verified admin role required."}
+403 acl | PATCH /api/admin/users/b0000000-0000-4000-8000-000000000002 [user] 5ms :: {"error":"Forbidden: verified admin role required."}
+403 acl | DELETE /api/admin/users/b0000000-0000-4000-8000-000000000002 [user] 5ms :: {"error":"Forbidden: verified admin role required."}
+403 acl | GET /api/admin/content?type=reviews [user] 5ms :: {"error":"Forbidden: verified admin role required."}
+403 acl | PATCH /api/admin/content [user] 6ms :: {"error":"Forbidden: verified admin role required."}
+403 acl | DELETE /api/admin/content?type=reviews&id=b0000000-0000-4000-8000-00000000000 [user] 5ms :: {"error":"Forbidden: verified admin role required."}
+403 acl | POST /api/admin/announcements [user] 6ms :: {"error":"Forbidden: verified admin role required."}
+403 acl | GET /api/admin/audit [user] 5ms :: {"error":"Forbidden: verified admin role required."}
+403 acl | GET /api/admin/settings [user] 6ms :: {"error":"Forbidden: verified admin role required."}
+403 acl | PATCH /api/admin/settings [user] 6ms :: {"error":"Forbidden: verified admin role required."}
+## admin valid
+200 valid | GET /api/admin/stats [admin] 11ms :: {"totalUsers":8,"newUsersToday":8,"newUsersWeek":8,"activeUsers":8,"totalPets":1,"totalBookings":1,"totalOrders":0,"openRescues":0,"pendingVerifications":0,"adoptionListings":0}
+200 valid | GET /api/admin/users [admin] 9ms :: {"users":[{"id":"c0000000-0000-4000-8000-000000000004","email":"prov2@test.local","phone":"+8801700000013","locale":"bn","full_name":"Test prov2","created_at":"2026-12-23T05:45:27.198+00:00","updated_
+200 valid | GET /api/admin/audit [admin] 8ms :: {"logs":[{"id":21,"action":"INSERT","actor_id":"a0000000-0000-4000-8000-000000000001","new_data":{"id":"a72aa2f3-4a9d-4a35-8e40-33b60a37298a","kind":"injured","pet_id":null,"photos":[],"status":"submi
+200 valid | GET /api/admin/settings [admin] 8ms :: {"settings":[{"key":"feature_flags","value":{"shop":true,"ai_vet":true,"rescue":true,"sitting":true,"adoption":true,"pet_taxi":true,"training":true,"online_consult":true,"new_registrations":true},"upd
+200 valid | GET /api/admin/content?type=adoption [admin] 8ms :: {"type":"adoption","items":[],"total":0,"page":1,"pageSize":15}
+500 valid | GET /api/admin/content?type=rescue [admin] 7ms :: {"error":"relation \"rescue_reports\" does not exist"}
+200 valid | GET /api/admin/content?type=reviews [admin] 9ms :: {"type":"reviews","items":[],"total":0,"page":1,"pageSize":15}
+200 valid | GET /api/admin/content?type=providers [admin] 9ms :: {"type":"providers","items":[{"id":"11111111-0000-4000-8000-000000000001","type":"vet_clinic","email":null,"phone":"01700000001","name_bn":"ক্লিনিক ১","name_en":"Clinic One","website":null,"logo_url":
+## bad params
+500 param | GET /api/admin/users?page=abc [admin] 7ms :: {"error":"column \"nan\" does not exist"}
+500 param | GET /api/admin/users?pageSize=abc [admin] 8ms :: {"error":"column \"nan\" does not exist"}
+200 param | GET /api/admin/users?page=-5 [admin] 10ms :: {"users":[{"id":"c0000000-0000-4000-8000-000000000004","email":"prov2@test.local","phone":"+8801700000013","locale":"bn","full_name":"Test prov2","created_at":"2026-12-23T05:45:27.198+00:00","updated_
+500 param | GET /api/admin/users?page=1e309 [admin] 8ms :: {"error":"column \"nan\" does not exist"}
+200 param | GET /api/admin/users?page=1.5 [admin] 9ms :: {"users":[{"id":"a0000000-0000-4000-8000-000000000001","email":"alice@test.local","phone":"+8801700000010","locale":"bn","full_name":"Test alice","created_at":"2026-12-23T05:45:27.195+00:00","updated_
+500 param | GET /api/admin/audit?page=abc [admin] 7ms :: {"error":"column \"nan\" does not exist"}
+500 param | GET /api/admin/content?type=toString [admin] 7ms :: 
+500 param | GET /api/admin/content?type=constructor [admin] 5ms :: 
+400 param | GET /api/admin/content?type=nope [admin] 6ms :: {"error":"Invalid content type."}
+200 param | GET /api/admin/users?search='%3B%20drop%20table%20profiles%3B-- [admin] 7ms :: {"users":[],"total":0,"page":1,"pageSize":15}
+200 param | GET /api/admin/users?search=x*)%22%5C [admin] 8ms :: {"users":[],"total":0,"page":1,"pageSize":15}
+200 param | GET /api/admin/users?role=provider [admin] 9ms :: {"users":[{"id":"c0000000-0000-4000-8000-000000000004","email":"prov2@test.local","phone":"+8801700000013","locale":"bn","full_name":"Test prov2","created_at":"2026-12-23T05:45:27.198+00:00","updated_
+200 param | GET /api/admin/users?role=vet&pageSize=5 [admin] 9ms :: {"users":[{"id":"d0000000-0000-4000-8000-000000000005","email":"vet@test.local","phone":"+8801700000014","locale":"bn","full_name":"Test vet","created_at":"2026-12-23T05:45:27.198+00:00","updated_at":
+## users/[id]
+200 empty | PATCH /api/admin/users/b0000000-0000-4000-8000-000000000002 [admin] 5ms :: {"success":true}
+400 bad status | PATCH /api/admin/users/b0000000-0000-4000-8000-000000000002 [admin] 5ms :: {"error":"Invalid account_status."}
+400 num status | PATCH /api/admin/users/b0000000-0000-4000-8000-000000000002 [admin] 6ms :: {"error":"Invalid account_status."}
+400 grant provider | PATCH /api/admin/users/b0000000-0000-4000-8000-000000000002 [admin] 6ms :: {"error":"Invalid role."}
+500 grant groomer | PATCH /api/admin/users/b0000000-0000-4000-8000-000000000002 [admin] 8ms :: {"error":"invalid input value for enum user_role: \"groomer\""}
+200 grant vet | PATCH /api/admin/users/b0000000-0000-4000-8000-000000000002 [admin] 9ms :: {"success":true}
+400 bad id | PATCH /api/admin/users/xyz [admin] 5ms :: {"error":"Invalid user ID."}
+200 unknown id | PATCH /api/admin/users/00000000-0000-4000-8000-0000000000ff [admin] 12ms :: {"success":true}
+400 self block | PATCH /api/admin/users/f0000000-0000-4000-8000-000000000007 [admin] 6ms :: {"error":"You cannot suspend, block, or revoke admin role from your own account."}
+500 null json | PATCH /api/admin/users/b0000000-0000-4000-8000-000000000002 [admin] 5ms :: 
+400 broken json | PATCH /api/admin/users/b0000000-0000-4000-8000-000000000002 [admin] 6ms :: {"error":"Invalid JSON body."}
+200 suspend | PATCH /api/admin/users/90000000-0000-4000-8000-000000000008 [admin] 13ms :: {"success":true}
+## content
+500 provider approve | PATCH /api/admin/content [admin] 8ms :: {"error":"column \"verified\" does not exist"}
+500 rescue approve | PATCH /api/admin/content [admin] 8ms :: {"error":"relation \"rescue_reports\" does not exist"}
+200 adoption approve | PATCH /api/admin/content [admin] 10ms :: {"success":true}
+500 review no action | PATCH /api/admin/content [admin] 8ms :: 
+200 review unknown action | PATCH /api/admin/content [admin] 11ms :: {"success":true}
+400 num id | PATCH /api/admin/content [admin] 6ms :: {"error":"Invalid content type or ID."}
+500 null | PATCH /api/admin/content [admin] 6ms :: 
+## announcements
+400 empty | POST /api/admin/announcements [admin] 6ms :: {"error":"Title and message body are required."}
+500 num | POST /api/admin/announcements [admin] 6ms :: 
+200 oversize 3MB | POST /api/admin/announcements [admin] 446ms :: {"success":true,"recipients":8}
+200 ok xss | POST /api/admin/announcements [admin] 12ms :: {"success":true,"recipients":8}
+## settings
+400 bad key | PATCH /api/admin/settings [admin] 6ms :: {"error":"Invalid settings key or value."}
+200 string value | PATCH /api/admin/settings [admin] 8ms :: {"success":true}
+200 junk value | PATCH /api/admin/settings [admin] 9ms :: {"success":true}
+200 restore | PATCH /api/admin/settings [admin] 7ms :: {"success":true}
+200 maint on | PATCH /api/admin/settings [admin] 9ms :: {"success":true}
+maintenance ON -> /en 200 NORMAL PAGE
+maintenance ON -> /en/shop 200 NORMAL PAGE
+200 maint off | PATCH /api/admin/settings [admin] 10ms :: {"success":true}
+## signup
+400 empty | POST /api/auth/signup [anon] 2ms :: {"success":false,"code":"VALIDATION_ERROR","error":"আপনার পূর্ণ নাম লিখুন (কমপক্ষে ২ অক্ষর)।","fieldErrors":{"fullName":"আপনার পূর্ণ নাম লিখুন (কমপক্ষে ২ অক্ষর)।","phone":"মোবাইল নম্বর দেওয়া আবশ্যিক।
+400 nobody | POST /api/auth/signup [anon] 2ms :: {"success":false,"code":"VALIDATION_ERROR","error":"Invalid JSON request body.","fieldErrors":{"form":"Invalid JSON request body."}}
+400 types | POST /api/auth/signup [anon] 2ms :: {"success":false,"code":"VALIDATION_ERROR","error":"আপনার পূর্ণ নাম লিখুন (কমপক্ষে ২ অক্ষর)।","fieldErrors":{"fullName":"আপনার পূর্ণ নাম লিখুন (কমপক্ষে ২ অক্ষর)।","phone":"সঠিক বাংলাদেশি মোবাইল নম্বর 
+400 oversize name | POST /api/auth/signup [anon] 5ms :: {"success":false,"code":"VALIDATION_ERROR","error":"Full name must be 100 characters or fewer","fieldErrors":{"fullName":"Full name must be 100 characters or fewer"}}
+400 long pass | POST /api/auth/signup [anon] 1ms :: {"success":false,"code":"VALIDATION_ERROR","error":"Password must be 128 characters or fewer","fieldErrors":{"password":"Password must be 128 characters or fewer"}}
+201 xss name | POST /api/auth/signup [anon] 11ms :: {"success":true,"mode":"supabase","requiresEmailVerification":true,"message":"Account created! Please verify your email before signing in.","user":{"id":"f42ef9e7-cfd5-40e8-9e0d-3794d7cf2603","fullNam
+201 valid | POST /api/auth/signup [anon] 10ms :: {"success":true,"mode":"supabase","requiresEmailVerification":true,"message":"Account created! Please verify your email before signing in.","user":{"id":"af42df1a-3e41-429d-862e-1999755ea8fe","fullNam
+409 dup | POST /api/auth/signup [anon] 5ms :: {"success":false,"code":"DUPLICATE_BOTH","error":"Both phone number and email address are already registered.","fieldErrors":{"phone":"This phone number is already registered.","email":"This email add
+400 sqli email | POST /api/auth/signup [anon] 1ms :: {"success":false,"code":"VALIDATION_ERROR","error":"Must be a valid email address","fieldErrors":{"email":"Must be a valid email address"}}
+201 role escalate | POST /api/auth/signup [anon] 10ms :: {"success":true,"mode":"supabase","requiresEmailVerification":true,"message":"Account created! Please verify your email before signing in.","user":{"id":"80d321e9-9dbf-49bb-9c81-630ce92b296b","fullNam
+60 rapid signups/enumeration probes: { '409': 60 }
+## rate limiter
+same ip { '200': 8, '429': 12 }
+spoofed x-forwarded-for { '200': 20 }
+## cors/csrf/method
+/api/admin/users 204 ACAO null
+/api/auth/signup 204 ACAO null
+405 wrong method | GET /api/auth/signup [anon] 2ms :: 
+200 email get | GET /api/email/verification [anon] 2ms :: {"configured":false,"senderEmail":null,"status":{"email":null,"emailVerified":false,"emailVerifiedAt":null,"pending":null}}
+503 email post | POST /api/email/verification [anon] 2ms :: {"configured":false,"error":"SMTP_USER and SMTP_PASS are not configured on the server."}
+csp: null hsts: null
+200 audit after | GET /api/admin/audit?pageSize=50 [admin] 30ms :: {"logs":[{"id":40,"action":"UPDATE","actor_id":null,"new_data":{"role":"owner","status":"verified","user_id":"80d321e9-9dbf-49bb-9c81-630ce92b296b","created_at":"2026-12-23T05:46:06.605+00:00","verifi
