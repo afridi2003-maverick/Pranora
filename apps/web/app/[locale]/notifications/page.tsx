@@ -1,17 +1,21 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { useLocale } from '@pranora/i18n';
 import { Button, Card, EmptyState, Chip } from '@pranora/ui';
 import {
+  deleteNotification,
   listNotifications,
   markAllNotificationsAsRead,
   markNotificationAsRead,
   type NotificationItem,
 } from '@pranora/api';
 import { useSession } from '../../../hooks/useSession';
+import { useToast } from '../../../components/ToastProvider';
+import { useLiveData } from '../../../hooks/useLiveData';
+import { LoadGate } from '../../../components/LoadGate';
 
-// Initial mock items for client view demonstration
+// Shown only in demo mode
 const MOCK_NOTIFICATIONS: NotificationItem[] = [
   {
     id: '1',
@@ -55,23 +59,14 @@ const MOCK_NOTIFICATIONS: NotificationItem[] = [
 ];
 
 export default function NotificationsPage() {
-  const { isBangla } = useLocale();
-  const { supabase, user, isConfigured, isAuthenticated } = useSession();
-  const [items, setItems] = useState<NotificationItem[]>(MOCK_NOTIFICATIONS);
+  const { t, isBangla, locale } = useLocale();
+  const { showToast } = useToast();
+  const { supabase, user, isLive } = useSession();
+  const [items, setItems, loadState] = useLiveData<NotificationItem[]>(
+    (client) => listNotifications(client, user!.id, { limit: 50 }),
+    { empty: [], sample: MOCK_NOTIFICATIONS }
+  );
   const [filter, setFilter] = useState<'all' | 'unread'>('all');
-
-  useEffect(() => {
-    if (!isConfigured || !isAuthenticated || !user) return;
-    let active = true;
-    listNotifications(supabase, user.id, { limit: 50 })
-      .then((rows) => {
-        if (active && rows.length > 0) setItems(rows);
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
-  }, [isConfigured, isAuthenticated, user, supabase]);
 
   const filteredItems = items.filter((item) =>
     filter === 'unread' ? !item.isRead : true
@@ -79,29 +74,38 @@ export default function NotificationsPage() {
 
   const unreadCount = items.filter((item) => !item.isRead).length;
 
-  const handleMarkAsRead = async (id: string) => {
-    setItems((prev) =>
-      prev.map((item) =>
-        item.id === id ? { ...item, isRead: true, readAt: new Date().toISOString() } : item
-      )
-    );
-    if (isConfigured && isAuthenticated) {
-      await markNotificationAsRead(supabase, id).catch(() => {});
+  /** Updates the list at once, and puts it back if the server refuses. */
+  const change = async (update: (prev: NotificationItem[]) => NotificationItem[], save: () => Promise<void>) => {
+    const before = items;
+    setItems(update);
+    if (!isLive) return;
+    try {
+      await save();
+    } catch {
+      setItems(before);
+      showToast({ type: 'emergency', message: t('common:load.actionFailed') });
     }
   };
 
-  const handleMarkAllRead = async () => {
-    setItems((prev) =>
-      prev.map((item) => ({ ...item, isRead: true, readAt: new Date().toISOString() }))
-    );
-    if (isConfigured && isAuthenticated && user) {
-      await markAllNotificationsAsRead(supabase, user.id).catch(() => {});
-    }
-  };
+  const asRead = (item: NotificationItem) => ({ ...item, isRead: true, readAt: new Date().toISOString() });
 
-  const handleDelete = (id: string) => {
-    setItems((prev) => prev.filter((item) => item.id !== id));
-  };
+  const handleMarkAsRead = (id: string) =>
+    change(
+      (prev) => prev.map((item) => (item.id === id ? asRead(item) : item)),
+      () => markNotificationAsRead(supabase, id)
+    );
+
+  const handleMarkAllRead = () =>
+    change(
+      (prev) => prev.map(asRead),
+      () => markAllNotificationsAsRead(supabase, user!.id)
+    );
+
+  const handleDelete = (id: string) =>
+    change(
+      (prev) => prev.filter((item) => item.id !== id),
+      () => deleteNotification(supabase, id)
+    );
 
   const getEmojiIcon = (data: Record<string, unknown> | null) => {
     const screen = data?.screen;
@@ -167,6 +171,7 @@ export default function NotificationsPage() {
           )}
         </div>
 
+        <LoadGate state={loadState}>
         {/* Filter Chips */}
         <div className="flex items-center gap-2 mb-4">
           <Chip
@@ -225,7 +230,7 @@ export default function NotificationsPage() {
                         {body}
                       </p>
                       <div className="flex items-center justify-between text-xs text-gray-400">
-                        <span>{new Date(item.createdAt).toLocaleDateString()}</span>
+                        <span>{new Date(item.createdAt).toLocaleDateString(locale === 'bn' ? 'bn-BD' : 'en-GB')}</span>
                         <div className="flex items-center gap-3">
                           {!item.isRead && (
                             <button
@@ -256,6 +261,7 @@ export default function NotificationsPage() {
             })}
           </div>
         )}
+        </LoadGate>
       </main>
     </div>
   );

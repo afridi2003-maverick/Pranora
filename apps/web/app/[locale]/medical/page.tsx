@@ -1,13 +1,12 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { MedicalHistory } from '../../../features/health';
 import {
   addMedicalRecord,
   addPetDocument,
   deletePetDocument,
   listMedicalRecords,
-  listMyPets,
   listPetDocuments,
   type AddMedicalRecordPayload,
   type BreedRow,
@@ -16,6 +15,11 @@ import {
   type PetRow,
 } from '@pranora/api';
 import { useSession } from '../../../hooks/useSession';
+import { useMyPets } from '../../../hooks/useMyPets';
+import { LoadGate } from '../../../components/LoadGate';
+import { NoPetsNotice } from '../../../components/NoPetsNotice';
+import { useLiveData } from '../../../hooks/useLiveData';
+import { useLocale } from '@pranora/i18n';
 import { useToast } from '../../../components/ToastProvider';
 
 const MOCK_BREEDS: BreedRow[] = [
@@ -153,54 +157,36 @@ const INITIAL_MOCK_DOCS: Record<string, PetDocumentRow[]> = {
 };
 
 export default function MedicalPage() {
-  const { supabase, isConfigured, isAuthenticated, isLoading: sessionLoading } = useSession();
+  const { t } = useLocale();
+  const { supabase, isLive, roles } = useSession();
   const { showToast } = useToast();
-  const useLiveApi = isConfigured && isAuthenticated;
+  const { pets, petsState, selectedPet, setSelectedPet } = useMyPets(INITIAL_MOCK_PETS);
+  const petId = selectedPet?.id;
+  const isVet = !isLive || roles.some((r) => r.role === 'vet' && r.status === 'verified');
 
-  const [pets, setPets] = useState<PetRow[]>(INITIAL_MOCK_PETS);
-  const [selectedPet, setSelectedPet] = useState<PetRow | null>(INITIAL_MOCK_PETS[0] ?? null);
-  const [recordsStore, setRecordsStore] = useState<Record<string, MedicalRecordRow[]>>(INITIAL_MOCK_RECORDS);
-  const [docsStore, setDocsStore] = useState<Record<string, PetDocumentRow[]>>(INITIAL_MOCK_DOCS);
-
-  useEffect(() => {
-    if (sessionLoading || !useLiveApi) return;
-    let active = true;
-    async function loadPets() {
-      const res = await listMyPets(supabase);
-      if (!active || res.error || res.data.length === 0) return;
-      setPets(res.data);
-      setSelectedPet(res.data[0] ?? null);
-    }
-    void loadPets();
-    return () => {
-      active = false;
-    };
-  }, [sessionLoading, useLiveApi, supabase]);
-
-  useEffect(() => {
-    if (!useLiveApi || !selectedPet) return;
-    let active = true;
-    async function loadPetHealth(petId: string) {
-      const [recRes, docRes] = await Promise.all([
-        listMedicalRecords(supabase, petId),
-        listPetDocuments(supabase, petId),
+  const [health, setHealth, healthState] = useLiveData(
+    async (client) => {
+      if (!petId) return { records: [], docs: [] };
+      const [records, docs] = await Promise.all([
+        listMedicalRecords(client, petId),
+        listPetDocuments(client, petId),
       ]);
-      if (!active) return;
-      if (!recRes.error) {
-        setRecordsStore((prev) => ({ ...prev, [petId]: recRes.data }));
-      }
-      if (!docRes.error) {
-        setDocsStore((prev) => ({ ...prev, [petId]: docRes.data }));
-      }
+      const failed = records.error || docs.error;
+      if (failed) throw new Error(failed);
+      return { records: records.data, docs: docs.data };
+    },
+    {
+      empty: { records: [] as MedicalRecordRow[], docs: [] as PetDocumentRow[] },
+      sample: () => ({
+        records: (petId && INITIAL_MOCK_RECORDS[petId]) || [],
+        docs: (petId && INITIAL_MOCK_DOCS[petId]) || [],
+      }),
+      deps: [petId],
     }
-    void loadPetHealth(selectedPet.id);
-    return () => {
-      active = false;
-    };
-  }, [useLiveApi, selectedPet, supabase]);
-
-  const currentRecords = selectedPet ? recordsStore[selectedPet.id] || [] : [];
-  const currentDocs = selectedPet ? docsStore[selectedPet.id] || [] : [];
+  );
+  const addDoc = (doc: PetDocumentRow) => setHealth((prev) => ({ ...prev, docs: [doc, ...prev.docs] }));
+  const addRecord = (record: MedicalRecordRow) =>
+    setHealth((prev) => ({ ...prev, records: [record, ...prev.records] }));
 
   const handleUploadDocument = async ({
     pet_id,
@@ -213,13 +199,13 @@ export default function MedicalPage() {
     file_path: string;
     document_date?: string;
   }) => {
-    if (useLiveApi) {
+    if (isLive) {
       const res = await addPetDocument(supabase, { pet_id, title, file_path, document_date });
       if (res.error || !res.data) {
-        showToast({ type: 'emergency', message: res.error || 'Failed to upload document' });
-        return { error: res.error || 'Failed to upload document' };
+        showToast({ type: 'emergency', message: t('common:load.actionFailed') });
+        return { error: t('common:load.actionFailed') };
       }
-      setDocsStore((prev) => ({ ...prev, [pet_id]: [res.data!, ...(prev[pet_id] || [])] }));
+      addDoc(res.data);
       showToast({ type: 'success', message: 'Document saved' });
       return {};
     }
@@ -234,41 +220,32 @@ export default function MedicalPage() {
       created_at: new Date().toISOString(),
     };
 
-    setDocsStore((prev) => ({
-      ...prev,
-      [pet_id]: [newDoc, ...(prev[pet_id] || [])],
-    }));
+    addDoc(newDoc);
 
     return {};
   };
 
   const handleDeleteDocument = async (id: string) => {
     if (!selectedPet) return {};
-    if (useLiveApi) {
+    if (isLive) {
       const res = await deletePetDocument(supabase, id);
       if (!res.success) {
-        showToast({ type: 'emergency', message: res.error || 'Failed to delete document' });
-        return { error: res.error };
+        showToast({ type: 'emergency', message: t('common:load.actionFailed') });
+        return { error: t('common:load.actionFailed') };
       }
     }
-    setDocsStore((prev) => ({
-      ...prev,
-      [selectedPet.id]: (prev[selectedPet.id] || []).filter((d) => d.id !== id),
-    }));
+    setHealth((prev) => ({ ...prev, docs: prev.docs.filter((d) => d.id !== id) }));
     return {};
   };
 
   const handleAddMedicalRecord = async (payload: AddMedicalRecordPayload) => {
-    if (useLiveApi) {
+    if (isLive) {
       const res = await addMedicalRecord(supabase, payload);
       if (res.error || !res.data) {
-        showToast({ type: 'emergency', message: res.error || 'Failed to save medical record' });
-        return { error: res.error || 'Failed to save medical record' };
+        showToast({ type: 'emergency', message: t('common:load.actionFailed') });
+        return { error: t('common:load.actionFailed') };
       }
-      setRecordsStore((prev) => ({
-        ...prev,
-        [payload.pet_id]: [res.data!, ...(prev[payload.pet_id] || [])],
-      }));
+      addRecord(res.data);
       showToast({ type: 'success', message: 'Medical record saved' });
       return {};
     }
@@ -294,10 +271,7 @@ export default function MedicalPage() {
       })),
     };
 
-    setRecordsStore((prev) => ({
-      ...prev,
-      [payload.pet_id]: [newRecord, ...(prev[payload.pet_id] || [])],
-    }));
+    addRecord(newRecord);
 
     return {};
   };
@@ -305,17 +279,23 @@ export default function MedicalPage() {
   return (
     <div className="min-h-screen bg-app-bg">
       <main className="max-w-6xl mx-auto px-4 py-8">
+        <LoadGate state={petsState}>
+        {pets.length === 0 ? <NoPetsNotice /> : (
+        <LoadGate state={healthState}>
         <MedicalHistory
           pets={pets}
           selectedPet={selectedPet}
           onSelectPet={setSelectedPet}
-          medicalRecords={currentRecords}
-          documents={currentDocs}
+          medicalRecords={health.records}
+          documents={health.docs}
           onUploadDocument={handleUploadDocument}
           onDeleteDocument={handleDeleteDocument}
           onAddMedicalRecord={handleAddMedicalRecord}
-          isVet={true}
+          isVet={isVet}
         />
+        </LoadGate>
+        )}
+        </LoadGate>
       </main>
     </div>
   );

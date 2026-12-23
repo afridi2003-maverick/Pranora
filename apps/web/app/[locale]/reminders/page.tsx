@@ -8,9 +8,9 @@
  * Supports: add reminder modal, mark-done, delete, repeat toggle.
  */
 
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { useLocale } from '@pranora/i18n';
-import { Button, Card, ConfirmModal, EmptyState, Skeleton } from '@pranora/ui';
+import { Button, Card, ConfirmModal, EmptyState } from '@pranora/ui';
 import {
   createReminder,
   deleteReminder,
@@ -22,6 +22,9 @@ import {
   type ReminderType,
 } from '@pranora/api';
 import { useSession } from '../../../hooks/useSession';
+import { useLiveData } from '../../../hooks/useLiveData';
+import { LoadGate } from '../../../components/LoadGate';
+import { NoPetsNotice } from '../../../components/NoPetsNotice';
 
 // ── Mock Data ─────────────────────────────────────────────────────────────────
 
@@ -111,7 +114,7 @@ interface AddReminderModalProps {
 }
 
 function AddReminderModal({ pets, onClose, onAdd, t }: AddReminderModalProps) {
-  const [petId,       setPetId]       = useState(pets[0]?.id ?? 'pet-1');
+  const [petId,       setPetId]       = useState(pets[0]?.id ?? '');
   const [type,        setType]        = useState<ReminderType>('vaccine');
   const [title,       setTitle]       = useState('');
   const [remindAt,    setRemindAt]    = useState('');
@@ -316,12 +319,25 @@ function ReminderCard({ reminder, petName, locale, t, onDone, onDelete }: Remind
 
 export default function RemindersPage() {
   const { t, locale } = useLocale();
-  const { supabase, isAuthenticated, isConfigured, isLoading: sessionLoading } = useSession();
-  const useLiveApi = isConfigured && isAuthenticated;
+  const { supabase, isLive, profile } = useSession();
 
-  const [pets, setPets] = useState(MOCK_PETS);
-  const [reminders, setReminders] = useState<ReminderItem[]>(INITIAL_REMINDERS);
-  const [loading, setLoading] = useState(true);
+  const [data, setData, loadState] = useLiveData(
+    async (client) => {
+      const [petsRes, reminders] = await Promise.all([listMyPets(client), listReminders(client)]);
+      if (petsRes.error) throw new Error(petsRes.error);
+      return {
+        pets: petsRes.data.map((p) => ({ id: p.id, name: p.name, species: p.species as string })),
+        reminders,
+      };
+    },
+    {
+      empty: { pets: [] as typeof MOCK_PETS, reminders: [] as ReminderItem[] },
+      sample: { pets: MOCK_PETS, reminders: INITIAL_REMINDERS },
+    }
+  );
+  const { pets, reminders } = data;
+  const setReminders = (update: (prev: ReminderItem[]) => ReminderItem[]) =>
+    setData((prev) => ({ ...prev, reminders: update(prev.reminders) }));
   const [showModal, setShowModal] = useState(false);
   const [deleteTargetId, setDeleteTargetId] = useState<string | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -332,47 +348,8 @@ export default function RemindersPage() {
     setTimeout(() => setToast(''), 3000);
   }
 
-  useEffect(() => {
-    if (sessionLoading) return;
-    let active = true;
-
-    async function loadData() {
-      if (!useLiveApi) {
-        setPets(MOCK_PETS);
-        setReminders(INITIAL_REMINDERS);
-        setLoading(false);
-        return;
-      }
-
-      setLoading(true);
-      try {
-        const [petsRes, remindersList] = await Promise.all([
-          listMyPets(supabase),
-          listReminders(supabase),
-        ]);
-        if (!active) return;
-
-        if (!petsRes.error && petsRes.data.length > 0) {
-          setPets(petsRes.data.map((p) => ({ id: p.id, name: p.name, species: p.species })));
-        }
-        setReminders(remindersList);
-      } catch (err) {
-        if (active) {
-          showToast(err instanceof Error ? err.message : 'Failed to load reminders');
-        }
-      } finally {
-        if (active) setLoading(false);
-      }
-    }
-
-    void loadData();
-    return () => {
-      active = false;
-    };
-  }, [sessionLoading, useLiveApi, supabase]);
-
   async function handleAdd(params: CreateReminderParams) {
-    if (useLiveApi) {
+    if (isLive) {
       try {
         const created = await createReminder(supabase, params);
         setReminders((prev) =>
@@ -382,8 +359,8 @@ export default function RemindersPage() {
         );
         setShowModal(false);
         showToast(t('health:reminders.success.created'));
-      } catch (err) {
-        showToast(err instanceof Error ? err.message : 'Failed to create reminder');
+      } catch {
+        showToast(t('common:load.actionFailed'));
       }
       return;
     }
@@ -409,11 +386,11 @@ export default function RemindersPage() {
   }
 
   async function handleDone(id: string) {
-    if (useLiveApi) {
+    if (isLive) {
       try {
         await markReminderDone(supabase, id);
-      } catch (err) {
-        showToast(err instanceof Error ? err.message : 'Failed to mark done');
+      } catch {
+        showToast(t('common:load.actionFailed'));
         return;
       }
     }
@@ -429,11 +406,11 @@ export default function RemindersPage() {
     if (!deleteTargetId) return;
     setIsDeleting(true);
     try {
-      if (useLiveApi) {
+      if (isLive) {
         try {
           await deleteReminder(supabase, deleteTargetId);
-        } catch (err) {
-          showToast(err instanceof Error ? err.message : 'Failed to delete reminder');
+        } catch {
+          showToast(t('common:load.actionFailed'));
           return;
         }
       }
@@ -481,12 +458,15 @@ export default function RemindersPage() {
               {t('health:reminders.subtitle')}
             </p>
           </div>
-          <Button variant="primary" onClick={() => setShowModal(true)}>
-            + {t('health:reminders.add_reminder')}
-          </Button>
+          {pets.length > 0 && (
+            <Button variant="primary" onClick={() => setShowModal(true)}>
+              + {t('health:reminders.add_reminder')}
+            </Button>
+          )}
         </div>
 
         {/* SMS Reminder Active Notice Banner (HLT-6) */}
+        {(!isLive || profile?.sms_opt_in) && (
         <div className="mb-6 p-3.5 bg-emerald-50 border border-emerald-200 rounded-xl flex items-center justify-between">
           <div className="flex items-center gap-2.5">
             <span className="text-xl">📱</span>
@@ -495,17 +475,15 @@ export default function RemindersPage() {
             </span>
           </div>
           <span className="text-xs font-semibold text-emerald-800 bg-emerald-100 border border-emerald-300 px-2.5 py-0.5 rounded-full">
-            Active
+            {t('health:reminders.sms_active')}
           </span>
         </div>
+        )}
 
         {/* Content */}
-        {loading ? (
-          <div className="space-y-3">
-            {[1, 2, 3].map((i) => (
-              <Skeleton key={i} className="h-24 w-full rounded-xl" />
-            ))}
-          </div>
+        <LoadGate state={loadState}>
+        {pets.length === 0 ? (
+          <NoPetsNotice />
         ) : reminders.length === 0 ? (
           <EmptyState
             icon={<span className="text-2xl">🔔</span>}
@@ -542,6 +520,7 @@ export default function RemindersPage() {
             ))}
           </div>
         )}
+        </LoadGate>
       </main>
 
       <ConfirmModal

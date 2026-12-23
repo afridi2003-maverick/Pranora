@@ -103,5 +103,10 @@
     "added": "Pet profile created!",
     "updated": "Pet profile updated!",
     "deleted": "Pet profile removed."
-  }
+  },
+  "needPet": {
+    "message": "Add your pet first, then you can use this page.",
+    "action": "Add a pet"
+  },
+  "demoNotice": "Demo mode: these are sample pets. Sign in to save your own."
 }
