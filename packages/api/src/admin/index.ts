@@ -304,7 +304,7 @@ export async function verifyRoleRequest(
         : `Your ${roleEn} verification request was rejected. Please contact support for more info.`,
     },
     channels: ['in_app'],
-  }).catch(() => {});
+  }).catch((err) => console.error('Verification notice was not sent', err));
 }
 
 /**
@@ -357,7 +357,7 @@ export async function verifyProvider(
           : 'Your institution verification request was rejected. Contact support for details.',
       },
       channels: ['in_app'],
-    }).catch(() => {});
+    }).catch((err) => console.error('Verification notice was not sent', err));
   }
 }
 

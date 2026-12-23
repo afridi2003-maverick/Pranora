@@ -28,7 +28,7 @@ export function AppDownloadBanner() {
       .then((res) => {
         if (active && res) setConfig(res);
       })
-      .catch(() => {});
+      .catch((err) => console.error('Could not load app release info', err));
     return () => {
       active = false;
     };

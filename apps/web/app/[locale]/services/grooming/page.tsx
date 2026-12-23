@@ -26,7 +26,7 @@ export default function GroomingPage() {
 
 function GroomingPageDemo() {
   const router = useRouter();
-  const { isBangla, locale } = useLocale();
+  const { t, isBangla, locale } = useLocale();
 
   // State
   const [salons, setSalons] = useState<any[]>([]);
@@ -115,7 +115,8 @@ function GroomingPageDemo() {
       });
       setSubmittedBooking(res);
     } catch (err: any) {
-      setErrorMsg(err.message || 'Failed to submit grooming booking');
+      console.error('Request failed', err);
+      setErrorMsg(t('common:load.actionFailed'));
     } finally {
       setSubmitting(false);
     }

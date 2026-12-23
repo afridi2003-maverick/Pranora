@@ -25,7 +25,7 @@ export default function LivestockServicesPage() {
 
 function LivestockServicesPageDemo() {
   const router = useRouter();
-  const { isBangla, locale } = useLocale();
+  const { t, isBangla, locale } = useLocale();
 
   const [hospitals, setHospitals] = useState<LivestockHospitalResult[]>([]);
   const [, setLoading] = useState(true);
@@ -119,7 +119,8 @@ function LivestockServicesPageDemo() {
       });
       setSubmittedCall(res);
     } catch (err: any) {
-      setErrorMsg(err.message || 'Submission failed');
+      console.error('Request failed', err);
+      setErrorMsg(t('common:load.actionFailed'));
     } finally {
       setSubmitting(false);
     }

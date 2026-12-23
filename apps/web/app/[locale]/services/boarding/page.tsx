@@ -24,7 +24,7 @@ export default function BoardingPage() {
 
 function BoardingPageDemo() {
   const router = useRouter();
-  const { isBangla, locale } = useLocale();
+  const { t, isBangla, locale } = useLocale();
 
   // State
   const [hostels, setHostels] = useState<any[]>([]);
@@ -121,7 +121,8 @@ function BoardingPageDemo() {
       });
       setSubmittedBooking(res);
     } catch (err: any) {
-      setErrorMsg(err.message || 'Failed to submit boarding reservation');
+      console.error('Request failed', err);
+      setErrorMsg(t('common:load.actionFailed'));
     } finally {
       setSubmitting(false);
     }

@@ -82,7 +82,7 @@ export function ReportStatusTracker({
   onSearch,
   onNewReport,
 }: ReportStatusTrackerProps) {
-  const { isBangla } = useLocale();
+  const { t, isBangla } = useLocale();
   const [reportIdInput, setReportIdInput] = useState('');
   const [report, setReport] = useState<MyReportStatusResponse | null>(initialReport);
   const [isSearching, setIsSearching] = useState(false);
@@ -111,8 +111,8 @@ export function ReportStatusTracker({
         }
       }
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Search failed';
-      setSearchError(msg);
+      console.error('Report search failed', err);
+      setSearchError(t('common:load.failed'));
     } finally {
       setIsSearching(false);
     }

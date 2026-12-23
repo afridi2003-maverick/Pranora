@@ -48,7 +48,7 @@ export function ServiceGrid() {
         const matched = CATEGORIES.filter((c) => activeSlugs.has(c.slug));
         if (matched.length > 0) setCategories(matched);
       })
-      .catch(() => {});
+      .catch((err) => console.error('Could not load service categories', err));
     return () => {
       active = false;
     };

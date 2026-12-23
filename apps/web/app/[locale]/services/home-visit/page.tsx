@@ -22,7 +22,7 @@ export default function HomeVisitPage() {
 
 function HomeVisitPageDemo() {
   const router = useRouter();
-  const { isBangla, locale } = useLocale();
+  const { t, isBangla, locale } = useLocale();
 
   // State
   const [clinics, setClinics] = useState<HomeVisitProviderOption[]>([]);
@@ -112,7 +112,8 @@ function HomeVisitPageDemo() {
       });
       setSubmittedBooking(res);
     } catch (err: any) {
-      setErrorMsg(err.message || 'Failed to submit home visit request');
+      console.error('Request failed', err);
+      setErrorMsg(t('common:load.actionFailed'));
     } finally {
       setSubmitting(false);
     }
