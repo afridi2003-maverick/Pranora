@@ -189,7 +189,7 @@ export function OwnershipTransferModal({
                     </span>
                   </div>
                   {item.note && (
-                    <p className="text-content-secondary italic mt-1">"{item.note}"</p>
+                    <p className="text-content-secondary italic mt-1">&ldquo;{item.note}&rdquo;</p>
                   )}
                 </div>
               ))}

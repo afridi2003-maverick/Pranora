@@ -167,7 +167,7 @@ export default function AdminPayoutsPage() {
                       </p>
                       {item.notes && (
                         <p className="text-xs text-content-secondary mt-1 italic">
-                          "{item.notes}"
+                          &ldquo;{item.notes}&rdquo;
                         </p>
                       )}
                     </div>

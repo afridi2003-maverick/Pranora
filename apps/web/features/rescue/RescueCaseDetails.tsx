@@ -256,7 +256,7 @@ export function RescueCaseDetails({
 
             {rescueCase.outcome_note && (
               <p className="text-xs text-green-800 dark:text-green-300 italic pt-1">
-                "{rescueCase.outcome_note}"
+                &ldquo;{rescueCase.outcome_note}&rdquo;
               </p>
             )}
           </div>

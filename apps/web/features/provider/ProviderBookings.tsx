@@ -443,7 +443,7 @@ export function ProviderBookings() {
 
                 {booking.problemNote && (
                   <p className="text-xs text-content-secondary italic line-clamp-2 bg-neutral-100 dark:bg-neutral-900 p-2.5 rounded-lg">
-                    "{booking.problemNote}"
+                    &ldquo;{booking.problemNote}&rdquo;
                   </p>
                 )}
 
