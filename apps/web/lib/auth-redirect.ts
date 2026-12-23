@@ -9,7 +9,20 @@ export function safeNextPath(next: string | null | undefined, fallback: string):
   return next;
 }
 
-export function loginHref(locale: string, next?: string): string {
-  const base = `/${locale}/login`;
+function withNext(base: string, next?: string): string {
   return next ? `${base}?next=${encodeURIComponent(next)}` : base;
+}
+
+export function loginHref(locale: string, next?: string): string {
+  return withNext(`/${locale}/login`, next);
+}
+
+export function signupHref(locale: string, next?: string): string {
+  return withNext(`/${locale}/signup`, next);
+}
+
+/** Where to go once signed in: the page the visitor came from, otherwise their dashboard. */
+export function afterSignInPath(locale: string): string {
+  const next = new URLSearchParams(window.location.search).get('next');
+  return safeNextPath(next, `/${locale}/dashboard`);
 }

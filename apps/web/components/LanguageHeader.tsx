@@ -17,7 +17,7 @@ import {
 import { useSession } from '../hooks/useSession';
 
 export function LanguageHeader() {
-  const { locale, setLocale, isBangla } = useLocale();
+  const { t, locale, setLocale, isBangla } = useLocale();
   // Compare pages without regard to the language in the address
   const pathname = (usePathname() || '/').replace(/^\/(bn|en)(?=\/|$)/, `/${locale}`);
   const router = useRouter();
@@ -71,7 +71,13 @@ export function LanguageHeader() {
     );
   };
 
-  const navLinks = [
+  const dashboardLink: { href: string; label: string; exact?: boolean } = {
+    href: `/${locale}/dashboard`,
+    label: t('dash-core:openDashboard'),
+  };
+  const dashboardActive = pathname.startsWith(dashboardLink.href);
+
+  const navLinks: { href: string; label: string; exact?: boolean }[] = [
     { href: `/${locale}`, label: isBangla ? 'হোম' : 'Home', exact: true },
     { href: `/${locale}/pets`, label: isBangla ? 'পোষা প্রাণী' : 'Pets' },
     { href: `/${locale}/clinics`, label: isBangla ? 'ক্লিনিক' : 'Clinics' },
@@ -136,9 +142,9 @@ export function LanguageHeader() {
           </span>
         </Link>
 
-        {/* Center: Glass Pill Navigation */}
+        {/* Center: Glass Pill Navigation. Signed-in visitors have more buttons, so theirs needs a wider screen */}
         <nav
-          className={`hidden lg:flex items-center gap-0.5 p-1 rounded-full backdrop-blur-md border transition-colors ${
+          className={`hidden ${isAuthenticated ? 'xl:flex' : 'lg:flex'} items-center gap-0.5 p-1 rounded-full backdrop-blur-md border transition-colors ${
             overHero
               ? 'bg-black/30 border-white/15'
               : 'bg-app-card/80 border-stroke-subtle'
@@ -263,8 +269,19 @@ export function LanguageHeader() {
                   ✉️ {isBangla ? 'ইমেইল যাচাই' : 'Verify Email'}
                 </Link>
               )}
+              <Link
+                href={dashboardLink.href}
+                aria-current={dashboardActive ? 'page' : undefined}
+                className={`hidden xl:inline-flex items-center px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap border transition-colors ${
+                  overHero
+                    ? 'border-white/30 bg-black/25 text-white hover:bg-white/15 backdrop-blur-md'
+                    : 'border-stroke-medium bg-app-card text-content-primary hover:bg-app-elevated'
+                }`}
+              >
+                {dashboardLink.label}
+              </Link>
               <span
-                className={`hidden xl:inline-block text-xs font-medium max-w-[96px] truncate ${
+                className={`hidden 2xl:inline-block text-xs font-medium max-w-[96px] truncate ${
                   overHero ? 'text-white/85' : 'text-content-secondary'
                 }`}
               >
@@ -314,7 +331,7 @@ export function LanguageHeader() {
             onClick={() => setMobileMenuOpen((prev) => !prev)}
             aria-expanded={mobileMenuOpen}
             aria-label={isBangla ? 'মেনু খুলুন' : 'Toggle menu'}
-            className={`lg:hidden inline-flex items-center justify-center w-12 h-12 rounded-full border backdrop-blur-md transition-colors cursor-pointer ${
+            className={`${isAuthenticated ? 'xl:hidden' : 'lg:hidden'} inline-flex items-center justify-center w-12 h-12 rounded-full border backdrop-blur-md transition-colors cursor-pointer ${
               overHero
                 ? 'bg-black/35 border-white/20 text-white hover:bg-black/50'
                 : 'bg-app-card border-stroke-subtle text-content-primary hover:border-stroke-medium'
@@ -331,9 +348,11 @@ export function LanguageHeader() {
 
       {/* Responsive Mobile/Tablet Drawer */}
       {mobileMenuOpen && (
-        <div className="lg:hidden mt-2 mx-auto max-w-[1280px] rounded-[20px] border border-stroke-medium bg-app-card p-4 space-y-4 shadow-3">
+        <div
+          className={`${isAuthenticated ? 'xl:hidden' : 'lg:hidden'} mt-2 mx-auto max-w-[1280px] rounded-[20px] border border-stroke-medium bg-app-card p-4 space-y-4 shadow-3`}
+        >
           <nav className="grid grid-cols-2 gap-2" aria-label="Mobile navigation">
-            {navLinks.map((item) => {
+            {(isAuthenticated ? [dashboardLink, ...navLinks] : navLinks).map((item) => {
               const active = item.exact
                 ? pathname === item.href || pathname === `${item.href}/`
                 : pathname.startsWith(item.href);

@@ -7,6 +7,15 @@
     "removePhoto": "Remove photo {{number}}"
   },
   "doctor": {
+    "title": "Doctor dashboard",
+    "links": {
+      "clinic": "Clinic overview",
+      "bookings": "Appointments",
+      "schedule": "Schedule",
+      "prescription": "Write a prescription",
+      "payouts": "Earnings and payouts",
+      "earnings": "Earnings and payouts"
+    },
     "today": "Today's visits",
     "requests": "New requests",
     "online": "Online visits",
@@ -67,15 +76,14 @@
       "in_call": "In call",
       "completed": "Completed",
       "cancelled": "Cancelled"
-    },
-    "links": {
-      "bookings": "All bookings",
-      "schedule": "Schedule and days off",
-      "earnings": "Earnings and payouts",
-      "prescription": "Prescriptions"
     }
   },
   "vendor": {
+    "title": "Shop dashboard",
+    "links": {
+      "payouts": "Earnings and payouts",
+      "shop": "See the shop"
+    },
     "noShop": {
       "text": "You have not registered a pet shop yet.",
       "action": "Register a shop"
@@ -195,13 +203,15 @@
       "stock": "Write the stock as a whole number, 0 or more.",
       "images": "Add up to 5 photos."
     },
-    "more": "Manage your work",
-    "links": {
-      "payouts": "Earnings and payouts"
-    }
+    "more": "Manage your work"
   },
   "rescuer": {
-    "title": "Your rescue cases",
+    "title": "Rescuer dashboard",
+    "links": {
+      "assignments": "My assignments",
+      "lostFound": "Lost and found",
+      "report": "Report an animal"
+    },
     "role": {
       "none": {
         "title": "This page is for rescuers",
@@ -297,9 +307,6 @@
       "other": "Other"
     },
     "more": "More",
-    "links": {
-      "lostFound": "Lost and found animals"
-    },
     "failed": "That did not work. Please try again.",
     "save": "Save",
     "saving": "Saving…",

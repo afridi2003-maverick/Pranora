@@ -40,7 +40,9 @@ export default function RescueCasePage() {
   // Shelters and admins send rescuers and merge reports; rescuers only work on their case.
   const canDispatch =
     !isLive ||
-    roles.some((r) => (r.role === 'shelter' || r.role === 'admin') && r.status === 'verified');
+    roles.some(
+      (r) => ['shelter', 'admin', 'superadmin'].includes(r.role) && r.status === 'verified'
+    );
   const [isAssignOpen, setIsAssignOpen] = useState(false);
 
   const [data, , loadState] = useLiveData<{

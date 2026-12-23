@@ -12,7 +12,7 @@ import { Card, Chip, EmptyState, Modal, Button } from '@pranora/ui';
 import { listAuditLogs, type AuditLogEntry } from '@pranora/api';
 import { useLiveData } from '../../../../hooks/useLiveData';
 import { LoadGate } from '../../../../components/LoadGate';
-import { AdminAppReleaseCard } from '../../../../components/AdminAppReleaseCard';
+import { hidePersonalData } from '../../../../lib/adminAudit';
 
 const TABLE_FILTERS = [
   { key: 'all', labelBn: 'সকল টেবিল', labelEn: 'All Tables' },
@@ -56,7 +56,11 @@ export default function AdminAuditPage() {
   function getActionBadge(action: string) {
     if (action === 'INSERT') return { label: action, type: 'confirmed' as const };
     if (action === 'UPDATE') return { label: action, type: 'pending' as const };
-    return { label: action, type: 'emergency' as const };
+    return {
+      label: action,
+      type: 'neutral' as const,
+      className: '!border-danger-line !bg-danger-soft !text-danger',
+    };
   }
 
   return (
@@ -115,7 +119,6 @@ export default function AdminAuditPage() {
 
       {/* Content List */}
       <div className="max-w-4xl mx-auto px-4 py-4 pb-24 space-y-4">
-        <AdminAppReleaseCard />
         <LoadGate state={loadState}>
         {filteredLogs.length === 0 ? (
           <EmptyState
@@ -135,7 +138,12 @@ export default function AdminAuditPage() {
                 <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
                   <div className="space-y-1">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <Chip label={badge.label} variant="status" statusType={badge.type} />
+                      <Chip
+                        label={badge.label}
+                        variant="status"
+                        statusType={badge.type}
+                        className={badge.className}
+                      />
                       <span className="font-mono text-xs font-semibold bg-app-elevated px-2 py-0.5 rounded text-content-primary">
                         {log.table_name}
                       </span>
@@ -197,7 +205,7 @@ export default function AdminAuditPage() {
                   {isBn ? 'পূর্ববর্তী মান (Old Data):' : 'Previous Value (Old Data):'}
                 </h4>
                 <pre className="text-xs bg-danger-soft p-3 rounded border border-danger-line overflow-x-auto">
-                  {JSON.stringify(selectedLog.old_data, null, 2)}
+                  {JSON.stringify(hidePersonalData(selectedLog.old_data), null, 2)}
                 </pre>
               </div>
             )}
@@ -208,7 +216,7 @@ export default function AdminAuditPage() {
                   {isBn ? 'নতুন মান (New Data):' : 'New Value (New Data):'}
                 </h4>
                 <pre className="text-xs bg-app-tinted p-3 rounded border border-stroke-medium overflow-x-auto">
-                  {JSON.stringify(selectedLog.new_data, null, 2)}
+                  {JSON.stringify(hidePersonalData(selectedLog.new_data), null, 2)}
                 </pre>
               </div>
             )}

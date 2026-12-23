@@ -174,11 +174,7 @@
     }
   },
   "users": {
-    "confirmMakeAdmin": "Give {{name}} full admin access? They will see every user, payment and record.",
-    "confirmRemoveAdmin": "Remove admin access from {{name}}?",
     "you": "you",
-    "makeAdmin": "Make admin",
-    "removeAdmin": "Remove admin",
     "joined": "Joined",
     "accountStatus": "Status",
     "activate": "Activate",
@@ -198,7 +194,8 @@
       "adoption_lister": "Adoption lister",
       "vet": "Vet",
       "provider": "Provider",
-      "admin": "Admin"
+      "admin": "Admin",
+      "superadmin": "Super admin"
     }
   },
   "announce": {
