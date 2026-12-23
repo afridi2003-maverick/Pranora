@@ -86,7 +86,7 @@ export default function AdminPayoutsPage() {
       <div className="max-w-5xl mx-auto space-y-6">
         {/* Toast */}
         {toast && (
-          <div className="fixed top-4 right-4 z-50 bg-primary text-white text-xs px-4 py-2 rounded-xl shadow-lg">
+          <div className="fixed top-4 right-4 z-50 bg-green-600 text-white text-xs px-4 py-2 rounded-xl shadow-lg">
             {toast}
           </div>
         )}
@@ -104,15 +104,15 @@ export default function AdminPayoutsPage() {
         </div>
 
         {/* Filter Tabs */}
-        <div className="flex gap-2 border-b border-stroke-subtle pb-3">
+        <div className="flex flex-wrap gap-2 border-b border-stroke-subtle pb-3">
           {(['all', 'pending', 'processing', 'completed', 'rejected'] as const).map((tab) => (
             <button
               key={tab}
               onClick={() => setFilter(tab)}
               className={`text-xs px-3 py-1.5 rounded-lg font-semibold transition-all cursor-pointer ${
                 filter === tab
-                  ? 'bg-primary text-white'
-                  : 'bg-surface-secondary text-content-secondary hover:text-content-primary'
+                  ? 'bg-green-600 text-white'
+                  : 'bg-app-elevated text-content-secondary hover:text-content-primary'
               }`}
             >
               {tab === 'all'
@@ -173,7 +173,7 @@ export default function AdminPayoutsPage() {
                     </div>
 
                     <div className="text-right">
-                      <span className="text-lg font-black text-green-700 dark:text-lime-400">
+                      <span className="text-lg font-black text-accent">
                         ৳{item.net_amount}
                       </span>
                       {item.transaction_reference && (
@@ -209,17 +209,17 @@ export default function AdminPayoutsPage() {
               <h3 className="font-bold text-base text-content-primary">
                 {isBangla ? 'পে-আউট বিতরণ নিশ্চিতকরণ' : 'Confirm Payout Disbursement'}
               </h3>
-              <div className="bg-surface-secondary/40 p-3 rounded-xl text-xs space-y-1">
+              <div className="bg-app-elevated p-3 rounded-xl text-xs space-y-1">
                 <p><strong>{selectedItem.provider_name}</strong></p>
                 <p>Amount: <strong>৳{selectedItem.net_amount}</strong> ({selectedItem.payout_method})</p>
                 <p>Account: {selectedItem.account_details?.accountNumber}</p>
               </div>
 
               <div>
-                <label className="text-xs font-semibold text-content-secondary block mb-1">
+                <label htmlFor="payouts-1" className="text-xs font-semibold text-content-secondary block mb-1">
                   {isBangla ? 'ব্যাংক / বিকাশ লেনদেন রেফারেন্স *' : 'Transaction Reference / Txn ID *'}
                 </label>
-                <Input
+                <Input id="payouts-1"
                   value={reference}
                   onChange={(e) => setReference(e.target.value)}
                   placeholder="e.g. BK-TRN-998811 or BEFTN-12345"
@@ -228,10 +228,10 @@ export default function AdminPayoutsPage() {
               </div>
 
               <div>
-                <label className="text-xs font-semibold text-content-secondary block mb-1">
+                <label htmlFor="payouts-2" className="text-xs font-semibold text-content-secondary block mb-1">
                   {isBangla ? 'নোট' : 'Admin Note'}
                 </label>
-                <Textarea
+                <Textarea id="payouts-2"
                   value={adminNote}
                   onChange={(e) => setAdminNote(e.target.value)}
                   placeholder="Disbursed via online portal..."

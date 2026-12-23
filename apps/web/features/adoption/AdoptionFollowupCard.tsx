@@ -44,7 +44,7 @@ export function AdoptionFollowupCard({
   if (!selectedItem) {
     return (
       <Card className="p-8 text-center">
-        <p className="text-foreground-secondary">
+        <p className="text-content-secondary">
           {isBangla ? 'কোনো ফলো-আপ তথ্য পাওয়া যায়নি।' : 'No follow-up records found.'}
         </p>
       </Card>
@@ -153,7 +153,7 @@ export function AdoptionFollowupCard({
   return (
     <div className="max-w-3xl mx-auto space-y-6">
       {/* 1. Pet Header Card */}
-      <Card className="p-5 bg-white dark:bg-neutral-900 border-stroke-subtle shadow-sm flex items-center gap-4">
+      <Card className="p-5 bg-app-card border-stroke-subtle shadow-sm flex items-center gap-4">
         <img
           src={photo}
           alt={petName}
@@ -161,25 +161,25 @@ export function AdoptionFollowupCard({
         />
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2">
-            <span className="text-xs px-2 py-0.5 rounded-full font-semibold uppercase bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300">
+            <span className="text-xs px-2 py-0.5 rounded-full font-semibold uppercase bg-app-tinted text-accent">
               {listing.species}
             </span>
-            <span className="text-xs text-foreground-secondary">📍 {district}</span>
+            <span className="text-xs text-content-secondary">📍 {district}</span>
           </div>
-          <h2 className="text-lg font-bold text-foreground truncate mt-1">
+          <h2 className="text-lg font-bold text-content-primary truncate mt-1">
             {petName}
           </h2>
-          <p className="text-xs text-foreground-secondary">
+          <p className="text-xs text-content-secondary">
             {isBangla
-              ? 'দত্তক পরবর্তী কল্যাণ যাচাই সূচি (Post-Adoption Follow-ups — ADP-9)'
-              : 'Post-Adoption Welfare Milestones (ADP-9)'}
+              ? 'দত্তক পরবর্তী কল্যাণ যাচাই সূচি'
+              : 'Post-Adoption Welfare Milestones'}
           </p>
         </div>
       </Card>
 
       {/* 2. Milestone Stepper (30, 90, 180 days) */}
-      <Card className="p-5 bg-white dark:bg-neutral-900 border-stroke-subtle shadow-sm space-y-3">
-        <h3 className="text-sm font-bold text-foreground">
+      <Card className="p-5 bg-app-card border-stroke-subtle shadow-sm space-y-3">
+        <h3 className="text-sm font-bold text-content-primary">
           {isBangla ? 'ফলো-আপ সময়সীমা (Check-in Milestones)' : 'Check-in Milestones'}
         </h3>
 
@@ -203,12 +203,12 @@ export function AdoptionFollowupCard({
                 }}
                 className={`p-3.5 rounded-xl border text-left transition-all flex flex-col justify-between gap-2 ${
                   isSelected
-                    ? 'ring-2 ring-emerald-500 border-emerald-500 bg-emerald-50/40 dark:bg-emerald-950/20'
-                    : 'border-stroke-subtle hover:bg-neutral-50 dark:hover:bg-neutral-800/40'
+                    ? 'ring-2 ring-stroke-focus border-stroke-active bg-app-tinted'
+                    : 'border-stroke-subtle hover:bg-app-elevated'
                 }`}
               >
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-foreground">
+                  <span className="text-xs font-bold text-content-primary">
                     {isBangla ? milestoneLabel : milestoneLabelEn}
                   </span>
                   <span className="text-xs">
@@ -217,10 +217,10 @@ export function AdoptionFollowupCard({
                 </div>
 
                 <div>
-                  <p className="text-[11px] text-foreground-secondary">
+                  <p className="text-[11px] text-content-secondary">
                     {isBangla ? 'নির্ধারিত তারিখ:' : 'Due Date:'}
                   </p>
-                  <p className="text-xs font-medium text-foreground">
+                  <p className="text-xs font-medium text-content-primary">
                     {new Date(f.due_on).toLocaleDateString()}
                   </p>
                 </div>
@@ -229,10 +229,10 @@ export function AdoptionFollowupCard({
                   <span
                     className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${
                       itemAnswered
-                        ? 'bg-emerald-100 dark:bg-emerald-900/60 text-emerald-800 dark:text-emerald-300'
+                        ? 'bg-app-tinted text-accent'
                         : itemDue
-                        ? 'bg-amber-100 dark:bg-amber-900/60 text-amber-800 dark:text-amber-300 animate-pulse'
-                        : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400'
+                        ? 'bg-warning-soft text-warning animate-pulse'
+                        : 'bg-app-elevated text-content-secondary'
                     }`}
                   >
                     {itemAnswered
@@ -249,32 +249,32 @@ export function AdoptionFollowupCard({
       </Card>
 
       {/* 3. Followup Action or Review Card */}
-      <Card className="p-6 bg-white dark:bg-neutral-900 border-stroke-subtle shadow-sm space-y-6">
+      <Card className="p-6 bg-app-card border-stroke-subtle shadow-sm space-y-6">
         {isAnswered ? (
           /* View Completed Check-in Details */
           <div className="space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-stroke-subtle">
               <div>
-                <h3 className="text-base font-bold text-foreground">
+                <h3 className="text-base font-bold text-content-primary">
                   {isBangla ? 'চেক-ইন বিবরণী' : 'Check-in Report'}
                 </h3>
-                <p className="text-xs text-foreground-secondary">
+                <p className="text-xs text-content-secondary">
                   {isBangla ? 'জমা দেওয়ার তারিখ: ' : 'Submitted on: '}
                   {new Date(followup.answered_at!).toLocaleString()}
                 </p>
               </div>
 
-              <span className="px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 dark:bg-emerald-900 text-emerald-800 dark:text-emerald-200">
+              <span className="px-3 py-1 rounded-full text-xs font-bold bg-app-tinted text-accent">
                 ✅ {isBangla ? 'যাচাই সম্পন্ন' : 'Verified'}
               </span>
             </div>
 
             {/* Wellbeing Result */}
             <div>
-              <p className="text-xs text-foreground-secondary font-medium mb-1">
+              <p className="text-xs text-content-secondary font-medium mb-1">
                 {isBangla ? 'সার্বিক অবস্থা ও আচরণ:' : 'Overall Wellbeing:'}
               </p>
-              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-stroke-subtle bg-neutral-50 dark:bg-neutral-800/60 text-sm font-semibold">
+              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-stroke-subtle bg-app-elevated text-sm font-semibold">
                 <span>
                   {followup.wellbeing === 'good' ? '😺' : followup.wellbeing === 'okay' ? '😐' : '🚨'}
                 </span>
@@ -291,10 +291,10 @@ export function AdoptionFollowupCard({
             {/* Note */}
             {followup.note && (
               <div>
-                <p className="text-xs text-foreground-secondary font-medium mb-1">
+                <p className="text-xs text-content-secondary font-medium mb-1">
                   {isBangla ? 'অভিভাবকের মন্তব্য:' : 'Guardian Note:'}
                 </p>
-                <p className="text-xs bg-neutral-50 dark:bg-neutral-800/50 p-3 rounded-lg border border-stroke-subtle text-foreground whitespace-pre-line">
+                <p className="text-xs bg-app-elevated p-3 rounded-lg border border-stroke-subtle text-content-primary whitespace-pre-line">
                   {followup.note}
                 </p>
               </div>
@@ -303,7 +303,7 @@ export function AdoptionFollowupCard({
             {/* Photos */}
             {followup.photos && followup.photos.length > 0 && (
               <div>
-                <p className="text-xs text-foreground-secondary font-medium mb-2">
+                <p className="text-xs text-content-secondary font-medium mb-2">
                   {isBangla ? 'সংযুক্ত ছবিসমূহ:' : 'Attached Photos:'}
                 </p>
                 <div className="flex flex-wrap gap-3">
@@ -323,10 +323,10 @@ export function AdoptionFollowupCard({
           /* Check-in Form for Due Milestone */
           <form onSubmit={handleSubmit} className="space-y-6">
             <div>
-              <h3 className="text-base font-bold text-foreground">
+              <h3 className="text-base font-bold text-content-primary">
                 {isBangla ? 'পোষা প্রাণীর কল্যাণ চেক-ইন' : 'Pet Welfare Check-In'}
               </h3>
-              <p className="text-xs text-foreground-secondary mt-0.5">
+              <p className="text-xs text-content-secondary mt-0.5">
                 {isBangla
                   ? 'আপনার নতুন সঙ্গী কেমন আছে তা জানিয়ে আশ্রয়কেন্দ্র ও পূর্ববর্তী অভিভাবককে আশ্বস্ত করুন।'
                   : 'Let the shelter and previous guardian know how your adopted pet is settling in.'}
@@ -335,7 +335,7 @@ export function AdoptionFollowupCard({
 
             {/* Wellbeing Options */}
             <div className="space-y-2">
-              <label className="block text-xs font-bold text-foreground">
+              <label className="block text-xs font-bold text-content-primary">
                 {isBangla ? 'প্রাণীর বর্তমান সার্বিক অবস্থা:*' : 'How is the pet doing?*'}
               </label>
 
@@ -372,15 +372,15 @@ export function AdoptionFollowupCard({
                     onClick={() => setWellbeing(opt.value)}
                     className={`p-3.5 rounded-xl border text-left transition-all ${
                       wellbeing === opt.value
-                        ? 'ring-2 ring-emerald-500 border-emerald-500 bg-emerald-50/50 dark:bg-emerald-950/20'
-                        : 'border-stroke-subtle hover:bg-neutral-50 dark:hover:bg-neutral-800/40'
+                        ? 'ring-2 ring-stroke-focus border-stroke-active bg-app-tinted'
+                        : 'border-stroke-subtle hover:bg-app-elevated'
                     }`}
                   >
                     <div className="text-2xl mb-1">{opt.icon}</div>
-                    <p className="text-xs font-bold text-foreground">
+                    <p className="text-xs font-bold text-content-primary">
                       {isBangla ? opt.titleBn : opt.titleEn}
                     </p>
-                    <p className="text-[11px] text-foreground-secondary mt-0.5">
+                    <p className="text-[11px] text-content-secondary mt-0.5">
                       {isBangla ? opt.descBn : opt.descEn}
                     </p>
                   </button>
@@ -390,7 +390,7 @@ export function AdoptionFollowupCard({
 
             {/* Emergency alert if needs_help */}
             {wellbeing === 'needs_help' && (
-              <div className="p-3 bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800 rounded-xl text-amber-950 dark:text-amber-100 text-xs space-y-1">
+              <div className="p-3 bg-warning-soft border border-warning-line rounded-xl text-warning text-xs space-y-1">
                 <p className="font-bold">
                   ⚠️ {isBangla ? 'পরামর্শ ও সেবা নির্দেশিকা:' : 'Care & Support Notice:'}
                 </p>
@@ -404,10 +404,10 @@ export function AdoptionFollowupCard({
 
             {/* Note Textarea */}
             <div className="space-y-1.5">
-              <label className="block text-xs font-bold text-foreground">
+              <label htmlFor="adoption-followup-card-1" className="block text-xs font-bold text-content-primary">
                 {isBangla ? 'বিস্তারিত মন্তব্য ও আপডেট (ঐচ্ছিক):' : 'Notes & Updates (Optional):'}
               </label>
-              <textarea
+              <textarea id="adoption-followup-card-1"
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
                 rows={3}
@@ -416,13 +416,13 @@ export function AdoptionFollowupCard({
                     ? 'প্রাণীর খাদ্যাভ্যাস, ওজন বৃদ্ধি, খেলাধুলা বা পরিবারের সাথে মেশার অভিজ্ঞতা লিখুন...'
                     : 'Describe diet, weight, habits, or how they are bonding with your family...'
                 }
-                className="w-full text-xs p-3 rounded-lg border border-stroke-subtle bg-white dark:bg-neutral-900 text-foreground focus:outline-none focus:ring-2 focus:ring-emerald-500 resize-none"
+                className="w-full text-xs p-3 rounded-lg border border-stroke-subtle bg-app-card text-content-primary focus:outline-none focus:ring-2 focus:ring-stroke-focus resize-none"
               />
             </div>
 
             {/* Photos upload with on-device EXIF Stripping */}
             <div className="space-y-2">
-              <label className="block text-xs font-bold text-foreground">
+              <label className="block text-xs font-bold text-content-primary">
                 {isBangla ? 'সাম্প্রতিক ছবি আপলোড করুন (EXIF ডাটা অপসারিত):' : 'Upload Recent Photos (EXIF Stripped):'}
               </label>
 
@@ -433,7 +433,7 @@ export function AdoptionFollowupCard({
                     <button
                       type="button"
                       onClick={() => handleRemovePhoto(idx)}
-                      className="absolute top-1 right-1 w-5 h-5 bg-rose-600 text-white rounded-full flex items-center justify-center text-[10px] font-bold"
+                      className="absolute top-1 right-1 w-5 h-5 bg-emergency-600 text-white rounded-full flex items-center justify-center text-[10px] font-bold"
                     >
                       ✕
                     </button>
@@ -441,7 +441,7 @@ export function AdoptionFollowupCard({
                 ))}
 
                 {photos.length < 6 && (
-                  <label className="w-20 h-20 rounded-lg border-2 border-dashed border-stroke-subtle hover:border-emerald-500 cursor-pointer flex flex-col items-center justify-center text-foreground-secondary hover:text-emerald-600 transition-colors">
+                  <label className="w-20 h-20 rounded-lg border-2 border-dashed border-stroke-subtle hover:border-stroke-active cursor-pointer flex flex-col items-center justify-center text-content-secondary hover:text-accent transition-colors">
                     <span className="text-xl">+</span>
                     <span className="text-[10px] mt-0.5">{isBangla ? 'ছবি যোগ' : 'Add'}</span>
                     <input
@@ -454,7 +454,7 @@ export function AdoptionFollowupCard({
                   </label>
                 )}
               </div>
-              <p className="text-[10px] text-foreground-secondary">
+              <p className="text-[10px] text-content-secondary">
                 {isBangla
                   ? '🔒 নিরাপত্তার জন্য ডিভাইসের ভেতরেই ছবির জিপিএস ও মেটাডাটা অপসারণ করা হয়।'
                   : '🔒 Location coordinates and device metadata are stripped on-device before uploading.'}
@@ -462,13 +462,13 @@ export function AdoptionFollowupCard({
             </div>
 
             {errorMessage && (
-              <div className="p-3 bg-rose-100 text-rose-900 rounded-lg text-xs font-semibold">
+              <div className="p-3 bg-danger-soft text-danger rounded-lg text-xs font-semibold">
                 {errorMessage}
               </div>
             )}
 
             {successMessage && (
-              <div className="p-3 bg-emerald-100 text-emerald-900 rounded-lg text-xs font-semibold">
+              <div className="p-3 bg-app-tinted text-accent rounded-lg text-xs font-semibold">
                 {successMessage}
               </div>
             )}
@@ -489,10 +489,10 @@ export function AdoptionFollowupCard({
           /* Future / Scheduled Milestone */
           <div className="text-center py-8 space-y-3">
             <span className="text-3xl">⏳</span>
-            <h4 className="text-sm font-bold text-foreground">
+            <h4 className="text-sm font-bold text-content-primary">
               {isBangla ? 'এই চেক-ইনের সময় এখনো হয়নি' : 'Milestone Not Yet Due'}
             </h4>
-            <p className="text-xs text-foreground-secondary max-w-md mx-auto">
+            <p className="text-xs text-content-secondary max-w-md mx-auto">
               {isBangla
                 ? `এই চেক-ইনটি আগামী ${new Date(followup.due_on).toLocaleDateString()} তারিখে উন্মুক্ত হবে। সময় হলে আপনাকে নোটিফিকেশনের মাধ্যমে মনে করিয়ে দেওয়া হবে।`
                 : `This check-in is scheduled for ${new Date(followup.due_on).toLocaleDateString()}. You will receive a notification reminder when it is due.`}

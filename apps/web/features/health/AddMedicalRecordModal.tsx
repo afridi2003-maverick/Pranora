@@ -86,7 +86,7 @@ export function AddMedicalRecordModal({
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         {errorMsg && (
-          <div className="p-3 bg-red-50 text-red-700 text-xs rounded-lg border border-red-200">
+          <div className="p-3 bg-danger-soft text-danger text-xs rounded-lg border border-danger-line">
             {errorMsg}
           </div>
         )}
@@ -115,11 +115,11 @@ export function AddMedicalRecordModal({
           rows={2}
         />
 
-        <div className="bg-green-50/70 p-3.5 rounded-xl border border-green-200 space-y-2">
-          <label className="block text-xs font-bold text-green-900">
+        <div className="bg-app-tinted p-3.5 rounded-xl border border-stroke-medium space-y-2">
+          <label htmlFor="add-medical-record-modal-1" className="block text-xs font-bold text-accent">
             💊 {t('health:medicalHistory.prescription')}
           </label>
-          <Input
+          <Input id="add-medical-record-modal-1"
             placeholder="Medicine Name (e.g. Amoxicillin)"
             value={medicine}
             onChange={(e) => setMedicine(e.target.value)}

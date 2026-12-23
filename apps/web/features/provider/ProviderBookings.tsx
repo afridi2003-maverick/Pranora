@@ -305,7 +305,7 @@ export function ProviderBookings() {
     <div className="space-y-6">
       {/* Header */}
       <div>
-        <h1 className="text-2xl font-bold text-foreground">
+        <h1 className="text-2xl font-bold text-content-primary">
           {t('booking:provider.title')}
         </h1>
         <p className="text-sm text-content-secondary mt-1">
@@ -314,12 +314,12 @@ export function ProviderBookings() {
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-2 border-b border-border pb-2 overflow-x-auto">
+      <div className="flex gap-2 border-b border-stroke-subtle pb-2 overflow-x-auto">
         <button
           className={`px-4 py-2 text-sm font-semibold rounded-t transition-colors whitespace-nowrap ${
             tab === 'pending'
               ? 'text-primary border-b-2 border-primary'
-              : 'text-content-secondary hover:text-foreground'
+              : 'text-content-secondary hover:text-content-primary'
           }`}
           onClick={() => setTab('pending')}
         >
@@ -329,7 +329,7 @@ export function ProviderBookings() {
           className={`px-4 py-2 text-sm font-semibold rounded-t transition-colors whitespace-nowrap ${
             tab === 'confirmed'
               ? 'text-primary border-b-2 border-primary'
-              : 'text-content-secondary hover:text-foreground'
+              : 'text-content-secondary hover:text-content-primary'
           }`}
           onClick={() => setTab('confirmed')}
         >
@@ -339,7 +339,7 @@ export function ProviderBookings() {
           className={`px-4 py-2 text-sm font-semibold rounded-t transition-colors whitespace-nowrap ${
             tab === 'in_progress'
               ? 'text-primary border-b-2 border-primary'
-              : 'text-content-secondary hover:text-foreground'
+              : 'text-content-secondary hover:text-content-primary'
           }`}
           onClick={() => setTab('in_progress')}
         >
@@ -349,7 +349,7 @@ export function ProviderBookings() {
           className={`px-4 py-2 text-sm font-semibold rounded-t transition-colors whitespace-nowrap ${
             tab === 'completed'
               ? 'text-primary border-b-2 border-primary'
-              : 'text-content-secondary hover:text-foreground'
+              : 'text-content-secondary hover:text-content-primary'
           }`}
           onClick={() => setTab('completed')}
         >
@@ -359,7 +359,7 @@ export function ProviderBookings() {
 
       {/* Action Error Alert */}
       {actionError && (
-        <div className="p-3 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 rounded-xl text-red-700 dark:text-red-400 text-sm">
+        <div className="p-3 bg-danger-soft border border-danger-line rounded-xl text-danger text-sm">
           {actionError}
         </div>
       )}
@@ -393,7 +393,7 @@ export function ProviderBookings() {
                     <span className="text-xs font-mono text-content-secondary block">
                       Ref: {booking.code}
                     </span>
-                    <span className="font-semibold text-base text-foreground mt-0.5 block">
+                    <span className="font-semibold text-base text-content-primary mt-0.5 block">
                       {booking.type === 'serial' && booking.serialNo != null
                         ? `${isBangla ? 'সিরিয়াল' : 'Serial'} #${booking.serialNo}`
                         : formatDateTime(booking.startsAt, isBangla)}
@@ -407,22 +407,22 @@ export function ProviderBookings() {
                 </div>
 
                 {/* Patient & Service details */}
-                <div className="grid grid-cols-2 gap-2 text-xs text-content-secondary bg-surface-secondary/40 p-3 rounded-xl">
+                <div className="grid grid-cols-2 gap-2 text-xs text-content-secondary bg-app-elevated p-3 rounded-xl">
                   <div>
-                    <span className="font-medium text-foreground">{t('booking:summary.pet')}: </span>
+                    <span className="font-medium text-content-primary">{t('booking:summary.pet')}: </span>
                     {booking.petName || (isBangla ? 'উল্লেখ নেই' : 'Not given')}
                     {booking.ownerName ? ` (${booking.ownerName})` : ''}
                   </div>
                   <div>
-                    <span className="font-medium text-foreground">{t('booking:summary.price')}: </span>
+                    <span className="font-medium text-content-primary">{t('booking:summary.price')}: </span>
                     {booking.price != null ? `৳${booking.price}` : '—'}
                   </div>
                   <div className="col-span-2 flex items-center justify-between pt-1 border-t border-stroke-subtle">
                     <div>
-                      <span className="font-medium text-foreground">{t('booking:payment.method')}: </span>
+                      <span className="font-medium text-content-primary">{t('booking:payment.method')}: </span>
                       {booking.paymentMethod === 'cash' ? t('booking:payment.cash') : booking.paymentMethod}
                       <span className={`ml-2 font-mono text-[11px] font-bold uppercase ${
-                        booking.paymentStatus === 'paid' ? 'text-green-600 dark:text-lime-400' : 'text-amber-600'
+                        booking.paymentStatus === 'paid' ? 'text-accent' : 'text-warning'
                       }`}>
                         ({booking.paymentStatus === 'paid' ? t('booking:payment.paid') : t('booking:payment.pending')})
                       </span>
@@ -442,7 +442,7 @@ export function ProviderBookings() {
                 </div>
 
                 {booking.problemNote && (
-                  <p className="text-xs text-content-secondary italic line-clamp-2 bg-neutral-100 dark:bg-neutral-900 p-2.5 rounded-lg">
+                  <p className="text-xs text-content-secondary italic line-clamp-2 bg-app-elevated p-2.5 rounded-lg">
                     &ldquo;{booking.problemNote}&rdquo;
                   </p>
                 )}
@@ -480,7 +480,7 @@ export function ProviderBookings() {
                       <Button
                         variant="ghost"
                         size="sm"
-                        className="text-red-500 hover:text-red-600"
+                        className="text-danger hover:text-danger"
                         disabled={isLoading}
                         onClick={() => handleNoShow(booking.id)}
                       >
@@ -521,7 +521,7 @@ export function ProviderBookings() {
 
                   {/* HISTORY: Just display cancel reason if exists */}
                   {booking.cancelReason && (
-                    <span className="text-xs text-red-500">
+                    <span className="text-xs text-danger">
                       Reason: {booking.cancelReason}
                     </span>
                   )}
@@ -538,14 +538,14 @@ export function ProviderBookings() {
       {declineTargetId && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
           <div className="bg-app-card border border-stroke-medium rounded-2xl max-w-md w-full p-6 space-y-4 shadow-xl">
-            <h3 className="text-lg font-bold text-foreground">
+            <h3 className="text-lg font-bold text-content-primary">
               {t('booking:provider.declineModal.title')}
             </h3>
             <div className="space-y-1">
-              <label className="text-xs font-semibold text-content-secondary">
+              <label htmlFor="provider-bookings-1" className="text-xs font-semibold text-content-secondary">
                 {t('booking:provider.declineModal.reasonLabel')}
               </label>
-              <Textarea
+              <Textarea id="provider-bookings-1"
                 rows={3}
                 value={declineReason}
                 onChange={(e) => setDeclineReason(e.target.value)}
@@ -586,7 +586,7 @@ export function ProviderBookings() {
             <div className="flex items-center gap-3">
               <span className="text-3xl">🧾</span>
               <div>
-                <h3 className="text-lg font-bold text-foreground">
+                <h3 className="text-lg font-bold text-content-primary">
                   {t('booking:payment.receipt')}
                 </h3>
                 <p className="text-xs text-content-secondary">
@@ -595,20 +595,20 @@ export function ProviderBookings() {
               </div>
             </div>
 
-            <div className="bg-surface-secondary/60 p-4 rounded-xl space-y-2 text-xs">
+            <div className="bg-app-elevated p-4 rounded-xl space-y-2 text-xs">
               <div className="flex justify-between py-1 border-b border-stroke-subtle">
                 <span className="text-content-secondary">Booking Ref:</span>
-                <span className="font-mono font-bold text-foreground">{receiptBooking.code}</span>
+                <span className="font-mono font-bold text-content-primary">{receiptBooking.code}</span>
               </div>
               <div className="flex justify-between py-1 border-b border-stroke-subtle">
                 <span className="text-content-secondary">{t('booking:summary.price')}:</span>
-                <span className="font-bold text-green-600 dark:text-lime-400 text-sm">
+                <span className="font-bold text-accent text-sm">
                   {receiptBooking.price != null ? `৳${receiptBooking.price}` : '—'}
                 </span>
               </div>
               <div className="flex justify-between py-1 border-b border-stroke-subtle">
                 <span className="text-content-secondary">{t('booking:payment.method')}:</span>
-                <span className="font-semibold text-foreground">{t('booking:payment.cash')}</span>
+                <span className="font-semibold text-content-primary">{t('booking:payment.cash')}</span>
               </div>
               <div className="flex justify-between py-1">
                 <span className="text-content-secondary">Status:</span>

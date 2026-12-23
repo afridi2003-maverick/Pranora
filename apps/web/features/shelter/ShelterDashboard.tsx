@@ -277,7 +277,7 @@ export function ShelterDashboard() {
             <p className="text-content-primary">{t('rescue:shelter.none')}</p>
             <Link
               href={`/${locale}/shelter/onboarding`}
-              className="inline-flex items-center justify-center min-h-[48px] px-5 rounded-full bg-primary text-white text-sm font-semibold hover:opacity-90"
+              className="inline-flex items-center justify-center min-h-[48px] px-5 rounded-full bg-green-600 text-white text-sm font-semibold hover:opacity-90"
             >
               {t('rescue:shelter.register')}
             </Link>
@@ -335,7 +335,7 @@ export function ShelterDashboard() {
       </div>
 
       {actionError && (
-        <p role="alert" className="p-4 bg-status-emergency/10 border border-status-emergency/30 rounded-lg text-sm text-status-emergency">
+        <p role="alert" className="p-4 bg-danger-soft border border-danger-line rounded-lg text-sm text-danger">
           {actionError}
         </p>
       )}
@@ -352,13 +352,13 @@ export function ShelterDashboard() {
           <div className="text-xs text-content-secondary font-medium">
             {isBn ? 'বর্তমান প্রাণী' : 'Occupancy'}
           </div>
-          <div className="text-xl font-bold text-brand-primary mt-1">{stats.occupancy}</div>
+          <div className="text-xl font-bold text-accent mt-1">{stats.occupancy}</div>
         </Card>
         <Card className="p-4 text-center">
           <div className="text-xs text-content-secondary font-medium">
             {isBn ? 'অপেক্ষমাণ রিপোর্ট' : 'Pending Reports'}
           </div>
-          <div className="text-xl font-bold text-status-emergency mt-1">{stats.pendingQueue}</div>
+          <div className="text-xl font-bold text-danger mt-1">{stats.pendingQueue}</div>
         </Card>
         <Card className="p-4 text-center">
           <div className="text-xs text-content-secondary font-medium">
@@ -376,7 +376,7 @@ export function ShelterDashboard() {
           <div className="text-xs text-content-secondary font-medium">
             {isBn ? 'দত্তক আবেদন' : 'Applications'}
           </div>
-          <div className="text-xl font-bold text-brand-primary mt-1">{stats.pendingApps}</div>
+          <div className="text-xl font-bold text-accent mt-1">{stats.pendingApps}</div>
         </Card>
       </div>
 
@@ -386,7 +386,7 @@ export function ShelterDashboard() {
           onClick={() => setActiveTab('queue')}
           className={`px-4 py-2 text-sm font-semibold border-b-2 transition-colors ${
             activeTab === 'queue'
-              ? 'border-brand-primary text-brand-primary'
+              ? 'border-stroke-active text-accent'
               : 'border-transparent text-content-secondary hover:text-content-primary'
           }`}
         >
@@ -396,7 +396,7 @@ export function ShelterDashboard() {
           onClick={() => setActiveTab('cases')}
           className={`px-4 py-2 text-sm font-semibold border-b-2 transition-colors ${
             activeTab === 'cases'
-              ? 'border-brand-primary text-brand-primary'
+              ? 'border-stroke-active text-accent'
               : 'border-transparent text-content-secondary hover:text-content-primary'
           }`}
         >
@@ -406,7 +406,7 @@ export function ShelterDashboard() {
           onClick={() => setActiveTab('listings')}
           className={`px-4 py-2 text-sm font-semibold border-b-2 transition-colors ${
             activeTab === 'listings'
-              ? 'border-brand-primary text-brand-primary'
+              ? 'border-stroke-active text-accent'
               : 'border-transparent text-content-secondary hover:text-content-primary'
           }`}
         >
@@ -416,7 +416,7 @@ export function ShelterDashboard() {
           onClick={() => setActiveTab('applications')}
           className={`px-4 py-2 text-sm font-semibold border-b-2 transition-colors ${
             activeTab === 'applications'
-              ? 'border-brand-primary text-brand-primary'
+              ? 'border-stroke-active text-accent'
               : 'border-transparent text-content-secondary hover:text-content-primary'
           }`}
         >
@@ -575,8 +575,8 @@ export function ShelterDashboard() {
                     {isBn && item.description_bn ? item.description_bn : item.description_en}
                   </p>
                   <div className="flex gap-2 text-xs">
-                    {item.is_vaccinated && <span className="bg-brand-primary/10 text-brand-primary px-2 py-0.5 rounded">Vaccinated</span>}
-                    {item.is_neutered && <span className="bg-brand-primary/10 text-brand-primary px-2 py-0.5 rounded">Neutered</span>}
+                    {item.is_vaccinated && <span className="bg-app-tinted text-accent px-2 py-0.5 rounded">Vaccinated</span>}
+                    {item.is_neutered && <span className="bg-app-tinted text-accent px-2 py-0.5 rounded">Neutered</span>}
                   </div>
                 </Card>
               ))}

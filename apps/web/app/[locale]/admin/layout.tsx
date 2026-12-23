@@ -43,8 +43,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   if (!isAuthenticated || !isAdmin) {
     return (
       <main className="max-w-lg mx-auto px-4 py-16">
-        <Card className="p-8 text-center space-y-4 border border-red-500/30 bg-app-card">
-          <div className="inline-flex items-center justify-center px-3 py-1 rounded-full bg-red-500/15 text-red-400 text-xs font-bold">
+        <Card className="p-8 text-center space-y-4 border border-danger-line bg-app-card">
+          <div className="inline-flex items-center justify-center px-3 py-1 rounded-full bg-danger-soft text-danger text-xs font-bold">
             {isAuthenticated ? '403 · Forbidden' : '401 · Unauthorized'}
           </div>
           <h1 className="text-xl font-bold text-content-primary">
@@ -134,7 +134,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       </nav>
 
       {/* Main Content */}
-      <div className="flex-1 min-w-0">{children}</div>
+      <main className="flex-1 min-w-0">{children}</main>
     </div>
   );
 }

@@ -377,14 +377,14 @@ export function BookingFlow({
   return (
     <div className="w-full max-w-3xl mx-auto bg-app-card rounded-2xl shadow-sm border border-stroke-subtle overflow-hidden">
       {/* ── Header & Clinic Summary ────────────────────────── */}
-      <div className="bg-green-50/60 dark:bg-green-950/20 p-5 border-b border-stroke-subtle">
+      <div className="bg-app-tinted p-5 border-b border-stroke-subtle">
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-3">
             <span className="text-2xl">🏥</span>
             <div>
-              <h1 className="text-lg font-bold text-content-primary">
+              <h2 className="text-lg font-bold text-content-primary">
                 {isBangla ? clinic?.provider.nameBn || clinic?.provider.nameEn : clinic?.provider.nameEn || clinic?.provider.nameBn}
-              </h1>
+              </h2>
               <p className="text-xs text-content-secondary">
                 {isBangla ? clinic?.location.addressBn || clinic?.location.addressEn : clinic?.location.addressEn || clinic?.location.addressBn}
               </p>
@@ -407,7 +407,7 @@ export function BookingFlow({
               {stepLabels.map((label, idx) => (
                 <span
                   key={idx}
-                  className={`${currentStep === idx + 1 ? 'text-primary font-bold' : currentStep > idx + 1 ? 'text-content-primary' : 'text-content-tertiary'}`}
+                  className={`${currentStep === idx + 1 ? 'text-primary font-bold' : currentStep > idx + 1 ? 'text-content-primary' : 'text-content-secondary'}`}
                 >
                   {label}
                 </span>
@@ -423,7 +423,7 @@ export function BookingFlow({
         )}
 
         {submitError && (
-          <div role="alert" className="mb-4 p-3 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-xl text-red-700 dark:text-red-400 text-sm">
+          <div role="alert" className="mb-4 p-3 bg-danger-soft border border-danger-line rounded-xl text-danger text-sm">
             {submitError}
           </div>
         )}
@@ -445,7 +445,7 @@ export function BookingFlow({
                       onClick={() => setSelectedServiceId(svc.id)}
                       className={`p-4 cursor-pointer transition-all border ${
                         isSelected
-                          ? 'border-primary bg-green-50/50 dark:bg-green-950/30 ring-2 ring-primary/40'
+                          ? 'border-primary bg-app-tinted ring-2 ring-primary/40'
                           : 'border-stroke-subtle hover:border-stroke-medium'
                       }`}
                     >
@@ -460,7 +460,7 @@ export function BookingFlow({
                             </div>
                           )}
                         </div>
-                        <span className="font-bold text-sm text-green-700 dark:text-lime-400">
+                        <span className="font-bold text-sm text-accent">
                           ৳{svc.price}
                         </span>
                       </div>
@@ -510,7 +510,7 @@ export function BookingFlow({
             )}
 
             <div className="mt-3 pt-3 border-t border-stroke-subtle">
-              <label className="flex items-center gap-3 cursor-pointer p-3 rounded-xl border border-stroke-subtle hover:bg-surface-secondary/30">
+              <label className="flex items-center gap-3 cursor-pointer p-3 rounded-xl border border-stroke-subtle hover:bg-app-elevated">
                 <input
                   type="checkbox"
                   checked={noPetProfile}
@@ -562,7 +562,7 @@ export function BookingFlow({
                     onClick={() => setSelectedDate(item.date)}
                     className={`flex flex-col items-center min-w-[76px] px-3 py-2.5 rounded-xl border text-center transition-all cursor-pointer ${
                       isSelected
-                        ? 'bg-primary text-white border-primary shadow-sm'
+                        ? 'bg-green-600 text-white border-primary shadow-sm'
                         : 'bg-app-card border-stroke-subtle text-content-primary hover:border-stroke-medium'
                     }`}
                   >
@@ -588,7 +588,7 @@ export function BookingFlow({
                   </Button>
                 </Card>
               ) : isClinicClosed ? (
-                <Card className="p-4 bg-amber-50 dark:bg-amber-950/30 border-amber-200 text-amber-800 dark:text-amber-300 text-sm">
+                <Card className="p-4 bg-warning-soft border-warning-line text-warning text-sm">
                   ⚠️ {t('booking:slots.closed')}
                 </Card>
               ) : scheduleMode === 'slot' ? (
@@ -619,9 +619,9 @@ export function BookingFlow({
                             onClick={() => setSelectedSlot(slot)}
                             className={`py-2 px-2.5 rounded-xl text-xs font-semibold border transition-all cursor-pointer ${
                               !slot.isAvailable
-                                ? 'opacity-40 bg-surface-secondary border-stroke-subtle cursor-not-allowed line-through'
+                                ? 'opacity-40 bg-app-elevated border-stroke-subtle cursor-not-allowed line-through'
                                 : isSelected
-                                ? 'bg-primary text-white border-primary ring-2 ring-primary/40'
+                                ? 'bg-green-600 text-white border-primary ring-2 ring-primary/40'
                                 : 'bg-app-card border-stroke-subtle hover:border-primary text-content-primary'
                             }`}
                           >
@@ -667,9 +667,9 @@ export function BookingFlow({
                           onClick={() => setSelectedSerialNo(serial.serialNo)}
                           className={`py-2 rounded-xl text-xs font-bold border transition-all cursor-pointer text-center ${
                             !serial.isAvailable
-                              ? 'opacity-30 bg-surface-secondary cursor-not-allowed'
+                              ? 'opacity-30 bg-app-elevated cursor-not-allowed'
                               : isSelected
-                              ? 'bg-primary text-white border-primary ring-2 ring-primary/40'
+                              ? 'bg-green-600 text-white border-primary ring-2 ring-primary/40'
                               : 'bg-app-card border-stroke-subtle hover:border-primary text-content-primary'
                           }`}
                         >
@@ -715,11 +715,11 @@ export function BookingFlow({
 
             {/* Optional Photo Attachment */}
             <div className="space-y-2 pt-2">
-              <label className="text-xs font-semibold text-content-secondary">
+              <label htmlFor="booking-flow-1" className="text-xs font-semibold text-content-secondary">
                 {isBangla ? 'ছবি বা প্রেসক্রিপশনের লিঙ্ক (ঐচ্ছিক)' : 'Photo / Attachment URL (Optional)'}
               </label>
               <div className="flex gap-2">
-                <Input
+                <Input id="booking-flow-1"
                   value={attachmentUrl}
                   onChange={(e) => setAttachmentUrl(e.target.value)}
                   placeholder="https://..."
@@ -761,7 +761,7 @@ export function BookingFlow({
             </h2>
 
             {/* Summary Details Card */}
-            <Card className="p-4 bg-surface-secondary/40 border-stroke-subtle space-y-2 text-sm">
+            <Card className="p-4 bg-app-elevated border-stroke-subtle space-y-2 text-sm">
               <div className="flex justify-between py-1 border-b border-stroke-subtle/60">
                 <span className="text-content-secondary">{t('booking:summary.clinic')}:</span>
                 <span className="font-semibold text-content-primary">
@@ -796,7 +796,7 @@ export function BookingFlow({
                     : `#${selectedSerialNo}`}
                 </span>
               </div>
-              <div className="flex justify-between py-1 text-base font-bold text-green-700 dark:text-lime-400 pt-1">
+              <div className="flex justify-between py-1 text-base font-bold text-accent pt-1">
                 <span>{t('booking:summary.price')}:</span>
                 <span>৳{selectedService?.price || 0}</span>
               </div>
@@ -813,7 +813,7 @@ export function BookingFlow({
                     key={choice.method}
                     className={`p-3 min-h-[56px] rounded-xl border cursor-pointer flex items-center justify-between gap-3 transition-colors ${
                       paymentMethod === choice.method
-                        ? 'border-primary bg-green-50/50 dark:bg-green-950/20 ring-2 ring-primary/40'
+                        ? 'border-primary bg-app-tinted ring-2 ring-primary/40'
                         : 'border-stroke-subtle hover:border-stroke-medium'
                     }`}
                   >
@@ -868,7 +868,7 @@ export function BookingFlow({
         {/* ── STEP 6: SUCCESS CONFIRMATION ───────────────────── */}
         {currentStep === 6 && bookingResult && (
           <div className="text-center py-6 space-y-4">
-            <div className="w-16 h-16 bg-green-100 dark:bg-green-950/60 text-green-600 dark:text-green-400 rounded-full flex items-center justify-center mx-auto text-3xl">
+            <div className="w-16 h-16 bg-app-tinted text-accent rounded-full flex items-center justify-center mx-auto text-3xl">
               ✓
             </div>
 
@@ -880,7 +880,7 @@ export function BookingFlow({
             </p>
 
             {/* Reference Code Box */}
-            <div className="p-4 bg-surface-secondary/70 border border-primary/40 rounded-2xl max-w-sm mx-auto my-4">
+            <div className="p-4 bg-app-elevated border border-primary/40 rounded-2xl max-w-sm mx-auto my-4">
               <span className="text-xs font-semibold text-content-secondary uppercase tracking-wider block mb-1">
                 {t('booking:success.codeLabel')}
               </span>
@@ -902,7 +902,7 @@ export function BookingFlow({
             {paymentMethod !== 'cash' && isLive && (
               <div className="max-w-sm mx-auto space-y-3">
                 {paymentError && (
-                  <p role="alert" className="text-sm text-red-700 dark:text-red-200">
+                  <p role="alert" className="text-sm text-danger">
                     {paymentError}
                   </p>
                 )}

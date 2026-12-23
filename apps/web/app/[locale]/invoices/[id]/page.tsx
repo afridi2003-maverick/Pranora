@@ -33,25 +33,26 @@ export default function InvoicePage() {
 
   if (loadState.status !== 'ready') {
     return (
-      <div className="max-w-3xl mx-auto px-4 py-8">
+      <main className="max-w-3xl mx-auto px-4 py-8">
+        <h1 className="sr-only">{isBangla ? 'চালান' : 'Invoice'}</h1>
         <LoadGate state={loadState}>{null}</LoadGate>
-      </div>
+      </main>
     );
   }
 
   if (!invoice) {
     return (
-      <div className="min-h-screen bg-app-bg flex items-center justify-center p-4">
+      <main className="min-h-screen bg-app-bg flex items-center justify-center p-4">
         <Card className="p-8 text-center space-y-4">
           <p className="text-xl">📄</p>
-          <p className="text-sm font-semibold text-content-primary">
+          <h1 className="text-sm font-semibold text-content-primary">
             {isBangla ? 'চালান খুঁজে পাওয়া যায়নি' : 'Invoice not found'}
-          </p>
+          </h1>
           <Button variant="ghost" size="sm" onClick={() => router.back()}>
             {isBangla ? 'ফিরে যান' : 'Go back'}
           </Button>
         </Card>
-      </div>
+      </main>
     );
   }
 
@@ -59,7 +60,7 @@ export default function InvoicePage() {
   const isRefunded = invoice.paymentStatus === 'refunded';
 
   return (
-    <div className="min-h-screen bg-gray-100 dark:bg-gray-950 py-8 px-4 font-bangla print:p-0 print:bg-white">
+    <main className="min-h-screen bg-app-bg py-8 px-4 font-bangla print:p-0 print:bg-white">
       <div className="max-w-3xl mx-auto space-y-4">
         {/* Navigation & Actions Bar (Hidden on print) */}
         <div className="flex justify-between items-center print:hidden">
@@ -77,13 +78,13 @@ export default function InvoicePage() {
         </div>
 
         {/* Printable Invoice Sheet */}
-        <Card className="p-8 sm:p-12 bg-white dark:bg-gray-900 shadow-xl border-stroke-subtle rounded-2xl print:shadow-none print:border-none print:rounded-none">
+        <Card className="p-8 sm:p-12 bg-app-card shadow-xl border-stroke-subtle rounded-2xl print:shadow-none print:border-none print:rounded-none">
           {/* Header */}
           <div className="flex flex-col sm:flex-row justify-between items-start gap-4 pb-6 border-b border-stroke-subtle">
             <div>
               <div className="flex items-center gap-2">
-                <span className="text-2xl font-black text-green-700 dark:text-lime-400">Pranora</span>
-                <span className="text-xs px-2 py-0.5 rounded bg-green-100 dark:bg-green-950 text-green-800 dark:text-green-300 font-bold">
+                <span className="text-2xl font-black text-accent">Pranora</span>
+                <span className="text-xs px-2 py-0.5 rounded bg-app-tinted text-accent font-bold">
                   Official Receipt
                 </span>
               </div>
@@ -176,7 +177,7 @@ export default function InvoicePage() {
 
           {/* Calculation & Payment Info */}
           <div className="pt-6 grid grid-cols-1 sm:grid-cols-2 gap-6 text-xs">
-            <div className="space-y-1.5 text-content-secondary bg-surface-secondary/40 p-4 rounded-xl border border-stroke-subtle">
+            <div className="space-y-1.5 text-content-secondary bg-app-elevated p-4 rounded-xl border border-stroke-subtle">
               <p className="font-bold text-content-primary uppercase text-[10px] tracking-wider mb-1">
                 {isBangla ? 'পেমেন্ট লেনদেন বিবরণ' : 'Payment Details'}
               </p>
@@ -192,7 +193,7 @@ export default function InvoicePage() {
               )}
               <p>
                 {isBangla ? 'অবস্থা:' : 'Status:'}{' '}
-                <span className="font-bold text-green-700 dark:text-lime-400 uppercase">
+                <span className="font-bold text-accent uppercase">
                   {invoice.paymentStatus}
                 </span>
               </p>
@@ -211,7 +212,7 @@ export default function InvoicePage() {
                 <span>{isBangla ? 'ভ্যাট / ট্যাক্স (VAT 0%):' : 'VAT / Tax (0%):'}</span>
                 <span className="font-semibold text-content-primary">৳{invoice.tax}</span>
               </div>
-              <div className="flex justify-between text-base font-black text-green-800 dark:text-lime-300 border-t border-stroke-subtle pt-2">
+              <div className="flex justify-between text-base font-black text-accent border-t border-stroke-subtle pt-2">
                 <span>{isBangla ? 'সর্বমোট পরিশোধিত:' : 'Grand Total:'}</span>
                 <span>৳{invoice.total} {invoice.currency}</span>
               </div>
@@ -225,12 +226,12 @@ export default function InvoicePage() {
                 ? 'প্রণোরা ব্যবহার করার জন্য ধন্যবাদ। এই চালানটি কম্পিউটার জেনারেটেড এবং কোনো স্বাক্ষরের প্রয়োজন নেই।'
                 : 'Thank you for choosing Pranora. This is a computer generated invoice and requires no physical signature.'}
             </p>
-            <p className="text-[10px] mt-0.5 text-content-secondary/70">
+            <p className="text-[10px] mt-0.5 text-content-secondary">
               Support: support@pranora.com.bd | Helpline: +880 9612-PRANORA
             </p>
           </div>
         </Card>
       </div>
-    </div>
+    </main>
   );
 }

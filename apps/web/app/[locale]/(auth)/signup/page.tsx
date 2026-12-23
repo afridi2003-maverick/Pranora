@@ -170,7 +170,7 @@ export default function SignUpPage() {
           <span className="text-4xl mb-2 inline-block" aria-hidden="true">
             🐾
           </span>
-          <h1 className="text-2xl sm:text-3xl font-bold text-green-800 dark:text-lime-400">
+          <h1 className="text-2xl sm:text-3xl font-bold text-accent">
             {isBangla ? 'প্রাণোরায় সাইন আপ করুন' : 'Sign Up for Pranora'}
           </h1>
           <p className="text-sm text-content-secondary mt-1">
@@ -182,7 +182,7 @@ export default function SignUpPage() {
 
         <Card className="p-6 sm:p-8 bg-app-card shadow-2 rounded-xl border border-stroke-subtle">
           {!isConfigured && (
-            <div className="p-3 mb-5 rounded-lg border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-900/30 text-amber-900 dark:text-amber-200 text-xs flex items-start gap-2">
+            <div className="p-3 mb-5 rounded-lg border border-warning-line bg-warning-soft text-warning text-xs flex items-start gap-2">
               <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
               <span>
                 {isBangla
@@ -195,7 +195,7 @@ export default function SignUpPage() {
           {errorMsg && (
             <div
               role="alert"
-              className="p-3 mb-5 text-sm text-red-700 bg-red-50 dark:bg-red-900/30 dark:text-red-200 rounded-lg border border-red-200 dark:border-red-800 flex items-start gap-2"
+              className="p-3 mb-5 text-sm text-danger bg-danger-soft rounded-lg border border-danger-line flex items-start gap-2"
             >
               <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
               <span>{errorMsg}</span>
@@ -205,7 +205,7 @@ export default function SignUpPage() {
           {successMsg && (
             <div
               role="status"
-              className="p-3 mb-5 text-sm text-green-700 bg-green-50 dark:bg-green-900/30 dark:text-green-200 rounded-lg border border-green-200 dark:border-green-800 flex items-start gap-2"
+              className="p-3 mb-5 text-sm text-accent bg-app-tinted rounded-lg border border-stroke-medium flex items-start gap-2"
             >
               <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
               <span>{successMsg}</span>
@@ -259,7 +259,7 @@ export default function SignUpPage() {
                 <button
                   type="button"
                   onClick={handleDemoLogin}
-                  className="w-full min-h-[44px] px-4 py-2.5 rounded-full border border-stroke-medium bg-transparent hover:bg-app-elevated text-sm font-semibold text-content-primary transition-colors cursor-pointer"
+                  className="w-full min-h-[48px] px-4 py-2.5 rounded-full border border-stroke-medium bg-transparent hover:bg-app-elevated text-sm font-semibold text-content-primary transition-colors cursor-pointer"
                 >
                   {isBangla ? 'ডেমো লগইন' : 'Demo Login'}
                 </button>
@@ -277,7 +277,7 @@ export default function SignUpPage() {
                     setFieldErrors({});
                     setErrorMsg(null);
                   }}
-                  className="font-semibold text-green-700 dark:text-lime-400 hover:underline cursor-pointer"
+                  className="font-semibold text-accent hover:underline cursor-pointer"
                 >
                   {isBangla ? 'পরিবর্তন করুন' : 'Change'}
                 </button>
@@ -330,7 +330,7 @@ export default function SignUpPage() {
                   <button
                     type="button"
                     onClick={handleSendOtp}
-                    className="text-xs font-semibold text-green-700 dark:text-lime-400 hover:underline cursor-pointer"
+                    className="text-xs font-semibold text-accent hover:underline cursor-pointer"
                   >
                     {isBangla ? 'আবার OTP পাঠান' : 'Resend OTP'}
                   </button>
@@ -343,7 +343,7 @@ export default function SignUpPage() {
             <span>{isBangla ? 'আগেই অ্যাকাউন্ট আছে?' : 'Already have an account?'} </span>
             <Link
               href={`/${locale}/login`}
-              className="font-semibold text-green-700 dark:text-lime-400 hover:underline"
+              className="font-semibold text-accent hover:underline"
             >
               {isBangla ? 'লগইন' : 'Sign In'}
             </Link>

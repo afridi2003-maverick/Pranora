@@ -123,8 +123,9 @@ export default function RescueCasePage() {
   };
 
   return (
-    <div className="min-h-screen bg-neutral-50 dark:bg-neutral-950 text-foreground pb-12">
+    <div className="min-h-screen bg-app-bg text-content-primary pb-12">
       <main className="max-w-4xl mx-auto px-4 sm:px-6 py-6">
+        <h1 className="sr-only">{isBangla ? 'উদ্ধার কেস' : 'Rescue case'}</h1>
         {/* Navigation Breadcrumb */}
         <div className="mb-4">
           <Button
@@ -139,7 +140,7 @@ export default function RescueCasePage() {
         {/* Case Details & Updates Timeline */}
         <LoadGate state={loadState}>
           {!data ? (
-            <Card className="p-8 text-center text-foreground">{t('rescue:case.notFound')}</Card>
+            <Card className="p-8 text-center text-content-primary">{t('rescue:case.notFound')}</Card>
           ) : (
             <>
               {canDispatch && ['under_review', 'assigned'].includes(data.details.rescueCase.status) && (

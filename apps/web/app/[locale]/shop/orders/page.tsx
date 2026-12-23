@@ -35,13 +35,13 @@ export default function ShopOrdersPage() {
   };
 
   return (
-    <div className="min-h-screen bg-neutral-50/50 dark:bg-neutral-950/50 text-foreground py-8">
+    <main className="min-h-screen bg-app-bg text-content-primary py-8">
       <div className="max-w-4xl mx-auto px-4 sm:px-6 space-y-6">
         {/* Navigation Breadcrumb */}
         <div className="flex items-center justify-between">
           <Link
             href={`/${locale}/shop`}
-            className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors"
+            className="inline-flex items-center gap-1.5 text-xs text-content-secondary hover:text-content-primary transition-colors"
           >
             <span>←</span>
             <span>{isBangla ? 'পেট শপে ফিরে যান' : 'Back to Pet Shop'}</span>
@@ -49,13 +49,13 @@ export default function ShopOrdersPage() {
         </div>
 
         {/* Header */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/40 pb-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-stroke-subtle pb-4">
           <div className="space-y-1">
-            <h1 className="text-2xl font-bold flex items-center gap-2 text-foreground">
+            <h1 className="text-2xl font-bold flex items-center gap-2 text-content-primary">
               <span>📦</span>
               <span>{isBangla ? 'আমার অর্ডারসমূহ' : 'My Orders'}</span>
             </h1>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-xs text-content-secondary">
               {isBangla
                 ? 'আপনার সকল অর্ডারের অগ্রগতি, ট্র্যাকিং ও হিস্ট্রি দেখুন।'
                 : 'Track, view, and manage your pet store orders.'}
@@ -72,20 +72,20 @@ export default function ShopOrdersPage() {
 
         {/* Orders list */}
         {cancelFailed && (
-          <p role="alert" className="text-sm text-red-700 dark:text-red-300">
+          <p role="alert" className="text-sm text-danger">
             {t('common:load.actionFailed')}
           </p>
         )}
         <LoadGate state={loadState}>
         {orders.length === 0 ? (
-          <div className="py-16 text-center border border-dashed border-border rounded-2xl p-8 space-y-3">
-            <div className="w-16 h-16 rounded-full bg-muted flex items-center justify-center mx-auto text-muted-foreground">
+          <div className="py-16 text-center border border-dashed border-stroke-subtle rounded-2xl p-8 space-y-3">
+            <div className="w-16 h-16 rounded-full bg-app-elevated flex items-center justify-center mx-auto text-content-secondary">
               <span className="text-3xl">📦</span>
             </div>
-            <h3 className="font-bold text-base text-foreground">
+            <h3 className="font-bold text-base text-content-primary">
               {isBangla ? 'কোনো অর্ডার পাওয়া যায়নি' : 'No orders found'}
             </h3>
-            <p className="text-xs text-muted-foreground max-w-sm mx-auto">
+            <p className="text-xs text-content-secondary max-w-sm mx-auto">
               {isBangla
                 ? 'আপনি এখনও কোনো পণ্য অর্ডার করেননি। পেট শপ ব্রাউজ করুন এবং আপনার পোষা প্রাণীর জন্য পছন্দের সামগ্রী কিনুন।'
                 : 'You have not placed any orders yet. Visit our shop to order pet food and supplies.'}
@@ -109,6 +109,6 @@ export default function ShopOrdersPage() {
         )}
         </LoadGate>
       </div>
-    </div>
+    </main>
   );
 }

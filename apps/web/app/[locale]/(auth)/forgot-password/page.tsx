@@ -95,7 +95,7 @@ export default function ForgotPasswordPage() {
             />
 
             {errorMsg && (
-              <div className="rounded-lg bg-red-500/10 border border-red-500/30 p-3 text-sm text-red-700 dark:text-red-200" role="alert">
+              <div className="rounded-lg bg-danger-soft border border-danger-line p-3 text-sm text-danger" role="alert">
                 {errorMsg}
               </div>
             )}

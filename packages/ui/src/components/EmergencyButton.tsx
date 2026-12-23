@@ -25,7 +25,7 @@ export const EmergencyButton: React.FC<EmergencyButtonProps> = ({
         onClick={onClick}
         disabled={disabled}
         aria-label={label}
-        className={`fixed bottom-6 right-6 z-50 w-14 h-14 min-w-[56px] min-h-[56px] rounded-full bg-emergency-600 hover:bg-emergency-700 active:scale-95 text-white shadow-3 flex items-center justify-center cursor-pointer transition-all duration-200 ring-4 ring-emergency-600/30 animate-pulse focus:outline-none focus-visible:ring-4 focus-visible:ring-emergency-400 ${
+        className={`fixed bottom-6 right-6 z-50 w-14 h-14 min-w-[56px] min-h-[56px] rounded-full bg-emergency-600 hover:bg-emergency-700 active:scale-95 text-white shadow-3 flex items-center justify-center cursor-pointer transition-all duration-200 ring-4 ring-emergency-600/30 animate-pulse focus:outline-none focus-visible:ring-4 focus-visible:ring-emergency-600 ${
           disabled ? 'opacity-50 cursor-not-allowed animate-none' : ''
         } ${className}`}
         {...props}
@@ -60,7 +60,7 @@ export const EmergencyButton: React.FC<EmergencyButtonProps> = ({
           </div>
         </div>
 
-        <span className="px-3 py-1 rounded-pill bg-white text-emergency-700 text-xs font-bold uppercase tracking-wider shrink-0">
+        <span className="px-3 py-1 rounded-pill bg-app-card text-emergency-700 text-xs font-bold uppercase tracking-wider shrink-0">
           ১-ট্যাপ কল
         </span>
       </button>

@@ -94,11 +94,11 @@ export function AdopterPreferenceModal({
     >
       <form onSubmit={handleSubmit} className="space-y-4 max-h-[75vh] overflow-y-auto pr-1">
         {saveFailed && (
-          <p role="alert" className="p-3 rounded-lg border border-red-300 bg-red-50 text-red-800 text-sm">
+          <p role="alert" className="p-3 rounded-lg border border-danger-line bg-danger-soft text-danger text-sm">
             {t('common:load.actionFailed')}
           </p>
         )}
-        <p className="text-xs text-muted-foreground">
+        <p className="text-xs text-content-secondary">
           {isBangla
             ? 'আপনার জীবনধারা ও পরিবারের সাথে সবচেয়ে মানানসই পোষা প্রাণী খুঁজে পেতে নিচের তথ্যগুলো পূরণ করুন।'
             : 'Set your pet preferences and home environment to find the most compatible adoption matches.'}
@@ -106,7 +106,7 @@ export function AdopterPreferenceModal({
 
         {/* Species Selection */}
         <div>
-          <label className="text-xs font-semibold text-foreground block mb-1.5">
+          <label className="text-xs font-semibold text-content-primary block mb-1.5">
             {isBangla ? 'প্রাণীর ধরন (Species)' : 'Species Preference'}
           </label>
           <div className="grid grid-cols-3 gap-2">
@@ -122,7 +122,7 @@ export function AdopterPreferenceModal({
                 className={`p-2.5 rounded-xl border text-xs font-medium flex items-center justify-center gap-1.5 transition-colors ${
                   species === sp.id
                     ? 'border-primary bg-primary/10 text-primary font-bold'
-                    : 'border-border bg-card text-foreground hover:border-primary/40'
+                    : 'border-stroke-subtle bg-app-card text-content-primary hover:border-primary/40'
                 }`}
               >
                 <span>{sp.emoji}</span>
@@ -134,7 +134,7 @@ export function AdopterPreferenceModal({
 
         {/* Gender Selection */}
         <div>
-          <label className="text-xs font-semibold text-foreground block mb-1.5">
+          <label className="text-xs font-semibold text-content-primary block mb-1.5">
             {isBangla ? 'পছন্দের লিঙ্গ (Gender)' : 'Preferred Gender'}
           </label>
           <div className="grid grid-cols-3 gap-2">
@@ -150,7 +150,7 @@ export function AdopterPreferenceModal({
                 className={`p-2 rounded-xl border text-xs font-medium text-center transition-colors ${
                   preferredGender === g.id
                     ? 'border-primary bg-primary/10 text-primary font-bold'
-                    : 'border-border bg-card text-foreground hover:border-primary/40'
+                    : 'border-stroke-subtle bg-app-card text-content-primary hover:border-primary/40'
                 }`}
               >
                 {isBangla ? g.labelBn : g.labelEn}
@@ -161,7 +161,7 @@ export function AdopterPreferenceModal({
 
         {/* Age Group */}
         <div>
-          <label className="text-xs font-semibold text-foreground block mb-1.5">
+          <label className="text-xs font-semibold text-content-primary block mb-1.5">
             {isBangla ? 'বয়সসীমা (Age Group)' : 'Age Group'}
           </label>
           <div className="grid grid-cols-4 gap-1.5">
@@ -178,7 +178,7 @@ export function AdopterPreferenceModal({
                 className={`p-2 rounded-xl border text-[11px] font-medium text-center transition-colors ${
                   ageGroup === ag.id
                     ? 'border-primary bg-primary/10 text-primary font-bold'
-                    : 'border-border bg-card text-foreground hover:border-primary/40'
+                    : 'border-stroke-subtle bg-app-card text-content-primary hover:border-primary/40'
                 }`}
               >
                 {isBangla ? ag.labelBn : ag.labelEn}
@@ -189,13 +189,13 @@ export function AdopterPreferenceModal({
 
         {/* District */}
         <div>
-          <label className="text-xs font-semibold text-foreground block mb-1">
+          <label htmlFor="adopter-preference-modal-1" className="text-xs font-semibold text-content-primary block mb-1">
             {isBangla ? 'পছন্দের জেলা (District)' : 'Preferred District'}
           </label>
-          <select
+          <select id="adopter-preference-modal-1"
             value={districtId ?? ''}
             onChange={(e) => setDistrictId(e.target.value ? Number(e.target.value) : null)}
-            className="w-full p-2.5 bg-card border border-border rounded-xl text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20"
+            className="w-full p-2.5 bg-app-card border border-stroke-subtle rounded-xl text-xs text-content-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
           >
             <option value="">{isBangla ? 'সকল জেলা (দেশজুড়ে)' : 'All Districts (Nationwide)'}</option>
             {districtOptions(isBangla).map((d) => (
@@ -208,13 +208,13 @@ export function AdopterPreferenceModal({
 
         {/* Home Type */}
         <div>
-          <label className="text-xs font-semibold text-foreground block mb-1">
+          <label htmlFor="adopter-preference-modal-2" className="text-xs font-semibold text-content-primary block mb-1">
             {isBangla ? 'বাসস্থানের ধরন (Housing)' : 'Housing Type'}
           </label>
-          <select
+          <select id="adopter-preference-modal-2"
             value={homeType}
             onChange={(e) => setHomeType(e.target.value as any)}
-            className="w-full p-2.5 bg-card border border-border rounded-xl text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20"
+            className="w-full p-2.5 bg-app-card border border-stroke-subtle rounded-xl text-xs text-content-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
           >
             <option value="own_flat">{isBangla ? 'নিজের ফ্ল্যাট' : 'Own Flat'}</option>
             <option value="rented_flat">{isBangla ? 'ভাড়া ফ্ল্যাট' : 'Rented Flat'}</option>
@@ -225,40 +225,40 @@ export function AdopterPreferenceModal({
         </div>
 
         {/* Health & Household Checkboxes */}
-        <div className="space-y-2 pt-2 border-t border-border/40">
-          <label className="flex items-center gap-2 cursor-pointer text-xs text-foreground">
+        <div className="space-y-2 pt-2 border-t border-stroke-subtle">
+          <label className="flex items-center gap-2 cursor-pointer text-xs text-content-primary">
             <input
               type="checkbox"
               checked={wantsVaccinated}
               onChange={(e) => setWantsVaccinated(e.target.checked)}
-              className="rounded border-border text-primary focus:ring-primary"
+              className="rounded border-stroke-subtle text-primary focus:ring-primary"
             />
             <span>{isBangla ? '💉 শুধুমাত্র ভ্যাকসিনেটেড প্রাণী প্রাধান্য দিন' : 'Prefer vaccinated pets'}</span>
           </label>
 
-          <label className="flex items-center gap-2 cursor-pointer text-xs text-foreground">
+          <label className="flex items-center gap-2 cursor-pointer text-xs text-content-primary">
             <input
               type="checkbox"
               checked={wantsNeutered}
               onChange={(e) => setWantsNeutered(e.target.checked)}
-              className="rounded border-border text-primary focus:ring-primary"
+              className="rounded border-stroke-subtle text-primary focus:ring-primary"
             />
             <span>{isBangla ? '✂️ শুধুমাত্র নিউটার্ড (বন্ধ্যাকরণকৃত) প্রাণী প্রাধান্য দিন' : 'Prefer spayed/neutered pets'}</span>
           </label>
 
-          <label className="flex items-center gap-2 cursor-pointer text-xs text-foreground">
+          <label className="flex items-center gap-2 cursor-pointer text-xs text-content-primary">
             <input
               type="checkbox"
               checked={hasOtherPets}
               onChange={(e) => setHasOtherPets(e.target.checked)}
-              className="rounded border-border text-primary focus:ring-primary"
+              className="rounded border-stroke-subtle text-primary focus:ring-primary"
             />
             <span>{isBangla ? '🐾 বাড়িতে ইতিমধ্যে অন্য পোষা প্রাণী আছে' : 'I already have other pets at home'}</span>
           </label>
         </div>
 
         {/* Form Actions */}
-        <div className="pt-4 border-t border-border flex items-center justify-end gap-2">
+        <div className="pt-4 border-t border-stroke-subtle flex items-center justify-end gap-2">
           <Button variant="ghost" size="sm" type="button" onClick={onClose}>
             {isBangla ? 'বাতিল' : 'Cancel'}
           </Button>

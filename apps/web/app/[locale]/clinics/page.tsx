@@ -36,15 +36,15 @@ export default function ClinicsDirectoryPage() {
   });
 
   return (
-    <div className="min-h-screen bg-green-50/20 dark:bg-gray-900 py-8 px-4 text-content-primary">
+    <div className="min-h-screen bg-app-bg py-8 px-4 text-content-primary">
       <main className="max-w-4xl mx-auto">
         {/* Header */}
         <div className="mb-6">
-          <h1 className="text-2xl sm:text-3xl font-bold font-bangla text-green-900 dark:text-green-300 flex items-center gap-2">
+          <h1 className="text-2xl sm:text-3xl font-bold font-bangla text-accent flex items-center gap-2">
             <span>🏥</span>
             <span>{isBangla ? 'পশু চিকিৎসা কেন্দ্র ও হাসপাতালসমূহ' : 'Veterinary Clinics & Hospitals'}</span>
           </h1>
-          <p className="text-sm text-gray-600 dark:text-gray-400 mt-1 font-bangla">
+          <p className="text-sm text-content-secondary mt-1 font-bangla">
             {isBangla
               ? 'ঢাকার শীর্ষস্থানীয় রেজিস্টার্ড পেট ক্লিনিক ও সরকারি পশু হাসপাতালসমূহ'
               : 'Verified pet clinics and government veterinary hospitals across Dhaka'}
@@ -105,7 +105,7 @@ export default function ClinicsDirectoryPage() {
             return (
               <Card
                 key={clinic.location.id}
-                className="p-4 sm:p-5 flex flex-col sm:flex-row gap-4 items-start sm:items-center hover:shadow-md transition cursor-pointer border border-gray-100 dark:border-gray-800"
+                className="p-4 sm:p-5 flex flex-col sm:flex-row gap-4 items-start sm:items-center hover:shadow-md transition cursor-pointer border border-stroke-subtle"
                 onClick={() => router.push(`/${locale}/clinics/${clinic.location.id}`)}
               >
                 {/* Thumbnail */}
@@ -119,32 +119,32 @@ export default function ClinicsDirectoryPage() {
                 {/* Details */}
                 <div className="flex-1 min-w-0">
                   <div className="flex flex-wrap items-center gap-2 mb-1">
-                    <h2 className="text-lg font-bold font-bangla text-gray-900 dark:text-gray-100 truncate">
+                    <h2 className="text-lg font-bold font-bangla text-content-primary truncate">
                       {name}
                     </h2>
                     {clinic.provider.isGovernment ? (
-                      <span className="text-[10px] bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-300 font-semibold px-2 py-0.5 rounded-full">
+                      <span className="text-[10px] bg-app-elevated text-content-primary font-semibold px-2 py-0.5 rounded-full">
                         {isBangla ? 'সরকারি' : 'Govt'}
                       </span>
                     ) : (
-                      <span className="text-[10px] bg-purple-100 text-purple-800 dark:bg-purple-900/40 dark:text-purple-300 font-semibold px-2 py-0.5 rounded-full">
+                      <span className="text-[10px] bg-app-elevated text-content-primary font-semibold px-2 py-0.5 rounded-full">
                         {isBangla ? 'বেসরকারি' : 'Private'}
                       </span>
                     )}
                     {clinic.location.is24h && (
-                      <span className="text-[10px] bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-300 font-semibold px-2 py-0.5 rounded-full">
-                        ২৪/৭
+                      <span className="text-[10px] bg-app-tinted text-accent font-semibold px-2 py-0.5 rounded-full">
+                        {isBangla ? '২৪/৭' : '24/7'}
                       </span>
                     )}
                   </div>
 
-                  <p className="text-xs text-gray-500 dark:text-gray-400 font-bangla mb-2 flex items-center gap-1 truncate">
+                  <p className="text-xs text-content-secondary font-bangla mb-2 flex items-center gap-1 truncate">
                     <span>📍</span>
                     <span>{address}</span>
                   </p>
 
-                  <div className="flex flex-wrap items-center gap-3 text-xs font-bangla text-gray-600 dark:text-gray-400">
-                    <span className="text-amber-600 font-bold flex items-center gap-1">
+                  <div className="flex flex-wrap items-center gap-3 text-xs font-bangla text-content-secondary">
+                    <span className="text-warning font-bold flex items-center gap-1">
                       ★ {clinic.provider.ratingAvg.toFixed(1)} ({clinic.provider.ratingCount})
                     </span>
                     {clinic.vets.length > 0 && (
@@ -153,7 +153,7 @@ export default function ClinicsDirectoryPage() {
                       </span>
                     )}
                     {(clinic.vets[0]?.consultationFee ?? clinic.services[0]?.price) != null && (
-                      <span className="text-green-700 dark:text-green-400 font-semibold">
+                      <span className="text-accent font-semibold">
                         • {isBangla ? 'ফি: ৳' : 'Fee: ৳'}
                         {clinic.vets[0]?.consultationFee ?? clinic.services[0]?.price}
                       </span>

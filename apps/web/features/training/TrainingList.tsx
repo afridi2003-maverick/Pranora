@@ -17,6 +17,7 @@ import { BookTrainingModal } from './BookTrainingModal';
 import { useSession } from '../../hooks/useSession';
 import { useLiveData } from '../../hooks/useLiveData';
 import { LoadGate } from '../../components/LoadGate';
+import { pickLanguage } from '../../lib/bilingual';
 
 const SPECIALTY_FILTERS: Array<{ id: TrainingPackageType | 'all'; labelEn: string; labelBn: string }> = [
   { id: 'all', labelEn: 'All Programs', labelBn: 'সব প্রোগ্রাম' },
@@ -104,11 +105,11 @@ export function TrainingList() {
 
   const getStatusBadge = (status: string) => {
     const colors: Record<string, string> = {
-      pending: 'bg-amber-50 text-amber-800 border-amber-200',
-      confirmed: 'bg-green-50 text-green-800 border-green-200',
-      in_progress: 'bg-blue-50 text-blue-800 border-blue-200',
-      completed: 'bg-gray-100 text-gray-800 border-gray-200',
-      cancelled: 'bg-red-50 text-red-700 border-red-200',
+      pending: 'bg-warning-soft text-warning border-warning-line',
+      confirmed: 'bg-app-tinted text-accent border-stroke-medium',
+      in_progress: 'bg-app-elevated text-content-primary border-stroke-medium',
+      completed: 'bg-app-elevated text-content-primary border-stroke-subtle',
+      cancelled: 'bg-danger-soft text-danger border-danger-line',
     };
     const labels: Record<string, { en: string; bn: string }> = {
       pending: { en: 'Pending', bn: 'অপেক্ষমাণ' },
@@ -121,7 +122,7 @@ export function TrainingList() {
     return (
       <span
         className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold border ${
-          colors[status] ?? 'bg-gray-100 text-gray-700'
+          colors[status] ?? 'bg-app-elevated text-content-primary'
         }`}
       >
         {isBangla ? label.bn : label.en}
@@ -140,7 +141,7 @@ export function TrainingList() {
 
       {/* Header */}
       <div className="text-center max-w-2xl mx-auto mb-8">
-        <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-green-50 border border-green-200 text-green-800 text-xs font-semibold mb-3">
+        <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-app-tinted border border-stroke-medium text-accent text-xs font-semibold mb-3">
           <span>🎓</span>
           <span>{isBangla ? 'সার্টিফায়েড পেট ট্রেইনার' : 'Certified Pet Trainers'}</span>
         </div>
@@ -155,13 +156,13 @@ export function TrainingList() {
 
         {/* Tab switch */}
         <div className="flex justify-center mt-6">
-          <div className="bg-gray-100 p-1 rounded-xl inline-flex">
+          <div className="bg-app-elevated p-1 rounded-xl inline-flex">
             <button
               onClick={() => setActiveTab('trainers')}
               className={`px-5 py-2 text-sm font-bold rounded-lg transition-all ${
                 activeTab === 'trainers'
-                  ? 'bg-white text-green-700 shadow-sm'
-                  : 'text-gray-600 hover:text-gray-900'
+                  ? 'bg-app-card text-accent shadow-sm'
+                  : 'text-content-secondary hover:text-content-primary'
               }`}
             >
               🎓 {isBangla ? 'ট্রেইনার ও প্রোগ্রাম' : 'Trainers & Programs'}
@@ -170,8 +171,8 @@ export function TrainingList() {
               onClick={() => setActiveTab('myBookings')}
               className={`px-5 py-2 text-sm font-bold rounded-lg transition-all ${
                 activeTab === 'myBookings'
-                  ? 'bg-white text-green-700 shadow-sm'
-                  : 'text-gray-600 hover:text-gray-900'
+                  ? 'bg-app-card text-accent shadow-sm'
+                  : 'text-content-secondary hover:text-content-primary'
               }`}
             >
               📋 {isBangla ? `আমার ট্রেনিং (${bookings.length})` : `My Training (${bookings.length})`}
@@ -192,22 +193,22 @@ export function TrainingList() {
                 }
                 className={`text-left p-4 rounded-2xl border transition-all ${
                   selectedSpecialty === pkg.slug
-                    ? 'bg-green-50 border-green-600 shadow-md'
-                    : 'bg-white border-gray-200 hover:border-green-300'
+                    ? 'bg-app-tinted border-stroke-active shadow-md'
+                    : 'bg-app-card border-stroke-subtle hover:border-stroke-medium'
                 }`}
               >
                 <div className="flex items-center justify-between mb-1.5">
-                  <span className="text-xs font-bold text-green-700 bg-green-100 px-2 py-0.5 rounded-full">
+                  <span className="text-xs font-bold text-accent bg-app-tinted px-2 py-0.5 rounded-full">
                     {pkg.sessions_count} {isBangla ? 'সেশন' : 'sessions'}
                   </span>
-                  <span className="text-sm font-black text-gray-900">
+                  <span className="text-sm font-black text-content-primary">
                     {formatCurrency(pkg.base_price, locale)}
                   </span>
                 </div>
-                <h3 className="font-bold text-sm text-gray-900 mb-1">
+                <h3 className="font-bold text-sm text-content-primary mb-1">
                   {isBangla ? pkg.title_bn : pkg.title_en}
                 </h3>
-                <p className="text-xs text-gray-500 line-clamp-2">
+                <p className="text-xs text-content-secondary line-clamp-2">
                   {isBangla ? pkg.description_bn : pkg.description_en}
                 </p>
               </button>
@@ -215,7 +216,7 @@ export function TrainingList() {
           </div>
 
           {/* Search & Filters */}
-          <Card className="p-4 mb-6 bg-white border border-gray-100 rounded-2xl shadow-sm">
+          <Card className="p-4 mb-6 bg-app-card border border-stroke-subtle rounded-2xl shadow-sm">
             <div className="flex flex-col md:flex-row gap-3">
               <input
                 type="text"
@@ -224,12 +225,12 @@ export function TrainingList() {
                 placeholder={
                   isBangla ? 'এলাকা বা ট্রেইনারের নাম দিয়ে খুঁজুন...' : 'Search trainers by area or name...'
                 }
-                className="flex-1 rounded-xl border border-gray-200 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-green-600"
+                className="flex-1 rounded-xl border border-stroke-subtle px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-stroke-focus"
               />
-              <select
+              <select aria-label={isBangla ? 'প্রশিক্ষণের ধরন' : 'Training type'}
                 value={selectedSpecialty}
                 onChange={(e) => setSelectedSpecialty(e.target.value as TrainingPackageType | 'all')}
-                className="rounded-xl border border-gray-200 px-3 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-green-600"
+                className="rounded-xl border border-stroke-subtle px-3 py-2.5 text-sm bg-app-card focus:outline-none focus:ring-2 focus:ring-stroke-focus"
               >
                 {SPECIALTY_FILTERS.map((s) => (
                   <option key={s.id} value={s.id}>
@@ -237,10 +238,10 @@ export function TrainingList() {
                   </option>
                 ))}
               </select>
-              <select
+              <select aria-label={isBangla ? 'এলাকা' : 'Area'}
                 value={selectedArea}
                 onChange={(e) => setSelectedArea(e.target.value)}
-                className="rounded-xl border border-gray-200 px-3 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-green-600"
+                className="rounded-xl border border-stroke-subtle px-3 py-2.5 text-sm bg-app-card focus:outline-none focus:ring-2 focus:ring-stroke-focus"
               >
                 {AREA_FILTERS.map((a) => (
                   <option key={a.id} value={a.id}>
@@ -254,7 +255,7 @@ export function TrainingList() {
           {/* Trainer Cards */}
           <LoadGate state={trainersState}>
           {trainers.length === 0 ? (
-            <Card className="p-10 text-center text-gray-500 bg-white rounded-2xl">
+            <Card className="p-10 text-center text-content-secondary bg-app-card rounded-2xl">
               {isBangla
                 ? 'আপনার ফিল্টার অনুযায়ী কোনো ট্রেইনার পাওয়া যায়নি।'
                 : 'No trainers found matching your filters.'}
@@ -264,22 +265,22 @@ export function TrainingList() {
               {trainers.map((trainer) => (
                 <Card
                   key={trainer.id}
-                  className="p-5 bg-white border border-gray-100 rounded-2xl shadow-sm hover:shadow-md transition-shadow flex flex-col justify-between"
+                  className="p-5 bg-app-card border border-stroke-subtle rounded-2xl shadow-sm hover:shadow-md transition-shadow flex flex-col justify-between"
                 >
                   <div>
-                    <div className="flex items-start justify-between gap-3 mb-3">
+                    <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2 mb-3">
                       <div>
                         <div className="flex items-center space-x-2">
-                          <h3 className="text-lg font-bold text-gray-900">
+                          <h3 className="text-lg font-bold text-content-primary">
                             {isBangla ? trainer.full_name_bn : trainer.full_name_en}
                           </h3>
                           {trainer.is_verified && (
-                            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-green-50 text-green-700 border border-green-200">
+                            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-app-tinted text-accent border border-stroke-medium">
                               ✓ {isBangla ? 'সার্টিফায়েড' : 'Certified'}
                             </span>
                           )}
                         </div>
-                        <div className="text-xs text-gray-500 mt-1 flex items-center space-x-3">
+                        <div className="text-xs text-content-secondary mt-1 flex flex-wrap items-center gap-x-3">
                           <span>⭐ {trainer.rating.toFixed(1)} ({trainer.review_count})</span>
                           <span>•</span>
                           <span>
@@ -289,18 +290,18 @@ export function TrainingList() {
                           <span>{trainer.district}</span>
                         </div>
                       </div>
-                      <div className="text-right shrink-0">
-                        <div className="text-base font-black text-green-700">
+                      <div className="shrink-0 sm:text-right">
+                        <div className="text-base font-black text-accent">
                           {formatCurrency(trainer.package_rate, locale)}
                         </div>
-                        <div className="text-[11px] text-gray-500">
+                        <div className="text-[11px] text-content-secondary">
                           {isBangla ? 'প্যাকেজ' : 'package'} · {formatCurrency(trainer.session_rate, locale)}/
                           {isBangla ? 'সেশন' : 'session'}
                         </div>
                       </div>
                     </div>
 
-                    <p className="text-sm text-gray-600 mb-4">
+                    <p className="text-sm text-content-secondary mb-4">
                       {isBangla ? trainer.bio_bn : trainer.bio_en}
                     </p>
 
@@ -308,25 +309,25 @@ export function TrainingList() {
                       {trainer.specialties.map((spec) => (
                         <span
                           key={spec}
-                          className="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 text-xs font-semibold"
+                          className="px-2.5 py-0.5 rounded-full bg-app-tinted text-accent text-xs font-semibold"
                         >
                           {getSpecialtyLabel(spec)}
                         </span>
                       ))}
                     </div>
 
-                    <div className="text-xs text-gray-500 mb-4">
-                      <span className="font-semibold text-gray-700">
+                    <div className="text-xs text-content-secondary mb-4">
+                      <span className="font-semibold text-content-primary">
                         {isBangla ? 'সেবার এলাকা: ' : 'Areas: '}
                       </span>
-                      {trainer.areas.join(', ')}
+                      {trainer.areas.map((area) => pickLanguage(area, isBangla)).join(', ')}
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-between pt-3 border-t border-gray-100">
+                  <div className="flex items-center justify-between pt-3 border-t border-stroke-subtle">
                     <a
                       href={`tel:${trainer.phone.replace(/\s+/g, '')}`}
-                      className="text-xs font-bold text-green-700 hover:underline"
+                      className="text-xs font-bold text-accent hover:underline"
                     >
                       📞 {trainer.phone}
                     </a>
@@ -348,23 +349,23 @@ export function TrainingList() {
         <LoadGate state={bookingsState}>
         <div className="space-y-4">
           {bookings.length === 0 ? (
-            <Card className="p-10 text-center text-gray-500 bg-white rounded-2xl">
+            <Card className="p-10 text-center text-content-secondary bg-app-card rounded-2xl">
               {isBangla ? 'আপনার এখনো কোনো ট্রেনিং বুকিং নেই' : 'You have no training bookings yet'}
             </Card>
           ) : (
             bookings.map((booking) => (
               <Card
                 key={booking.id}
-                className="p-5 bg-white border border-gray-100 rounded-2xl shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                className="p-5 bg-app-card border border-stroke-subtle rounded-2xl shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4"
               >
                 <div className="space-y-1">
                   <div className="flex items-center space-x-2">
-                    <span className="font-bold text-gray-900">
+                    <span className="font-bold text-content-primary">
                       {getSpecialtyLabel(booking.package_type)}
                     </span>
                     {getStatusBadge(booking.status)}
                   </div>
-                  <div className="text-xs text-gray-600">
+                  <div className="text-xs text-content-secondary">
                     {isBangla ? 'ট্রেইনার: ' : 'Trainer: '}
                     <span className="font-semibold">
                       {booking.trainer
@@ -376,7 +377,7 @@ export function TrainingList() {
                     {' · '}
                     {booking.start_date} ({booking.preferred_time})
                   </div>
-                  <div className="text-xs text-gray-500">
+                  <div className="text-xs text-content-secondary">
                     {isBangla ? 'সেশন: ' : 'Sessions: '}
                     {booking.sessions_completed}/{booking.sessions_total} ·{' '}
                     {booking.training_format === 'home_visit'
@@ -392,10 +393,10 @@ export function TrainingList() {
 
                 <div className="flex items-center space-x-4 shrink-0">
                   <div className="text-right">
-                    <div className="text-base font-black text-green-700">
+                    <div className="text-base font-black text-accent">
                       {formatCurrency(booking.total_price, locale)}
                     </div>
-                    <div className="text-[11px] uppercase font-bold text-gray-500">
+                    <div className="text-[11px] uppercase font-bold text-content-secondary">
                       {booking.payment_method} · {booking.payment_status}
                     </div>
                   </div>

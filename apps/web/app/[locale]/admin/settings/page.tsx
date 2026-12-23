@@ -86,17 +86,17 @@ export default function AdminSettingsPage() {
       </div>
 
       {needsMigration && (
-        <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-300">
+        <div className="rounded-xl border border-warning-line bg-warning-soft p-3 text-xs text-warning">
           Run migration <code>20261221223000_admin_panel_rbac_settings.sql</code> on Supabase Cloud to persist changes.
         </div>
       )}
       {error && (
-        <div className="rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-xs text-red-400">
+        <div className="rounded-xl border border-danger-line bg-danger-soft p-3 text-xs text-danger">
           {error}
         </div>
       )}
       {notice && (
-        <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-emerald-400">
+        <div className="rounded-xl border border-stroke-medium bg-app-tinted p-3 text-xs text-accent">
           {notice}
         </div>
       )}

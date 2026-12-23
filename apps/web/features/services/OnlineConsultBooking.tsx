@@ -96,10 +96,10 @@ export function OnlineConsultBooking() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-foreground">
+        <h1 className="text-2xl font-bold text-content-primary">
           {isBangla ? 'অনলাইন ভেট পরামর্শ' : 'Online Vet Consultation'}
         </h1>
-        <p className="text-sm text-neutral-600 dark:text-neutral-400">
+        <p className="text-sm text-content-secondary">
           {isBangla
             ? 'যাচাইকৃত পশু চিকিৎসকের সাথে অডিও বা ভিডিও পরামর্শ বুক করুন'
             : 'Book a paid audio or video consultation with a verified vet'}
@@ -107,27 +107,27 @@ export function OnlineConsultBooking() {
       </div>
 
       {errorMsg && (
-        <Card className="p-3 border-red-300 bg-red-50 dark:bg-red-950/30">
-          <p className="text-sm text-red-700 dark:text-red-300">{errorMsg}</p>
+        <Card className="p-3 border-danger-line bg-danger-soft">
+          <p className="text-sm text-danger">{errorMsg}</p>
         </Card>
       )}
 
       {lastCreated && (
-        <Card className="p-4 border-emerald-300 bg-emerald-50 dark:bg-emerald-950/30 space-y-2">
-          <p className="text-sm font-medium text-emerald-900 dark:text-emerald-100">
+        <Card className="p-4 border-stroke-medium bg-app-tinted space-y-2">
+          <p className="text-sm font-medium text-accent">
             {isBangla
               ? `পরামর্শের অনুরোধ জমা হয়েছে (${lastCreated.transactionId}) — ৳${lastCreated.feeBdt}`
               : `Consultation requested (${lastCreated.transactionId}) — ৳${lastCreated.feeBdt}`}
           </p>
           <div className="flex flex-wrap gap-3">
-            <p className="text-sm text-emerald-900 dark:text-emerald-100">{t('booking:consult.awaitingPayment')}</p>
+            <p className="text-sm text-accent">{t('booking:consult.awaitingPayment')}</p>
           </div>
         </Card>
       )}
 
       <form onSubmit={handleBook} className="space-y-5">
         <Card className="p-5 space-y-4">
-          <h2 className="text-base font-semibold text-foreground">
+          <h2 className="text-base font-semibold text-content-primary">
             {isBangla ? 'অনলাইন পশু চিকিৎসক বেছে নিন' : 'Choose an Online Vet'}
           </h2>
           <LoadGate state={vetsState}>
@@ -142,12 +142,12 @@ export function OnlineConsultBooking() {
                   onClick={() => setSelectedVetId(vet.vetId)}
                   className={`text-left p-4 rounded-xl border transition ${
                     selected
-                      ? 'border-emerald-600 bg-emerald-50/70 dark:bg-emerald-950/30'
-                      : 'border-neutral-200 dark:border-neutral-800'
+                      ? 'border-stroke-active bg-app-tinted'
+                      : 'border-stroke-subtle'
                   }`}
                 >
                   <div className="flex items-start justify-between gap-2">
-                    <p className="font-semibold text-sm text-foreground">
+                    <p className="font-semibold text-sm text-content-primary">
                       {isBangla ? vet.nameBn : vet.nameEn}
                     </p>
                     <Chip
@@ -164,10 +164,10 @@ export function OnlineConsultBooking() {
                       }
                     />
                   </div>
-                  <p className="text-xs text-neutral-500 mt-1">
+                  <p className="text-xs text-content-secondary mt-1">
                     {isBangla ? vet.specialtyBn : vet.specialtyEn}
                   </p>
-                  <p className="text-sm font-bold text-emerald-700 dark:text-emerald-400 mt-2">
+                  <p className="text-sm font-bold text-accent mt-2">
                     ৳{vet.feeBdt}
                   </p>
                 </button>
@@ -190,7 +190,7 @@ export function OnlineConsultBooking() {
             )}
           </LoadGate>
           <div className="space-y-2">
-            <p className="text-sm font-semibold text-foreground">
+            <p className="text-sm font-semibold text-content-primary">
               {isBangla ? 'পরামর্শের মাধ্যম' : 'Consultation Mode'}
             </p>
             <div className="flex gap-2">
@@ -212,7 +212,7 @@ export function OnlineConsultBooking() {
           </div>
 
           <div className="space-y-2">
-            <label htmlFor="consult-complaint" className="block text-sm font-semibold text-foreground">
+            <label htmlFor="consult-complaint" className="block text-sm font-semibold text-content-primary">
               {isBangla ? 'পোষ্যের লক্ষণ / মূল সমস্যা' : 'Pet Symptoms / Chief Complaint'}
             </label>
             <textarea
@@ -227,14 +227,14 @@ export function OnlineConsultBooking() {
                   ? 'লক্ষণ, কতদিন ধরে হচ্ছে এবং সাম্প্রতিক পরিবর্তন লিখুন...'
                   : 'Describe symptoms, duration, and any recent changes...'
               }
-              className="w-full rounded-lg border border-neutral-300 dark:border-neutral-700 bg-background px-3 py-2 text-sm text-foreground"
+              className="w-full rounded-lg border border-stroke-medium bg-app-bg px-3 py-2 text-sm text-content-primary"
             />
           </div>
 
           <div className="flex items-center justify-between pt-2">
-            <p className="text-sm font-semibold text-foreground">
+            <p className="text-sm font-semibold text-content-primary">
               {isBangla ? 'পরামর্শ ফি:' : 'Consultation Fee:'}{' '}
-              <span className="text-emerald-700 dark:text-emerald-400">
+              <span className="text-accent">
                 {selectedVet ? `৳${selectedVet.feeBdt}` : '—'}
               </span>
             </p>
@@ -256,11 +256,11 @@ export function OnlineConsultBooking() {
       </form>
 
       <div className="space-y-3">
-        <h2 className="text-base font-semibold text-foreground">
+        <h2 className="text-base font-semibold text-content-primary">
           {isBangla ? 'আমার অনলাইন পরামর্শসমূহ' : 'My Online Consultations'}
         </h2>
         {historyState.status === 'error' && (
-          <p className="text-sm text-red-700 dark:text-red-300">{t('common:load.failed')}</p>
+          <p className="text-sm text-danger">{t('common:load.failed')}</p>
         )}
         {consultations.map((c) => (
           <Card
@@ -268,8 +268,8 @@ export function OnlineConsultBooking() {
             className="p-4 flex flex-wrap items-center justify-between gap-3"
           >
             <div>
-              <p className="font-semibold text-sm text-foreground">{c.vetName}</p>
-              <p className="text-xs text-neutral-500">
+              <p className="font-semibold text-sm text-content-primary">{c.vetName}</p>
+              <p className="text-xs text-content-secondary">
                 {c.callMode === 'video'
                   ? isBangla
                     ? 'ভিডিও কল'

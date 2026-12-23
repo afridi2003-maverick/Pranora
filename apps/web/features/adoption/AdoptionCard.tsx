@@ -44,9 +44,9 @@ export function AdoptionCard({ listing, onSelect, onSave, isSaved = false }: Ado
   const photo = listing.photos[0] || '/images/no-pet-photo.svg';
 
   return (
-    <Card className="overflow-hidden flex flex-col h-full bg-white dark:bg-neutral-900 border-stroke-subtle hover:shadow-md transition-shadow group">
+    <Card className="overflow-hidden flex flex-col h-full bg-app-card border-stroke-subtle hover:shadow-md transition-shadow group">
       {/* Photo Container */}
-      <div className="relative aspect-[4/3] w-full bg-neutral-100 dark:bg-neutral-800 overflow-hidden">
+      <div className="relative aspect-[4/3] w-full bg-app-elevated overflow-hidden">
         <img
           src={photo}
           alt={title}
@@ -60,7 +60,7 @@ export function AdoptionCard({ listing, onSelect, onSave, isSaved = false }: Ado
               {isBangla ? 'দত্তকের জন্য প্রস্তুত' : 'Available'}
             </span>
           ) : (
-            <span className="px-2.5 py-1 text-xs font-semibold rounded-full bg-amber-500 text-white shadow-sm">
+            <span className="px-2.5 py-1 text-xs font-semibold rounded-full bg-warning-solid text-white shadow-sm">
               {isBangla ? 'সংরক্ষিত' : 'Reserved'}
             </span>
           )}
@@ -82,8 +82,8 @@ export function AdoptionCard({ listing, onSelect, onSave, isSaved = false }: Ado
             }}
             className={`absolute top-3 right-3 w-8 h-8 rounded-full flex items-center justify-center backdrop-blur-md transition-colors ${
               isSaved
-                ? 'bg-red-500 text-white'
-                : 'bg-white/80 dark:bg-neutral-900/80 text-neutral-700 dark:text-neutral-200 hover:bg-white'
+                ? 'bg-emergency-600 text-white'
+                : 'bg-app-card/90 text-content-primary hover:bg-app-card'
             }`}
             title={isBangla ? 'সেভ করুন' : 'Save'}
           >
@@ -96,7 +96,7 @@ export function AdoptionCard({ listing, onSelect, onSave, isSaved = false }: Ado
       <div className="p-4 flex-1 flex flex-col justify-between">
         <div>
           {/* Header Row: Species & Age */}
-          <div className="flex items-center justify-between text-xs text-neutral-500 dark:text-neutral-400 mb-1">
+          <div className="flex items-center justify-between text-xs text-content-secondary mb-1">
             <span className="font-semibold text-primary capitalize flex items-center gap-1">
               {listing.species === 'dog' ? '🐕' : listing.species === 'cat' ? '🐈' : '🐾'}{' '}
               {listing.species}
@@ -108,24 +108,24 @@ export function AdoptionCard({ listing, onSelect, onSave, isSaved = false }: Ado
           </div>
 
           {/* Title */}
-          <h3 className="font-bold text-base text-foreground line-clamp-1 mb-2 group-hover:text-primary transition-colors">
+          <h3 className="font-bold text-base text-content-primary line-clamp-1 mb-2 group-hover:text-primary transition-colors">
             {title}
           </h3>
 
           {/* Location */}
-          <p className="text-xs text-neutral-600 dark:text-neutral-400 flex items-center gap-1 mb-3">
+          <p className="text-xs text-content-secondary flex items-center gap-1 mb-3">
             <span>📍</span> {district}
           </p>
 
           {/* Medical Badges */}
           <div className="flex flex-wrap gap-1.5 mb-4">
             {listing.is_vaccinated && (
-              <span className="px-2 py-0.5 text-[11px] font-medium rounded-md bg-green-50 dark:bg-green-950/40 text-green-700 dark:text-green-300 border border-green-200 dark:border-green-900">
+              <span className="px-2 py-0.5 text-[11px] font-medium rounded-md bg-app-tinted text-accent border border-stroke-medium">
                 💉 {isBangla ? 'টিকা দেওয়া' : 'Vaccinated'}
               </span>
             )}
             {listing.is_neutered && (
-              <span className="px-2 py-0.5 text-[11px] font-medium rounded-md bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 border border-neutral-200 dark:border-neutral-700">
+              <span className="px-2 py-0.5 text-[11px] font-medium rounded-md bg-app-elevated text-content-primary border border-stroke-subtle">
                 ✂️ {isBangla ? 'নির্বীজিত' : 'Neutered'}
               </span>
             )}

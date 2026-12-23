@@ -80,7 +80,7 @@ export function ArticleDetail({
       if (trimmed.startsWith('- ') || trimmed.startsWith('• ')) {
         const items = trimmed.split('\n');
         return (
-          <ul key={idx} className="list-disc list-inside space-y-1.5 my-3 text-content-primary/90 text-sm sm:text-base leading-relaxed">
+          <ul key={idx} className="list-disc list-inside space-y-1.5 my-3 text-content-primary text-sm sm:text-base leading-relaxed">
             {items.map((it, i) => (
               <li key={i}>{it.replace(/^[-•]\s*/, '')}</li>
             ))}
@@ -91,7 +91,7 @@ export function ArticleDetail({
       if (/^\d+\.\s/.test(trimmed)) {
         const items = trimmed.split('\n');
         return (
-          <ol key={idx} className="list-decimal list-inside space-y-1.5 my-3 text-content-primary/90 text-sm sm:text-base leading-relaxed">
+          <ol key={idx} className="list-decimal list-inside space-y-1.5 my-3 text-content-primary text-sm sm:text-base leading-relaxed">
             {items.map((it, i) => (
               <li key={i}>{it.replace(/^\d+\.\s*/, '')}</li>
             ))}
@@ -100,7 +100,7 @@ export function ArticleDetail({
       }
 
       return (
-        <p key={idx} className="text-content-primary/90 text-sm sm:text-base leading-relaxed my-3">
+        <p key={idx} className="text-content-primary text-sm sm:text-base leading-relaxed my-3">
           {trimmed}
         </p>
       );
@@ -124,7 +124,7 @@ export function ArticleDetail({
         <button
           type="button"
           onClick={handleShare}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gray-100 dark:bg-zinc-800 hover:bg-gray-200 dark:hover:bg-zinc-700 text-content-secondary text-xs font-semibold transition"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-app-elevated hover:opacity-90 text-content-secondary text-xs font-semibold transition"
         >
           <span>🔗</span>
           <span>{copied ? t('tips:copiedLink') : t('tips:shareArticle')}</span>
@@ -132,12 +132,12 @@ export function ArticleDetail({
       </div>
 
       {/* Article Header */}
-      <div className="space-y-4 bg-white dark:bg-zinc-800 border border-stroke-subtle rounded-3xl p-6 sm:p-10 shadow-xs">
+      <div className="space-y-4 bg-app-card border border-stroke-subtle rounded-3xl p-6 sm:p-10 shadow-sm">
         <div className="flex flex-wrap items-center gap-2 text-xs">
           <span className="px-3 py-1 rounded-full bg-primary/10 text-primary font-bold">
             {getCategoryLabel(article.category)}
           </span>
-          <span className="px-3 py-1 rounded-full bg-gray-100 dark:bg-zinc-700 text-content-secondary font-medium">
+          <span className="px-3 py-1 rounded-full bg-app-elevated text-content-secondary font-medium">
             {getSpeciesBadge(article.species)}
           </span>
           <span className="text-content-secondary text-xs ml-auto">
@@ -162,31 +162,31 @@ export function ArticleDetail({
         </div>
 
         {/* Article Body */}
-        <div className="pt-6 border-t border-stroke-subtle prose dark:prose-invert max-w-none">
+        <div className="pt-6 border-t border-stroke-subtle max-w-none">
           {renderFormattedBody(body)}
         </div>
       </div>
 
       {/* Urgent Vet Callout */}
-      <div className="bg-emerald-50 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-800/40 rounded-3xl p-6 sm:p-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+      <div className="bg-app-tinted border border-stroke-medium rounded-3xl p-6 sm:p-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div className="space-y-1">
-          <h3 className="text-base font-bold text-emerald-900 dark:text-emerald-300 flex items-center gap-2">
+          <h3 className="text-base font-bold text-accent flex items-center gap-2">
             <span>🏥</span> {t('tips:needVetHelp')}
           </h3>
-          <p className="text-xs sm:text-sm text-emerald-800 dark:text-emerald-300/80 max-w-xl">
+          <p className="text-xs sm:text-sm text-accent max-w-xl">
             {t('tips:disclaimerText')}
           </p>
         </div>
         <div className="flex gap-2 shrink-0">
           <Link
             href={`/${localeParam}/map`}
-            className="px-4 py-2.5 rounded-xl bg-primary hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm shadow-xs transition"
+            className="px-4 py-2.5 rounded-xl bg-green-600 hover:bg-green-700 text-white font-bold text-xs sm:text-sm shadow-sm transition"
           >
             🗺️ {t('tips:consultVetBtn')}
           </Link>
           <Link
             href={`/${localeParam}/assistant`}
-            className="px-4 py-2.5 rounded-xl bg-white dark:bg-zinc-800 border border-emerald-300 text-emerald-800 dark:text-emerald-300 font-bold text-xs sm:text-sm hover:bg-emerald-50 transition"
+            className="px-4 py-2.5 rounded-xl bg-app-card border border-stroke-medium text-accent font-bold text-xs sm:text-sm hover:bg-app-tinted transition"
           >
             🤖 {isBangla ? 'এআই সহকারী' : 'AI Assistant'}
           </Link>
@@ -208,7 +208,7 @@ export function ArticleDetail({
                 <Link
                   key={rel.id}
                   href={`/${localeParam}/tips/${rel.slug}`}
-                  className="group bg-white dark:bg-zinc-800 border border-stroke-subtle hover:border-primary/50 rounded-2xl p-4 shadow-xs transition flex flex-col justify-between"
+                  className="group bg-app-card border border-stroke-subtle hover:border-primary/50 rounded-2xl p-4 shadow-sm transition flex flex-col justify-between"
                 >
                   <div className="space-y-2">
                     <span className="text-[11px] px-2 py-0.5 rounded bg-primary/10 text-primary font-semibold inline-block">

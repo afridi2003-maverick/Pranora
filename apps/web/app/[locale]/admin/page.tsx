@@ -86,8 +86,8 @@ export default function AdminDashboardPage() {
           ))}
         </div>
       ) : error ? (
-        <Card className="p-6 border border-red-500/30 bg-app-card text-center space-y-3">
-          <p className="text-sm text-red-400">{error}</p>
+        <Card className="p-6 border border-danger-line bg-app-card text-center space-y-3">
+          <p className="text-sm text-danger">{error}</p>
           <Button variant="primary" size="sm" onClick={loadStats}>
             {isBangla ? 'আবার চেষ্টা করুন' : 'Retry'}
           </Button>

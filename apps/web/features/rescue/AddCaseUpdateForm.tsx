@@ -136,24 +136,24 @@ export function AddCaseUpdateForm({
   };
 
   return (
-    <Card className="p-5 bg-white dark:bg-neutral-900 border-stroke-subtle shadow-sm">
-      <h3 className="text-base font-bold text-foreground mb-1 flex items-center gap-2">
+    <Card className="p-5 bg-app-card border-stroke-subtle shadow-sm">
+      <h3 className="text-base font-bold text-content-primary mb-1 flex items-center gap-2">
         <span>✍️</span> {isBangla ? 'নতুন কেস আপডেট ও অগ্রগতি লিখুন' : 'Post Case Progress Update'}
       </h3>
-      <p className="text-xs text-neutral-500 mb-4">
+      <p className="text-xs text-content-secondary mb-4">
         {isBangla
           ? 'উদ্ধার কাজের অগ্রগতি, চিকিৎসকের পরামর্শ বা অবস্থার পরিবর্তন টাইমলাইনে রেকর্ড করুন।'
           : 'Record on-site treatment, transfer details, or status changes on the official timeline.'}
       </p>
 
       {errorMessage && (
-        <div className="p-3 bg-red-50 border border-red-200 text-red-700 rounded-lg text-xs mb-4">
+        <div className="p-3 bg-danger-soft border border-danger-line text-danger rounded-lg text-xs mb-4">
           {errorMessage}
         </div>
       )}
 
       {successMessage && (
-        <div className="p-3 bg-green-50 border border-green-200 text-green-800 rounded-lg text-xs mb-4">
+        <div className="p-3 bg-app-tinted border border-stroke-medium text-accent rounded-lg text-xs mb-4">
           ✓ {successMessage}
         </div>
       )}
@@ -161,10 +161,10 @@ export function AddCaseUpdateForm({
       <form onSubmit={handleSubmit} className="space-y-4">
         {/* Note Textarea */}
         <div>
-          <label className="block text-xs font-semibold text-foreground mb-1">
+          <label htmlFor="add-case-update-form-1" className="block text-xs font-semibold text-content-primary mb-1">
             {isBangla ? 'আপডেট নোট / বিবরণ' : 'Progress Note / Observation'}
           </label>
-          <Textarea
+          <Textarea id="add-case-update-form-1"
             rows={3}
             placeholder={
               isBangla
@@ -178,13 +178,13 @@ export function AddCaseUpdateForm({
 
         {/* Status Transition Selector */}
         <div>
-          <label className="block text-xs font-semibold text-foreground mb-1">
+          <label htmlFor="add-case-update-form-2" className="block text-xs font-semibold text-content-primary mb-1">
             {isBangla ? 'অবস্থা পরিবর্তন (ঐচ্ছিক)' : 'Update Case Status (Optional)'}
           </label>
-          <select
+          <select id="add-case-update-form-2"
             value={targetStatus}
             onChange={(e) => setTargetStatus(e.target.value as RescueStatus | 'keep')}
-            className="w-full px-3 py-2 border border-stroke-subtle rounded-lg bg-white dark:bg-neutral-900 text-foreground text-sm"
+            className="w-full px-3 py-2 border border-stroke-subtle rounded-lg bg-app-card text-content-primary text-sm"
           >
             {STATUS_TRANSITIONS.map((s) => (
               <option key={s.id} value={s.id}>
@@ -197,25 +197,25 @@ export function AddCaseUpdateForm({
         {/* Photos Upload with EXIF Strip */}
         <div>
           <div className="flex items-center justify-between mb-1">
-            <label className="block text-xs font-semibold text-foreground">
+            <label className="block text-xs font-semibold text-content-primary">
               {isBangla ? 'ছবি যুক্ত করুন (সর্বোচ্চ ৪টি)' : 'Attach Photos (Max 4)'}
             </label>
-            <span className="text-[11px] text-green-700 font-medium">
+            <span className="text-[11px] text-accent font-medium">
               🔒 {isBangla ? 'EXIF/GPS স্বয়ংক্রিয়ভাবে সরানো হয়' : 'EXIF Stripped'}
             </span>
           </div>
 
-          <input
+          <input aria-label={isBangla ? 'ছবি যোগ করুন' : 'Add photos'}
             type="file"
             accept="image/*"
             multiple
             onChange={handlePhotoUpload}
             disabled={photos.length >= 4 || isStrippingExif}
-            className="block w-full text-xs text-neutral-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-green-50 file:text-green-700 hover:file:bg-green-100"
+            className="block w-full text-xs text-content-secondary file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-app-tinted file:text-accent hover:file:bg-app-tinted"
           />
 
           {isStrippingExif && (
-            <p className="text-xs text-amber-600 mt-1">
+            <p className="text-xs text-warning mt-1">
               {isBangla ? 'ছবি প্রসেসিং হচ্ছে...' : 'Processing photos...'}
             </p>
           )}

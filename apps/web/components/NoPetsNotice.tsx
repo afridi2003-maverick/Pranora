@@ -13,7 +13,7 @@ export function NoPetsNotice() {
       <p className="text-content-primary">{t('pets:needPet.message')}</p>
       <Link
         href={`/${locale}/pets`}
-        className="inline-flex items-center justify-center min-h-[48px] px-5 rounded-full bg-primary text-white text-sm font-semibold hover:opacity-90"
+        className="inline-flex items-center justify-center min-h-[48px] px-5 rounded-full bg-green-600 text-white text-sm font-semibold hover:opacity-90"
       >
         {t('pets:needPet.action')}
       </Link>

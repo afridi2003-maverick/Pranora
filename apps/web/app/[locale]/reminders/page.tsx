@@ -137,7 +137,7 @@ function AddReminderModal({ pets, onClose, onAdd, t }: AddReminderModalProps) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4">
-      <Card className="w-full max-w-md bg-white p-6 shadow-xl rounded-2xl">
+      <Card className="w-full max-w-md bg-app-card p-6 shadow-xl rounded-2xl">
         <div className="flex items-center justify-between mb-5">
           <h2 className="text-lg font-bold text-content-primary">
             {t('health:reminders.add_reminder')}
@@ -148,13 +148,13 @@ function AddReminderModal({ pets, onClose, onAdd, t }: AddReminderModalProps) {
         <form onSubmit={handleSubmit} className="space-y-4">
           {/* Pet selector */}
           <div>
-            <label className="block text-sm font-medium text-content-secondary mb-1">
+            <label htmlFor="reminders-1" className="block text-sm font-medium text-content-secondary mb-1">
               Pet
             </label>
-            <select
+            <select id="reminders-1"
               value={petId}
               onChange={e => setPetId(e.target.value)}
-              className="w-full border border-stroke-subtle rounded-lg px-3 py-2 text-sm text-content-primary focus:outline-none focus:ring-2 focus:ring-primary-600"
+              className="w-full border border-stroke-subtle rounded-lg px-3 py-2 text-sm text-content-primary focus:outline-none focus:ring-2 focus:ring-stroke-focus"
             >
               {pets.map(p => (
                 <option key={p.id} value={p.id}>{p.name}</option>
@@ -164,13 +164,13 @@ function AddReminderModal({ pets, onClose, onAdd, t }: AddReminderModalProps) {
 
           {/* Type */}
           <div>
-            <label className="block text-sm font-medium text-content-secondary mb-1">
+            <label htmlFor="reminders-2" className="block text-sm font-medium text-content-secondary mb-1">
               {t('health:reminders.form.type')}
             </label>
-            <select
+            <select id="reminders-2"
               value={type}
               onChange={e => setType(e.target.value as ReminderType)}
-              className="w-full border border-stroke-subtle rounded-lg px-3 py-2 text-sm text-content-primary focus:outline-none focus:ring-2 focus:ring-primary-600"
+              className="w-full border border-stroke-subtle rounded-lg px-3 py-2 text-sm text-content-primary focus:outline-none focus:ring-2 focus:ring-stroke-focus"
             >
               {REMINDER_TYPES.map(rt => (
                 <option key={rt} value={rt}>
@@ -182,28 +182,28 @@ function AddReminderModal({ pets, onClose, onAdd, t }: AddReminderModalProps) {
 
           {/* Title */}
           <div>
-            <label className="block text-sm font-medium text-content-secondary mb-1">
+            <label htmlFor="reminders-3" className="block text-sm font-medium text-content-secondary mb-1">
               {t('health:reminders.form.title')}
             </label>
-            <input
+            <input id="reminders-3"
               type="text"
               value={title}
               onChange={e => setTitle(e.target.value)}
               placeholder={t('health:reminders.form.title_placeholder')}
-              className="w-full border border-stroke-subtle rounded-lg px-3 py-2 text-sm text-content-primary focus:outline-none focus:ring-2 focus:ring-primary-600"
+              className="w-full border border-stroke-subtle rounded-lg px-3 py-2 text-sm text-content-primary focus:outline-none focus:ring-2 focus:ring-stroke-focus"
             />
           </div>
 
           {/* Date & Time */}
           <div>
-            <label className="block text-sm font-medium text-content-secondary mb-1">
+            <label htmlFor="reminders-4" className="block text-sm font-medium text-content-secondary mb-1">
               {t('health:reminders.form.remind_at')}
             </label>
-            <input
+            <input id="reminders-4"
               type="datetime-local"
               value={remindAt}
               onChange={e => setRemindAt(e.target.value)}
-              className="w-full border border-stroke-subtle rounded-lg px-3 py-2 text-sm text-content-primary focus:outline-none focus:ring-2 focus:ring-primary-600"
+              className="w-full border border-stroke-subtle rounded-lg px-3 py-2 text-sm text-content-primary focus:outline-none focus:ring-2 focus:ring-stroke-focus"
             />
           </div>
 
@@ -214,7 +214,7 @@ function AddReminderModal({ pets, onClose, onAdd, t }: AddReminderModalProps) {
               type="checkbox"
               checked={repeat}
               onChange={e => setRepeat(e.target.checked)}
-              className="w-4 h-4 accent-primary-600"
+              className="w-4 h-4 accent-primary"
             />
             <label htmlFor="repeat-toggle" className="text-sm text-content-primary">
               {t('health:reminders.form.repeat_toggle')}
@@ -223,22 +223,22 @@ function AddReminderModal({ pets, onClose, onAdd, t }: AddReminderModalProps) {
 
           {repeat && (
             <div>
-              <label className="block text-sm font-medium text-content-secondary mb-1">
+              <label htmlFor="reminders-5" className="block text-sm font-medium text-content-secondary mb-1">
                 {t('health:reminders.form.repeat_days')}
               </label>
-              <input
+              <input id="reminders-5"
                 type="number"
                 min={1}
                 max={365}
                 value={repeatDays}
                 onChange={e => setRepeatDays(e.target.value)}
                 placeholder={t('health:reminders.form.repeat_placeholder')}
-                className="w-full border border-stroke-subtle rounded-lg px-3 py-2 text-sm text-content-primary focus:outline-none focus:ring-2 focus:ring-primary-600"
+                className="w-full border border-stroke-subtle rounded-lg px-3 py-2 text-sm text-content-primary focus:outline-none focus:ring-2 focus:ring-stroke-focus"
               />
             </div>
           )}
 
-          {error && <p className="text-sm text-red-500">{error}</p>}
+          {error && <p className="text-sm text-danger">{error}</p>}
 
           <div className="flex gap-3 pt-2">
             <Button type="button" variant="secondary" className="flex-1" onClick={onClose}>
@@ -270,16 +270,16 @@ function ReminderCard({ reminder, petName, locale, t, onDone, onDelete }: Remind
   const urgent = days <= 1;
 
   return (
-    <Card className={`p-4 flex items-start gap-4 border ${urgent ? 'border-red-300 bg-red-50' : 'border-stroke-subtle bg-white'} rounded-xl`}>
+    <Card className={`p-4 flex items-start gap-4 border ${urgent ? 'border-danger-line bg-danger-soft' : 'border-stroke-subtle bg-app-card'} rounded-xl`}>
       <div className="text-2xl mt-0.5">{TYPE_ICONS[reminder.type]}</div>
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-2 flex-wrap">
-          <span className="text-xs font-semibold text-primary-700 bg-primary-50 px-2 py-0.5 rounded-full">
+          <span className="text-xs font-semibold text-accent bg-app-tinted px-2 py-0.5 rounded-full">
             {t(`health:reminders.types.${reminder.type}`)}
           </span>
           <span className="text-xs text-content-secondary">{petName}</span>
           {(reminder.type === 'vaccine' || reminder.type === 'checkup') && (
-            <span className="text-xs font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full flex items-center gap-1">
+            <span className="text-xs font-medium text-accent bg-app-tinted border border-stroke-medium px-2 py-0.5 rounded-full flex items-center gap-1">
               <span>📱</span> {t('health:reminders.sms_badge')}
             </span>
           )}
@@ -290,7 +290,7 @@ function ReminderCard({ reminder, petName, locale, t, onDone, onDelete }: Remind
           )}
         </div>
         <p className="mt-1 font-semibold text-content-primary truncate">{reminder.title}</p>
-        <p className={`text-xs mt-0.5 ${urgent ? 'text-red-600 font-semibold' : 'text-content-secondary'}`}>
+        <p className={`text-xs mt-0.5 ${urgent ? 'text-danger font-semibold' : 'text-content-secondary'}`}>
           {formatRemindAt(reminder.remindAt, locale)}
           {days === 0 && ' — Today!'}
           {days === 1 && ' — Tomorrow'}
@@ -300,13 +300,13 @@ function ReminderCard({ reminder, petName, locale, t, onDone, onDelete }: Remind
       <div className="flex flex-col gap-1 shrink-0">
         <button
           onClick={() => onDone(reminder.id)}
-          className="text-xs text-primary-600 hover:text-primary-800 font-medium"
+          className="text-xs text-accent hover:text-accent font-medium"
         >
           ✓ {t('health:reminders.mark_done')}
         </button>
         <button
           onClick={() => onDelete(reminder.id)}
-          className="text-xs text-red-500 hover:text-red-700 font-medium"
+          className="text-xs text-danger hover:text-danger font-medium"
         >
           🗑 {t('health:reminders.delete')}
         </button>
@@ -432,7 +432,7 @@ export default function RemindersPage() {
     <div className="min-h-screen bg-app-bg">
       {/* Toast */}
       {toast && (
-        <div className="fixed top-4 right-4 z-50 bg-primary-600 text-white text-sm px-4 py-2 rounded-lg shadow-lg">
+        <div className="fixed top-4 right-4 z-50 bg-green-600 text-white text-sm px-4 py-2 rounded-lg shadow-lg">
           {toast}
         </div>
       )}
@@ -467,14 +467,14 @@ export default function RemindersPage() {
 
         {/* SMS Reminder Active Notice Banner (HLT-6) */}
         {(!isLive || profile?.sms_opt_in) && (
-        <div className="mb-6 p-3.5 bg-emerald-50 border border-emerald-200 rounded-xl flex items-center justify-between">
+        <div className="mb-6 p-3.5 bg-app-tinted border border-stroke-medium rounded-xl flex items-center justify-between">
           <div className="flex items-center gap-2.5">
             <span className="text-xl">📱</span>
-            <span className="text-sm font-medium text-emerald-900">
+            <span className="text-sm font-medium text-accent">
               {t('health:reminders.sms_opt_in_notice')}
             </span>
           </div>
-          <span className="text-xs font-semibold text-emerald-800 bg-emerald-100 border border-emerald-300 px-2.5 py-0.5 rounded-full">
+          <span className="text-xs font-semibold text-accent bg-app-tinted border border-stroke-medium px-2.5 py-0.5 rounded-full">
             {t('health:reminders.sms_active')}
           </span>
         </div>

@@ -166,11 +166,11 @@ export function ReportModal({
     <Modal isOpen={open} onClose={handleClose}>
       <div className="p-6 max-w-md w-full">
         {/* Header */}
-        <h2 className="text-lg font-bold text-gray-900 dark:text-white mb-1">
+        <h2 className="text-lg font-bold text-content-primary mb-1">
           {modalTitle}
         </h2>
         {targetTitle && (
-          <p className="text-sm text-gray-500 dark:text-gray-400 mb-4 truncate">
+          <p className="text-sm text-content-secondary mb-4 truncate">
             {isBangla ? 'বিষয়:' : 'Target:'} <span className="font-medium">{targetTitle}</span>
           </p>
         )}
@@ -179,10 +179,10 @@ export function ReportModal({
           /* Success state */
           <div className="text-center py-6">
             <div className="text-4xl mb-3">✅</div>
-            <p className="text-green-700 dark:text-green-400 font-semibold text-base">
+            <p className="text-accent font-semibold text-base">
               {isBangla ? 'রিপোর্ট জমা হয়েছে!' : 'Report Submitted!'}
             </p>
-            <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
+            <p className="text-sm text-content-secondary mt-1">
               {targetType === 'provider'
                 ? isBangla
                   ? 'আমাদের দল ক্লিনিকের তথ্য যাচাই করবে।'
@@ -196,7 +196,7 @@ export function ReportModal({
           <form onSubmit={handleSubmit}>
             {/* Reason selection */}
             <div className="mb-4">
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              <label className="block text-sm font-medium text-content-primary mb-2">
                 {isBangla ? 'রিপোর্টের কারণ *' : 'Reason for reporting *'}
               </label>
               <div className="space-y-2">
@@ -205,8 +205,8 @@ export function ReportModal({
                     key={r}
                     className={`flex items-center gap-3 p-3 rounded-lg border cursor-pointer transition-colors ${
                       selectedReason === r
-                        ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/20'
-                        : 'border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600'
+                        ? 'border-stroke-active bg-app-elevated'
+                        : 'border-stroke-subtle hover:border-stroke-medium'
                     }`}
                   >
                     <input
@@ -215,9 +215,9 @@ export function ReportModal({
                       value={r}
                       checked={selectedReason === r}
                       onChange={() => setSelectedReason(r)}
-                      className="text-blue-600"
+                      className="text-content-primary"
                     />
-                    <span className="text-sm text-gray-800 dark:text-gray-200">
+                    <span className="text-sm text-content-primary">
                       {reasonLabels[r]}
                     </span>
                   </label>
@@ -227,10 +227,10 @@ export function ReportModal({
 
             {/* Optional details */}
             <div className="mb-4">
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+              <label htmlFor="report-modal-1" className="block text-sm font-medium text-content-primary mb-1">
                 {isBangla ? 'অতিরিক্ত বিবরণ (ঐচ্ছিক)' : 'Additional details (optional)'}
               </label>
-              <textarea
+              <textarea id="report-modal-1"
                 value={details}
                 onChange={(e) => setDetails(e.target.value)}
                 maxLength={1000}
@@ -240,14 +240,14 @@ export function ReportModal({
                     ? 'সমস্যাটি আরও বিস্তারিত বর্ণনা করুন...'
                     : 'Describe the issue in more detail...'
                 }
-                className="w-full border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2 text-sm bg-white dark:bg-gray-800 text-gray-900 dark:text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"
+                className="w-full border border-stroke-medium rounded-lg px-3 py-2 text-sm bg-app-card text-content-primary placeholder-content-secondary focus:outline-none focus:ring-2 focus:ring-stroke-focus resize-none"
               />
-              <p className="text-xs text-gray-400 mt-1 text-right">{details.length}/1000</p>
+              <p className="text-xs text-content-secondary mt-1 text-right">{details.length}/1000</p>
             </div>
 
             {/* Error */}
             {error && (
-              <p className="text-sm text-red-600 dark:text-red-400 mb-3 bg-red-50 dark:bg-red-900/20 px-3 py-2 rounded">
+              <p className="text-sm text-danger mb-3 bg-danger-soft px-3 py-2 rounded">
                 {error}
               </p>
             )}

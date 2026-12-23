@@ -106,7 +106,7 @@ function AuthCallbackContent() {
         {status === 'success' && (
           <>
             <div className="text-4xl">✅</div>
-            <h1 className="text-xl font-bold text-green-700 dark:text-lime-400">
+            <h1 className="text-xl font-bold text-accent">
               {isBangla ? 'যাচাইকরণ সফল হয়েছে!' : 'Authentication Verified!'}
             </h1>
             <p className="text-sm text-content-secondary">
@@ -125,7 +125,7 @@ function AuthCallbackContent() {
         {status === 'error' && (
           <>
             <div className="text-4xl">⚠️</div>
-            <h1 className="text-xl font-bold text-red-600 dark:text-red-400">
+            <h1 className="text-xl font-bold text-danger">
               {isBangla ? 'লগইন সম্পন্ন হয়নি' : 'Authentication Failed'}
             </h1>
             <p className="text-sm text-content-secondary">

@@ -111,39 +111,39 @@ export default function NotificationsPage() {
     const screen = data?.screen;
     if (screen === 'rescue') {
       return (
-        <div className="w-10 h-10 rounded-full bg-red-100 dark:bg-red-900/30 text-red-600 flex items-center justify-center text-lg">
+        <div className="w-10 h-10 rounded-full bg-danger-soft text-danger flex items-center justify-center text-lg">
           🚨
         </div>
       );
     }
     if (screen === 'booking') {
       return (
-        <div className="w-10 h-10 rounded-full bg-green-100 dark:bg-green-900/30 text-green-700 flex items-center justify-center text-lg">
+        <div className="w-10 h-10 rounded-full bg-app-tinted text-accent flex items-center justify-center text-lg">
           📅
         </div>
       );
     }
     if (screen === 'health') {
       return (
-        <div className="w-10 h-10 rounded-full bg-blue-100 dark:bg-blue-900/30 text-blue-600 flex items-center justify-center text-lg">
+        <div className="w-10 h-10 rounded-full bg-app-elevated text-content-primary flex items-center justify-center text-lg">
           💉
         </div>
       );
     }
     return (
-      <div className="w-10 h-10 rounded-full bg-gray-100 dark:bg-gray-800 text-gray-600 flex items-center justify-center text-lg">
+      <div className="w-10 h-10 rounded-full bg-app-elevated text-content-secondary flex items-center justify-center text-lg">
         🔔
       </div>
     );
   };
 
   return (
-    <div className="min-h-screen bg-green-50/30 dark:bg-gray-900 text-content-primary">
+    <div className="min-h-screen bg-app-bg text-content-primary">
       <main className="max-w-3xl mx-auto px-4 py-8">
         {/* Header */}
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
           <div>
-            <h1 className="text-2xl sm:text-3xl font-bold font-bangla text-green-900 dark:text-green-300 flex items-center gap-2">
+            <h1 className="text-2xl sm:text-3xl font-bold font-bangla text-accent flex items-center gap-2">
               <span>🔔</span>
               <span>{isBangla ? 'বিজ্ঞপ্তি' : 'Notifications'}</span>
               {unreadCount > 0 && (
@@ -152,7 +152,7 @@ export default function NotificationsPage() {
                 </span>
               )}
             </h1>
-            <p className="text-sm text-gray-600 dark:text-gray-400 mt-1 font-bangla">
+            <p className="text-sm text-content-secondary mt-1 font-bangla">
               {isBangla
                 ? 'আপনার বুকিং, উদ্ধার ও টিকার সকল হালনাগাদ এখানে পাবেন'
                 : 'All updates about your bookings, rescues, and vaccine schedules'}
@@ -211,25 +211,25 @@ export default function NotificationsPage() {
                   onClick={() => !item.isRead && handleMarkAsRead(item.id)}
                   className={`p-4 rounded-xl border transition-all ${
                     item.isRead
-                      ? 'bg-white dark:bg-gray-800 border-gray-100 dark:border-gray-700/60 opacity-90'
-                      : 'bg-white dark:bg-gray-800 border-green-300 dark:border-green-800 shadow-sm'
+                      ? 'bg-app-card border-stroke-subtle opacity-90'
+                      : 'bg-app-card border-stroke-medium shadow-sm'
                   }`}
                 >
                   <div className="flex items-start gap-3.5">
                     {getEmojiIcon(item.data)}
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center justify-between gap-2 mb-1">
-                        <h3 className="text-base font-semibold font-bangla text-gray-900 dark:text-gray-100 truncate">
+                        <h3 className="text-base font-semibold font-bangla text-content-primary truncate">
                           {title}
                         </h3>
                         {!item.isRead && (
                           <span className="w-2.5 h-2.5 rounded-full bg-green-500 shrink-0" />
                         )}
                       </div>
-                      <p className="text-sm text-gray-700 dark:text-gray-300 font-bangla leading-relaxed mb-2">
+                      <p className="text-sm text-content-primary font-bangla leading-relaxed mb-2">
                         {body}
                       </p>
-                      <div className="flex items-center justify-between text-xs text-gray-400">
+                      <div className="flex items-center justify-between text-xs text-content-secondary">
                         <span>{new Date(item.createdAt).toLocaleDateString(locale === 'bn' ? 'bn-BD' : 'en-GB')}</span>
                         <div className="flex items-center gap-3">
                           {!item.isRead && (
@@ -238,7 +238,7 @@ export default function NotificationsPage() {
                                 e.stopPropagation();
                                 handleMarkAsRead(item.id);
                               }}
-                              className="text-green-600 hover:underline flex items-center gap-1"
+                              className="text-accent hover:underline flex items-center gap-1"
                             >
                               ✓ {isBangla ? 'পড়া হয়েছে' : 'Mark read'}
                             </button>
@@ -248,7 +248,7 @@ export default function NotificationsPage() {
                               e.stopPropagation();
                               handleDelete(item.id);
                             }}
-                            className="text-gray-400 hover:text-red-500 transition"
+                            className="text-content-secondary hover:text-danger transition"
                           >
                             ✕
                           </button>

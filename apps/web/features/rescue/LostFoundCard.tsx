@@ -24,10 +24,10 @@ export function LostFoundCard({ item, onOpenSightingModal }: LostFoundCardProps)
   );
 
   return (
-    <Card className="overflow-hidden border border-stroke-subtle hover:border-primary transition-all duration-200 flex flex-col justify-between rounded-2xl bg-white dark:bg-neutral-900 shadow-sm">
+    <Card className="overflow-hidden border border-stroke-subtle hover:border-primary transition-all duration-200 flex flex-col justify-between rounded-2xl bg-app-card shadow-sm">
       <div>
         {/* Photo Container */}
-        <div className="relative aspect-[16/10] w-full overflow-hidden bg-neutral-100 dark:bg-neutral-800">
+        <div className="relative aspect-[16/10] w-full overflow-hidden bg-app-elevated">
           <img
             src={photo}
             alt={item.description || 'Lost/Found Animal'}
@@ -39,8 +39,8 @@ export function LostFoundCard({ item, onOpenSightingModal }: LostFoundCardProps)
             <span
               className={`px-2.5 py-1 text-xs font-bold rounded-full shadow-sm ${
                 isLost
-                  ? 'bg-rose-600 text-white'
-                  : 'bg-emerald-600 text-white'
+                  ? 'bg-emergency-600 text-white'
+                  : 'bg-green-600 text-white'
               }`}
             >
               {isLost
@@ -60,25 +60,25 @@ export function LostFoundCard({ item, onOpenSightingModal }: LostFoundCardProps)
         {/* Content Details */}
         <div className="p-4 space-y-2.5">
           <div className="flex items-start justify-between gap-2">
-            <div className="flex items-center gap-1.5 text-xs text-neutral-600 dark:text-neutral-400">
+            <div className="flex items-center gap-1.5 text-xs text-content-secondary">
               <span>📍</span>
-              <span className="font-semibold text-foreground">
+              <span className="font-semibold text-content-primary">
                 {item.area_text || (isBangla ? 'নিকটবর্তী এলাকা' : 'Nearby Area')}
               </span>
             </div>
-            <span className="text-[10px] px-2 py-0.5 rounded-full bg-neutral-100 dark:bg-neutral-800 text-neutral-500" title="Snapped to ~1 km grid for privacy">
-              ~১ কিমি গ্রিড
+            <span className="text-[10px] px-2 py-0.5 rounded-full bg-app-elevated text-content-secondary" title={isBangla ? 'গোপনীয়তার জন্য আনুমানিক অবস্থান' : 'Approximate, for privacy'}>
+              {isBangla ? '~১ কিমি এলাকা' : '~1 km area'}
             </span>
           </div>
 
           {item.description && (
-            <p className="text-xs text-neutral-700 dark:text-neutral-300 line-clamp-3 leading-relaxed">
+            <p className="text-xs text-content-primary line-clamp-3 leading-relaxed">
               {item.description}
             </p>
           )}
 
           {/* Privacy Note */}
-          <p className="text-[10px] text-neutral-400 italic">
+          <p className="text-[10px] text-content-secondary italic">
             🔒 {isBangla
               ? 'নিরাপত্তার জন্য ফোন নম্বর ও সঠিক অবস্থান গোপন রাখা হয়েছে।'
               : 'Exact GPS location and phone numbers are hidden for safety.'}

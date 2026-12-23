@@ -108,13 +108,13 @@ export function MyBookings() {
   });
   const [actionError, setActionError] = useState<string | null>(null);
 
-  // Cancellation Modal State (APT-3)
+  // Cancellation Modal State
   const [cancelTargetBooking, setCancelTargetBooking] = useState<BookingDetails | null>(null);
   const [cancelReason, setCancelReason] = useState<string>(CANCELLATION_REASONS[0]);
   const [cancelCustomNote, setCancelCustomNote] = useState<string>('');
   const [cancelling, setCancelling] = useState(false);
 
-  // Reschedule Modal State (APT-3)
+  // Reschedule Modal State
   const [rescheduleTargetBooking, setRescheduleTargetBooking] = useState<BookingDetails | null>(null);
   const [newDate, setNewDate] = useState(() => toDhakaDate(new Date(Date.now() + 86_400_000)));
   const [newStartsAt, setNewStartsAt] = useState('');
@@ -273,23 +273,23 @@ export function MyBookings() {
   return (
     <div className="space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-        <h1 className="text-2xl font-bold text-foreground">
+        <h1 className="text-2xl font-bold text-content-primary">
           {t('booking:myBookings')}
         </h1>
         <div className="text-xs text-content-secondary">
           {isBangla
             ? 'অ্যাপয়েন্টমেন্টের ২ ঘণ্টা আগে পর্যন্ত বাতিল বা পরিবর্তন সম্ভব'
-            : 'Cancel or reschedule until 2 hours before appointment (APT-3)'}
+            : 'Cancel or reschedule until 2 hours before appointment'}
         </div>
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-2 border-b border-border pb-2">
+      <div className="flex gap-2 border-b border-stroke-subtle pb-2">
         <button
           className={`px-4 py-2 text-sm font-medium rounded-t transition-colors ${
             tab === 'upcoming'
               ? 'text-primary border-b-2 border-primary font-bold'
-              : 'text-content-secondary hover:text-foreground'
+              : 'text-content-secondary hover:text-content-primary'
           }`}
           onClick={() => setTab('upcoming')}
         >
@@ -299,7 +299,7 @@ export function MyBookings() {
           className={`px-4 py-2 text-sm font-medium rounded-t transition-colors ${
             tab === 'past'
               ? 'text-primary border-b-2 border-primary font-bold'
-              : 'text-content-secondary hover:text-foreground'
+              : 'text-content-secondary hover:text-content-primary'
           }`}
           onClick={() => setTab('past')}
         >
@@ -309,7 +309,7 @@ export function MyBookings() {
 
       {/* Error Banner */}
       {actionError && (
-        <div className="p-3 bg-red-50 dark:bg-red-950 border border-red-200 text-red-600 dark:text-red-400 text-sm rounded-lg flex justify-between items-center">
+        <div className="p-3 bg-danger-soft border border-danger-line text-danger text-sm rounded-lg flex justify-between items-center">
           <span>{actionError}</span>
           <button onClick={() => setActionError(null)} className="text-xs font-bold underline ml-2">
             Dismiss
@@ -338,7 +338,7 @@ export function MyBookings() {
                   <p className="text-xs text-content-secondary">
                     {(isBangla ? booking.clinicNameBn : null) || booking.clinicNameEn || t('booking:summary.clinic')}
                   </p>
-                  <p className="font-semibold text-foreground font-mono text-sm mt-0.5">
+                  <p className="font-semibold text-content-primary font-mono text-sm mt-0.5">
                     {booking.code}
                   </p>
                 </div>
@@ -400,10 +400,10 @@ export function MyBookings() {
                   {cutoff.canModify ? (
                     <div className="text-xs text-content-secondary">
                       ⏱ {isBangla ? 'বাতিল বা পরিবর্তনের সময় বাকি:' : 'Modification window remaining:'}{' '}
-                      <span className="font-semibold text-brand-primary">{cutoff.formattedRemaining}</span>
+                      <span className="font-semibold text-accent">{cutoff.formattedRemaining}</span>
                     </div>
                   ) : (
-                    <div className="text-xs text-amber-600 dark:text-amber-400 font-medium bg-amber-50 dark:bg-amber-950/40 px-2.5 py-1 rounded">
+                    <div className="text-xs text-warning font-medium bg-warning-soft px-2.5 py-1 rounded">
                       ⚠️ {isBangla
                         ? 'বাতিলের সময়সীমা পার হয়েছে (অ্যাপয়েন্টমেন্টের ২ ঘণ্টার মধ্যে)'
                         : 'Cancellation cutoff passed (< 2h before visit)'}
@@ -434,7 +434,7 @@ export function MyBookings() {
                         <Button
                           variant="ghost"
                           size="sm"
-                          className="text-red-500 hover:text-red-600 text-xs"
+                          className="text-danger hover:text-danger text-xs"
                           onClick={() => setCancelTargetBooking(booking)}
                         >
                           {t('booking:cancel.label')}
@@ -454,7 +454,7 @@ export function MyBookings() {
 
       </LoadGate>
 
-      {/* Cancel Modal (APT-3) */}
+      {/* Cancel Modal */}
       {cancelTargetBooking && (
         <Modal
           isOpen={true}
@@ -469,13 +469,13 @@ export function MyBookings() {
             </p>
 
             <div>
-              <label className="text-xs font-semibold text-content-primary mb-1 block">
+              <label htmlFor="my-bookings-1" className="text-xs font-semibold text-content-primary mb-1 block">
                 {isBangla ? 'বাতিলের কারণ নির্বাচন করুন:' : 'Select Cancellation Reason:'}
               </label>
-              <select
+              <select id="my-bookings-1"
                 value={cancelReason}
                 onChange={(e) => setCancelReason(e.target.value)}
-                className="w-full text-sm px-3 py-2 border rounded-md bg-surface-primary text-content-primary"
+                className="w-full text-sm px-3 py-2 border rounded-md bg-app-card text-content-primary"
               >
                 {CANCELLATION_REASONS.map((r) => (
                   <option key={r} value={r}>
@@ -486,10 +486,10 @@ export function MyBookings() {
             </div>
 
             <div>
-              <label className="text-xs font-semibold text-content-primary mb-1 block">
+              <label htmlFor="my-bookings-1" className="text-xs font-semibold text-content-primary mb-1 block">
                 {isBangla ? 'অতিরিক্ত বিবরণ (ঐচ্ছিক):' : 'Additional Note (Optional):'}
               </label>
-              <textarea
+              <textarea id="my-bookings-1"
                 value={cancelCustomNote}
                 onChange={(e) => setCancelCustomNote(e.target.value)}
                 placeholder={isBangla ? 'বিস্তারিত কারণ লিখুন...' : 'Add details if needed...'}
@@ -518,7 +518,7 @@ export function MyBookings() {
         </Modal>
       )}
 
-      {/* Reschedule Modal (APT-3) */}
+      {/* Reschedule Modal */}
       {rescheduleTargetBooking && (
         <Modal
           isOpen={true}
@@ -582,10 +582,10 @@ export function MyBookings() {
             </div>
 
             <div>
-              <label className="text-xs font-semibold text-content-primary mb-1 block">
+              <label htmlFor="my-bookings-2" className="text-xs font-semibold text-content-primary mb-1 block">
                 {isBangla ? 'সময় পরিবর্তনের কারণ (ঐচ্ছিক):' : 'Reason for Rescheduling (Optional):'}
               </label>
-              <input
+              <input id="my-bookings-2"
                 type="text"
                 value={rescheduleReason}
                 onChange={(e) => setRescheduleReason(e.target.value)}

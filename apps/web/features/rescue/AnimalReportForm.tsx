@@ -28,10 +28,10 @@ const KINDS: { id: AnimalReportKind; bn: string; en: string; icon: string }[] = 
 ];
 
 const URGENCIES: { id: UrgencyLevel; bn: string; en: string; color: string }[] = [
-  { id: 'critical', bn: 'খুব জরুরি (গুরুতর আহত)', en: 'Critical (Severe)', color: 'bg-red-600 text-white border-red-700' },
-  { id: 'high', bn: 'উচ্চ (অবিলম্বে প্রয়োজন)', en: 'High (Immediate)', color: 'bg-amber-600 text-white border-amber-700' },
-  { id: 'medium', bn: 'মাঝারি', en: 'Medium', color: 'bg-green-700 text-white border-green-800' },
-  { id: 'low', bn: 'কম', en: 'Low', color: 'bg-green-100 text-green-900 border-green-300' },
+  { id: 'critical', bn: 'খুব জরুরি (গুরুতর আহত)', en: 'Critical (Severe)', color: 'bg-emergency-600 text-white border-emergency-600' },
+  { id: 'high', bn: 'উচ্চ (অবিলম্বে প্রয়োজন)', en: 'High (Immediate)', color: 'bg-warning-solid text-white border-warning-line' },
+  { id: 'medium', bn: 'মাঝারি', en: 'Medium', color: 'bg-green-700 text-white border-stroke-active' },
+  { id: 'low', bn: 'কম', en: 'Low', color: 'bg-app-tinted text-accent border-stroke-medium' },
 ];
 
 const SPECIES_LIST: { id: SpeciesType; bn: string; en: string }[] = [
@@ -201,14 +201,14 @@ export function AnimalReportForm({
     <form onSubmit={handleSubmit} className="space-y-6 max-w-2xl mx-auto p-4">
       {/* Root Error */}
       {errors.root && (
-        <div className="p-4 bg-red-50 border border-red-300 text-red-800 rounded-lg text-sm">
+        <div className="p-4 bg-danger-soft border border-danger-line text-danger rounded-lg text-sm">
           {errors.root}
         </div>
       )}
 
       {/* Report Kind Selector */}
       <div>
-        <label className="block text-sm font-semibold mb-2 text-foreground">
+        <label className="block text-sm font-semibold mb-2 text-content-primary">
           {isBangla ? 'কী ধরনের রিপোর্ট করতে চান?' : 'What kind of report is this?'}
         </label>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -219,8 +219,8 @@ export function AnimalReportForm({
               onClick={() => setKind(k.id)}
               className={`p-3 rounded-xl border text-center transition-all flex flex-col items-center gap-1 ${
                 kind === k.id
-                  ? 'border-green-600 bg-green-50 dark:bg-green-900/30 text-green-800 dark:text-green-300 font-bold ring-2 ring-green-600/20'
-                  : 'border-stroke-subtle hover:bg-neutral-50 dark:hover:bg-neutral-800 text-foreground'
+                  ? 'border-stroke-active bg-app-tinted text-accent font-bold ring-2 ring-stroke-focus'
+                  : 'border-stroke-subtle hover:bg-app-elevated text-content-primary'
               }`}
             >
               <span className="text-2xl">{k.icon}</span>
@@ -232,7 +232,7 @@ export function AnimalReportForm({
 
       {/* Urgency Level Selector */}
       <div>
-        <label className="block text-sm font-semibold mb-2 text-foreground">
+        <label className="block text-sm font-semibold mb-2 text-content-primary">
           {isBangla ? 'জরুরিত্ব মাত্রা' : 'Urgency Level'}
         </label>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -243,8 +243,8 @@ export function AnimalReportForm({
               onClick={() => setUrgency(u.id)}
               className={`py-2 px-3 rounded-lg border text-xs font-semibold transition-all ${
                 urgency === u.id
-                  ? `${u.color} ring-2 ring-offset-1 ring-green-600`
-                  : 'border-stroke-subtle bg-white dark:bg-neutral-900 text-foreground hover:bg-neutral-50'
+                  ? `${u.color} ring-2 ring-offset-1 ring-stroke-focus`
+                  : 'border-stroke-subtle bg-app-card text-content-primary hover:bg-app-elevated'
               }`}
             >
               {isBangla ? u.bn : u.en}
@@ -255,21 +255,21 @@ export function AnimalReportForm({
 
       {/* Lost Pet Profile Link (Only for Lost Reports) */}
       {kind === 'lost' && userPets.length > 0 && (
-        <Card className="p-4 bg-green-50/50 dark:bg-green-950/20 border-green-200 dark:border-green-800">
-          <label className="block text-sm font-semibold mb-1 text-green-900 dark:text-green-200">
+        <Card className="p-4 bg-app-tinted border-stroke-medium">
+          <label className="block text-sm font-semibold mb-1 text-accent">
             {isBangla ? 'আপনার পোষা প্রাণী নির্বাচন করুন (ঐচ্ছিক)' : 'Select Your Pet Profile (Optional)'}
           </label>
-          <p className="text-xs text-neutral-600 dark:text-neutral-400 mb-2">
+          <p className="text-xs text-content-secondary mb-2">
             {isBangla
               ? 'এটি নির্বাচন করলে প্রজাতি ও ছবি স্বয়ংক্রিয়ভাবে যুক্ত হবে।'
               : 'Selecting a pet auto-fills species and records from its life profile.'}
           </p>
-          <select
+          <select aria-label={isBangla ? 'আপনার পোষা প্রাণী' : 'Your pet'}
             value={petId}
             onChange={(e) => handleSelectOwnPet(e.target.value)}
-            className="w-full px-3 py-2 border rounded-lg bg-white dark:bg-neutral-900 text-foreground text-sm"
+            className="w-full px-3 py-2 border rounded-lg bg-app-card text-content-primary text-sm"
           >
-            <option value="">{isBangla ? '-- কোনোটি নয় --' : '-- None --'}</option>
+            <option value="">{isBangla ? '-- কোনোটি নয়' : '-- None'}</option>
             {userPets.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.name} ({p.species})
@@ -281,7 +281,7 @@ export function AnimalReportForm({
 
       {/* Species Selection */}
       <div>
-        <label className="block text-sm font-semibold mb-2 text-foreground">
+        <label className="block text-sm font-semibold mb-2 text-content-primary">
           {isBangla ? 'প্রাণীর প্রজাতি' : 'Species'}
         </label>
         <div className="flex flex-wrap gap-2">
@@ -292,8 +292,8 @@ export function AnimalReportForm({
               onClick={() => setSpecies(s.id)}
               className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-colors ${
                 species === s.id
-                  ? 'bg-green-600 text-white border-green-600'
-                  : 'border-stroke-subtle bg-neutral-50 dark:bg-neutral-800 text-foreground hover:border-green-400'
+                  ? 'bg-green-600 text-white border-stroke-active'
+                  : 'border-stroke-subtle bg-app-elevated text-content-primary hover:border-stroke-medium'
               }`}
             >
               {isBangla ? s.bn : s.en}
@@ -305,32 +305,32 @@ export function AnimalReportForm({
       {/* Last Seen At (For Lost/Found) */}
       {(kind === 'lost' || kind === 'found') && (
         <div>
-          <label className="block text-sm font-semibold mb-1 text-foreground">
+          <label htmlFor="animal-report-form-1" className="block text-sm font-semibold mb-1 text-content-primary">
             {isBangla ? 'সর্বশেষ কখন দেখা গেছে?' : 'Last Seen Time'}
           </label>
-          <input
+          <input id="animal-report-form-1"
             type="datetime-local"
             value={lastSeenAt}
             onChange={(e) => setLastSeenAt(e.target.value)}
-            className="w-full px-3 py-2 border border-stroke-subtle rounded-lg bg-white dark:bg-neutral-900 text-foreground text-sm"
+            className="w-full px-3 py-2 border border-stroke-subtle rounded-lg bg-app-card text-content-primary text-sm"
           />
         </div>
       )}
 
       {/* Location & Area Details */}
       <div className="space-y-3">
-        <label className="block text-sm font-semibold text-foreground">
+        <label className="block text-sm font-semibold text-content-primary">
           {isBangla ? 'ঘটনার স্থান / এলাকা' : 'Incident Location'}
         </label>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label className="block text-xs font-medium mb-1 text-neutral-600 dark:text-neutral-400">
+            <label htmlFor="animal-report-form-2" className="block text-xs font-medium mb-1 text-content-secondary">
               {isBangla ? 'জেলা' : 'District'}
             </label>
-            <select
+            <select id="animal-report-form-2"
               value={districtId}
               onChange={(e) => setDistrictId(Number(e.target.value))}
-              className="w-full px-3 py-2 border border-stroke-subtle rounded-lg bg-white dark:bg-neutral-900 text-foreground text-sm"
+              className="w-full px-3 py-2 border border-stroke-subtle rounded-lg bg-app-card text-content-primary text-sm"
             >
               {districtOptions(isBangla).map((d) => (
                 <option key={d.id} value={d.id}>
@@ -340,10 +340,10 @@ export function AnimalReportForm({
             </select>
           </div>
           <div>
-            <label className="block text-xs font-medium mb-1 text-neutral-600 dark:text-neutral-400">
+            <label htmlFor="animal-report-form-3" className="block text-xs font-medium mb-1 text-content-secondary">
               {isBangla ? 'নির্দিষ্ট এলাকা / ল্যান্ডমার্ক' : 'Specific Area / Landmark'}
             </label>
-            <Input
+            <Input id="animal-report-form-3"
               placeholder={isBangla ? 'যেমন: মিরপুর ১০, গোল চত্বরের উত্তর পাশে' : 'e.g. Mirpur 10, north of roundabout'}
               value={areaText}
               onChange={(e) => setAreaText(e.target.value)}
@@ -354,7 +354,7 @@ export function AnimalReportForm({
           <Button type="button" variant="secondary" size="sm" onClick={handleGetCurrentLocation}>
             📍 {isBangla ? 'বর্তমান অবস্থান ব্যবহার করুন' : 'Use Current GPS Location'}
           </Button>
-          <span className="text-xs text-neutral-500">
+          <span className="text-xs text-content-secondary">
             {latitude.toFixed(4)}, {longitude.toFixed(4)}
           </span>
         </div>
@@ -363,30 +363,30 @@ export function AnimalReportForm({
       {/* Photo Upload with EXIF-Stripping Privacy Notice */}
       <div>
         <div className="flex items-center justify-between mb-1">
-          <label className="block text-sm font-semibold text-foreground">
+          <label className="block text-sm font-semibold text-content-primary">
             {isBangla ? 'ছবি আপলোড করুন (সর্বোচ্চ ৬টি)' : 'Upload Photos (Max 6)'}
           </label>
-          <span className="text-xs text-green-700 dark:text-green-400 font-medium">
+          <span className="text-xs text-accent font-medium">
             🔒 {isBangla ? 'EXIF/GPS স্বয়ংক্রিয়ভাবে সরানো হয়' : 'EXIF/GPS metadata stripped'}
           </span>
         </div>
-        <p className="text-xs text-neutral-500 mb-2">
+        <p className="text-xs text-content-secondary mb-2">
           {isBangla
             ? 'প্রাণীর অবস্থান ও আপনার গোপনীয়তা রক্ষায় ছবির অভ্যন্তরীণ মেটাডেটা স্বয়ংক্রিয়ভাবে মুছে ফেলা হবে।'
             : 'Images are re-encoded on-device to remove sensitive GPS and device metadata.'}
         </p>
 
-        <input
+        <input aria-label={isBangla ? 'ছবি যোগ করুন' : 'Add photos'}
           type="file"
           accept="image/*"
           multiple
           onChange={handlePhotoUpload}
           disabled={photos.length >= 6 || isStrippingExif}
-          className="block w-full text-sm text-neutral-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-green-50 file:text-green-700 hover:file:bg-green-100 dark:file:bg-green-950 dark:file:text-green-300"
+          className="block w-full text-sm text-content-secondary file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-app-tinted file:text-accent hover:file:bg-app-tinted"
         />
 
         {isStrippingExif && (
-          <p className="text-xs text-amber-600 mt-1">
+          <p className="text-xs text-warning mt-1">
             {isBangla ? 'মেটাডেটা সরানো ও ছবি প্রসেসিং হচ্ছে...' : 'Processing and stripping metadata...'}
           </p>
         )}
@@ -412,10 +412,10 @@ export function AnimalReportForm({
 
       {/* Contact Phone (Never Public) */}
       <div>
-        <label className="block text-sm font-semibold mb-1 text-foreground">
+        <label className="block text-sm font-semibold mb-1 text-content-primary">
           {isBangla ? 'জরুরি যোগাযোগের ফোন নম্বর (গোপনীয়)' : 'Emergency Contact Phone (Confidential)'}
         </label>
-        <p className="text-xs text-neutral-500 mb-2">
+        <p className="text-xs text-content-secondary mb-2">
           {isBangla
             ? 'এই নম্বরটি সর্বসাধারণের কাছে কখনো প্রকাশ করা হবে না; কেবল নিযুক্ত উদ্ধারকারী বা শেল্টার এটি দেখতে পারবে।'
             : 'This number is never public. It is shared only with verified responders.'}
@@ -427,16 +427,16 @@ export function AnimalReportForm({
           onChange={(e) => setContactPhone(e.target.value)}
         />
         {errors.contact_phone && (
-          <p className="text-xs text-red-600 mt-1">{t(errors.contact_phone)}</p>
+          <p className="text-xs text-danger mt-1">{t(errors.contact_phone)}</p>
         )}
       </div>
 
       {/* Description */}
       <div>
-        <label className="block text-sm font-semibold mb-1 text-foreground">
+        <label htmlFor="animal-report-form-4" className="block text-sm font-semibold mb-1 text-content-primary">
           {isBangla ? 'বিস্তারিত বিবরণ' : 'Detailed Description'}
         </label>
-        <Textarea
+        <Textarea id="animal-report-form-4"
           rows={4}
           placeholder={
             isBangla
@@ -447,7 +447,7 @@ export function AnimalReportForm({
           onChange={(e) => setDescription(e.target.value)}
         />
         {errors.description && (
-          <p className="text-xs text-red-600 mt-1">{errors.description}</p>
+          <p className="text-xs text-danger mt-1">{errors.description}</p>
         )}
       </div>
 

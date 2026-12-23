@@ -42,7 +42,7 @@ export default async function OnlineConsultLayout({
     description:
       locale === 'bn'
         ? 'পোষা প্রাণী ও খামারের পশুর জন্য অডিও এবং ভিডিও টেলি-ভেট পরামর্শ।'
-        : 'Live audio and video tele-vet consultations for pets and livestock in Bangladesh.',
+        : 'Live audio and video tele-vet consultations for pets livestock in Bangladesh.',
     path: '/online-consult',
     serviceType: 'Veterinary Telemedicine',
   });

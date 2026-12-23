@@ -230,7 +230,7 @@ export function ProviderDashboard() {
   if (loadState.status !== 'ready' || !data) {
     return (
       <div className="max-w-6xl mx-auto px-4 py-6 space-y-6">
-        <h1 className="text-2xl font-bold text-gray-900">{t.title}</h1>
+        <h1 className="text-2xl font-bold text-content-primary">{t.title}</h1>
         <LoadGate state={loadState}>
           <NoClinicNotice />
         </LoadGate>
@@ -300,25 +300,25 @@ export function ProviderDashboard() {
 
   // ── KPI Stats Bar ──────────────────────────────────────────────────────────
   const kpiCards = [
-    { label: t.stats.todayAppts, value: stats.todayAppointmentsCount, color: '#2563eb' },
-    { label: t.stats.activeSerials, value: stats.activeSerialsCount, color: '#7c3aed' },
-    { label: t.stats.nowServing, value: nowServing ? `#${nowServing}` : '—', color: '#059669' },
-    { label: t.stats.pending, value: stats.pendingRequestsCount, color: '#d97706' },
-    { label: t.stats.completed, value: stats.completedTodayCount, color: '#16a34a' },
-    { label: t.stats.revenue, value: `৳${stats.todayRevenue.toLocaleString('en-BD')}`, color: '#dc2626' },
+    { label: t.stats.todayAppts, value: stats.todayAppointmentsCount },
+    { label: t.stats.activeSerials, value: stats.activeSerialsCount },
+    { label: t.stats.nowServing, value: nowServing ? `#${nowServing}` : '—' },
+    { label: t.stats.pending, value: stats.pendingRequestsCount },
+    { label: t.stats.completed, value: stats.completedTodayCount },
+    { label: t.stats.revenue, value: `৳${stats.todayRevenue.toLocaleString('en-BD')}` },
   ];
 
   // ── Tab content ────────────────────────────────────────────────────────────
 
   function renderSchedule() {
     if (schedule.length === 0) {
-      return <p className="text-center text-gray-400 py-10">{t.schedule.noSchedule}</p>;
+      return <p className="text-center text-content-secondary py-10">{t.schedule.noSchedule}</p>;
     }
     return (
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
           <thead>
-            <tr className="bg-gray-50 text-left text-gray-600 uppercase text-xs">
+            <tr className="bg-app-elevated text-left text-content-secondary uppercase text-xs">
               <th className="px-4 py-3">{t.schedule.time}</th>
               <th className="px-4 py-3">{t.schedule.patient}</th>
               <th className="px-4 py-3">{t.schedule.service}</th>
@@ -326,15 +326,15 @@ export function ProviderDashboard() {
               <th className="px-4 py-3">{t.schedule.actions}</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-gray-100">
+          <tbody className="divide-y divide-stroke-subtle">
             {schedule.map((b) => (
-              <tr key={b.id} className="hover:bg-gray-50">
-                <td className="px-4 py-3 font-mono font-semibold text-gray-700">{b.startsAt}</td>
+              <tr key={b.id} className="hover:bg-app-elevated">
+                <td className="px-4 py-3 font-mono font-semibold text-content-primary">{b.startsAt}</td>
                 <td className="px-4 py-3">
-                  <div className="font-medium text-gray-900">{b.petName}</div>
-                  <div className="text-xs text-gray-500">{b.ownerName}</div>
+                  <div className="font-medium text-content-primary">{b.petName}</div>
+                  <div className="text-xs text-content-secondary">{b.ownerName}</div>
                 </td>
-                <td className="px-4 py-3 text-gray-600">{b.service}</td>
+                <td className="px-4 py-3 text-content-secondary">{b.service}</td>
                 <td className="px-4 py-3">
                   <Chip
                     variant="status"
@@ -372,7 +372,7 @@ export function ProviderDashboard() {
       return (
         <div className="py-16 text-center">
           <p className="text-5xl mb-4">🎫</p>
-          <p className="text-gray-400 text-lg">{t.serials.noSerials}</p>
+          <p className="text-content-secondary text-lg">{t.serials.noSerials}</p>
         </div>
       );
     }
@@ -384,16 +384,16 @@ export function ProviderDashboard() {
     return (
       <div className="space-y-6">
         {/* Now Serving Display */}
-        <div className="flex flex-col sm:flex-row items-center gap-6 p-6 bg-green-50 rounded-2xl border border-green-200">
+        <div className="flex flex-col sm:flex-row items-center gap-6 p-6 bg-app-tinted rounded-2xl border border-stroke-medium">
           <div className="text-center">
-            <div className="text-xs font-semibold text-green-600 uppercase tracking-wide mb-1">
+            <div className="text-xs font-semibold text-accent uppercase tracking-wide mb-1">
               {t.serials.nowServingLabel}
             </div>
-            <div className="text-7xl font-black text-green-700">
+            <div className="text-7xl font-black text-accent">
               {nowServing ? `#${nowServing}` : '—'}
             </div>
             {servingItem && (
-              <div className="text-sm text-green-600 mt-1">{servingItem.patientName} ({servingItem.species})</div>
+              <div className="text-sm text-accent mt-1">{servingItem.patientName} ({servingItem.species})</div>
             )}
           </div>
           <div className="flex flex-col gap-3 flex-1 items-center sm:items-end">
@@ -405,7 +405,7 @@ export function ProviderDashboard() {
             >
               {t.serials.callNext}{nextInLine ? ` #${nextInLine.serialNo}` : ''}
             </Button>
-            <div className="flex gap-4 text-sm text-gray-500">
+            <div className="flex gap-4 text-sm text-content-secondary">
               <span>⏳ {waitingItems.length} {t.serials.waiting}</span>
               <span>✅ {doneItems.length} {t.serials.done}</span>
             </div>
@@ -418,15 +418,15 @@ export function ProviderDashboard() {
             const isServing = s.status === 'serving';
             const isDone = s.status === 'completed';
             const bgCls = isServing
-              ? 'bg-green-50 border-green-300'
+              ? 'bg-app-tinted border-stroke-medium'
               : isDone
-              ? 'bg-gray-50 border-gray-200'
-              : 'bg-amber-50 border-amber-200';
+              ? 'bg-app-elevated border-stroke-subtle'
+              : 'bg-warning-soft border-warning-line';
             const badgeCls = isServing
-              ? 'bg-green-500 text-white'
+              ? 'bg-green-600 text-white'
               : isDone
-              ? 'bg-gray-400 text-white'
-              : 'bg-amber-400 text-white';
+              ? 'bg-app-elevated text-content-primary'
+              : 'bg-warning-solid text-white';
             const statusLabel = isServing
               ? t.serials.serving
               : isDone
@@ -442,12 +442,12 @@ export function ProviderDashboard() {
                   {s.serialNo}
                 </div>
                 <div className="flex-1">
-                  <div className={`font-medium ${isDone ? 'text-gray-400 line-through' : 'text-gray-800'}`}>
+                  <div className={`font-medium ${isDone ? 'text-content-secondary line-through' : 'text-content-primary'}`}>
                     {s.patientName}
                   </div>
-                  <div className="text-xs text-gray-500">{t.serials.serial} #{s.serialNo} · {s.species} · {s.code}</div>
+                  <div className="text-xs text-content-secondary">{t.serials.serial} #{s.serialNo} · {s.species} · {s.code}</div>
                 </div>
-                <span className="text-xs font-semibold text-gray-500">{statusLabel}</span>
+                <span className="text-xs font-semibold text-content-secondary">{statusLabel}</span>
               </div>
             );
           })}
@@ -460,10 +460,10 @@ export function ProviderDashboard() {
     return (
       <div className="flex flex-col items-center justify-center py-16 gap-4">
         <p className="text-5xl">📋</p>
-        <p className="text-gray-600 text-lg font-medium">
+        <p className="text-content-secondary text-lg font-medium">
           {isBangla ? 'সম্পূর্ণ বুকিং ম্যানেজার' : 'Full Booking Manager'}
         </p>
-        <p className="text-sm text-gray-400">
+        <p className="text-sm text-content-secondary">
           {isBangla
             ? 'সব বুকিং দেখতে এবং পরিচালনা করতে নিচের বোতামে ক্লিক করুন'
             : 'Click below to view and manage all your bookings'}
@@ -485,19 +485,19 @@ export function ProviderDashboard() {
     return (
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-2">
         <div>
-          <div className="text-xs text-gray-500 uppercase tracking-wide mb-1">{t.info.clinicName}</div>
-          <div className="font-semibold text-gray-800">{displayName}</div>
+          <div className="text-xs text-content-secondary uppercase tracking-wide mb-1">{t.info.clinicName}</div>
+          <div className="font-semibold text-content-primary">{displayName}</div>
         </div>
         <div>
-          <div className="text-xs text-gray-500 uppercase tracking-wide mb-1">{t.info.address}</div>
-          <div className="text-gray-700">{displayAddress}</div>
+          <div className="text-xs text-content-secondary uppercase tracking-wide mb-1">{t.info.address}</div>
+          <div className="text-content-primary">{displayAddress}</div>
         </div>
         <div>
-          <div className="text-xs text-gray-500 uppercase tracking-wide mb-1">{t.info.phone}</div>
-          <div className="text-gray-700 font-mono">{location.phone ?? profile.phone}</div>
+          <div className="text-xs text-content-secondary uppercase tracking-wide mb-1">{t.info.phone}</div>
+          <div className="text-content-primary font-mono">{location.phone ?? profile.phone}</div>
         </div>
         <div>
-          <div className="text-xs text-gray-500 uppercase tracking-wide mb-1">{t.info.verification}</div>
+          <div className="text-xs text-content-secondary uppercase tracking-wide mb-1">{t.info.verification}</div>
           <Chip
             variant="status"
             label={isVerified ? t.info.verified : t.info.pending}
@@ -505,7 +505,7 @@ export function ProviderDashboard() {
           />
         </div>
         <div>
-          <div className="text-xs text-gray-500 uppercase tracking-wide mb-1">{isBangla ? 'জরুরী সেবা' : 'Emergency Service'}</div>
+          <div className="text-xs text-content-secondary uppercase tracking-wide mb-1">{isBangla ? 'জরুরী সেবা' : 'Emergency Service'}</div>
           <Chip
             variant="status"
             label={location.has_emergency ? (isBangla ? 'চালু' : 'Available') : (isBangla ? 'বন্ধ' : 'Unavailable')}
@@ -513,10 +513,10 @@ export function ProviderDashboard() {
           />
         </div>
         <div>
-          <div className="text-xs text-gray-500 uppercase tracking-wide mb-1">
+          <div className="text-xs text-content-secondary uppercase tracking-wide mb-1">
             {isBangla ? 'বর্তমান সিরিয়াল' : 'Current Serial'}
           </div>
-          <div className="text-2xl font-bold text-green-600">{nowServing ? `#${nowServing}` : '—'}</div>
+          <div className="text-2xl font-bold text-accent">{nowServing ? `#${nowServing}` : '—'}</div>
         </div>
       </div>
     );
@@ -534,8 +534,8 @@ export function ProviderDashboard() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">{t.title}</h1>
-          <p className="text-sm text-gray-500">
+          <h1 className="text-2xl font-bold text-content-primary">{t.title}</h1>
+          <p className="text-sm text-content-secondary">
             {isBangla ? profile.name_bn ?? profile.name_en : profile.name_en}
           </p>
         </div>
@@ -547,7 +547,7 @@ export function ProviderDashboard() {
       </div>
 
       {actionError && (
-        <p role="alert" className="p-4 bg-red-50 border border-red-200 rounded-xl text-red-800 text-sm">
+        <p role="alert" className="p-4 bg-danger-soft border border-danger-line rounded-xl text-danger text-sm">
           {actionError}
         </p>
       )}
@@ -558,11 +558,10 @@ export function ProviderDashboard() {
           <Card key={card.label} className="p-4 text-center">
             <div
               className="text-2xl font-black"
-              style={{ color: card.color }}
             >
               {card.value}
             </div>
-            <div className="text-xs text-gray-500 mt-1 leading-tight">{card.label}</div>
+            <div className="text-xs text-content-secondary mt-1 leading-tight">{card.label}</div>
           </Card>
         ))}
       </div>
@@ -570,15 +569,15 @@ export function ProviderDashboard() {
       {/* Tabs */}
       <Card className="overflow-hidden">
         {/* Tab Bar */}
-        <div className="flex border-b border-gray-200 overflow-x-auto">
+        <div className="flex border-b border-stroke-subtle overflow-x-auto">
           {TABS.map((tab) => (
             <button
               key={tab.key}
               onClick={() => setActiveTab(tab.key)}
               className={`px-5 py-3 text-sm font-medium whitespace-nowrap transition-colors ${
                 activeTab === tab.key
-                  ? 'border-b-2 border-blue-600 text-blue-600'
-                  : 'text-gray-500 hover:text-gray-700'
+                  ? 'border-b-2 border-stroke-active text-content-primary'
+                  : 'text-content-secondary hover:text-content-primary'
               }`}
             >
               {tab.label}

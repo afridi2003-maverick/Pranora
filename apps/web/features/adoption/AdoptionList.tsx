@@ -130,7 +130,7 @@ export function AdoptionList({
       />
 
       {actionError && (
-        <p role="alert" className="mb-4 p-3 rounded-lg border border-red-300 bg-red-50 text-red-800 text-sm">
+        <p role="alert" className="mb-4 p-3 rounded-lg border border-danger-line bg-danger-soft text-danger text-sm">
           {actionError}
         </p>
       )}
@@ -149,12 +149,12 @@ export function AdoptionList({
           ))}
         </div>
       ) : (
-        <div className="text-center py-16 px-4 rounded-2xl border border-dashed border-stroke-subtle bg-white/40 dark:bg-neutral-900/40">
+        <div className="text-center py-16 px-4 rounded-2xl border border-dashed border-stroke-subtle bg-app-card">
           <span className="text-4xl block mb-2">🐾</span>
-          <h3 className="text-base font-semibold text-foreground mb-1">
+          <h3 className="text-base font-semibold text-content-primary mb-1">
             {isBangla ? 'কোনো প্রাণী খুঁজে পাওয়া যায়নি' : 'No animals match your filters'}
           </h3>
-          <p className="text-xs text-neutral-500 mb-4 max-w-sm mx-auto">
+          <p className="text-xs text-content-secondary mb-4 max-w-sm mx-auto">
             {isBangla
               ? 'অন্য জেলা বা ফিল্টার পরিবর্তন করে পুনরায় চেষ্টা করুন।'
               : 'Try adjusting your district, species, or age preferences.'}

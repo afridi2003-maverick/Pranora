@@ -52,7 +52,7 @@ export default function SmartAdoptionMatchesPage() {
   };
 
   return (
-    <div className="min-h-screen bg-neutral-50 dark:bg-neutral-950 text-foreground py-8">
+    <div className="min-h-screen bg-app-bg text-content-primary py-8">
       <main className="max-w-6xl mx-auto px-4 sm:px-6 space-y-6">
         {/* Navigation header */}
         <div className="flex items-center justify-between">
@@ -68,16 +68,16 @@ export default function SmartAdoptionMatchesPage() {
 
         {/* Page Hero */}
         <div className="text-center space-y-2 mb-6">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-200 text-xs font-semibold">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-app-tinted text-accent text-xs font-semibold">
             <span>🎯</span>
             <span>{isBangla ? 'স্মার্ট দত্তক ম্যাচিং' : 'Smart Adoption Matching'}</span>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-foreground">
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-content-primary">
             {isBangla
               ? 'আপনার জীবনধারার সাথে সবচেয়ে সামঞ্জস্যপূর্ণ সঙ্গী'
               : 'Find Your Perfectly Matched Pet'}
           </h1>
-          <p className="text-xs sm:text-sm text-muted-foreground max-w-xl mx-auto">
+          <p className="text-xs sm:text-sm text-content-secondary max-w-xl mx-auto">
             {isBangla
               ? 'আপনার বাসস্থান, সময় এবং পরিবারের বৈশিষ্ট্যের সাথে খাপ খাইয়ে প্রতিটি প্রাণীর জন্য ম্যাচ স্কোর গণনা করা হয়।'
               : 'Our matching algorithm computes a compatibility score based on your lifestyle, home, and preferences.'}

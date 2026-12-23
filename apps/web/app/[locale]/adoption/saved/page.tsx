@@ -59,7 +59,7 @@ export default function SavedAdoptionListingsPage() {
   };
 
   return (
-    <div className="min-h-screen bg-neutral-50 dark:bg-neutral-950 text-foreground">
+    <div className="min-h-screen bg-app-bg text-content-primary">
       <main className="max-w-6xl mx-auto px-4 sm:px-6 py-8">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
           <div>
@@ -72,10 +72,10 @@ export default function SavedAdoptionListingsPage() {
                 ← {isBangla ? 'পাবলিক তালিকায় ফিরুন' : 'Back to Listings'}
               </Button>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-foreground mt-2">
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-content-primary mt-2">
               ♥ {isBangla ? 'সংরক্ষিত দত্তক তালিকা' : 'Saved Adoption Listings'}
             </h1>
-            <p className="text-sm text-foreground-secondary mt-1">
+            <p className="text-sm text-content-secondary mt-1">
               {isBangla
                 ? 'আপনার বুকমার্ক করা প্রাণীদের তালিকা সহজে পর্যালোচনা ও আবেদন করুন।'
                 : 'Review and manage your bookmarked pets for future adoption.'}
@@ -92,7 +92,7 @@ export default function SavedAdoptionListingsPage() {
         </div>
 
         {actionError && (
-          <p role="alert" className="mb-4 p-3 rounded-lg border border-red-300 bg-red-50 text-red-800 text-sm">
+          <p role="alert" className="mb-4 p-3 rounded-lg border border-danger-line bg-danger-soft text-danger text-sm">
             {actionError}
           </p>
         )}
@@ -113,10 +113,10 @@ export default function SavedAdoptionListingsPage() {
         ) : (
           <Card className="text-center py-16 px-4 rounded-2xl border border-dashed border-stroke-subtle">
             <span className="text-4xl block mb-2">♥</span>
-            <h3 className="text-base font-semibold text-foreground mb-1">
+            <h3 className="text-base font-semibold text-content-primary mb-1">
               {isBangla ? 'কোনো প্রাণী সংরক্ষিত নেই' : 'No saved pets yet'}
             </h3>
-            <p className="text-xs text-foreground-secondary mb-4 max-w-sm mx-auto">
+            <p className="text-xs text-content-secondary mb-4 max-w-sm mx-auto">
               {isBangla
                 ? 'পাবলিক তালিকায় কোনো প্রাণীর কার্ডে হার্ট (♥) আইকনে ক্লিক করে সংরক্ষণ করতে পারেন।'
                 : 'Tap the heart icon on any adoption card to save it for later.'}

@@ -77,7 +77,7 @@ export default function AdminRefundsPage() {
       <div className="max-w-5xl mx-auto space-y-6">
         {/* Toast */}
         {toast && (
-          <div className="fixed top-4 right-4 z-50 bg-primary text-white text-xs px-4 py-2 rounded-xl shadow-lg">
+          <div className="fixed top-4 right-4 z-50 bg-green-600 text-white text-xs px-4 py-2 rounded-xl shadow-lg">
             {toast}
           </div>
         )}
@@ -102,8 +102,8 @@ export default function AdminRefundsPage() {
               onClick={() => setFilter(tab)}
               className={`text-xs px-3 py-1.5 rounded-lg font-semibold transition-all cursor-pointer ${
                 filter === tab
-                  ? 'bg-primary text-white'
-                  : 'bg-surface-secondary text-content-secondary hover:text-content-primary'
+                  ? 'bg-green-600 text-white'
+                  : 'bg-app-elevated text-content-secondary hover:text-content-primary'
               }`}
             >
               {tab === 'all'
@@ -152,7 +152,7 @@ export default function AdminRefundsPage() {
                     </div>
 
                     <div className="text-right">
-                      <span className="text-base font-bold text-green-700 dark:text-lime-400">
+                      <span className="text-base font-bold text-accent">
                         ৳{item.refund_amount}
                       </span>
                       <p className="text-[10px] text-content-secondary">
@@ -162,7 +162,7 @@ export default function AdminRefundsPage() {
                   </div>
 
                   {item.refund_reason && (
-                    <div className="bg-surface-secondary/40 p-2.5 rounded-lg text-xs text-content-secondary">
+                    <div className="bg-app-elevated p-2.5 rounded-lg text-xs text-content-secondary">
                       <span className="font-semibold text-content-primary">
                         {isBangla ? 'কারণ:' : 'Reason:'}{' '}
                       </span>
@@ -171,7 +171,7 @@ export default function AdminRefundsPage() {
                   )}
 
                   {item.refund_admin_note && (
-                    <p className="text-xs text-blue-700 dark:text-blue-300">
+                    <p className="text-xs text-content-primary">
                       ℹ️ {isBangla ? 'প্রশাসক নোট:' : 'Admin Note:'} {item.refund_admin_note}
                     </p>
                   )}
@@ -206,10 +206,10 @@ export default function AdminRefundsPage() {
               </p>
 
               <div>
-                <label className="text-xs font-semibold text-content-secondary block mb-1">
+                <label htmlFor="refunds-1" className="text-xs font-semibold text-content-secondary block mb-1">
                   {isBangla ? 'প্রশাসক নোট / bKash রিফান্ড আইডি:' : 'Admin Note / Refund Reference:'}
                 </label>
-                <Textarea
+                <Textarea id="refunds-1"
                   value={adminNote}
                   onChange={(e) => setAdminNote(e.target.value)}
                   placeholder="e.g. bKash reversal executed manually..."
@@ -218,7 +218,7 @@ export default function AdminRefundsPage() {
                 />
               </div>
 
-              <p className="text-sm text-amber-900 dark:text-amber-200 bg-amber-50 dark:bg-amber-900/30 border border-amber-300 rounded-lg p-3">
+              <p className="text-sm text-warning bg-warning-soft border border-warning-line rounded-lg p-3">
                 {t('common:refund.sendMoneyFirst')}
               </p>
 

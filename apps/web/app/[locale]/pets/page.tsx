@@ -315,7 +315,7 @@ export default function PetsPage() {
     <div className="min-h-screen bg-app-bg">
       <main className="max-w-6xl mx-auto px-4 py-8 space-y-4">
         {!isLive && petsState.status === 'ready' && (
-          <div className="px-4 py-2.5 rounded-xl border border-amber-300 bg-amber-50 dark:bg-amber-900/30 text-amber-900 dark:text-amber-200 text-sm font-medium">
+          <div className="px-4 py-2.5 rounded-xl border border-warning-line bg-warning-soft text-warning text-sm font-medium">
             {t('pets:demoNotice')}
           </div>
         )}

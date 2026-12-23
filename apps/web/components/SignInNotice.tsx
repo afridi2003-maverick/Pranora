@@ -22,7 +22,7 @@ export function SignInNotice({ message, className = '' }: { message?: string; cl
       <p className="text-sm text-content-primary">{message ?? t('common:signInNotice.message')}</p>
       <Link
         href={loginHref(locale, next)}
-        className="shrink-0 inline-flex items-center justify-center min-h-[48px] px-5 rounded-full bg-primary text-white text-sm font-semibold hover:opacity-90"
+        className="shrink-0 inline-flex items-center justify-center min-h-[48px] px-5 rounded-full bg-green-600 text-white text-sm font-semibold hover:opacity-90"
       >
         {t('common:signInNotice.action')}
       </Link>

@@ -82,7 +82,7 @@ export function Footer() {
 
               <Link
                 href={`/${locale}/emergency`}
-                className="inline-flex items-center gap-2 px-5 py-3 rounded-full border border-[#D13B32]/40 bg-[#D13B32]/10 text-[#B52F27] dark:text-[#ff8b84] hover:bg-[#D13B32]/20 text-sm font-semibold transition-colors"
+                className="inline-flex items-center gap-2 px-5 py-3 rounded-full border border-emergency-600/40 bg-emergency-600/10 text-danger hover:bg-emergency-600/20 text-sm font-semibold transition-colors"
               >
                 <span>{isBangla ? 'জরুরি সহায়তা' : 'Emergency Help'}</span>
               </Link>

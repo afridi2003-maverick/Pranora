@@ -146,7 +146,7 @@ export function AdoptionReviewQueue() {
     confirmApproveTitle: isBangla ? 'দত্তক আবেদন অনুমোদন নিশ্চিতকরণ' : 'Approve Adoption Application',
     confirmApproveDesc: isBangla
       ? 'অনুমোদনের পর প্রাণীটি সংরক্ষিত (Reserved) হবে এবং হস্তান্তর প্রক্রিয়া (Handover) শুরু হবে।'
-      : 'Approving reserves the pet and initiates the two-sided handover workflow.',
+      : 'Approving reserves the pet and initiates two-sided handover workflow.',
     confirmRejectTitle: isBangla ? 'দত্তক আবেদন বাতিল নিশ্চিতকরণ' : 'Reject Adoption Application',
     confirmRejectDesc: isBangla
       ? 'আপনি কি নিশ্চিতভাবে এই আবেদনটি বাতিল করতে চান?'
@@ -240,8 +240,8 @@ export function AdoptionReviewQueue() {
     <div className="max-w-5xl mx-auto px-4 py-6 space-y-6">
       {/* Header */}
       <div>
-        <h1 className="text-2xl font-bold text-gray-900">{t.title}</h1>
-        <p className="text-sm text-gray-500 mt-1">{t.subtitle}</p>
+        <h1 className="text-2xl font-bold text-content-primary">{t.title}</h1>
+        <p className="text-sm text-content-secondary mt-1">{t.subtitle}</p>
       </div>
 
       {/* Feedback Banner */}
@@ -249,8 +249,8 @@ export function AdoptionReviewQueue() {
         <div
           className={`p-4 rounded-xl text-sm font-medium flex items-center gap-2 ${
             feedback.type === 'success'
-              ? 'bg-green-50 border border-green-200 text-green-800'
-              : 'bg-red-50 border border-red-200 text-red-800'
+              ? 'bg-app-tinted border border-stroke-medium text-accent'
+              : 'bg-danger-soft border border-danger-line text-danger'
           }`}
         >
           <span>{feedback.type === 'success' ? '✓' : '⚠️'}</span>
@@ -259,17 +259,17 @@ export function AdoptionReviewQueue() {
       )}
 
       {/* Filter Tabs */}
-      <div className="flex border-b border-gray-200 gap-2 overflow-x-auto pb-1">
+      <div className="flex border-b border-stroke-subtle gap-2 overflow-x-auto pb-1">
         <button
           onClick={() => setFilter('pending')}
           className={`px-4 py-2 text-sm font-semibold rounded-lg transition-colors flex items-center gap-2 ${
             filter === 'pending'
-              ? 'bg-amber-100 text-amber-900'
-              : 'text-gray-600 hover:bg-gray-100'
+              ? 'bg-warning-soft text-warning'
+              : 'text-content-secondary hover:bg-app-elevated'
           }`}
         >
           <span>{t.filterPending}</span>
-          <span className="px-2 py-0.5 text-xs bg-amber-200 text-amber-900 rounded-full font-bold">
+          <span className="px-2 py-0.5 text-xs bg-warning-soft text-warning rounded-full font-bold">
             {pendingCount}
           </span>
         </button>
@@ -278,8 +278,8 @@ export function AdoptionReviewQueue() {
           onClick={() => setFilter('all')}
           className={`px-4 py-2 text-sm font-semibold rounded-lg transition-colors ${
             filter === 'all'
-              ? 'bg-blue-100 text-blue-900'
-              : 'text-gray-600 hover:bg-gray-100'
+              ? 'bg-app-elevated text-content-primary'
+              : 'text-content-secondary hover:bg-app-elevated'
           }`}
         >
           {t.filterAll} ({applications.length})
@@ -289,8 +289,8 @@ export function AdoptionReviewQueue() {
           onClick={() => setFilter('approved')}
           className={`px-4 py-2 text-sm font-semibold rounded-lg transition-colors ${
             filter === 'approved'
-              ? 'bg-green-100 text-green-900'
-              : 'text-gray-600 hover:bg-gray-100'
+              ? 'bg-app-tinted text-accent'
+              : 'text-content-secondary hover:bg-app-elevated'
           }`}
         >
           {t.filterApproved}
@@ -300,8 +300,8 @@ export function AdoptionReviewQueue() {
           onClick={() => setFilter('rejected')}
           className={`px-4 py-2 text-sm font-semibold rounded-lg transition-colors ${
             filter === 'rejected'
-              ? 'bg-gray-200 text-gray-900'
-              : 'text-gray-600 hover:bg-gray-100'
+              ? 'bg-app-elevated text-content-primary'
+              : 'text-content-secondary hover:bg-app-elevated'
           }`}
         >
           {t.filterRejected}
@@ -311,7 +311,7 @@ export function AdoptionReviewQueue() {
       {/* Applications List */}
       <LoadGate state={loadState}>
       {filteredApps.length === 0 ? (
-        <Card className="p-12 text-center text-gray-400">
+        <Card className="p-12 text-center text-content-secondary">
           <p className="text-4xl mb-2">🐾</p>
           <p className="text-base">{t.empty}</p>
         </Card>
@@ -325,7 +325,7 @@ export function AdoptionReviewQueue() {
             const homeLabel = t.homeTypeLabels[app.homeType] ?? app.homeType;
 
             return (
-              <Card key={app.id} className="p-5 border border-gray-200 hover:border-gray-300 transition-shadow">
+              <Card key={app.id} className="p-5 border border-stroke-subtle hover:border-stroke-medium transition-shadow">
                 <div className="flex flex-col md:flex-row gap-5">
                   {/* Left: Pet Info */}
                   <div className="flex items-start gap-3 md:w-56 shrink-0">
@@ -337,18 +337,18 @@ export function AdoptionReviewQueue() {
                       />
                     )}
                     <div>
-                      <div className="font-bold text-gray-900 text-base">{app.petName}</div>
-                      <div className="text-xs text-gray-500 capitalize">{app.petSpecies}</div>
-                      <div className="text-xs text-gray-400 mt-1 line-clamp-2">{app.listingTitle}</div>
+                      <div className="font-bold text-content-primary text-base">{app.petName}</div>
+                      <div className="text-xs text-content-secondary capitalize">{app.petSpecies}</div>
+                      <div className="text-xs text-content-secondary mt-1 line-clamp-2">{app.listingTitle}</div>
                     </div>
                   </div>
 
                   {/* Middle: Applicant Details */}
-                  <div className="flex-1 space-y-2 border-t md:border-t-0 md:border-l border-gray-150 pt-3 md:pt-0 md:pl-5">
+                  <div className="flex-1 space-y-2 border-t md:border-t-0 md:border-l border-stroke-subtle pt-3 md:pt-0 md:pl-5">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
-                        <span className="font-semibold text-gray-900 text-base">{app.applicantName}</span>
-                        <div className="text-xs text-gray-500 font-mono">
+                        <span className="font-semibold text-content-primary text-base">{app.applicantName}</span>
+                        <div className="text-xs text-content-secondary font-mono">
                           {app.applicantPhone && <span>{app.applicantPhone}</span>}
                           {app.applicantEmail && <span> · {app.applicantEmail}</span>}
                         </div>
@@ -362,43 +362,43 @@ export function AdoptionReviewQueue() {
 
                     <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs pt-1">
                       <div>
-                        <span className="text-gray-400">{t.homeType}:</span>{' '}
-                        <span className="font-medium text-gray-700">{homeLabel}</span>
+                        <span className="text-content-secondary">{t.homeType}:</span>{' '}
+                        <span className="font-medium text-content-primary">{homeLabel}</span>
                       </div>
                       <div>
-                        <span className="text-gray-400">{t.otherPets}:</span>{' '}
-                        <span className="font-medium text-gray-700">
+                        <span className="text-content-secondary">{t.otherPets}:</span>{' '}
+                        <span className="font-medium text-content-primary">
                           {app.hasOtherPets ? t.yes : t.no}
                         </span>
                       </div>
                       <div>
-                        <span className="text-gray-400">{t.appliedOn}:</span>{' '}
-                        <span className="font-mono text-gray-600">
+                        <span className="text-content-secondary">{t.appliedOn}:</span>{' '}
+                        <span className="font-mono text-content-secondary">
                           {new Date(app.createdAt).toLocaleDateString()}
                         </span>
                       </div>
                     </div>
 
                     {app.experience && (
-                      <div className="text-xs text-gray-600 bg-gray-50 p-2.5 rounded-lg border border-gray-150">
-                        <span className="font-semibold text-gray-700">{t.experience}:</span> {app.experience}
+                      <div className="text-xs text-content-secondary bg-app-elevated p-2.5 rounded-lg border border-stroke-subtle">
+                        <span className="font-semibold text-content-primary">{t.experience}:</span> {app.experience}
                       </div>
                     )}
 
-                    <div className="text-xs text-gray-700 bg-blue-50/50 p-2.5 rounded-lg border border-blue-100">
-                      <span className="font-semibold text-blue-900">{t.reason}:</span> {app.reason}
+                    <div className="text-xs text-content-primary bg-app-elevated p-2.5 rounded-lg border border-stroke-medium">
+                      <span className="font-semibold text-content-primary">{t.reason}:</span> {app.reason}
                     </div>
 
                     {/* Decision note if decided */}
                     {app.decisionNote && (
-                      <div className="text-xs p-2.5 rounded-lg border bg-gray-50 text-gray-600">
+                      <div className="text-xs p-2.5 rounded-lg border bg-app-elevated text-content-secondary">
                         <span className="font-semibold">{t.decisionNote}:</span> {app.decisionNote}
                       </div>
                     )}
                   </div>
 
                   {/* Right: Decision Actions */}
-                  <div className="flex flex-row md:flex-col justify-end items-center gap-2 md:w-32 shrink-0 border-t md:border-t-0 md:border-l border-gray-150 pt-3 md:pt-0 md:pl-4">
+                  <div className="flex flex-row md:flex-col justify-end items-center gap-2 md:w-32 shrink-0 border-t md:border-t-0 md:border-l border-stroke-subtle pt-3 md:pt-0 md:pl-4">
                     {isPending ? (
                       <>
                         <Button
@@ -419,7 +419,7 @@ export function AdoptionReviewQueue() {
                         </Button>
                       </>
                     ) : (
-                      <span className="text-xs font-semibold text-gray-400 uppercase">
+                      <span className="text-xs font-semibold text-content-secondary uppercase">
                         {isApproved ? (isBangla ? 'অনুমোদিত' : 'Approved') : (isBangla ? 'বাতিলকৃত' : 'Rejected')}
                       </span>
                     )}
@@ -436,33 +436,33 @@ export function AdoptionReviewQueue() {
       {/* Decision Confirmation Modal */}
       {decisionModalType && selectedApp && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-xl border">
-            <h3 className="text-lg font-bold text-gray-900">
+          <div className="bg-app-card rounded-2xl max-w-md w-full p-6 space-y-4 shadow-xl border">
+            <h3 className="text-lg font-bold text-content-primary">
               {decisionModalType === 'approve' ? t.confirmApproveTitle : t.confirmRejectTitle}
             </h3>
 
-            <p className="text-sm text-gray-600">
+            <p className="text-sm text-content-secondary">
               {decisionModalType === 'approve' ? t.confirmApproveDesc : t.confirmRejectDesc}
             </p>
 
-            <div className="p-3 bg-gray-50 rounded-xl text-xs space-y-1">
+            <div className="p-3 bg-app-elevated rounded-xl text-xs space-y-1">
               <div>
-                <span className="text-gray-400">{t.pet}:</span>{' '}
-                <span className="font-bold text-gray-800">{selectedApp.petName}</span>
+                <span className="text-content-secondary">{t.pet}:</span>{' '}
+                <span className="font-bold text-content-primary">{selectedApp.petName}</span>
               </div>
               <div>
-                <span className="text-gray-400">{t.applicant}:</span>{' '}
-                <span className="font-bold text-gray-800">{selectedApp.applicantName}</span>
+                <span className="text-content-secondary">{t.applicant}:</span>{' '}
+                <span className="font-bold text-content-primary">{selectedApp.applicantName}</span>
               </div>
             </div>
 
             <div>
-              <label className="text-xs font-medium text-gray-700 block mb-1">
+              <label htmlFor="adoption-review-queue-1" className="text-xs font-medium text-content-primary block mb-1">
                 {t.decisionNote}
               </label>
-              <textarea
+              <textarea id="adoption-review-queue-1"
                 rows={3}
-                className="w-full text-sm border rounded-xl p-3 focus:ring-1 focus:ring-blue-500 outline-none"
+                className="w-full text-sm border rounded-xl p-3 focus:ring-1 focus:ring-stroke-focus outline-none"
                 placeholder={decisionModalType === 'approve' ? t.notePlaceholder : t.rejectReasonPlaceholder}
                 value={decisionNote}
                 onChange={(e) => setDecisionNote(e.target.value)}

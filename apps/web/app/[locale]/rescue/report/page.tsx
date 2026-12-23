@@ -116,16 +116,16 @@ export default function RescueReportPage() {
   };
 
   return (
-    <div className="min-h-screen bg-neutral-50 dark:bg-neutral-950 text-foreground">
+    <div className="min-h-screen bg-app-bg text-content-primary">
       <main className="max-w-3xl mx-auto px-4 py-8">
         {/* Emergency Notice Banner */}
-        <div className="mb-6 p-4 rounded-xl border border-red-200 dark:border-red-900/60 bg-red-50/70 dark:bg-red-950/30 flex items-start gap-3">
+        <div className="mb-6 p-4 rounded-xl border border-danger-line bg-danger-soft flex items-start gap-3">
           <span className="text-2xl flex-shrink-0">🚨</span>
           <div>
-            <h2 className="text-sm font-bold text-red-900 dark:text-red-200">
+            <h2 className="text-sm font-bold text-danger">
               {isBangla ? 'জরুরি উদ্ধার ও প্রাথমিক সতর্কতা' : 'Urgent Emergency Notice'}
             </h2>
-            <p className="text-xs text-red-700 dark:text-red-300 mt-0.5">
+            <p className="text-xs text-danger mt-0.5">
               {isBangla
                 ? 'প্রাণীর জীবন যদি অবিলম্বে ঝুঁকিপূর্ণ হয় তবে জাতীয় জরুরি সেবা ৯৯৯ অথবা নিকটস্থ ভেটেরিনারি হাসপাতালে তাৎক্ষণিক কল করুন।'
                 : 'If an animal is critically wounded or facing immediate life threat, contact emergency helpline (999) or local vet directly.'}
@@ -134,20 +134,20 @@ export default function RescueReportPage() {
         </div>
 
         {submittedReportId ? (
-          <Card className="p-8 text-center max-w-xl mx-auto border-green-200 dark:border-green-800 bg-white dark:bg-neutral-900 shadow-sm">
-            <div className="w-16 h-16 bg-green-100 dark:bg-green-900/50 text-green-700 dark:text-green-300 rounded-full flex items-center justify-center text-3xl mx-auto mb-4">
+          <Card className="p-8 text-center max-w-xl mx-auto border-stroke-medium bg-app-card shadow-sm">
+            <div className="w-16 h-16 bg-app-tinted text-accent rounded-full flex items-center justify-center text-3xl mx-auto mb-4">
               ✓
             </div>
-            <h1 className="text-2xl font-bold text-green-800 dark:text-green-300 mb-2">
+            <h1 className="text-2xl font-bold text-accent mb-2">
               {isBangla ? 'রিপোর্টটি সফলভাবে জমা হয়েছে' : 'Report Submitted Successfully'}
             </h1>
-            <p className="text-sm text-neutral-600 dark:text-neutral-400 mb-4">
+            <p className="text-sm text-content-secondary mb-4">
               {isBangla
                 ? 'আমাদের দল ও নিকটস্থ রেসকিউ স্বেচ্ছাসেবকরা অবিলম্বে তথ্যটি যাচাই করবেন।'
                 : 'Our verified responder network and local shelters have been notified for review.'}
             </p>
 
-            <div className="inline-block px-4 py-2 bg-neutral-100 dark:bg-neutral-800 rounded-lg text-xs font-mono text-neutral-700 dark:text-neutral-300 mb-6">
+            <div className="inline-block px-4 py-2 bg-app-elevated rounded-lg text-xs font-mono text-content-primary mb-6">
               {isBangla ? 'রিপোর্ট ট্র্যাকিং আইডি: ' : 'Report ID: '}
               <span className="font-bold">{submittedReportId}</span>
             </div>
@@ -165,12 +165,12 @@ export default function RescueReportPage() {
             </div>
           </Card>
         ) : (
-          <div className="bg-white dark:bg-neutral-900 rounded-2xl border border-stroke-subtle shadow-sm p-6 sm:p-8">
+          <div className="bg-app-card rounded-2xl border border-stroke-subtle shadow-sm p-6 sm:p-8">
             <div className="mb-6 pb-4 border-b border-stroke-subtle">
-              <h1 className="text-2xl font-bold text-foreground">
+              <h1 className="text-2xl font-bold text-content-primary">
                 🐾 {isBangla ? 'প্রাণীর রিপোর্ট দাখিল করুন' : 'Report an Animal'}
               </h1>
-              <p className="text-sm text-neutral-600 dark:text-neutral-400 mt-1">
+              <p className="text-sm text-content-secondary mt-1">
                 {isBangla
                   ? 'আহত, হারিয়ে যাওয়া, খুঁজে পাওয়া বা পরিত্যক্ত যেকোনো প্রাণীর বিবরণ জমা দিন।'
                   : 'Report injured, lost, found, or abandoned animals to activate local rescue and volunteer networks.'}

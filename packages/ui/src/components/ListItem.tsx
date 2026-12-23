@@ -38,8 +38,8 @@ export const ListItem: React.FC<ListItemProps> = ({
         }
       }}
       className={`flex items-center justify-between p-3.5 sm:p-4 rounded-lg transition-colors select-none min-h-[56px]
-        ${isClickable ? 'cursor-pointer hover:bg-green-50 dark:hover:bg-green-900/30 active:scale-[0.99]' : ''}
-        ${isActive ? 'bg-green-50 dark:bg-green-900/40 border border-green-200 dark:border-green-800' : 'bg-app-card border-b border-stroke-subtle'}
+        ${isClickable ? 'cursor-pointer hover:bg-app-tinted active:scale-[0.99]' : ''}
+        ${isActive ? 'bg-app-tinted border border-stroke-medium' : 'bg-app-card border-b border-stroke-subtle'}
         ${disabled ? 'opacity-50 cursor-not-allowed' : ''}
         ${className}
       `}

@@ -120,12 +120,12 @@ export default function AdminAnnouncementsPage() {
           </div>
 
           {errorMsg && (
-            <div className="rounded-lg bg-red-500/10 border border-red-500/30 p-3 text-xs text-red-400">
+            <div className="rounded-lg bg-danger-soft border border-danger-line p-3 text-xs text-danger">
               {errorMsg}
             </div>
           )}
           {resultMsg && (
-            <div className="rounded-lg bg-emerald-500/10 border border-emerald-500/30 p-3 text-xs text-emerald-400">
+            <div className="rounded-lg bg-app-tinted border border-stroke-medium p-3 text-xs text-accent">
               {resultMsg}
             </div>
           )}

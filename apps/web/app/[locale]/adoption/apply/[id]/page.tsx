@@ -53,8 +53,9 @@ export default function AdoptionApplyPage() {
   };
 
   return (
-    <div className="min-h-screen bg-neutral-50 dark:bg-neutral-950 text-foreground">
+    <div className="min-h-screen bg-app-bg text-content-primary">
       <main className="max-w-3xl mx-auto px-4 sm:px-6 py-8">
+        <h1 className="sr-only">{isBangla ? 'দত্তক আবেদন' : 'Adoption application'}</h1>
         <div className="mb-6 flex items-center justify-between">
           <Button
             variant="ghost"
@@ -69,7 +70,7 @@ export default function AdoptionApplyPage() {
         {needsSignIn ? (
           <SignInNotice />
         ) : listing?.status !== 'available' ? (
-          <Card className="p-8 text-center text-foreground">{t('adoption:listing.unavailable')}</Card>
+          <Card className="p-8 text-center text-content-primary">{t('adoption:listing.unavailable')}</Card>
         ) : (
         <AdoptionApplicationForm
           listing={listing}

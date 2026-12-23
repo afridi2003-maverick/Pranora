@@ -60,7 +60,7 @@ function ClosedNotice({ title, text, homeHref }: { title: string; text: string; 
         {homeHref && (
           <Link
             href={homeHref}
-            className="inline-flex min-h-[48px] items-center px-5 font-semibold text-green-700 dark:text-lime-400 underline"
+            className="inline-flex min-h-[48px] items-center px-5 font-semibold text-accent underline"
           >
             {t('common:closed.home')}
           </Link>
@@ -68,7 +68,7 @@ function ClosedNotice({ title, text, homeHref }: { title: string; text: string; 
         <p>
           <Link
             href={`/${locale}/emergency`}
-            className="inline-flex min-h-[48px] items-center px-5 font-semibold text-red-700 dark:text-red-300 underline"
+            className="inline-flex min-h-[48px] items-center px-5 font-semibold text-danger underline"
           >
             {t('common:closed.emergency')}
           </Link>

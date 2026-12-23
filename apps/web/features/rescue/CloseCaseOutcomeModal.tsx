@@ -140,13 +140,13 @@ export function CloseCaseOutcomeModal({
     >
       <form onSubmit={handleSubmit} className="space-y-4 max-w-lg">
         {/* Context Note */}
-        <div className="p-3 rounded-xl bg-neutral-50 dark:bg-neutral-800/60 border border-stroke-subtle text-xs">
-          <p className="font-semibold text-foreground">
+        <div className="p-3 rounded-xl bg-app-elevated border border-stroke-subtle text-xs">
+          <p className="font-semibold text-content-primary">
             {isBangla ? 'কেস আইডি: ' : 'Case ID: '}
             <span className="font-mono">{caseId}</span>
             {animalSpecies && ` (${animalSpecies})`}
           </p>
-          <p className="text-neutral-500 mt-0.5">
+          <p className="text-content-secondary mt-0.5">
             {isBangla
               ? 'কেস সম্পন্ন করার জন্য অবশ্যই একটি চূড়ান্ত ফলাফল নির্বাচন করতে হবে।'
               : 'Closing a rescue case strictly requires recording a definitive outcome.'}
@@ -154,14 +154,14 @@ export function CloseCaseOutcomeModal({
         </div>
 
         {errorMessage && (
-          <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-red-700 text-xs">
+          <div className="p-3 rounded-lg bg-danger-soft border border-danger-line text-danger text-xs">
             {errorMessage}
           </div>
         )}
 
         {/* Outcome Selector */}
         <div>
-          <label className="block text-xs font-semibold text-foreground mb-1.5">
+          <label className="block text-xs font-semibold text-content-primary mb-1.5">
             {isBangla ? 'উদ্ধার ফলাফল নির্বাচন করুন' : 'Select Final Outcome'} *
           </label>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-56 overflow-y-auto pr-1">
@@ -174,8 +174,8 @@ export function CloseCaseOutcomeModal({
                   onClick={() => setSelectedOutcome(opt.id)}
                   className={`p-2.5 rounded-xl border text-left flex items-start gap-2.5 transition-all ${
                     isSelected
-                      ? 'border-primary bg-primary/5 ring-2 ring-primary/20 text-foreground font-semibold'
-                      : 'border-stroke-subtle hover:bg-neutral-50 dark:hover:bg-neutral-800 text-neutral-700 dark:text-neutral-300'
+                      ? 'border-primary bg-primary/5 ring-2 ring-primary/20 text-content-primary font-semibold'
+                      : 'border-stroke-subtle hover:bg-app-elevated text-content-primary'
                   }`}
                 >
                   <span className="text-xl flex-shrink-0">{opt.icon}</span>
@@ -183,7 +183,7 @@ export function CloseCaseOutcomeModal({
                     <span className="text-xs font-bold block">
                       {isBangla ? opt.bn : opt.en}
                     </span>
-                    <span className="text-[11px] text-neutral-500 dark:text-neutral-400 leading-tight block mt-0.5">
+                    <span className="text-[11px] text-content-secondary leading-tight block mt-0.5">
                       {isBangla ? opt.descriptionBn : opt.descriptionEn}
                     </span>
                   </div>
@@ -195,10 +195,10 @@ export function CloseCaseOutcomeModal({
 
         {/* Outcome Note */}
         <div>
-          <label className="block text-xs font-semibold text-foreground mb-1">
+          <label htmlFor="close-case-outcome-modal-1" className="block text-xs font-semibold text-content-primary mb-1">
             {isBangla ? 'সমাপ্তি বিবরণ / নোট' : 'Closing Notes / Medical Summary'}
           </label>
-          <Textarea
+          <Textarea id="close-case-outcome-modal-1"
             rows={3}
             placeholder={
               isBangla
@@ -212,15 +212,15 @@ export function CloseCaseOutcomeModal({
 
         {/* Optional Pet ID Link (PET-5 integration) */}
         <div>
-          <label className="block text-xs font-semibold text-foreground mb-1">
+          <label htmlFor="close-case-outcome-modal-2" className="block text-xs font-semibold text-content-primary mb-1">
             {isBangla ? 'সংযুক্ত পোষা প্রাণীর প্রোফাইল আইডি (ঐচ্ছিক)' : 'Linked Pet Profile ID (Optional)'}
           </label>
-          <Input
-            placeholder={isBangla ? 'যেমন: pet-uuid' : 'e.g. pet-uuid if created in PET-5'}
+          <Input id="close-case-outcome-modal-2"
+            placeholder={isBangla ? 'প্রোফাইল থাকলে তার আইডি' : 'Profile ID, if the animal has one'}
             value={petId}
             onChange={(e) => setPetId(e.target.value)}
           />
-          <p className="text-[11px] text-neutral-400 mt-1">
+          <p className="text-[11px] text-content-secondary mt-1">
             {isBangla
               ? 'প্রাণীটির জন্য স্থায়ী পেট প্রোফাইল তৈরি থাকলে তা কেসে লিঙ্ক করতে পারেন।'
               : 'Link a newly registered pet profile for ongoing healthcare or adoption listing.'}

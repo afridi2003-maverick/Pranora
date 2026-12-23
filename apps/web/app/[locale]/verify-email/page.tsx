@@ -83,7 +83,7 @@ function VerifyEmailContent() {
           {linkState === 'verified' && (
             <>
               <div className="text-4xl">✅</div>
-              <h1 className="text-xl font-bold text-green-700 dark:text-lime-400">
+              <h1 className="text-xl font-bold text-accent">
                 {isBangla ? 'ইমেইল যাচাই সম্পন্ন হয়েছে!' : 'Email Verified!'}
               </h1>
               {verifiedEmail && (
@@ -107,7 +107,7 @@ function VerifyEmailContent() {
           {linkState === 'error' && (
             <>
               <div className="text-4xl">⚠️</div>
-              <h1 className="text-xl font-bold text-red-600 dark:text-red-400">
+              <h1 className="text-xl font-bold text-danger">
                 {isBangla ? 'যাচাইকরণ ব্যর্থ হয়েছে' : 'Verification Failed'}
               </h1>
               <p className="text-sm text-content-secondary">

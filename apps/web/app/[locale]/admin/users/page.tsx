@@ -138,7 +138,7 @@ export default function AdminUsersPage() {
             }}
           />
         </div>
-        <select
+        <select aria-label={isBangla ? 'অবস্থা' : 'Status'}
           value={statusFilter}
           onChange={(e) => {
             setPage(1);
@@ -151,7 +151,7 @@ export default function AdminUsersPage() {
           <option value="suspended">{isBangla ? 'সাসপেন্ডেড' : 'Suspended'}</option>
           <option value="blocked">{isBangla ? 'ব্লকড' : 'Blocked'}</option>
         </select>
-        <select
+        <select aria-label={isBangla ? 'ভূমিকা' : 'Role'}
           value={roleFilter}
           onChange={(e) => {
             setPage(1);
@@ -169,7 +169,7 @@ export default function AdminUsersPage() {
       </Card>
 
       {error && (
-        <div className="rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-400">
+        <div className="rounded-xl border border-danger-line bg-danger-soft p-3 text-sm text-danger">
           {error}
         </div>
       )}
@@ -206,7 +206,7 @@ export default function AdminUsersPage() {
                         {u.full_name || (isBangla ? 'নাম নেই' : 'Unnamed')}
                         {isSelf ? ` (${t('admin:users.you')})` : ''}
                       </p>
-                      <p className="text-[11px] font-mono text-content-disabled">{u.id.slice(0, 8)}…</p>
+                      <p className="text-[11px] font-mono text-content-secondary">{u.id.slice(0, 8)}…</p>
                     </td>
                     <td className="px-4 py-3 text-xs text-content-secondary">
                       <p>{u.email || '—'}</p>
@@ -233,10 +233,10 @@ export default function AdminUsersPage() {
                       <span
                         className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${
                           u.account_status === 'active'
-                            ? 'bg-emerald-500/15 text-emerald-400'
+                            ? 'bg-app-tinted text-accent'
                             : u.account_status === 'suspended'
-                              ? 'bg-amber-500/15 text-amber-400'
-                              : 'bg-red-500/15 text-red-400'
+                              ? 'bg-warning-soft text-warning'
+                              : 'bg-danger-soft text-danger'
                         }`}
                       >
                         {t(`admin:users.status.${u.account_status}`)}
@@ -332,7 +332,7 @@ export default function AdminUsersPage() {
                 <Button
                   size="sm"
                   variant="secondary"
-                  className="text-red-400 border-red-500/40"
+                  className="text-danger border-danger-line"
                   onClick={() => setDeleteTarget(selectedUser)}
                 >
                   {t('admin:users.delete')}
@@ -346,8 +346,8 @@ export default function AdminUsersPage() {
       {/* Delete Confirmation Modal */}
       {deleteTarget && (
         <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
-          <Card className="w-full max-w-sm p-6 border border-red-500/40 bg-app-card space-y-4">
-            <h2 className="text-lg font-bold text-red-400">
+          <Card className="w-full max-w-sm p-6 border border-danger-line bg-app-card space-y-4">
+            <h2 className="text-lg font-bold text-danger">
               {isBangla ? 'ব্যবহারকারী মুছে ফেলবেন?' : 'Delete User Permanently?'}
             </h2>
             <p className="text-sm text-content-secondary">
@@ -361,7 +361,7 @@ export default function AdminUsersPage() {
               <Button
                 size="sm"
                 variant="primary"
-                className="bg-red-600 hover:bg-red-700 text-white"
+                className="bg-emergency-600 hover:bg-emergency-700 text-white"
                 disabled={busyId === deleteTarget.id}
                 onClick={confirmDelete}
               >

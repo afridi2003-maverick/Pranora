@@ -23,7 +23,7 @@ export async function generateMetadata({
     descriptionBn:
       'বাংলাদেশে খামারি (ডেইরি, পোল্ট্রি, গবাদি পশু), যাচাইকৃত পশু চিকিৎসক, ২৪/৭ জরুরি ভেট, অনলাইন পরামর্শ, টিকা, গ্রুমিং, পেট ফুড ও পেট শপের বিশ্বস্ত প্ল্যাটফর্ম।',
     descriptionEn:
-      'Bangladesh veterinary, khamari (dairy, poultry & livestock), tele-vet consultation, pet care, grooming, vaccination, and pet food & supplies platform.',
+      'Bangladesh veterinary, khamari (dairy, poultry & livestock), tele-vet consultation, pet care, grooming, vaccination, and food supplies platform.',
     keywords: [
       'Pranora',
       'প্রাণোরা',

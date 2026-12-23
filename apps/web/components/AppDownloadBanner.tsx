@@ -72,8 +72,8 @@ export function AppDownloadBanner() {
             <span
               className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border ${
                 isPublic
-                  ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-700 dark:text-emerald-300'
-                  : 'bg-amber-500/10 border-amber-500/30 text-amber-700 dark:text-amber-300'
+                  ? 'bg-app-tinted border-stroke-medium text-accent'
+                  : 'bg-warning-soft border-warning-line text-warning'
               }`}
             >
               <Sparkles className="w-3 h-3" aria-hidden="true" />
@@ -157,7 +157,7 @@ export function AppDownloadBanner() {
           ) : (
             <div className="rounded-[16px] border border-stroke-subtle bg-app-elevated/60 p-4 space-y-3">
               {waitlistSaved ? (
-                <div className="flex items-center gap-2 text-sm font-medium text-emerald-700 dark:text-emerald-300">
+                <div className="flex items-center gap-2 text-sm font-medium text-accent">
                   <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
                   <span>
                     {isBangla
@@ -185,7 +185,7 @@ export function AppDownloadBanner() {
                       value={notifyContact}
                       onChange={(e) => setNotifyContact(e.target.value)}
                       placeholder={isBangla ? '017XXXXXXXX বা email@example.com' : '017XXXXXXXX or email'}
-                      className="flex-1 min-h-[40px] px-3 py-2 rounded-lg text-sm bg-app-card text-content-primary border border-stroke-subtle focus:outline-none focus:ring-2 focus:ring-green-600"
+                      className="flex-1 min-h-[48px] px-3 py-2 rounded-lg text-sm bg-app-card text-content-primary border border-stroke-subtle focus:outline-none focus:ring-2 focus:ring-stroke-focus"
                     />
                     <button
                       type="submit"

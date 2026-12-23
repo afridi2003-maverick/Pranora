@@ -163,6 +163,20 @@ export function getServiceBySlug(slug: string): ServiceCatalogItem | undefined {
   return SERVICE_CATALOG.find((item) => item.slug === resolved);
 }
 
+/** Name of any active service, including those without an entry in SERVICE_CATALOG. */
+export async function getServiceName(
+  client: TypedSupabaseClient,
+  slug: string
+): Promise<{ nameBn: string; nameEn: string } | null> {
+  const { data, error } = await (client as any)
+    .from('services')
+    .select('name_bn, name_en')
+    .eq('slug', resolveServiceSlug(slug))
+    .maybeSingle();
+  if (error) throw error;
+  return data ? { nameBn: data.name_bn, nameEn: data.name_en } : null;
+}
+
 export interface GetProvidersByServiceOptions {
   lat?: number;
   lng?: number;

@@ -140,7 +140,7 @@ export default function AdminContentPage() {
       </div>
 
       {error && (
-        <div className="rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-400">
+        <div className="rounded-xl border border-danger-line bg-danger-soft p-3 text-sm text-danger">
           {error}
         </div>
       )}
@@ -190,7 +190,7 @@ export default function AdminContentPage() {
                 ))}
                 <Button
                   variant="secondary"
-                  className="text-red-700 dark:text-red-300 border-red-500/40"
+                  className="text-danger border-danger-line"
                   disabled={busyId === item.id}
                   onClick={() => handleDelete(item.id)}
                 >

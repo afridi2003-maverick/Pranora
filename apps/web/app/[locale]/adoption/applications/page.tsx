@@ -47,7 +47,7 @@ export default function MyAdoptionApplicationsPage() {
   };
 
   return (
-    <div className="min-h-screen bg-neutral-50 dark:bg-neutral-950 text-foreground">
+    <div className="min-h-screen bg-app-bg text-content-primary">
       <main className="max-w-4xl mx-auto px-4 sm:px-6 py-8">
         <div className="flex items-center justify-between gap-4 mb-6">
           <div>
@@ -60,10 +60,10 @@ export default function MyAdoptionApplicationsPage() {
                 ← {isBangla ? 'পাবলিক তালিকায় ফিরুন' : 'Back to Listings'}
               </Button>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-foreground mt-2">
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-content-primary mt-2">
               {isBangla ? 'আমার দত্তক আবেদনসমূহ' : 'My Adoption Applications'}
             </h1>
-            <p className="text-sm text-foreground-secondary mt-1">
+            <p className="text-sm text-content-secondary mt-1">
               {isBangla
                 ? 'আবেদনের বর্তমান স্থিতি ও মানব পর্যালোচনার অগ্রগতি ট্র্যাক করুন।'
                 : 'Track the status and review progress of your adoption requests.'}

@@ -222,18 +222,18 @@ export function VetScheduleManager() {
     <div className="max-w-5xl mx-auto px-4 py-6 space-y-6">
       {/* Header */}
       <div>
-        <h1 className="text-2xl font-bold text-gray-900">{t.title}</h1>
-        <p className="text-sm text-gray-500 mt-1">{t.subtitle}</p>
+        <h1 className="text-2xl font-bold text-content-primary">{t.title}</h1>
+        <p className="text-sm text-content-secondary mt-1">{t.subtitle}</p>
       </div>
 
       {errorMsg && (
-        <div className="p-4 bg-red-50 border border-red-200 rounded-xl text-red-800 font-medium text-sm">
+        <div className="p-4 bg-danger-soft border border-danger-line rounded-xl text-danger font-medium text-sm">
           {errorMsg}
         </div>
       )}
 
       {saveSuccess && (
-        <div className="p-4 bg-green-50 border border-green-200 rounded-xl text-green-800 font-medium text-sm flex items-center gap-2">
+        <div className="p-4 bg-app-tinted border border-stroke-medium rounded-xl text-accent font-medium text-sm flex items-center gap-2">
           <span>✓</span>
           <span>{t.savedSuccess}</span>
         </div>
@@ -244,13 +244,13 @@ export function VetScheduleManager() {
         <NoClinicNotice />
       ) : (
       <Card className="overflow-hidden">
-        <div className="flex border-b border-gray-200">
+        <div className="flex border-b border-stroke-subtle">
           <button
             onClick={() => setActiveTab('weekly')}
             className={`px-6 py-3.5 text-sm font-semibold transition-colors ${
               activeTab === 'weekly'
-                ? 'border-b-2 border-blue-600 text-blue-600'
-                : 'text-gray-500 hover:text-gray-700'
+                ? 'border-b-2 border-stroke-active text-content-primary'
+                : 'text-content-secondary hover:text-content-primary'
             }`}
           >
             {t.weeklyTab}
@@ -259,12 +259,12 @@ export function VetScheduleManager() {
             onClick={() => setActiveTab('holidays')}
             className={`px-6 py-3.5 text-sm font-semibold transition-colors flex items-center gap-2 ${
               activeTab === 'holidays'
-                ? 'border-b-2 border-blue-600 text-blue-600'
-                : 'text-gray-500 hover:text-gray-700'
+                ? 'border-b-2 border-stroke-active text-content-primary'
+                : 'text-content-secondary hover:text-content-primary'
             }`}
           >
             <span>{t.holidaysTab}</span>
-            <span className="px-2 py-0.5 text-xs bg-gray-100 rounded-full font-bold">
+            <span className="px-2 py-0.5 text-xs bg-app-elevated rounded-full font-bold">
               {exceptions.length}
             </span>
           </button>
@@ -283,7 +283,7 @@ export function VetScheduleManager() {
                     <div
                       key={rule.weekday}
                       className={`p-4 rounded-xl border transition-all ${
-                        isOpen ? 'bg-white border-gray-200' : 'bg-gray-50 border-gray-150 opacity-70'
+                        isOpen ? 'bg-app-card border-stroke-subtle' : 'bg-app-elevated border-stroke-subtle'
                       }`}
                     >
                       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
@@ -293,12 +293,12 @@ export function VetScheduleManager() {
                             type="button"
                             onClick={() => updateRule(rule.weekday, { isActive: !isOpen })}
                             className={`px-3 py-1 text-xs font-bold rounded-full transition-colors ${
-                              isOpen ? 'bg-green-600 text-white' : 'bg-gray-300 text-gray-700'
+                              isOpen ? 'bg-green-600 text-white' : 'bg-app-elevated text-content-primary'
                             }`}
                           >
                             {isOpen ? t.open : t.closed}
                           </button>
-                          <span className="font-semibold text-gray-900">{dayName}</span>
+                          <span className="font-semibold text-content-primary">{dayName}</span>
                         </div>
 
                         {/* Timing and Settings (shown if open) */}
@@ -306,30 +306,30 @@ export function VetScheduleManager() {
                           <div className="flex flex-wrap items-center gap-4 flex-1">
                             {/* Start Time */}
                             <div className="flex items-center gap-2">
-                              <span className="text-xs text-gray-500">{t.startTime}:</span>
-                              <input
+                              <span className="text-xs text-content-secondary">{t.startTime}:</span>
+                              <input aria-label={isBangla ? 'শুরুর সময়' : 'Start time'}
                                 type="time"
                                 value={rule.startTime.slice(0, 5)}
                                 onChange={(e) => updateRule(rule.weekday, { startTime: e.target.value })}
-                                className="px-2.5 py-1 text-sm border rounded-lg font-mono focus:ring-1 focus:ring-blue-500"
+                                className="px-2.5 py-1 text-sm border rounded-lg font-mono focus:ring-1 focus:ring-stroke-focus"
                               />
                             </div>
 
                             {/* End Time */}
                             <div className="flex items-center gap-2">
-                              <span className="text-xs text-gray-500">{t.endTime}:</span>
-                              <input
+                              <span className="text-xs text-content-secondary">{t.endTime}:</span>
+                              <input aria-label={isBangla ? 'শেষের সময়' : 'End time'}
                                 type="time"
                                 value={rule.endTime.slice(0, 5)}
                                 onChange={(e) => updateRule(rule.weekday, { endTime: e.target.value })}
-                                className="px-2.5 py-1 text-sm border rounded-lg font-mono focus:ring-1 focus:ring-blue-500"
+                                className="px-2.5 py-1 text-sm border rounded-lg font-mono focus:ring-1 focus:ring-stroke-focus"
                               />
                             </div>
 
                             {/* Mode Picker */}
                             <div className="flex items-center gap-2">
-                              <span className="text-xs text-gray-500">{t.mode}:</span>
-                              <select
+                              <span className="text-xs text-content-secondary">{t.mode}:</span>
+                              <select aria-label={isBangla ? 'বুকিংয়ের ধরন' : 'Booking type'}
                                 value={rule.mode}
                                 onChange={(e) =>
                                   updateRule(rule.weekday, {
@@ -337,7 +337,7 @@ export function VetScheduleManager() {
                                     maxSerials: e.target.value === 'serial' ? 40 : null,
                                   })
                                 }
-                                className="px-2.5 py-1 text-sm border rounded-lg bg-white"
+                                className="px-2.5 py-1 text-sm border rounded-lg bg-app-card"
                               >
                                 <option value="slot">{t.modeSlot}</option>
                                 <option value="serial">{t.modeSerial}</option>
@@ -346,13 +346,13 @@ export function VetScheduleManager() {
 
                             {/* Slot settings */}
                             {rule.mode === 'slot' && (
-                              <div className="flex items-center gap-4">
+                              <div className="flex flex-wrap items-center gap-4">
                                 <div className="flex items-center gap-2">
-                                  <span className="text-xs text-gray-500">{t.slotMinutes}:</span>
-                                  <select
+                                  <span className="text-xs text-content-secondary">{t.slotMinutes}:</span>
+                                  <select aria-label={isBangla ? 'প্রতি স্লটের সময়' : 'Slot length'}
                                     value={rule.slotMinutes}
                                     onChange={(e) => updateRule(rule.weekday, { slotMinutes: Number(e.target.value) })}
-                                    className="px-2 py-1 text-sm border rounded-lg bg-white"
+                                    className="px-2 py-1 text-sm border rounded-lg bg-app-card"
                                   >
                                     <option value={15}>15 {t.mins}</option>
                                     <option value={20}>20 {t.mins}</option>
@@ -362,8 +362,8 @@ export function VetScheduleManager() {
                                   </select>
                                 </div>
                                 <div className="flex items-center gap-2">
-                                  <span className="text-xs text-gray-500">{t.capacity}:</span>
-                                  <input
+                                  <span className="text-xs text-content-secondary">{t.capacity}:</span>
+                                  <input aria-label={isBangla ? 'প্রতি স্লটে রোগী' : 'Patients per slot'}
                                     type="number"
                                     min={1}
                                     max={10}
@@ -378,8 +378,8 @@ export function VetScheduleManager() {
                             {/* Serial settings */}
                             {rule.mode === 'serial' && (
                               <div className="flex items-center gap-2">
-                                <span className="text-xs text-gray-500">{t.maxSerials}:</span>
-                                <input
+                                <span className="text-xs text-content-secondary">{t.maxSerials}:</span>
+                                <input aria-label={isBangla ? 'সর্বোচ্চ সিরিয়াল' : 'Maximum serials'}
                                   type="number"
                                   min={10}
                                   max={200}
@@ -392,7 +392,7 @@ export function VetScheduleManager() {
                             )}
                           </div>
                         ) : (
-                          <span className="text-xs text-gray-400 italic">
+                          <span className="text-xs text-content-secondary italic">
                             {isBangla ? 'এই দিনে ক্লিনিক বন্ধ থাকবে' : 'Clinic is closed on this day'}
                           </span>
                         )}
@@ -403,7 +403,7 @@ export function VetScheduleManager() {
               </div>
 
               {/* Save Button */}
-              <div className="flex justify-end pt-4 border-t border-gray-150">
+              <div className="flex justify-end pt-4 border-t border-stroke-subtle">
                 <Button
                   variant="primary"
                   size="lg"
@@ -420,8 +420,8 @@ export function VetScheduleManager() {
           {activeTab === 'holidays' && (
             <div className="space-y-8">
               {/* Add Exception Form */}
-              <form onSubmit={handleAddHoliday} className="p-4 bg-gray-50 rounded-xl border border-gray-200 space-y-4">
-                <h3 className="text-sm font-bold text-gray-900">{t.addHoliday}</h3>
+              <form onSubmit={handleAddHoliday} className="p-4 bg-app-elevated rounded-xl border border-stroke-subtle space-y-4">
+                <h3 className="text-sm font-bold text-content-primary">{t.addHoliday}</h3>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <Input
                     label={t.holidayDate}
@@ -451,18 +451,18 @@ export function VetScheduleManager() {
 
               {/* Existing Exceptions List */}
               <div className="space-y-3">
-                <h3 className="text-sm font-semibold text-gray-700 uppercase tracking-wide">
+                <h3 className="text-sm font-semibold text-content-primary uppercase tracking-wide">
                   {isBangla ? 'নির্ধারিত ছুটির দিনসমূহ' : 'Configured Holidays & Exceptions'}
                 </h3>
 
                 {exceptions.length === 0 ? (
-                  <p className="text-center text-gray-400 py-10">{t.noExceptions}</p>
+                  <p className="text-center text-content-secondary py-10">{t.noExceptions}</p>
                 ) : (
-                  <div className="divide-y divide-gray-100 border border-gray-200 rounded-xl overflow-hidden bg-white">
+                  <div className="divide-y divide-stroke-subtle border border-stroke-subtle rounded-xl overflow-hidden bg-app-card">
                     {exceptions.map((exc) => (
                       <div
                         key={exc.id ?? exc.date}
-                        className="flex items-center justify-between p-4 hover:bg-gray-50"
+                        className="flex items-center justify-between p-4 hover:bg-app-elevated"
                       >
                         <div className="flex items-center gap-4">
                           <Chip
@@ -471,10 +471,10 @@ export function VetScheduleManager() {
                             statusType="emergency"
                           />
                           <div>
-                            <div className="font-mono font-bold text-sm text-gray-900">
+                            <div className="font-mono font-bold text-sm text-content-primary">
                               {exc.date}
                             </div>
-                            <div className="text-xs text-gray-500">
+                            <div className="text-xs text-content-secondary">
                               {exc.note || (isBangla ? 'বিশেষ ছুটি' : 'Special Day Off')}
                             </div>
                           </div>
@@ -485,7 +485,7 @@ export function VetScheduleManager() {
                             size="sm"
                             onClick={() => handleDeleteException(exc.id!)}
                           >
-                            <span className="text-red-600">{t.delete}</span>
+                            <span className="text-danger">{t.delete}</span>
                           </Button>
                         )}
                       </div>

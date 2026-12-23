@@ -108,9 +108,9 @@ export function LanguageHeader() {
         {/* Left: Brand Logo */}
         <Link
           href={`/${locale}`}
-          className="flex items-center gap-2.5 shrink-0 group focus:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded-full pr-1"
+          className="flex min-h-[48px] items-center gap-2.5 shrink-0 group focus:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded-full pr-1"
         >
-          <span className="w-9 h-9 rounded-full bg-[#2F6B45] text-white flex items-center justify-center transition-transform duration-200 group-hover:scale-105">
+          <span className="w-9 h-9 rounded-full bg-green-600 text-white flex items-center justify-center transition-transform duration-200 group-hover:scale-105">
             <PawPrint className="w-[18px] h-[18px] text-white fill-white" strokeWidth={1.8} aria-hidden="true" />
           </span>
           <span
@@ -143,7 +143,7 @@ export function LanguageHeader() {
                 className={`px-2.5 xl:px-3 py-1.5 rounded-full text-[12px] xl:text-[13px] font-medium whitespace-nowrap transition-all ${
                   active
                     ? overHero
-                      ? 'bg-white text-[#10140F] font-semibold'
+                      ? 'bg-white text-green-ink font-semibold'
                       : 'bg-btn-primary text-btn-primary-text font-semibold'
                     : overHero
                       ? 'text-white/85 hover:text-white hover:bg-white/10'
@@ -204,7 +204,7 @@ export function LanguageHeader() {
               title={isBangla ? 'নোটিফিকেশন' : 'Notifications'}
               className={`w-7 h-7 rounded-full inline-flex items-center justify-center transition-colors ${
                 pathname.includes('/notifications')
-                  ? 'bg-white text-[#10140F]'
+                  ? 'bg-white text-green-ink'
                   : overHero
                     ? 'hover:bg-white/15 text-white'
                     : 'hover:bg-app-elevated text-content-primary'
@@ -217,7 +217,7 @@ export function LanguageHeader() {
           {/* Emergency SOS — always visible on mobile and desktop */}
           <Link
             href={`/${locale}/emergency`}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#D13B32] hover:bg-[#b52f27] text-white text-xs font-semibold whitespace-nowrap transition-colors"
+            className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-emergency-600 hover:bg-emergency-700 text-white text-xs font-semibold whitespace-nowrap transition-colors"
           >
             <Siren className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
             <span>{isBangla ? 'জরুরি' : 'SOS'}</span>
@@ -231,7 +231,7 @@ export function LanguageHeader() {
                   className={`px-2.5 py-1 rounded-full text-[11px] font-semibold whitespace-nowrap ${
                     overHero
                       ? 'bg-amber-400/20 text-amber-100 border border-amber-300/40'
-                      : 'bg-amber-100 text-amber-900 dark:bg-amber-900/40 dark:text-amber-200 border border-amber-300/50 dark:border-amber-700/50'
+                      : 'bg-warning-soft text-warning border border-warning-line'
                   }`}
                 >
                   {isBangla ? 'ডেমো মোড' : 'Demo Mode'}
@@ -243,7 +243,7 @@ export function LanguageHeader() {
                   className={`px-2.5 py-1 rounded-full text-[11px] font-semibold whitespace-nowrap transition-colors ${
                     overHero
                       ? 'bg-amber-400/20 text-amber-100 border border-amber-300/40 hover:bg-amber-400/30'
-                      : 'bg-amber-100 text-amber-900 dark:bg-amber-900/40 dark:text-amber-200 hover:opacity-90'
+                      : 'bg-warning-soft text-warning hover:opacity-90'
                   }`}
                 >
                   ✉️ {isBangla ? 'ইমেইল যাচাই' : 'Verify Email'}
@@ -261,7 +261,7 @@ export function LanguageHeader() {
                 onClick={handleSignOut}
                 className={`px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
                   overHero
-                    ? 'bg-white text-[#10140F] hover:bg-white/90'
+                    ? 'bg-white text-green-ink hover:bg-white/90'
                     : 'bg-app-card border border-stroke-medium text-content-primary hover:bg-app-elevated'
                 }`}
               >
@@ -284,7 +284,7 @@ export function LanguageHeader() {
                 href={`/${locale}/signup`}
                 className={`inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-colors group ${
                   overHero
-                    ? 'bg-white text-[#10140F] hover:bg-white/90'
+                    ? 'bg-white text-green-ink hover:bg-white/90'
                     : 'bg-btn-primary text-btn-primary-text hover:opacity-90'
                 }`}
               >
@@ -300,7 +300,7 @@ export function LanguageHeader() {
             onClick={() => setMobileMenuOpen((prev) => !prev)}
             aria-expanded={mobileMenuOpen}
             aria-label={isBangla ? 'মেনু খুলুন' : 'Toggle menu'}
-            className={`lg:hidden inline-flex items-center justify-center w-9 h-9 rounded-full border backdrop-blur-md transition-colors cursor-pointer ${
+            className={`lg:hidden inline-flex items-center justify-center w-12 h-12 rounded-full border backdrop-blur-md transition-colors cursor-pointer ${
               overHero
                 ? 'bg-black/35 border-white/20 text-white hover:bg-black/50'
                 : 'bg-app-card border-stroke-subtle text-content-primary hover:border-stroke-medium'
@@ -363,14 +363,14 @@ export function LanguageHeader() {
               <button
                 type="button"
                 onClick={handleThemeToggle}
-                className="w-8 h-8 rounded-full border border-stroke-subtle bg-app-elevated inline-flex items-center justify-center text-content-primary cursor-pointer"
+                className="w-12 h-12 rounded-full border border-stroke-subtle bg-app-elevated inline-flex items-center justify-center text-content-primary cursor-pointer"
                 aria-label="Toggle theme"
               >
                 {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
               </button>
               <Link
                 href={`/${locale}/notifications`}
-                className="w-8 h-8 rounded-full border border-stroke-subtle bg-app-elevated inline-flex items-center justify-center text-content-primary"
+                className="w-12 h-12 rounded-full border border-stroke-subtle bg-app-elevated inline-flex items-center justify-center text-content-primary"
                 aria-label={isBangla ? 'নোটিফিকেশন' : 'Notifications'}
               >
                 <Bell className="w-4 h-4" />
@@ -380,7 +380,7 @@ export function LanguageHeader() {
             {isAuthenticated ? (
               <div className="flex items-center gap-2">
                 {isDemo && (
-                  <span className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-900 dark:bg-amber-900/40 dark:text-amber-200 border border-amber-300/50 dark:border-amber-700/50">
+                  <span className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-warning-soft text-warning border border-warning-line">
                     {isBangla ? 'ডেমো মোড' : 'Demo Mode'}
                   </span>
                 )}

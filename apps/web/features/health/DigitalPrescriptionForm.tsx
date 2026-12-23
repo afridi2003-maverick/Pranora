@@ -59,14 +59,16 @@ export function DigitalPrescriptionForm() {
   const visit = visits.find((v) => v.bookingId === chosenId);
 
   return (
+    <>
+    <h1 className="sr-only">{isBangla ? 'ডিজিটাল প্রেসক্রিপশন' : 'Digital prescription'}</h1>
     <LoadGate state={loadState}>
       {!vet || visits.length === 0 ? (
-        <Card className="p-8 text-center text-foreground">
+        <Card className="p-8 text-center text-content-primary">
           {t(vet ? 'health:prescription.noVisits' : 'health:prescription.vetOnlyNotice')}
         </Card>
       ) : (
         <>
-          <label className="block max-w-4xl mx-auto px-4 pt-6 text-sm font-semibold text-foreground print:hidden">
+          <label className="block max-w-4xl mx-auto px-4 pt-6 text-sm font-semibold text-content-primary print:hidden">
             {t('health:prescription.chooseVisit')}
             <select
               value={visit ? chosenId : ''}
@@ -87,6 +89,7 @@ export function DigitalPrescriptionForm() {
         </>
       )}
     </LoadGate>
+    </>
   );
 }
 
@@ -225,8 +228,8 @@ function PrescriptionEditor({ patient, vet, isBangla }: PrescriptionEditorProps)
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-black text-gray-900">{t.title}</h1>
-          <p className="text-sm text-gray-500">{t.subtitle}</p>
+          <h2 className="text-2xl font-black text-content-primary">{t.title}</h2>
+          <p className="text-sm text-content-secondary">{t.subtitle}</p>
         </div>
 
         {/* View mode toggle */}
@@ -249,13 +252,13 @@ function PrescriptionEditor({ patient, vet, isBangla }: PrescriptionEditorProps)
       </div>
 
       {errorMsg && (
-        <div className="p-4 bg-red-50 border border-red-200 rounded-xl text-red-800 text-sm font-medium">
+        <div className="p-4 bg-danger-soft border border-danger-line rounded-xl text-danger text-sm font-medium">
           {errorMsg}
         </div>
       )}
 
       {isSuccess && (
-        <div className="p-4 bg-green-50 border border-green-200 rounded-xl text-green-800 text-sm font-medium flex items-center justify-between">
+        <div className="p-4 bg-app-tinted border border-stroke-medium rounded-xl text-accent text-sm font-medium flex items-center justify-between">
           <div className="flex items-center gap-2">
             <span>✓</span>
             <span>{t.saveSuccess}</span>
@@ -270,28 +273,28 @@ function PrescriptionEditor({ patient, vet, isBangla }: PrescriptionEditorProps)
       {viewMode === 'edit' && (
         <div className="space-y-6">
           {/* Patient Card Banner */}
-          <Card className="p-4 bg-blue-50/50 border border-blue-100">
+          <Card className="p-4 bg-app-elevated border border-stroke-medium">
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
               <div>
-                <span className="text-gray-400 block">{isBangla ? 'পোষা প্রাণী' : 'Pet'}:</span>
-                <span className="font-bold text-gray-900 text-sm">{patient.petName}</span>
-                <span className="text-gray-500 block capitalize">{patient.species}</span>
+                <span className="text-content-secondary block">{isBangla ? 'পোষা প্রাণী' : 'Pet'}:</span>
+                <span className="font-bold text-content-primary text-sm">{patient.petName}</span>
+                <span className="text-content-secondary block capitalize">{patient.species}</span>
               </div>
               <div>
-                <span className="text-gray-400 block">{isBangla ? 'মালিক' : 'Owner'}:</span>
-                <span className="font-semibold text-gray-800 text-sm">{patient.ownerName}</span>
+                <span className="text-content-secondary block">{isBangla ? 'মালিক' : 'Owner'}:</span>
+                <span className="font-semibold text-content-primary text-sm">{patient.ownerName}</span>
               </div>
               <div>
-                <span className="text-gray-400 block">{isBangla ? 'বুকিং কোড' : 'Booking Code'}:</span>
-                <span className="font-mono font-semibold text-blue-700">{patient.bookingCode}</span>
+                <span className="text-content-secondary block">{isBangla ? 'বুকিং কোড' : 'Booking Code'}:</span>
+                <span className="font-mono font-semibold text-content-primary">{patient.bookingCode}</span>
               </div>
               <div>
-                <span className="text-gray-400 block">{t.date}:</span>
-                <input
+                <span className="text-content-secondary block">{t.date}:</span>
+                <input aria-label={isBangla ? 'ভিজিটের তারিখ' : 'Visit date'}
                   type="date"
                   value={visitDate}
                   onChange={(e) => setVisitDate(e.target.value)}
-                  className="font-mono text-xs border rounded px-2 py-1 bg-white"
+                  className="font-mono text-xs border rounded px-2 py-1 bg-app-card"
                 />
               </div>
             </div>
@@ -299,7 +302,7 @@ function PrescriptionEditor({ patient, vet, isBangla }: PrescriptionEditorProps)
 
           {/* Clinical Findings & Vitals */}
           <Card className="p-5 space-y-4">
-            <h3 className="text-sm font-bold text-gray-900 uppercase tracking-wide">
+            <h3 className="text-sm font-bold text-content-primary uppercase tracking-wide">
               {t.clinicalSection}
             </h3>
 
@@ -332,12 +335,12 @@ function PrescriptionEditor({ patient, vet, isBangla }: PrescriptionEditorProps)
             </div>
 
             <div>
-              <label className="text-xs font-medium text-gray-700 block mb-1">{t.findings}</label>
-              <textarea
+              <label htmlFor="digital-prescription-form-1" className="text-xs font-medium text-content-primary block mb-1">{t.findings}</label>
+              <textarea id="digital-prescription-form-1"
                 rows={2}
                 value={findings}
                 onChange={(e) => setFindings(e.target.value)}
-                className="w-full text-sm border rounded-xl p-3 focus:ring-1 focus:ring-blue-500 outline-none"
+                className="w-full text-sm border rounded-xl p-3 focus:ring-1 focus:ring-stroke-focus outline-none"
               />
             </div>
           </Card>
@@ -346,8 +349,8 @@ function PrescriptionEditor({ patient, vet, isBangla }: PrescriptionEditorProps)
           <Card className="p-5 space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <span className="text-xl font-serif font-black text-blue-700">℞</span>
-                <h3 className="text-sm font-bold text-gray-900 uppercase tracking-wide">
+                <span className="text-xl font-serif font-black text-content-primary">℞</span>
+                <h3 className="text-sm font-bold text-content-primary uppercase tracking-wide">
                   {t.rxSection}
                 </h3>
               </div>
@@ -360,14 +363,14 @@ function PrescriptionEditor({ patient, vet, isBangla }: PrescriptionEditorProps)
               {medicines.map((m, idx) => (
                 <div
                   key={idx}
-                  className="p-4 bg-gray-50 rounded-xl border border-gray-200 space-y-3"
+                  className="p-4 bg-app-elevated rounded-xl border border-stroke-subtle space-y-3"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-bold text-xs text-blue-700 font-mono">#{idx + 1}</span>
+                    <span className="font-bold text-xs text-content-primary font-mono">#{idx + 1}</span>
                     <button
                       type="button"
                       onClick={() => handleRemoveMedicine(idx)}
-                      className="text-xs text-red-600 hover:text-red-700 font-semibold"
+                      className="text-xs text-danger hover:text-danger font-semibold"
                     >
                       {t.remove}
                     </button>
@@ -429,17 +432,17 @@ function PrescriptionEditor({ patient, vet, isBangla }: PrescriptionEditorProps)
 
           {/* Advice & Follow-up */}
           <Card className="p-5 space-y-4">
-            <h3 className="text-sm font-bold text-gray-900 uppercase tracking-wide">
+            <h3 className="text-sm font-bold text-content-primary uppercase tracking-wide">
               {t.adviceSection}
             </h3>
 
             <div>
-              <label className="text-xs font-medium text-gray-700 block mb-1">{t.advice}</label>
-              <textarea
+              <label htmlFor="digital-prescription-form-1" className="text-xs font-medium text-content-primary block mb-1">{t.advice}</label>
+              <textarea id="digital-prescription-form-1"
                 rows={3}
                 value={advice}
                 onChange={(e) => setAdvice(e.target.value)}
-                className="w-full text-sm border rounded-xl p-3 focus:ring-1 focus:ring-blue-500 outline-none"
+                className="w-full text-sm border rounded-xl p-3 focus:ring-1 focus:ring-stroke-focus outline-none"
               />
             </div>
 
@@ -470,12 +473,12 @@ function PrescriptionEditor({ patient, vet, isBangla }: PrescriptionEditorProps)
 
       {/* ── MODE 2: OFFICIAL RX PREVIEW & PRINT PAD ── */}
       {viewMode === 'preview' && (
-        <Card className="p-8 border-2 border-gray-300 bg-white text-gray-900 space-y-6 shadow-md print:shadow-none print:border-none">
+        <Card className="p-8 border-2 border-stroke-medium bg-app-card text-content-primary space-y-6 shadow-md print:shadow-none print:border-none">
           {/* Letterhead Header */}
-          <div className="border-b-2 border-blue-600 pb-4 flex flex-col sm:flex-row justify-between items-start gap-4">
+          <div className="border-b-2 border-stroke-active pb-4 flex flex-col sm:flex-row justify-between items-start gap-4">
             <div>
-              <h2 className="text-xl font-bold text-blue-900">{vetName}</h2>
-              <p className="text-xs text-gray-600">{vet.degrees}</p>
+              <h2 className="text-xl font-bold text-content-primary">{vetName}</h2>
+              <p className="text-xs text-content-secondary">{vet.degrees}</p>
               <div className="mt-1 flex items-center gap-2">
                 <Chip
                   variant="status"
@@ -485,50 +488,50 @@ function PrescriptionEditor({ patient, vet, isBangla }: PrescriptionEditorProps)
               </div>
             </div>
             <div className="sm:text-right">
-              <div className="font-bold text-sm text-gray-800">{patient.clinicName}</div>
-              <div className="text-xs text-gray-500">{patient.clinicPhone}</div>
-              <div className="text-xs text-gray-400 font-mono mt-1">Rx #{patient.bookingCode}</div>
+              <div className="font-bold text-sm text-content-primary">{patient.clinicName}</div>
+              <div className="text-xs text-content-secondary">{patient.clinicPhone}</div>
+              <div className="text-xs text-content-secondary font-mono mt-1">Rx #{patient.bookingCode}</div>
             </div>
           </div>
 
           {/* Patient Details Bar */}
-          <div className="bg-gray-50 p-4 rounded-xl border border-gray-200 grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+          <div className="bg-app-elevated p-4 rounded-xl border border-stroke-subtle grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
             <div>
-              <span className="text-gray-400 block">{isBangla ? 'রোগী' : 'Patient'}:</span>
-              <span className="font-bold text-gray-900 text-sm">{patient.petName}</span>
-              <span className="text-gray-500 block capitalize">{patient.species}</span>
+              <span className="text-content-secondary block">{isBangla ? 'রোগী' : 'Patient'}:</span>
+              <span className="font-bold text-content-primary text-sm">{patient.petName}</span>
+              <span className="text-content-secondary block capitalize">{patient.species}</span>
             </div>
             <div>
-              <span className="text-gray-400 block">{isBangla ? 'মালিক' : 'Owner'}:</span>
-              <span className="font-semibold text-gray-800">{patient.ownerName}</span>
+              <span className="text-content-secondary block">{isBangla ? 'মালিক' : 'Owner'}:</span>
+              <span className="font-semibold text-content-primary">{patient.ownerName}</span>
             </div>
             <div>
-              <span className="text-gray-400 block">{isBangla ? 'ওজন / তাপমাত্রা' : 'Weight / Temp'}:</span>
-              <span className="font-semibold text-gray-800">{weightKg ? `${weightKg} kg` : '—'} · {temperatureC ? `${temperatureC}°C` : '—'}</span>
+              <span className="text-content-secondary block">{isBangla ? 'ওজন / তাপমাত্রা' : 'Weight / Temp'}:</span>
+              <span className="font-semibold text-content-primary">{weightKg ? `${weightKg} kg` : '—'} · {temperatureC ? `${temperatureC}°C` : '—'}</span>
             </div>
             <div>
-              <span className="text-gray-400 block">{t.date}:</span>
-              <span className="font-mono font-semibold text-gray-800">{visitDate}</span>
+              <span className="text-content-secondary block">{t.date}:</span>
+              <span className="font-mono font-semibold text-content-primary">{visitDate}</span>
             </div>
           </div>
 
           {/* Diagnosis & Findings */}
-          <div className="border-b border-gray-200 pb-3 space-y-1 text-xs">
-            <span className="font-bold text-gray-700 uppercase tracking-wide">{t.diagnosis}:</span>{' '}
-            <span className="font-semibold text-blue-800">{diagnosis}</span>
+          <div className="border-b border-stroke-subtle pb-3 space-y-1 text-xs">
+            <span className="font-bold text-content-primary uppercase tracking-wide">{t.diagnosis}:</span>{' '}
+            <span className="font-semibold text-content-primary">{diagnosis}</span>
             {findings && (
-              <p className="text-gray-600 mt-1 italic">{findings}</p>
+              <p className="text-content-secondary mt-1 italic">{findings}</p>
             )}
           </div>
 
           {/* ℞ Symbol and Medicines Table */}
           <div className="space-y-4">
-            <div className="text-4xl font-serif font-black text-blue-900 select-none">
+            <div className="text-4xl font-serif font-black text-content-primary select-none">
               ℞
             </div>
 
-            <div className="divide-y divide-gray-150 border rounded-xl overflow-hidden">
-              <div className="bg-gray-100 text-gray-700 text-xs font-bold px-4 py-2 grid grid-cols-12 gap-2">
+            <div className="divide-y divide-stroke-subtle border rounded-xl overflow-hidden">
+              <div className="bg-app-elevated text-content-primary text-xs font-bold px-4 py-2 grid grid-cols-12 gap-2">
                 <div className="col-span-1">#</div>
                 <div className="col-span-5">{t.medicine}</div>
                 <div className="col-span-2">{t.dosage}</div>
@@ -537,19 +540,19 @@ function PrescriptionEditor({ patient, vet, isBangla }: PrescriptionEditorProps)
               </div>
 
               {medicines.map((m, i) => (
-                <div key={i} className="px-4 py-3 text-xs grid grid-cols-12 gap-2 items-center hover:bg-gray-50">
-                  <div className="col-span-1 font-bold text-gray-400">{i + 1}</div>
+                <div key={i} className="px-4 py-3 text-xs grid grid-cols-12 gap-2 items-center hover:bg-app-elevated">
+                  <div className="col-span-1 font-bold text-content-secondary">{i + 1}</div>
                   <div className="col-span-5">
-                    <span className="font-bold text-gray-900 text-sm block">{m.medicine}</span>
+                    <span className="font-bold text-content-primary text-sm block">{m.medicine}</span>
                     {m.instructions && (
-                      <span className="text-gray-500 italic text-[11px] block mt-0.5">
+                      <span className="text-content-secondary italic text-[11px] block mt-0.5">
                         ↳ {m.instructions}
                       </span>
                     )}
                   </div>
-                  <div className="col-span-2 font-medium text-gray-700">{m.dosage || '—'}</div>
-                  <div className="col-span-2 font-mono text-gray-700">{m.frequency || '—'}</div>
-                  <div className="col-span-2 text-right font-medium text-gray-700">
+                  <div className="col-span-2 font-medium text-content-primary">{m.dosage || '—'}</div>
+                  <div className="col-span-2 font-mono text-content-primary">{m.frequency || '—'}</div>
+                  <div className="col-span-2 text-right font-medium text-content-primary">
                     {m.duration_days ? `${m.duration_days} days` : '—'}
                   </div>
                 </div>
@@ -559,27 +562,27 @@ function PrescriptionEditor({ patient, vet, isBangla }: PrescriptionEditorProps)
 
           {/* Advice */}
           {advice && (
-            <div className="bg-blue-50/40 border border-blue-200 rounded-xl p-4 text-xs space-y-1">
-              <span className="font-bold text-blue-900 uppercase tracking-wide">{t.advice}:</span>
-              <p className="text-gray-700 leading-relaxed">{advice}</p>
+            <div className="bg-app-elevated border border-stroke-medium rounded-xl p-4 text-xs space-y-1">
+              <span className="font-bold text-content-primary uppercase tracking-wide">{t.advice}:</span>
+              <p className="text-content-primary leading-relaxed">{advice}</p>
             </div>
           )}
 
           {/* Footer: Follow up & Signature */}
-          <div className="pt-8 border-t border-gray-200 flex flex-col sm:flex-row justify-between items-end gap-6 text-xs">
+          <div className="pt-8 border-t border-stroke-subtle flex flex-col sm:flex-row justify-between items-end gap-6 text-xs">
             <div>
               {followUpDate && (
-                <div className="p-2.5 bg-amber-50 border border-amber-200 rounded-lg text-amber-900">
+                <div className="p-2.5 bg-warning-soft border border-warning-line rounded-lg text-warning">
                   <span className="font-bold">{t.followUp}:</span> {followUpDate}
                 </div>
               )}
             </div>
 
             <div className="text-center sm:text-right">
-              <div className="w-48 border-b border-gray-400 mb-1" />
-              <div className="font-bold text-gray-800">{vetName}</div>
-              <div className="text-gray-500 font-mono text-[11px]">{vet.bvcRegNo}</div>
-              <div className={`text-xs font-bold mt-1 ${isSuccess ? 'text-green-800' : 'text-red-700'}`}>
+              <div className="w-48 border-b border-stroke-medium mb-1" />
+              <div className="font-bold text-content-primary">{vetName}</div>
+              <div className="text-content-secondary font-mono text-[11px]">{vet.bvcRegNo}</div>
+              <div className={`text-xs font-bold mt-1 ${isSuccess ? 'text-accent' : 'text-danger'}`}>
                 {translate(isSuccess ? 'health:prescription.issued' : 'health:prescription.draft')}
               </div>
             </div>

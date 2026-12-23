@@ -41,7 +41,7 @@ export const Switch: React.FC<SwitchProps> = ({
 
   return (
     <div
-      className={`inline-flex items-center gap-3 min-h-[44px] cursor-pointer select-none ${
+      className={`inline-flex items-center gap-3 min-h-[48px] cursor-pointer select-none ${
         disabled ? 'opacity-50 cursor-not-allowed' : ''
       } ${className}`}
       onClick={toggle}
@@ -54,13 +54,13 @@ export const Switch: React.FC<SwitchProps> = ({
         disabled={disabled}
         onKeyDown={handleKeyDown}
         className={`relative inline-flex shrink-0 transition-colors duration-200 ease-in-out rounded-full border-2 border-transparent cursor-pointer
-          focus:outline-none focus-visible:ring-2 focus-visible:ring-green-600 focus-visible:ring-offset-2
+          focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus focus-visible:ring-offset-2
           ${isSmall ? 'w-9 h-5' : 'w-12 h-6'}
-          ${checked ? 'bg-green-600' : 'bg-gray-300 dark:bg-gray-700'}
+          ${checked ? 'bg-green-600' : 'bg-app-elevated'}
         `}
       >
         <span
-          className={`pointer-events-none inline-block rounded-full bg-white shadow-1 transform transition duration-200 ease-in-out
+          className={`pointer-events-none inline-block rounded-full bg-app-card shadow-1 transform transition duration-200 ease-in-out
             ${isSmall ? 'w-4 h-4' : 'w-5 h-5'}
             ${
               checked

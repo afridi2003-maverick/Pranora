@@ -88,18 +88,18 @@ export default function RescuerAssignmentsPage() {
   };
 
   return (
-    <div className="min-h-screen bg-neutral-50 dark:bg-neutral-950 text-foreground">
+    <div className="min-h-screen bg-app-bg text-content-primary">
       <main className="max-w-4xl mx-auto px-4 sm:px-6 py-8">
         {/* Header & Coordinator Action */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
           <div>
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-green-50 dark:bg-green-950/40 text-primary border border-green-200 dark:border-green-800 text-xs font-semibold mb-2">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-app-tinted text-primary border border-stroke-medium text-xs font-semibold mb-2">
               🚑 {isBangla ? 'উদ্ধারকারী পোর্টাল' : 'Rescuer Portal'}
             </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-foreground">
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-content-primary">
               {isBangla ? 'দায়িত্বপ্রাপ্ত ও প্রস্তাবিত কেসসমূহ' : 'Assigned & Offered Rescue Cases'}
             </h1>
-            <p className="text-sm text-neutral-600 dark:text-neutral-400 mt-1">
+            <p className="text-sm text-content-secondary mt-1">
               {isBangla
                 ? 'সমন্বয়কারী দল কর্তৃক আপনাকে পাঠানো কেস গ্রহণ বা প্রত্যাখ্যান করুন এবং চলমান উদ্ধার কাজ পরিচালনা করুন।'
                 : 'Accept or decline dispatched cases and manage active on-site rescues.'}
@@ -110,7 +110,7 @@ export default function RescuerAssignmentsPage() {
 
         <LoadGate state={loadState}>
           {!isRescuer ? (
-            <Card className="p-8 text-center text-foreground">{t('rescue:rescuer.notRescuer')}</Card>
+            <Card className="p-8 text-center text-content-primary">{t('rescue:rescuer.notRescuer')}</Card>
           ) : (
             <>
               <RescuerProfileCard

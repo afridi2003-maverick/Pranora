@@ -106,8 +106,8 @@ export function AdminAppReleaseCard() {
         <span
           className={`px-3 py-1 rounded-full text-xs font-semibold ${
             status === 'public'
-              ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
-              : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
+              ? 'bg-app-tinted text-accent'
+              : 'bg-warning-soft text-warning'
           }`}
         >
           {status === 'public'
@@ -123,7 +123,7 @@ export function AdminAppReleaseCard() {
       {errorMsg && (
         <div
           role="alert"
-          className="p-3 rounded-lg border border-red-300 dark:border-red-800 bg-red-50 dark:bg-red-900/30 text-sm text-red-700 dark:text-red-200"
+          className="p-3 rounded-lg border border-danger-line bg-danger-soft text-sm text-danger"
         >
           {errorMsg}
         </div>

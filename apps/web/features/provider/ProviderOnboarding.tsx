@@ -198,7 +198,7 @@ export function ProviderOnboarding() {
     return (
       <div className="max-w-xl mx-auto py-12 px-4">
         <Card className="p-8 text-center space-y-6">
-          <div className="w-16 h-16 bg-brand-primary/10 text-brand-primary rounded-full flex items-center justify-center mx-auto text-3xl font-bold">
+          <div className="w-16 h-16 bg-app-tinted text-accent rounded-full flex items-center justify-center mx-auto text-3xl font-bold">
             ✓
           </div>
           <h2 className="text-2xl font-bold text-content-primary">
@@ -252,7 +252,7 @@ export function ProviderOnboarding() {
       </div>
 
       {errorMessage && (
-        <div className="p-4 bg-status-emergency/10 border border-status-emergency/30 rounded-lg text-sm text-status-emergency">
+        <div className="p-4 bg-danger-soft border border-danger-line rounded-lg text-sm text-danger">
           {errorMessage}
         </div>
       )}
@@ -266,13 +266,13 @@ export function ProviderOnboarding() {
             </h2>
 
             <div>
-              <label className="text-sm font-medium text-content-primary mb-1 block">
+              <label htmlFor="provider-onboarding-1" className="text-sm font-medium text-content-primary mb-1 block">
                 {isBangla ? 'প্রতিষ্ঠানের ধরণ *' : 'Provider Type *'}
               </label>
-              <select
+              <select id="provider-onboarding-1"
                 value={type}
                 onChange={(e) => setType(e.target.value as ProviderType)}
-                className="w-full text-sm px-3 py-2 border rounded-md bg-surface-primary text-content-primary"
+                className="w-full text-sm px-3 py-2 border rounded-md bg-app-card text-content-primary"
               >
                 {PROVIDER_TYPES.map((pt) => (
                   <option key={pt.id} value={pt.id}>
@@ -371,7 +371,7 @@ export function ProviderOnboarding() {
                   id="is24h"
                   checked={is24h}
                   onChange={(e) => setIs24h(e.target.checked)}
-                  className="w-4 h-4 text-brand-primary rounded"
+                  className="w-4 h-4 text-accent rounded"
                 />
                 <label htmlFor="is24h" className="text-sm text-content-primary">
                   {isBangla ? '২৪ ঘণ্টা খোলা থাকে (24/7 Service)' : '24/7 Clinic Open'}
@@ -384,7 +384,7 @@ export function ProviderOnboarding() {
                   id="hasEmergency"
                   checked={hasEmergency}
                   onChange={(e) => setHasEmergency(e.target.checked)}
-                  className="w-4 h-4 text-brand-primary rounded"
+                  className="w-4 h-4 text-accent rounded"
                 />
                 <label htmlFor="hasEmergency" className="text-sm text-content-primary">
                   {isBangla ? 'জরুরি চিকিৎসা সেবা (Emergency Care) প্রস্তুত' : 'Emergency Critical Care Available'}
@@ -397,7 +397,7 @@ export function ProviderOnboarding() {
                   id="offersHomeVisit"
                   checked={offersHomeVisit}
                   onChange={(e) => setOffersHomeVisit(e.target.checked)}
-                  className="w-4 h-4 text-brand-primary rounded"
+                  className="w-4 h-4 text-accent rounded"
                 />
                 <label htmlFor="offersHomeVisit" className="text-sm text-content-primary">
                   {isBangla ? 'হোম ভিজিট সেবা প্রদান করা হয়' : 'Offers Home Visits'}
@@ -406,10 +406,10 @@ export function ProviderOnboarding() {
             </div>
 
             <div className="pt-2">
-              <label className="text-sm font-medium text-content-primary mb-1 block">
+              <label htmlFor="provider-onboarding-2" className="text-sm font-medium text-content-primary mb-1 block">
                 {isBangla ? 'অ্যাপয়েন্টমেন্ট বাতিলের কাট-অফ সময় (ঘণ্টা)' : 'Cancellation Cut-off Window (Hours)'}
               </label>
-              <input
+              <input id="provider-onboarding-2"
                 type="number"
                 min="0"
                 max="48"
@@ -433,7 +433,7 @@ export function ProviderOnboarding() {
                       onClick={() => toggleSpecies(spec.id)}
                       className={`p-2.5 rounded-lg border text-xs text-left transition-colors ${
                         checked
-                          ? 'border-brand-primary bg-brand-primary/10 text-brand-primary font-bold'
+                          ? 'border-stroke-active bg-app-tinted text-accent font-bold'
                           : 'border-stroke-subtle text-content-secondary'
                       }`}
                     >
@@ -477,7 +477,7 @@ export function ProviderOnboarding() {
                       </label>
                       {!h.isClosed && (
                         <div className="flex items-center gap-2">
-                          <input
+                          <input aria-label={isBangla ? 'খোলার সময়' : 'Opening time'}
                             type="time"
                             value={h.openTime}
                             onChange={(e) => {
@@ -490,7 +490,7 @@ export function ProviderOnboarding() {
                             className="text-xs px-2 py-1 border rounded"
                           />
                           <span className="text-xs text-content-secondary">–</span>
-                          <input
+                          <input aria-label={isBangla ? 'বন্ধের সময়' : 'Closing time'}
                             type="time"
                             value={h.closeTime}
                             onChange={(e) => {
@@ -521,12 +521,12 @@ export function ProviderOnboarding() {
 
             <div className="space-y-2">
               {services.map((svc, i) => (
-                <div key={i} className="flex justify-between items-center p-3 bg-surface-secondary rounded-lg text-sm">
+                <div key={i} className="flex justify-between items-center p-3 bg-app-elevated rounded-lg text-sm">
                   <div>
                     <div className="font-semibold text-content-primary">{svc.serviceName}</div>
                     <div className="text-xs text-content-secondary">⏱ {svc.durationMinutes} mins</div>
                   </div>
-                  <div className="font-bold text-brand-primary">৳{svc.price}</div>
+                  <div className="font-bold text-accent">৳{svc.price}</div>
                 </div>
               ))}
             </div>
@@ -549,7 +549,7 @@ export function ProviderOnboarding() {
                     </option>
                   ))}
                 </select>
-                <input
+                <input aria-label={isBangla ? 'মূল্য (৳)' : 'Price (৳)'}
                   type="number"
                   placeholder="৳"
                   value={newServicePrice}
@@ -572,11 +572,11 @@ export function ProviderOnboarding() {
             </h2>
 
             <div className="space-y-2">
-              <label className="text-sm font-medium text-content-primary block">
+              <label htmlFor="provider-onboarding-1" className="text-sm font-medium text-content-primary block">
                 {isBangla ? 'ট্রেড লাইসেন্স বা পেশাগত সার্টিফিকেটের লিংক:' : 'Trade License / BVC Certificate URLs:'}
               </label>
               <div className="flex gap-2">
-                <input
+                <input id="provider-onboarding-1"
                   type="url"
                   placeholder="https://example.com/license.pdf"
                   value={docUrl}
@@ -596,7 +596,7 @@ export function ProviderOnboarding() {
               )}
             </div>
 
-            <div className="bg-surface-secondary p-4 rounded-lg space-y-2 text-sm mt-4">
+            <div className="bg-app-elevated p-4 rounded-lg space-y-2 text-sm mt-4">
               <div className="flex justify-between">
                 <span className="text-content-secondary">{isBangla ? 'নাম:' : 'Clinic:'}</span>
                 <span className="font-bold text-content-primary">{name}</span>

@@ -71,9 +71,9 @@ export function ServiceGrid() {
   return (
     <div className="w-full">
       <div className="text-center mb-8">
-        <h2 className="text-2xl sm:text-3xl font-bold text-content-primary mb-2">
+        <h1 className="text-2xl sm:text-3xl font-bold text-content-primary mb-2">
           {t('services:catalog.title')}
-        </h2>
+        </h1>
         <p className="text-content-secondary text-sm sm:text-base max-w-xl mx-auto">
           {t('services:catalog.subtitle')}
         </p>
@@ -89,7 +89,7 @@ export function ServiceGrid() {
                 key={cat.slug}
                 isInteractive
                 onClick={() => handleNavigate(cat.navigateTo)}
-                className="flex flex-col items-center justify-center p-5 text-center bg-app-card border border-stroke-subtle hover:border-green-500 hover:shadow-md transition-all group"
+                className="flex flex-col items-center justify-center p-5 text-center bg-app-card border border-stroke-subtle hover:border-stroke-active hover:shadow-md transition-all group"
               >
                 <span className="text-4xl mb-3 group-hover:scale-110 transition-transform select-none">
                   {cat.icon}
@@ -110,7 +110,7 @@ export function ServiceGrid() {
           return (
             <Card
               key={cat.slug}
-              className="flex flex-col items-center justify-center p-5 text-center bg-gray-50/70 border border-dashed border-gray-200 opacity-60 cursor-not-allowed select-none"
+              className="flex flex-col items-center justify-center p-5 text-center bg-app-elevated border border-dashed border-stroke-subtle opacity-60 cursor-not-allowed select-none"
             >
               <span className="text-4xl mb-3 grayscale opacity-70">
                 {cat.icon}

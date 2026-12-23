@@ -32,7 +32,7 @@ export const ProgressBar: React.FC<ProgressBarProps> = ({
           {showPercentage && <span>{Math.round(clampedValue)}%</span>}
         </div>
       )}
-      <div className="w-full h-2 rounded-full bg-gray-200 dark:bg-gray-800 overflow-hidden">
+      <div className="w-full h-2 rounded-full bg-app-elevated overflow-hidden">
         <div
           className={`h-full rounded-full transition-all duration-300 ease-out ${barColors}`}
           style={{ width: `${clampedValue}%` }}
@@ -68,8 +68,8 @@ export const StepTracker: React.FC<StepTrackerProps> = ({
                     isCompleted
                       ? 'bg-green-600 text-white'
                       : isCurrent
-                      ? 'bg-green-100 dark:bg-green-900 border-2 border-green-600 dark:border-lime-400 text-green-700 dark:text-lime-300 ring-2 ring-green-600/20'
-                      : 'bg-gray-100 dark:bg-gray-800 text-content-disabled border border-stroke-subtle'
+                      ? 'bg-app-tinted border-2 border-stroke-active text-accent ring-2 ring-stroke-focus'
+                      : 'bg-app-elevated text-content-disabled border border-stroke-subtle'
                   }
                 `}
               >
@@ -78,7 +78,7 @@ export const StepTracker: React.FC<StepTrackerProps> = ({
               <span
                 className={`text-[11px] sm:text-xs leading-tight max-w-[70px] ${
                   isCurrent
-                    ? 'font-bold text-green-700 dark:text-lime-300'
+                    ? 'font-bold text-accent'
                     : isCompleted
                     ? 'font-medium text-content-primary'
                     : 'text-content-disabled'

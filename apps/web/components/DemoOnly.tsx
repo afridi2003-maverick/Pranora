@@ -21,10 +21,10 @@ export function DemoOnly({ liveHref, children }: { liveHref: string; children: R
 
   if (isLoading || isLive) {
     return (
-      <div className="max-w-6xl mx-auto px-4 py-8">
+      <main className="max-w-6xl mx-auto px-4 py-8">
         <Skeleton className="h-48 w-full rounded-xl" />
-      </div>
+      </main>
     );
   }
-  return <>{children}</>;
+  return <main>{children}</main>;
 }

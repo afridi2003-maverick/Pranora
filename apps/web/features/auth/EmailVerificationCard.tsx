@@ -224,8 +224,8 @@ export function EmailVerificationCard({
         <span
           className={`shrink-0 px-2.5 py-1 rounded-full text-xs font-semibold ${
             statusData?.emailVerified || profile?.email_verified
-              ? 'bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-lime-300'
-              : 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200'
+              ? 'bg-app-tinted text-accent'
+              : 'bg-warning-soft text-warning'
           }`}
         >
           {statusData?.emailVerified || profile?.email_verified
@@ -239,7 +239,7 @@ export function EmailVerificationCard({
       </div>
 
       {!isLive && (
-        <div className="p-3 rounded-lg border border-amber-300 bg-amber-50 dark:bg-amber-900/30 text-amber-900 dark:text-amber-200 text-xs">
+        <div className="p-3 rounded-lg border border-warning-line bg-warning-soft text-warning text-xs">
           {t('auth:emailCode.demo')}
         </div>
       )}
@@ -249,7 +249,7 @@ export function EmailVerificationCard({
           <span>
             {isBangla
               ? 'কোড পাঠাতে আগে আপনার অ্যাকাউন্টে লগইন করুন।'
-              : 'Sign in to your account to send a 6-digit verification code.'}
+              : 'Sign in to your account send a 6-digit verification code.'}
           </span>
           <Link href={`/${locale}/login`}>
             <Button variant="primary" size="sm">
@@ -260,19 +260,19 @@ export function EmailVerificationCard({
       )}
 
       {errorMsg && (
-        <div className="p-3 text-sm text-red-700 bg-red-50 dark:bg-red-900/30 dark:text-red-200 rounded-lg border border-red-200 dark:border-red-800">
+        <div className="p-3 text-sm text-danger bg-danger-soft rounded-lg border border-danger-line">
           {errorMsg}
         </div>
       )}
 
       {infoMsg && (
-        <div className="p-3 text-sm text-green-700 bg-green-50 dark:bg-green-900/30 dark:text-green-200 rounded-lg border border-green-200 dark:border-green-800">
+        <div className="p-3 text-sm text-accent bg-app-tinted rounded-lg border border-stroke-medium">
           {infoMsg}
         </div>
       )}
 
       {demoHint && (
-        <div className="p-3 rounded-lg border border-dashed border-green-600/50 bg-app-elevated text-xs space-y-1.5">
+        <div className="p-3 rounded-lg border border-dashed border-stroke-medium bg-app-elevated text-xs space-y-1.5">
           <div className="font-semibold text-content-primary">
             {isBangla ? 'ডেমো টেস্টিং তথ্য:' : 'Local Demo Verification Preview:'}
           </div>
@@ -285,7 +285,7 @@ export function EmailVerificationCard({
             <div>
               <Link
                 href={`/${locale}/verify-email?token=${encodeURIComponent(demoHint.token)}`}
-                className="text-green-700 dark:text-lime-400 underline font-medium"
+                className="text-accent underline font-medium"
               >
                 {isBangla ? 'অথবা সরাসরি ভেরিফাই লিংকে ক্লিক করুন →' : 'Or click verification link directly →'}
               </Link>
@@ -297,10 +297,10 @@ export function EmailVerificationCard({
       {step === 'input' ? (
         <form onSubmit={handleRequestVerification} className="space-y-4">
           <div>
-            <label className="block text-xs font-semibold text-content-secondary mb-1">
+            <label htmlFor="email-verification-card-1" className="block text-xs font-semibold text-content-secondary mb-1">
               {isBangla ? 'ইমেইল ঠিকানা' : 'Email Address'}
             </label>
-            <Input
+            <Input id="email-verification-card-1"
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
@@ -343,17 +343,17 @@ export function EmailVerificationCard({
                 setCode('');
                 setErrorMsg(null);
               }}
-              className="text-green-700 dark:text-lime-400 hover:underline cursor-pointer"
+              className="text-accent hover:underline cursor-pointer"
             >
               {isBangla ? 'ইমেইল পরিবর্তন করুন' : 'Change email'}
             </button>
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-content-secondary mb-1">
+            <label htmlFor="email-verification-card-2" className="block text-xs font-semibold text-content-secondary mb-1">
               {isBangla ? '৬ সংখ্যার ভেরিফিকেশন কোড' : '6-Digit Verification Code'}
             </label>
-            <Input
+            <Input id="email-verification-card-2"
               type="text"
               maxLength={6}
               value={code}
@@ -392,7 +392,7 @@ export function EmailVerificationCard({
                 type="button"
                 onClick={() => void handleRequestVerification()}
                 disabled={isLoading}
-                className="text-xs font-semibold text-green-700 dark:text-lime-400 hover:underline cursor-pointer"
+                className="text-xs font-semibold text-accent hover:underline cursor-pointer"
               >
                 {isBangla ? 'আবার কোড পাঠান' : 'Resend Code'}
               </button>

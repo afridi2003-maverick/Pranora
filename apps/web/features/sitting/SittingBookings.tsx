@@ -59,24 +59,24 @@ export function SittingBookings({ onRefreshTrigger = 0 }: SittingBookingsProps) 
   const getStatusBadge = (status: SittingBooking['status']) => {
     switch (status) {
       case 'confirmed':
-        return <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-green-100 text-green-800 border border-green-200">
+        return <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-app-tinted text-accent border border-stroke-medium">
           {t(`sitting:bookings.status.${status}` as any)}
         </span>;
       case 'in_progress':
-        return <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-100 text-blue-800 border border-blue-200">
+        return <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-app-elevated text-content-primary border border-stroke-medium">
           {t(`sitting:bookings.status.${status}` as any)}
         </span>;
       case 'completed':
-        return <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-gray-100 text-gray-800 border border-gray-200">
+        return <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-app-elevated text-content-primary border border-stroke-subtle">
           {t(`sitting:bookings.status.${status}` as any)}
         </span>;
       case 'cancelled':
-        return <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-red-100 text-red-800 border border-red-200">
+        return <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-danger-soft text-danger border border-danger-line">
           {t(`sitting:bookings.status.${status}` as any)}
         </span>;
       case 'pending':
       default:
-        return <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 border border-amber-200">
+        return <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-warning-soft text-warning border border-warning-line">
           {t(`sitting:bookings.status.pending` as any)}
         </span>;
     }
@@ -86,7 +86,7 @@ export function SittingBookings({ onRefreshTrigger = 0 }: SittingBookingsProps) 
 
   if (bookings.length === 0) {
     return (
-      <div className="py-16 text-center bg-gray-50/60 rounded-2xl border border-dashed border-gray-200">
+      <div className="py-16 text-center bg-app-elevated rounded-2xl border border-dashed border-stroke-subtle">
         <span className="text-5xl block mb-3">📅</span>
         <h4 className="text-lg font-bold text-content-primary mb-1">
           {t('sitting:bookings.empty')}
@@ -103,13 +103,13 @@ export function SittingBookings({ onRefreshTrigger = 0 }: SittingBookingsProps) 
   return (
     <div className="space-y-4">
       {actionSuccess && (
-        <div className="p-3 bg-green-50 text-green-800 rounded-xl text-sm border border-green-200 animate-in fade-in">
+        <div className="p-3 bg-app-tinted text-accent rounded-xl text-sm border border-stroke-medium animate-in fade-in">
           {actionSuccess}
         </div>
       )}
 
       {actionError && (
-        <div role="alert" className="p-3 bg-red-50 text-red-800 rounded-xl text-sm border border-red-200">
+        <div role="alert" className="p-3 bg-danger-soft text-danger rounded-xl text-sm border border-danger-line">
           {actionError}
         </div>
       )}
@@ -117,9 +117,9 @@ export function SittingBookings({ onRefreshTrigger = 0 }: SittingBookingsProps) 
       {bookings.map((b) => (
         <Card
           key={b.id}
-          className="p-5 border border-gray-200/80 hover:border-gray-300 transition-all bg-white"
+          className="p-5 border border-stroke-subtle hover:border-stroke-medium transition-all bg-app-card"
         >
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-gray-100">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-stroke-subtle">
             <div>
               <div className="flex items-center space-x-2">
                 <span className="text-lg font-bold text-content-primary">
@@ -129,7 +129,7 @@ export function SittingBookings({ onRefreshTrigger = 0 }: SittingBookingsProps) 
               </div>
               <p className="text-sm text-content-secondary mt-0.5">
                 {t('sitting:bookings.sitter')}:{' '}
-                <span className="font-semibold text-gray-800">
+                <span className="font-semibold text-content-primary">
                   {b.sitter
                     ? isBangla
                       ? b.sitter.full_name_bn
@@ -139,7 +139,7 @@ export function SittingBookings({ onRefreshTrigger = 0 }: SittingBookingsProps) 
               </p>
             </div>
             <div className="text-left sm:text-right">
-              <span className="text-xl font-bold text-green-700">৳ {b.total_price}</span>
+              <span className="text-xl font-bold text-accent">৳ {b.total_price}</span>
               <p className="text-xs text-content-secondary">
                 ({t(`sitting:modal.${b.payment_method}` as any)})
               </p>
@@ -148,7 +148,7 @@ export function SittingBookings({ onRefreshTrigger = 0 }: SittingBookingsProps) 
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 py-3 text-xs text-content-secondary">
             <div>
-              <span className="font-semibold block text-gray-700">
+              <span className="font-semibold block text-content-primary">
                 {t('sitting:bookings.dateTime')}:
               </span>
               <span>
@@ -156,7 +156,7 @@ export function SittingBookings({ onRefreshTrigger = 0 }: SittingBookingsProps) 
               </span>
             </div>
             <div>
-              <span className="font-semibold block text-gray-700">
+              <span className="font-semibold block text-content-primary">
                 {t('sitting:bookings.duration')}:
               </span>
               <span>
@@ -164,7 +164,7 @@ export function SittingBookings({ onRefreshTrigger = 0 }: SittingBookingsProps) 
               </span>
             </div>
             <div>
-              <span className="font-semibold block text-gray-700">
+              <span className="font-semibold block text-content-primary">
                 {t('sitting:bookings.address')}:
               </span>
               <span className="truncate block" title={b.address}>
@@ -174,8 +174,8 @@ export function SittingBookings({ onRefreshTrigger = 0 }: SittingBookingsProps) 
           </div>
 
           {b.notes && (
-            <div className="bg-gray-50 p-2.5 rounded-lg text-xs text-gray-600 mt-1 mb-2">
-              <span className="font-medium text-gray-800">নোট: </span>
+            <div className="bg-app-elevated p-2.5 rounded-lg text-xs text-content-secondary mt-1 mb-2">
+              <span className="font-medium text-content-primary">{isBangla ? 'নোট: ' : 'Note: '}</span>
               {b.notes}
             </div>
           )}
@@ -186,7 +186,7 @@ export function SittingBookings({ onRefreshTrigger = 0 }: SittingBookingsProps) 
                 variant="secondary"
                 size="sm"
                 onClick={() => handleCancel(b.id)}
-                className="text-red-600 border-red-200 hover:bg-red-50 hover:border-red-300"
+                className="text-danger border-danger-line hover:bg-danger-soft hover:border-danger-line"
               >
                 {t('sitting:bookings.cancelBtn')}
               </Button>

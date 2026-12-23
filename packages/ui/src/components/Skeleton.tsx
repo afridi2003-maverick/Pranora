@@ -29,7 +29,7 @@ export const Skeleton: React.FC<SkeletonProps> = ({
   return (
     <div
       aria-hidden="true"
-      className={`animate-pulse bg-gray-200 dark:bg-green-950/60 ${variantStyles} ${className}`}
+      className={`animate-pulse bg-app-elevated ${variantStyles} ${className}`}
       style={inlineStyles}
       {...props}
     />

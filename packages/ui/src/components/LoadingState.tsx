@@ -21,7 +21,7 @@ export const Spinner: React.FC<{ size?: 'sm' | 'md' | 'lg'; className?: string }
 
   return (
     <Loader2
-      className={`animate-spin text-green-600 dark:text-lime-400 ${sizeClasses} ${className}`}
+      className={`animate-spin text-accent ${sizeClasses} ${className}`}
       aria-hidden="true"
     />
   );
@@ -71,7 +71,7 @@ export const LoadingState: React.FC<LoadingStateProps> = ({
       aria-live="polite"
       className={`flex flex-col items-center justify-center p-8 sm:p-12 text-center rounded-xl bg-app-card border border-stroke-subtle shadow-1 ${className}`}
     >
-      <div className="w-14 h-14 rounded-full bg-green-50 dark:bg-green-900/40 flex items-center justify-center mb-3">
+      <div className="w-14 h-14 rounded-full bg-app-tinted flex items-center justify-center mb-3">
         <Spinner size={size} />
       </div>
       <p className="text-base font-semibold text-content-primary leading-snug">{message}</p>

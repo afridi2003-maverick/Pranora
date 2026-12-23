@@ -171,7 +171,7 @@ export function RescueCaseDetails({
       />
 
       {/* 1. Header Card */}
-      <Card className="p-6 bg-white dark:bg-neutral-900 border-stroke-subtle shadow-sm space-y-4">
+      <Card className="p-6 bg-app-card border-stroke-subtle shadow-sm space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-stroke-subtle">
           <div className="flex items-center gap-3">
             <span className="text-3xl">
@@ -185,20 +185,20 @@ export function RescueCaseDetails({
             </span>
             <div>
               <div className="flex items-center gap-2">
-                <h1 className="text-xl sm:text-2xl font-bold text-foreground capitalize">
+                <h2 className="text-xl sm:text-2xl font-bold text-content-primary capitalize">
                   {report.species} · {report.kind}
-                </h1>
+                </h2>
                 <span
                   className={`px-2.5 py-0.5 rounded-full text-xs font-semibold capitalize ${
                     isClosed
-                      ? 'bg-neutral-200 dark:bg-neutral-800 text-neutral-800 dark:text-neutral-200'
-                      : 'bg-green-50 dark:bg-green-950/40 text-green-800 dark:text-green-300 border border-green-200 dark:border-green-800'
+                      ? 'bg-app-elevated text-content-primary'
+                      : 'bg-app-tinted text-accent border border-stroke-medium'
                   }`}
                 >
                   {rescueCase.status.replace('_', ' ')}
                 </span>
               </div>
-              <p className="text-xs font-mono text-neutral-500 mt-0.5">
+              <p className="text-xs font-mono text-content-secondary mt-0.5">
                 Case ID: {rescueCase.id} · Report ID: {report.id}
               </p>
             </div>
@@ -208,9 +208,9 @@ export function RescueCaseDetails({
             <span
               className={`text-xs px-3 py-1 rounded-full font-bold uppercase ${
                 report.urgency === 'critical'
-                  ? 'bg-red-600 text-white animate-pulse'
+                  ? 'bg-emergency-600 text-white animate-pulse'
                   : report.urgency === 'high'
-                  ? 'bg-amber-600 text-white'
+                  ? 'bg-warning-solid text-white'
                   : 'bg-green-700 text-white'
               }`}
             >
@@ -234,28 +234,28 @@ export function RescueCaseDetails({
 
         {/* Closed Outcome Showcase Banner */}
         {isClosed && rescueCase.outcome && (
-          <div className="p-4 rounded-xl bg-green-50 dark:bg-green-950/40 border border-green-300 dark:border-green-800 space-y-2">
+          <div className="p-4 rounded-xl bg-app-tinted border border-stroke-medium space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <span className="text-2xl">🏆</span>
                 <div>
-                  <h4 className="text-sm font-bold text-green-900 dark:text-green-200">
+                  <h4 className="text-sm font-bold text-accent">
                     {isBangla ? 'কেস সম্পন্ন ও ফলাফল রেকর্ডকৃত' : 'Case Closed with Recorded Outcome'}
                   </h4>
-                  <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-green-200 dark:bg-green-800 text-green-900 dark:text-green-100 uppercase">
+                  <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-app-tinted text-accent uppercase">
                     {rescueCase.outcome}
                   </span>
                 </div>
               </div>
               {rescueCase.closed_at && (
-                <span className="text-xs text-green-700 dark:text-green-400">
+                <span className="text-xs text-accent">
                   🕒 {new Date(rescueCase.closed_at).toLocaleString(isBangla ? 'bn-BD' : 'en-US')}
                 </span>
               )}
             </div>
 
             {rescueCase.outcome_note && (
-              <p className="text-xs text-green-800 dark:text-green-300 italic pt-1">
+              <p className="text-xs text-accent italic pt-1">
                 &ldquo;{rescueCase.outcome_note}&rdquo;
               </p>
             )}
@@ -266,7 +266,7 @@ export function RescueCaseDetails({
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {/* Photos */}
           <div className="md:col-span-1 space-y-2">
-            <h4 className="text-xs font-semibold text-neutral-500 uppercase">
+            <h4 className="text-xs font-semibold text-content-secondary uppercase">
               {isBangla ? 'রিপোর্টকৃত ছবি' : 'Report Photos'}
             </h4>
             {report.photos && report.photos.length > 0 ? (
@@ -278,7 +278,7 @@ export function RescueCaseDetails({
                 ))}
               </div>
             ) : (
-              <div className="aspect-video rounded-xl bg-neutral-100 dark:bg-neutral-800 flex items-center justify-center text-xs text-neutral-400">
+              <div className="aspect-video rounded-xl bg-app-elevated flex items-center justify-center text-xs text-content-secondary">
                 {isBangla ? 'ছবি নেই' : 'No photos'}
               </div>
             )}
@@ -287,14 +287,14 @@ export function RescueCaseDetails({
           {/* Details & Location */}
           <div className="md:col-span-2 space-y-3">
             <div>
-              <h4 className="text-xs font-semibold text-neutral-500 uppercase mb-1">
+              <h4 className="text-xs font-semibold text-content-secondary uppercase mb-1">
                 {isBangla ? 'ঘটনাস্থল ও এলাকা' : 'Incident Location'}
               </h4>
-              <p className="text-sm font-semibold text-foreground flex items-center gap-1.5">
+              <p className="text-sm font-semibold text-content-primary flex items-center gap-1.5">
                 <span>📍</span> {report.area_text || (isBangla ? 'এলাকা নির্ধারিত নয়' : 'Location unspecified')}
               </p>
               {Boolean(report.location) && (
-                <p className="text-xs font-mono text-neutral-400 mt-0.5">
+                <p className="text-xs font-mono text-content-secondary mt-0.5">
                   Coordinates: {String(report.location)}
                 </p>
               )}
@@ -302,10 +302,10 @@ export function RescueCaseDetails({
 
             {report.description && (
               <div>
-                <h4 className="text-xs font-semibold text-neutral-500 uppercase mb-1">
+                <h4 className="text-xs font-semibold text-content-secondary uppercase mb-1">
                   {isBangla ? 'প্রাথমিক বিবরণ' : 'Initial Description'}
                 </h4>
-                <p className="text-xs text-neutral-700 dark:text-neutral-300 leading-relaxed bg-neutral-50 dark:bg-neutral-800/40 p-3 rounded-xl border border-stroke-subtle">
+                <p className="text-xs text-content-primary leading-relaxed bg-app-elevated p-3 rounded-xl border border-stroke-subtle">
                   {report.description}
                 </p>
               </div>
@@ -313,12 +313,12 @@ export function RescueCaseDetails({
 
             {/* Confidential Hotline for Rescuer / Admin */}
             {report.contact_phone && (
-              <div className="p-3 rounded-xl bg-green-50 dark:bg-green-950/30 border border-green-200 dark:border-green-800/60 flex items-center justify-between">
+              <div className="p-3 rounded-xl bg-app-tinted border border-stroke-medium flex items-center justify-between">
                 <div>
-                  <span className="text-xs font-semibold text-green-900 dark:text-green-300 block">
+                  <span className="text-xs font-semibold text-accent block">
                     📞 {isBangla ? 'রিপোর্টার হটলাইন (গোপনীয়)' : 'Reporter Direct Contact (Confidential)'}
                   </span>
-                  <span className="font-mono text-sm font-bold text-green-800 dark:text-green-400">
+                  <span className="font-mono text-sm font-bold text-accent">
                     {report.contact_phone}
                   </span>
                 </div>

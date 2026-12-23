@@ -105,11 +105,11 @@ export default function ProviderPayoutsPage() {
   };
 
   return (
-    <div className="min-h-screen bg-app-bg py-8 px-4 font-bangla">
+    <main className="min-h-screen bg-app-bg py-8 px-4 font-bangla">
       <div className="max-w-5xl mx-auto space-y-6">
         {/* Toast */}
         {toast && (
-          <div className="fixed top-4 right-4 z-50 bg-primary text-white text-xs px-4 py-2 rounded-xl shadow-lg">
+          <div className="fixed top-4 right-4 z-50 bg-green-600 text-white text-xs px-4 py-2 rounded-xl shadow-lg">
             {toast}
           </div>
         )}
@@ -150,7 +150,7 @@ export default function ProviderPayoutsPage() {
 
             <Card className="p-4 border-stroke-subtle">
               <p className="text-xs text-content-secondary">{isBangla ? 'প্ল্যাটফর্ম ফি (১০%)' : 'Platform Fee (10%)'}</p>
-              <p className="text-xl font-extrabold text-amber-700 dark:text-amber-400 mt-1">
+              <p className="text-xl font-extrabold text-warning mt-1">
                 ৳{summary.platformCommission}
               </p>
               <p className="text-[10px] text-content-secondary mt-0.5">{isBangla ? 'রক্ষণাবেক্ষণ ও গেটওয়ে' : 'Upkeep and gateway'}</p>
@@ -158,18 +158,18 @@ export default function ProviderPayoutsPage() {
 
             <Card className="p-4 border-stroke-subtle">
               <p className="text-xs text-content-secondary">{isBangla ? 'উইথড্র সম্পন্ন' : 'Total Paid Out'}</p>
-              <p className="text-xl font-extrabold text-blue-700 dark:text-blue-400 mt-1">৳{summary.paidOut}</p>
+              <p className="text-xl font-extrabold text-content-primary mt-1">৳{summary.paidOut}</p>
               <p className="text-[10px] text-content-secondary mt-0.5">{isBangla ? 'পূর্বে স্থানান্তরিত' : 'Already sent'}</p>
             </Card>
 
-            <Card className="p-4 bg-green-50/60 dark:bg-green-950/30 border-primary">
-              <p className="text-xs text-green-800 dark:text-green-300 font-bold">
+            <Card className="p-4 bg-app-tinted border-primary">
+              <p className="text-xs text-accent font-bold">
                 {isBangla ? 'উত্তোলনযোগ্য ব্যালেন্স' : 'Available Balance'}
               </p>
-              <p className="text-xl font-black text-green-700 dark:text-lime-400 mt-1">
+              <p className="text-xl font-black text-accent mt-1">
                 ৳{summary.availableBalance}
               </p>
-              <p className="text-[10px] text-green-700 dark:text-green-400 mt-0.5">{isBangla ? 'এখনই উত্তোলন করুন' : 'Ready to withdraw'}</p>
+              <p className="text-[10px] text-accent mt-0.5">{isBangla ? 'এখনই উত্তোলন করুন' : 'Ready to withdraw'}</p>
             </Card>
           </div>
         )}
@@ -253,10 +253,10 @@ export default function ProviderPayoutsPage() {
 
               <form onSubmit={handleRequestPayout} className="space-y-3">
                 <div>
-                  <label className="text-xs font-semibold text-content-secondary block mb-1">
+                  <label htmlFor="payouts-1" className="text-xs font-semibold text-content-secondary block mb-1">
                     {isBangla ? 'টাকার পরিমাণ (BDT) *' : 'Amount (BDT) *'}
                   </label>
-                  <Input
+                  <Input id="payouts-1"
                     type="number"
                     value={amount}
                     onChange={(e) => setAmount(e.target.value)}
@@ -279,7 +279,7 @@ export default function ProviderPayoutsPage() {
                         onClick={() => setMethod(m)}
                         className={`text-xs py-2 px-2 rounded-lg font-bold border transition-all cursor-pointer ${
                           method === m
-                            ? 'bg-primary text-white border-primary'
+                            ? 'bg-green-600 text-white border-primary'
                             : 'border-stroke-subtle text-content-secondary'
                         }`}
                       >
@@ -290,12 +290,12 @@ export default function ProviderPayoutsPage() {
                 </div>
 
                 <div>
-                  <label className="text-xs font-semibold text-content-secondary block mb-1">
+                  <label htmlFor="payouts-2" className="text-xs font-semibold text-content-secondary block mb-1">
                     {method === 'bank_transfer'
                       ? isBangla ? 'ব্যাংক হিসাব নম্বর *' : 'Bank Account Number *'
                       : isBangla ? 'মোবাইল নম্বর (Wallet Number) *' : 'Wallet Phone Number *'}
                   </label>
-                  <Input
+                  <Input id="payouts-2"
                     value={accountNumber}
                     onChange={(e) => setAccountNumber(e.target.value)}
                     placeholder={method === 'bank_transfer' ? '1234567890...' : '017XXXXXXXX'}
@@ -307,10 +307,10 @@ export default function ProviderPayoutsPage() {
                 {method === 'bank_transfer' && (
                   <>
                     <div>
-                      <label className="text-xs font-semibold text-content-secondary block mb-1">
+                      <label htmlFor="payouts-3" className="text-xs font-semibold text-content-secondary block mb-1">
                         {isBangla ? 'ব্যাংকের নাম *' : 'Bank Name *'}
                       </label>
-                      <Input
+                      <Input id="payouts-3"
                         value={bankName}
                         onChange={(e) => setBankName(e.target.value)}
                         placeholder="e.g. BRAC Bank PLC"
@@ -319,10 +319,10 @@ export default function ProviderPayoutsPage() {
                       />
                     </div>
                     <div>
-                      <label className="text-xs font-semibold text-content-secondary block mb-1">
+                      <label htmlFor="payouts-4" className="text-xs font-semibold text-content-secondary block mb-1">
                         {isBangla ? 'শাখার নাম' : 'Branch Name'}
                       </label>
-                      <Input
+                      <Input id="payouts-4"
                         value={branchName}
                         onChange={(e) => setBranchName(e.target.value)}
                         placeholder="e.g. Gulshan Branch"
@@ -333,10 +333,10 @@ export default function ProviderPayoutsPage() {
                 )}
 
                 <div>
-                  <label className="text-xs font-semibold text-content-secondary block mb-1">
+                  <label htmlFor="payouts-5" className="text-xs font-semibold text-content-secondary block mb-1">
                     {isBangla ? 'নোট (ঐচ্ছিক)' : 'Note (Optional)'}
                   </label>
-                  <Textarea
+                  <Textarea id="payouts-5"
                     value={notes}
                     onChange={(e) => setNotes(e.target.value)}
                     placeholder="Weekly payout, etc."
@@ -366,6 +366,6 @@ export default function ProviderPayoutsPage() {
           </div>
         )}
       </div>
-    </div>
+    </main>
   );
 }

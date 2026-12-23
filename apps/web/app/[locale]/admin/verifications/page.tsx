@@ -96,7 +96,7 @@ function ConfirmModal({ isOpen, action, targetName, locale, onConfirm, onClose, 
   return (
     <Modal isOpen={isOpen} onClose={onClose} title={isApprove ? t.approveTitle : t.rejectTitle}>
       <div className="space-y-4">
-        <p className="text-sm text-gray-600 dark:text-gray-300">
+        <p className="text-sm text-content-secondary">
           {isApprove ? t.approveDesc : t.rejectDesc}
         </p>
         {!isApprove && (
@@ -156,7 +156,7 @@ function RoleRequestCard({ req, locale, onAction }: RoleCardProps) {
   return (
     <Card className="p-4">
       <div className="flex items-start gap-4">
-        <div className="w-12 h-12 rounded-full bg-green-100 dark:bg-green-900 flex items-center justify-center text-2xl flex-shrink-0">
+        <div className="w-12 h-12 rounded-full bg-app-tinted flex items-center justify-center text-2xl flex-shrink-0">
           {req.avatar_url ? (
             <img src={req.avatar_url} alt={name ?? ''} className="w-12 h-12 rounded-full object-cover" />
           ) : (
@@ -166,15 +166,15 @@ function RoleRequestCard({ req, locale, onAction }: RoleCardProps) {
 
         <div className="flex-1 min-w-0">
           <div className="flex flex-wrap items-center gap-2 mb-1">
-            <span className="font-semibold text-gray-900 dark:text-white truncate">
+            <span className="font-semibold text-content-primary truncate">
               {name ?? '—'}
             </span>
             <Chip label={roleLabel} variant="status" statusType="pending" />
           </div>
           {req.phone && (
-            <p className="text-sm text-gray-500 dark:text-gray-400 mb-1">📞 {req.phone}</p>
+            <p className="text-sm text-content-secondary mb-1">📞 {req.phone}</p>
           )}
-          <p className="text-xs text-gray-400 dark:text-gray-500">
+          <p className="text-xs text-content-secondary">
             {isBn ? 'আবেদন:' : 'Requested:'} {formatRelativeTime(req.created_at, locale)}
           </p>
         </div>
@@ -220,13 +220,13 @@ function ProviderDocCard({ doc, locale, onAction }: ProviderDocCardProps) {
   return (
     <Card className="p-4">
       <div className="flex items-start gap-4">
-        <div className="w-12 h-12 rounded-full bg-blue-100 dark:bg-blue-900 flex items-center justify-center text-2xl flex-shrink-0">
+        <div className="w-12 h-12 rounded-full bg-app-elevated flex items-center justify-center text-2xl flex-shrink-0">
           🏥
         </div>
 
         <div className="flex-1 min-w-0">
           <div className="flex flex-wrap items-center gap-2 mb-1">
-            <span className="font-semibold text-gray-900 dark:text-white truncate">
+            <span className="font-semibold text-content-primary truncate">
               {provName ?? '—'}
             </span>
             <Chip label={isBn ? docLabel.bn : docLabel.en} variant="status" statusType="neutral" />
@@ -244,12 +244,12 @@ function ProviderDocCard({ doc, locale, onAction }: ProviderDocCardProps) {
               statusType={doc.status === 'pending' ? 'pending' : 'neutral'}
             />
           </div>
-          <p className="text-xs text-gray-400 dark:text-gray-500 mb-2">
+          <p className="text-xs text-content-secondary mb-2">
             {isBn ? 'জমা দেওয়া হয়েছে:' : 'Submitted:'} {formatRelativeTime(doc.created_at, locale)}
           </p>
           <a
             href={`#doc-${doc.id}`}
-            className="text-xs text-green-600 dark:text-green-400 hover:underline"
+            className="text-xs text-accent hover:underline"
             onClick={(e) => e.preventDefault()}
           >
             {isBn ? '📎 ডকুমেন্ট দেখুন' : '📎 View Document'}
@@ -399,22 +399,22 @@ export default function AdminVerificationsPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-950">
+    <div className="min-h-screen bg-app-bg">
       {/* Header */}
-      <div className="bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-800 px-4 py-5">
+      <div className="bg-app-card border-b border-stroke-subtle px-4 py-5">
         <div className="max-w-3xl mx-auto">
           <div className="flex items-center gap-3 mb-1">
             <span className="text-2xl">🛡️</span>
-            <h1 className="text-xl font-bold text-gray-900 dark:text-white">
+            <h1 className="text-xl font-bold text-content-primary">
               {isBn ? 'যাচাই ব্যবস্থাপনা' : 'Verification Management'}
             </h1>
             {roleRequests.length + providerDocs.length > 0 && (
-              <span className="ml-auto bg-red-500 text-white text-xs font-bold rounded-full px-2 py-0.5">
+              <span className="ml-auto bg-emergency-600 text-white text-xs font-bold rounded-full px-2 py-0.5">
                 {roleRequests.length + providerDocs.length}
               </span>
             )}
           </div>
-          <p className="text-sm text-gray-500 dark:text-gray-400">
+          <p className="text-sm text-content-secondary">
             {isBn ? 'অপেক্ষামান আবেদনসমূহ পর্যালোচনা করুন' : 'Review pending verification requests'}
           </p>
         </div>
@@ -441,7 +441,7 @@ export default function AdminVerificationsPage() {
       </div>
 
       {/* Content */}
-      <main className="max-w-3xl mx-auto px-4 py-4 pb-24 space-y-4">
+      <div className="max-w-3xl mx-auto px-4 py-4 pb-24 space-y-4">
         <LoadGate state={loadState}>
         {activeTab === 'roles' ? (
           <>
@@ -505,7 +505,7 @@ export default function AdminVerificationsPage() {
           </>
         )}
         </LoadGate>
-      </main>
+      </div>
 
       {/* Confirm Modal */}
       <ConfirmModal
@@ -525,7 +525,7 @@ export default function AdminVerificationsPage() {
       {toast && (
         <div
           className={`fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-xl shadow-lg text-white text-sm font-medium ${
-            toast.kind === 'success' ? 'bg-green-600' : 'bg-red-600'
+            toast.kind === 'success' ? 'bg-green-600' : 'bg-emergency-600'
           }`}
         >
           {toast.message}

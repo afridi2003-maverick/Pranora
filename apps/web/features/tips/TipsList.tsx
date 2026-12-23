@@ -118,7 +118,7 @@ export function TipsList({ initialArticles }: TipsListProps) {
 
       {/* Search Bar */}
       <div className="max-w-xl mx-auto relative">
-        <span className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 text-lg">
+        <span className="absolute left-4 top-1/2 -translate-y-1/2 text-content-secondary text-lg">
           🔍
         </span>
         <input
@@ -126,13 +126,13 @@ export function TipsList({ initialArticles }: TipsListProps) {
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           placeholder={t('tips:searchPlaceholder')}
-          className="w-full bg-white dark:bg-zinc-800 border border-stroke-subtle rounded-2xl pl-11 pr-4 py-3 text-sm text-content-primary placeholder:text-content-secondary shadow-sm focus:outline-none focus:ring-2 focus:ring-primary/40 transition"
+          className="w-full bg-app-card border border-stroke-subtle rounded-2xl pl-11 pr-4 py-3 text-sm text-content-primary placeholder:text-content-secondary shadow-sm focus:outline-none focus:ring-2 focus:ring-primary/40 transition"
         />
         {searchQuery && (
           <button
             type="button"
             onClick={() => setSearchQuery('')}
-            className="absolute right-4 top-1/2 -translate-y-1/2 text-xs text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
+            className="absolute right-4 top-1/2 -translate-y-1/2 text-xs text-content-secondary hover:text-content-secondary"
           >
             ✕
           </button>
@@ -150,8 +150,8 @@ export function TipsList({ initialArticles }: TipsListProps) {
               onClick={() => setSelectedCategory(cat.key)}
               className={`px-3.5 py-1.5 rounded-full text-xs font-semibold shrink-0 transition flex items-center gap-1.5 ${
                 selectedCategory === cat.key
-                  ? 'bg-primary text-white shadow-sm'
-                  : 'bg-white dark:bg-zinc-800 text-content-secondary hover:bg-gray-100 dark:hover:bg-zinc-700 border border-stroke-subtle'
+                  ? 'bg-green-600 text-white shadow-sm'
+                  : 'bg-app-card text-content-secondary hover:bg-app-elevated border border-stroke-subtle'
               }`}
             >
               <span>{cat.icon}</span>
@@ -161,13 +161,13 @@ export function TipsList({ initialArticles }: TipsListProps) {
         </div>
 
         {/* Species Filter */}
-        <div className="flex items-center gap-1 self-start sm:self-center bg-gray-100 dark:bg-zinc-800 p-1 rounded-xl shrink-0 text-xs">
+        <div className="flex items-center gap-1 self-start sm:self-center bg-app-elevated p-1 rounded-xl shrink-0 text-xs">
           <button
             type="button"
             onClick={() => setSelectedSpecies('all')}
             className={`px-3 py-1 rounded-lg font-medium transition ${
               selectedSpecies === 'all'
-                ? 'bg-white dark:bg-zinc-700 text-content-primary shadow-xs'
+                ? 'bg-app-card text-content-primary shadow-sm'
                 : 'text-content-secondary'
             }`}
           >
@@ -178,7 +178,7 @@ export function TipsList({ initialArticles }: TipsListProps) {
             onClick={() => setSelectedSpecies('cat')}
             className={`px-3 py-1 rounded-lg font-medium transition ${
               selectedSpecies === 'cat'
-                ? 'bg-white dark:bg-zinc-700 text-content-primary shadow-xs'
+                ? 'bg-app-card text-content-primary shadow-sm'
                 : 'text-content-secondary'
             }`}
           >
@@ -189,7 +189,7 @@ export function TipsList({ initialArticles }: TipsListProps) {
             onClick={() => setSelectedSpecies('dog')}
             className={`px-3 py-1 rounded-lg font-medium transition ${
               selectedSpecies === 'dog'
-                ? 'bg-white dark:bg-zinc-700 text-content-primary shadow-xs'
+                ? 'bg-app-card text-content-primary shadow-sm'
                 : 'text-content-secondary'
             }`}
           >
@@ -200,10 +200,10 @@ export function TipsList({ initialArticles }: TipsListProps) {
 
       {/* Featured Article Card (Shown when on 'all' without search query) */}
       {!searchQuery && selectedCategory === 'all' && featuredArticle && (
-        <div className="relative overflow-hidden rounded-3xl bg-linear-to-r from-emerald-800 via-green-800 to-teal-900 text-white p-6 sm:p-10 shadow-md">
+        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-green-800 via-green-800 to-green-900 text-white p-6 sm:p-10 shadow-md">
           <div className="max-w-2xl space-y-3 relative z-10">
             <div className="flex items-center gap-2">
-              <span className="bg-amber-400 text-zinc-900 text-[11px] font-black px-2.5 py-0.5 rounded-full uppercase tracking-wider">
+              <span className="bg-green-300 text-green-ink text-[11px] font-black px-2.5 py-0.5 rounded-full uppercase tracking-wider">
                 ⭐ {t('tips:featuredTitle')}
               </span>
               <span className="bg-white/20 text-white text-[11px] font-semibold px-2.5 py-0.5 rounded-full backdrop-blur-xs">
@@ -225,7 +225,7 @@ export function TipsList({ initialArticles }: TipsListProps) {
             <div className="pt-2">
               <Link
                 href={`/${localeParam}/tips/${featuredArticle.slug}`}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white text-emerald-900 font-bold text-sm hover:bg-emerald-50 transition shadow"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-app-card text-accent font-bold text-sm hover:bg-app-tinted transition shadow"
               >
                 <span>📖 {isBangla ? 'পুরো নিবন্ধটি পড়ুন' : 'Read Full Article'}</span>
                 <span>→</span>
@@ -238,7 +238,7 @@ export function TipsList({ initialArticles }: TipsListProps) {
       {/* Articles Grid */}
       <LoadGate state={loadState}>
       {filteredArticles.length === 0 ? (
-        <div className="text-center py-16 bg-white dark:bg-zinc-800 rounded-3xl border border-stroke-subtle p-8">
+        <div className="text-center py-16 bg-app-card rounded-3xl border border-stroke-subtle p-8">
           <span className="text-4xl">🔍</span>
           <h3 className="text-base font-bold text-content-primary mt-3">
             {t('tips:emptySearch')}
@@ -262,7 +262,7 @@ export function TipsList({ initialArticles }: TipsListProps) {
               <Link
                 key={article.id}
                 href={`/${localeParam}/tips/${article.slug}`}
-                className="group flex flex-col justify-between bg-white dark:bg-zinc-800 border border-stroke-subtle hover:border-primary/50 rounded-2xl p-5 shadow-xs hover:shadow-md transition"
+                className="group flex flex-col justify-between bg-app-card border border-stroke-subtle hover:border-primary/50 rounded-2xl p-5 shadow-sm hover:shadow-md transition"
               >
                 <div className="space-y-3">
                   {/* Badges */}
@@ -303,18 +303,18 @@ export function TipsList({ initialArticles }: TipsListProps) {
       </LoadGate>
 
       {/* Medical Disclaimer Banner */}
-      <div className="bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800/40 rounded-2xl p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+      <div className="bg-warning-soft border border-warning-line rounded-2xl p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div className="space-y-1">
-          <p className="text-xs font-bold text-amber-900 dark:text-amber-300 flex items-center gap-1.5">
+          <p className="text-xs font-bold text-warning flex items-center gap-1.5">
             <span>🛡️</span> {t('tips:disclaimerTitle')}
           </p>
-          <p className="text-xs text-amber-800 dark:text-amber-300/80 leading-relaxed max-w-3xl">
+          <p className="text-xs text-warning leading-relaxed max-w-3xl">
             {t('tips:disclaimerText')}
           </p>
         </div>
         <Link
           href={`/${localeParam}/map`}
-          className="shrink-0 px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs rounded-xl shadow-xs transition"
+          className="shrink-0 px-4 py-2 bg-warning-solid hover:opacity-90 text-white font-bold text-xs rounded-xl shadow-sm transition"
         >
           🏥 {t('tips:consultVetBtn')}
         </Link>

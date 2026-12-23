@@ -45,8 +45,9 @@ export default function AdoptionHandoverPage() {
   };
 
   return (
-    <div className="min-h-screen bg-neutral-50 dark:bg-neutral-950 text-foreground">
+    <div className="min-h-screen bg-app-bg text-content-primary">
       <main className="max-w-4xl mx-auto px-4 sm:px-6 py-8">
+        <h1 className="sr-only">{isBangla ? 'দত্তক হস্তান্তর' : 'Adoption handover'}</h1>
         <div className="flex items-center justify-between gap-4 mb-6">
           <Button
             variant="ghost"
@@ -75,7 +76,7 @@ export default function AdoptionHandoverPage() {
           />
         ) : (
           <Card className="p-8 text-center space-y-4">
-            <p className="text-foreground-secondary">
+            <p className="text-content-secondary">
               {isBangla ? 'হস্তান্তরের তথ্য পাওয়া যায়নি।' : 'Handover record not found.'}
             </p>
             <Button

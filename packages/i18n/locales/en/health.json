@@ -150,7 +150,7 @@
   },
   "prescription": {
     "title": "Digital Prescription",
-    "subtitle": "Official veterinary digital prescription (APT-5)",
+    "subtitle": "Official veterinary digital prescription",
     "vetOnlyNotice": "Authoring prescriptions is restricted to verified veterinary doctors.",
     "issueRx": "Issue Digital Prescription",
     "rxBadge": "Rx",

@@ -198,7 +198,7 @@ export function RescueReviewQueue() {
       </div>
 
       {actionError && (
-        <p role="alert" className="p-4 bg-status-emergency/10 border border-status-emergency/30 rounded-lg text-sm text-status-emergency">
+        <p role="alert" className="p-4 bg-danger-soft border border-danger-line rounded-lg text-sm text-danger">
           {actionError}
         </p>
       )}
@@ -206,11 +206,11 @@ export function RescueReviewQueue() {
       <LoadGate state={loadState}>
       {/* Critical Alert Banner if critical reports are pending */}
       {criticalCount > 0 && (
-        <div className="p-4 bg-status-emergency/10 border-l-4 border-status-emergency rounded-r-lg flex items-center justify-between">
+        <div className="p-4 bg-danger-soft border-l-4 border-emergency-600 rounded-r-lg flex items-center justify-between">
           <div className="flex items-center gap-3">
             <span className="text-xl">⚠️</span>
             <div>
-              <div className="text-sm font-bold text-status-emergency">
+              <div className="text-sm font-bold text-danger">
                 {isBn
                   ? `${criticalCount}টি জীবনঝুঁকিপূর্ণ / সঙ্কটপূর্ণ রিপোর্ট অপেক্ষমাণ!`
                   : `${criticalCount} Critical (Life-Threatening) Report(s) Awaiting Review!`}
@@ -233,17 +233,17 @@ export function RescueReviewQueue() {
 
       {/* KPI Counters */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <Card className="p-4 text-center border-l-4 border-status-emergency">
+        <Card className="p-4 text-center border-l-4 border-emergency-600">
           <div className="text-xs text-content-secondary font-medium">
             {isBn ? 'সঙ্কটাপন্ন (Critical)' : 'Critical Urgency'}
           </div>
-          <div className="text-2xl font-bold text-status-emergency mt-1">{criticalCount}</div>
+          <div className="text-2xl font-bold text-danger mt-1">{criticalCount}</div>
         </Card>
-        <Card className="p-4 text-center border-l-4 border-amber-500">
+        <Card className="p-4 text-center border-l-4 border-warning-line">
           <div className="text-xs text-content-secondary font-medium">
             {isBn ? 'উচ্চ জরুরি (High)' : 'High Priority'}
           </div>
-          <div className="text-2xl font-bold text-amber-600 mt-1">{highCount}</div>
+          <div className="text-2xl font-bold text-warning mt-1">{highCount}</div>
         </Card>
         <Card className="p-4 text-center">
           <div className="text-xs text-content-secondary font-medium">
@@ -255,19 +255,19 @@ export function RescueReviewQueue() {
           <div className="text-xs text-content-secondary font-medium">
             {isBn ? 'ফিল্টারকৃত' : 'Filtered Reports'}
           </div>
-          <div className="text-2xl font-bold text-brand-primary mt-1">{filteredReports.length}</div>
+          <div className="text-2xl font-bold text-accent mt-1">{filteredReports.length}</div>
         </Card>
       </div>
 
       {/* Filter Controls */}
-      <div className="flex flex-wrap items-center gap-3 bg-surface-secondary p-3 rounded-lg">
+      <div className="flex flex-wrap items-center gap-3 bg-app-elevated p-3 rounded-lg">
         <span className="text-xs font-semibold text-content-secondary uppercase">
           {isBn ? 'ফিল্টার:' : 'Filter:'}
         </span>
-        <select
+        <select aria-label={isBn ? 'জরুরি মাত্রা' : 'Urgency'}
           value={urgencyFilter}
           onChange={(e) => setUrgencyFilter(e.target.value)}
-          className="text-xs px-2.5 py-1.5 rounded border border-stroke-subtle bg-surface-primary text-content-primary"
+          className="text-xs px-2.5 py-1.5 rounded border border-stroke-subtle bg-app-card text-content-primary"
         >
           <option value="all">{isBn ? 'সকল জরুরিতা' : 'All Urgency'}</option>
           <option value="critical">{isBn ? 'সঙ্কটাপন্ন (Critical)' : 'Critical'}</option>
@@ -276,10 +276,10 @@ export function RescueReviewQueue() {
           <option value="low">{isBn ? 'সাধারণ (Low)' : 'Low'}</option>
         </select>
 
-        <select
+        <select aria-label={isBn ? 'প্রজাতি' : 'Species'}
           value={speciesFilter}
           onChange={(e) => setSpeciesFilter(e.target.value)}
-          className="text-xs px-2.5 py-1.5 rounded border border-stroke-subtle bg-surface-primary text-content-primary"
+          className="text-xs px-2.5 py-1.5 rounded border border-stroke-subtle bg-app-card text-content-primary"
         >
           <option value="all">{isBn ? 'সকল প্রাণী' : 'All Species'}</option>
           <option value="dog">{isBn ? 'কুকুর' : 'Dog'}</option>
@@ -296,7 +296,7 @@ export function RescueReviewQueue() {
               setUrgencyFilter('all');
               setSpeciesFilter('all');
             }}
-            className="text-xs text-brand-primary hover:underline ml-auto"
+            className="text-xs text-accent hover:underline ml-auto"
           >
             {isBn ? 'রিসেট করুন' : 'Reset filters'}
           </button>
@@ -322,9 +322,9 @@ export function RescueReviewQueue() {
                 key={report.id}
                 className={`p-5 transition-all border-l-4 ${
                   isCritical
-                    ? 'border-l-status-emergency bg-red-50/20'
+                    ? 'border-l-emergency-600 bg-danger-soft'
                     : isHigh
-                    ? 'border-l-amber-500'
+                    ? 'border-l-warning-line'
                     : 'border-l-stroke-subtle'
                 }`}
               >
@@ -340,7 +340,7 @@ export function RescueReviewQueue() {
                       <span className="font-bold text-content-primary capitalize text-base">
                         {report.species} • {report.kind}
                       </span>
-                      <span className="text-xs text-content-secondary bg-surface-secondary px-2 py-0.5 rounded">
+                      <span className="text-xs text-content-secondary bg-app-elevated px-2 py-0.5 rounded">
                         ⏱ {formatElapsed(report.created_at)}
                       </span>
                     </div>
@@ -354,7 +354,7 @@ export function RescueReviewQueue() {
                       {report.contact_phone && (
                         <a
                           href={`tel:${report.contact_phone}`}
-                          className="text-brand-primary font-medium hover:underline flex items-center gap-1"
+                          className="text-accent font-medium hover:underline flex items-center gap-1"
                         >
                           📞 {report.contact_phone}
                         </a>
@@ -390,7 +390,7 @@ export function RescueReviewQueue() {
                           </div>
                         )}
                         <div className="text-xs text-content-secondary">
-                          Report ID: <code className="bg-surface-secondary px-1 py-0.5 rounded">{report.id}</code>
+                          Report ID: <code className="bg-app-elevated px-1 py-0.5 rounded">{report.id}</code>
                         </div>
                       </div>
                     )}

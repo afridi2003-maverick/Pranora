@@ -31,7 +31,7 @@ export const TopAppBar: React.FC<TopAppBarProps> = ({
           <button
             type="button"
             onClick={onBack}
-            className="w-10 h-10 rounded-full flex items-center justify-center text-content-primary hover:bg-green-100 dark:hover:bg-green-800 transition-colors cursor-pointer"
+            className="w-12 h-12 rounded-full flex items-center justify-center text-content-primary hover:bg-app-tinted transition-colors cursor-pointer"
             aria-label="Go back"
           >
             <ArrowLeft className="w-5 h-5" />

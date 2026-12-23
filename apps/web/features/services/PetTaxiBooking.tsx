@@ -93,10 +93,10 @@ export function PetTaxiBooking() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-foreground">
+        <h1 className="text-2xl font-bold text-content-primary">
           {isBangla ? 'পেট ট্যাক্সি' : 'Pet Taxi'}
         </h1>
-        <p className="text-sm text-neutral-600 dark:text-neutral-400">
+        <p className="text-sm text-content-secondary">
           {isBangla
             ? 'ক্লিনিক, গ্রুমিং বা বাসায় নিরাপদ পোষ্য পরিবহন'
             : 'Safe, pet-friendly transport to clinics, groomers, or home'}
@@ -104,14 +104,14 @@ export function PetTaxiBooking() {
       </div>
 
       {errorMsg && (
-        <Card className="p-3 border-red-300 bg-red-50 dark:bg-red-950/30">
-          <p className="text-sm text-red-700 dark:text-red-300">{errorMsg}</p>
+        <Card className="p-3 border-danger-line bg-danger-soft">
+          <p className="text-sm text-danger">{errorMsg}</p>
         </Card>
       )}
 
       {lastRide && (
-        <Card className="p-4 border-emerald-300 bg-emerald-50 dark:bg-emerald-950/30 space-y-2">
-          <p className="text-sm font-medium text-emerald-900 dark:text-emerald-100">
+        <Card className="p-4 border-stroke-medium bg-app-tinted space-y-2">
+          <p className="text-sm font-medium text-accent">
             {isBangla
               ? `পেট ট্যাক্সি অনুরোধ পাঠানো হয়েছে — আনুমানিক ভাড়া ৳${lastRide.estimatedFareBdt}`
               : `Pet Taxi requested — Estimated fare ৳${lastRide.estimatedFareBdt}`}
@@ -134,10 +134,10 @@ export function PetTaxiBooking() {
           </LoadGate>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-foreground mb-1">
+              <label htmlFor="pet-taxi-booking-1" className="block text-sm font-medium text-content-primary mb-1">
                 {isBangla ? 'পিকআপ ঠিকানা' : 'Pickup Address'}
               </label>
-              <Input
+              <Input id="pet-taxi-booking-1"
                 value={pickupAddress}
                 onChange={(e) => setPickupAddress(e.target.value)}
                 required
@@ -145,10 +145,10 @@ export function PetTaxiBooking() {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-foreground mb-1">
+              <label htmlFor="pet-taxi-booking-2" className="block text-sm font-medium text-content-primary mb-1">
                 {isBangla ? 'গন্তব্যের ঠিকানা / ক্লিনিক' : 'Dropoff Address / Clinic'}
               </label>
-              <Input
+              <Input id="pet-taxi-booking-2"
                 value={dropoffAddress}
                 onChange={(e) => setDropoffAddress(e.target.value)}
                 required
@@ -157,7 +157,7 @@ export function PetTaxiBooking() {
           </div>
 
           <div className="space-y-2">
-            <p className="text-sm font-medium text-foreground">
+            <p className="text-sm font-medium text-content-primary">
               {isBangla ? 'গাড়ির ধরন' : 'Vehicle Type'}
             </p>
             <div className="flex flex-wrap gap-2">
@@ -182,10 +182,10 @@ export function PetTaxiBooking() {
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-center">
             <div>
-              <label className="block text-xs font-medium text-neutral-500 mb-1">
+              <label htmlFor="pet-taxi-booking-1" className="block text-xs font-medium text-content-secondary mb-1">
                 {isBangla ? 'আনুমানিক দূরত্ব (কি.মি.)' : 'Approx. Distance (km)'}
               </label>
-              <Input
+              <Input id="pet-taxi-booking-1"
                 type="number"
                 min={1}
                 max={100}
@@ -194,30 +194,30 @@ export function PetTaxiBooking() {
               />
             </div>
 
-            <label className="flex items-center gap-2 text-sm text-foreground cursor-pointer pt-4">
+            <label className="flex items-center gap-2 text-sm text-content-primary cursor-pointer pt-4">
               <input
                 type="checkbox"
                 checked={needsCrate}
                 onChange={(e) => setNeedsCrate(e.target.checked)}
-                className="h-4 w-4 accent-emerald-600"
+                className="h-4 w-4 accent-primary"
               />
               <span>
                 {isBangla ? 'পেট ক্যারিয়ার (+৳৮০)' : 'Sanitized Crate (+৳80)'}
               </span>
             </label>
 
-            <label className="flex items-center gap-2 text-sm text-foreground cursor-pointer pt-4">
+            <label className="flex items-center gap-2 text-sm text-content-primary cursor-pointer pt-4">
               <input
                 type="checkbox"
                 checked={roundTrip}
                 onChange={(e) => setRoundTrip(e.target.checked)}
-                className="h-4 w-4 accent-emerald-600"
+                className="h-4 w-4 accent-primary"
               />
               <span>{isBangla ? 'রাউন্ড ট্রিপ' : 'Round Trip'}</span>
             </label>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-neutral-200 dark:border-neutral-800">
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-stroke-subtle">
             <div className="flex items-center gap-2">
               {!isLive && (
               <Button
@@ -239,10 +239,10 @@ export function PetTaxiBooking() {
 
             <div className="flex items-center gap-4">
               <div className="text-right">
-                <p className="text-xs text-neutral-500">
+                <p className="text-xs text-content-secondary">
                   {isBangla ? 'আনুমানিক ভাড়া' : 'Estimated Fare'}
                 </p>
-                <p className="text-lg font-bold text-emerald-700 dark:text-emerald-400">
+                <p className="text-lg font-bold text-accent">
                   ৳{estimatedFare}
                 </p>
               </div>
@@ -261,11 +261,11 @@ export function PetTaxiBooking() {
       </form>
 
       <div className="space-y-3">
-        <h2 className="text-base font-semibold text-foreground">
+        <h2 className="text-base font-semibold text-content-primary">
           {isBangla ? 'আমার পেট ট্যাক্সি রাইডসমূহ' : 'My Pet Taxi Rides'}
         </h2>
         {ridesState.status === 'error' && (
-          <p className="text-sm text-red-700 dark:text-red-300">{t('common:load.failed')}</p>
+          <p className="text-sm text-danger">{t('common:load.failed')}</p>
         )}
         {rides.map((ride) => (
           <Card
@@ -273,10 +273,10 @@ export function PetTaxiBooking() {
             className="p-4 flex flex-wrap items-center justify-between gap-3"
           >
             <div>
-              <p className="font-semibold text-sm text-foreground">
+              <p className="font-semibold text-sm text-content-primary">
                 {ride.pickupAddress} → {ride.dropoffAddress}
               </p>
-              <p className="text-xs text-neutral-500">
+              <p className="text-xs text-content-secondary">
                 {ride.vehicleType.replace('_', ' ')} • ৳{ride.estimatedFareBdt}
                 {ride.driverName ? ` • ${ride.driverName}` : ''}
               </p>

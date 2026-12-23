@@ -9,6 +9,7 @@ import {
   type CallSession,
 } from '@pranora/api';
 import { getSupabaseBrowserClient } from '../../lib/supabase';
+import { pickLanguage } from '../../lib/bilingual';
 
 interface AudioCallRoomProps {
   bookingId?: string;
@@ -119,10 +120,10 @@ export function AudioCallRoom({
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-foreground">
+          <h1 className="text-2xl font-bold text-content-primary">
             {isBangla ? 'অডিও কল' : 'Audio Call'}
           </h1>
-          <p className="text-sm text-neutral-600 dark:text-neutral-400">
+          <p className="text-sm text-content-secondary">
             {isBangla
               ? 'আপনার পশু চিকিৎসকের সাথে ভয়েস পরামর্শ'
               : 'Voice consultation with your vet'}
@@ -136,30 +137,30 @@ export function AudioCallRoom({
       </div>
 
       {errorMessage && (
-        <Card className="p-4 border-red-300 bg-red-50 dark:bg-red-950/30">
-          <p className="text-sm text-red-700 dark:text-red-300">{errorMessage}</p>
+        <Card className="p-4 border-danger-line bg-danger-soft">
+          <p className="text-sm text-danger">{errorMessage}</p>
         </Card>
       )}
 
       <Card className="p-6 sm:p-8 flex flex-col items-center text-center space-y-6">
-        <div className="w-24 h-24 rounded-full bg-emerald-100 dark:bg-emerald-900/40 flex items-center justify-center text-3xl font-bold text-emerald-700 dark:text-emerald-300">
+        <div className="w-24 h-24 rounded-full bg-app-tinted flex items-center justify-center text-3xl font-bold text-accent">
           🩺
         </div>
 
         <div className="space-y-1">
-          <h2 className="text-xl font-semibold text-foreground">{vetName}</h2>
-          <p className="text-sm text-neutral-600 dark:text-neutral-400">{clinicName}</p>
-          <p className="text-xs text-neutral-500">
-            {isBangla ? `পোষ্য: ${petName}` : `Pet: ${petName}`}
+          <h2 className="text-xl font-semibold text-content-primary">{pickLanguage(vetName, isBangla)}</h2>
+          <p className="text-sm text-content-secondary">{clinicName}</p>
+          <p className="text-xs text-content-secondary">
+            {isBangla ? `পোষ্য: ${pickLanguage(petName, isBangla)}` : `Pet: ${pickLanguage(petName, isBangla)}`}
           </p>
         </div>
 
-        <div className="text-3xl font-mono font-semibold tracking-wider text-foreground">
+        <div className="text-3xl font-mono font-semibold tracking-wider text-content-primary">
           {formatDuration(elapsedSeconds)}
         </div>
 
         {session && (
-          <p className="text-xs text-neutral-500">
+          <p className="text-xs text-content-secondary">
             {isBangla ? `রুম: ${session.roomName}` : `Room: ${session.roomName}`}
           </p>
         )}

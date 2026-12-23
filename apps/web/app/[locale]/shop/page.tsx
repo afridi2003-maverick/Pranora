@@ -26,10 +26,10 @@ export default function ShopCatalogPage() {
   };
 
   return (
-    <div className="min-h-screen bg-neutral-50/50 dark:bg-neutral-950/50 text-foreground py-8">
+    <main className="min-h-screen bg-app-bg text-content-primary py-8">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 space-y-8">
         {/* Hero Section */}
-        <div className="bg-gradient-to-r from-emerald-600 to-teal-700 rounded-3xl p-6 sm:p-10 text-white shadow-md relative overflow-hidden">
+        <div className="bg-gradient-to-r from-green-600 to-green-700 rounded-3xl p-6 sm:p-10 text-white shadow-md relative overflow-hidden">
           <div className="relative z-10 max-w-xl space-y-3">
             <div className="inline-flex items-center gap-1.5 bg-white/20 backdrop-blur-md px-3 py-1 rounded-full text-xs font-semibold">
               <span>🛍️</span>
@@ -80,6 +80,6 @@ export default function ShopCatalogPage() {
           </LoadGate>
         </section>
       </div>
-    </div>
+    </main>
   );
 }
