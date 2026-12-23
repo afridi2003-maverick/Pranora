@@ -20,13 +20,14 @@ import {
 } from '@pranora/api';
 import { phoneSchema } from '@pranora/validation';
 import { useSession } from '../../../../hooks/useSession';
+import { authErrorMessage, authLimitMessage } from '../../../../lib/authErrors';
 import { useToast } from '../../../../components/ToastProvider';
 
 type FieldErrors = Partial<Record<'phone' | 'otp', string>>;
 
 export default function SignUpPage() {
   const router = useRouter();
-  const { locale, isBangla } = useLocale();
+  const { t, locale, isBangla } = useLocale();
   const {
     supabase,
     isConfigured,
@@ -99,29 +100,16 @@ export default function SignUpPage() {
     setFieldErrors({});
     setIsLoading(true);
     try {
-      const rateRes = await fetch('/api/auth/rate-limit', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ identifier: phone }),
-      });
-      if (rateRes.status === 429) {
-        const rateBody = (await rateRes.json().catch(() => ({}))) as { error?: string };
-        setErrorMsg(
-          rateBody.error ||
-            (isBangla
-              ? 'অনেকবার চেষ্টা করা হয়েছে। অনুগ্রহ করে কিছুক্ষণ পরে চেষ্টা করুন।'
-              : 'Too many attempts. Please wait before trying again.')
-        );
+      const limited = await authLimitMessage(t, phone);
+      if (limited) {
+        setErrorMsg(limited);
         return;
       }
 
       const res = await signInWithPhoneOtp(supabase, phone);
 
       if (!res.success) {
-        setErrorMsg(
-          res.error ||
-            (isBangla ? 'OTP পাঠানো যায়নি, আবার চেষ্টা করুন।' : 'Could not send OTP. Please try again.')
-        );
+        setErrorMsg(authErrorMessage(t, res.code));
         return;
       }
 
@@ -133,13 +121,8 @@ export default function SignUpPage() {
           : 'OTP code has been sent. Valid for 5 minutes.'
       );
     } catch (err) {
-      setErrorMsg(
-        err instanceof Error
-          ? err.message
-          : isBangla
-          ? 'সার্ভারের সাথে সংযোগ করা যায়নি।'
-          : 'Unable to reach authentication server.'
-      );
+      console.error('Sign-in failed', err);
+      setErrorMsg(authErrorMessage(t));
     } finally {
       setIsLoading(false);
     }
@@ -162,9 +145,7 @@ export default function SignUpPage() {
       const res = await verifyPhoneOtp(supabase, phone, otpToken);
 
       if (!res.success) {
-        setErrorMsg(
-          res.error || (isBangla ? 'OTP যাচাই সফল হয়নি।' : 'OTP verification failed.')
-        );
+        setErrorMsg(authErrorMessage(t, res.code));
         return;
       }
 
@@ -175,13 +156,8 @@ export default function SignUpPage() {
       });
       router.push(`/${locale}/pets`);
     } catch (err) {
-      setErrorMsg(
-        err instanceof Error
-          ? err.message
-          : isBangla
-          ? 'যাচাইকরণে সমস্যা হয়েছে।'
-          : 'Verification failed.'
-      );
+      console.error('Sign-in failed', err);
+      setErrorMsg(authErrorMessage(t));
     } finally {
       setIsLoading(false);
     }

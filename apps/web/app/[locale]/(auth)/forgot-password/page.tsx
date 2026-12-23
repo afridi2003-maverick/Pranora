@@ -6,9 +6,10 @@ import { useLocale } from '@pranora/i18n';
 import { Button, Card, Input } from '@pranora/ui';
 import { emailSchema } from '@pranora/validation';
 import { useSession } from '../../../../hooks/useSession';
+import { authErrorMessage, authLimitMessage } from '../../../../lib/authErrors';
 
 export default function ForgotPasswordPage() {
-  const { locale, isBangla } = useLocale();
+  const { t, locale, isBangla } = useLocale();
   const { supabase } = useSession();
 
   const [email, setEmail] = useState('');
@@ -28,20 +29,15 @@ export default function ForgotPasswordPage() {
 
     setIsLoading(true);
     try {
-      const rateRes = await fetch('/api/auth/rate-limit', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ identifier: email.trim() }),
-      });
-      if (rateRes.status === 429) {
-        const body = (await rateRes.json().catch(() => ({}))) as { error?: string };
-        setErrorMsg(body.error || (isBangla ? 'অনুগ্রহ করে কিছুক্ষণ পর চেষ্টা করুন।' : 'Too many attempts. Please wait.'));
+      const limited = await authLimitMessage(t, email);
+      if (limited) {
+        setErrorMsg(limited);
         return;
       }
 
       const redirectTo =
         typeof window !== 'undefined'
-          ? `${window.location.origin}/${locale}/login`
+          ? `${window.location.origin}/${locale}/reset-password`
           : undefined;
 
       const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
@@ -49,13 +45,14 @@ export default function ForgotPasswordPage() {
       });
 
       if (error) {
-        setErrorMsg(error.message);
+        setErrorMsg(authErrorMessage(t, error.code));
         return;
       }
 
       setSent(true);
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Request failed');
+      console.error('Password reset request failed', err);
+      setErrorMsg(authErrorMessage(t));
     } finally {
       setIsLoading(false);
     }
@@ -79,8 +76,8 @@ export default function ForgotPasswordPage() {
           <div className="rounded-xl border border-accent/40 bg-app-tinted p-4 text-center space-y-3">
             <p className="text-sm font-medium text-content-primary">
               {isBangla
-                ? 'রিসেট লিংক আপনার ইমেইলে পাঠানো হয়েছে। ইনবক্স বা স্প্যাম ফোল্ডার দেখুন।'
-                : 'Reset link sent! Check your inbox or spam folder.'}
+                ? 'এই ইমেইলে কোনো অ্যাকাউন্ট থাকলে রিসেট লিংক পাঠানো হয়েছে। ইনবক্স বা স্প্যাম ফোল্ডার দেখুন।'
+                : 'If this email has an account, a reset link is on its way. Check your inbox and spam folder.'}
             </p>
             <Link href={`/${locale}/login`} className="inline-block text-sm font-semibold text-accent hover:underline">
               {isBangla ? 'লগইনে ফিরে যান' : 'Back to Sign In'}
@@ -98,7 +95,7 @@ export default function ForgotPasswordPage() {
             />
 
             {errorMsg && (
-              <div className="rounded-lg bg-red-500/10 border border-red-500/30 p-3 text-xs text-red-400">
+              <div className="rounded-lg bg-red-500/10 border border-red-500/30 p-3 text-sm text-red-700 dark:text-red-200" role="alert">
                 {errorMsg}
               </div>
             )}

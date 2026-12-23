@@ -6,15 +6,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useLocale } from '@pranora/i18n';
 import { Button, Card } from '@pranora/ui';
 import { useSession } from '../../../../hooks/useSession';
-
-function getSafeNextPath(nextParam: string | null, fallbackPath: string): string {
-  if (!nextParam) return fallbackPath;
-  const trimmed = nextParam.trim();
-  if (!trimmed.startsWith('/') || trimmed.startsWith('//')) {
-    return fallbackPath;
-  }
-  return trimmed;
-}
+import { safeNextPath } from '../../../../lib/auth-redirect';
 
 function AuthCallbackContent() {
   const router = useRouter();
@@ -23,7 +15,6 @@ function AuthCallbackContent() {
   const { supabase, isConfigured, refreshSession } = useSession();
 
   const [status, setStatus] = useState<'verifying' | 'success' | 'error'>('verifying');
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -33,7 +24,6 @@ function AuthCallbackContent() {
       if (urlError) {
         if (!cancelled) {
           setStatus('error');
-          setErrorMsg(urlError);
         }
         return;
       }
@@ -50,7 +40,10 @@ function AuthCallbackContent() {
         'email',
       ] as const;
       const otpType = allowedOtpTypes.find((t) => t === rawType) ?? null;
-      const nextPath = getSafeNextPath(searchParams.get('next'), `/${locale}`);
+      const nextPath = safeNextPath(
+        searchParams.get('next'),
+        otpType === 'recovery' ? `/${locale}/reset-password` : `/${locale}`
+      );
 
       if (!isConfigured) {
         if (!cancelled) {
@@ -80,15 +73,9 @@ function AuthCallbackContent() {
           router.replace(nextPath);
         }
       } catch (err) {
+        console.error('Sign-in link failed', err);
         if (!cancelled) {
           setStatus('error');
-          setErrorMsg(
-            err instanceof Error
-              ? err.message
-              : isBangla
-              ? 'অথেনটিকেশন সম্পন্ন করা যায়নি।'
-              : 'Could not complete authentication.'
-          );
         }
       }
     }
@@ -142,10 +129,9 @@ function AuthCallbackContent() {
               {isBangla ? 'লগইন সম্পন্ন হয়নি' : 'Authentication Failed'}
             </h1>
             <p className="text-sm text-content-secondary">
-              {errorMsg ||
-                (isBangla
+              {isBangla
                   ? 'লিংকটির মেয়াদ শেষ হয়ে গেছে বা এটি সঠিক নয়।'
-                  : 'The link may have expired or is invalid.')}
+                  : 'The link may have expired or is invalid.'}
             </p>
             <Link href={`/${locale}/login`}>
               <Button variant="primary" size="md" className="w-full mt-2">
