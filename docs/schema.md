@@ -143,8 +143,8 @@ create table rescuer_profiles (
   user_id uuid primary key references profiles(id) on delete cascade,
   base_location geography(Point, 4326),
   district_id smallint references districts(id),
-  radius_km numeric(4,1) not null default 5,
-  species species_type[] not null default '{dog,cat}',
+  radius_km numeric(4,1) not null default 5 check (radius_km between 0.5 and 100),
+  species species_type[] not null default '{dog,cat}' check (cardinality(species) > 0),
   is_available boolean not null default true,
   updated_at timestamptz not null default now()
 );
@@ -1095,7 +1095,8 @@ Rescuer responds to an offered assignment.
   - `p_decline_reason text`: Reason if declining.
 - **Returns:** `boolean`.
 - **Invariants:**
-  - Only the assigned rescuer (or admin) can respond.
+  - Only the assigned rescuer (or admin) can respond, and only while the case is open.
+  - Accepting needs a verified `rescuer` role; declining does not.
   - On accept, marks assignment `'accepted'`, case status `'rescue_in_progress'`, and sets `assigned_rescuer_id`.
   - On decline, marks assignment `'declined'` and reverts case status to `'under_review'`.
 
