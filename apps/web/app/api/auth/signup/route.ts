@@ -6,44 +6,22 @@ import { createLocalUser, DuplicateUserError } from '../../../../lib/local-auth-
 export const runtime = 'nodejs';
 
 function buildDuplicateResponse(
-  phoneExists: boolean,
-  emailExists: boolean,
+  _phoneExists: boolean,
+  _emailExists: boolean,
   isBangla: boolean
 ) {
-  const fieldErrors: Record<string, string> = {};
-  if (phoneExists) {
-    fieldErrors.phone = isBangla
-      ? 'এই মোবাইল নম্বরটি ইতোমধ্যে নিবন্ধিত আছে।'
-      : 'This phone number is already registered.';
-  }
-  if (emailExists) {
-    fieldErrors.email = isBangla
-      ? 'এই ইমেইল ঠিকানাটি ইতোমধ্যে নিবন্ধিত আছে।'
-      : 'This email address is already registered.';
-  }
-
-  const code =
-    phoneExists && emailExists
-      ? 'DUPLICATE_BOTH'
-      : phoneExists
-      ? 'DUPLICATE_PHONE'
-      : 'DUPLICATE_EMAIL';
-
-  const error =
-    code === 'DUPLICATE_BOTH'
-      ? isBangla
-        ? 'এই মোবাইল নম্বর ও ইমেইল ঠিকানা দুটিই ইতোমধ্যে নিবন্ধিত আছে।'
-        : 'Both phone number and email address are already registered.'
-      : code === 'DUPLICATE_PHONE'
-      ? fieldErrors.phone
-      : fieldErrors.email;
+  // FIND-11: do NOT reveal which identifier (phone vs email) already exists.
+  // Returning per-field errors let an unauthenticated caller enumerate which
+  // phones/emails have accounts. Respond with a single generic message.
+  const error = isBangla
+    ? 'এই তথ্য দিয়ে ইতোমধ্যে একটি অ্যাকাউন্ট রয়েছে। অনুগ্রহ করে সাইন ইন করুন অথবা ভিন্ন তথ্য ব্যবহার করুন।'
+    : 'An account with these details already exists. Please sign in or use different information.';
 
   return NextResponse.json(
     {
       success: false,
-      code,
+      code: 'DUPLICATE',
       error,
-      fieldErrors,
     },
     { status: 409 }
   );
