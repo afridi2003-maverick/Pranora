@@ -82,7 +82,6 @@ export function OnlineConsultScreen() {
         },
         {
           vetName: isBangla ? selectedVet.nameBn : selectedVet.nameEn,
-          locale,
         }
       );
       setLastBooked(created);
