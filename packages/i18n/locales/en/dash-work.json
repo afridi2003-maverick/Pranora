@@ -1,4 +1,8 @@
 {
+  "common": {
+    "previous": "Previous",
+    "next": "Next"
+  },
   "doctor": {
     "today": "Today's visits",
     "requests": "New requests",
@@ -26,8 +30,6 @@
       "prescribe": "Write prescription",
       "join": "Join video call",
       "backToVisits": "Back to visits",
-      "previous": "Previous",
-      "next": "Next",
       "keep": "Go back"
     },
     "decline": {
@@ -68,6 +70,134 @@
       "schedule": "Schedule and days off",
       "earnings": "Earnings and payouts",
       "prescription": "Prescriptions"
+    }
+  },
+  "vendor": {
+    "noShop": {
+      "text": "You have not registered a pet shop yet.",
+      "action": "Register a shop"
+    },
+    "unverified": "Your shop is waiting for verification. You can prepare products now, but they stay hidden and nobody can order until the shop is verified.",
+    "overview": {
+      "newOrders": "New orders",
+      "lowStock": "Low on stock",
+      "monthEarnings": "Earned this month",
+      "earningsHint": "Online payments after the platform fee. Cash you collect yourself is not counted."
+    },
+    "failed": "That did not work. Please try again.",
+    "changed": "This order has changed since you opened it. Please check it again.",
+    "orders": {
+      "title": "Orders",
+      "filter": "Show orders",
+      "all": "All orders",
+      "empty": "No orders here.",
+      "items": "Products",
+      "product": "Product",
+      "customer": "Deliver to",
+      "phone": "Phone",
+      "address": "Address",
+      "notes": "Note",
+      "subtotal": "Products",
+      "deliveryFee": "Delivery",
+      "total": "Total",
+      "payment": "Payment",
+      "cash": "Cash on delivery",
+      "online": "Online payment",
+      "details": "View details",
+      "count": "Items: {{count}}",
+      "next": {
+        "confirmed": "Confirm order",
+        "shipped": "Mark as shipped",
+        "delivered": "Mark as delivered",
+        "returned": "Mark as returned"
+      },
+      "cashReceived": "Cash received",
+      "cancel": "Cancel order",
+      "keep": "Go back",
+      "unpaidOnline": "The online payment has not arrived yet.",
+      "returnTitle": "Mark as returned?",
+      "returnText": "This cannot be undone. Stock is not added back, so update the product yourself if you can sell it again.",
+      "cancelTitle": "Cancel this order?",
+      "cancelText": "The stock goes back to your products and the customer is told.",
+      "cancelReason": "Reason (the customer will see this)"
+    },
+    "status": {
+      "placed": "New",
+      "confirmed": "Confirmed",
+      "shipped": "On the way",
+      "delivered": "Delivered",
+      "cancelled": "Cancelled",
+      "returned": "Returned"
+    },
+    "payment": {
+      "pending": "Not paid",
+      "paid": "Paid",
+      "failed": "Failed",
+      "refunded": "Refunded"
+    },
+    "products": {
+      "title": "Products",
+      "add": "Add product",
+      "edit": "Edit",
+      "hide": "Hide",
+      "show": "Put on sale",
+      "search": "Search by name",
+      "filter": "Show products",
+      "filters": {
+        "all": "All products",
+        "onSale": "On sale",
+        "hidden": "Hidden",
+        "lowStock": "Low on stock"
+      },
+      "empty": "No products here.",
+      "stock": "{{count}} in stock",
+      "onSale": "On sale",
+      "hidden": "Hidden",
+      "low": "Low stock"
+    },
+    "category": {
+      "food": "Food",
+      "medicine": "Medicine",
+      "accessories": "Accessories",
+      "toys": "Toys",
+      "hygiene": "Hygiene"
+    },
+    "form": {
+      "addTitle": "Add product",
+      "editTitle": "Edit product",
+      "nameBn": "Name in Bangla",
+      "nameEn": "Name in English",
+      "descriptionBn": "Description in Bangla (optional)",
+      "descriptionEn": "Description in English (optional)",
+      "category": "Category",
+      "species": "For which animals",
+      "price": "Price (BDT)",
+      "salePrice": "Sale price (optional)",
+      "stock": "Stock",
+      "photos": "Photos (up to {{count}})",
+      "removePhoto": "Remove photo {{number}}",
+      "photoAlt": "Photo {{number}}",
+      "prescription": "Needs a prescription",
+      "onSale": "Put on sale",
+      "save": "Save",
+      "saving": "Saving…",
+      "cancel": "Cancel",
+      "photoFailed": "That photo could not be opened. Use a JPG, PNG or WebP photo."
+    },
+    "errors": {
+      "name_bn": "Write the name in Bangla, up to 150 letters.",
+      "name_en": "Write the name in English, up to 150 letters.",
+      "description_bn": "Keep the description under 2000 letters.",
+      "description_en": "Keep the description under 2000 letters.",
+      "species": "Choose at least one animal.",
+      "price": "Write a price above 0, with at most 2 decimals.",
+      "sale_price": "The sale price must be above 0 and below the price.",
+      "stock": "Write the stock as a whole number, 0 or more.",
+      "images": "Add up to 5 photos."
+    },
+    "more": "Manage your work",
+    "links": {
+      "payouts": "Earnings and payouts"
     }
   }
 }

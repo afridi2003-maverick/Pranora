@@ -23,7 +23,7 @@ import { LoadGate } from '../../components/LoadGate';
 import { useLiveData } from '../../hooks/useLiveData';
 import { useSession } from '../../hooks/useSession';
 import { bookingErrorKey, formatDateTime } from '../../lib/booking';
-import { PagerButtons } from './PagerButtons';
+import { PagerButtons } from '../provider/PagerButtons';
 
 const STATUS_CHIP: Record<
   BookingStatus,

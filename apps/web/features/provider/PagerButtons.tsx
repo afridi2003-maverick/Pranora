@@ -17,10 +17,10 @@ export function PagerButtons({ page, hasMore, onChange }: PagerButtonsProps) {
   return (
     <div className="flex justify-between gap-2 pt-3">
       <Button size="sm" variant="ghost" disabled={page === 0} onClick={() => onChange(page - 1)}>
-        {t('dash-work:doctor.actions.previous')}
+        {t('dash-work:common.previous')}
       </Button>
       <Button size="sm" variant="ghost" disabled={!hasMore} onClick={() => onChange(page + 1)}>
-        {t('dash-work:doctor.actions.next')}
+        {t('dash-work:common.next')}
       </Button>
     </div>
   );

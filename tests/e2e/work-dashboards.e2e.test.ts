@@ -1,12 +1,19 @@
 /**
- * Rules behind the doctor and rescuer dashboards.
- * Who may read what is proven in supabase/tests/doctor_access.sql and rescue_access.sql.
+ * Rules behind the doctor, vendor and rescuer dashboards.
+ * Who may read what is proven in supabase/tests/doctor_access.sql, vendor_access.sql and rescue_access.sql.
  */
 
 import test from 'node:test';
 import assert from 'node:assert';
 import { canJoinVisitCall, isDoctorProviderType, toPage } from '../../packages/api/src/provider/doctorRules.ts';
 import { withOfferPreviews } from '../../packages/api/src/rescue/offers.ts';
+import {
+  canCancelOrder,
+  canMarkCashReceived,
+  nextOrderStatus,
+  productSearchFilter,
+} from '../../packages/api/src/shop/vendorRules.ts';
+import { ProductInputSchema } from '../../packages/validation/src/shop.ts';
 
 test('Doctor: a call opens 10 minutes before the visit and closes an hour after', () => {
   const start = Date.parse('2026-12-24T10:00:00Z');
@@ -57,4 +64,62 @@ test('Rescuer: an offer shows its preview, an accepted case its full report', ()
   assert.strictEqual(items[0]!.report.contact_phone, null);
   assert.strictEqual(items[0]!.report.lat, 23.71);
   assert.strictEqual(items[1]!.report.contact_phone, '+8801700000000');
+});
+
+test('Vendor: an order moves one step at a time and is cancelled only before it is sent', () => {
+  assert.strictEqual(nextOrderStatus('placed'), 'confirmed');
+  assert.strictEqual(nextOrderStatus('confirmed'), 'shipped');
+  assert.strictEqual(nextOrderStatus('shipped'), 'delivered');
+  assert.strictEqual(nextOrderStatus('delivered'), 'returned');
+  assert.strictEqual(nextOrderStatus('cancelled'), null);
+  assert.strictEqual(nextOrderStatus('returned'), null);
+  assert.strictEqual(canCancelOrder('confirmed'), true);
+  assert.strictEqual(canCancelOrder('shipped'), false);
+});
+
+test('Vendor: only cash that is still owed can be marked as received', () => {
+  const order = { status: 'delivered', payment_method: 'cash', payment_status: 'pending' } as const;
+  assert.strictEqual(canMarkCashReceived(order), true);
+  assert.strictEqual(canMarkCashReceived({ ...order, payment_method: 'bkash' }), false);
+  assert.strictEqual(canMarkCashReceived({ ...order, payment_status: 'paid' }), false);
+  assert.strictEqual(canMarkCashReceived({ ...order, status: 'cancelled' }), false);
+});
+
+test('Vendor: a search cannot add its own filter conditions', () => {
+  assert.strictEqual(productSearchFilter('  '), null);
+  assert.strictEqual(productSearchFilter('cat food'), 'name_bn.ilike."%cat food%",name_en.ilike."%cat food%"');
+  assert.strictEqual(
+    productSearchFilter('a",price.eq.1'),
+    'name_bn.ilike."%a\\",price.eq.1%",name_en.ilike."%a\\",price.eq.1%"'
+  );
+  assert.ok(productSearchFilter('50%')!.includes('50\\\\%'));
+});
+
+test('Vendor: product details are checked before they are sent', () => {
+  const product = {
+    name_bn: 'খাবার',
+    name_en: 'Food',
+    description_bn: null,
+    description_en: null,
+    category: 'food',
+    species: ['dog'],
+    price: 99.99,
+    sale_price: 80,
+    stock: 0,
+    images: [],
+    requires_prescription: false,
+    is_active: true,
+  };
+  const accepts = (change: object) => ProductInputSchema.safeParse({ ...product, ...change }).success;
+
+  assert.strictEqual(accepts({}), true);
+  assert.strictEqual(accepts({ sale_price: null }), true);
+  assert.strictEqual(accepts({ sale_price: 99.99 }), false);
+  assert.strictEqual(accepts({ price: -1, sale_price: null }), false);
+  assert.strictEqual(accepts({ price: NaN, sale_price: null }), false);
+  assert.strictEqual(accepts({ stock: -1 }), false);
+  assert.strictEqual(accepts({ stock: 1.5 }), false);
+  assert.strictEqual(accepts({ name_bn: '  ' }), false);
+  assert.strictEqual(accepts({ species: [] }), false);
+  assert.strictEqual(accepts({ images: ['javascript:alert(1)'] }), false);
 });

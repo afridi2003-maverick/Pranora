@@ -42,11 +42,35 @@ export const ProductSchema = z.object({
   is_active: z.boolean().default(true),
   created_at: z.string().optional(),
   updated_at: z.string().optional(),
-}).refine((p) => p.sale_price == null || p.sale_price <= p.price, {
-  message: 'Sale price cannot exceed regular price',
+}).refine((p) => p.sale_price == null || p.sale_price < p.price, {
+  message: 'Sale price must be below the regular price',
   path: ['sale_price'],
 });
 export type Product = z.infer<typeof ProductSchema>;
+
+/** The most photos a product can have. */
+export const MAX_PRODUCT_PHOTOS = 5;
+
+/** What a shop fills in for a product. The limits match numeric(10,2) and integer columns. */
+export const ProductInputSchema = z.object({
+  name_bn: z.string().trim().min(1).max(150),
+  name_en: z.string().trim().min(1).max(150),
+  description_bn: z.string().trim().max(2000).nullable(),
+  description_en: z.string().trim().max(2000).nullable(),
+  category: ProductCategorySchema,
+  species: z.array(SpeciesSchema).min(1),
+  price: z.number().positive().max(9_999_999).multipleOf(0.01),
+  sale_price: z.number().positive().multipleOf(0.01).nullable(),
+  stock: z.number().int().min(0).max(1_000_000),
+  /** Addresses of stored photos, or new photos as data URLs. */
+  images: z.array(z.string().regex(/^(https?:\/\/|data:image\/(jpeg|png|webp);)/)).max(MAX_PRODUCT_PHOTOS),
+  requires_prescription: z.boolean(),
+  is_active: z.boolean(),
+}).refine((p) => p.sale_price == null || p.sale_price < p.price, {
+  message: 'Sale price must be below the regular price',
+  path: ['sale_price'],
+});
+export type ProductInput = z.infer<typeof ProductInputSchema>;
 
 export const ProductFilterSchema = z.object({
   category: ProductCategorySchema.optional(),

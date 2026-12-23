@@ -7,7 +7,7 @@ import { listDoctorOnlineConsults, type DoctorOnlineConsult, type Page } from '@
 import { LoadGate } from '../../components/LoadGate';
 import { useLiveData } from '../../hooks/useLiveData';
 import { formatDateTime } from '../../lib/booking';
-import { PagerButtons } from './PagerButtons';
+import { PagerButtons } from '../provider/PagerButtons';
 import { sampleConsults } from './sampleData';
 
 const CHIP: Record<DoctorOnlineConsult['status'], 'pending' | 'confirmed' | 'completed' | 'neutral'> = {

@@ -11,6 +11,7 @@ import { useSession } from '../../hooks/useSession';
 import { toDhakaDate } from '../../lib/booking';
 import { VideoCallRoom } from '../calls';
 import { NoClinicNotice } from '../provider/NoClinicNotice';
+import { WorkSection } from '../provider/WorkSection';
 import { OnlineConsultList } from './OnlineConsultList';
 import { PatientModal } from './PatientModal';
 import { SAMPLE_WORKPLACE, sampleOnline, sampleRequests, sampleToday } from './sampleData';
@@ -86,16 +87,16 @@ function DoctorSections({ workplace }: { workplace: DoctorWorkplace }) {
 
   return (
     <div className="space-y-10">
-      <Section id="doctor-requests" title={t('dash-work:doctor.requests')}>
+      <WorkSection id="doctor-requests" title={t('dash-work:doctor.requests')}>
         <VisitList
           {...shared}
           query={{ statuses: ['pending'] }}
           emptyText={t('dash-work:doctor.empty.requests')}
           sample={samples.requests}
         />
-      </Section>
+      </WorkSection>
 
-      <Section id="doctor-today" title={t('dash-work:doctor.today')}>
+      <WorkSection id="doctor-today" title={t('dash-work:doctor.today')}>
         <VisitList
           {...shared}
           showQueue
@@ -108,25 +109,25 @@ function DoctorSections({ workplace }: { workplace: DoctorWorkplace }) {
           emptyText={t('dash-work:doctor.empty.today')}
           sample={samples.today}
         />
-      </Section>
+      </WorkSection>
 
-      <Section id="doctor-online" title={t('dash-work:doctor.online')}>
+      <WorkSection id="doctor-online" title={t('dash-work:doctor.online')}>
         <VisitList
           {...shared}
           query={{ statuses: ['confirmed', 'in_progress'], types: ['online'], from: today.toISOString() }}
           emptyText={t('dash-work:doctor.empty.online')}
           sample={samples.online}
         />
-      </Section>
+      </WorkSection>
 
       {workplace.vetId && (
-        <Section id="doctor-consults" title={t('dash-work:doctor.consults')}>
+        <WorkSection id="doctor-consults" title={t('dash-work:doctor.consults')}>
           <OnlineConsultList vetId={workplace.vetId} />
-        </Section>
+        </WorkSection>
       )}
 
       {links.length > 0 && (
-        <Section id="doctor-more" title={t('dash-work:doctor.more')}>
+        <WorkSection id="doctor-more" title={t('dash-work:doctor.more')}>
           <ul className="grid sm:grid-cols-2 gap-3">
             {links.map(({ href, key }) => (
               <li key={key}>
@@ -139,21 +140,10 @@ function DoctorSections({ workplace }: { workplace: DoctorWorkplace }) {
               </li>
             ))}
           </ul>
-        </Section>
+        </WorkSection>
       )}
 
       {patientId && <PatientModal petId={patientId} onClose={() => setPatientId(null)} />}
     </div>
-  );
-}
-
-function Section({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
-  return (
-    <section aria-labelledby={id} className="space-y-4">
-      <h2 id={id} className="text-xl font-bold text-content-primary">
-        {title}
-      </h2>
-      {children}
-    </section>
   );
 }
