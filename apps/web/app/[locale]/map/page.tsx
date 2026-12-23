@@ -28,8 +28,8 @@ const DEFAULT_DHAKA_COORDS = { lat: 23.7465, lng: 90.3752 }; // Dhanmondi
 
 export default function WebMapPage() {
   const router = useRouter();
-  const { isBangla, locale } = useLocale();
-  const { supabase, isConfigured } = useSession();
+  const { t, isBangla, locale } = useLocale();
+  const { supabase, isLive } = useSession();
 
   // Location state
   const [userCoords, setUserCoords] = useState<{ lat: number; lng: number }>(DEFAULT_DHAKA_COORDS);
@@ -90,6 +90,7 @@ export default function WebMapPage() {
   const [mobileView, setMobileView] = useState<'split' | 'map' | 'list'>('split');
   const [selectedClinicId, setSelectedClinicId] = useState<string | null>(null);
   const [clinics, setClinics] = useState<NearbyClinicResult[]>([]);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [loading, setLoading] = useState<boolean>(true);
   const [isOffline, setIsOffline] = useState<boolean>(false);
 
@@ -173,6 +174,7 @@ export default function WebMapPage() {
     let active = true;
     async function fetchClinics() {
       setLoading(true);
+      setLoadFailed(false);
 
       // MAP-12: Offline cache check if navigator is offline
       if (typeof navigator !== 'undefined' && !navigator.onLine) {
@@ -198,7 +200,7 @@ export default function WebMapPage() {
             maxFee: maxFee !== null ? maxFee : undefined,
             limit: 50,
           },
-          isConfigured ? supabase : null
+          isLive ? supabase : null
         );
 
         if (active) {
@@ -233,6 +235,9 @@ export default function WebMapPage() {
         if (cached && cached.clinics.length > 0) {
           setClinics(cached.clinics);
           setIsOffline(true);
+        } else if (active) {
+          setClinics([]);
+          setLoadFailed(true);
         }
       } finally {
         if (active) setLoading(false);
@@ -243,7 +248,7 @@ export default function WebMapPage() {
     return () => {
       active = false;
     };
-  }, [userCoords, radiusKm, activeLayer, filterOpenNow, filterEmergency, filterHomeVisit, selectedSpecies, maxFee, isConfigured, supabase, isBangla]);
+  }, [userCoords, radiusKm, activeLayer, filterOpenNow, filterEmergency, filterHomeVisit, selectedSpecies, maxFee, isLive, supabase, isBangla]);
 
   // MAP-12: Online/offline event listeners
   useEffect(() => {
@@ -678,9 +683,11 @@ export default function WebMapPage() {
             <div className="p-8 text-center my-auto">
               <EmptyState
                 icon={<span className="text-3xl">🔍</span>}
-                title={isBangla ? 'কোনো ক্লিনিক পাওয়া যায়নি' : 'No Clinics Found'}
+                title={loadFailed ? t('common:load.failed') : isBangla ? 'কোনো ক্লিনিক পাওয়া যায়নি' : 'No Clinics Found'}
                 description={
-                  isBangla
+                  loadFailed
+                    ? ''
+                    : isBangla
                     ? 'আপনার ফিল্টারের সাথে মিলে এমন কোনো পশু চিকিৎসালয় খুঁজে পাওয়া যায়নি। ফিল্টার পরিবর্তন করে পুনরায় চেষ্টা করুন।'
                     : 'No clinics match your current search and filter settings. Try relaxing filters.'
                 }

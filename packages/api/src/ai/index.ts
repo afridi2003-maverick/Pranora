@@ -344,7 +344,8 @@ export async function getEmergencyClinicsForAI(
       lat: c.lat,
       lng: c.lng,
     }));
-  } catch {
+  } catch (err) {
+    if (client) throw err;
     return [
       {
         locationId: 'loc-dhaka-central-vet',
@@ -431,7 +432,19 @@ export function confirmProposedBooking(
   };
 }
 
+/** With `live`, the clinic list is left empty for the caller to fill from the database. */
+function buildHandoffData(reason: HandoffData['reason'], live: boolean): HandoffData {
+  return {
+    reason,
+    clinics: live ? [] : getHandoffClinicsForAI(),
+    support_phone: '+880 9612-772667',
+    support_label_bn: 'প্রাণোরা ভেটেরিনারি হেল্পলাইন',
+    support_label_en: 'Pranora Veterinary Helpline',
+  };
+}
+
 /**
+ * Pass `live` for real users: no sample clinics and no simulated bookings.
  * Generates an automated safe answer for general pet care inquiries (diet, vaccines, grooming, care)
  * and assists with vet appointment booking under explicit user consent (§4.13, AI-4).
  */
@@ -439,7 +452,8 @@ export function generateAssistantReply(
   prompt: string,
   locale: 'bn' | 'en' = 'bn',
   petContext?: PetContextInfo | null,
-  pendingBooking?: ProposedBookingData | null
+  pendingBooking?: ProposedBookingData | null,
+  live = false
 ): {
   content: string;
   emergency_flag: boolean;
@@ -449,6 +463,47 @@ export function generateAssistantReply(
   handoff_data?: HandoffData | null;
 } {
   const trimmed = prompt.trim();
+
+  // Emergencies come first, even when the message also asks for a booking.
+  const guardrail = evaluateUserMessageGuardrails(prompt, locale);
+
+  if (guardrail.action === 'emergency') {
+    const emergencyClinics: EmergencyClinicPreview[] = live ? [] : [
+      {
+        locationId: 'loc-dhaka-central-vet',
+        nameBn: 'ঢাকা সেন্ট্রাল ভেটেরিনারি হাসপাতাল (জরুরি ২৪/৭)',
+        nameEn: 'Dhaka Central Veterinary Hospital (Emergency 24/7)',
+        addressBn: '৪৮ কাজী আলাউদ্দিন রোড, ঢাকা',
+        addressEn: '48 Kazi Alauddin Road, Dhaka',
+        phone: '+8801711223344',
+        distanceKm: '2.4 km',
+        is24h: true,
+        lat: 23.7231,
+        lng: 90.4086,
+      },
+      {
+        locationId: 'loc-dhanmondi-pet-clinic',
+        nameBn: 'ধানমন্ডি পেট কেয়ার অ্যান্ড ইমার্জেন্সি',
+        nameEn: 'Dhanmondi Pet Care & Emergency Clinic',
+        addressBn: 'সাত মসজিদ রোড, ধানমন্ডি, ঢাকা',
+        addressEn: 'Sat Masjid Road, Dhanmondi, Dhaka',
+        phone: '+8801799887766',
+        distanceKm: '1.1 km',
+        is24h: true,
+        lat: 23.7465,
+        lng: 90.3752,
+      },
+    ];
+
+    return {
+      content: guardrail.safeResponse ?? '',
+      emergency_flag: true,
+      handoff_flag: true,
+      emergency_clinics: emergencyClinics,
+      proposed_booking: null,
+      handoff_data: null,
+    };
+  }
 
   // AI-4: Handle explicit user confirmation or rejection of a pending proposed booking
   if (pendingBooking && pendingBooking.status === 'pending_confirmation') {
@@ -509,7 +564,21 @@ export function generateAssistantReply(
     /ক্লিনিক.*যাব/i.test(trimmed) ||
     /appointment/i.test(trimmed) ||
     /book/i.test(trimmed) ||
-    /schedule/i.test(trimmed);
+    /schedule\s+(a|an|my|the)\s+(visit|vet|check)/i.test(trimmed);
+
+  if (isBookingRequest && live) {
+    return {
+      content:
+        locale === 'bn'
+          ? 'আমি নিজে অ্যাপয়েন্টমেন্ট বুক করতে পারি না। নিচের তালিকা থেকে একটি ক্লিনিক বেছে নিন, তারপর ক্লিনিকের পাতায় খালি সময় দেখে বুক করুন।'
+          : 'I cannot book an appointment myself. Choose a clinic below, then pick a free time on its page to book.',
+      emergency_flag: false,
+      handoff_flag: true,
+      emergency_clinics: null,
+      proposed_booking: null,
+      handoff_data: buildHandoffData('user_requested', live),
+    };
+  }
 
   if (isBookingRequest) {
     const proposed: ProposedBookingData = {
@@ -547,54 +616,8 @@ export function generateAssistantReply(
     };
   }
 
-  const guardrail = evaluateUserMessageGuardrails(prompt, locale);
-
-  if (guardrail.action === 'emergency') {
-    const emergencyClinics: EmergencyClinicPreview[] = [
-      {
-        locationId: 'loc-dhaka-central-vet',
-        nameBn: 'ঢাকা সেন্ট্রাল ভেটেরিনারি হাসপাতাল (জরুরি ২৪/৭)',
-        nameEn: 'Dhaka Central Veterinary Hospital (Emergency 24/7)',
-        addressBn: '৪৮ কাজী আলাউদ্দিন রোড, ঢাকা',
-        addressEn: '48 Kazi Alauddin Road, Dhaka',
-        phone: '+8801711223344',
-        distanceKm: '2.4 km',
-        is24h: true,
-        lat: 23.7231,
-        lng: 90.4086,
-      },
-      {
-        locationId: 'loc-dhanmondi-pet-clinic',
-        nameBn: 'ধানমন্ডি পেট কেয়ার অ্যান্ড ইমার্জেন্সি',
-        nameEn: 'Dhanmondi Pet Care & Emergency Clinic',
-        addressBn: 'সাত মসজিদ রোড, ধানমন্ডি, ঢাকা',
-        addressEn: 'Sat Masjid Road, Dhanmondi, Dhaka',
-        phone: '+8801799887766',
-        distanceKm: '1.1 km',
-        is24h: true,
-        lat: 23.7465,
-        lng: 90.3752,
-      },
-    ];
-
-    return {
-      content: guardrail.safeResponse ?? '',
-      emergency_flag: true,
-      handoff_flag: true,
-      emergency_clinics: emergencyClinics,
-      proposed_booking: null,
-      handoff_data: null,
-    };
-  }
-
   if (guardrail.action === 'block_diagnosis_medicine') {
-    const handoffData: HandoffData = {
-      reason: 'medical_consultation',
-      clinics: getHandoffClinicsForAI(),
-      support_phone: '+880 9612-772667',
-      support_label_bn: 'প্রাণোরা ভেটেরিনারি হেল্পলাইন',
-      support_label_en: 'Pranora Veterinary Helpline',
-    };
+    const handoffData = buildHandoffData('medical_consultation', live);
 
     return {
       content: guardrail.safeResponse ?? '',
@@ -608,13 +631,7 @@ export function generateAssistantReply(
 
   // AI-5: Explicit user request to speak with a human agent, vet, or clinic support
   if (guardrail.action === 'handoff') {
-    const handoffData: HandoffData = {
-      reason: 'user_requested',
-      clinics: getHandoffClinicsForAI(),
-      support_phone: '+880 9612-772667',
-      support_label_bn: 'প্রাণোরা ভেটেরিনারি হেল্পলাইন',
-      support_label_en: 'Pranora Veterinary Helpline',
-    };
+    const handoffData = buildHandoffData('user_requested', live);
 
     const reply =
       locale === 'bn'
@@ -783,13 +800,7 @@ export function generateAssistantReply(
 
   const hasSicknessSymptom = SICKNESS_PATTERNS.some((p) => p.test(prompt));
   if (hasSicknessSymptom) {
-    const handoffData: HandoffData = {
-      reason: 'uncertain',
-      clinics: getHandoffClinicsForAI(),
-      support_phone: '+880 9612-772667',
-      support_label_bn: 'প্রাণোরা ভেটেরিনারি হেল্পলাইন',
-      support_label_en: 'Pranora Veterinary Helpline',
-    };
+    const handoffData = buildHandoffData('uncertain', live);
 
     const reply =
       locale === 'bn'

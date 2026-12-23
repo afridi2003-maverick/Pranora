@@ -6,8 +6,11 @@ import { useParams } from 'next/navigation';
 import { useLocale } from '@pranora/i18n';
 import { Button } from '@pranora/ui';
 import type { PetRow, AIMessageRow, AIConversationRow, EmergencyClinicPreview, ProposedBookingData, HandoffData } from '@pranora/api';
-import { generateAssistantReply, buildPetContextInfo, generateVoiceWaveform, formatVoiceDuration, getRandomVoiceSample } from '@pranora/api';
+import { generateAssistantReply, getNearbyClinics, buildPetContextInfo, generateVoiceWaveform, formatVoiceDuration } from '@pranora/api';
 import { PetPicker } from '../pets/PetPicker';
+import { useSession } from '../../hooks/useSession';
+import { useToast } from '../../components/ToastProvider';
+import { getCurrentCoords, DHAKA_CENTER } from '../../lib/geolocation';
 
 export interface AIChatProps {
   pets?: PetRow[];
@@ -25,10 +28,12 @@ export function AIChat({
 }: AIChatProps) {
   const { t, locale, isBangla } = useLocale();
   const params = useParams();
+  const { supabase, isLive } = useSession();
+  const { showToast } = useToast();
   const localeParam = (params?.locale as string) ?? 'bn';
 
   const [selectedPet, setSelectedPet] = useState<PetRow | null>(initialSelectedPet ?? pets[0] ?? null);
-  const [sharePetContext, setSharePetContext] = useState<boolean>(true);
+  const [sharePetContext, setSharePetContext] = useState<boolean>(false);
   const [messages, setMessages] = useState<AIMessageRow[]>(() => {
     if (initialMessages.length > 0) return initialMessages;
     return [
@@ -122,13 +127,16 @@ export function AIChat({
     }
   };
 
-  const sendFallbackVoicePrompt = () => {
-    const prompt = getRandomVoiceSample(locale === 'en' ? 'en' : 'bn');
-    handleSendMessage(prompt, true);
-  };
+  const reportVoiceNotHeard = () => showToast({ type: 'emergency', message: t('ai:voiceNotHeard') });
 
   const startVoiceRecording = () => {
     if (isRecording || isTyping) return;
+    const SpeechRecognition =
+      (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      showToast({ type: 'emergency', message: t('ai:voiceNotSupported') });
+      return;
+    }
     setIsRecording(true);
     setRecordingSeconds(0);
     receivedTranscriptRef.current = false;
@@ -138,49 +146,45 @@ export function AIChat({
       setRecordingSeconds((prev) => prev + 1);
     }, 1000);
 
-    const SpeechRecognition =
-      typeof window !== 'undefined' &&
-      ((window as any).SpeechRecognition || (window as any).webkitSpeechRecognition);
+    try {
+      const recognition = new SpeechRecognition();
+      recognition.lang = isBangla ? 'bn-BD' : 'en-US';
+      recognition.interimResults = false;
+      recognition.maxAlternatives = 1;
 
-    if (SpeechRecognition) {
-      try {
-        const recognition = new SpeechRecognition();
-        recognition.lang = isBangla ? 'bn-BD' : 'en-US';
-        recognition.interimResults = false;
-        recognition.maxAlternatives = 1;
-
-        recognition.onresult = (event: any) => {
-          const transcript = event.results?.[0]?.[0]?.transcript?.trim();
-          if (transcript) {
-            receivedTranscriptRef.current = true;
-            setIsRecording(false);
-            clearVoiceTimer();
-            handleSendMessage(transcript, true);
-          }
-        };
-
-        recognition.onerror = () => {
+      recognition.onresult = (event: any) => {
+        const transcript = event.results?.[0]?.[0]?.transcript?.trim();
+        if (transcript) {
+          receivedTranscriptRef.current = true;
           setIsRecording(false);
           clearVoiceTimer();
-          recognitionRef.current = null;
-          if (!receivedTranscriptRef.current) {
-            receivedTranscriptRef.current = true;
-            sendFallbackVoicePrompt();
-          }
-        };
+          handleSendMessage(transcript, true);
+        }
+      };
 
-        recognition.onend = () => {
-          setIsRecording(false);
-          clearVoiceTimer();
-          recognitionRef.current = null;
-        };
-
-        recognition.start();
-        recognitionRef.current = recognition;
-        return;
-      } catch {
+      recognition.onerror = () => {
+        setIsRecording(false);
+        clearVoiceTimer();
         recognitionRef.current = null;
-      }
+        if (!receivedTranscriptRef.current) {
+          receivedTranscriptRef.current = true;
+          reportVoiceNotHeard();
+        }
+      };
+
+      recognition.onend = () => {
+        setIsRecording(false);
+        clearVoiceTimer();
+        recognitionRef.current = null;
+      };
+
+      recognition.start();
+      recognitionRef.current = recognition;
+    } catch {
+      recognitionRef.current = null;
+      setIsRecording(false);
+      clearVoiceTimer();
+      reportVoiceNotHeard();
     }
   };
 
@@ -194,16 +198,58 @@ export function AIChat({
         recognitionRef.current.stop();
       } catch {}
       recognitionRef.current = null;
-      // If browser STT didn't yield a transcript shortly after stop, send sample fallback
+      // If browser STT didn't yield a transcript shortly after stop, say so
       setTimeout(() => {
         if (!receivedTranscriptRef.current) {
           receivedTranscriptRef.current = true;
-          sendFallbackVoicePrompt();
+          reportVoiceNotHeard();
         }
       }, 350);
     } else if (!receivedTranscriptRef.current) {
       receivedTranscriptRef.current = true;
-      sendFallbackVoicePrompt();
+      reportVoiceNotHeard();
+    }
+  };
+
+  /** Real clinics near the user. Distance is only shown when we know where they are. */
+  const findClinics = async (emergency: boolean) => {
+    const coords = await getCurrentCoords();
+    const rows = await getNearbyClinics(supabase, {
+      ...(coords ?? DHAKA_CENTER),
+      radiusM: 30000,
+      emergency,
+      limit: 3,
+    });
+    return rows.map((c) => ({
+      locationId: c.locationId,
+      nameBn: c.nameBn ?? c.nameEn ?? '',
+      nameEn: c.nameEn ?? c.nameBn ?? '',
+      addressBn: c.addressBn ?? '',
+      addressEn: c.addressEn ?? '',
+      phone: c.phone ?? '',
+      distanceKm: coords ? `${(c.distanceM / 1000).toFixed(1)} km` : '',
+      isOpen: c.isOpenNow,
+      is24h: c.is24h,
+      lat: c.lat,
+      lng: c.lng,
+    }));
+  };
+
+  /** Shows the advice at once, then adds the clinics when they arrive. */
+  const addClinics = async (message: AIMessageRow) => {
+    if (!message.emergency_flag && !message.handoff_data) return;
+    try {
+      const clinics = await findClinics(message.emergency_flag);
+      setMessages((prev) =>
+        prev.map((m) => {
+          if (m.id !== message.id) return m;
+          return m.emergency_flag
+            ? { ...m, emergency_clinics: clinics }
+            : { ...m, handoff_data: m.handoff_data && { ...m.handoff_data, clinics } };
+        })
+      );
+    } catch {
+      showToast({ type: 'emergency', message: t('ai:noClinicsFound') });
     }
   };
 
@@ -252,7 +298,8 @@ export function AIChat({
           text,
           locale === 'en' ? 'en' : 'bn',
           petContext,
-          lastPendingBooking
+          lastPendingBooking,
+          isLive
         );
 
         const assistantMessage: AIMessageRow = {
@@ -270,6 +317,7 @@ export function AIChat({
         };
 
         setMessages((prev) => [...prev, assistantMessage]);
+        if (isLive) void addClinics(assistantMessage);
 
         if (isVoice) {
           speakText(reply.content, assistantMessage.id);
@@ -324,7 +372,7 @@ export function AIChat({
               {isBangla ? clinic.addressBn : clinic.addressEn}
             </p>
             <p className="text-xs text-red-600 dark:text-red-400 font-semibold mt-0.5">
-              📍 {clinic.distanceKm} {clinic.is24h ? (isBangla ? '• ২৪/৭ খোলা' : '• Open 24/7') : ''}
+              {clinic.distanceKm && `📍 ${clinic.distanceKm} `}{clinic.is24h ? (isBangla ? '• ২৪/৭ খোলা' : '• Open 24/7') : ''}
             </p>
 
             <div className="flex gap-2 mt-2">
@@ -380,9 +428,11 @@ export function AIChat({
               <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5 truncate">
                 {isBangla ? clinic.addressBn : clinic.addressEn}
               </p>
-              <p className="text-xs text-gray-600 dark:text-gray-300 font-medium mt-0.5">
-                📍 {clinic.distanceKm}
-              </p>
+              {clinic.distanceKm && (
+                <p className="text-xs text-gray-600 dark:text-gray-300 font-medium mt-0.5">
+                  📍 {clinic.distanceKm}
+                </p>
+              )}
 
               <div className="flex gap-2 mt-2">
                 {clinic.phone && (
@@ -394,10 +444,10 @@ export function AIChat({
                   </a>
                 )}
                 <Link
-                  href={`/${localeParam}/map`}
+                  href={`/${localeParam}/${isLive ? `clinics/${clinic.locationId}` : 'map'}`}
                   className="flex-1 flex items-center justify-center gap-1 px-3 py-1.5 bg-gray-100 dark:bg-zinc-700 hover:bg-gray-200 dark:hover:bg-zinc-600 text-gray-700 dark:text-gray-200 text-xs font-semibold rounded-md border border-gray-300 dark:border-zinc-600 transition"
                 >
-                  🗺️ {t('ai:goToMap')}
+                  {isLive ? `📅 ${t('ai:bookHere')}` : `🗺️ ${t('ai:goToMap')}`}
                 </Link>
               </div>
             </div>
@@ -746,38 +796,7 @@ export function AIChat({
 
                 {/* AI-5: Specialist & Clinic Handoff Card */}
                 {item.handoff_flag && !item.emergency_flag && (
-                  item.handoff_data ? (
-                    renderHandoffCard(item.handoff_data)
-                  ) : (
-                    renderHandoffCard({
-                      reason: 'user_requested',
-                      clinics: [
-                        {
-                          locationId: 'loc-dhanmondi-pet-clinic',
-                          nameBn: 'ধানমন্ডি পেট কেয়ার অ্যান্ড ক্লিনিক',
-                          nameEn: 'Dhanmondi Pet Care & Clinic',
-                          addressBn: 'সাত মসজিদ রোড, ধানমন্ডি, ঢাকা',
-                          addressEn: 'Sat Masjid Road, Dhanmondi, Dhaka',
-                          phone: '+8801799887766',
-                          distanceKm: '1.1 km',
-                          isOpen: true,
-                        },
-                        {
-                          locationId: 'loc-gulshan-vet',
-                          nameBn: 'গুলশান অ্যানিমেল হেলথ কেয়ার',
-                          nameEn: 'Gulshan Animal Health Care',
-                          addressBn: 'রোড ১১, বনানী/গুলশান, ঢাকা',
-                          addressEn: 'Road 11, Banani/Gulshan, Dhaka',
-                          phone: '+8801733445566',
-                          distanceKm: '3.8 km',
-                          isOpen: true,
-                        },
-                      ],
-                      support_phone: '+880 9612-772667',
-                      support_label_bn: 'প্রাণোরা ভেটেরিনারি হেল্পলাইন',
-                      support_label_en: 'Pranora Veterinary Helpline',
-                    })
-                  )
+                  renderHandoffCard(item.handoff_data ?? { reason: 'user_requested', clinics: [] })
                 )}
               </div>
 
@@ -835,7 +854,7 @@ export function AIChat({
                   {t('ai:voiceRecording')}
                 </p>
                 <p className="text-[11px] text-red-600 dark:text-red-400 font-mono">
-                  00:0{recordingSeconds} • {t('ai:voiceReleaseToSend')}
+                  {formatVoiceDuration(recordingSeconds)} • {t('ai:voiceReleaseToSend')}
                 </p>
               </div>
             </div>
