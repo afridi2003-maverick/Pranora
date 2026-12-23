@@ -33,7 +33,6 @@ const MOCK_ROLE_REQUESTS: PendingRoleRequest[] = [
     verified_at: null,
     verified_by: null,
     full_name: 'Kamal Hossain',
-    full_name_bn: 'কামাল হোসেন',
     phone: '+8801711223344',
     avatar_url: null,
   },
@@ -45,7 +44,6 @@ const MOCK_ROLE_REQUESTS: PendingRoleRequest[] = [
     verified_at: null,
     verified_by: null,
     full_name: 'Dr. Nadia Akter',
-    full_name_bn: 'ডা. নাদিয়া আক্তার',
     phone: '+8801855667788',
     avatar_url: null,
   },
@@ -57,7 +55,6 @@ const MOCK_ROLE_REQUESTS: PendingRoleRequest[] = [
     verified_at: null,
     verified_by: null,
     full_name: 'Prani Shelter BD',
-    full_name_bn: 'প্রাণী আশ্রয় BD',
     phone: '+8801933445566',
     avatar_url: null,
   },
@@ -69,7 +66,6 @@ const MOCK_ROLE_REQUESTS: PendingRoleRequest[] = [
     verified_at: null,
     verified_by: null,
     full_name: 'Sabbir Ahmed',
-    full_name_bn: 'সাব্বির আহমেদ',
     phone: '+8801622334455',
     avatar_url: null,
   },
@@ -220,7 +216,7 @@ interface RoleCardProps {
 
 function RoleRequestCard({ req, locale, onAction }: RoleCardProps) {
   const isBn = locale === 'bn';
-  const name = isBn ? (req.full_name_bn ?? req.full_name) : (req.full_name ?? req.full_name_bn);
+  const name = req.full_name;
   const roleLabelBn: Record<VerifiableRole, string> = {
     rescuer: 'উদ্ধারকারী',
     shelter: 'আশ্রয়কেন্দ্র পরিচালক',
@@ -487,9 +483,7 @@ export default function AdminVerificationsPage() {
     if (!pendingAction) return '';
     if (pendingAction.type === 'role') {
       const req = pendingAction.target as PendingRoleRequest;
-      return isBn
-        ? req.full_name_bn ?? req.full_name ?? '—'
-        : req.full_name ?? req.full_name_bn ?? '—';
+      return req.full_name ?? '—';
     }
     const doc = pendingAction.target as ProviderPendingDoc;
     return isBn
