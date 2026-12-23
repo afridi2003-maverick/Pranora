@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useLocale } from '@pranora/i18n';
 import { Button, Card, ConfirmModal } from '@pranora/ui';
 import {
@@ -9,6 +9,8 @@ import {
   cancelSittingBooking,
 } from '@pranora/api';
 import { useSession } from '../../hooks/useSession';
+import { useLiveData } from '../../hooks/useLiveData';
+import { LoadGate } from '../../components/LoadGate';
 
 interface SittingBookingsProps {
   onRefreshTrigger?: number;
@@ -16,26 +18,16 @@ interface SittingBookingsProps {
 
 export function SittingBookings({ onRefreshTrigger = 0 }: SittingBookingsProps) {
   const { t, isBangla } = useLocale();
-  const { supabase, isConfigured, isAuthenticated } = useSession();
-  const [bookings, setBookings] = useState<SittingBooking[]>([]);
-  const [isLoading, setIsLoading] = useState<boolean>(true);
+  const { supabase, isLive } = useSession();
+  const [bookings, , loadState] = useLiveData<SittingBooking[]>(listMySittingBookings, {
+    empty: [],
+    sample: () => listMySittingBookings(null),
+    deps: [onRefreshTrigger],
+  });
+  const [actionError, setActionError] = useState<string | null>(null);
   const [actionSuccess, setActionSuccess] = useState<string | null>(null);
   const [cancelTargetId, setCancelTargetId] = useState<string | null>(null);
   const [isCancelling, setIsCancelling] = useState<boolean>(false);
-
-  const fetchBookings = async () => {
-    setIsLoading(true);
-    try {
-      const data = await listMySittingBookings(isConfigured && isAuthenticated ? supabase : null);
-      setBookings(data);
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchBookings();
-  }, [onRefreshTrigger]);
 
   const handleCancel = (id: string) => {
     setCancelTargetId(id);
@@ -44,16 +36,20 @@ export function SittingBookings({ onRefreshTrigger = 0 }: SittingBookingsProps) 
   const confirmCancel = async () => {
     if (!cancelTargetId) return;
     setIsCancelling(true);
+    setActionError(null);
     try {
       const res = await cancelSittingBooking(
-        isConfigured && isAuthenticated ? supabase : null,
+        isLive ? supabase : null,
         cancelTargetId
       );
       if (res.success) {
         setActionSuccess(t('sitting:bookings.cancelledSuccess'));
-        fetchBookings();
+        loadState.reload();
         setTimeout(() => setActionSuccess(null), 3500);
         setCancelTargetId(null);
+      } else {
+        setCancelTargetId(null);
+        setActionError(t('common:load.actionFailed'));
       }
     } finally {
       setIsCancelling(false);
@@ -86,14 +82,7 @@ export function SittingBookings({ onRefreshTrigger = 0 }: SittingBookingsProps) 
     }
   };
 
-  if (isLoading) {
-    return (
-      <div className="py-16 text-center text-content-secondary">
-        <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-green-600 mb-3" />
-        <p className="text-sm">বুকিং লোড হচ্ছে...</p>
-      </div>
-    );
-  }
+  if (loadState.status !== 'ready') return <LoadGate state={loadState}>{null}</LoadGate>;
 
   if (bookings.length === 0) {
     return (
@@ -116,6 +105,12 @@ export function SittingBookings({ onRefreshTrigger = 0 }: SittingBookingsProps) 
       {actionSuccess && (
         <div className="p-3 bg-green-50 text-green-800 rounded-xl text-sm border border-green-200 animate-in fade-in">
           {actionSuccess}
+        </div>
+      )}
+
+      {actionError && (
+        <div role="alert" className="p-3 bg-red-50 text-red-800 rounded-xl text-sm border border-red-200">
+          {actionError}
         </div>
       )}
 

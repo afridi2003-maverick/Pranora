@@ -20,7 +20,7 @@ interface BookSittingModalProps {
 
 export function BookSittingModal({ sitter, isOpen, onClose, onSuccess }: BookSittingModalProps) {
   const { t, isBangla } = useLocale();
-  const { supabase, isConfigured, isAuthenticated } = useSession();
+  const { supabase, isLive, needsSignIn } = useSession();
 
   const [serviceType, setServiceType] = useState<SittingServiceType>(
     sitter.service_types[0] ?? 'sitting_hourly'
@@ -41,6 +41,10 @@ export function BookSittingModal({ sitter, isOpen, onClose, onSuccess }: BookSit
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (needsSignIn) {
+      setErrorMessage(t('common:signInNotice.message'));
+      return;
+    }
     if (!address.trim()) {
       setErrorMessage(
         isBangla ? 'অনুগ্রহ করে আপনার সঠিক ঠিকানা দিন।' : 'Please provide your full address.'
@@ -52,7 +56,7 @@ export function BookSittingModal({ sitter, isOpen, onClose, onSuccess }: BookSit
     setErrorMessage(null);
 
     try {
-      const res = await createSittingBooking(isConfigured && isAuthenticated ? supabase : null, {
+      const res = await createSittingBooking(isLive ? supabase : null, {
         sitter_id: sitter.id,
         service_type: serviceType,
         start_date: startDate,
@@ -67,10 +71,10 @@ export function BookSittingModal({ sitter, isOpen, onClose, onSuccess }: BookSit
         onSuccess();
         onClose();
       } else {
-        setErrorMessage(res.error || 'Failed to submit booking');
+        setErrorMessage(t('common:load.actionFailed'));
       }
-    } catch (err: any) {
-      setErrorMessage(err.message || 'Error occurred');
+    } catch {
+      setErrorMessage(t('common:load.actionFailed'));
     } finally {
       setIsSubmitting(false);
     }
@@ -228,7 +232,7 @@ export function BookSittingModal({ sitter, isOpen, onClose, onSuccess }: BookSit
               {t('sitting:modal.paymentMethod')}
             </label>
             <div className="grid grid-cols-3 gap-2">
-              {(['cash', 'bkash', 'nagad'] as SittingPaymentMethod[]).map((pm) => (
+              {((isLive ? ['cash'] : ['cash', 'bkash', 'nagad']) as SittingPaymentMethod[]).map((pm) => (
                 <button
                   type="button"
                   key={pm}

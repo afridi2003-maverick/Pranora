@@ -11,8 +11,8 @@ import {
   TrainingFormat,
   TrainingPaymentMethod,
   createTrainingBooking,
-  createPaymentSession,
 } from '@pranora/api';
+import { useSession } from '../../hooks/useSession';
 
 interface BookTrainingModalProps {
   trainer: TrainerProfile;
@@ -40,7 +40,10 @@ export function BookTrainingModal({
   onClose,
   onSuccess,
 }: BookTrainingModalProps) {
-  const { isBangla } = useLocale();
+  const { t, isBangla } = useLocale();
+  const { supabase, isLive, needsSignIn } = useSession();
+  // Online payment is not connected for training yet
+  const paymentOptions = isLive ? PAYMENT_OPTIONS.filter((o) => o.id === 'cash') : PAYMENT_OPTIONS;
 
   const [packageType, setPackageType] = useState<TrainingPackageType>(
     trainer.specialties[0] ?? 'obedience'
@@ -52,7 +55,7 @@ export function BookTrainingModal({
   const [preferredTime, setPreferredTime] = useState<string>('04:00 PM');
   const [address, setAddress] = useState<string>('');
   const [notes, setNotes] = useState<string>('');
-  const [paymentMethod, setPaymentMethod] = useState<TrainingPaymentMethod>('bkash');
+  const [paymentMethod, setPaymentMethod] = useState<TrainingPaymentMethod>('cash');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -62,6 +65,10 @@ export function BookTrainingModal({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (needsSignIn) {
+      setError(t('common:signInNotice.message'));
+      return;
+    }
     if (address.trim().length < 5) {
       setError(
         isBangla
@@ -74,7 +81,7 @@ export function BookTrainingModal({
     setError(null);
     setIsSubmitting(true);
     try {
-      const res = await createTrainingBooking(null, {
+      const res = await createTrainingBooking(isLive ? supabase : null, {
         trainer_id: trainer.id,
         package_type: packageType,
         booking_mode: bookingMode,
@@ -87,22 +94,8 @@ export function BookTrainingModal({
       });
 
       if (res.error || !res.booking) {
-        setError(res.error ?? (isBangla ? 'বুকিং সম্পন্ন করা যায়নি।' : 'Failed to create booking.'));
+        setError(t('common:load.actionFailed'));
         return;
-      }
-
-      if (paymentMethod !== 'cash') {
-        try {
-          await createPaymentSession(null as any, {
-            bookingId: res.booking.id,
-            amount: totalPrice,
-            method: paymentMethod as any,
-            customerName: 'Pet Owner',
-            customerPhone: '+8801700000000',
-          });
-        } catch {
-          // Offline / mock mode already records paid status on training booking
-        }
       }
 
       onSuccess();
@@ -298,7 +291,7 @@ export function BookTrainingModal({
               {isBangla ? 'পেমেন্ট পদ্ধতি (SSLCommerz / ক্যাশ)' : 'Payment Method'}
             </label>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-              {PAYMENT_OPTIONS.map((opt) => (
+              {paymentOptions.map((opt) => (
                 <button
                   key={opt.id}
                   type="button"

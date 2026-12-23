@@ -1,41 +1,28 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import Link from 'next/link';
 import { useLocale } from '@pranora/i18n';
 import { Button } from '@pranora/ui';
 import { ProductList } from '../../../features/shop';
 import { useSession } from '../../../hooks/useSession';
+import { useLiveData } from '../../../hooks/useLiveData';
+import { LoadGate } from '../../../components/LoadGate';
 import { getProducts, createShopOrder } from '@pranora/api';
 import type { Product, CreateShopOrderInput } from '@pranora/validation';
 
 export default function ShopCatalogPage() {
-  const { locale, isBangla } = useLocale();
-  const { supabase, user, isConfigured } = useSession();
-  const [products, setProducts] = useState<Product[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-
-  const readClient = isConfigured ? supabase : null;
-  const orderClient = isConfigured && user ? supabase : null;
-
-  useEffect(() => {
-    let mounted = true;
-    async function load() {
-      try {
-        const data = await getProducts(readClient);
-        if (mounted) setProducts(data);
-      } finally {
-        if (mounted) setIsLoading(false);
-      }
-    }
-    load();
-    return () => {
-      mounted = false;
-    };
-  }, [readClient]);
+  const { t, locale, isBangla } = useLocale();
+  const { supabase, isLive, needsSignIn } = useSession();
+  const [products, , loadState] = useLiveData<Product[]>((client) => getProducts(client), {
+    empty: [],
+    sample: () => getProducts(null),
+    requireAuth: false,
+  });
 
   const handlePlaceOrder = async (orderInput: CreateShopOrderInput) => {
-    return await createShopOrder(orderClient, orderInput);
+    if (needsSignIn) throw new Error(t('common:signInNotice.message'));
+    return createShopOrder(isLive ? supabase : null, orderInput);
   };
 
   return (
@@ -88,15 +75,9 @@ export default function ShopCatalogPage() {
 
         {/* Product Catalog */}
         <section>
-          {isLoading ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
-              {[1, 2, 3, 4].map((i) => (
-                <div key={i} className="h-80 rounded-2xl bg-muted/60 animate-pulse" />
-              ))}
-            </div>
-          ) : (
+          <LoadGate state={loadState}>
             <ProductList products={products} onPlaceOrder={handlePlaceOrder} />
-          )}
+          </LoadGate>
         </section>
       </div>
     </div>

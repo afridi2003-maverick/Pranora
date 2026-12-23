@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useLocale } from '@pranora/i18n';
 import { Card, Button } from '@pranora/ui';
 import {
@@ -10,41 +10,36 @@ import {
 } from '@pranora/api';
 import { BookSittingModal } from './BookSittingModal';
 import { SittingBookings } from './SittingBookings';
-import { useSession } from '../../hooks/useSession';
+import { useLiveData } from '../../hooks/useLiveData';
+import { LoadGate } from '../../components/LoadGate';
 
 export function SittingList() {
   const { t, isBangla } = useLocale();
-  const { supabase, isConfigured } = useSession();
 
   const [activeTab, setActiveTab] = useState<'sitters' | 'myBookings'>('sitters');
-  const [sitters, setSitters] = useState<SitterProfile[]>([]);
   const [selectedService, setSelectedService] = useState<SittingServiceType | 'all'>('all');
   const [selectedArea, setSelectedArea] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
-  const [isLoading, setIsLoading] = useState<boolean>(true);
 
   // Booking Modal
   const [selectedSitterForBooking, setSelectedSitterForBooking] = useState<SitterProfile | null>(null);
   const [refreshBookingsTrigger, setRefreshBookingsTrigger] = useState<number>(0);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
-  const fetchSitters = async () => {
-    setIsLoading(true);
-    try {
-      const data = await listSitters(isConfigured ? supabase : null, {
-        service_type: selectedService === 'all' ? undefined : selectedService,
-        area: selectedArea === 'all' ? undefined : selectedArea,
-        search: searchQuery.trim() || undefined,
-      });
-      setSitters(data);
-    } finally {
-      setIsLoading(false);
-    }
+  const filters = {
+    service_type: selectedService === 'all' ? undefined : selectedService,
+    area: selectedArea === 'all' ? undefined : selectedArea,
+    search: searchQuery.trim() || undefined,
   };
-
-  useEffect(() => {
-    fetchSitters();
-  }, [selectedService, selectedArea, searchQuery]);
+  const [sitters, , loadState] = useLiveData<SitterProfile[]>(
+    (client) => listSitters(client, filters),
+    {
+      empty: [],
+      sample: () => listSitters(null, filters),
+      deps: [selectedService, selectedArea, searchQuery],
+      requireAuth: false,
+    }
+  );
 
   const handleBookingSuccess = () => {
     setToastMessage(t('sitting:modal.successToast'));
@@ -163,12 +158,8 @@ export function SittingList() {
           </div>
 
           {/* Sitters Grid */}
-          {isLoading ? (
-            <div className="py-20 text-center text-content-secondary">
-              <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-green-600 mb-3" />
-              <p className="text-sm">সিটার তালিকা লোড হচ্ছে...</p>
-            </div>
-          ) : sitters.length === 0 ? (
+          <LoadGate state={loadState}>
+          {sitters.length === 0 ? (
             <div className="py-16 text-center bg-gray-50/60 rounded-2xl border border-dashed border-gray-200">
               <span className="text-5xl block mb-3">🔍</span>
               <h4 className="text-lg font-bold text-content-primary mb-1">
@@ -279,6 +270,7 @@ export function SittingList() {
               ))}
             </div>
           )}
+          </LoadGate>
         </>
       )}
 

@@ -1,12 +1,13 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useLocale } from '@pranora/i18n';
 import type { Article, ArticleCategory } from '@pranora/api';
-import { listArticles, MOCK_ARTICLES } from '@pranora/api';
-import { useSession } from '../../hooks/useSession';
+import { listArticles } from '@pranora/api';
+import { useLiveData } from '../../hooks/useLiveData';
+import { LoadGate } from '../../components/LoadGate';
 
 export interface TipsListProps {
   initialArticles?: Article[];
@@ -16,22 +17,16 @@ export function TipsList({ initialArticles }: TipsListProps) {
   const { t, isBangla } = useLocale();
   const params = useParams();
   const localeParam = (params?.locale as string) ?? 'bn';
-  const { supabase, isConfigured } = useSession();
 
-  const [articles, setArticles] = useState<Article[]>(() => initialArticles ?? MOCK_ARTICLES);
-
-  useEffect(() => {
-    if (!isConfigured || initialArticles) return;
-    let active = true;
-    listArticles(supabase)
-      .then((res) => {
-        if (active && res.data && res.data.length > 0) setArticles(res.data);
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
-  }, [isConfigured, initialArticles, supabase]);
+  const [loaded, , loadState] = useLiveData<Article[]>(
+    async (client) => {
+      const res = await listArticles(client);
+      if (res.error) throw new Error(res.error);
+      return res.data;
+    },
+    { empty: [], sample: async () => (await listArticles(null)).data, requireAuth: false }
+  );
+  const articles = initialArticles ?? loaded;
   const [selectedCategory, setSelectedCategory] = useState<ArticleCategory>('all');
   const [selectedSpecies, setSelectedSpecies] = useState<'all' | 'cat' | 'dog'>('all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -241,6 +236,7 @@ export function TipsList({ initialArticles }: TipsListProps) {
       )}
 
       {/* Articles Grid */}
+      <LoadGate state={loadState}>
       {filteredArticles.length === 0 ? (
         <div className="text-center py-16 bg-white dark:bg-zinc-800 rounded-3xl border border-stroke-subtle p-8">
           <span className="text-4xl">🔍</span>
@@ -304,6 +300,7 @@ export function TipsList({ initialArticles }: TipsListProps) {
           })}
         </div>
       )}
+      </LoadGate>
 
       {/* Medical Disclaimer Banner */}
       <div className="bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800/40 rounded-2xl p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">

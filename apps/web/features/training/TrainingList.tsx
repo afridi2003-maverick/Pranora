@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useLocale, formatCurrency } from '@pranora/i18n';
 import { Card, Button } from '@pranora/ui';
 import {
@@ -14,6 +14,9 @@ import {
   cancelTrainingBooking,
 } from '@pranora/api';
 import { BookTrainingModal } from './BookTrainingModal';
+import { useSession } from '../../hooks/useSession';
+import { useLiveData } from '../../hooks/useLiveData';
+import { LoadGate } from '../../components/LoadGate';
 
 const SPECIALTY_FILTERS: Array<{ id: TrainingPackageType | 'all'; labelEn: string; labelBn: string }> = [
   { id: 'all', labelEn: 'All Programs', labelBn: 'সব প্রোগ্রাম' },
@@ -32,45 +35,42 @@ const AREA_FILTERS = [
 ];
 
 export function TrainingList() {
-  const { isBangla } = useLocale();
+  const { t, isBangla } = useLocale();
+  const { supabase, isLive } = useSession();
   const locale = isBangla ? 'bn' : 'en';
 
   const [activeTab, setActiveTab] = useState<'trainers' | 'myBookings'>('trainers');
-  const [packages, setPackages] = useState<TrainingPackage[]>([]);
-  const [trainers, setTrainers] = useState<TrainerProfile[]>([]);
-  const [bookings, setBookings] = useState<TrainingBooking[]>([]);
   const [selectedSpecialty, setSelectedSpecialty] = useState<TrainingPackageType | 'all'>('all');
   const [selectedArea, setSelectedArea] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
-  const [isLoading, setIsLoading] = useState<boolean>(true);
   const [selectedTrainerForBooking, setSelectedTrainerForBooking] = useState<TrainerProfile | null>(
     null
   );
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
-  const loadData = async () => {
-    setIsLoading(true);
-    try {
-      const [pkgList, trainerList, bookingList] = await Promise.all([
-        listTrainingPackages(null),
-        listTrainers(null, {
-          specialty: selectedSpecialty === 'all' ? undefined : selectedSpecialty,
-          area: selectedArea === 'all' ? undefined : selectedArea,
-          search: searchQuery.trim() || undefined,
-        }),
-        listMyTrainingBookings(null),
-      ]);
-      setPackages(pkgList);
-      setTrainers(trainerList);
-      setBookings(bookingList);
-    } finally {
-      setIsLoading(false);
-    }
+  const filters = {
+    specialty: selectedSpecialty === 'all' ? undefined : selectedSpecialty,
+    area: selectedArea === 'all' ? undefined : selectedArea,
+    search: searchQuery.trim() || undefined,
   };
-
-  useEffect(() => {
-    loadData();
-  }, [selectedSpecialty, selectedArea, searchQuery]);
+  const [packages] = useLiveData<TrainingPackage[]>(listTrainingPackages, {
+    empty: [],
+    sample: () => listTrainingPackages(null),
+    requireAuth: false,
+  });
+  const [trainers, , trainersState] = useLiveData<TrainerProfile[]>(
+    (client) => listTrainers(client, filters),
+    {
+      empty: [],
+      sample: () => listTrainers(null, filters),
+      deps: [selectedSpecialty, selectedArea, searchQuery],
+      requireAuth: false,
+    }
+  );
+  const [bookings, , bookingsState] = useLiveData<TrainingBooking[]>(listMyTrainingBookings, {
+    empty: [],
+    sample: () => listMyTrainingBookings(null),
+  });
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
@@ -80,17 +80,21 @@ export function TrainingList() {
   const handleBookingSuccess = () => {
     showToast(
       isBangla
-        ? 'ট্রেনিং বুকিং সফলভাবে নিশ্চিত হয়েছে!'
-        : 'Training booking confirmed successfully!'
+        ? 'ট্রেনিং বুকিংয়ের অনুরোধ পাঠানো হয়েছে।'
+        : 'Training booking request sent.'
     );
-    loadData();
+    bookingsState.reload();
     setActiveTab('myBookings');
   };
 
   const handleCancelBooking = async (bookingId: string) => {
-    await cancelTrainingBooking(null, bookingId);
+    const res = await cancelTrainingBooking(isLive ? supabase : null, bookingId);
+    if (!res.success) {
+      showToast(t('common:load.actionFailed'));
+      return;
+    }
     showToast(isBangla ? 'ট্রেনিং বুকিং বাতিল করা হয়েছে' : 'Training booking cancelled');
-    loadData();
+    bookingsState.reload();
   };
 
   const getSpecialtyLabel = (slug: string) => {
@@ -248,11 +252,8 @@ export function TrainingList() {
           </Card>
 
           {/* Trainer Cards */}
-          {isLoading ? (
-            <div className="text-center py-12 text-gray-500">
-              {isBangla ? 'লোড হচ্ছে...' : 'Loading trainers...'}
-            </div>
-          ) : trainers.length === 0 ? (
+          <LoadGate state={trainersState}>
+          {trainers.length === 0 ? (
             <Card className="p-10 text-center text-gray-500 bg-white rounded-2xl">
               {isBangla
                 ? 'আপনার ফিল্টার অনুযায়ী কোনো ট্রেইনার পাওয়া যায়নি।'
@@ -341,8 +342,10 @@ export function TrainingList() {
               ))}
             </div>
           )}
+          </LoadGate>
         </>
       ) : (
+        <LoadGate state={bookingsState}>
         <div className="space-y-4">
           {bookings.length === 0 ? (
             <Card className="p-10 text-center text-gray-500 bg-white rounded-2xl">
@@ -410,6 +413,7 @@ export function TrainingList() {
             ))
           )}
         </div>
+        </LoadGate>
       )}
 
       {selectedTrainerForBooking && (

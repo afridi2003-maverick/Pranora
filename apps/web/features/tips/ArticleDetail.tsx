@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useLocale } from '@pranora/i18n';
 import type { Article } from '@pranora/api';
-import { MOCK_ARTICLES } from '@pranora/api';
 
 export interface ArticleDetailProps {
   article: Article;
@@ -108,10 +107,7 @@ export function ArticleDetail({
     });
   };
 
-  const related =
-    relatedArticles.length > 0
-      ? relatedArticles
-      : MOCK_ARTICLES.filter((a) => a.slug !== article.slug).slice(0, 3);
+  const related = relatedArticles;
 
   return (
     <div className="max-w-4xl mx-auto space-y-8">

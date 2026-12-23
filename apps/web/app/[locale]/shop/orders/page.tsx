@@ -1,46 +1,37 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
 import { useLocale } from '@pranora/i18n';
 import { Button } from '@pranora/ui';
 import { OrderHistoryCard } from '../../../../features/shop';
 import { useSession } from '../../../../hooks/useSession';
+import { useLiveData } from '../../../../hooks/useLiveData';
+import { LoadGate } from '../../../../components/LoadGate';
 import { getMyOrders, cancelShopOrder } from '@pranora/api';
 import type { ShopOrder } from '@pranora/validation';
 
 const DEMO_USER_ID = '00000000-0000-4000-8000-000000000001';
 
 export default function ShopOrdersPage() {
-  const { locale, isBangla } = useLocale();
-  const { supabase, user, isConfigured } = useSession();
-  const [orders, setOrders] = useState<ShopOrder[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-
-  const activeClient = isConfigured && user ? supabase : null;
-  const activeUserId = user?.id ?? DEMO_USER_ID;
-
-  useEffect(() => {
-    let mounted = true;
-    async function fetchOrders() {
-      try {
-        const data = await getMyOrders(activeClient, activeUserId);
-        if (mounted) setOrders(data);
-      } finally {
-        if (mounted) setIsLoading(false);
-      }
-    }
-    fetchOrders();
-    return () => {
-      mounted = false;
-    };
-  }, [activeClient, activeUserId]);
+  const { t, locale, isBangla } = useLocale();
+  const { supabase, user, isLive } = useSession();
+  const [cancelFailed, setCancelFailed] = useState(false);
+  const [orders, setOrders, loadState] = useLiveData<ShopOrder[]>(
+    (client) => getMyOrders(client, user!.id),
+    { empty: [], sample: () => getMyOrders(null, DEMO_USER_ID) }
+  );
 
   const handleCancelOrder = async (orderId: string, reason: string) => {
-    await cancelShopOrder(activeClient, orderId, reason);
-    setOrders((prev) =>
-      prev.map((o) => (o.id === orderId ? { ...o, status: 'cancelled' } : o))
-    );
+    setCancelFailed(false);
+    try {
+      await cancelShopOrder(isLive ? supabase : null, orderId, reason);
+      setOrders((prev) =>
+        prev.map((o) => (o.id === orderId ? { ...o, status: 'cancelled' } : o))
+      );
+    } catch {
+      setCancelFailed(true);
+    }
   };
 
   return (
@@ -80,13 +71,13 @@ export default function ShopOrdersPage() {
         </div>
 
         {/* Orders list */}
-        {isLoading ? (
-          <div className="space-y-3">
-            {[1, 2].map((i) => (
-              <div key={i} className="h-44 rounded-2xl bg-muted/60 animate-pulse" />
-            ))}
-          </div>
-        ) : orders.length === 0 ? (
+        {cancelFailed && (
+          <p role="alert" className="text-sm text-red-700 dark:text-red-300">
+            {t('common:load.actionFailed')}
+          </p>
+        )}
+        <LoadGate state={loadState}>
+        {orders.length === 0 ? (
           <div className="py-16 text-center border border-dashed border-border rounded-2xl p-8 space-y-3">
             <div className="w-16 h-16 rounded-full bg-muted flex items-center justify-center mx-auto text-muted-foreground">
               <span className="text-3xl">📦</span>
@@ -116,6 +107,7 @@ export default function ShopOrdersPage() {
             ))}
           </div>
         )}
+        </LoadGate>
       </div>
     </div>
   );

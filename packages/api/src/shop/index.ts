@@ -166,53 +166,19 @@ export async function getProducts(
   client: TypedSupabaseClient | null,
   filter?: ProductFilter
 ): Promise<Product[]> {
+  let results: Product[];
+
   if (client) {
-    try {
-      let query = client
-        .from('products')
-        .select('*')
-        .eq('is_active', true);
-
-      if (filter?.category) {
-        query = query.eq('category', filter.category);
-      }
-
-      if (filter?.inStockOnly) {
-        query = query.gt('stock', 0);
-      }
-
-      const { data, error } = await query.order('created_at', { ascending: false });
-      if (error) throw error;
-      if (data && data.length > 0) {
-        let results = data as Product[];
-        if (filter?.species) {
-          results = results.filter((p) => p.species.includes(filter.species!));
-        }
-        if (filter?.minPrice !== undefined) {
-          results = results.filter((p) => (p.sale_price ?? p.price) >= filter.minPrice!);
-        }
-        if (filter?.maxPrice !== undefined) {
-          results = results.filter((p) => (p.sale_price ?? p.price) <= filter.maxPrice!);
-        }
-        if (filter?.query) {
-          const q = filter.query.toLowerCase();
-          results = results.filter(
-            (p) =>
-              p.name_bn.toLowerCase().includes(q) ||
-              p.name_en.toLowerCase().includes(q) ||
-              (p.description_bn && p.description_bn.toLowerCase().includes(q)) ||
-              (p.description_en && p.description_en.toLowerCase().includes(q))
-          );
-        }
-        return results;
-      }
-    } catch {
-      // Fallback to local mock data
-    }
+    const { data, error } = await client
+      .from('products')
+      .select('*')
+      .eq('is_active', true)
+      .order('created_at', { ascending: false });
+    if (error) throw new Error(`Failed to load products: ${error.message}`);
+    results = (data ?? []) as Product[];
+  } else {
+    results = MOCK_SHOP_PRODUCTS.map(withMockStock);
   }
-
-  // Filter cloned mock products
-  let results = MOCK_SHOP_PRODUCTS.map(withMockStock);
 
   if (filter?.category) {
     results = results.filter((p) => p.category === filter.category);
@@ -256,18 +222,9 @@ export async function getProductById(
   id: string
 ): Promise<Product | null> {
   if (client) {
-    try {
-      const { data, error } = await client
-        .from('products')
-        .select('*')
-        .eq('id', id)
-        .maybeSingle();
-
-      if (error) throw error;
-      if (data) return data as Product;
-    } catch {
-      // Fallback
-    }
+    const { data, error } = await client.from('products').select('*').eq('id', id).maybeSingle();
+    if (error) throw new Error(`Failed to load the product: ${error.message}`);
+    return (data as Product | null) ?? null;
   }
 
   const found = MOCK_SHOP_PRODUCTS.find((p) => p.id === id);
