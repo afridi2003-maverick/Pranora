@@ -1,0 +1,27 @@
+{
+  "doctor": {
+    "title": "Doctor dashboard",
+    "links": {
+      "clinic": "Clinic overview",
+      "bookings": "Appointments",
+      "schedule": "Schedule",
+      "prescription": "Write a prescription",
+      "payouts": "Earnings and payouts"
+    }
+  },
+  "vendor": {
+    "title": "Shop dashboard",
+    "links": {
+      "payouts": "Earnings and payouts",
+      "shop": "See the shop"
+    }
+  },
+  "rescuer": {
+    "title": "Rescuer dashboard",
+    "links": {
+      "assignments": "My assignments",
+      "lostFound": "Lost and found",
+      "report": "Report an animal"
+    }
+  }
+}

@@ -6,8 +6,16 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useLocale, type Locale } from '@pranora/i18n';
 import { BottomNav } from '@pranora/ui';
 import { LanguageHeader } from './LanguageHeader';
+import { DashboardSwitcher } from './dashboard';
 import { useSession } from '../hooks/useSession';
 import { featureForPath, useAppSettings } from '../hooks/useAppSettings';
+
+/** Dashboards with their own page layout; the others get the role switcher from DashboardShell. */
+const STANDALONE_DASHBOARDS = {
+  '/admin': 'admin',
+  '/provider/dashboard': 'provider',
+  '/shelter/dashboard': 'shelter',
+} as const;
 
 function isPublicAuthPath(pathname: string): boolean {
   return (
@@ -28,6 +36,7 @@ const PROTECTED_PREFIXES = [
   '/vaccination',
   '/notifications',
   '/admin',
+  '/superadmin',
   '/provider',
   '/shelter',
   '/book',
@@ -107,7 +116,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const path = pathname.replace(/^\/(bn|en)(?=\/|$)/, '') || '/';
   const feature = featureForPath(path);
   const maintenance = settings.maintenance_mode;
-  const isOpenPath = path === '/login' || path.startsWith('/admin') || path.startsWith('/emergency');
+  const isOpenPath =
+    path === '/login' ||
+    path.startsWith('/admin') ||
+    path.startsWith('/superadmin') ||
+    path.startsWith('/emergency');
   if (!isAdmin && !isOpenPath) {
     if (maintenance.enabled) {
       return (
@@ -209,6 +222,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     },
   ];
 
+  const standaloneDashboard =
+    STANDALONE_DASHBOARDS[path as keyof typeof STANDALONE_DASHBOARDS] ?? null;
+
   const handleNavChange = (id: string) => {
     if (id === 'home') router.push(`/${locale}`);
     else if (id === 'pets') router.push(`/${locale}/pets`);
@@ -222,7 +238,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       className="min-h-screen w-full overflow-x-hidden flex flex-col bg-app-bg text-content-primary"
     >
       <LanguageHeader />
-      <div className="flex-1 min-w-0 w-full pb-24 md:pb-8">{children}</div>
+      <div className="flex-1 min-w-0 w-full pb-24 md:pb-8">
+        {standaloneDashboard && (
+          <div className="mx-auto max-w-6xl px-4 pt-4 empty:hidden">
+            <div className="empty:hidden sm:max-w-xs">
+              <DashboardSwitcher current={standaloneDashboard} />
+            </div>
+          </div>
+        )}
+        {children}
+      </div>
       <div className="fixed bottom-0 inset-x-0 z-40 md:hidden">
         <BottomNav
           items={navItems}

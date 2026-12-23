@@ -1,0 +1,12 @@
+{
+  "title": "My dashboard",
+  "links": {
+    "pets": "My pets",
+    "bookings": "My bookings",
+    "reminders": "Reminders",
+    "vaccination": "Vaccines",
+    "orders": "Shop orders",
+    "adoption": "Adoption applications",
+    "reports": "My rescue reports"
+  }
+}

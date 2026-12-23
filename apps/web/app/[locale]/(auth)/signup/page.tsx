@@ -21,6 +21,7 @@ import {
 import { phoneSchema } from '@pranora/validation';
 import { useSession } from '../../../../hooks/useSession';
 import { authErrorMessage, authLimitMessage } from '../../../../lib/authErrors';
+import { afterSignInPath, loginHref } from '../../../../lib/auth-redirect';
 import { useToast } from '../../../../components/ToastProvider';
 
 type FieldErrors = Partial<Record<'phone' | 'otp', string>>;
@@ -46,11 +47,16 @@ export default function SignUpPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [next, setNext] = useState<string>();
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
   useEffect(() => {
+    setNext(new URLSearchParams(window.location.search).get('next') ?? undefined);
+  }, []);
+
+  useEffect(() => {
     if (isAuthenticated) {
-      router.replace(`/${locale}/pets`);
+      router.replace(afterSignInPath(locale));
     }
   }, [isAuthenticated, locale, router]);
 
@@ -78,7 +84,7 @@ export default function SignUpPage() {
         ? 'ডেমো মোডে লগইন হয়েছে (নমুনা ডেটা)'
         : 'Signed in as Demo User (sample data)',
     });
-    router.push(`/${locale}/pets`);
+    router.push(afterSignInPath(locale));
   };
 
   const handleSendOtp = async (e: React.FormEvent) => {
@@ -154,7 +160,7 @@ export default function SignUpPage() {
         type: 'success',
         message: isBangla ? 'সফলভাবে অ্যাকাউন্ট তৈরি হয়েছে!' : 'Account created successfully!',
       });
-      router.push(`/${locale}/pets`);
+      router.push(afterSignInPath(locale));
     } catch (err) {
       console.error('Sign-in failed', err);
       setErrorMsg(authErrorMessage(t));
@@ -342,7 +348,7 @@ export default function SignUpPage() {
           <div className="mt-6 pt-4 border-t border-stroke-subtle text-center text-sm text-content-secondary">
             <span>{isBangla ? 'আগেই অ্যাকাউন্ট আছে?' : 'Already have an account?'} </span>
             <Link
-              href={`/${locale}/login`}
+              href={loginHref(locale, next)}
               className="font-semibold text-accent hover:underline"
             >
               {isBangla ? 'লগইন' : 'Sign In'}

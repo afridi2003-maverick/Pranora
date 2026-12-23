@@ -1,0 +1,106 @@
+/** Which dashboards a person can open, worked out from their roles in the database. */
+
+export type DashboardRole = 'consumer' | 'rescuer' | 'doctor' | 'vendor' | 'admin' | 'superadmin';
+
+/** Dashboards that already had their own page before the shared ones. */
+export type DashboardKey = DashboardRole | 'provider' | 'shelter';
+
+export interface RoleRow {
+  role: string;
+  status: string;
+}
+
+export interface DashboardAccess {
+  /** Most important first; the first one opens by default. Always contains 'consumer'. */
+  allowed: DashboardKey[];
+  pending: DashboardKey[];
+  rejected: DashboardKey[];
+}
+
+const PATHS: Record<DashboardKey, string> = {
+  superadmin: '/superadmin',
+  admin: '/admin',
+  doctor: '/dashboard/doctor',
+  vendor: '/dashboard/vendor',
+  provider: '/provider/dashboard',
+  shelter: '/shelter/dashboard',
+  rescuer: '/dashboard/rescuer',
+  consumer: '/dashboard/consumer',
+};
+
+const PRIORITY = Object.keys(PATHS) as DashboardKey[];
+
+const DOCTOR_TYPES = ['vet_clinic', 'pet_hospital', 'govt_vet_hospital', 'freelance_vet'];
+
+function dashboardForProviderType(type: string): DashboardKey {
+  if (DOCTOR_TYPES.includes(type)) return 'doctor';
+  return type === 'pet_shop' ? 'vendor' : 'provider';
+}
+
+function dashboardsForRole(role: string, providerTypes: string[]): DashboardKey[] {
+  switch (role) {
+    case 'vet':
+      return ['doctor'];
+    case 'rescuer':
+    case 'shelter':
+    case 'admin':
+    case 'superadmin':
+      return [role];
+    case 'provider':
+      return providerTypes.length ? providerTypes.map(dashboardForProviderType) : ['provider'];
+    default:
+      return [];
+  }
+}
+
+export function getDashboardAccess(roles: RoleRow[], providerTypes: string[]): DashboardAccess {
+  const withStatus = (statuses: string[]) => {
+    const found = new Set(
+      roles
+        .filter((r) => statuses.includes(r.status))
+        .flatMap((r) => dashboardsForRole(r.role, providerTypes))
+    );
+    return PRIORITY.filter((key) => found.has(key));
+  };
+
+  const verified = withStatus(['verified']);
+  const notYet = (key: DashboardKey) => !verified.includes(key);
+  return {
+    allowed: [...verified, 'consumer'],
+    pending: withStatus(['draft', 'pending']).filter(notYet),
+    rejected: withStatus(['rejected', 'suspended']).filter(notYet),
+  };
+}
+
+export function canOpenDashboard(access: DashboardAccess, role: DashboardKey): boolean {
+  return (
+    access.allowed.includes(role) || (role === 'admin' && access.allowed.includes('superadmin'))
+  );
+}
+
+/** The dashboard to open: the last one chosen while it is still allowed, otherwise the first. */
+export function pickDashboard(access: DashboardAccess, lastChoice: string | null): DashboardKey {
+  return access.allowed.find((key) => key === lastChoice) ?? access.allowed[0] ?? 'consumer';
+}
+
+export function dashboardHref(locale: string, key: DashboardKey): string {
+  return `/${locale}${PATHS[key]}`;
+}
+
+const choiceKey = (userId: string) => `pranora-dashboard:${userId}`;
+
+export function readDashboardChoice(userId: string): string | null {
+  try {
+    return window.localStorage.getItem(choiceKey(userId));
+  } catch {
+    return null;
+  }
+}
+
+export function saveDashboardChoice(userId: string, key: DashboardKey): void {
+  try {
+    window.localStorage.setItem(choiceKey(userId), key);
+  } catch {
+    // Private browsing can refuse storage; the default dashboard still opens
+  }
+}

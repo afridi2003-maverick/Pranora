@@ -1,0 +1,116 @@
+'use client';
+
+import React from 'react';
+import Link from 'next/link';
+import { useLocale } from '@pranora/i18n';
+import { Button } from '@pranora/ui';
+import { useDashboardAccess } from '../../hooks/useDashboardAccess';
+import { useSession } from '../../hooks/useSession';
+import { canOpenDashboard, dashboardHref, type DashboardRole } from '../../lib/dashboardRoles';
+import { SignInNotice } from '../SignInNotice';
+
+const linkClass =
+  'inline-flex min-h-[48px] items-center justify-center rounded-full border border-stroke-medium px-5 text-base font-semibold text-content-primary hover:bg-app-elevated';
+
+/**
+ * Shows its children only to people who hold the role. Put it around DashboardShell, not inside:
+ * its messages bring their own heading and main area.
+ *
+ * This only decides what is shown. The data itself is protected by the database rules.
+ */
+export function RoleGate({ role, children }: { role: DashboardRole; children: React.ReactNode }) {
+  const { t, locale } = useLocale();
+  const { refreshSession } = useSession();
+  const { status, access } = useDashboardAccess();
+
+  if (status === 'ready' && canOpenDashboard(access, role)) return <>{children}</>;
+
+  if (status === 'loading') return <DashboardLoading />;
+
+  const roleName = t(`dash-core:roles.${role}`);
+  if (status === 'signedOut') {
+    return (
+      <Message title={t('dash-core:gate.signedOutTitle')}>
+        <SignInNotice />
+      </Message>
+    );
+  }
+  if (status === 'error') {
+    return (
+      <Message title={t('dash-core:gate.errorTitle')} text={t('dash-core:gate.errorText')} alert>
+        <Button variant="secondary" onClick={() => void refreshSession()}>
+          {t('common:load.retry')}
+        </Button>
+      </Message>
+    );
+  }
+
+  const state = access.pending.includes(role)
+    ? 'pending'
+    : access.rejected.includes(role)
+      ? 'rejected'
+      : 'noRole';
+  const canRequest = state === 'noRole' && role !== 'admin' && role !== 'superadmin';
+  return (
+    <Message
+      title={t(`dash-core:gate.${state}Title`)}
+      text={t(`dash-core:gate.${state}Text`, { role: roleName })}
+    >
+      <div className="flex flex-wrap justify-center gap-3">
+        <Link href={dashboardHref(locale, 'consumer')} className={linkClass}>
+          {t('dash-core:gate.openConsumer')}
+        </Link>
+        {canRequest && (
+          <Link href={`/${locale}/onboarding/roles`} className={linkClass}>
+            {t('dash-core:gate.requestRole')}
+          </Link>
+        )}
+      </div>
+    </Message>
+  );
+}
+
+export function DashboardLoading() {
+  const { t } = useLocale();
+  return (
+    <main className="mx-auto max-w-6xl space-y-4 px-4 py-6">
+      <h1 className="sr-only">{t('dash-core:title')}</h1>
+      <p role="status" className="sr-only">
+        {t('dash-core:gate.loading')}
+      </p>
+      {[0, 1, 2].map((n) => (
+        <div
+          key={n}
+          aria-hidden="true"
+          className="h-24 animate-pulse rounded-2xl bg-app-elevated motion-reduce:animate-none"
+        />
+      ))}
+    </main>
+  );
+}
+
+function Message({
+  title,
+  text,
+  alert,
+  children,
+}: {
+  title: string;
+  text?: string;
+  alert?: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <main className="mx-auto max-w-xl px-4 py-12">
+      <div className="space-y-4 rounded-2xl border border-stroke-subtle bg-app-card p-6 text-center">
+        <h1 className="text-2xl font-bold text-content-primary">{title}</h1>
+        {text && (
+          <p role={alert ? 'alert' : undefined} className="text-base text-content-secondary">
+            {text}
+          </p>
+        )}
+        {children}
+      </div>
+    </main>
+  );
+}
