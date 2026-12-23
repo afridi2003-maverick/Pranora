@@ -282,9 +282,25 @@ export async function addMedicalRecord(
   client: TypedSupabaseClient,
   { prescriptions, ...recordPayload }: AddMedicalRecordPayload
 ): Promise<{ data: MedicalRecordRow | null; error?: string }> {
+  const { data: auth } = await client.auth.getUser();
+  if (!auth.user) return { data: null, error: 'Authentication required' };
+
+  // The record is always signed by the vet who is logged in, never by the caller's choice.
+  const { data: vet, error: vetErr } = await client
+    .from('vets' as never)
+    .select('id')
+    .eq('user_id', auth.user.id)
+    .maybeSingle();
+  if (vetErr) return { data: null, error: vetErr.message };
+  if (!vet) return { data: null, error: 'Only a registered vet can add medical records' };
+
   const { data: record, error: recordErr } = await client
     .from('medical_records' as never)
-    .insert(recordPayload as never)
+    .insert({
+      ...recordPayload,
+      vet_id: (vet as { id: string }).id,
+      created_by: auth.user.id,
+    } as never)
     .select(`*, vet:vets(id, name_en:full_name_en, name_bn:full_name_bn)`)
     .single();
 
@@ -336,9 +352,12 @@ export async function addPetDocument(
   client: TypedSupabaseClient,
   payload: AddPetDocumentPayload
 ): Promise<{ data: PetDocumentRow | null; error?: string }> {
+  const { data: auth } = await client.auth.getUser();
+  if (!auth.user) return { data: null, error: 'Authentication required' };
+
   const { data, error } = await client
     .from('pet_documents' as never)
-    .insert(payload as never)
+    .insert({ ...payload, uploaded_by: auth.user.id } as never)
     .select(`*, uploader:profiles(id, full_name)`)
     .single();
 
