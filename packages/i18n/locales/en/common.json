@@ -119,5 +119,12 @@
   },
   "refund": {
     "sendMoneyFirst": "Approving only updates the record. Send the money back in the SSLCommerz panel first."
+  },
+  "closed": {
+    "maintenanceTitle": "We will be back soon",
+    "featureTitle": "Not available right now",
+    "featureText": "This part of Pranora is switched off at the moment. Please check back later.",
+    "home": "Go to the home page",
+    "emergency": "Emergency help"
   }
 }
