@@ -7,6 +7,7 @@ import { Button, Card, Input, Textarea, ProgressBar } from '@pranora/ui';
 import { registerShelter } from '@pranora/api';
 import type { ShelterOnboardingInput } from '@pranora/validation';
 import { useSession } from '../../hooks/useSession';
+import { DHAKA_DISTRICT_ID, districtOptions, divisionOfDistrict } from '../../lib/districts';
 
 const ALL_SPECIES = [
   { id: 'dog', labelEn: 'Dogs', labelBn: 'কুকুর' },
@@ -37,8 +38,7 @@ export function ShelterOnboarding() {
   const [email, setEmail] = useState('');
   const [address, setAddress] = useState('');
   const [addressBn, setAddressBn] = useState('');
-  const [divisionId, setDivisionId] = useState<number | undefined>(3); // Dhaka default
-  const [districtId, setDistrictId] = useState<number | undefined>(1);
+  const [districtId, setDistrictId] = useState<number>(DHAKA_DISTRICT_ID);
   const [capacity, setCapacity] = useState<number>(50);
   const [supportedSpecies, setSupportedSpecies] = useState<string[]>(['dog', 'cat']);
   const [emergencyIntake, setEmergencyIntake] = useState(true);
@@ -77,7 +77,7 @@ export function ShelterOnboarding() {
         email: email.trim() || undefined,
         address: address.trim(),
         addressBn: addressBn.trim() || undefined,
-        divisionId,
+        divisionId: divisionOfDistrict(districtId),
         districtId,
         capacity: Number(capacity) || 50,
         supportedSpecies: supportedSpecies as any,
@@ -205,29 +205,22 @@ export function ShelterOnboarding() {
               value={addressBn}
               onChange={(e) => setAddressBn(e.target.value)}
             />
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <label className="text-sm font-medium text-content-primary mb-1 block">
-                  {isBn ? 'বিভাগ আইডি' : 'Division ID'}
-                </label>
-                <input
-                  type="number"
-                  className="w-full px-3 py-2 border rounded-md text-sm"
-                  value={divisionId ?? 3}
-                  onChange={(e) => setDivisionId(Number(e.target.value))}
-                />
-              </div>
-              <div>
-                <label className="text-sm font-medium text-content-primary mb-1 block">
-                  {isBn ? 'জেলা আইডি' : 'District ID'}
-                </label>
-                <input
-                  type="number"
-                  className="w-full px-3 py-2 border rounded-md text-sm"
-                  value={districtId ?? 1}
-                  onChange={(e) => setDistrictId(Number(e.target.value))}
-                />
-              </div>
+            <div>
+              <label htmlFor="shelter-district" className="text-sm font-medium text-content-primary mb-1 block">
+                {isBn ? 'জেলা' : 'District'}
+              </label>
+              <select
+                id="shelter-district"
+                className="w-full min-h-[48px] px-3 py-2 border rounded-md text-sm bg-surface-primary text-content-primary"
+                value={districtId}
+                onChange={(e) => setDistrictId(Number(e.target.value))}
+              >
+                {districtOptions(isBn).map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {d.name}
+                  </option>
+                ))}
+              </select>
             </div>
           </div>
         )}

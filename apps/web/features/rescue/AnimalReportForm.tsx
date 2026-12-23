@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { useLocale } from '@pranora/i18n';
 import { Button, Input, Textarea, Card } from '@pranora/ui';
+import { DHAKA_DISTRICT_ID, districtOptions } from '../../lib/districts';
 import {
   CreateAnimalReportSchema,
   type CreateAnimalReportInput,
@@ -60,7 +61,7 @@ export function AnimalReportForm({
   const [contactPhone, setContactPhone] = useState<string>('');
   const [description, setDescription] = useState<string>('');
   const [areaText, setAreaText] = useState<string>('');
-  const [districtId, setDistrictId] = useState<number>(1); // Default: Dhaka (1)
+  const [districtId, setDistrictId] = useState<number>(DHAKA_DISTRICT_ID);
   const [latitude, setLatitude] = useState<number>(23.8103); // Default: Dhaka Center
   const [longitude, setLongitude] = useState<number>(90.4125);
   const [photos, setPhotos] = useState<string[]>([]);
@@ -331,14 +332,11 @@ export function AnimalReportForm({
               onChange={(e) => setDistrictId(Number(e.target.value))}
               className="w-full px-3 py-2 border border-stroke-subtle rounded-lg bg-white dark:bg-neutral-900 text-foreground text-sm"
             >
-              <option value={1}>{isBangla ? 'ঢাকা' : 'Dhaka'}</option>
-              <option value={2}>{isBangla ? 'চট্টগ্রাম' : 'Chattogram'}</option>
-              <option value={3}>{isBangla ? 'রাজশাহী' : 'Rajshahi'}</option>
-              <option value={4}>{isBangla ? 'খুলনা' : 'Khulna'}</option>
-              <option value={5}>{isBangla ? 'বরিশাল' : 'Barishal'}</option>
-              <option value={6}>{isBangla ? 'সিলেট' : 'Sylhet'}</option>
-              <option value={7}>{isBangla ? 'রংপুর' : 'Rangpur'}</option>
-              <option value={8}>{isBangla ? 'ময়মনসিংহ' : 'Mymensingh'}</option>
+              {districtOptions(isBangla).map((d) => (
+                <option key={d.id} value={d.id}>
+                  {d.name}
+                </option>
+              ))}
             </select>
           </div>
           <div>

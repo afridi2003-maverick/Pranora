@@ -4,7 +4,7 @@ import React from 'react';
 import { useLocale } from '@pranora/i18n';
 import { Card, Button } from '@pranora/ui';
 import type { AdoptionMatch } from '@pranora/validation';
-import { DISTRICT_MAP } from './mockData';
+import { DISTRICT_MAP } from '../../lib/districts';
 import { formatAge } from './AdoptionCard';
 
 interface SmartMatchCardProps {

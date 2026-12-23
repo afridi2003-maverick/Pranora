@@ -26,7 +26,7 @@ export const MOCK_ADOPTION_LISTINGS: AdoptionListingRow[] = [
     ],
     is_vaccinated: true,
     is_neutered: false,
-    district_id: 1, // Dhaka
+    district_id: 18, // Dhaka
     upazila_id: 101, // Dhanmondi
     status: 'available',
     created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 2).toISOString(),
@@ -52,7 +52,7 @@ export const MOCK_ADOPTION_LISTINGS: AdoptionListingRow[] = [
     ],
     is_vaccinated: true,
     is_neutered: true,
-    district_id: 1, // Dhaka
+    district_id: 18, // Dhaka
     upazila_id: 102, // Uttara
     status: 'available',
     created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 5).toISOString(),
@@ -77,7 +77,7 @@ export const MOCK_ADOPTION_LISTINGS: AdoptionListingRow[] = [
     ],
     is_vaccinated: true,
     is_neutered: true,
-    district_id: 2, // Chattogram
+    district_id: 10, // Chattogram
     upazila_id: null,
     status: 'available',
     created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 7).toISOString(),
@@ -102,7 +102,7 @@ export const MOCK_ADOPTION_LISTINGS: AdoptionListingRow[] = [
     ],
     is_vaccinated: true,
     is_neutered: false,
-    district_id: 1, // Dhaka
+    district_id: 18, // Dhaka
     upazila_id: 103, // Mirpur
     status: 'reserved',
     created_at: new Date(Date.now() - 1000 * 60 * 60 * 36).toISOString(),
@@ -127,7 +127,7 @@ export const MOCK_ADOPTION_LISTINGS: AdoptionListingRow[] = [
     ],
     is_vaccinated: false,
     is_neutered: false,
-    district_id: 6, // Sylhet
+    district_id: 64, // Sylhet
     upazila_id: null,
     status: 'available',
     created_at: new Date(Date.now() - 1000 * 60 * 60 * 72).toISOString(),
@@ -152,24 +152,13 @@ export const MOCK_ADOPTION_LISTINGS: AdoptionListingRow[] = [
     ],
     is_vaccinated: true,
     is_neutered: true,
-    district_id: 3, // Rajshahi
+    district_id: 51, // Rajshahi
     upazila_id: null,
     status: 'available',
     created_at: new Date(Date.now() - 1000 * 60 * 60 * 120).toISOString(),
     updated_at: new Date(Date.now() - 1000 * 60 * 60 * 40).toISOString(),
   },
 ];
-
-export const DISTRICT_MAP: Record<number, { bn: string; en: string }> = {
-  1: { bn: 'ঢাকা', en: 'Dhaka' },
-  2: { bn: 'চট্টগ্রাম', en: 'Chattogram' },
-  3: { bn: 'রাজশাহী', en: 'Rajshahi' },
-  4: { bn: 'খুলনা', en: 'Khulna' },
-  5: { bn: 'বরিশাল', en: 'Barishal' },
-  6: { bn: 'সিলেট', en: 'Sylhet' },
-  7: { bn: 'রংপুর', en: 'Rangpur' },
-  8: { bn: 'ময়মনসিংহ', en: 'Mymensingh' },
-};
 
 export interface EligiblePetForAdoption {
   id: string;

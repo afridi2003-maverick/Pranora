@@ -5,7 +5,7 @@ import { useLocale } from '@pranora/i18n';
 import { Modal, Button } from '@pranora/ui';
 import type { AdoptionListingRow } from '@pranora/api';
 import type { ListingReportReason } from '@pranora/validation';
-import { DISTRICT_MAP } from './mockData';
+import { DISTRICT_MAP } from '../../lib/districts';
 import { formatAge } from './AdoptionCard';
 import { ReportListingModal } from './ReportListingModal';
 

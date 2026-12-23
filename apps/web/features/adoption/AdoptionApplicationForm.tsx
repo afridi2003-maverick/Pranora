@@ -5,7 +5,7 @@ import { useLocale } from '@pranora/i18n';
 import { Card, Button } from '@pranora/ui';
 import type { AdoptionListingRow, CreateApplicationPayload } from '@pranora/api';
 import type { HomeType } from '@pranora/types';
-import { DISTRICT_MAP } from './mockData';
+import { DISTRICT_MAP } from '../../lib/districts';
 import { formatAge } from './AdoptionCard';
 
 interface AdoptionApplicationFormProps {

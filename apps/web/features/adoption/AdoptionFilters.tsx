@@ -4,7 +4,7 @@ import React from 'react';
 import { useLocale } from '@pranora/i18n';
 import { Input, Button } from '@pranora/ui';
 import type { SpeciesType, PetGender } from '@pranora/types';
-import { DISTRICT_MAP } from './mockData';
+import { districtOptions } from '../../lib/districts';
 
 export interface FilterState {
   species?: SpeciesType;
@@ -94,9 +94,9 @@ export function AdoptionFilters({
             className="px-3 py-2 border border-stroke-subtle rounded-lg bg-white dark:bg-neutral-900 text-foreground text-sm"
           >
             <option value="">{isBangla ? 'সকল জেলা' : 'All Districts'}</option>
-            {Object.entries(DISTRICT_MAP).map(([id, d]) => (
-              <option key={id} value={id}>
-                {isBangla ? d.bn : d.en}
+            {districtOptions(isBangla).map((d) => (
+              <option key={d.id} value={d.id}>
+                {d.name}
               </option>
             ))}
           </select>

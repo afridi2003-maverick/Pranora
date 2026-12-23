@@ -7,8 +7,8 @@ import type { AdoptionApplicationWithListing } from '@pranora/api';
 import type { AdoptionApplicationStatus } from '@pranora/types';
 import {
   MOCK_MY_APPLICATIONS,
-  DISTRICT_MAP,
 } from './mockData';
+import { DISTRICT_MAP } from '../../lib/districts';
 
 interface AdoptionApplicationStatusTrackerProps {
   initialApplications?: AdoptionApplicationWithListing[];

@@ -4,7 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { useLocale } from '@pranora/i18n';
 import { Modal, Button } from '@pranora/ui';
 import type { AdopterPreference } from '@pranora/validation';
-import { DISTRICT_MAP } from './mockData';
+import { districtOptions } from '../../lib/districts';
 
 interface AdopterPreferenceModalProps {
   isOpen: boolean;
@@ -189,9 +189,9 @@ export function AdopterPreferenceModal({
             className="w-full p-2.5 bg-card border border-border rounded-xl text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20"
           >
             <option value="">{isBangla ? 'সকল জেলা (দেশজুড়ে)' : 'All Districts (Nationwide)'}</option>
-            {Object.entries(DISTRICT_MAP).map(([id, d]) => (
-              <option key={id} value={id}>
-                {isBangla ? d.bn : d.en}
+            {districtOptions(isBangla).map((d) => (
+              <option key={d.id} value={d.id}>
+                {d.name}
               </option>
             ))}
           </select>

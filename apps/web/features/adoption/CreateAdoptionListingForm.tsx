@@ -6,10 +6,10 @@ import { Card, Button, Input } from '@pranora/ui';
 import type { CreateListingPayload } from '@pranora/api';
 import type { SpeciesType, PetGender } from '@pranora/types';
 import {
-  DISTRICT_MAP,
   MOCK_ELIGIBLE_PETS,
   type EligiblePetForAdoption,
 } from './mockData';
+import { districtOptions, DHAKA_DISTRICT_ID } from '../../lib/districts';
 
 interface CreateAdoptionListingFormProps {
   isApprovedLister?: boolean;
@@ -38,7 +38,7 @@ export function CreateAdoptionListingForm({
   const [titleEn, setTitleEn] = useState('');
   const [descriptionBn, setDescriptionBn] = useState('');
   const [descriptionEn, setDescriptionEn] = useState('');
-  const [districtId, setDistrictId] = useState<number>(1);
+  const [districtId, setDistrictId] = useState<number>(DHAKA_DISTRICT_ID);
   const [areaText, setAreaText] = useState('');
   const [isVaccinated, setIsVaccinated] = useState(false);
   const [isNeutered, setIsNeutered] = useState(false);
@@ -374,9 +374,9 @@ export function CreateAdoptionListingForm({
               onChange={(e) => setDistrictId(Number(e.target.value))}
               className="w-full px-3 py-2 text-sm rounded-lg border border-stroke-subtle bg-white dark:bg-neutral-800 text-foreground"
             >
-              {Object.entries(DISTRICT_MAP).map(([id, names]) => (
-                <option key={id} value={id}>
-                  {isBangla ? names.bn : names.en}
+              {districtOptions(isBangla).map((d) => (
+                <option key={d.id} value={d.id}>
+                  {d.name}
                 </option>
               ))}
             </select>
