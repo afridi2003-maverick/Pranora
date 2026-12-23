@@ -1,52 +1,34 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { createSupabaseClient, resolvePublicSupabaseConfig } from '@pranora/api';
 import { signUpSchema } from '@pranora/validation';
+import { getClientIp, getSupabaseAdminClient } from '../../../../lib/adminAuth';
+import { takeRequestSlot } from '../../../../lib/rateLimit';
 import { createLocalUser, DuplicateUserError } from '../../../../lib/local-auth-store';
 
 export const runtime = 'nodejs';
 
-function buildDuplicateResponse(
-  phoneExists: boolean,
-  emailExists: boolean,
-  isBangla: boolean
-) {
-  const fieldErrors: Record<string, string> = {};
-  if (phoneExists) {
-    fieldErrors.phone = isBangla
-      ? 'এই মোবাইল নম্বরটি ইতোমধ্যে নিবন্ধিত আছে।'
-      : 'This phone number is already registered.';
-  }
-  if (emailExists) {
-    fieldErrors.email = isBangla
-      ? 'এই ইমেইল ঠিকানাটি ইতোমধ্যে নিবন্ধিত আছে।'
-      : 'This email address is already registered.';
-  }
-
-  const code =
-    phoneExists && emailExists
-      ? 'DUPLICATE_BOTH'
-      : phoneExists
-      ? 'DUPLICATE_PHONE'
-      : 'DUPLICATE_EMAIL';
-
-  const error =
-    code === 'DUPLICATE_BOTH'
-      ? isBangla
-        ? 'এই মোবাইল নম্বর ও ইমেইল ঠিকানা দুটিই ইতোমধ্যে নিবন্ধিত আছে।'
-        : 'Both phone number and email address are already registered.'
-      : code === 'DUPLICATE_PHONE'
-      ? fieldErrors.phone
-      : fieldErrors.email;
-
+// Never says which of the two is taken, so this cannot be used to look people up.
+function duplicateResponse(isBangla: boolean) {
   return NextResponse.json(
     {
       success: false,
-      code,
-      error,
-      fieldErrors,
+      code: 'DUPLICATE_ACCOUNT',
+      error: isBangla
+        ? 'এই তথ্য দিয়ে অ্যাকাউন্ট খোলা যায়নি। আগে অ্যাকাউন্ট খুলে থাকলে লগইন করুন।'
+        : 'We could not create an account with these details. If you already have one, sign in instead.',
     },
     { status: 409 }
   );
+}
+
+async function registrationsOpen(): Promise<boolean> {
+  if (!getServiceRoleKey()) return true;
+  const { data } = await getSupabaseAdminClient()
+    .from('app_settings')
+    .select('value')
+    .eq('key', 'feature_flags')
+    .maybeSingle();
+  return (data?.value as { new_registrations?: boolean } | null)?.new_registrations !== false;
 }
 
 function getServiceRoleKey(): string | undefined {
@@ -95,7 +77,7 @@ function extractFieldErrors(
   return errors;
 }
 
-export async function POST(request: Request) {
+export async function POST(request: NextRequest) {
   let body: unknown;
   try {
     body = await request.json();
@@ -117,6 +99,20 @@ export async function POST(request: Request) {
       : 'bn';
   const isBangla = localeHint === 'bn';
 
+  const wait = await takeRequestSlot('signup-ip', getClientIp(request) ?? 'unknown', 20, 3600);
+  if (wait > 0) {
+    return NextResponse.json(
+      {
+        success: false,
+        code: 'RATE_LIMITED',
+        error: isBangla
+          ? 'অনেকবার চেষ্টা করা হয়েছে। কিছুক্ষণ পর আবার চেষ্টা করুন।'
+          : 'Too many attempts. Please wait and try again.',
+      },
+      { status: 429, headers: { 'Retry-After': String(wait) } }
+    );
+  }
+
   const parsed = signUpSchema.safeParse(body);
   if (!parsed.success) {
     const fieldErrors = extractFieldErrors(parsed.error.issues, isBangla);
@@ -133,6 +129,17 @@ export async function POST(request: Request) {
   }
 
   const { fullName, phone, email, password, locale } = parsed.data;
+  if (!(await registrationsOpen())) {
+    return NextResponse.json(
+      {
+        success: false,
+        code: 'SERVER_ERROR',
+        error: isBangla ? 'এখন নতুন অ্যাকাউন্ট খোলা বন্ধ আছে।' : 'New accounts are closed right now.',
+      },
+      { status: 403 }
+    );
+  }
+
   const supabaseConfig = resolvePublicSupabaseConfig();
 
   // ── Mode 1: Real Supabase Backend (Auth bcrypt hashing + profiles + user_roles) ──
@@ -174,7 +181,7 @@ export async function POST(request: Request) {
       }
 
       if (phoneExists || emailExists) {
-        return buildDuplicateResponse(phoneExists, emailExists, locale === 'bn');
+        return duplicateResponse(locale === 'bn');
       }
 
       // 2. Register user in Supabase Auth (passwords are securely hashed with bcrypt by Supabase)
@@ -197,16 +204,16 @@ export async function POST(request: Request) {
         if (adminErr || !adminData.user) {
           const msg = (adminErr?.message ?? '').toLowerCase();
           if (msg.includes('phone')) {
-            return buildDuplicateResponse(true, false, locale === 'bn');
+            return duplicateResponse(locale === 'bn');
           }
           if (msg.includes('email') || msg.includes('already registered') || msg.includes('already exists')) {
-            return buildDuplicateResponse(false, true, locale === 'bn');
+            return duplicateResponse(locale === 'bn');
           }
           return NextResponse.json(
             {
               success: false,
               code: 'SERVER_ERROR',
-              error: adminErr?.message || (locale === 'bn' ? 'অ্যাকাউন্ট তৈরি করা যায়নি।' : 'Could not create account.'),
+              error: locale === 'bn' ? 'অ্যাকাউন্ট তৈরি করা যায়নি।' : 'Could not create account.',
             },
             { status: 500 }
           );
@@ -230,16 +237,16 @@ export async function POST(request: Request) {
         if (authErr || !authData.user) {
           const msg = (authErr?.message ?? '').toLowerCase();
           if (msg.includes('phone')) {
-            return buildDuplicateResponse(true, false, locale === 'bn');
+            return duplicateResponse(locale === 'bn');
           }
           if (msg.includes('email') || msg.includes('already registered') || msg.includes('already exists')) {
-            return buildDuplicateResponse(false, true, locale === 'bn');
+            return duplicateResponse(locale === 'bn');
           }
           return NextResponse.json(
             {
               success: false,
               code: 'SERVER_ERROR',
-              error: authErr?.message || (locale === 'bn' ? 'অ্যাকাউন্ট তৈরি করা যায়নি।' : 'Could not create account.'),
+              error: locale === 'bn' ? 'অ্যাকাউন্ট তৈরি করা যায়নি।' : 'Could not create account.',
             },
             { status: 500 }
           );
@@ -266,13 +273,8 @@ export async function POST(request: Request) {
           // Roll back auth user to prevent orphaned account on unique constraint violation
           await supabase.auth.admin.deleteUser(createdUserId).catch(() => null);
           const pgCode = (profileErr as { code?: string }).code;
-          const pgMsg = (profileErr.message ?? '').toLowerCase();
           if (pgCode === '23505') {
-            return buildDuplicateResponse(
-              pgMsg.includes('phone'),
-              pgMsg.includes('email'),
-              locale === 'bn'
-            );
+            return duplicateResponse(locale === 'bn');
           }
           return NextResponse.json(
             {
@@ -318,14 +320,13 @@ export async function POST(request: Request) {
         { status: 201 }
       );
     } catch (err) {
+      console.error('[signup]', err instanceof Error ? err.message : err);
       return NextResponse.json(
         {
           success: false,
           code: 'SERVER_ERROR',
           error:
-            err instanceof Error
-              ? err.message
-              : locale === 'bn'
+            locale === 'bn'
               ? 'সার্ভারে সমস্যা হয়েছে।'
               : 'Unexpected server error.',
         },
@@ -359,7 +360,7 @@ export async function POST(request: Request) {
     );
   } catch (err) {
     if (err instanceof DuplicateUserError) {
-      return buildDuplicateResponse(err.phoneExists, err.emailExists, locale === 'bn');
+      return duplicateResponse(locale === 'bn');
     }
     return NextResponse.json(
       {
