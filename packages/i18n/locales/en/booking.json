@@ -59,7 +59,9 @@
     "cutoffNotice": "Free cancellation available until {{cutoff}}",
     "reasonLabel": "Reason for Cancellation",
     "reasonPlaceholder": "Please choose or describe why you are cancelling...",
-    "submitting": "Cancelling..."
+    "submitting": "Cancelling...",
+    "window": "You can change or cancel up to {{hours}} hours before the visit.",
+    "cutoffClosed": "Too late to change online (less than {{hours}} hours to go)."
   },
   "reschedule": {
     "label": "Reschedule",
@@ -70,7 +72,8 @@
     "reasonPlaceholder": "e.g., Change in schedule, pet not available...",
     "success": "Appointment rescheduled successfully!",
     "submitting": "Rescheduling...",
-    "cutoffPassed": "Rescheduling is locked within {{cutoff}} hours of the appointment."
+    "cutoffPassed": "Rescheduling is locked within {{cutoff}} hours of the appointment.",
+    "serialNotice": "Your new serial will be {{serial}}."
   },
   "payment": {
     "method": "Payment Method",
@@ -120,7 +123,11 @@
     "notAccepting": "This clinic is not accepting bookings right now.",
     "blocked": "This account cannot make bookings. Please contact support.",
     "slotsFailed": "Could not load available times. Please try again.",
-    "retry": "Try again"
+    "retry": "Try again",
+    "cutoffPassed": "The clinic's deadline for changes has passed. Please call the clinic.",
+    "cancelFailed": "The booking was not cancelled. Please try again.",
+    "rescheduleFailed": "The booking was not moved. Please try again.",
+    "updateFailed": "That did not work. The booking has not changed. Please try again."
   },
   "provider": {
     "title": "Clinic Bookings & Schedule",
@@ -150,7 +157,9 @@
       "confirmed": "No confirmed bookings",
       "inProgress": "No visits currently in progress",
       "completed": "No past visits recorded"
-    }
+    },
+    "noClinic": "You have not registered a clinic yet.",
+    "registerClinic": "Register a clinic"
   },
   "bookingReminders": {
     "title": "Appointment Reminders",

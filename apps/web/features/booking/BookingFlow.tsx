@@ -19,6 +19,7 @@ import {
 } from '@pranora/api';
 import { PetPicker } from '../pets/PetPicker';
 import { useSession } from '../../hooks/useSession';
+import { bookingErrorKey, formatTime, toDhakaDate } from '../../lib/booking';
 import { SignInNotice } from '../../components/SignInNotice';
 
 export interface BookingFlowProps {
@@ -29,26 +30,6 @@ export interface BookingFlowProps {
   initialDate?: string;
   onSuccess?: (result: CreateBookingResult) => void;
   onCancel?: () => void;
-}
-
-/** Clinics work in Dhaka time, whatever the visitor's device is set to. */
-const DHAKA = 'Asia/Dhaka';
-const toDhakaDate = (d: Date) => d.toLocaleDateString('en-CA', { timeZone: DHAKA });
-const formatTime = (iso: string, isBangla: boolean) =>
-  new Date(iso).toLocaleTimeString(isBangla ? 'bn-BD' : 'en-US', {
-    hour: '2-digit',
-    minute: '2-digit',
-    timeZone: DHAKA,
-  });
-
-function bookingErrorKey(err: unknown): string {
-  const message = err instanceof Error ? err.message : '';
-  if (/not available|no longer available|already booked|serials for this session/i.test(message)) return 'slotTaken';
-  if (/closed on the selected date/i.test(message)) return 'closed';
-  if (/not accepting bookings/i.test(message)) return 'notAccepting';
-  if (/suspended or blocked/i.test(message)) return 'blocked';
-  if (/authentication required|permission denied|jwt/i.test(message)) return 'signIn';
-  return 'bookingFailed';
 }
 
 export function BookingFlow({

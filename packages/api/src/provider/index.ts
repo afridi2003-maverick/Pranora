@@ -114,6 +114,8 @@ export async function getMyProviderProfile(
     .from('providers' as any)
     .select('*')
     .eq('owner_user_id', user.user.id)
+    .order('created_at', { ascending: true })
+    .limit(1)
     .maybeSingle();
 
   if (error) throw error;
@@ -133,6 +135,19 @@ export async function getMyProviderLocations(
 
   if (error) throw error;
   return (data ?? []) as unknown as ProviderLocationRow[];
+}
+
+export interface MyClinic {
+  provider: ProviderRow;
+  location: ProviderLocationRow;
+}
+
+/** The signed-in person's clinic and its first branch, or null when they have none. */
+export async function getMyClinic(client: TypedSupabaseClient): Promise<MyClinic | null> {
+  const provider = await getMyProviderProfile(client);
+  if (!provider) return null;
+  const [location] = await getMyProviderLocations(client, provider.id);
+  return location ? { provider, location } : null;
 }
 
 /**

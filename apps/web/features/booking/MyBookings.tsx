@@ -9,9 +9,14 @@ import {
   rescheduleBooking,
   checkCancellationCutoff,
   CANCELLATION_REASONS,
+  getAvailableSlots,
+  type AvailableSlotsResponse,
   type BookingDetails,
 } from '@pranora/api';
 import { useSession } from '../../hooks/useSession';
+import { useLiveData } from '../../hooks/useLiveData';
+import { LoadGate } from '../../components/LoadGate';
+import { bookingErrorKey, formatDateTime, formatTime, toDhakaDate } from '../../lib/booking';
 
 const STATUS_TYPE_MAP: Record<string, 'pending' | 'confirmed' | 'completed' | 'emergency' | 'neutral'> = {
   pending: 'pending',
@@ -24,22 +29,7 @@ const STATUS_TYPE_MAP: Record<string, 'pending' | 'confirmed' | 'completed' | 'e
   expired: 'neutral',
 };
 
-function formatDateTime(isoString?: string | null): string {
-  if (!isoString) return '—';
-  try {
-    return new Date(isoString).toLocaleString('en-GB', {
-      day: '2-digit',
-      month: 'short',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    });
-  } catch {
-    return isoString;
-  }
-}
-
-/** Mock bookings for offline / no-auth UI development */
+/** Shown only in demo mode */
 const MOCK_BOOKINGS: BookingDetails[] = [
   {
     id: 'mock-1',
@@ -94,10 +84,12 @@ type BookingTab = 'upcoming' | 'past';
 
 export function MyBookings() {
   const { t, isBangla } = useLocale();
-  const { supabase, isConfigured, isAuthenticated } = useSession();
+  const { supabase, isLive } = useSession();
   const [tab, setTab] = useState<BookingTab>('upcoming');
-  const [bookings, setBookings] = useState<BookingDetails[]>([]);
-  const [loading, setLoading] = useState<boolean>(true);
+  const [bookings, setBookings, loadState] = useLiveData<BookingDetails[]>(listUserBookings, {
+    empty: [],
+    sample: MOCK_BOOKINGS,
+  });
   const [actionError, setActionError] = useState<string | null>(null);
 
   // Cancellation Modal State (APT-3)
@@ -108,35 +100,54 @@ export function MyBookings() {
 
   // Reschedule Modal State (APT-3)
   const [rescheduleTargetBooking, setRescheduleTargetBooking] = useState<BookingDetails | null>(null);
-  const [newDateOffsetDays, setNewDateOffsetDays] = useState<number>(1);
-  const [newTimeHour, setNewTimeHour] = useState<number>(11);
+  const [newDate, setNewDate] = useState(() => toDhakaDate(new Date(Date.now() + 86_400_000)));
+  const [newStartsAt, setNewStartsAt] = useState('');
+  const [availability, setAvailability] = useState<AvailableSlotsResponse | null>(null);
+  const [slotsFailed, setSlotsFailed] = useState(false);
   const [rescheduleReason, setRescheduleReason] = useState<string>('');
   const [rescheduling, setRescheduling] = useState(false);
 
+  // Offer only times the clinic really has free
+  const rescheduleId = rescheduleTargetBooking?.id;
   useEffect(() => {
-    let isMounted = true;
-    async function fetchBookings() {
-      setLoading(true);
-      try {
-        if (!isConfigured || !isAuthenticated) {
-          if (isMounted) setBookings(MOCK_BOOKINGS);
-          return;
-        }
-        const data = await listUserBookings(supabase);
-        if (isMounted) {
-          setBookings(data.length > 0 ? data : []);
-        }
-      } catch {
-        if (isMounted) setBookings(MOCK_BOOKINGS);
-      } finally {
-        if (isMounted) setLoading(false);
-      }
+    if (!rescheduleTargetBooking) return;
+    let active = true;
+    setNewStartsAt('');
+    setSlotsFailed(false);
+    if (!isLive) {
+      const at = (hour: string) => `${newDate}T${hour}:00:00+06:00`;
+      setAvailability({
+        mode: 'slot',
+        date: newDate,
+        locationId: rescheduleTargetBooking.locationId,
+        slots: ['10', '11', '15'].map((h) => ({
+          startsAt: at(h),
+          endsAt: at(h),
+          isAvailable: true,
+          capacity: 1,
+          remainingCapacity: 1,
+        })),
+      });
+      return;
     }
-    fetchBookings();
+    setAvailability(null);
+    getAvailableSlots(supabase, {
+      locationId: rescheduleTargetBooking.locationId,
+      vetId: rescheduleTargetBooking.vetId || undefined,
+      date: newDate,
+    })
+      .then((res) => active && setAvailability(res))
+      .catch(() => active && setSlotsFailed(true));
     return () => {
-      isMounted = false;
+      active = false;
     };
-  }, [isConfigured, isAuthenticated, supabase]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rescheduleId, newDate, isLive, supabase]);
+
+  const freeSlots = (availability?.slots ?? []).filter((s) => s.isAvailable);
+  const nextSerial = availability?.serials?.find((s) => s.isAvailable);
+  const isSerial = rescheduleTargetBooking?.type === 'serial';
+  const canReschedule = isSerial ? Boolean(nextSerial) : Boolean(newStartsAt);
 
   const handleConfirmCancel = async () => {
     if (!cancelTargetBooking) return;
@@ -150,7 +161,7 @@ export function MyBookings() {
       : cancelReason;
 
     try {
-      if (isConfigured && isAuthenticated) {
+      if (isLive) {
         await cancelBooking(supabase, {
           bookingId: cancelTargetBooking.id,
           reason: fullReason,
@@ -166,8 +177,9 @@ export function MyBookings() {
       );
       setCancelTargetBooking(null);
       setCancelCustomNote('');
-    } catch (err: any) {
-      setActionError(err.message || 'Failed to cancel booking');
+    } catch (err) {
+      setActionError(t(`booking:errors.${bookingErrorKey(err, 'cancelFailed')}`));
+      setCancelTargetBooking(null);
     } finally {
       setCancelling(false);
     }
@@ -178,17 +190,19 @@ export function MyBookings() {
     setRescheduling(true);
     setActionError(null);
 
-    // Compute new target slot timestamp
-    const targetDate = new Date();
-    targetDate.setDate(targetDate.getDate() + newDateOffsetDays);
-    targetDate.setHours(newTimeHour, 0, 0, 0);
-    const newStartsAt = targetDate.toISOString();
+    const startsAt = isSerial ? nextSerial?.sessionStart : newStartsAt;
+    const serialNo = isSerial ? nextSerial?.serialNo : undefined;
+    if (!startsAt) {
+      setRescheduling(false);
+      return;
+    }
 
     try {
-      if (isConfigured && isAuthenticated) {
+      if (isLive) {
         await rescheduleBooking(supabase, {
           bookingId: rescheduleTargetBooking.id,
-          startsAt: newStartsAt,
+          startsAt,
+          serialNo,
           reason: rescheduleReason.trim() || undefined,
         });
       }
@@ -198,7 +212,8 @@ export function MyBookings() {
           b.id === rescheduleTargetBooking.id
             ? {
                 ...b,
-                startsAt: newStartsAt,
+                startsAt,
+                serialNo: serialNo ?? b.serialNo,
                 status: 'pending',
                 cancelReason: rescheduleReason.trim() ? `Rescheduled: ${rescheduleReason}` : b.cancelReason,
               }
@@ -207,8 +222,9 @@ export function MyBookings() {
       );
       setRescheduleTargetBooking(null);
       setRescheduleReason('');
-    } catch (err: any) {
-      setActionError(err.message || 'Failed to reschedule booking');
+    } catch (err) {
+      setActionError(t(`booking:errors.${bookingErrorKey(err, 'rescheduleFailed')}`));
+      setRescheduleTargetBooking(null);
     } finally {
       setRescheduling(false);
     }
@@ -226,14 +242,14 @@ export function MyBookings() {
 
   const statusLabel = (status: string) => {
     const map: Record<string, string> = {
-      pending: t('booking.status.pending'),
-      confirmed: t('booking.status.confirmed'),
-      in_progress: t('booking.status.inProgress'),
-      completed: t('booking.status.completed'),
-      cancelled_by_owner: t('booking.status.cancelledByOwner'),
-      cancelled_by_provider: t('booking.status.cancelledByProvider'),
-      no_show: t('booking.status.noShow'),
-      expired: t('booking.status.expired'),
+      pending: t('booking:status.pending'),
+      confirmed: t('booking:status.confirmed'),
+      in_progress: t('booking:status.inProgress'),
+      completed: t('booking:status.completed'),
+      cancelled_by_owner: t('booking:status.cancelledByOwner'),
+      cancelled_by_provider: t('booking:status.cancelledByProvider'),
+      no_show: t('booking:status.noShow'),
+      expired: t('booking:status.expired'),
     };
     return map[status] ?? status;
   };
@@ -242,7 +258,7 @@ export function MyBookings() {
     <div className="space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <h1 className="text-2xl font-bold text-foreground">
-          {t('booking.myBookings')}
+          {t('booking:myBookings')}
         </h1>
         <div className="text-xs text-content-secondary">
           {isBangla
@@ -261,7 +277,7 @@ export function MyBookings() {
           }`}
           onClick={() => setTab('upcoming')}
         >
-          {t('booking.upcoming')} ({upcoming.length})
+          {t('booking:upcoming')} ({upcoming.length})
         </button>
         <button
           className={`px-4 py-2 text-sm font-medium rounded-t transition-colors ${
@@ -271,7 +287,7 @@ export function MyBookings() {
           }`}
           onClick={() => setTab('past')}
         >
-          {t('booking.past')} ({past.length})
+          {t('booking:past')} ({past.length})
         </button>
       </div>
 
@@ -285,24 +301,17 @@ export function MyBookings() {
         </div>
       )}
 
-      {/* Loading */}
-      {loading && (
-        <div className="flex justify-center py-12">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
-        </div>
-      )}
-
+      <LoadGate state={loadState}>
       {/* Empty */}
-      {!loading && displayed.length === 0 && (
+      {displayed.length === 0 && (
         <div className="py-12 text-center text-content-secondary">
-          {t('booking.noBookings')}
+          {t('booking:noBookings')}
         </div>
       )}
 
       {/* Booking Cards */}
-      {!loading &&
-        displayed.map((booking) => {
-          const cutoff = checkCancellationCutoff(booking.startsAt, 2);
+      {displayed.map((booking) => {
+          const cutoff = checkCancellationCutoff(booking.startsAt, booking.cancelCutoffHours ?? 2);
           const isUpcomingActive = tab === 'upcoming' && ['pending', 'confirmed'].includes(booking.status);
 
           return (
@@ -311,7 +320,7 @@ export function MyBookings() {
               <div className="flex items-center justify-between gap-2 flex-wrap">
                 <div>
                   <p className="text-xs text-content-secondary">
-                    {t('booking.summary.clinic')} · {booking.locationId}
+                    {(isBangla ? booking.clinicNameBn : null) || booking.clinicNameEn || t('booking:summary.clinic')}
                   </p>
                   <p className="font-semibold text-foreground font-mono text-sm mt-0.5">
                     {booking.code}
@@ -329,25 +338,36 @@ export function MyBookings() {
               {/* Details */}
               <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs text-content-secondary">
                 <span>
-                  <strong>{t('booking.summary.date')}:</strong>{' '}
-                  {formatDateTime(booking.startsAt)}
+                  <strong>{t('booking:summary.date')}:</strong>{' '}
+                  {formatDateTime(booking.startsAt, isBangla)}
                 </span>
+                {booking.serviceNameEn && (
+                  <span>
+                    <strong>{t('booking:summary.service')}:</strong>{' '}
+                    {(isBangla && booking.serviceNameBn) || booking.serviceNameEn}
+                  </span>
+                )}
+                {booking.petName && (
+                  <span>
+                    <strong>{t('booking:summary.pet')}:</strong> {booking.petName}
+                  </span>
+                )}
                 {booking.type === 'serial' && booking.serialNo != null && (
                   <span>
-                    <strong>{t('booking.summary.serial')}:</strong> #{booking.serialNo}
+                    <strong>{t('booking:summary.serial')}:</strong> #{booking.serialNo}
                   </span>
                 )}
                 {booking.paymentMethod && (
                   <span>
-                    <strong>{t('booking.payment.method')}:</strong>{' '}
+                    <strong>{t('booking:payment.method')}:</strong>{' '}
                     {booking.paymentMethod === 'cash'
-                      ? t('booking.payment.cash')
+                      ? t('booking:payment.cash')
                       : booking.paymentMethod}
                   </span>
                 )}
                 {booking.price != null && (
                   <span>
-                    <strong>{t('booking.payment.fee')}:</strong> ৳{booking.price}
+                    <strong>{t('booking:payment.fee')}:</strong> ৳{booking.price}
                   </span>
                 )}
               </div>
@@ -383,7 +403,7 @@ export function MyBookings() {
                           className="text-xs"
                           onClick={() => setRescheduleTargetBooking(booking)}
                         >
-                          {t('booking.reschedule.label')}
+                          {t('booking:reschedule.label')}
                         </Button>
                         <Button
                           variant="ghost"
@@ -391,7 +411,7 @@ export function MyBookings() {
                           className="text-red-500 hover:text-red-600 text-xs"
                           onClick={() => setCancelTargetBooking(booking)}
                         >
-                          {t('booking.cancel.label')}
+                          {t('booking:cancel.label')}
                         </Button>
                       </>
                     ) : (
@@ -406,12 +426,14 @@ export function MyBookings() {
           );
         })}
 
+      </LoadGate>
+
       {/* Cancel Modal (APT-3) */}
       {cancelTargetBooking && (
         <Modal
           isOpen={true}
           onClose={() => setCancelTargetBooking(null)}
-          title={t('booking.cancel.label')}
+          title={t('booking:cancel.label')}
         >
           <div className="space-y-4 p-4 text-left">
             <p className="text-sm text-content-secondary">
@@ -475,7 +497,7 @@ export function MyBookings() {
         <Modal
           isOpen={true}
           onClose={() => setRescheduleTargetBooking(null)}
-          title={t('booking.reschedule.title')}
+          title={t('booking:reschedule.title')}
         >
           <div className="space-y-4 p-4 text-left">
             <p className="text-sm text-content-secondary">
@@ -485,40 +507,52 @@ export function MyBookings() {
             </p>
 
             <div>
-              <label className="text-xs font-semibold text-content-primary mb-1 block">
-                {isBangla ? 'নতুন তারিখ:' : 'New Date:'}
+              <label htmlFor="reschedule-date" className="text-sm font-semibold text-content-primary mb-1 block">
+                {t('booking:selectDate')}
               </label>
-              <select
-                value={newDateOffsetDays}
-                onChange={(e) => setNewDateOffsetDays(Number(e.target.value))}
-                className="w-full text-sm px-3 py-2 border rounded-md"
-              >
-                <option value={1}>{isBangla ? 'আগামীকাল (Tomorrow)' : 'Tomorrow'}</option>
-                <option value={2}>{isBangla ? 'পরশু (In 2 days)' : 'In 2 days'}</option>
-                <option value={3}>{isBangla ? '৩ দিন পর (In 3 days)' : 'In 3 days'}</option>
-                <option value={5}>{isBangla ? '৫ দিন পর (In 5 days)' : 'In 5 days'}</option>
-                <option value={7}>{isBangla ? '১ সপ্তাহ পর (In 1 week)' : 'In 1 week'}</option>
-              </select>
+              <input
+                id="reschedule-date"
+                type="date"
+                value={newDate}
+                min={toDhakaDate(new Date())}
+                onChange={(e) => e.target.value && setNewDate(e.target.value)}
+                className="w-full min-h-[48px] text-sm px-3 py-2 border rounded-md bg-app-card text-content-primary"
+              />
             </div>
 
-            <div>
-              <label className="text-xs font-semibold text-content-primary mb-1 block">
-                {isBangla ? 'নতুন সময় স্লট:' : 'New Time Slot:'}
-              </label>
-              <select
-                value={newTimeHour}
-                onChange={(e) => setNewTimeHour(Number(e.target.value))}
-                className="w-full text-sm px-3 py-2 border rounded-md"
-              >
-                <option value={9}>09:00 AM</option>
-                <option value={10}>10:00 AM</option>
-                <option value={11}>11:00 AM</option>
-                <option value={14}>02:00 PM</option>
-                <option value={15}>03:00 PM</option>
-                <option value={16}>04:00 PM</option>
-                <option value={17}>05:00 PM</option>
-                <option value={18}>06:00 PM</option>
-              </select>
+            <div aria-live="polite">
+              {slotsFailed ? (
+                <p className="text-sm text-content-primary">{t('booking:errors.slotsFailed')}</p>
+              ) : !availability ? (
+                <p className="text-sm text-content-secondary">{t('booking:slots.loading')}</p>
+              ) : isSerial && nextSerial ? (
+                <p className="text-sm text-content-primary">
+                  {t('booking:reschedule.serialNotice', { serial: nextSerial.serialNo })}
+                </p>
+              ) : !isSerial && freeSlots.length > 0 ? (
+                <>
+                  <label htmlFor="reschedule-time" className="text-sm font-semibold text-content-primary mb-1 block">
+                    {t('booking:selectSlot')}
+                  </label>
+                  <select
+                    id="reschedule-time"
+                    value={newStartsAt}
+                    onChange={(e) => setNewStartsAt(e.target.value)}
+                    className="w-full min-h-[48px] text-sm px-3 py-2 border rounded-md bg-app-card text-content-primary"
+                  >
+                    <option value="">{t('booking:selectSlot')}</option>
+                    {freeSlots.map((s) => (
+                      <option key={s.startsAt} value={s.startsAt}>
+                        {formatTime(s.startsAt, isBangla)}
+                      </option>
+                    ))}
+                  </select>
+                </>
+              ) : (
+                <p className="text-sm text-content-secondary">
+                  {t(availability.isClosed ? 'booking:slots.closed' : 'booking:slots.noSlots')}
+                </p>
+              )}
             </div>
 
             <div>
@@ -545,7 +579,7 @@ export function MyBookings() {
               <Button
                 variant="primary"
                 onClick={handleConfirmReschedule}
-                disabled={rescheduling}
+                disabled={rescheduling || !canReschedule}
               >
                 {rescheduling
                   ? (isBangla ? 'পরিবর্তন হচ্ছে...' : 'Rescheduling...')
