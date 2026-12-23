@@ -363,12 +363,12 @@ export async function submitAdoptionApplication(
   // Check listing availability & prevent applying to own listing
   const { data: listing } = await client
     .from('adoption_listings')
-    .select('id, lister_id, status')
+    .select('id, posted_by, status')
     .eq('id', payload.listing_id)
     .maybeSingle();
 
   if (listing) {
-    if ((listing as any).lister_id === applicantId) {
+    if ((listing as any).posted_by === applicantId) {
       throw new Error('You cannot apply to your own adoption listing.');
     }
     if ((listing as any).status && !['open', 'available'].includes((listing as any).status)) {
