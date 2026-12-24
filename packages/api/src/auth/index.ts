@@ -47,10 +47,9 @@ export interface SignUpRequest {
   email: string;
   password: string;
   confirmPassword: string;
-  locale?: 'bn' | 'en';
 }
 
-export interface SignUpUserSummary {
+export interface AuthAccount {
   id: string;
   fullName: string;
   phone: string;
@@ -60,128 +59,92 @@ export interface SignUpUserSummary {
   createdAt: string;
 }
 
-export interface SignUpApiResponse {
+export type AuthApiCode =
+  | 'VALIDATION_ERROR'
+  | 'DUPLICATE_PHONE'
+  | 'DUPLICATE_EMAIL'
+  | 'DUPLICATE_BOTH'
+  | 'INVALID_CREDENTIALS'
+  | 'PHONE_NOT_VERIFIED'
+  | 'OTP_INVALID'
+  | 'OTP_EXPIRED'
+  | 'OTP_TOO_SOON'
+  | 'TOO_MANY_ATTEMPTS'
+  | 'NO_PENDING_SIGNUP'
+  | 'NOT_CONFIGURED'
+  | 'SERVER_ERROR';
+
+export interface AuthApiResponse {
   success: boolean;
-  mode?: 'supabase' | 'local';
-  requiresEmailVerification?: boolean;
-  message?: string;
-  code?: 'VALIDATION_ERROR' | 'DUPLICATE_PHONE' | 'DUPLICATE_EMAIL' | 'DUPLICATE_BOTH' | 'SERVER_ERROR';
+  code?: AuthApiCode;
+  /** Already in the requested language. */
   error?: string;
   fieldErrors?: Record<string, string>;
-  user?: SignUpUserSummary;
+  /** An OTP was sent: ask for it next. */
+  otpRequired?: boolean;
+  phone?: string;
+  /** Seconds until another code can be requested. */
+  retryAfter?: number;
+  /** Local development only, where no SMS is sent. */
+  devOtp?: string;
+  /** Local development session. */
+  user?: AuthAccount | null;
+  token?: string;
+  /** Supabase session tokens for supabase.auth.setSession(). */
+  session?: { access_token: string; refresh_token: string };
+}
+
+export interface AuthApiOptions {
+  /** Origin of the web app that hosts /api/auth. Empty on the web itself. */
+  baseUrl?: string;
+  client?: 'web' | 'mobile';
+  /** Local development session token (mobile). Browsers use a cookie. */
+  token?: string | null;
 }
 
 /**
- * Registers a new user account via the backend signup API endpoint.
- * Enforces mandatory phone number, validation, duplicate checks, and secure hashing on the server.
+ * Sign up, OTP and login calls shared by web and mobile, so both follow the same server rules:
+ * an account needs a verified phone, and login needs the phone and password chosen at sign up.
  */
-export async function registerUserAccount(
-  input: SignUpRequest,
-  endpoint = '/api/auth/signup'
-): Promise<SignUpApiResponse> {
-  const response = await fetch(endpoint, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      ...input,
-      phone: normalizeBdPhone(input.phone),
-      email: input.email.trim().toLowerCase(),
-    }),
-  });
+export function createAuthApi({ baseUrl = '', client = 'web', token }: AuthApiOptions = {}) {
+  const call = async (path: string, method: string, body?: Record<string, unknown>): Promise<AuthApiResponse> => {
+    const response = await fetch(`${baseUrl}/api/auth/${path}`, {
+      method,
+      headers: {
+        ...(body && { 'Content-Type': 'application/json' }),
+        ...(token && { Authorization: `Bearer ${token}` }),
+      },
+      body: body && JSON.stringify({ ...body, client }),
+    });
+    const data = (await response.json().catch(() => null)) as AuthApiResponse | null;
+    return data ?? { success: false, code: 'SERVER_ERROR' };
+  };
 
-  const data = (await response.json().catch(() => null)) as SignUpApiResponse | null;
-  if (!data) {
-    return {
-      success: false,
-      code: 'SERVER_ERROR',
-      error: 'Unexpected response from authentication server.',
-    };
-  }
-
-  return data;
+  return {
+    signUp: (input: SignUpRequest, locale: 'bn' | 'en') => call('signup', 'POST', { ...input, locale }),
+    verifyOtp: (
+      input: { phone: string; code: string; password: string; fullName?: string; email?: string },
+      locale: 'bn' | 'en'
+    ) => call('verify-otp', 'POST', { ...input, locale }),
+    resendOtp: (phone: string, locale: 'bn' | 'en') => call('resend-otp', 'POST', { phone, locale }),
+    login: (input: { phone: string; password: string }, locale: 'bn' | 'en') =>
+      call('login', 'POST', { ...input, locale }),
+    getSession: () => call('session', 'GET'),
+    endSession: () => call('session', 'DELETE'),
+  };
 }
 
-/**
- * Send Phone OTP via Supabase Auth
- */
-export async function signInWithPhoneOtp(
-  client: TypedSupabaseClient,
-  phone: string
-): Promise<{ success: boolean; error?: string }> {
-  const normalized = normalizeBdPhone(phone);
-  const { error } = await client.auth.signInWithOtp({
-    phone: normalized,
-  });
-
-  if (error) {
-    return { success: false, error: error.message };
-  }
-
-  return { success: true };
-}
-
-/**
- * Verify Phone OTP
- */
-export async function verifyPhoneOtp(
-  client: TypedSupabaseClient,
-  phone: string,
-  token: string
-): Promise<{ success: boolean; session?: any; error?: string }> {
-  const normalized = normalizeBdPhone(phone);
-  const { data, error } = await client.auth.verifyOtp({
-    phone: normalized,
-    token: token.trim(),
-    type: 'sms',
-  });
-
-  if (error) {
-    return { success: false, error: error.message };
-  }
-
-  return { success: true, session: data.session };
-}
-
-/**
- * Send Email OTP / Magic Link
- */
-export async function signInWithEmailOtp(
-  client: TypedSupabaseClient,
-  email: string
-): Promise<{ success: boolean; error?: string }> {
-  const { error } = await client.auth.signInWithOtp({
-    email: email.trim().toLowerCase(),
-    options: {
-      shouldCreateUser: true,
-    },
-  });
-
-  if (error) {
-    return { success: false, error: error.message };
-  }
-
-  return { success: true };
-}
-
-/**
- * Verify Email OTP
- */
-export async function verifyEmailOtp(
-  client: TypedSupabaseClient,
-  email: string,
-  token: string
-): Promise<{ success: boolean; session?: any; error?: string }> {
-  const { data, error } = await client.auth.verifyOtp({
-    email: email.trim().toLowerCase(),
-    token: token.trim(),
-    type: 'email',
-  });
-
-  if (error) {
-    return { success: false, error: error.message };
-  }
-
-  return { success: true, session: data.session };
+/** The local development account in the shape of a profile row, so screens need only one shape. */
+export function accountToProfile(account: AuthAccount): ProfileRow {
+  return {
+    id: account.id,
+    full_name: account.fullName,
+    phone: account.phone,
+    email: account.email,
+    locale: account.locale,
+    created_at: account.createdAt,
+    updated_at: account.createdAt,
+  } as ProfileRow;
 }
 
 /**
