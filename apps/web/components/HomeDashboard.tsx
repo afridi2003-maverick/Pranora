@@ -13,6 +13,7 @@ import { AeoFaqSection } from './AeoFaqSection';
 import { AppDownloadBanner } from './AppDownloadBanner';
 import { Footer } from './Footer';
 import { useSession } from '../hooks/useSession';
+import { EmergencyInfo } from './VisitorAccess';
 
 const HERO_MEDIA = {
   // Swap image files in apps/web/public/images/ anytime without touching JSX
@@ -160,15 +161,19 @@ export function HomeDashboard() {
 
                 <div className="flex flex-wrap items-center gap-3">
                   <Link
-                    href={`/${locale}/clinics`}
+                    href={isAuthenticated ? `/${locale}/clinics` : `/${locale}/signup`}
                     className="group inline-flex items-center gap-2 px-6 py-3 rounded-full bg-white text-green-ink hover:bg-white/90 text-sm font-semibold transition-colors"
                   >
-                    <span><BiText bn="ভেট খুঁজুন" en="Find a Vet" /></span>
+                    <span>{isAuthenticated ? (
+                        <BiText bn="ভেট খুঁজুন" en="Find a Vet" />
+                      ) : (
+                        <BiText bn="সাইন আপ করুন" en="Sign Up" />
+                      )}</span>
                     <ArrowUpRight className="w-4 h-4 arrow-nudge" aria-hidden="true" />
                   </Link>
 
                   <Link
-                    href={`/${locale}/services`}
+                    href={isAuthenticated ? `/${locale}/services` : '#all-services'}
                     className="inline-flex items-center gap-2 px-6 py-3 rounded-full border border-white/25 bg-white/10 hover:bg-white/15 backdrop-blur-md text-white text-sm font-semibold transition-colors"
                   >
                     <span><BiText bn="সেবাসমূহ দেখুন" en="Explore Services" /></span>
@@ -291,7 +296,7 @@ export function HomeDashboard() {
               </Link>
 
               <Link
-                href={`/${locale}/emergency`}
+                href={isAuthenticated ? `/${locale}/emergency` : '#emergency-info'}
                 className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full border border-stroke-medium bg-app-elevated/60 hover:bg-app-elevated text-xs font-semibold text-content-primary transition-colors"
               >
                 <span><BiText bn="২৪/৭ জরুরি" en="24/7 SOS" /></span>
@@ -303,6 +308,8 @@ export function HomeDashboard() {
 
       {/* ── E. SERVICES BENTO ("সকল সেবা") ── */}
       <main className="pb-16 lg:pb-[120px] space-y-16 lg:space-y-[120px]">
+        {!isAuthenticated && <EmergencyInfo />}
+
         <ServicesSection />
 
         {/* Existing Bookings & Medical History Section (Restyled in Agroverde Token System) */}

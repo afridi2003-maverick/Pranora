@@ -37,8 +37,9 @@ export function AeoFaqSection() {
 
   return (
     <section
+      id="faq"
       aria-label={isBangla ? 'সাধারণ প্রশ্নোত্তর ও গাইড' : 'Care Guidelines & FAQ'}
-      className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8"
+      className="scroll-mt-28 max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8"
     >
       <script
         type="application/ld+json"
