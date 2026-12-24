@@ -75,7 +75,7 @@ export function LanguageHeader() {
     href: `/${locale}/dashboard`,
     label: t('dash-core:openDashboard'),
   };
-  const dashboardActive = pathname.startsWith(dashboardLink.href);
+  const dashboardActive = /^\/(bn|en)\/(dashboard|admin|superadmin)(\/|$)/.test(pathname);
 
   const navLinks: { href: string; label: string; exact?: boolean }[] = [
     { href: `/${locale}`, label: isBangla ? 'হোম' : 'Home', exact: true },
@@ -272,7 +272,7 @@ export function LanguageHeader() {
               <Link
                 href={dashboardLink.href}
                 aria-current={dashboardActive ? 'page' : undefined}
-                className={`hidden xl:inline-flex items-center px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap border transition-colors ${
+                className={`hidden md:inline-flex items-center px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap border transition-colors ${
                   overHero
                     ? 'border-white/30 bg-black/25 text-white hover:bg-white/15 backdrop-blur-md'
                     : 'border-stroke-medium bg-app-card text-content-primary hover:bg-app-elevated'
@@ -360,7 +360,7 @@ export function LanguageHeader() {
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`px-3 py-2.5 rounded-[12px] text-sm font-medium border transition-colors ${
+                  className={`${item === dashboardLink ? 'md:hidden ' : ''}px-3 py-2.5 rounded-[12px] text-sm font-medium border transition-colors ${
                     active
                       ? 'bg-btn-primary text-btn-primary-text border-transparent font-semibold'
                       : 'border-stroke-subtle text-content-primary hover:bg-app-elevated'

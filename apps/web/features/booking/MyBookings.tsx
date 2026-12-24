@@ -273,10 +273,10 @@ export function MyBookings() {
   return (
     <div className="space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-        <h1 className="text-2xl font-bold text-content-primary">
+        <h1 className="text-2xl font-bold text-content-primary sm:text-3xl">
           {t('booking:myBookings')}
         </h1>
-        <div className="text-xs text-content-secondary">
+        <div className="text-sm text-content-secondary">
           {isBangla
             ? 'অ্যাপয়েন্টমেন্টের ২ ঘণ্টা আগে পর্যন্ত বাতিল বা পরিবর্তন সম্ভব'
             : 'Cancel or reschedule until 2 hours before appointment'}
@@ -286,9 +286,9 @@ export function MyBookings() {
       {/* Tabs */}
       <div className="flex gap-2 border-b border-stroke-subtle pb-2">
         <button
-          className={`px-4 py-2 text-sm font-medium rounded-t transition-colors ${
+          className={`min-h-[48px] cursor-pointer px-4 py-2 text-base font-medium rounded-t transition-colors ${
             tab === 'upcoming'
-              ? 'text-primary border-b-2 border-primary font-bold'
+              ? 'border-b-2 border-stroke-active font-semibold text-accent'
               : 'text-content-secondary hover:text-content-primary'
           }`}
           onClick={() => setTab('upcoming')}
@@ -296,9 +296,9 @@ export function MyBookings() {
           {t('booking:upcoming')} ({upcoming.length})
         </button>
         <button
-          className={`px-4 py-2 text-sm font-medium rounded-t transition-colors ${
+          className={`min-h-[48px] cursor-pointer px-4 py-2 text-base font-medium rounded-t transition-colors ${
             tab === 'past'
-              ? 'text-primary border-b-2 border-primary font-bold'
+              ? 'border-b-2 border-stroke-active font-semibold text-accent'
               : 'text-content-secondary hover:text-content-primary'
           }`}
           onClick={() => setTab('past')}

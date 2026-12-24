@@ -26,57 +26,41 @@ export default function ShopOrdersPage() {
     setCancelFailed(false);
     try {
       await cancelShopOrder(isLive ? supabase : null, orderId, reason);
-      setOrders((prev) =>
-        prev.map((o) => (o.id === orderId ? { ...o, status: 'cancelled' } : o))
-      );
+      setOrders((prev) => prev.map((o) => (o.id === orderId ? { ...o, status: 'cancelled' } : o)));
     } catch {
       setCancelFailed(true);
     }
   };
 
   return (
-    <main className="min-h-screen bg-app-bg text-content-primary py-8">
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 space-y-6">
-        {/* Navigation Breadcrumb */}
-        <div className="flex items-center justify-between">
-          <Link
-            href={`/${locale}/shop`}
-            className="inline-flex items-center gap-1.5 text-xs text-content-secondary hover:text-content-primary transition-colors"
-          >
-            <span>←</span>
-            <span>{isBangla ? 'পেট শপে ফিরে যান' : 'Back to Pet Shop'}</span>
-          </Link>
-        </div>
-
-        {/* Header */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-stroke-subtle pb-4">
-          <div className="space-y-1">
-            <h1 className="text-2xl font-bold flex items-center gap-2 text-content-primary">
-              <span>📦</span>
-              <span>{isBangla ? 'আমার অর্ডারসমূহ' : 'My Orders'}</span>
-            </h1>
-            <p className="text-xs text-content-secondary">
-              {isBangla
-                ? 'আপনার সকল অর্ডারের অগ্রগতি, ট্র্যাকিং ও হিস্ট্রি দেখুন।'
-                : 'Track, view, and manage your pet store orders.'}
-            </p>
-          </div>
-
-          <Link href={`/${locale}/shop`}>
-            <Button variant="primary" size="sm" className="gap-1.5">
-              <span>🛍️</span>
-              <span>{isBangla ? 'নতুন কেনাকাটা' : 'Continue Shopping'}</span>
-            </Button>
-          </Link>
-        </div>
-
-        {/* Orders list */}
-        {cancelFailed && (
-          <p role="alert" className="text-sm text-danger">
-            {t('common:load.actionFailed')}
+    <>
+      {/* Header */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="space-y-1">
+          <h1 className="text-2xl font-bold text-content-primary sm:text-3xl">
+            <span>{isBangla ? 'আমার অর্ডারসমূহ' : 'My Orders'}</span>
+          </h1>
+          <p className="text-base text-content-secondary">
+            {isBangla
+              ? 'আপনার সকল অর্ডারের অগ্রগতি, ট্র্যাকিং ও হিস্ট্রি দেখুন।'
+              : 'Track, view, and manage your pet store orders.'}
           </p>
-        )}
-        <LoadGate state={loadState}>
+        </div>
+
+        <Link href={`/${locale}/shop`}>
+          <Button variant="secondary">
+            <span>{isBangla ? 'নতুন কেনাকাটা' : 'Continue Shopping'}</span>
+          </Button>
+        </Link>
+      </div>
+
+      {/* Orders list */}
+      {cancelFailed && (
+        <p role="alert" className="text-sm text-danger">
+          {t('common:load.actionFailed')}
+        </p>
+      )}
+      <LoadGate state={loadState}>
         {orders.length === 0 ? (
           <div className="py-16 text-center border border-dashed border-stroke-subtle rounded-2xl p-8 space-y-3">
             <div className="w-16 h-16 rounded-full bg-app-elevated flex items-center justify-center mx-auto text-content-secondary">
@@ -99,16 +83,11 @@ export default function ShopOrdersPage() {
         ) : (
           <div className="space-y-4">
             {orders.map((order) => (
-              <OrderHistoryCard
-                key={order.id}
-                order={order}
-                onCancelOrder={handleCancelOrder}
-              />
+              <OrderHistoryCard key={order.id} order={order} onCancelOrder={handleCancelOrder} />
             ))}
           </div>
         )}
-        </LoadGate>
-      </div>
-    </main>
+      </LoadGate>
+    </>
   );
 }

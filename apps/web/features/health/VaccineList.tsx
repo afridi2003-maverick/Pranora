@@ -54,8 +54,8 @@ export function VaccineList({
     <div className="w-full space-y-6">
       {/* Header & Pet Selection */}
       <div className="bg-app-card border border-stroke-subtle rounded-2xl p-5 shadow-sm">
-        <h1 className="text-xl sm:text-2xl font-bold text-content-primary mb-3">
-          💉 {t('health:vaccines.schedule')}
+        <h1 className="mb-3 text-2xl font-bold text-content-primary sm:text-3xl">
+          {t('health:vaccines.schedule')}
         </h1>
         <PetPicker
           pets={pets}
@@ -81,7 +81,7 @@ export function VaccineList({
       ) : (
         <>
           {/* Overview Banner */}
-          <Card className="p-6 bg-gradient-to-r from-green-50/70 to-emerald-50/40 border border-stroke-medium">
+          <Card className="p-6 bg-app-tinted border border-stroke-medium">
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
               <div>
                 <span className="text-xs font-bold uppercase tracking-wider text-accent">
@@ -93,13 +93,13 @@ export function VaccineList({
                       {nextDue.name}
                     </h3>
                     <p className="text-sm text-content-secondary mt-0.5">
-                      📅 {t('health:vaccines.dueOn', { date: formatDate(nextDue.due_date!) })}
+                      {t('health:vaccines.dueOn', { date: formatDate(nextDue.due_date!) })}
                     </p>
                   </div>
                 ) : (
                   <div className="mt-1">
                     <h3 className="text-lg font-bold text-accent">
-                      🎉 {t('health:vaccines.upToDate')}
+                      {t('health:vaccines.upToDate')}
                     </h3>
                   </div>
                 )}

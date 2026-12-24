@@ -3,6 +3,7 @@
 import React, { useCallback } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { useLocale } from '@pranora/i18n';
+import { MyReports } from '../../../../features/dashboard-consumer';
 import { ReportStatusTracker } from '../../../../features/rescue';
 import { getMyReportStatus, type MyReportStatusResponse } from '@pranora/api';
 import { useSession } from '../../../../hooks/useSession';
@@ -54,11 +55,12 @@ export default function RescueStatusPage() {
   const { t, isBangla, locale } = useLocale();
   const searchParams = useSearchParams();
   const router = useRouter();
-  const { supabase, isLive, needsSignIn } = useSession();
+  const { supabase, isLive, isDemo, needsSignIn } = useSession();
   const initialId = searchParams.get('id');
 
   const [initialReport, , loadState] = useLiveData<MyReportStatusResponse | null>(
-    async (client) => (initialId && UUID.test(initialId) ? getMyReportStatus(client, initialId) : null),
+    async (client) =>
+      initialId && UUID.test(initialId) ? getMyReportStatus(client, initialId) : null,
     {
       empty: null,
       sample: () => (initialId && MOCK_REPORTS[initialId]) || null,
@@ -82,28 +84,28 @@ export default function RescueStatusPage() {
   );
 
   return (
-    <div className="min-h-screen bg-app-bg text-content-primary">
-      <main className="max-w-3xl mx-auto px-4 py-8">
-        <div className="text-center mb-8">
-          <h1 className="text-2xl sm:text-3xl font-bold text-content-primary">
-            🔍 {isBangla ? 'রিপোর্ট ট্র্যাকার' : 'Rescue Report Tracker'}
-          </h1>
-          <p className="text-sm text-content-secondary mt-1 max-w-lg mx-auto">
-            {isBangla
-              ? 'রিপোর্ট দাখিলের পর এর অগ্রগতি ও উদ্ধার কার্যক্রম সরাসরি পর্যবেক্ষণ করুন।'
-              : 'Track real-time progress and verification stages for your animal rescue reports.'}
-          </p>
-        </div>
+    <>
+      <div>
+        <h1 className="text-2xl font-bold text-content-primary sm:text-3xl">
+          {t('dash-consumer:links.reports')}
+        </h1>
+        <p className="mt-1 text-base text-content-secondary">
+          {isBangla
+            ? 'রিপোর্ট দাখিলের পর এর অগ্রগতি ও উদ্ধার কার্যক্রম সরাসরি পর্যবেক্ষণ করুন।'
+            : 'Track real-time progress and verification stages for your animal rescue reports.'}
+        </p>
+      </div>
 
-        <LoadGate state={loadState}>
+      {(isDemo || (isLive && !needsSignIn)) && <MyReports />}
+
+      <LoadGate state={loadState}>
         <ReportStatusTracker
           key={initialId ?? ''}
           initialReport={initialReport}
           onSearch={fetchReport}
           onNewReport={() => router.push(`/${locale}/rescue/report`)}
         />
-        </LoadGate>
-      </main>
-    </div>
+      </LoadGate>
+    </>
   );
 }

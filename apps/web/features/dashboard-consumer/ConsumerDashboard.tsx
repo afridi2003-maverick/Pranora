@@ -31,6 +31,7 @@ import {
   type VaccineItem,
 } from './data';
 import { actionLinkClass, ListSection, Row } from './ListSection';
+import { ReportRow } from './MyReports';
 import { QuickActions } from './QuickActions';
 import {
   sampleApplications,
@@ -59,16 +60,6 @@ const APPLICATION: Record<ApplicationItem['status'], { key: string; tone: Tone }
   approved: { key: 'approved', tone: 'confirmed' },
   rejected: { key: 'rejected', tone: 'neutral' },
   withdrawn: { key: 'withdrawn', tone: 'neutral' },
-};
-
-const REPORT_TONE: Record<ReportItem['status'], Tone> = {
-  submitted: 'pending',
-  under_review: 'pending',
-  assigned: 'confirmed',
-  rescue_in_progress: 'confirmed',
-  closed: 'completed',
-  rejected: 'neutral',
-  duplicate: 'neutral',
 };
 
 /** Date-only values are read at noon, so no time zone moves them to another day. */
@@ -307,18 +298,7 @@ export function ConsumerDashboard() {
             action: { href: to('rescue/report'), label: text('quick.rescue') },
           }}
         >
-          {(report) => (
-            <Row
-              key={report.id}
-              href={to(`rescue/status?id=${report.id}`)}
-              title={`${t(`rescue:report.types.${report.kind}`)} · ${t(`pets:species.${report.species}`)}`}
-              detail={formatDate(report.created_at, locale)}
-              badge={{
-                label: text(`reports.status.${report.status}`),
-                tone: REPORT_TONE[report.status],
-              }}
-            />
-          )}
+          {(report) => <ReportRow key={report.id} report={report} />}
         </ListSection>
       </div>
     </>

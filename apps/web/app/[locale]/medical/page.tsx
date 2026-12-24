@@ -158,11 +158,11 @@ const INITIAL_MOCK_DOCS: Record<string, PetDocumentRow[]> = {
 
 export default function MedicalPage() {
   const { t } = useLocale();
-  const { supabase, isLive, roles } = useSession();
+  const { supabase, isLive, isDemo, roles } = useSession();
   const { showToast } = useToast();
   const { pets, petsState, selectedPet, setSelectedPet } = useMyPets(INITIAL_MOCK_PETS);
   const petId = selectedPet?.id;
-  const isVet = !isLive || roles.some((r) => r.role === 'vet' && r.status === 'verified');
+  const isVet = (!isLive && !isDemo) || roles.some((r) => r.role === 'vet' && r.status === 'verified');
 
   const [health, setHealth, healthState] = useLiveData(
     async (client) => {
@@ -184,7 +184,8 @@ export default function MedicalPage() {
       deps: [petId],
     }
   );
-  const addDoc = (doc: PetDocumentRow) => setHealth((prev) => ({ ...prev, docs: [doc, ...prev.docs] }));
+  const addDoc = (doc: PetDocumentRow) =>
+    setHealth((prev) => ({ ...prev, docs: [doc, ...prev.docs] }));
   const addRecord = (record: MedicalRecordRow) =>
     setHealth((prev) => ({ ...prev, records: [record, ...prev.records] }));
 
@@ -277,26 +278,26 @@ export default function MedicalPage() {
   };
 
   return (
-    <div className="min-h-screen bg-app-bg">
-      <main className="max-w-6xl mx-auto px-4 py-8">
-        <LoadGate state={petsState}>
-        {pets.length === 0 ? <NoPetsNotice /> : (
-        <LoadGate state={healthState}>
-        <MedicalHistory
-          pets={pets}
-          selectedPet={selectedPet}
-          onSelectPet={setSelectedPet}
-          medicalRecords={health.records}
-          documents={health.docs}
-          onUploadDocument={handleUploadDocument}
-          onDeleteDocument={handleDeleteDocument}
-          onAddMedicalRecord={handleAddMedicalRecord}
-          isVet={isVet}
-        />
-        </LoadGate>
+    <>
+      <LoadGate state={petsState}>
+        {pets.length === 0 ? (
+          <NoPetsNotice />
+        ) : (
+          <LoadGate state={healthState}>
+            <MedicalHistory
+              pets={pets}
+              selectedPet={selectedPet}
+              onSelectPet={setSelectedPet}
+              medicalRecords={health.records}
+              documents={health.docs}
+              onUploadDocument={handleUploadDocument}
+              onDeleteDocument={handleDeleteDocument}
+              onAddMedicalRecord={handleAddMedicalRecord}
+              isVet={isVet}
+            />
+          </LoadGate>
         )}
-        </LoadGate>
-      </main>
-    </div>
+      </LoadGate>
+    </>
   );
 }

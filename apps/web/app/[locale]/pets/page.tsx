@@ -107,7 +107,7 @@ const INITIAL_HISTORY: Record<string, PetOwnershipHistoryRow[]> = {
 
 export default function PetsPage() {
   const { t, isBangla } = useLocale();
-  const { supabase, isLive } = useSession();
+  const { supabase, isLive, isDemo } = useSession();
   const { showToast } = useToast();
 
   const { pets, setPets, petsState } = useMyPets(INITIAL_MOCK_PETS);
@@ -312,15 +312,14 @@ export default function PetsPage() {
   };
 
   return (
-    <div className="min-h-screen bg-app-bg">
-      <main className="max-w-6xl mx-auto px-4 py-8 space-y-4">
-        {!isLive && petsState.status === 'ready' && (
-          <div className="px-4 py-2.5 rounded-xl border border-warning-line bg-warning-soft text-warning text-sm font-medium">
-            {t('pets:demoNotice')}
-          </div>
-        )}
+    <>
+      {!isLive && !isDemo && petsState.status === 'ready' && (
+        <div className="px-4 py-2.5 rounded-xl border border-warning-line bg-warning-soft text-warning text-sm font-medium">
+          {t('pets:demoNotice')}
+        </div>
+      )}
 
-        <LoadGate state={petsState}>
+      <LoadGate state={petsState}>
         {view === 'list' ? (
           <PetList
             pets={pets}
@@ -348,8 +347,7 @@ export default function PetsPage() {
             isSubmitting={isSubmitting}
           />
         )}
-        </LoadGate>
-      </main>
+      </LoadGate>
 
       <ConfirmModal
         isOpen={Boolean(petToDelete)}
@@ -362,6 +360,6 @@ export default function PetsPage() {
         variant="danger"
         loading={isDeleting}
       />
-    </div>
+    </>
   );
 }

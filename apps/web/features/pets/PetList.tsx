@@ -69,8 +69,8 @@ export function PetList({
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-center">
-        <h1 className="text-xl font-bold text-content-primary">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl sm:text-3xl font-bold text-content-primary">
           {t('pets:myPets')} ({pets.length})
         </h1>
         <Button variant="primary" onClick={onAddPet}>

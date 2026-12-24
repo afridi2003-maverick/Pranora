@@ -6,30 +6,21 @@
  * Owner: Afridi | Sprint: S4
  */
 
-import React, { useState, useCallback } from 'react';
-import { useLocale } from '@pranora/i18n';
-import { Button, Card, Chip, EmptyState, Modal } from '@pranora/ui';
+import React, { useState } from 'react';
+import { formatDateTime, useLocale } from '@pranora/i18n';
+import { Button, Card, Chip, Modal } from '@pranora/ui';
 import {
   listUrgentRescueReports,
   reviewRescueReport,
   type UrgentRescueReportItem,
 } from '@pranora/api';
-import type { UrgencyLevel, AnimalReportKind, SpeciesType } from '@pranora/types';
+import type { UrgencyLevel, AnimalReportKind } from '@pranora/types';
 import { useSession } from '../../../../hooks/useSession';
 import { useLiveData } from '../../../../hooks/useLiveData';
+import { EmptyState, FilterTabs, PageHeading } from '../../../../components/dashboard';
 import { LoadGate } from '../../../../components/LoadGate';
-
-const SPECIES_EMOJI: Record<SpeciesType, string> = {
-  dog: '🐕',
-  cat: '🐈',
-  bird: '🦅',
-  fish: '🐟',
-  rabbit: '🐇',
-  cow: '🐄',
-  goat: '🐐',
-  poultry: '🐔',
-  other: '🐾',
-};
+import { useToast } from '../../../../components/ToastProvider';
+import { demoState, updateDemoRow } from '../../../../lib/demoAdmin';
 
 const KIND_LABEL: Record<AnimalReportKind, { bn: string; en: string }> = {
   injured: { bn: 'আহত প্রাণী', en: 'Injured Animal' },
@@ -38,33 +29,35 @@ const KIND_LABEL: Record<AnimalReportKind, { bn: string; en: string }> = {
   abandoned: { bn: 'পরিত্যক্ত প্রাণী', en: 'Abandoned' },
 };
 
-const URGENCY_CONFIG: Record<UrgencyLevel, { bn: string; en: string; type: 'emergency' | 'pending' | 'confirmed' | 'neutral' }> = {
-  critical: { bn: '🚨 জীবনঝুঁকি (Critical)', en: '🚨 Critical Urgency', type: 'emergency' },
-  high: { bn: '⚠️ উচ্চ জরুরি (High)', en: '⚠️ High Urgency', type: 'pending' },
-  medium: { bn: 'সাধারণ জরুরি (Medium)', en: 'Medium Urgency', type: 'confirmed' },
-  low: { bn: 'স্বাভাবিক (Low)', en: 'Low Urgency', type: 'neutral' },
+const URGENCY_CONFIG: Record<
+  UrgencyLevel,
+  { bn: string; en: string; type: 'emergency' | 'pending' | 'confirmed' | 'neutral' }
+> = {
+  critical: { bn: 'জীবনঝুঁকি', en: 'Critical', type: 'emergency' },
+  high: { bn: 'উচ্চ জরুরি', en: 'High', type: 'pending' },
+  medium: { bn: 'সাধারণ জরুরি', en: 'Medium', type: 'confirmed' },
+  low: { bn: 'স্বাভাবিক', en: 'Low', type: 'neutral' },
 };
 
 export default function AdminRescueQueuePage() {
-  const { locale } = useLocale();
+  const { t, locale } = useLocale();
   const isBn = locale === 'bn';
-  const { supabase } = useSession();
+  const { supabase, isLive } = useSession();
 
   const [reports, setReports, loadState] = useLiveData<UrgentRescueReportItem[]>(
     (client) => listUrgentRescueReports(client),
-    { empty: [], sample: [] }
+    { empty: [], sample: () => [...demoState().rescue] }
   );
   const [urgencyFilter, setUrgencyFilter] = useState<UrgencyLevel | 'all'>('all');
-  const [modalItem, setModalItem] = useState<{ report: UrgentRescueReportItem; accept: boolean } | null>(null);
+  const [modalItem, setModalItem] = useState<{
+    report: UrgentRescueReportItem;
+    accept: boolean;
+  } | null>(null);
   const [actionLoading, setActionLoading] = useState(false);
-  const [toast, setToast] = useState<{ message: string; kind: 'success' | 'error' } | null>(null);
 
-  const showToast = useCallback((message: string, kind: 'success' | 'error') => {
-    setToast({ message, kind });
-    setTimeout(() => setToast(null), 3000);
-  }, []);
-
-  const criticalCount = reports.filter((r) => r.urgency === 'critical' && r.status === 'submitted').length;
+  const { showToast: addToast } = useToast();
+  const showToast = (message: string, kind: 'success' | 'error') =>
+    addToast({ type: kind === 'error' ? 'warning' : kind, message });
 
   const filteredReports = reports.filter((r) => {
     if (urgencyFilter !== 'all' && r.urgency !== urgencyFilter) return false;
@@ -75,20 +68,24 @@ export default function AdminRescueQueuePage() {
     if (!modalItem) return;
     setActionLoading(true);
     try {
-      await reviewRescueReport(supabase, {
-        reportId: modalItem.report.id,
-        accept: modalItem.accept,
-      });
+      if (isLive) {
+        await reviewRescueReport(supabase, {
+          reportId: modalItem.report.id,
+          accept: modalItem.accept,
+        });
+      } else {
+        updateDemoRow(demoState().rescue, modalItem.report.id, null);
+      }
       setReports((prev) => prev.filter((r) => r.id !== modalItem.report.id));
 
       showToast(
         modalItem.accept
           ? isBn
             ? 'রিপোর্টটি অনুমোদিত হয়েছে এবং কেস ওপেন হয়েছে! 🚑'
-            : 'Report approved and rescue case opened! 🚑'
+            : 'Report approved and rescue case opened.'
           : isBn
-          ? 'রিপোর্টটি বাতিল করা হয়েছে।'
-          : 'Report has been dismissed.',
+            ? 'রিপোর্টটি বাতিল করা হয়েছে।'
+            : 'Report has been dismissed.',
         'success'
       );
       setModalItem(null);
@@ -100,147 +97,117 @@ export default function AdminRescueQueuePage() {
   }
 
   return (
-    <div className="min-h-screen bg-app-bg">
-      {/* Header */}
-      <div className="bg-app-card border-b border-stroke-subtle px-4 py-5">
-        <div className="max-w-4xl mx-auto">
-          <div className="flex items-center gap-3 mb-1">
-            <span className="text-2xl">🚑</span>
-            <h1 className="text-xl font-bold text-content-primary">
-              {isBn ? 'জরুরি উদ্ধার কিউ' : 'Urgent Rescue Queue'}
-            </h1>
-            {criticalCount > 0 && (
-              <span className="ml-auto bg-emergency-600 text-white text-xs font-bold px-2.5 py-1 rounded-full animate-pulse">
-                {criticalCount} {isBn ? 'জীবনঝুঁকি' : 'Critical'}
-              </span>
-            )}
-          </div>
-          <p className="text-sm text-content-secondary">
-            {isBn
-              ? 'বিপন্ন ও আহত প্রাণীদের জরুরি রিপোর্ট দ্রুত পর্যালোচনা ও উদ্ধার সমন্বয়'
-              : 'Review urgent animal rescue reports and dispatch rescue coordination'}
-          </p>
-        </div>
-      </div>
+    <>
+      <PageHeading
+        title={isBn ? 'জরুরি উদ্ধার' : 'Rescue queue'}
+        text={
+          isBn
+            ? 'নতুন জরুরি রিপোর্ট। সবচেয়ে জরুরিটি আগে দেখুন।'
+            : 'New urgent reports. Look at the most critical one first.'
+        }
+      />
+      <FilterTabs
+        label={isBn ? 'জরুরিতা' : 'Urgency'}
+        value={urgencyFilter}
+        onChange={setUrgencyFilter}
+        options={(['all', 'critical', 'high', 'medium', 'low'] as const).map((level) => ({
+          value: level,
+          label:
+            level === 'all' ? (isBn ? 'সব' : 'All') : URGENCY_CONFIG[level][isBn ? 'bn' : 'en'],
+        }))}
+      />
 
-      {/* Filters */}
-      <div className="max-w-4xl mx-auto px-4 pt-4 flex gap-2 flex-wrap items-center">
-        <span className="text-xs font-semibold text-content-secondary uppercase mr-1">
-          {isBn ? 'জরুরিতা:' : 'Urgency:'}
-        </span>
-        {(['all', 'critical', 'high', 'medium', 'low'] as const).map((lvl) => (
-          <Chip
-            key={lvl}
-            label={
-              lvl === 'all'
-                ? isBn ? 'সকল রিপোর্ট' : 'All'
-                : isBn ? URGENCY_CONFIG[lvl].bn : URGENCY_CONFIG[lvl].en
-            }
-            variant="filter"
-            isSelected={urgencyFilter === lvl}
-            onSelect={() => setUrgencyFilter(lvl)}
-            className="cursor-pointer"
-          />
-        ))}
-      </div>
-
-      {/* Report Queue List */}
-      <div className="max-w-4xl mx-auto px-4 py-4 pb-24 space-y-4">
+      <div className="space-y-4">
         <LoadGate state={loadState}>
-        {filteredReports.length === 0 ? (
-          <EmptyState
-            icon="🚑"
-            title={isBn ? 'কোনো অপেক্ষামান জরুরি রিপোর্ট নেই' : 'No pending urgent reports'}
-            description={
-              isBn
-                ? 'সকল জরুরি উদ্ধার রিপোর্ট পর্যালোচনা সম্পন্ন হয়েছে।'
-                : 'All urgent rescue reports have been processed.'
-            }
-          />
-        ) : (
-          filteredReports.map((report) => {
-            const urgency = URGENCY_CONFIG[report.urgency];
-            const kind = KIND_LABEL[report.kind] ?? { bn: report.kind, en: report.kind };
-            const emoji = SPECIES_EMOJI[report.species] ?? '🐾';
+          {filteredReports.length === 0 ? (
+            <EmptyState
+              title={isBn ? 'কোনো অপেক্ষমাণ জরুরি রিপোর্ট নেই' : 'No urgent reports are waiting'}
+            />
+          ) : (
+            filteredReports.map((report) => {
+              const urgency = URGENCY_CONFIG[report.urgency];
+              const kind = KIND_LABEL[report.kind] ?? { bn: report.kind, en: report.kind };
+              const species = t(`pets:species.${report.species}`);
 
-            return (
-              <Card
-                key={report.id}
-                className={`p-5 border-l-4 ${
-                  report.urgency === 'critical'
-                    ? 'border-l-emergency-600 bg-danger-soft'
-                    : report.urgency === 'high'
-                    ? 'border-l-warning-line bg-warning-soft'
-                    : 'border-l-stroke-active'
-                }`}
-              >
-                <div className="flex flex-col md:flex-row gap-4 items-start">
-                  {/* Photo or Icon */}
-                  {report.photos.length > 0 ? (
-                    <img
-                      src={report.photos[0]}
-                      alt={report.species}
-                      className="w-full md:w-36 h-36 object-cover rounded-xl flex-shrink-0"
-                    />
-                  ) : (
-                    <div className="w-full md:w-36 h-36 bg-app-elevated rounded-xl flex items-center justify-center text-4xl flex-shrink-0">
-                      {emoji}
-                    </div>
-                  )}
+              return (
+                <Card
+                  key={report.id}
+                  className={`p-5 border-l-4 ${
+                    report.urgency === 'critical'
+                      ? 'border-l-emergency-600'
+                      : report.urgency === 'high'
+                        ? 'border-l-warning-line'
+                        : 'border-l-stroke-active'
+                  }`}
+                >
+                  <div className="flex flex-col md:flex-row gap-4 items-start">
+                    {report.photos.length > 0 && (
+                      <img
+                        src={report.photos[0]}
+                        alt={species}
+                        className="h-36 w-full shrink-0 rounded-xl object-cover md:w-36"
+                      />
+                    )}
 
-                  {/* Details */}
-                  <div className="flex-1 space-y-2 min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <Chip label={isBn ? urgency.bn : urgency.en} variant="status" statusType={urgency.type} />
-                      <span className="font-semibold text-xs px-2 py-0.5 rounded bg-app-elevated text-content-primary">
-                        {emoji} {isBn ? kind.bn : kind.en}
-                      </span>
-                      <span className="text-xs text-content-secondary">
-                        {new Date(report.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                      </span>
-                    </div>
-
-                    <p className="text-sm font-medium text-content-primary">
-                      {report.description ?? (isBn ? 'কোনো বিবরণ দেওয়া হয়নি' : 'No description provided')}
-                    </p>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-1 text-xs text-content-secondary pt-1">
-                      <div>
-                        📍 <span className="font-semibold">{isBn ? 'স্থান:' : 'Area:'}</span> {report.area_text ?? '—'}
+                    {/* Details */}
+                    <div className="flex-1 space-y-2 min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <Chip
+                          label={isBn ? urgency.bn : urgency.en}
+                          variant="status"
+                          statusType={urgency.type}
+                        />
+                        <span className="font-semibold text-sm px-2 py-0.5 rounded bg-app-elevated text-content-primary">
+                          {isBn ? kind.bn : kind.en} · {species}
+                        </span>
+                        <span className="text-sm text-content-secondary">
+                          {formatDateTime(report.created_at, locale)}
+                        </span>
                       </div>
-                      <div>
-                        👤 <span className="font-semibold">{isBn ? 'রিপোর্টার:' : 'Reporter:'}</span> {report.reporter_name ?? 'Anonymous'}
-                      </div>
-                      {report.contact_phone && (
+
+                      <p className="text-base font-medium text-content-primary">
+                        {report.description ??
+                          (isBn ? 'কোনো বিবরণ দেওয়া হয়নি' : 'No description provided')}
+                      </p>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-1 text-sm text-content-secondary pt-1">
                         <div>
-                          📞 <span className="font-semibold">{isBn ? 'ফোন:' : 'Phone:'}</span> {report.contact_phone}
+                          <span className="font-semibold">{isBn ? 'স্থান:' : 'Area:'}</span>{' '}
+                          {report.area_text ?? '—'}
                         </div>
-                      )}
-                    </div>
+                        <div>
+                          <span className="font-semibold">{isBn ? 'রিপোর্টার:' : 'Reporter:'}</span>{' '}
+                          {report.reporter_name ?? '—'}
+                        </div>
+                        {report.contact_phone && (
+                          <div>
+                            <span className="font-semibold">{isBn ? 'ফোন:' : 'Phone:'}</span>{' '}
+                            {report.contact_phone}
+                          </div>
+                        )}
+                      </div>
 
-                    {/* Actions */}
-                    <div className="flex gap-2 pt-2 flex-wrap">
-                      <Button
-                        size="sm"
-                        variant="primary"
-                        onClick={() => setModalItem({ report, accept: true })}
-                      >
-                        {isBn ? '✅ অনুমোদন ও কেস শুরু' : '✅ Approve & Open Case'}
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="danger"
-                        onClick={() => setModalItem({ report, accept: false })}
-                      >
-                        {isBn ? '❌ বাতিল করুন' : '❌ Dismiss Report'}
-                      </Button>
+                      {/* Actions */}
+                      <div className="flex gap-2 pt-2 flex-wrap">
+                        <Button
+                          variant="primary"
+                          onClick={() => setModalItem({ report, accept: true })}
+                        >
+                          {isBn ? 'অনুমোদন ও কেস শুরু' : 'Approve & Open Case'}
+                        </Button>
+                        <Button
+                          variant="danger"
+                          onClick={() => setModalItem({ report, accept: false })}
+                        >
+                          {isBn ? 'বাতিল করুন' : 'Dismiss Report'}
+                        </Button>
+                      </div>
                     </div>
                   </div>
-                </div>
-              </Card>
-            );
-          })
-        )}
+                </Card>
+              );
+            })
+          )}
         </LoadGate>
       </div>
 
@@ -251,8 +218,12 @@ export default function AdminRescueQueuePage() {
           onClose={() => setModalItem(null)}
           title={
             modalItem.accept
-              ? isBn ? 'উদ্ধার কেস অনুমোদন করবেন?' : 'Approve Rescue Case?'
-              : isBn ? 'রিপোর্টটি বাতিল করবেন?' : 'Dismiss Report?'
+              ? isBn
+                ? 'উদ্ধার কেস অনুমোদন করবেন?'
+                : 'Approve Rescue Case?'
+              : isBn
+                ? 'রিপোর্টটি বাতিল করবেন?'
+                : 'Dismiss Report?'
           }
         >
           <div className="space-y-4">
@@ -262,8 +233,8 @@ export default function AdminRescueQueuePage() {
                   ? 'এই রিপোর্টটি অনুমোদন করলে স্বয়ংক্রিয়ভাবে একটি রেসকিউ কেস তৈরি হবে এবং উদ্ধারকারীদের নিকট নোটিফিকেশন পাঠানো যাবে।'
                   : 'Approving this report will create an active rescue case and alert nearby responders.'
                 : isBn
-                ? 'আপনি কি নিশ্চিত যে এই রিপোর্টটি বাতিল করতে চান?'
-                : 'Are you sure you want to dismiss this report?'}
+                  ? 'আপনি কি নিশ্চিত যে এই রিপোর্টটি বাতিল করতে চান?'
+                  : 'Are you sure you want to dismiss this report?'}
             </p>
             <div className="flex gap-2 justify-end pt-2">
               <Button variant="ghost" onClick={() => setModalItem(null)} disabled={actionLoading}>
@@ -280,17 +251,6 @@ export default function AdminRescueQueuePage() {
           </div>
         </Modal>
       )}
-
-      {/* Toast Feedback */}
-      {toast && (
-        <div
-          className={`fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-xl shadow-lg text-white text-sm font-medium ${
-            toast.kind === 'success' ? 'bg-green-600' : 'bg-emergency-600'
-          }`}
-        >
-          {toast.message}
-        </div>
-      )}
-    </div>
+    </>
   );
 }
