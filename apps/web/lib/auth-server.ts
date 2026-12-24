@@ -1,0 +1,181 @@
+import { NextResponse } from 'next/server';
+import {
+  createSupabaseClient,
+  resolvePublicSupabaseConfig,
+  type AuthApiCode,
+  type AuthApiResponse,
+  type TypedSupabaseClient,
+} from '@pranora/api';
+import { AuthFlowError, OTP_RESEND_MS, SESSION_TTL_MS } from './local-auth-flow';
+import type { SanitizedLocalUser } from './local-auth-store';
+
+type Lang = 'bn' | 'en';
+
+export const SESSION_COOKIE = 'pranora_session';
+const RESEND_SECONDS = OTP_RESEND_MS / 1000;
+
+const MESSAGES: Record<AuthApiCode, Record<Lang, string>> = {
+  VALIDATION_ERROR: { bn: 'তথ্যগুলো সঠিকভাবে পূরণ করুন।', en: 'Please check the form fields.' },
+  DUPLICATE_PHONE: { bn: 'এই মোবাইল নম্বরটি ইতোমধ্যে নিবন্ধিত আছে।', en: 'This phone number is already registered.' },
+  DUPLICATE_EMAIL: { bn: 'এই ইমেইল ঠিকানাটি ইতোমধ্যে নিবন্ধিত আছে।', en: 'This email address is already registered.' },
+  DUPLICATE_BOTH: {
+    bn: 'এই মোবাইল নম্বর ও ইমেইল ঠিকানা দুটিই ইতোমধ্যে নিবন্ধিত আছে।',
+    en: 'Both phone number and email address are already registered.',
+  },
+  INVALID_CREDENTIALS: {
+    bn: 'মোবাইল নম্বর বা পাসওয়ার্ড মেলেনি। অ্যাকাউন্ট না থাকলে আগে সাইন আপ করুন।',
+    en: 'Phone number or password is incorrect. If you have no account, sign up first.',
+  },
+  PHONE_NOT_VERIFIED: {
+    bn: 'আপনার মোবাইল নম্বর এখনো যাচাই হয়নি। OTP কোড দিয়ে যাচাই করুন।',
+    en: 'Your phone number is not verified yet. Enter the OTP code to verify it.',
+  },
+  OTP_INVALID: { bn: 'OTP কোড সঠিক নয়।', en: 'That OTP code is not correct.' },
+  OTP_EXPIRED: { bn: 'OTP কোডের মেয়াদ শেষ। নতুন কোড নিন।', en: 'This OTP code has expired. Request a new one.' },
+  OTP_TOO_SOON: { bn: 'একটু অপেক্ষা করে আবার কোড পাঠান।', en: 'Please wait a moment before requesting another code.' },
+  TOO_MANY_ATTEMPTS: {
+    bn: 'অনেকবার চেষ্টা করা হয়েছে। কিছুক্ষণ পর আবার চেষ্টা করুন।',
+    en: 'Too many attempts. Please try again later.',
+  },
+  NO_PENDING_SIGNUP: { bn: 'সাইন আপের তথ্য পাওয়া যায়নি। আবার সাইন আপ করুন।', en: 'Sign up not found. Please sign up again.' },
+  NOT_CONFIGURED: {
+    bn: 'এই মুহূর্তে SMS যাচাইকরণ চালু নেই। পরে আবার চেষ্টা করুন।',
+    en: 'SMS verification is not available right now. Please try again later.',
+  },
+  SERVER_ERROR: { bn: 'সার্ভারে সমস্যা হয়েছে। আবার চেষ্টা করুন।', en: 'Something went wrong. Please try again.' },
+};
+
+const STATUS: Partial<Record<AuthApiCode, number>> = {
+  VALIDATION_ERROR: 400,
+  OTP_INVALID: 400,
+  OTP_EXPIRED: 400,
+  NO_PENDING_SIGNUP: 400,
+  INVALID_CREDENTIALS: 401,
+  PHONE_NOT_VERIFIED: 403,
+  DUPLICATE_PHONE: 409,
+  DUPLICATE_EMAIL: 409,
+  DUPLICATE_BOTH: 409,
+  OTP_TOO_SOON: 429,
+  TOO_MANY_ATTEMPTS: 429,
+  NOT_CONFIGURED: 503,
+};
+
+/** The Expo web preview runs on another localhost port. Native apps need no CORS, and production allows none. */
+function corsHeaders(request: Request): Record<string, string> {
+  const origin = request.headers.get('origin');
+  if (process.env.NODE_ENV === 'production' || !origin || !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) {
+    return {};
+  }
+  return {
+    'Access-Control-Allow-Origin': origin,
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+    'Access-Control-Allow-Methods': 'GET, POST, DELETE, OPTIONS',
+    Vary: 'Origin',
+  };
+}
+
+export const preflight = (request: Request) => new NextResponse(null, { status: 204, headers: corsHeaders(request) });
+
+export const reply = (request: Request, body: AuthApiResponse, status = 200) =>
+  NextResponse.json(body, { status, headers: corsHeaders(request) });
+
+export function fail(request: Request, code: AuthApiCode, lang: Lang, extra: Partial<AuthApiResponse> = {}) {
+  return reply(request, { success: false, code, error: MESSAGES[code][lang], ...extra }, STATUS[code] ?? 500);
+}
+
+export const message = (code: AuthApiCode, lang: Lang) => MESSAGES[code][lang];
+
+interface Schema<T> {
+  safeParse(
+    input: unknown
+  ): { success: true; data: T } | { success: false; error: { issues: Array<{ path: (string | number)[]; message: string }> } };
+}
+
+/** Parses the JSON body and runs the handler, turning known errors into localized responses. */
+export async function handleAuth<T>(
+  request: Request,
+  schema: Schema<T>,
+  handler: (input: T, lang: Lang, mobile: boolean) => Promise<NextResponse>,
+  onInvalid?: (issues: Array<{ path: (string | number)[]; message: string }>, lang: Lang) => Partial<AuthApiResponse>
+): Promise<NextResponse> {
+  const body = (await request.json().catch(() => null)) as { locale?: unknown; client?: unknown } | null;
+  const lang: Lang = body?.locale === 'en' ? 'en' : 'bn';
+  const parsed = schema.safeParse(body);
+  if (!parsed.success) {
+    return fail(request, 'VALIDATION_ERROR', lang, onInvalid?.(parsed.error.issues, lang));
+  }
+  try {
+    return await handler(parsed.data, lang, body?.client === 'mobile');
+  } catch (err) {
+    if (err instanceof AuthFlowError) return fail(request, err.code, lang, { retryAfter: err.retryAfter });
+    console.error('[auth]', err);
+    return fail(request, 'SERVER_ERROR', lang);
+  }
+}
+
+/** Supabase client for one request, or null when Supabase is not configured. Never shares a session. */
+export function requestSupabase(): TypedSupabaseClient | null {
+  const { url, key, isConfigured } = resolvePublicSupabaseConfig();
+  return isConfigured ? createSupabaseClient(url, key, { persistSession: false, autoRefreshToken: false }) : null;
+}
+
+/** The local store has no SMS gateway, so it must never serve real users. */
+export const localAuthAllowed = () => process.env.NODE_ENV !== 'production';
+
+/** No SMS gateway in local mode: show the code to the developer instead of sending it. */
+export function otpSent(request: Request, phone: string, localCode?: string | null, extra: Partial<AuthApiResponse> = {}, status = 200) {
+  if (localCode) console.info(`[auth] Local OTP for ${phone}: ${localCode}`);
+  return reply(
+    request,
+    { success: true, otpRequired: true, phone, retryAfter: RESEND_SECONDS, ...(localCode ? { devOtp: localCode } : {}), ...extra },
+    status
+  );
+}
+
+/** Browsers get an httpOnly cookie. The mobile app gets the token to keep in its own storage. */
+export function localSignedIn(request: Request, user: SanitizedLocalUser, token: string, mobile: boolean) {
+  const response = reply(request, { success: true, user, ...(mobile ? { token } : {}) });
+  if (!mobile) {
+    response.cookies.set(SESSION_COOKIE, token, {
+      httpOnly: true,
+      sameSite: 'lax',
+      path: '/',
+      maxAge: SESSION_TTL_MS / 1000,
+    });
+  }
+  return response;
+}
+
+export function sessionToken(request: Request): string | undefined {
+  const bearer = request.headers.get('authorization')?.match(/^Bearer (.+)$/)?.[1];
+  if (bearer) return bearer;
+  return request.headers.get('cookie')?.match(new RegExp(`(?:^|;\\s*)${SESSION_COOKIE}=([^;]+)`))?.[1];
+}
+
+/** Maps Supabase Auth errors to our codes. */
+export function supabaseErrorCode(error: { code?: string; status?: number; message?: string }): AuthApiCode {
+  switch (error.code) {
+    case 'invalid_credentials':
+      return 'INVALID_CREDENTIALS';
+    case 'phone_not_confirmed':
+      return 'PHONE_NOT_VERIFIED';
+    case 'user_already_exists':
+    case 'phone_exists':
+      return 'DUPLICATE_PHONE';
+    case 'email_exists':
+      return 'DUPLICATE_EMAIL';
+    case 'otp_expired':
+      // Supabase uses this code for wrong codes too
+      return 'OTP_INVALID';
+    case 'over_sms_send_rate_limit':
+      return 'OTP_TOO_SOON';
+    case 'over_request_rate_limit':
+      return 'TOO_MANY_ATTEMPTS';
+    case 'phone_provider_disabled':
+    case 'sms_send_failed':
+    case 'signup_disabled':
+      return 'NOT_CONFIGURED';
+    default:
+      return error.status === 429 ? 'TOO_MANY_ATTEMPTS' : 'SERVER_ERROR';
+  }
+}
