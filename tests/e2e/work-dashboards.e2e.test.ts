@@ -6,6 +6,7 @@
 
 import test from 'node:test';
 import assert from 'node:assert';
+import { getDashboardAccess, pickWorkRole } from '../../apps/web/lib/dashboardRoles.ts';
 import { canJoinVisitCall, isDoctorProviderType, toPage } from '../../packages/api/src/provider/doctorRules.ts';
 import { withOfferPreviews } from '../../packages/api/src/rescue/offers.ts';
 import { isOpenCase, sortByUrgency } from '../../packages/api/src/rescue/rescuerRules.ts';
@@ -36,6 +37,30 @@ test('Doctor: only businesses run by doctors use the doctor dashboard', () => {
   assert.strictEqual(isDoctorProviderType('freelance_vet'), true);
   assert.strictEqual(isDoctorProviderType('pet_shop'), false);
   assert.strictEqual(isDoctorProviderType(null), false);
+});
+
+test('Menus: a page shared by two dashboards keeps the menu of the one in use', () => {
+  const both = getDashboardAccess(
+    [{ role: 'provider', status: 'verified' }],
+    ['vet_clinic', 'pet_shop']
+  );
+  assert.strictEqual(pickWorkRole(['doctor', 'vendor'], both, 'vendor'), 'vendor');
+  assert.strictEqual(pickWorkRole(['doctor', 'vendor'], both, 'doctor'), 'doctor');
+  // The last dashboard has no menu for this page, but the person still holds another role that does
+  assert.strictEqual(pickWorkRole(['doctor', 'vendor'], both, 'consumer'), 'doctor');
+  assert.strictEqual(pickWorkRole(['vendor'], both, 'doctor'), 'vendor');
+});
+
+test('Menus: visitors, plain providers, shelters and unverified people get no work menu', () => {
+  const all = ['doctor', 'vendor', 'rescuer'] as const;
+  const none = (roles: { role: string; status: string }[], types: string[] = []) =>
+    assert.strictEqual(pickWorkRole([...all], getDashboardAccess(roles, types), 'doctor'), null);
+  none([]);
+  none([{ role: 'provider', status: 'verified' }]);
+  none([{ role: 'provider', status: 'verified' }], ['groomer']);
+  none([{ role: 'shelter', status: 'verified' }]);
+  none([{ role: 'rescuer', status: 'pending' }]);
+  none([{ role: 'vet', status: 'rejected' }]);
 });
 
 test('Paging: the extra row only says that another page follows', () => {
