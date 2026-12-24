@@ -1,5 +1,6 @@
 import React from 'react';
-import { View, Text, TouchableOpacity, Linking, SafeAreaView } from 'react-native';
+import { Linking } from 'react-native';
+import { View, Text, TouchableOpacity, SafeAreaView } from '../features/theme/primitives';
 import { useRouter } from 'expo-router';
 import { useLocale } from '@pranora/i18n';
 

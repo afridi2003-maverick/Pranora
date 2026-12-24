@@ -1,15 +1,13 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { Linking, Alert, Dimensions } from 'react-native';
 import {
   View,
   Text,
   ScrollView,
   TouchableOpacity,
   TextInput,
-  Linking,
   ActivityIndicator,
-  Alert,
-  Dimensions,
-} from 'react-native';
+} from '../features/theme/primitives';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useLocale } from '@pranora/i18n';
 import {
@@ -55,7 +53,8 @@ export default function MobileMapScreen() {
   const [activeLayer, setActiveLayer] = useState<'all' | 'vet' | 'grooming' | 'boarding' | 'home_visit' | 'emergency'>('all');
 
   // Area Picker state (MAP-4)
-  const [locationName, setLocationName] = useState('ধানমন্ডি, ঢাকা');
+  const [area, setArea] = useState({ nameBn: 'ধানমন্ডি, ঢাকা', nameEn: 'Dhanmondi, Dhaka' });
+  const locationName = isBangla ? area.nameBn : area.nameEn;
   const [areaModalVisible, setAreaModalVisible] = useState(false);
   const [selectedDivisionId, setSelectedDivisionId] = useState(3); // Default Dhaka
   const [selectedDistrictId, setSelectedDistrictId] = useState(18); // Default Dhaka
@@ -69,7 +68,7 @@ export default function MobileMapScreen() {
 
   const handleSelectArea = (result: AreaSearchResult) => {
     setUserCoords({ lat: result.lat, lng: result.lng });
-    setLocationName(isBangla ? result.nameBn : result.nameEn);
+    setArea({ nameBn: result.nameBn, nameEn: result.nameEn });
     setShowAreaSuggestions(false);
     setSearch('');
   };
@@ -82,7 +81,7 @@ export default function MobileMapScreen() {
     const upazila = getUpazilaById(selectedUpazilaId) || availableUpazilas[0];
     if (upazila) {
       setUserCoords({ lat: upazila.lat, lng: upazila.lng });
-      setLocationName(isBangla ? upazila.nameBn : upazila.nameEn);
+      setArea({ nameBn: upazila.nameBn, nameEn: upazila.nameEn });
     }
     setAreaModalVisible(false);
   };
@@ -318,7 +317,7 @@ export default function MobileMapScreen() {
         {/* Radius Selector Row (MAP-8) */}
         <View className="flex-row items-center justify-between pt-1.5 border-t border-gray-100 mt-1">
           <Text className="text-[10px] text-gray-500 font-semibold">
-            📏 {isBangla ? 'পরিধি:' : 'Radius:'} <Text className="font-bold text-emerald-700">{radiusKm} km</Text>
+            📏 {isBangla ? 'পরিধি:' : 'Radius:'} <Text className="font-bold text-emerald-700">{radiusKm} {isBangla ? 'কিমি' : 'km'}</Text>
           </Text>
           <View className="flex-row gap-1">
             {RADIUS_TIERS_KM.map((tier) => (
@@ -359,7 +358,7 @@ export default function MobileMapScreen() {
               </Text>
             </View>
             <View className="bg-amber-200 px-1.5 py-0.5 rounded">
-              <Text className="text-[9px] font-bold text-amber-900 font-mono">CACHED</Text>
+              <Text className="text-[9px] font-bold text-amber-900 font-mono">{isBangla ? 'সংরক্ষিত' : 'CACHED'}</Text>
             </View>
           </View>
         )}
@@ -525,7 +524,7 @@ export default function MobileMapScreen() {
                         <Text className="text-sm font-bold text-gray-900">{name}</Text>
                         {clinic.isGovernment && (
                           <Text className="text-[9px] bg-blue-100 text-blue-800 font-bold px-1.5 py-0.5 rounded">
-                            সরকারি
+                            {isBangla ? 'সরকারি' : 'Govt'}
                           </Text>
                         )}
                       </View>
@@ -534,7 +533,7 @@ export default function MobileMapScreen() {
 
                     <View className="items-end">
                       <Text className="text-xs font-bold text-green-700 bg-green-100 px-2 py-0.5 rounded">
-                        {distanceKm} km
+                        {distanceKm} {isBangla ? 'কিমি' : 'km'}
                       </Text>
                       <Text className="text-[10px] text-emerald-600 font-bold mt-0.5">
                         {clinic.isOpenNow ? (isBangla ? '● এখন খোলা' : '● Open') : (isBangla ? '● বন্ধ' : '● Closed')}

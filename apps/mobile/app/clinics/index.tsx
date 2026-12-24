@@ -1,12 +1,6 @@
 import React, { useState } from 'react';
-import {
-  View,
-  Text,
-  ScrollView,
-  TouchableOpacity,
-  Image,
-  TextInput,
-} from 'react-native';
+import { Image } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, TextInput } from '../../features/theme/primitives';
 import { useRouter } from 'expo-router';
 import { useLocale } from '@pranora/i18n';
 import { getAllMockClinics } from '@pranora/api';
@@ -59,12 +53,12 @@ export default function MobileClinicsListScreen() {
                   <Text className="text-sm font-bold text-gray-900 flex-1 truncate">{name}</Text>
                   {clinic.provider.isGovernment && (
                     <Text className="text-[10px] bg-blue-100 text-blue-800 font-bold px-1.5 py-0.5 rounded">
-                      সরকারি
+                      {isBangla ? 'সরকারি' : 'Govt'}
                     </Text>
                   )}
                   {clinic.location.is24h && (
                     <Text className="text-[10px] bg-green-100 text-green-800 font-bold px-1.5 py-0.5 rounded">
-                      ২৪/৭
+                      {isBangla ? '২৪/৭' : '24/7'}
                     </Text>
                   )}
                 </View>

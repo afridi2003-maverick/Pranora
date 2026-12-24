@@ -1,17 +1,13 @@
 import React, { useState, useEffect } from 'react';
+import { Image, Linking, Share, Alert, Modal } from 'react-native';
 import {
   View,
   Text,
   ScrollView,
   TouchableOpacity,
-  Image,
-  Linking,
   ActivityIndicator,
-  Share,
-  Alert,
-  Modal,
   TextInput,
-} from 'react-native';
+} from '../../features/theme/primitives';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useLocale } from '@pranora/i18n';
 import {
@@ -197,7 +193,7 @@ export default function MobileClinicDetailScreen() {
             )}
             {location.is24h && (
               <View className="bg-emerald-600 px-2.5 py-1 rounded-full shadow">
-                <Text className="text-white text-xs font-bold">🕒 ২৪/৭</Text>
+                <Text className="text-white text-xs font-bold">🕒 {isBangla ? '২৪/৭' : '24/7'}</Text>
               </View>
             )}
             {location.hasEmergency && (
@@ -288,7 +284,7 @@ export default function MobileClinicDetailScreen() {
               </Text>
               {location.is24h && (
                 <Text className="text-[10px] font-bold text-green-700 bg-green-200 px-1.5 py-0.5 rounded">
-                  ২৪/৭ খোলা
+                  {isBangla ? '২৪/৭ খোলা' : 'Open 24/7'}
                 </Text>
               )}
             </View>

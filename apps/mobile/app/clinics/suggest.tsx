@@ -1,14 +1,13 @@
 import React, { useState } from 'react';
+import { Alert, Switch } from 'react-native';
 import {
   View,
   Text,
   ScrollView,
   TouchableOpacity,
   TextInput,
-  Alert,
   SafeAreaView,
-  Switch,
-} from 'react-native';
+} from '../../features/theme/primitives';
 import { useRouter } from 'expo-router';
 import { useLocale } from '@pranora/i18n';
 import {

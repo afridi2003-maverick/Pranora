@@ -8,6 +8,7 @@
  */
 
 import React, { useState } from 'react';
+import { Alert, StyleSheet } from 'react-native';
 import {
   View,
   Text,
@@ -15,9 +16,7 @@ import {
   TouchableOpacity,
   TextInput,
   ActivityIndicator,
-  Alert,
-  StyleSheet,
-} from 'react-native';
+} from '../../features/theme/primitives';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useLocale } from '@pranora/i18n';
 import type { ReportTarget } from '@pranora/types';
