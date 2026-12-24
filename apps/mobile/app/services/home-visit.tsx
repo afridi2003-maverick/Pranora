@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { Alert } from 'react-native';
 import {
   View,
   Text,
@@ -6,9 +7,8 @@ import {
   TouchableOpacity,
   TextInput,
   ActivityIndicator,
-  Alert,
   SafeAreaView,
-} from 'react-native';
+} from '../../features/theme/primitives';
 import { useRouter } from 'expo-router';
 import { useLocale } from '@pranora/i18n';
 import {
@@ -174,7 +174,7 @@ export default function MobileHomeVisitScreen() {
           <TextInput
             value={address}
             onChangeText={setAddress}
-            placeholder="Address details"
+            placeholder={isBangla ? 'বিস্তারিত ঠিকানা' : 'Address details'}
             className="border border-gray-300 rounded-lg p-2.5 text-gray-800 text-sm"
           />
         </View>
@@ -207,7 +207,7 @@ export default function MobileHomeVisitScreen() {
                     </Text>
                   </View>
                   <Text className="text-xs text-gray-500 mb-2">
-                    {c.distanceKm} km {isBangla ? 'দূরে' : 'away'} · {isBangla ? 'কভারেজ:' : 'Coverage:'} {c.homeVisitRadiusKm} km
+                    {c.distanceKm} {isBangla ? 'কিমি দূরে' : 'km away'} · {isBangla ? 'কভারেজ:' : 'Coverage:'} {c.homeVisitRadiusKm} {isBangla ? 'কিমি' : 'km'}
                   </Text>
                   <View className="flex-row justify-between pt-1 border-t border-gray-100">
                     <Text className="text-xs text-gray-600">{isBangla ? 'ফি (ডাক্তার + যাতায়াত):' : 'Fee (Vet + Travel):'}</Text>

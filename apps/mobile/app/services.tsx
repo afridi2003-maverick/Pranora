@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, TouchableOpacity, SafeAreaView } from 'react-native';
+import { View, Text, TouchableOpacity, SafeAreaView } from '../features/theme/primitives';
 import { useRouter } from 'expo-router';
 import { useLocale } from '@pranora/i18n';
 import { ServiceGrid } from '../features/services';

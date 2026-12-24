@@ -1,13 +1,6 @@
 import React, { useState, useMemo } from 'react';
-import {
-  View,
-  Text,
-  ScrollView,
-  TouchableOpacity,
-  Linking,
-  Alert,
-  Modal,
-} from 'react-native';
+import { Linking, Alert, Modal } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity } from '../../features/theme/primitives';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useLocale } from '@pranora/i18n';
 import {
@@ -35,7 +28,8 @@ export default function ServiceProvidersScreen() {
 
   // State
   const [userCoords, setUserCoords] = useState(DEFAULT_DHAKA_COORDS);
-  const [locationName, setLocationName] = useState('ধানমন্ডি, ঢাকা');
+  const [area, setArea] = useState({ nameBn: 'ধানমন্ডি, ঢাকা', nameEn: 'Dhanmondi, Dhaka' });
+  const locationName = isBangla ? area.nameBn : area.nameEn;
   const [viewMode, setViewMode] = useState<'list' | 'map'>('list');
   const [filterGovt, setFilterGovt] = useState<'all' | 'govt' | 'private'>('all');
   const [filterOpenNow, setFilterOpenNow] = useState(false);
@@ -55,7 +49,7 @@ export default function ServiceProvidersScreen() {
     const upazila = getUpazilaById(selectedUpazilaId) || availableUpazilas[0];
     if (upazila) {
       setUserCoords({ lat: upazila.lat, lng: upazila.lng });
-      setLocationName(isBangla ? upazila.nameBn : upazila.nameEn);
+      setArea({ nameBn: upazila.nameBn, nameEn: upazila.nameEn });
     }
     setAreaModalVisible(false);
   };
@@ -338,7 +332,7 @@ export default function ServiceProvidersScreen() {
 
             <ScrollView className="space-y-3 pt-2">
               <View>
-                <Text className="text-xs font-bold text-gray-700 mb-1">১. বিভাগ</Text>
+                <Text className="text-xs font-bold text-gray-700 mb-1">{isBangla ? '১. বিভাগ' : '1. Division'}</Text>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} className="flex-row gap-1.5">
                   {availableDivisions.map((div) => (
                     <TouchableOpacity
@@ -367,7 +361,7 @@ export default function ServiceProvidersScreen() {
               </View>
 
               <View>
-                <Text className="text-xs font-bold text-gray-700 mb-1">২. জেলা</Text>
+                <Text className="text-xs font-bold text-gray-700 mb-1">{isBangla ? '২. জেলা' : '2. District'}</Text>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} className="flex-row gap-1.5">
                   {availableDistricts.map((dist) => (
                     <TouchableOpacity
@@ -391,7 +385,7 @@ export default function ServiceProvidersScreen() {
               </View>
 
               <View>
-                <Text className="text-xs font-bold text-gray-700 mb-1">৩. থানা/উপজেলা</Text>
+                <Text className="text-xs font-bold text-gray-700 mb-1">{isBangla ? '৩. থানা/উপজেলা' : '3. Thana/Upazila'}</Text>
                 <View className="flex-row flex-wrap gap-1.5">
                   {availableUpazilas.map((u) => (
                     <TouchableOpacity

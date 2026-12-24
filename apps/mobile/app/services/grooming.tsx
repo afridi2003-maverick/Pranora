@@ -1,13 +1,13 @@
 import React, { useState, useEffect } from 'react';
+import { Alert } from 'react-native';
 import {
   View,
   Text,
   ScrollView,
   TouchableOpacity,
   TextInput,
-  Alert,
   SafeAreaView,
-} from 'react-native';
+} from '../../features/theme/primitives';
 import { useRouter } from 'expo-router';
 import { useLocale } from '@pranora/i18n';
 import {
@@ -116,9 +116,9 @@ export default function MobileGroomingScreen() {
             <Text className="font-semibold text-gray-800 text-sm">{submittedBooking.packageName}</Text>
           </View>
           <View className="flex-row justify-between mb-2">
-            <Text className="text-gray-500 text-sm">{isBangla ? 'তারিখ ও সময়:' : 'Time:'}</Text>
+            <Text className="text-gray-500 text-sm">{isBangla ? 'তারিখ ও সময়:' : 'Date & time:'}</Text>
             <Text className="font-semibold text-gray-800 text-sm">
-              {submittedBooking.appointmentDate} at {submittedBooking.appointmentTime}
+              {submittedBooking.appointmentDate} {isBangla ? '·' : 'at'} {submittedBooking.appointmentTime}
             </Text>
           </View>
           <View className="flex-row justify-between pt-2 border-t border-gray-200">
