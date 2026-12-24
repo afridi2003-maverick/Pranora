@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View } from 'react-native';
+import { View } from '../features/theme/primitives';
 import { AIChatScreen } from '../features/ai';
 import type { PetRow, BreedRow } from '@pranora/api';
 
