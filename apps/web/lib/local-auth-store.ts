@@ -106,12 +106,12 @@ function readUsers(dbPath: string): StoredLocalUser[] {
   return Array.isArray(parsed) ? (parsed as StoredLocalUser[]) : [];
 }
 
-function writeUsersAtomic(dbPath: string, users: StoredLocalUser[]): void {
-  const dir = path.dirname(dbPath);
+export function writeJsonAtomic(filePath: string, data: unknown): void {
+  const dir = path.dirname(filePath);
   fs.mkdirSync(dir, { recursive: true });
-  const tmpPath = `${dbPath}.${process.pid}.${Date.now()}.tmp`;
-  fs.writeFileSync(tmpPath, JSON.stringify(users, null, 2), { encoding: 'utf8', mode: 0o600 });
-  fs.renameSync(tmpPath, dbPath);
+  const tmpPath = `${filePath}.${process.pid}.${Date.now()}.tmp`;
+  fs.writeFileSync(tmpPath, JSON.stringify(data, null, 2), { encoding: 'utf8', mode: 0o600 });
+  fs.renameSync(tmpPath, filePath);
 }
 
 export function checkLocalDuplicates(
@@ -138,6 +138,28 @@ export function createLocalUser(
   },
   dbPath = getLocalAuthDbPath()
 ): SanitizedLocalUser {
+  const { password, ...details } = input;
+  return insertLocalUser({ ...details, passwordHash: hashPassword(password) }, dbPath);
+}
+
+export function findLocalUser(
+  match: (user: StoredLocalUser) => boolean,
+  dbPath = getLocalAuthDbPath()
+): StoredLocalUser | undefined {
+  return readUsers(dbPath).find(match);
+}
+
+/** Stores an account whose password is already hashed. */
+export function insertLocalUser(
+  input: {
+    fullName: string;
+    phone: string;
+    email: string;
+    passwordHash: string;
+    locale: 'bn' | 'en';
+  },
+  dbPath = getLocalAuthDbPath()
+): SanitizedLocalUser {
   const normalizedPhone = input.phone.trim();
   const normalizedEmail = input.email.trim().toLowerCase();
   const users = readUsers(dbPath);
@@ -153,14 +175,14 @@ export function createLocalUser(
     fullName: input.fullName.trim(),
     phone: normalizedPhone,
     email: normalizedEmail,
-    passwordHash: hashPassword(input.password),
+    passwordHash: input.passwordHash,
     locale: input.locale,
     role: 'owner',
     createdAt: new Date().toISOString(),
   };
 
   users.push(newUser);
-  writeUsersAtomic(dbPath, users);
+  writeJsonAtomic(dbPath, users);
 
   return {
     id: newUser.id,
