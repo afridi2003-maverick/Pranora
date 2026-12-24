@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { formatCurrency, formatNumber, useLocale } from '@pranora/i18n';
-import { Button, Card, Chip, ConfirmModal, Modal, Textarea } from '@pranora/ui';
+import { Button, Chip, ConfirmModal, Modal, Package, Textarea } from '@pranora/ui';
 import {
   cancelShopOrder,
   canCancelOrder,
@@ -15,7 +15,7 @@ import {
   type TypedSupabaseClient,
 } from '@pranora/api';
 import { OrderStatusSchema, type OrderStatus, type ShopOrder } from '@pranora/validation';
-import { EmptyState, FilterTabs } from '../../components/dashboard';
+import { EmptyState, FilterTabs, IconTile, RecordCard } from '../../components/dashboard';
 import { LoadGate } from '../../components/LoadGate';
 import { useToast } from '../../components/ToastProvider';
 import { useLiveData } from '../../hooks/useLiveData';
@@ -177,37 +177,44 @@ export function OrderManager({ shop, version, onChanged, only }: OrderManagerPro
           <ul className="space-y-3">
             {items.map((order) => (
               <li key={order.id}>
-                <Card className="p-4 border-stroke-subtle space-y-3">
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0 text-base">
-                      <h3 className="font-semibold text-content-primary break-words">
-                        {order.code}
-                      </h3>
-                      <p className="text-sm text-content-secondary">
-                        {formatDateTime(order.created_at, isBangla)}
-                      </p>
-                      <p className="text-content-primary">
-                        {formatCurrency(order.total, locale)} ·{' '}
-                        {t('dash-work:vendor.orders.count', {
-                          count: formatNumber(
-                            (order.items ?? []).reduce((sum, i) => sum + i.quantity, 0),
-                            locale
-                          ),
-                        })}
-                      </p>
-                      <p className="text-sm text-content-secondary">{paymentText(order)}</p>
-                    </div>
+                <RecordCard
+                  lead={
+                    <IconTile
+                      Icon={Package}
+                      tone={order.status === 'placed' ? 'warning' : 'default'}
+                    />
+                  }
+                  title={order.code}
+                  chip={
                     <Chip
                       variant="status"
                       statusType={CHIP[order.status]}
                       label={t(`dash-work:vendor.status.${order.status}`)}
                       className="shrink-0"
                     />
-                  </div>
-                  <Button variant="secondary" onClick={() => setOpenId(order.id)}>
-                    {t('dash-work:vendor.orders.details')}
-                  </Button>
-                </Card>
+                  }
+                  actions={
+                    <>
+                      <p className="flex-1 text-xl font-bold tabular-nums text-content-primary xl:mr-4">
+                        {formatCurrency(order.total, locale)}
+                      </p>
+                      <Button variant="secondary" onClick={() => setOpenId(order.id)}>
+                        {t('dash-work:vendor.orders.details')}
+                      </Button>
+                    </>
+                  }
+                >
+                  <p className="text-sm text-content-secondary">
+                    {formatDateTime(order.created_at, isBangla)} ·{' '}
+                    {t('dash-work:vendor.orders.count', {
+                      count: formatNumber(
+                        (order.items ?? []).reduce((sum, i) => sum + i.quantity, 0),
+                        locale
+                      ),
+                    })}
+                  </p>
+                  <p className="text-sm text-content-secondary">{paymentText(order)}</p>
+                </RecordCard>
               </li>
             ))}
           </ul>

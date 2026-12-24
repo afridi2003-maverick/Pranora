@@ -63,17 +63,17 @@ export function OfferList({ version, onChanged }: { version: number; onChanged: 
         ) : (
           <>
             <p className="text-base text-content-secondary">{t('dash-work:rescuer.offers.hint')}</p>
-            <ul className="space-y-3">
+            <ul className="grid gap-3 xl:grid-cols-2 xl:[&>li:only-child]:col-span-2">
               {offers.map(({ assignment, report }) => (
                 <li key={assignment.id}>
-                  <Card className="p-4 border-stroke-subtle space-y-3">
+                  <Card className="flex h-full flex-col gap-3 !p-4">
                     <CaseSummary report={report} />
                     {report.description && (
                       <p className="text-base text-content-primary break-words">
                         {report.description}
                       </p>
                     )}
-                    <div className="grid grid-cols-2 gap-2">
+                    <div className="mt-auto flex flex-wrap gap-2 pt-1">
                       <Button disabled={busy} onClick={() => answer(assignment.id, true)}>
                         {t('dash-work:rescuer.offers.accept')}
                       </Button>

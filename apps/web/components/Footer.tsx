@@ -36,7 +36,6 @@ export function Footer() {
       titleBn: 'রিসোর্স',
       titleEn: 'Resources',
       links: [
-        { href: `/${locale}/pets`, labelBn: 'আমার পোষা প্রাণী', labelEn: 'My Pets' },
         { href: `/${locale}/tips`, labelBn: 'যত্ন ও পরামর্শ', labelEn: 'Care Tips' },
         { href: `/${locale}/emergency`, labelBn: 'জরুরি সেবা', labelEn: 'Emergency SOS' },
         { href: `/${locale}/notifications`, labelBn: 'নোটিফিকেশন', labelEn: 'Notifications' },
@@ -66,12 +65,12 @@ export function Footer() {
 
             <div className="flex flex-wrap items-center gap-3">
               <Link
-                href={isAuthenticated ? `/${locale}/pets` : `/${locale}/login`}
+                href={isAuthenticated ? `/${locale}/dashboard` : `/${locale}/login`}
                 className="group inline-flex items-center gap-2 px-6 py-3 rounded-full bg-btn-primary text-btn-primary-text text-sm font-semibold hover:opacity-90 transition-opacity"
               >
                 <span>
                   {isAuthenticated ? (
-                    <BiText bn="আমার পোষা প্রাণী" en="My Pets" />
+                    <BiText bn="ড্যাশবোর্ড" en="Dashboard" />
                   ) : (
                     <BiText bn="লগইন করুন" en="Sign In" />
                   )}

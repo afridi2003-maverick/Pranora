@@ -67,7 +67,7 @@ export function ListSection<T>({
             />
           ) : (
             <>
-              <ul className="divide-y divide-stroke-subtle rounded-2xl border border-stroke-subtle bg-app-card">
+              <ul className="divide-y divide-stroke-subtle rounded-2xl border border-stroke-subtle bg-app-card shadow-1">
                 {items.slice(0, ROWS).map(children)}
               </ul>
               {footer}

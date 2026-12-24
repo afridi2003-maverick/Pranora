@@ -82,7 +82,6 @@ export function LanguageHeader() {
 
   const navLinks: { href: string; bn: string; en: string; exact?: boolean }[] = [
     { href: `/${locale}`, bn: 'হোম', en: 'Home', exact: true },
-    { href: `/${locale}/pets`, bn: 'পোষা প্রাণী', en: 'Pets' },
     { href: `/${locale}/clinics`, bn: 'ক্লিনিক', en: 'Clinics' },
     { href: `/${locale}/services`, bn: 'সেবাসমূহ', en: 'Services' },
     { href: `/${locale}/shop`, bn: 'পেট শপ', en: 'Shop' },

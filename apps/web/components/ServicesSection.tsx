@@ -1,9 +1,9 @@
 'use client';
 
-import React from 'react';
+import React, { useRef } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { useLocale } from '@pranora/i18n';
+import { formatNumber, useLocale } from '@pranora/i18n';
 import { BiText } from './BiText';
 import {
   Stethoscope,
@@ -22,6 +22,7 @@ import {
   Leaf,
   type LucideIcon,
 } from '@pranora/ui';
+import { useServiceStack } from '../hooks/useServiceStack';
 
 type GroupTone = 'health' | 'care' | 'community' | 'shopping';
 
@@ -121,9 +122,9 @@ export const SERVICE_GROUPS: ServiceGroup[] = [
     id: 'care',
     headingBn: 'যত্ন',
     headingEn: 'Care',
-    descriptionBn: 'পোষা প্রাণীর প্রোফাইল, রিমাইন্ডার, ট্রেনিং এবং সিটিং ও ওয়াকিং।',
-    descriptionEn: 'Pet profiles, daily reminders, training, sitting, and walking.',
-    primaryHref: '/pets',
+    descriptionBn: 'রিমাইন্ডার, যত্নের পরামর্শ, ট্রেনিং এবং সিটিং ও ওয়াকিং।',
+    descriptionEn: 'Daily reminders, care tips, training, sitting, and walking.',
+    primaryHref: '/tips',
     image: {
       src: '/images/farm-care-goats.webp',
       width: 1200,
@@ -133,15 +134,6 @@ export const SERVICE_GROUPS: ServiceGroup[] = [
     },
     heroIcon: PawPrint,
     items: [
-      {
-        id: 'my-pets',
-        href: '/pets',
-        icon: PawPrint,
-        titleBn: 'আমার পোষা প্রাণী',
-        titleEn: 'My Pets',
-        subtitleBn: 'প্রোফাইল, QR ও মালিকানা',
-        subtitleEn: 'Profiles, QR & ownership',
-      },
       {
         id: 'reminders',
         href: '/reminders',
@@ -251,6 +243,8 @@ export const SERVICE_GROUPS: ServiceGroup[] = [
 
 export function ServicesSection() {
   const { locale, isBangla } = useLocale();
+  const listRef = useRef<HTMLDivElement>(null);
+  useServiceStack(listRef);
 
   return (
     <section
@@ -278,27 +272,29 @@ export function ServicesSection() {
         </Link>
       </div>
 
-      {/* 2-Column x 4-Row Checkerboard Bento */}
-      <div className="space-y-3">
+      {/* Checkerboard cards: on wide screens each one pins and the next slides over it */}
+      <div ref={listRef} className="space-y-3">
         {SERVICE_GROUPS.map((group, rowIndex) => {
           const isEvenRow = rowIndex % 2 === 0;
           const HeroIcon = group.heroIcon;
 
           const photoCard = (
             <div
-              className={`group relative aspect-[4/3] min-h-[260px] md:min-h-[340px] w-full rounded-[16px] border border-stroke-subtle bg-app-elevated overflow-hidden flex flex-col justify-between p-5 sm:p-6 order-1 ${
-                isEvenRow ? 'md:order-1' : 'md:order-2'
+              className={`svc-photo group relative aspect-[4/3] min-h-[260px] md:min-h-[340px] w-full rounded-[16px] border border-stroke-subtle bg-app-elevated overflow-hidden flex flex-col justify-between p-5 sm:p-6 order-1 ${
+                isEvenRow ? 'svc-from-left md:order-1' : 'svc-from-right md:order-2'
               }`}
             >
-              <Image
-                src={group.image.src}
-                alt={isBangla ? group.image.altBn : group.image.altEn}
-                width={group.image.width}
-                height={group.image.height}
-                loading="lazy"
-                sizes="(max-width: 768px) 100vw, 620px"
-                className="absolute inset-0 w-full h-full object-cover img-hover-zoom"
-              />
+              <div className="svc-zoom absolute inset-0">
+                <Image
+                  src={group.image.src}
+                  alt={isBangla ? group.image.altBn : group.image.altEn}
+                  width={group.image.width}
+                  height={group.image.height}
+                  loading="lazy"
+                  sizes="(max-width: 768px) 100vw, 620px"
+                  className="w-full h-full object-cover img-hover-zoom"
+                />
+              </div>
 
               {/* Soft dark top & bottom gradients so overlay chip, icon & count stay readable */}
               <div
@@ -317,7 +313,11 @@ export function ServicesSection() {
 
               <div className="relative z-10 flex items-center justify-between text-xs font-medium text-white/90">
                 <span>
-                  <BiText block bn={`${group.items.length} টি সেবা`} en={`${group.items.length} services`} />
+                  <BiText
+                    block
+                    bn={`${formatNumber(group.items.length, 'bn')} টি সেবা`}
+                    en={`${formatNumber(group.items.length, 'en')} services`}
+                  />
                 </span>
               </div>
             </div>
@@ -341,7 +341,7 @@ export function ServicesSection() {
                 strokeWidth={1}
               />
 
-              <div className="relative z-10 space-y-2 max-w-md">
+              <div className="svc-pop relative z-10 space-y-2 max-w-md">
                 <h3 className="text-2xl sm:text-[28px] font-medium text-content-primary">
                   <BiText block bn={group.headingBn} en={group.headingEn} />
                 </h3>
@@ -352,7 +352,7 @@ export function ServicesSection() {
 
               {/* Linked chips for every service in this category */}
               <div className="relative z-10 flex flex-wrap items-center justify-center gap-2 max-w-lg">
-                {group.items.map((item) => {
+                {group.items.map((item, itemIndex) => {
                   const Icon = item.icon;
                   const isUrgent = item.badgeTone === 'urgent';
                   const isNew = item.badgeTone === 'new';
@@ -362,7 +362,8 @@ export function ServicesSection() {
                       key={item.id}
                       href={`/${locale}${item.href}`}
                       title={isBangla ? item.subtitleBn : item.subtitleEn}
-                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border transition-colors ${
+                      style={{ '--i': itemIndex + 1 } as React.CSSProperties}
+                      className={`svc-pop inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border ${
                         isUrgent
                           ? 'bg-emergency-600/15 border-emergency-600/45 text-danger hover:bg-emergency-600/25 font-semibold'
                           : isNew
@@ -375,9 +376,7 @@ export function ServicesSection() {
                       {item.badgeBn && (
                         <span
                           className={`ml-0.5 px-1.5 py-0.5 rounded-full text-[10px] leading-none font-semibold ${
-                            isUrgent
-                              ? 'bg-emergency-600 text-white'
-                              : 'bg-green-300 text-green-ink'
+                            isUrgent ? 'bg-emergency-600 text-white' : 'bg-green-300 text-green-ink'
                           }`}
                         >
                           <BiText bn={item.badgeBn} en={item.badgeEn ?? item.badgeBn} />
@@ -390,7 +389,8 @@ export function ServicesSection() {
 
               <Link
                 href={`/${locale}${group.primaryHref}`}
-                className="group relative z-10 inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-stroke-medium bg-app-elevated/50 hover:bg-btn-primary hover:text-btn-primary-text text-xs font-semibold text-content-primary transition-colors"
+                style={{ '--i': group.items.length + 1 } as React.CSSProperties}
+                className="svc-pop group relative z-10 inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-stroke-medium bg-app-elevated/50 hover:bg-btn-primary hover:text-btn-primary-text text-xs font-semibold text-content-primary"
               >
                 <span><BiText bn="আরও দেখুন" en="Explore more" /></span>
                 <ArrowUpRight className="w-3.5 h-3.5 arrow-nudge" aria-hidden="true" />
@@ -399,10 +399,15 @@ export function ServicesSection() {
           );
 
           return (
-            <div key={group.id} className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              {photoCard}
-              {textCard}
-            </div>
+            <React.Fragment key={group.id}>
+              <div className="svc-slot" aria-hidden="true" />
+              <div className="svc-card" style={{ '--n': rowIndex } as React.CSSProperties}>
+                <div className="svc-body grid grid-cols-1 md:grid-cols-2 gap-3 rounded-[20px] bg-app-bg">
+                  {photoCard}
+                  {textCard}
+                </div>
+              </div>
+            </React.Fragment>
           );
         })}
       </div>
