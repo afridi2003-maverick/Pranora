@@ -700,7 +700,7 @@ export function AIChat({
                 )}
 
                 <div className="text-sm sm:text-base leading-relaxed whitespace-pre-wrap">
-                  {item.content}
+                  {/^(msg-)?welcome/.test(item.id) ? t('ai:greeting') : item.content}
                 </div>
 
                 {/* AI-2: Emergency First-Aid Tips */}
