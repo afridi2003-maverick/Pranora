@@ -1,12 +1,6 @@
 import React, { useState } from 'react';
-import {
-  View,
-  Text,
-  Modal,
-  Image,
-  ScrollView,
-  TouchableOpacity,
-} from 'react-native';
+import { Modal, Image } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity } from '../theme/primitives';
 import { useLocale } from '@pranora/i18n';
 import type { AdoptionListingRow } from '@pranora/api';
 import type { ListingReportReason } from '@pranora/validation';

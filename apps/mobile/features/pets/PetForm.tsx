@@ -1,12 +1,5 @@
 import React, { useState } from 'react';
-import {
-  View,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  ScrollView,
-  ActivityIndicator,
-} from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, ScrollView, ActivityIndicator } from '../theme/primitives';
 import { useLocale } from '@pranora/i18n';
 import { AddPetSchema, EditPetSchema, type AddPetInput } from '@pranora/validation';
 import type { PetRow, BreedRow, AddPetPayload } from '@pranora/api';

@@ -3,11 +3,12 @@
 import React from 'react';
 import Link from 'next/link';
 import { useLocale } from '@pranora/i18n';
+import { BiText } from './BiText';
 import { ArrowUpRight, MapPin, Phone, Mail, PawPrint } from '@pranora/ui';
 import { useSession } from '../hooks/useSession';
 
 export function Footer() {
-  const { locale, isBangla } = useLocale();
+  const { locale } = useLocale();
   const { isAuthenticated } = useSession();
 
   const columns = [
@@ -60,7 +61,7 @@ export function Footer() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
           <div className="lg:col-span-6 space-y-6">
             <h2 className="section-title text-content-primary max-w-md">
-              {isBangla ? 'প্রতিটি প্রাণের যত্নে, একসাথে' : 'Caring for every life, together'}
+              <BiText block bn="প্রতিটি প্রাণের যত্নে, একসাথে" en="Caring for every life, together" />
             </h2>
 
             <div className="flex flex-wrap items-center gap-3">
@@ -69,13 +70,11 @@ export function Footer() {
                 className="group inline-flex items-center gap-2 px-6 py-3 rounded-full bg-btn-primary text-btn-primary-text text-sm font-semibold hover:opacity-90 transition-opacity"
               >
                 <span>
-                  {isAuthenticated
-                    ? isBangla
-                      ? 'আমার পোষা প্রাণী'
-                      : 'My Pets'
-                    : isBangla
-                      ? 'লগইন করুন'
-                      : 'Sign In'}
+                  {isAuthenticated ? (
+                    <BiText bn="আমার পোষা প্রাণী" en="My Pets" />
+                  ) : (
+                    <BiText bn="লগইন করুন" en="Sign In" />
+                  )}
                 </span>
                 <ArrowUpRight className="w-4 h-4 arrow-nudge" aria-hidden="true" />
               </Link>
@@ -84,7 +83,7 @@ export function Footer() {
                 href={`/${locale}/emergency`}
                 className="inline-flex items-center gap-2 px-5 py-3 rounded-full border border-emergency-600/40 bg-emergency-600/10 text-danger hover:bg-emergency-600/20 text-sm font-semibold transition-colors"
               >
-                <span>{isBangla ? 'জরুরি সহায়তা' : 'Emergency Help'}</span>
+                <span><BiText bn="জরুরি সহায়তা" en="Emergency Help" /></span>
               </Link>
             </div>
           </div>
@@ -94,17 +93,17 @@ export function Footer() {
             <div className="space-y-1.5">
               <p className="inline-flex items-center gap-1.5 text-xs font-medium text-content-secondary">
                 <MapPin className="w-3.5 h-3.5 text-accent" aria-hidden="true" />
-                <span>{isBangla ? 'অবস্থান' : 'Location'}</span>
+                <span><BiText bn="অবস্থান" en="Location" /></span>
               </p>
               <p className="text-sm font-medium text-content-primary">
-                {isBangla ? 'ঢাকা, বাংলাদেশ' : 'Dhaka, Bangladesh'}
+                <BiText block bn="ঢাকা, বাংলাদেশ" en="Dhaka, Bangladesh" />
               </p>
             </div>
 
             <div className="space-y-1.5">
               <p className="inline-flex items-center gap-1.5 text-xs font-medium text-content-secondary">
                 <Phone className="w-3.5 h-3.5 text-accent" aria-hidden="true" />
-                <span>{isBangla ? 'হেল্পলাইন' : 'Helpline'}</span>
+                <span><BiText bn="হেল্পলাইন" en="Helpline" /></span>
               </p>
               <p className="text-sm font-medium text-content-primary">+880 9612-PRANORA</p>
             </div>
@@ -112,7 +111,7 @@ export function Footer() {
             <div className="space-y-1.5 sm:col-span-2">
               <p className="inline-flex items-center gap-1.5 text-xs font-medium text-content-secondary">
                 <Mail className="w-3.5 h-3.5 text-accent" aria-hidden="true" />
-                <span>{isBangla ? 'ইমেইল' : 'Email'}</span>
+                <span><BiText bn="ইমেইল" en="Email" /></span>
               </p>
               <a
                 href="mailto:pranora160@gmail.com"
@@ -132,7 +131,7 @@ export function Footer() {
           {columns.map((col) => (
             <div key={col.titleEn} className="space-y-3">
               <h3 className="text-xs font-semibold uppercase tracking-wider text-content-secondary">
-                {isBangla ? col.titleBn : col.titleEn}
+                <BiText block bn={col.titleBn} en={col.titleEn} />
               </h3>
               <ul className="space-y-2.5">
                 {col.links.map((item) => (
@@ -141,7 +140,7 @@ export function Footer() {
                       href={item.href}
                       className="text-sm text-content-secondary hover:text-content-primary transition-colors"
                     >
-                      {isBangla ? item.labelBn : item.labelEn}
+                      <BiText block bn={item.labelBn} en={item.labelEn} />
                     </Link>
                   </li>
                 ))}
@@ -154,19 +153,19 @@ export function Footer() {
         <div className="pt-4 pb-2 select-none overflow-visible text-center" aria-hidden="true">
           <div className="inline-flex items-center justify-center gap-3 text-content-primary opacity-[0.06] font-bold leading-[1.15] tracking-normal text-[clamp(56px,15vw,190px)]">
             <PawPrint className="w-[0.7em] h-[0.7em] shrink-0" strokeWidth={1.6} />
-            <span>{isBangla ? 'প্রাণোরা' : 'Pranora'}</span>
+            <span><BiText bn="প্রাণোরা" en="Pranora" /></span>
           </div>
         </div>
 
         {/* Bottom Legal Bar */}
         <div className="border-t border-stroke-subtle pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-content-secondary">
-          <p>© 2026 Pranora. {isBangla ? 'সর্বস্বত্ব সংরক্ষিত।' : 'All rights reserved.'}</p>
+          <p>© 2026 Pranora. <BiText bn="সর্বস্বত্ব সংরক্ষিত।" en="All rights reserved." /></p>
           <div className="flex items-center gap-5">
             <Link href={`/${locale}/terms`} className="hover:text-content-primary transition-colors">
-              {isBangla ? 'ব্যবহারের শর্তাবলী' : 'Terms'}
+              <BiText bn="ব্যবহারের শর্তাবলী" en="Terms" />
             </Link>
             <Link href={`/${locale}/privacy`} className="hover:text-content-primary transition-colors">
-              {isBangla ? 'গোপনীয়তা নীতি' : 'Privacy'}
+              <BiText bn="গোপনীয়তা নীতি" en="Privacy" />
             </Link>
           </div>
         </div>

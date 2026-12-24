@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, TouchableOpacity, ScrollView } from 'react-native';
+import { View, Text, TouchableOpacity, ScrollView } from '../theme/primitives';
 import { useLocale } from '@pranora/i18n';
 import {
   MOCK_ASSIGNMENTS,

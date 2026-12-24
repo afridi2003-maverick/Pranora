@@ -1,11 +1,5 @@
 import React from 'react';
-import {
-  View,
-  Text,
-  TouchableOpacity,
-  ScrollView,
-  ActivityIndicator,
-} from 'react-native';
+import { View, Text, TouchableOpacity, ScrollView, ActivityIndicator } from '../theme/primitives';
 import { useLocale } from '@pranora/i18n';
 
 // ── MVP category config ──────────────────────────────────────────────────────
@@ -73,7 +67,7 @@ export function ServiceGrid({ onSelectCategory, loading = false }: ServiceGridPr
       </Text>
 
       {/* Grid — 2 columns */}
-      <View className="flex-row flex-wrap gap-3">
+      <View className="flex-row flex-wrap" style={{ gap: 12 }}>
         {CATEGORY_CONFIG.map((cat) => {
           const name = getCategoryName(cat.slug);
 

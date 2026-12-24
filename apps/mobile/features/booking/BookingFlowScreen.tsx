@@ -1,12 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import {
-  View,
-  Text,
-  ScrollView,
-  TouchableOpacity,
-  TextInput,
-  ActivityIndicator,
-} from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, TextInput, ActivityIndicator } from '../theme/primitives';
 import { useRouter } from 'expo-router';
 import { useLocale } from '@pranora/i18n';
 import {
@@ -60,11 +53,7 @@ function Button({
       activeOpacity={0.8}
       className={`${base} ${sizeStyle} ${variantStyle} ${disabled ? 'opacity-50' : ''} ${className}`}
     >
-      {typeof children === 'string' ? (
-        <Text className={`text-xs ${textStyle}`}>{children}</Text>
-      ) : (
-        children
-      )}
+      <Text className={`text-xs ${textStyle}`}>{children}</Text>
     </TouchableOpacity>
   );
 }

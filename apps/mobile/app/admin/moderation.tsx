@@ -5,18 +5,16 @@
  */
 
 import React, { useState } from 'react';
+import { Modal, StyleSheet, Switch } from 'react-native';
 import {
   View,
   Text,
   FlatList,
   TouchableOpacity,
-  Modal,
+  SafeAreaView,
   ScrollView,
-  StyleSheet,
   TextInput,
-  Switch,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+} from '../../features/theme/primitives';
 import { useLocale } from '@pranora/i18n';
 import type { ContentReportItem, ModerationAction } from '@pranora/api';
 import type { ModerationStatus, ReportTarget } from '@pranora/types';

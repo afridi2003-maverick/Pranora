@@ -1,335 +1,470 @@
-import React, { useCallback, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
-import { useRouter } from 'expo-router';
-import { useLocale } from '@pranora/i18n';
-import { useTheme } from '../../theme/ThemeProvider';
+import React, { useState } from 'react';
 import {
-  AppButton,
-  AppCard,
-  AppIcon,
-  AppListTile,
-  AppScreen,
-  type AppIconName,
-} from '../../components/ui';
+  Image,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+  useWindowDimensions,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
+} from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { useRouter } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useLocale } from '@pranora/i18n';
+import { AnimatedHeadline, type HeadlineLine } from '../../features/home/AnimatedHeadline';
+import { BiText } from '../../features/home/BiText';
+import { HomeFooter } from '../../features/home/HomeFooter';
+import { Pill } from '../../features/home/Pill';
+import { ScrollStatement } from '../../features/home/ScrollStatement';
+import { ServicesSection } from '../../features/home/ServicesSection';
+import { SiteHeader } from '../../features/layout/SiteHeader';
+import { useTheme } from '../../features/theme/theme';
+import { useSession } from '../../hooks/useSession';
+import { ArrowUpRight, CalendarCheck, FileText, HeartHandshake, Siren, Sparkles } from '../../lib/icons';
 
-interface QuickServiceTile {
-  id: string;
-  route: string;
-  icon: AppIconName;
-  titleBn: string;
-  titleEn: string;
-  subtitleBn: string;
-  subtitleEn: string;
-  badgeBn?: string;
-  badgeEn?: string;
-  badgeTone?: 'accent' | 'danger' | 'neutral';
-}
+// Swap image files in apps/mobile/assets/home/ anytime without touching JSX
+const HERO_PHOTO = require('../../assets/home/hero-farmer.jpg');
+const AI_VET_PHOTO = require('../../assets/home/ducks.jpg');
+const ADOPTION_PHOTO = require('../../assets/home/adoption-duo.jpg');
 
-const FEATURED_TILES: QuickServiceTile[] = [
-  {
-    id: 'ai-vet',
-    route: '/assistant',
-    icon: 'sparkles',
-    titleBn: 'AI ভেট সহায়ক',
-    titleEn: 'AI Vet Assistant',
-    subtitleBn: 'তাৎক্ষণিক প্রাথমিক পরামর্শ ও ভয়েস চ্যাট',
-    subtitleEn: 'Instant primary guidance & voice chat',
-    badgeBn: 'নতুন',
-    badgeEn: 'New',
-    badgeTone: 'accent',
-  },
-  {
-    id: 'rescue-report',
-    route: '/rescue/report',
-    icon: 'emergency',
-    titleBn: 'উদ্ধার রিপোর্ট',
-    titleEn: 'Rescue Report',
-    subtitleBn: 'আহত বা বিপদগ্রস্ত প্রাণীর তথ্য জানান',
-    subtitleEn: 'Report an injured or distressed animal',
-    badgeBn: 'জরুরি',
-    badgeEn: 'Urgent',
-    badgeTone: 'danger',
-  },
-  {
-    id: 'vet-clinic',
-    route: '/map',
-    icon: 'clinic',
-    titleBn: 'কাছের ভেট ক্লিনিক',
-    titleEn: 'Nearby Vet Clinics',
-    subtitleBn: 'যাচাইকৃত হাসপাতাল, লোকেশন ও বুকিং',
-    subtitleEn: 'Verified hospitals, map & appointments',
-  },
-  {
-    id: 'adoption',
-    route: '/adoption',
-    icon: 'heart',
-    titleBn: 'দত্তক পোর্টাল',
-    titleEn: 'Adoption Portal',
-    subtitleBn: 'যাচাইকৃত উদ্ধারকৃত প্রাণীদের দত্তক নিন',
-    subtitleEn: 'Adopt health-checked rescued pets',
-  },
-];
+const PARTNERS = ['DLS Vet Network', 'BVC Verified', 'SSLCommerz', 'Supabase', 'Pranora Care'];
 
-const QUICK_RECORDS: QuickServiceTile[] = [
-  {
-    id: 'bookings',
-    route: '/bookings',
-    icon: 'calendar',
-    titleBn: 'আমার বুকিং',
-    titleEn: 'My Bookings',
-    subtitleBn: 'আসন্ন অ্যাপয়েন্টমেন্ট ও সিরিয়াল',
-    subtitleEn: 'Upcoming appointments & queue',
-  },
-  {
-    id: 'vaccination',
-    route: '/vaccination',
-    icon: 'vaccine',
-    titleBn: 'টিকা ও মেডিকেল রেকর্ড',
-    titleEn: 'Vaccines & Medical',
-    subtitleBn: 'টিকার সময়সূচি, প্রেসক্রিপশন ও ইতিহাস',
-    subtitleEn: 'Vaccine schedule, prescriptions & notes',
-  },
-  {
-    id: 'reminders',
-    route: '/reminders',
-    icon: 'bell',
-    titleBn: 'রিমাইন্ডার',
-    titleEn: 'Reminders',
-    subtitleBn: 'ওষুধ, খাবার ও টিকার অ্যালার্ট',
-    subtitleEn: 'Meds, feeding & vaccine alerts',
-  },
-  {
-    id: 'shop',
-    route: '/shop',
-    icon: 'shop',
-    titleBn: 'পেট শপ',
-    titleEn: 'Pet Shop',
-    subtitleBn: 'খাবার, ওষুধ ও এক্সেসরিজ অর্ডার করুন',
-    subtitleEn: 'Food, medicine & care accessories',
-  },
-];
-
-export default function MobileHomeScreen() {
+/** Same sections, in the same order, as the phone layout of the web HomeDashboard. */
+export default function HomeScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const { width, height } = useWindowDimensions();
   const { isBangla } = useLocale();
-  const { colors, isDark, toggleTheme, spacing, radius } = useTheme();
-  const [refreshing, setRefreshing] = useState(false);
+  const { colors } = useTheme();
+  const { isAuthenticated, profile, user } = useSession();
+  const [scrolled, setScrolled] = useState(false);
+  const [statementY, setStatementY] = useState(0);
+  const [statementProgress, setStatementProgress] = useState(0);
 
-  const onRefresh = useCallback(() => {
-    setRefreshing(true);
-    setTimeout(() => setRefreshing(false), 500);
-  }, []);
+  const navigate = (route: string) => router.navigate(route as never);
+  const card = { backgroundColor: colors.card, borderColor: colors.borderSubtle };
+  const cardClear = `${colors.card}00`;
+
+  const handleScroll = ({ nativeEvent }: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const y = nativeEvent.contentOffset.y;
+    setScrolled(y > 36);
+    // Words light up while the sentence travels from 85% to 35% of the screen height
+    const progress = (height * 0.85 - (statementY - y)) / (height * 0.5);
+    setStatementProgress(Math.round(Math.max(0, Math.min(1, progress)) * 40) / 40);
+  };
+
+  // The photo is 16:9. Show the same part as the web: 80% from the left.
+  const heroWidth = width - 24;
+  const [heroHeight, setHeroHeight] = useState(height * 0.8);
+  const photoWidth = Math.max(heroWidth, (heroHeight * 16) / 9);
 
   return (
-    <AppScreen refreshing={refreshing} onRefresh={onRefresh}>
-      {/* Top Greeting + Native Action Controls */}
-      <View
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: spacing.md,
-        }}
-      >
-        <View style={{ flex: 1, gap: 2 }}>
-          <Text style={{ fontSize: 12, fontWeight: '600', color: colors.accent }}>
-            {isBangla ? 'পেট কেয়ার বাংলাদেশ' : 'PET CARE BANGLADESH'}
-          </Text>
-          <Text style={{ fontSize: 22, fontWeight: '700', color: colors.text }}>
-            {isBangla ? 'আপনার পোষা প্রাণীর যত্ন' : 'Care for your pets'}
-          </Text>
-        </View>
-
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
-          <Pressable
-            onPress={() => router.push('/notifications' as never)}
-            accessibilityRole="button"
-            accessibilityLabel={isBangla ? 'নোটিফিকেশন' : 'Notifications'}
-            style={({ pressed }) => ({
-              width: 44,
-              height: 44,
-              borderRadius: 22,
-              backgroundColor: colors.card,
-              borderWidth: 1,
-              borderColor: colors.border,
-              alignItems: 'center',
-              justifyContent: 'center',
-              opacity: pressed ? 0.75 : 1,
-            })}
-          >
-            <AppIcon name="bell" size={19} color={colors.text} />
-          </Pressable>
-
-          <Pressable
-            onPress={toggleTheme}
-            accessibilityRole="button"
-            accessibilityLabel={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
-            style={({ pressed }) => ({
-              width: 44,
-              height: 44,
-              borderRadius: 22,
-              backgroundColor: colors.card,
-              borderWidth: 1,
-              borderColor: colors.border,
-              alignItems: 'center',
-              justifyContent: 'center',
-              opacity: pressed ? 0.75 : 1,
-            })}
-          >
-            <AppIcon name={isDark ? 'sun' : 'moon'} size={19} color={colors.text} />
-          </Pressable>
-        </View>
-      </View>
-
-      {/* Primary Hero Card */}
-      <AppCard
-        style={{
-          backgroundColor: isDark ? '#16261B' : '#1D4932',
-          borderColor: 'transparent',
-          gap: spacing.md,
-        }}
-      >
-        <View style={{ gap: 6 }}>
-          <View
-            style={{
-              alignSelf: 'flex-start',
-              paddingHorizontal: 10,
-              paddingVertical: 4,
-              borderRadius: radius.pill,
-              backgroundColor: 'rgba(255,255,255,0.14)',
-            }}
-          >
-            <Text style={{ color: '#E4EFE6', fontSize: 11, fontWeight: '700' }}>
-              {isBangla ? 'BVC যাচাইকৃত ভেট ও ২৪/৭ সহায়ক' : 'BVC-Verified Vets & 24/7 Care'}
-            </Text>
-          </View>
-          <Text style={{ fontSize: 20, fontWeight: '700', color: '#FFFFFF', lineHeight: 28 }}>
-            {isBangla
-              ? 'দ্রুত ভেট খুঁজুন বা AI ভেটের সাথে কথা বলুন'
-              : 'Find a verified vet or ask AI Vet now'}
-          </Text>
-          <Text style={{ fontSize: 13, color: 'rgba(255,255,255,0.82)', lineHeight: 19 }}>
-            {isBangla
-              ? 'অ্যাপয়েন্টমেন্ট বুকিং, টিকার রেকর্ড, জরুরি উদ্ধার ও দত্তক এক অ্যাপে।'
-              : 'Appointments, vaccine cards, emergency rescue, and adoptions in one app.'}
-          </Text>
-        </View>
-
-        <View style={{ flexDirection: 'row', gap: spacing.sm }}>
-          <View style={{ flex: 1 }}>
-            <AppButton
-              title={isBangla ? 'ভেট খুঁজুন' : 'Find Vet'}
-              onPress={() => router.push('/map' as never)}
-              variant="secondary"
-              fullWidth
-              style={{ backgroundColor: '#FFFFFF', borderWidth: 0 }}
-            />
-          </View>
-          <View style={{ flex: 1 }}>
-            <AppButton
-              title={isBangla ? 'AI সহায়ক' : 'AI Vet'}
-              onPress={() => router.push('/assistant' as never)}
-              variant="outline"
-              fullWidth
-              style={{
-                backgroundColor: 'rgba(255,255,255,0.14)',
-                borderColor: 'rgba(255,255,255,0.28)',
-              }}
-            />
-          </View>
-        </View>
-      </AppCard>
-
-      {/* Featured Actions */}
-      <View style={{ gap: spacing.sm }}>
+    <View style={{ flex: 1, backgroundColor: colors.bg }}>
+      <ScrollView onScroll={handleScroll} scrollEventThrottle={32} showsVerticalScrollIndicator={false}>
+        {/* A. Hero */}
         <View
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-          }}
+          onLayout={(e) => setHeroHeight(e.nativeEvent.layout.height)}
+          style={[
+            styles.hero,
+            { minHeight: height * 0.8, marginTop: 12, borderColor: colors.borderSubtle, paddingTop: insets.top + 88 },
+          ]}
         >
-          <Text style={{ fontSize: 16, fontWeight: '700', color: colors.text }}>
-            {isBangla ? 'প্রধান সেবাসমূহ' : 'Core Services'}
-          </Text>
-          <Pressable
-            onPress={() => router.push('/services' as never)}
-            style={({ pressed }) => ({
-              minHeight: 44,
-              justifyContent: 'center',
-              paddingHorizontal: 6,
-              opacity: pressed ? 0.7 : 1,
-            })}
+          <Image
+            source={HERO_PHOTO}
+            resizeMode="cover"
+            accessibilityLabel={
+              isBangla
+                ? 'সবুজ ধানখেতের পাশে গরু দিয়ে জমি চাষ করছেন বাংলাদেশি কৃষক'
+                : 'Bangladeshi farmer ploughing his land with cattle beside a green rice field'
+            }
+            style={{
+              position: 'absolute',
+              top: 0,
+              left: -(photoWidth - heroWidth) * 0.8,
+              width: photoWidth,
+              height: heroHeight,
+            }}
+          />
+          <LinearGradient
+            colors={['rgba(0,0,0,0.55)', 'rgba(0,0,0,0.25)', 'rgba(0,0,0,0)']}
+            style={StyleSheet.absoluteFill}
+          />
+          <LinearGradient
+            colors={['rgba(16,20,15,0)', 'rgba(16,20,15,0.15)', 'rgba(16,20,15,0.72)', 'rgba(16,20,15,0.72)', colors.bg]}
+            locations={[0, 0.32, 0.66, 0.93, 1]}
+            style={StyleSheet.absoluteFill}
+          />
+
+          <View style={styles.heroTop}>
+            <View style={styles.chipRow}>
+              <View style={styles.glassChip}>
+                <View style={styles.chipDot} />
+                <BiText style={styles.chipText} bn="প্রাণী ও খামার সেবা" en="Animal & Farm Care" />
+              </View>
+              {isAuthenticated && (
+                <View style={[styles.glassChip, styles.welcomeChip]}>
+                  <BiText
+                    style={styles.chipText}
+                    bn={`স্বাগতম, ${profile?.full_name || user?.phone || 'অভিভাবক'}`}
+                    en={`Welcome, ${profile?.full_name || user?.phone || 'Pet Parent'}`}
+                  />
+                </View>
+              )}
+            </View>
+            <AnimatedHeadline lines={HEADLINE} />
+          </View>
+
+          <View style={styles.heroBottom}>
+            <TouchableOpacity
+              onPress={() => navigate('/assistant')}
+              accessibilityRole="link"
+              activeOpacity={0.85}
+              style={styles.aiCard}
+            >
+              <View style={styles.aiPhoto}>
+                <Image source={AI_VET_PHOTO} style={styles.fill} resizeMode="cover" />
+                <LinearGradient colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.6)']} style={StyleSheet.absoluteFill} />
+                <View style={styles.aiChip}>
+                  <Sparkles size={12} color="#6FAF7A" />
+                  <BiText style={styles.aiChipText} bn="২৪/৭ সহায়ক" en="24/7 Assistant" />
+                </View>
+              </View>
+              <View style={styles.aiRow}>
+                <View style={{ flex: 1 }}>
+                  <BiText style={styles.aiTitle} bn="AI ভেট সহায়ক" en="AI Vet Assistant" />
+                  <BiText style={styles.aiSubtitle} bn="তাৎক্ষণিক প্রাথমিক পরামর্শ" en="Instant primary care guidance" />
+                </View>
+                <View style={styles.aiArrow}>
+                  <ArrowUpRight size={16} color="#FFFFFF" />
+                </View>
+              </View>
+            </TouchableOpacity>
+
+            <BiText
+              block
+              style={styles.heroText}
+              bn="প্রাণোরা আপনাকে যাচাইকৃত পশু চিকিৎসক, তাৎক্ষণিক AI পরামর্শ, জরুরি উদ্ধার এবং মানবিক দত্তকের সাথে যুক্ত করে — সব এক জায়গায়।"
+              en="Pranora connects you with verified vets, instant AI advice, urgent rescue, and trusted adoptions — all in one place."
+            />
+            <View style={styles.actions}>
+              <Pill
+                arrow
+                bn="ভেট খুঁজুন"
+                en="Find a Vet"
+                color="#10140F"
+                onPress={() => navigate('/clinics')}
+                style={styles.whitePill}
+              />
+              <Pill
+                bn="সেবাসমূহ দেখুন"
+                en="Explore Services"
+                color="#FFFFFF"
+                onPress={() => navigate('/services')}
+                style={styles.ghostPill}
+              />
+            </View>
+          </View>
+        </View>
+
+        {/* B. Trust strip */}
+        <View style={[styles.trust, { borderColor: colors.borderSubtle }]}>
+          <BiText
+            style={[styles.trustLabel, { color: colors.textDisabled }]}
+            bn="বিশ্বস্ত ইকোসিস্টেম"
+            en="Trusted Ecosystem"
+          />
+          <View style={styles.partners}>
+            {PARTNERS.map((name) => (
+              <Text key={name} style={[styles.trustLabel, { color: colors.textSecondary }]}>
+                {name}
+              </Text>
+            ))}
+          </View>
+        </View>
+
+        {/* C. Mission statement */}
+        <View style={styles.statement} onLayout={(e) => setStatementY(e.nativeEvent.layout.y)}>
+          <ScrollStatement progress={statementProgress} />
+        </View>
+
+        {/* D. Adoption and emergency rescue */}
+        <View style={styles.duo}>
+          <TouchableOpacity
+            onPress={() => navigate('/adoption')}
+            accessibilityRole="link"
+            activeOpacity={0.9}
+            style={[styles.card, styles.adoption, card]}
           >
-            <Text style={{ fontSize: 13, fontWeight: '600', color: colors.accent }}>
-              {isBangla ? 'সব দেখুন' : 'See all'}
-            </Text>
-          </Pressable>
-        </View>
-
-        <View style={{ gap: spacing.sm }}>
-          {FEATURED_TILES.map((item) => (
-            <AppListTile
-              key={item.id}
-              title={isBangla ? item.titleBn : item.titleEn}
-              subtitle={isBangla ? item.subtitleBn : item.subtitleEn}
-              icon={item.icon}
-              iconColor={item.badgeTone === 'danger' ? colors.emergency : colors.accent}
-              iconBg={item.badgeTone === 'danger' ? colors.emergencySoft : colors.accentSoft}
-              badge={isBangla ? item.badgeBn : item.badgeEn}
-              badgeTone={item.badgeTone}
-              onPress={() => router.push(item.route as never)}
+            <Image
+              source={ADOPTION_PHOTO}
+              resizeMode="cover"
+              accessibilityLabel={
+                isBangla ? 'পাশাপাশি বসে থাকা একটি দেশি কুকুর ও একটি বিড়াল' : 'A local dog and a cat sitting side by side'
+              }
+              style={styles.fill}
             />
-          ))}
-        </View>
-      </View>
-
-      {/* Records & Daily Care */}
-      <View style={{ gap: spacing.sm }}>
-        <Text style={{ fontSize: 16, fontWeight: '700', color: colors.text }}>
-          {isBangla ? 'বুকিং ও দৈনন্দিন যত্ন' : 'Bookings & Daily Care'}
-        </Text>
-
-        <View style={{ gap: spacing.sm }}>
-          {QUICK_RECORDS.map((item) => (
-            <AppListTile
-              key={item.id}
-              title={isBangla ? item.titleBn : item.titleEn}
-              subtitle={isBangla ? item.subtitleBn : item.subtitleEn}
-              icon={item.icon}
-              onPress={() => router.push(item.route as never)}
+            <LinearGradient
+              colors={[cardClear, `${colors.card}B3`, colors.card]}
+              locations={[0.35, 0.6, 0.75]}
+              style={StyleSheet.absoluteFill}
             />
-          ))}
-        </View>
-      </View>
+            <View style={styles.adoptionTop}>
+              <View style={styles.photoChip}>
+                <HeartHandshake size={14} color="#6FAF7A" />
+                <BiText style={styles.chipText} bn="দত্তক পোর্টাল" en="Adoption Portal" />
+              </View>
+              <View style={styles.photoArrow}>
+                <ArrowUpRight size={16} color="#FFFFFF" />
+              </View>
+            </View>
+            <View style={styles.adoptionText}>
+              <BiText
+                block
+                style={[styles.cardTitle, { color: colors.text }]}
+                bn="যাচাইকৃত উদ্ধারকৃত প্রাণীকে দিন নতুন ঘর"
+                en="Give a verified rescued pet a loving home"
+              />
+              <BiText
+                block
+                style={[styles.cardText, { color: colors.textSecondary }]}
+                bn="শেল্টার ও উদ্ধারকারীদের যাচাইকৃত প্রোফাইল দেখে নিরাপদভাবে দত্তক নিন।"
+                en="Browse health-checked profiles from verified shelters and rescuers."
+              />
+            </View>
+          </TouchableOpacity>
 
-      {/* Account & Preferences */}
-      <View style={{ gap: spacing.sm }}>
-        <Text style={{ fontSize: 16, fontWeight: '700', color: colors.text }}>
-          {isBangla ? 'অ্যাকাউন্ট ও সেটিংস' : 'Account & Settings'}
-        </Text>
-
-        <View style={{ gap: spacing.sm }}>
-          <AppListTile
-            title={isBangla ? 'লগইন / অ্যাকাউন্ট' : 'Sign In / Account'}
-            subtitle={isBangla ? 'ফোন বা ইমেইল OTP দিয়ে প্রবেশ করুন' : 'Sign in with phone or email OTP'}
-            icon="check"
-            onPress={() => router.push('/(auth)/login' as never)}
-          />
-          <AppListTile
-            title={isBangla ? 'প্রোভাইডার ও শেল্টার' : 'Provider & Shelter Portal'}
-            subtitle={isBangla ? 'ভেট ক্লিনিক, সিটার ও শেল্টার ড্যাশবোর্ড' : 'Vet clinic, sitter & shelter tools'}
-            icon="clinic"
-            onPress={() => router.push('/provider/dashboard' as never)}
-          />
-          <AppListTile
-            title={isBangla ? 'গোপনীয়তা ও শর্তাবলী' : 'Privacy & Terms'}
-            subtitle={isBangla ? 'ব্যবহারের নীতিমালা দেখুন' : 'Review terms of service & privacy'}
-            icon="book"
-            onPress={() => router.push('/privacy' as never)}
-          />
+          <View style={[styles.card, styles.rescue, card, { borderColor: 'rgba(209,59,50,0.3)' }]}>
+            <View
+              style={[styles.tag, { backgroundColor: colors.dangerSoft, borderColor: 'rgba(209,59,50,0.35)' }]}
+            >
+              <Siren size={14} color={colors.dangerText} />
+              <BiText style={[styles.tagText, { color: colors.dangerText }]} bn="জরুরি উদ্ধার" en="Emergency Rescue" />
+            </View>
+            <BiText
+              block
+              style={[styles.rescueTitle, { color: colors.text }]}
+              bn="রাস্তায় আহত প্রাণী দেখেছেন?"
+              en="Spotted an injured animal on the street?"
+            />
+            <BiText
+              block
+              style={[styles.cardText, { color: colors.textSecondary }]}
+              bn="দ্রুত ছবি ও লোকেশনসহ উদ্ধার রিপোর্ট পাঠান, যাতে কাছের স্বেচ্ছাসেবক ও শেল্টার টিম দ্রুত সাড়া দিতে পারে।"
+              en="Send a quick rescue report with photo and location so nearby volunteers and shelters can respond quickly."
+            />
+            <View style={styles.actions}>
+              <Pill
+                arrow
+                bn="উদ্ধার রিপোর্ট"
+                en="Report Rescue"
+                color="#FFFFFF"
+                onPress={() => navigate('/rescue/report')}
+                style={{ backgroundColor: colors.danger }}
+              />
+              <Pill
+                small
+                bn="২৪/৭ জরুরি"
+                en="24/7 SOS"
+                color={colors.text}
+                onPress={() => navigate('/emergency')}
+                style={[styles.sosPill, { backgroundColor: colors.elevated, borderColor: colors.borderMedium }]}
+              />
+            </View>
+          </View>
         </View>
+
+        {/* E. Services */}
+        <ServicesSection navigate={navigate} />
+
+        {/* Bookings and medical records */}
+        <View style={[styles.card, styles.records, card]}>
+          <View style={[styles.tag, { backgroundColor: colors.tinted, borderColor: 'transparent' }]}>
+            <CalendarCheck size={14} color={colors.accent} />
+            <BiText style={[styles.tagText, { color: colors.accent }]} bn="ম্যানেজমেন্ট ও বুকিং" en="Bookings & Records" />
+          </View>
+          <BiText
+            block
+            style={[styles.cardTitle, { color: colors.text }]}
+            bn="আমার বুকিং ও মেডিকেল রেকর্ড"
+            en="My Bookings & Medical History"
+          />
+          <BiText
+            block
+            style={[styles.cardText, { color: colors.textSecondary }]}
+            bn="আপনার আসন্ন ভেট অ্যাপয়েন্টমেন্ট, প্রেসক্রিপশন এবং পূর্ববর্তী ভিজিট নোট দেখুন।"
+            en="View your upcoming vet appointments, prescriptions, and past clinical visit notes."
+          />
+          <View style={styles.actions}>
+            <Pill
+              arrow
+              bn="আমার বুকিং"
+              en="My Bookings"
+              color={colors.buttonText}
+              onPress={() => navigate('/bookings')}
+              style={{ backgroundColor: colors.button }}
+            />
+            <Pill
+              icon={FileText}
+              iconColor={colors.accent}
+              bn="মেডিকেল রেকর্ড"
+              en="Medical History"
+              color={colors.text}
+              onPress={() => navigate('/medical')}
+              style={{ backgroundColor: colors.elevated, borderColor: colors.borderMedium }}
+            />
+          </View>
+        </View>
+
+        {/* F. Footer */}
+        <HomeFooter navigate={navigate} />
+      </ScrollView>
+
+      <View style={styles.header} pointerEvents="box-none">
+        <SiteHeader overHero={!scrolled} />
       </View>
-    </AppScreen>
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  header: { position: 'absolute', top: 0, left: 0, right: 0 },
+  fill: { position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
+
+  hero: {
+    marginHorizontal: 12,
+    marginBottom: 12,
+    borderRadius: 20,
+    borderWidth: 1,
+    overflow: 'hidden',
+    backgroundColor: '#10140F',
+    paddingHorizontal: 16,
+    paddingBottom: 32,
+    gap: 32,
+    justifyContent: 'space-between',
+  },
+  heroTop: { gap: 20 },
+  heroBottom: { gap: 24 },
+  headline: { color: '#FFFFFF', fontSize: 32, lineHeight: 40, fontWeight: '600' },
+  heroText: { color: 'rgba(255,255,255,0.85)', fontSize: 14, lineHeight: 23 },
+  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  glassChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.15)',
+    backgroundColor: 'rgba(255,255,255,0.14)',
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+    maxWidth: '100%',
+  },
+  welcomeChip: { backgroundColor: 'rgba(111,175,122,0.25)', borderColor: 'rgba(111,175,122,0.35)' },
+  chipDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#6FAF7A' },
+  chipText: { color: '#FFFFFF', fontSize: 12, lineHeight: 18, fontWeight: '500' },
+  whitePill: { backgroundColor: '#FFFFFF' },
+  ghostPill: { backgroundColor: 'rgba(255,255,255,0.1)', borderColor: 'rgba(255,255,255,0.25)' },
+
+  aiCard: {
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.15)',
+    backgroundColor: 'rgba(0,0,0,0.5)',
+    padding: 12,
+    gap: 12,
+  },
+  aiPhoto: { height: 112, borderRadius: 12, overflow: 'hidden' },
+  aiChip: {
+    position: 'absolute',
+    top: 10,
+    left: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.15)',
+    backgroundColor: 'rgba(0,0,0,0.5)',
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+  },
+  aiChipText: { color: '#FFFFFF', fontSize: 11, lineHeight: 17, fontWeight: '500' },
+  aiRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 4 },
+  aiTitle: { color: '#FFFFFF', fontSize: 14, lineHeight: 21, fontWeight: '600' },
+  aiSubtitle: { color: 'rgba(255,255,255,0.7)', fontSize: 12, lineHeight: 18 },
+  aiArrow: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.15)',
+    backgroundColor: 'rgba(255,255,255,0.1)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  trust: {
+    borderTopWidth: 1,
+    borderBottomWidth: 1,
+    paddingVertical: 24,
+    paddingHorizontal: 16,
+    gap: 12,
+    alignItems: 'center',
+  },
+  trustLabel: { fontSize: 12, lineHeight: 18, fontWeight: '500' },
+  partners: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: 32, rowGap: 8 },
+  statement: { paddingVertical: 64 },
+
+  duo: { paddingHorizontal: 16, paddingBottom: 64, gap: 12 },
+  card: { borderRadius: 20, borderWidth: 1, overflow: 'hidden', padding: 24 },
+  cardTitle: { fontSize: 20, lineHeight: 29, fontWeight: '500' },
+  cardText: { fontSize: 14, lineHeight: 22 },
+  adoption: { minHeight: 340, justifyContent: 'space-between' },
+  adoptionTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  adoptionText: { gap: 6 },
+  photoChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.15)',
+    backgroundColor: 'rgba(0,0,0,0.45)',
+    paddingHorizontal: 12,
+    paddingVertical: 4,
+  },
+  photoArrow: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.15)',
+    backgroundColor: 'rgba(0,0,0,0.45)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  rescue: { gap: 16 },
+  rescueTitle: { fontSize: 24, lineHeight: 34, fontWeight: '500' },
+  sosPill: { alignSelf: 'center', paddingVertical: 11 },
+  tag: {
+    alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    borderRadius: 999,
+    borderWidth: 1,
+    paddingHorizontal: 12,
+    paddingVertical: 4,
+  },
+  tagText: { fontSize: 12, lineHeight: 18, fontWeight: '600' },
+  records: { marginHorizontal: 16, marginTop: 64, gap: 12 },
+});
+
+const HEADLINE: HeadlineLine[] = [
+  { bn: 'খামার, ভেট ও দত্তক', en: 'Farm, Vet & Adoption', style: styles.headline },
+  { bn: 'প্রতিটি প্রাণীর যত্নে প্রাণোরা', en: 'Care for Every Animal', style: styles.headline },
+];

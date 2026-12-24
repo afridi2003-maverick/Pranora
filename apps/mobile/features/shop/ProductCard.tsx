@@ -1,5 +1,6 @@
 import React from 'react';
-import { View, Text, Image, TouchableOpacity } from 'react-native';
+import { Image } from 'react-native';
+import { View, Text, TouchableOpacity } from '../theme/primitives';
 import { useLocale } from '@pranora/i18n';
 import type { Product } from '@pranora/validation';
 
@@ -10,7 +11,7 @@ interface ProductCardProps {
 }
 
 export function ProductCard({ product, onAddToCart, cartQuantity = 0 }: ProductCardProps) {
-  const { isBangla } = useLocale();
+  const { isBangla, locale } = useLocale();
 
   const title = isBangla ? product.name_bn : product.name_en;
   const description = isBangla
@@ -86,11 +87,11 @@ export function ProductCard({ product, onAddToCart, cartQuantity = 0 }: ProductC
         <View className="flex-row items-center justify-between pt-2 border-t border-gray-100 mt-1">
           <View className="flex-row items-baseline gap-1">
             <Text className="text-base font-extrabold text-green-700">
-              ৳{currentPrice.toLocaleString('bn-BD')}
+              ৳{currentPrice.toLocaleString(locale === 'bn' ? 'bn-BD' : 'en-US')}
             </Text>
             {hasDiscount && (
               <Text className="text-xs text-gray-400 line-through">
-                ৳{product.price.toLocaleString('bn-BD')}
+                ৳{product.price.toLocaleString(locale === 'bn' ? 'bn-BD' : 'en-US')}
               </Text>
             )}
           </View>

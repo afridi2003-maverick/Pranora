@@ -1,15 +1,6 @@
 import React, { useState } from 'react';
-import {
-  View,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  ScrollView,
-  Image,
-  Switch,
-  ActivityIndicator,
-  StyleSheet,
-} from 'react-native';
+import { Image, Switch, StyleSheet } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, ScrollView, ActivityIndicator } from '../theme/primitives';
 import { useLocale } from '@pranora/i18n';
 import type { CreateListingPayload } from '@pranora/api';
 import type { SpeciesType, PetGender } from '@pranora/types';
@@ -310,7 +301,7 @@ export function CreateAdoptionListingForm({
           style={styles.input}
           value={areaText}
           onChangeText={setAreaText}
-          placeholder="যেমন: ধানমন্ডি, মিরপুর ১০"
+          placeholder={isBangla ? 'যেমন: ধানমন্ডি, মিরপুর ১০' : 'e.g. Dhanmondi, Mirpur 10'}
           placeholderTextColor="#9ca3af"
         />
 

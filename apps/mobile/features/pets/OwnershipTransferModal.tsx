@@ -40,7 +40,7 @@ export function OwnershipTransferModal({
   onTransfer,
   loadingHistory = false,
 }: OwnershipTransferModalProps) {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const { colors, radius, spacing } = useTheme();
   const [toUserId, setToUserId] = useState('');
   const [reason, setReason] = useState<OwnershipReason>('adoption');
@@ -228,7 +228,7 @@ export function OwnershipTransferModal({
                     {t(`pets:ownership.reasons.${item.reason}` as never)}
                   </Text>
                   <Text style={{ fontSize: 11, color: colors.textMuted }}>
-                    {formatDate(item.created_at)}
+                    {formatDate(item.created_at, locale)}
                   </Text>
                 </View>
                 {item.note ? (

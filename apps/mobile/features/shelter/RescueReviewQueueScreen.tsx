@@ -1,11 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import {
-  View,
-  Text,
-  ScrollView,
-  TouchableOpacity,
-  Linking,
-} from 'react-native';
+import { Linking } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity } from '../theme/primitives';
 import { useLocale } from '@pranora/i18n';
 import {
   getRescueReviewQueue,

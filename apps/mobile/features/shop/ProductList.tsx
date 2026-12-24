@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, ScrollView } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, ScrollView } from '../theme/primitives';
 import { useLocale } from '@pranora/i18n';
 import type { Product, CartItem, CreateShopOrderInput } from '@pranora/validation';
 import { ProductCard } from './ProductCard';
@@ -17,7 +17,7 @@ interface ProductListProps {
 }
 
 export function ProductList({ products, onPlaceOrder }: ProductListProps) {
-  const { isBangla } = useLocale();
+  const { isBangla, locale } = useLocale();
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
@@ -109,7 +109,7 @@ export function ProductList({ products, onPlaceOrder }: ProductListProps) {
       </View>
 
       {/* Category Horizontal Filter */}
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} className="mb-3">
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} className="mb-3" style={{ flexGrow: 0 }}>
         <View className="flex-row gap-2">
           {categories.map((cat) => (
             <TouchableOpacity
@@ -160,7 +160,7 @@ export function ProductList({ products, onPlaceOrder }: ProductListProps) {
               <Text className="text-white font-bold text-sm">🛒 {totalCartCount} Items</Text>
             </View>
             <Text className="text-white font-extrabold text-sm">
-              ৳{totalCartPrice.toLocaleString('bn-BD')} →
+              ৳{totalCartPrice.toLocaleString(locale === 'bn' ? 'bn-BD' : 'en-US')} →
             </Text>
           </TouchableOpacity>
         </View>

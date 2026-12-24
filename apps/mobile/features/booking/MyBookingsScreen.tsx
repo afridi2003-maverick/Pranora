@@ -1,11 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import {
-  View,
-  Text,
-  ScrollView,
-  TouchableOpacity,
-  ActivityIndicator,
-} from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, ActivityIndicator } from '../theme/primitives';
 import { useLocale } from '@pranora/i18n';
 import { AppBottomSheet, AppButton, AppTextField } from '../../components/ui';
 import {
@@ -304,8 +298,8 @@ export function MyBookingsScreen() {
                     borderColor: '#e5e7eb',
                   }}
                 >
-                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                    <View>
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
+                    <View style={{ flex: 1 }}>
                       <Text style={{ fontSize: 11, color: '#6b7280' }}>
                         {t('booking.summary.clinic')} • {booking.locationId}
                       </Text>
@@ -356,9 +350,11 @@ export function MyBookingsScreen() {
                   {isUpcomingActive && (
                     <View style={{ marginTop: 12, paddingTop: 10, borderTopWidth: 1, borderTopColor: '#f3f4f6' }}>
                       {cutoff.canModify ? (
-                        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <View style={{ gap: 8 }}>
                           <Text style={{ fontSize: 11, color: '#059669', fontWeight: '500' }}>
-                            ⏱ {cutoff.formattedRemaining} left to modify
+                            ⏱ {isBangla
+                              ? `পরিবর্তনের সময় বাকি: ${cutoff.formattedRemaining}`
+                              : `${cutoff.formattedRemaining} left to modify`}
                           </Text>
                           <View style={{ flexDirection: 'row', gap: 8 }}>
                             <TouchableOpacity

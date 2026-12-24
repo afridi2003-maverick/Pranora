@@ -42,7 +42,7 @@ export function checkRateLimit(
   return { allowed: true, remaining: limit - entry.count, retryAfterSec: 0 };
 }
 
-export function getClientIp(req: NextRequest): string | null {
+export function getClientIp(req: Request): string | null {
   // Vercel sets x-real-ip itself. In x-forwarded-for only the last entry was added by our
   // own proxy; everything before it is whatever the caller typed.
   const real = req.headers.get('x-real-ip')?.trim();

@@ -1,4 +1,4 @@
-import { createClient, SupabaseClient } from '@supabase/supabase-js';
+import { createClient, SupabaseClient, type SupabaseClientOptions } from '@supabase/supabase-js';
 import type { Database } from '@pranora/types';
 
 export type TypedSupabaseClient = SupabaseClient<Database>;
@@ -97,13 +97,15 @@ export function resolvePublicSupabaseConfig(
 
 export function createSupabaseClient(
   supabaseUrl: string,
-  supabaseKey: string
+  supabaseKey: string,
+  auth: Omit<NonNullable<SupabaseClientOptions<'public'>['auth']>, 'flowType'> = {}
 ): TypedSupabaseClient {
   const { url, key } = resolvePublicSupabaseConfig(supabaseUrl, supabaseKey);
   return createClient<Database>(url, key || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.dummy_anon_key', {
     auth: {
       persistSession: true,
       autoRefreshToken: true,
+      ...auth,
     },
   });
 }

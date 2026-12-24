@@ -4,6 +4,7 @@ import React from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useLocale } from '@pranora/i18n';
+import { BiText } from './BiText';
 import {
   Stethoscope,
   Syringe,
@@ -66,11 +67,11 @@ export const SERVICE_GROUPS: ServiceGroup[] = [
     descriptionEn: 'Verified vets, vaccine records, online consults, and instant AI guidance.',
     primaryHref: '/clinics',
     image: {
-      src: '/images/bento-health.webp',
+      src: '/images/farm-health-cow.webp',
       width: 1200,
       height: 900,
-      altBn: 'পরিচ্ছন্ন ক্লিনিকে স্টেথোস্কোপ দিয়ে কুকুরের স্বাস্থ্য পরীক্ষা করছেন পশু চিকিৎসক',
-      altEn: 'Veterinarian examining a dog with a stethoscope in a clean clinic',
+      altBn: 'সবুজ মাঠে গরুর স্বাস্থ্য পরীক্ষা করছেন পশু চিকিৎসক',
+      altEn: 'Veterinarian checking the health of a cow in a green pasture',
     },
     heroIcon: Stethoscope,
     items: [
@@ -124,11 +125,11 @@ export const SERVICE_GROUPS: ServiceGroup[] = [
     descriptionEn: 'Pet profiles, daily reminders, training, sitting, and walking.',
     primaryHref: '/pets',
     image: {
-      src: '/images/bento-care.webp',
+      src: '/images/farm-care-goats.webp',
       width: 1200,
       height: 900,
-      altBn: 'সকালের রোদে সবুজ পার্কে পোষা কুকুরকে নিয়ে হাঁটছেন অভিভাবক',
-      altEn: 'Pet parent walking a happy dog in a leafy park in warm morning light',
+      altBn: 'ধানখেতের আইল ধরে ছাগল ও ভেড়া নিয়ে হাঁটছেন কৃষক',
+      altEn: 'Farmer leading a goat and a sheep along a path beside a rice field',
     },
     heroIcon: PawPrint,
     items: [
@@ -187,11 +188,11 @@ export const SERVICE_GROUPS: ServiceGroup[] = [
     descriptionEn: 'Rapid injured-animal rescue reporting and verified pet adoption.',
     primaryHref: '/adoption',
     image: {
-      src: '/images/bento-community.webp',
+      src: '/images/rescue-volunteers.webp',
       width: 1200,
       height: 900,
-      altBn: 'উদ্ধারকৃত দেশি কুকুরকে পরম মমতায় জড়িয়ে ধরে আছেন স্বেচ্ছাসেবক',
-      altEn: 'Rescue volunteer gently hugging a rescued local dog in a sunlit courtyard',
+      altBn: 'উদ্ধারকৃত কুকুরের চিকিৎসায় একসাথে কাজ করছেন পশু চিকিৎসক ও স্বেচ্ছাসেবকেরা',
+      altEn: 'Vet and volunteers caring for a rescued dog during a check-up',
     },
     heroIcon: HeartHandshake,
     items: [
@@ -227,11 +228,11 @@ export const SERVICE_GROUPS: ServiceGroup[] = [
     descriptionEn: 'Nutritious pet food, medicine, and daily care accessories.',
     primaryHref: '/shop',
     image: {
-      src: '/images/bento-shopping.webp',
+      src: '/images/animal-shop.webp',
       width: 1200,
       height: 900,
-      altBn: 'কাঠের টেবিলে সাজানো পোষা প্রাণীর খাবার, বাটি, কলার ও খেলনা',
-      altEn: 'Pet food bowls, leather collar, leash, brush, and toys arranged on a wooden table',
+      altBn: 'পশুপাখির দোকানে সাজানো খাবার, খাঁচা, খেলনা ও যত্নের সামগ্রী',
+      altEn: 'Animal supply shop filled with pet food, cages, toys, and care products',
     },
     heroIcon: ShoppingBag,
     items: [
@@ -261,10 +262,10 @@ export function ServicesSection() {
         <div className="space-y-2">
           <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-stroke-subtle bg-app-card text-xs font-medium text-content-secondary">
             <span className="w-1.5 h-1.5 rounded-full bg-accent" aria-hidden="true" />
-            {isBangla ? 'সকল সেবা' : 'All Services'}
+            <BiText bn="সকল সেবা" en="All Services" />
           </span>
           <h2 id="all-services-heading" className="section-title text-content-primary">
-            {isBangla ? 'এক প্ল্যাটফর্মে সম্পূর্ণ পেট কেয়ার' : 'Complete care in one place'}
+            <BiText block bn="এক প্ল্যাটফর্মে প্রাণীর সম্পূর্ণ যত্ন" en="Complete care in one place" />
           </h2>
         </div>
 
@@ -272,7 +273,7 @@ export function ServicesSection() {
           href={`/${locale}/services`}
           className="group inline-flex items-center gap-1.5 self-start sm:self-auto px-4 py-2 rounded-full border border-stroke-medium bg-app-card hover:bg-app-elevated text-xs font-semibold text-content-primary transition-colors"
         >
-          <span>{isBangla ? 'সব সেবা দেখুন' : 'Explore all services'}</span>
+          <span><BiText bn="সব সেবা দেখুন" en="Explore all services" /></span>
           <ArrowUpRight className="w-3.5 h-3.5 arrow-nudge" aria-hidden="true" />
         </Link>
       </div>
@@ -307,7 +308,7 @@ export function ServicesSection() {
 
               <div className="relative z-10 flex items-center justify-between">
                 <span className="px-3 py-1 rounded-full bg-black/45 backdrop-blur-md border border-white/15 text-[11px] font-medium text-white">
-                  {isBangla ? group.headingBn : group.headingEn}
+                  <BiText bn={group.headingBn} en={group.headingEn} />
                 </span>
                 <span className="w-9 h-9 rounded-full bg-black/45 backdrop-blur-md border border-white/15 flex items-center justify-center text-green-300">
                   <HeroIcon className="w-4 h-4" aria-hidden="true" />
@@ -316,7 +317,7 @@ export function ServicesSection() {
 
               <div className="relative z-10 flex items-center justify-between text-xs font-medium text-white/90">
                 <span>
-                  {group.items.length} {isBangla ? 'টি সেবা' : 'services'}
+                  <BiText block bn={`${group.items.length} টি সেবা`} en={`${group.items.length} services`} />
                 </span>
               </div>
             </div>
@@ -342,10 +343,10 @@ export function ServicesSection() {
 
               <div className="relative z-10 space-y-2 max-w-md">
                 <h3 className="text-2xl sm:text-[28px] font-medium text-content-primary">
-                  {isBangla ? group.headingBn : group.headingEn}
+                  <BiText block bn={group.headingBn} en={group.headingEn} />
                 </h3>
                 <p className="text-sm text-content-secondary leading-relaxed">
-                  {isBangla ? group.descriptionBn : group.descriptionEn}
+                  <BiText block bn={group.descriptionBn} en={group.descriptionEn} />
                 </p>
               </div>
 
@@ -370,7 +371,7 @@ export function ServicesSection() {
                       }`}
                     >
                       <Icon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                      <span>{isBangla ? item.titleBn : item.titleEn}</span>
+                      <BiText bn={item.titleBn} en={item.titleEn} />
                       {item.badgeBn && (
                         <span
                           className={`ml-0.5 px-1.5 py-0.5 rounded-full text-[10px] leading-none font-semibold ${
@@ -379,7 +380,7 @@ export function ServicesSection() {
                               : 'bg-green-300 text-green-ink'
                           }`}
                         >
-                          {isBangla ? item.badgeBn : item.badgeEn}
+                          <BiText bn={item.badgeBn} en={item.badgeEn ?? item.badgeBn} />
                         </span>
                       )}
                     </Link>
@@ -391,7 +392,7 @@ export function ServicesSection() {
                 href={`/${locale}${group.primaryHref}`}
                 className="group relative z-10 inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-stroke-medium bg-app-elevated/50 hover:bg-btn-primary hover:text-btn-primary-text text-xs font-semibold text-content-primary transition-colors"
               >
-                <span>{isBangla ? 'আরও দেখুন' : 'Explore more'}</span>
+                <span><BiText bn="আরও দেখুন" en="Explore more" /></span>
                 <ArrowUpRight className="w-3.5 h-3.5 arrow-nudge" aria-hidden="true" />
               </Link>
             </div>

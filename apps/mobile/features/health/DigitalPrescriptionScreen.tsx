@@ -1,12 +1,6 @@
 import React, { useState } from 'react';
-import {
-  View,
-  Text,
-  ScrollView,
-  TouchableOpacity,
-  TextInput,
-  StyleSheet,
-} from 'react-native';
+import { StyleSheet } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, TextInput } from '../theme/primitives';
 import { useLocale } from '@pranora/i18n';
 import {
   createDigitalPrescription,
@@ -315,13 +309,13 @@ export function DigitalPrescriptionScreen() {
 
                   <View style={styles.medDetailsRow}>
                     <TextInput
-                      style={[styles.input, { flex: 1 }]}
+                      style={[styles.input, { flex: 1, minWidth: 0 }]}
                       placeholder={t.dosage}
                       value={m.dosage ?? ''}
                       onChangeText={(v) => handleUpdateMedicine(idx, { dosage: v })}
                     />
                     <TextInput
-                      style={[styles.input, { flex: 1 }]}
+                      style={[styles.input, { flex: 1, minWidth: 0 }]}
                       placeholder={t.frequency}
                       value={m.frequency ?? ''}
                       onChangeText={(v) => handleUpdateMedicine(idx, { frequency: v })}
@@ -453,14 +447,12 @@ const styles = StyleSheet.create({
     backgroundColor: '#fff',
     borderBottomWidth: 1,
     borderBottomColor: '#e5e7eb',
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+    gap: 10,
   },
   headerTitle: { fontSize: 20, fontWeight: '800', color: '#111827' },
   headerSubtitle: { fontSize: 12, color: '#6b7280', marginTop: 2 },
 
-  tabSwitch: { flexDirection: 'row', backgroundColor: '#f3f4f6', borderRadius: 8, padding: 2 },
+  tabSwitch: { flexDirection: 'row', alignSelf: 'flex-start', backgroundColor: '#f3f4f6', borderRadius: 8, padding: 2 },
   tabBtn: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 6 },
   tabBtnActive: { backgroundColor: '#2563eb' },
   tabBtnText: { fontSize: 12, fontWeight: '600', color: '#6b7280' },
@@ -485,7 +477,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#bfdbfe',
   },
-  patientRow: { flexDirection: 'row', justifyContent: 'space-between' },
+  patientRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'space-between' },
   patientName: { fontSize: 16, fontWeight: '800', color: '#1e3a8a' },
   patientMeta: { fontSize: 12, color: '#3b82f6', textTransform: 'capitalize' },
   ownerName: { fontSize: 13, fontWeight: '600', color: '#1e40af' },

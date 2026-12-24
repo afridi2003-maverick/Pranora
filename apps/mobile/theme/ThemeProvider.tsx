@@ -1,61 +1,19 @@
-import React, { createContext, useContext, useMemo, useState } from 'react';
-import { useColorScheme } from 'react-native';
-import {
-  darkColors,
-  lightColors,
-  radius,
-  spacing,
-  typography,
-  type ThemeColors,
-} from './tokens';
+import { useTheme as useAppTheme } from '../features/theme/theme';
+import { darkColors, lightColors, radius, spacing, typography, type ThemeColors } from './tokens';
 
-type ThemeMode = 'system' | 'light' | 'dark';
-
-interface ThemeContextValue {
-  mode: ThemeMode;
+interface ThemeTokens {
+  mode: 'light' | 'dark';
   isDark: boolean;
   colors: ThemeColors;
   spacing: typeof spacing;
   radius: typeof radius;
   typography: typeof typography;
-  setMode: (mode: ThemeMode) => void;
   toggleTheme: () => void;
 }
 
-const ThemeContext = createContext<ThemeContextValue>({
-  mode: 'system',
-  isDark: false,
-  colors: lightColors,
-  spacing,
-  radius,
-  typography,
-  setMode: () => {},
-  toggleTheme: () => {},
-});
-
-export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const systemScheme = useColorScheme();
-  const [mode, setMode] = useState<ThemeMode>('system');
-
-  const isDark = mode === 'system' ? systemScheme === 'dark' : mode === 'dark';
-
-  const value = useMemo<ThemeContextValue>(
-    () => ({
-      mode,
-      isDark,
-      colors: isDark ? darkColors : lightColors,
-      spacing,
-      radius,
-      typography,
-      setMode,
-      toggleTheme: () => setMode(isDark ? 'light' : 'dark'),
-    }),
-    [mode, isDark]
-  );
-
-  return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
-}
-
-export function useTheme(): ThemeContextValue {
-  return useContext(ThemeContext);
+/** Design tokens for components/ui. The chosen theme itself lives in features/theme, so the whole app switches together. */
+export function useTheme(): ThemeTokens {
+  const { theme, toggleTheme } = useAppTheme();
+  const isDark = theme === 'dark';
+  return { mode: theme, isDark, colors: isDark ? darkColors : lightColors, spacing, radius, typography, toggleTheme };
 }

@@ -1,12 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import {
-  View,
-  Text,
-  ScrollView,
-  TouchableOpacity,
-  TextInput,
-  StyleSheet,
-} from 'react-native';
+import { StyleSheet } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, TextInput } from '../theme/primitives';
 import { useLocale } from '@pranora/i18n';
 import {
   listOnlineConsultVets,

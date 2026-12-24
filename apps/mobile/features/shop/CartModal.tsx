@@ -22,7 +22,7 @@ export function CartModal({
   onRemoveItem,
   onProceedToCheckout,
 }: CartModalProps) {
-  const { isBangla } = useLocale();
+  const { isBangla, locale } = useLocale();
   const { colors, radius, spacing } = useTheme();
 
   const subtotal = items.reduce((acc, item) => {
@@ -88,7 +88,7 @@ export function CartModal({
                     {title}
                   </Text>
                   <Text style={{ fontSize: 12.5, fontWeight: '700', color: colors.accent }}>
-                    ৳{unitPrice.toLocaleString('bn-BD')}
+                    ৳{unitPrice.toLocaleString(locale === 'bn' ? 'bn-BD' : 'en-US')}
                   </Text>
 
                   <View
@@ -127,7 +127,7 @@ export function CartModal({
                     </View>
 
                     <Text style={{ fontSize: 13.5, fontWeight: '700', color: colors.text }}>
-                      ৳{(unitPrice * item.quantity).toLocaleString('bn-BD')}
+                      ৳{(unitPrice * item.quantity).toLocaleString(locale === 'bn' ? 'bn-BD' : 'en-US')}
                     </Text>
 
                     <Pressable
@@ -149,7 +149,7 @@ export function CartModal({
                 {isBangla ? 'সাবটোটাল' : 'Subtotal'}
               </Text>
               <Text style={{ fontSize: 13, fontWeight: '600', color: colors.text }}>
-                ৳{subtotal.toLocaleString('bn-BD')}
+                ৳{subtotal.toLocaleString(locale === 'bn' ? 'bn-BD' : 'en-US')}
               </Text>
             </View>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
@@ -157,7 +157,7 @@ export function CartModal({
                 {isBangla ? 'ডেলিভারি ফি' : 'Delivery Fee'}
               </Text>
               <Text style={{ fontSize: 13, fontWeight: '600', color: colors.text }}>
-                ৳{deliveryFee.toLocaleString('bn-BD')}
+                ৳{deliveryFee.toLocaleString(locale === 'bn' ? 'bn-BD' : 'en-US')}
               </Text>
             </View>
             <View
@@ -173,7 +173,7 @@ export function CartModal({
                 {isBangla ? 'সর্বমোট' : 'Total'}
               </Text>
               <Text style={{ fontSize: 17, fontWeight: '700', color: colors.accent }}>
-                ৳{total.toLocaleString('bn-BD')}
+                ৳{total.toLocaleString(locale === 'bn' ? 'bn-BD' : 'en-US')}
               </Text>
             </View>
           </View>

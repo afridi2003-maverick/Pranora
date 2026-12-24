@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useLocale } from '@pranora/i18n';
+import { BiText } from './BiText';
 import {
   PawPrint,
   Bell,
@@ -17,7 +18,7 @@ import {
 import { useSession } from '../hooks/useSession';
 
 export function LanguageHeader() {
-  const { t, locale, setLocale, isBangla } = useLocale();
+  const { locale, setLocale, isBangla } = useLocale();
   // Compare pages without regard to the language in the address
   const pathname = (usePathname() || '/').replace(/^\/(bn|en)(?=\/|$)/, `/${locale}`);
   const router = useRouter();
@@ -26,7 +27,8 @@ export function LanguageHeader() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
 
-  const isHome = pathname === `/${locale}` || pathname === `/${locale}/` || pathname === '/';
+  // Ignore which language the URL names, so the home header stays the same while switching
+  const isHome = /^\/(bn|en)?\/?$/.test(pathname);
 
   useEffect(() => {
     const saved =
@@ -71,29 +73,30 @@ export function LanguageHeader() {
     );
   };
 
-  const dashboardLink: { href: string; label: string; exact?: boolean } = {
+  const dashboardLink: { href: string; bn: string; en: string; exact?: boolean } = {
     href: `/${locale}/dashboard`,
-    label: t('dash-core:openDashboard'),
+    bn: 'ড্যাশবোর্ড',
+    en: 'Dashboard',
   };
   const dashboardActive = /^\/(bn|en)\/(dashboard|admin|superadmin)(\/|$)/.test(pathname);
 
-  const navLinks: { href: string; label: string; exact?: boolean }[] = [
-    { href: `/${locale}`, label: isBangla ? 'হোম' : 'Home', exact: true },
-    { href: `/${locale}/pets`, label: isBangla ? 'পোষা প্রাণী' : 'Pets' },
-    { href: `/${locale}/clinics`, label: isBangla ? 'ক্লিনিক' : 'Clinics' },
-    { href: `/${locale}/services`, label: isBangla ? 'সেবাসমূহ' : 'Services' },
-    { href: `/${locale}/shop`, label: isBangla ? 'পেট শপ' : 'Shop' },
-    { href: `/${locale}/adoption`, label: isBangla ? 'দত্তক' : 'Adoption' },
-    { href: `/${locale}/rescue/report`, label: isBangla ? 'উদ্ধার' : 'Rescue' },
-    { href: `/${locale}/assistant`, label: isBangla ? 'AI সহায়ক' : 'AI Vet' },
+  const navLinks: { href: string; bn: string; en: string; exact?: boolean }[] = [
+    { href: `/${locale}`, bn: 'হোম', en: 'Home', exact: true },
+    { href: `/${locale}/pets`, bn: 'পোষা প্রাণী', en: 'Pets' },
+    { href: `/${locale}/clinics`, bn: 'ক্লিনিক', en: 'Clinics' },
+    { href: `/${locale}/services`, bn: 'সেবাসমূহ', en: 'Services' },
+    { href: `/${locale}/shop`, bn: 'পেট শপ', en: 'Shop' },
+    { href: `/${locale}/adoption`, bn: 'দত্তক', en: 'Adoption' },
+    { href: `/${locale}/rescue/report`, bn: 'উদ্ধার', en: 'Rescue' },
+    { href: `/${locale}/assistant`, bn: 'AI সহায়ক', en: 'AI Vet' },
   ];
 
   const extraDrawerLinks = [
-    { href: `/${locale}/bookings`, label: isBangla ? 'আমার বুকিং' : 'My Bookings' },
-    { href: `/${locale}/reminders`, label: isBangla ? 'রিমাইন্ডার' : 'Reminders' },
-    { href: `/${locale}/vaccination`, label: isBangla ? 'টিকা ও স্বাস্থ্য' : 'Vaccines & Health' },
-    { href: `/${locale}/verify-email`, label: isBangla ? 'ইমেইল যাচাই' : 'Verify Email' },
-    { href: `/${locale}/provider/dashboard`, label: isBangla ? 'প্রোভাইডার পোর্টাল' : 'Provider Portal' },
+    { href: `/${locale}/bookings`, bn: 'আমার বুকিং', en: 'My Bookings' },
+    { href: `/${locale}/reminders`, bn: 'রিমাইন্ডার', en: 'Reminders' },
+    { href: `/${locale}/vaccination`, bn: 'টিকা ও স্বাস্থ্য', en: 'Vaccines & Health' },
+    { href: `/${locale}/verify-email`, bn: 'ইমেইল যাচাই', en: 'Verify Email' },
+    { href: `/${locale}/provider/dashboard`, bn: 'প্রোভাইডার পোর্টাল', en: 'Provider Portal' },
   ];
 
   const handleSignOut = async () => {
@@ -138,7 +141,7 @@ export function LanguageHeader() {
               overHero ? 'text-white' : 'text-content-primary'
             }`}
           >
-            {isBangla ? 'প্রাণোরা' : 'Pranora'}
+            <BiText block bn="প্রাণোরা" en="Pranora" />
           </span>
         </Link>
 
@@ -152,9 +155,7 @@ export function LanguageHeader() {
           aria-label="Main navigation"
         >
           {navLinks.map((item) => {
-            const active = item.exact
-              ? pathname === item.href || pathname === `${item.href}/`
-              : pathname.startsWith(item.href);
+            const active = item.exact ? isHome : pathname.startsWith(item.href);
 
             return (
               <Link
@@ -170,7 +171,7 @@ export function LanguageHeader() {
                       : 'text-content-secondary hover:text-content-primary hover:bg-app-elevated'
                 }`}
               >
-                {item.label}
+                <BiText bn={item.bn} en={item.en} />
               </Link>
             );
           })}
@@ -197,7 +198,7 @@ export function LanguageHeader() {
                   : 'hover:bg-app-elevated text-content-primary'
               }`}
             >
-              {isBangla ? 'EN' : 'বাং'}
+              <BiText bn="EN" en="বাং" />
             </button>
 
             <button
@@ -240,7 +241,7 @@ export function LanguageHeader() {
             className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-emergency-600 hover:bg-emergency-700 text-white text-xs font-semibold whitespace-nowrap transition-colors"
           >
             <Siren className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-            <span>{isBangla ? 'জরুরি' : 'SOS'}</span>
+            <span><BiText bn="জরুরি" en="SOS" /></span>
           </Link>
 
           {/* Login / Account */}
@@ -278,7 +279,7 @@ export function LanguageHeader() {
                     : 'border-stroke-medium bg-app-card text-content-primary hover:bg-app-elevated'
                 }`}
               >
-                {dashboardLink.label}
+                <BiText bn={dashboardLink.bn} en={dashboardLink.en} />
               </Link>
               <span
                 className={`hidden 2xl:inline-block text-xs font-medium max-w-[96px] truncate ${
@@ -296,7 +297,7 @@ export function LanguageHeader() {
                     : 'bg-app-card border border-stroke-medium text-content-primary hover:bg-app-elevated'
                 }`}
               >
-                {isBangla ? 'লগআউট' : 'Sign Out'}
+                <BiText bn="লগআউট" en="Sign Out" />
               </button>
             </div>
           ) : (
@@ -309,7 +310,7 @@ export function LanguageHeader() {
                     : 'border-stroke-medium bg-app-card text-content-primary hover:bg-app-elevated'
                 }`}
               >
-                {isBangla ? 'লগইন' : 'Sign In'}
+                <BiText bn="লগইন" en="Sign In" />
               </Link>
               <Link
                 href={`/${locale}/signup`}
@@ -319,7 +320,7 @@ export function LanguageHeader() {
                     : 'bg-btn-primary text-btn-primary-text hover:opacity-90'
                 }`}
               >
-                <span>{isBangla ? 'সাইন আপ' : 'Sign Up'}</span>
+                <span><BiText bn="সাইন আপ" en="Sign Up" /></span>
                 <ArrowUpRight className="w-3.5 h-3.5 arrow-nudge" aria-hidden="true" />
               </Link>
             </div>
@@ -354,7 +355,7 @@ export function LanguageHeader() {
           <nav className="grid grid-cols-2 gap-2" aria-label="Mobile navigation">
             {(isAuthenticated ? [dashboardLink, ...navLinks] : navLinks).map((item) => {
               const active = item.exact
-                ? pathname === item.href || pathname === `${item.href}/`
+                ? isHome
                 : pathname.startsWith(item.href);
               return (
                 <Link
@@ -366,7 +367,7 @@ export function LanguageHeader() {
                       : 'border-stroke-subtle text-content-primary hover:bg-app-elevated'
                   }`}
                 >
-                  {item.label}
+                  <BiText bn={item.bn} en={item.en} />
                 </Link>
               );
             })}
@@ -379,7 +380,7 @@ export function LanguageHeader() {
                 href={item.href}
                 className="px-3 py-2 rounded-[12px] text-xs font-medium text-content-secondary hover:text-content-primary hover:bg-app-elevated transition-colors"
               >
-                {item.label}
+                <BiText bn={item.bn} en={item.en} />
               </Link>
             ))}
           </div>
@@ -391,7 +392,7 @@ export function LanguageHeader() {
                 onClick={handleLanguageToggle}
                 className="px-3 py-1.5 rounded-full border border-stroke-subtle bg-app-elevated text-xs font-semibold text-content-primary cursor-pointer"
               >
-                {isBangla ? 'English' : 'বাংলা'}
+                <BiText bn="English" en="বাংলা" />
               </button>
               <button
                 type="button"
@@ -414,7 +415,7 @@ export function LanguageHeader() {
               <div className="flex items-center gap-2">
                 {isDemo && (
                   <span className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-warning-soft text-warning border border-warning-line">
-                    {isBangla ? 'ডেমো মোড' : 'Demo Mode'}
+                    <BiText bn="ডেমো মোড" en="Demo Mode" />
                   </span>
                 )}
                 <button
@@ -422,7 +423,7 @@ export function LanguageHeader() {
                   onClick={handleSignOut}
                   className="px-4 py-1.5 rounded-full border border-stroke-medium text-xs font-semibold text-content-primary cursor-pointer"
                 >
-                  {isBangla ? 'লগআউট' : 'Sign Out'}
+                  <BiText bn="লগআউট" en="Sign Out" />
                 </button>
               </div>
             ) : (
@@ -431,13 +432,13 @@ export function LanguageHeader() {
                   href={`/${locale}/login`}
                   className="px-3.5 py-1.5 rounded-full border border-stroke-medium bg-app-card text-content-primary text-xs font-semibold"
                 >
-                  {isBangla ? 'লগইন' : 'Sign In'}
+                  <BiText bn="লগইন" en="Sign In" />
                 </Link>
                 <Link
                   href={`/${locale}/signup`}
                   className="px-3.5 py-1.5 rounded-full bg-btn-primary text-btn-primary-text text-xs font-semibold"
                 >
-                  {isBangla ? 'সাইন আপ' : 'Sign Up'}
+                  <BiText bn="সাইন আপ" en="Sign Up" />
                 </Link>
               </div>
             )}

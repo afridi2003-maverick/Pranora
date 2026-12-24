@@ -1,13 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import {
-  View,
-  Text,
-  Modal,
-  TextInput,
-  TouchableOpacity,
-  ScrollView,
-  ActivityIndicator,
-} from 'react-native';
+import { Modal } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, ScrollView, ActivityIndicator } from '../theme/primitives';
 import { useLocale } from '@pranora/i18n';
 import {
   MOCK_VERIFIED_RESCUERS,
@@ -124,7 +117,7 @@ export function AssignRescuerModal({
           {/* Case Info */}
           <View className="p-3 rounded-xl bg-gray-50 border border-gray-200 mb-3">
             <Text className="text-xs font-mono text-gray-600 mb-1">
-              Case ID: {caseId}
+              {isBangla ? 'কেস আইডি:' : 'Case ID:'} {caseId}
             </Text>
             <View className="flex-row items-center gap-2 flex-wrap">
               {reportSpecies && (
@@ -225,7 +218,7 @@ export function AssignRescuerModal({
                       {rescuer.radius_km != null && (
                         <View className="px-1.5 py-0.5 rounded-full bg-gray-100">
                           <Text className="text-[10px] text-gray-600">
-                            🎯 {rescuer.radius_km}km
+                            🎯 {rescuer.radius_km} {isBangla ? 'কিমি' : 'km'}
                           </Text>
                         </View>
                       )}

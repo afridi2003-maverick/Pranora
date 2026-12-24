@@ -1,13 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import {
-  View,
-  Text,
-  Switch,
-  TouchableOpacity,
-  ScrollView,
-  StyleSheet,
-} from 'react-native';
-import { useLocale } from '@pranora/i18n';
+import { Switch, StyleSheet } from 'react-native';
+import { View, Text, TouchableOpacity, ScrollView } from '../theme/primitives';
+import { useLocale, formatDateTime } from '@pranora/i18n';
 import {
   getBookingReminders,
   scheduleBookingReminders,
@@ -171,7 +165,7 @@ export function BookingRemindersScreen({
                   : '1-Hour Reminder'}
             </Text>
             <Text style={styles.itemMeta}>
-              {new Date(rem.remindAt).toLocaleString(isBangla ? 'bn-BD' : 'en-US')}
+              {formatDateTime(rem.remindAt, locale)}
             </Text>
           </View>
           <View style={styles.badge}>

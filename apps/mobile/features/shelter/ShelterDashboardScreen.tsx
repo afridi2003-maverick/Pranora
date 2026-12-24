@@ -1,11 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import {
-  View,
-  Text,
-  ScrollView,
-  TouchableOpacity,
-} from 'react-native';
-import { useLocale } from '@pranora/i18n';
+import { View, Text, ScrollView, TouchableOpacity } from '../theme/primitives';
+import { useLocale, formatDate } from '@pranora/i18n';
 import {
   getMyShelterProfile,
   getShelterRescueQueue,
@@ -342,11 +337,11 @@ export function ShelterDashboardScreen() {
             cases.map((c) => (
               <View key={c.id} style={{ backgroundColor: '#ffffff', padding: 16, borderRadius: 12, borderWidth: 1, borderColor: '#e5e7eb' }}>
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 }}>
-                  <Text style={{ fontWeight: 'bold', color: '#111827' }}>Case #{c.id.slice(0, 8)}</Text>
+                  <Text style={{ fontWeight: 'bold', color: '#111827' }}>{locale === 'bn' ? 'কেস' : 'Case'} #{c.id.slice(0, 8)}</Text>
                   <Text style={{ fontSize: 11, color: '#10b981', fontWeight: '600' }}>{c.status.toUpperCase()}</Text>
                 </View>
                 <Text style={{ fontSize: 12, color: '#6b7280', marginBottom: 12 }}>
-                  Report: {c.report_id} • Started: {new Date(c.created_at).toLocaleDateString()}
+                  {locale === 'bn' ? 'রিপোর্ট:' : 'Report:'} {c.report_id} • {locale === 'bn' ? 'শুরু:' : 'Started:'} {formatDate(c.created_at, locale)}
                 </Text>
                 <TouchableOpacity
                   onPress={() => handleCloseCase(c.id)}

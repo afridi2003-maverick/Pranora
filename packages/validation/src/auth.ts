@@ -33,6 +33,30 @@ export const signUpSchema = z
     path: ['confirmPassword'],
   });
 
+const bdPhoneInputSchema = z.string().trim().transform(normalizeBdPhoneInput).pipe(phoneSchema);
+
+/** Login needs the phone and password chosen at sign up; there is no other way in. */
+export const loginSchema = z.object({
+  phone: bdPhoneInputSchema,
+  password: z.string().min(1, { message: 'Password is required' }).max(128),
+  locale: z.enum(['bn', 'en']).default('bn'),
+});
+
+/** The password is sent with the code so only the person who signed up can activate the account. */
+export const verifySignUpOtpSchema = z.object({
+  phone: bdPhoneInputSchema,
+  code: z.string().regex(/^\d{6}$/, { message: 'OTP must be 6 digits' }),
+  password: z.string().min(1).max(128),
+  fullName: z.string().trim().max(100).optional(),
+  email: emailSchema.optional(),
+  locale: z.enum(['bn', 'en']).default('bn'),
+});
+
+export const resendSignUpOtpSchema = z.object({
+  phone: bdPhoneInputSchema,
+  locale: z.enum(['bn', 'en']).default('bn'),
+});
+
 export type SignUpInput = z.input<typeof signUpSchema>;
 export type ValidatedSignUpInput = z.output<typeof signUpSchema>;
 

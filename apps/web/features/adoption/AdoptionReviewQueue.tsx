@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { useLocale } from '@pranora/i18n';
+import { useLocale, formatDate } from '@pranora/i18n';
 import { Button, Card, Chip } from '@pranora/ui';
 import {
   decideAdoptionApplication,
@@ -374,7 +374,7 @@ export function AdoptionReviewQueue() {
                       <div>
                         <span className="text-content-secondary">{t.appliedOn}:</span>{' '}
                         <span className="font-mono text-content-secondary">
-                          {new Date(app.createdAt).toLocaleDateString()}
+                          {formatDate(app.createdAt, locale)}
                         </span>
                       </div>
                     </div>

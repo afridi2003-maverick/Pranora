@@ -1,200 +1,245 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useLocale } from '@pranora/i18n';
-import { AlertCircle, Button, Card, CheckCircle2, Input, Lock, Mail, Phone, User } from '@pranora/ui';
-import { registerUserAccount } from '@pranora/api';
+import { Button, Input, Mail, Phone, User } from '@pranora/ui';
+import { createAuthApi, type AuthApiResponse } from '@pranora/api';
 import { signUpSchema } from '@pranora/validation';
+import { AuthCard } from '../../../../features/auth/AuthCard';
+import { OtpStep } from '../../../../features/auth/OtpStep';
+import { PasswordField } from '../../../../features/auth/PasswordField';
 import { useSession } from '../../../../hooks/useSession';
-import { authErrorMessage } from '../../../../lib/authErrors';
-import { sendConfirmationEmail } from '../../../../lib/confirmEmail';
 import { afterSignInPath, loginHref } from '../../../../lib/auth-redirect';
 
-const EMPTY = { fullName: '', email: '', phone: '', password: '', confirmPassword: '' };
-type Field = keyof typeof EMPTY;
-
-const FIELDS = [
-  { name: 'fullName', type: 'text', autoComplete: 'name', Icon: User },
-  { name: 'email', type: 'email', autoComplete: 'email', Icon: Mail },
-  { name: 'phone', type: 'tel', autoComplete: 'tel', Icon: Phone },
-  { name: 'password', type: 'password', autoComplete: 'new-password', Icon: Lock },
-  { name: 'confirmPassword', type: 'password', autoComplete: 'new-password', Icon: Lock },
-] as const;
-
-const FIELD_ERRORS: Record<Field, string> = {
-  fullName: 'fullNameRequired',
-  email: 'emailInvalid',
-  phone: 'phoneInvalid',
-  password: 'passwordWeak',
-  confirmPassword: 'passwordMismatch',
-};
+type FieldErrors = Partial<Record<'fullName' | 'phone' | 'email' | 'password' | 'confirmPassword', string>>;
 
 export default function SignUpPage() {
   const router = useRouter();
-  const { t, locale } = useLocale();
-  const { supabase, isConfigured, isAuthenticated } = useSession();
+  const { locale, isBangla, t } = useLocale();
+  const { isAuthenticated } = useSession();
 
-  const [values, setValues] = useState(EMPTY);
-  const [fieldErrors, setFieldErrors] = useState<Partial<Record<Field, string>>>({});
-  const [error, setError] = useState<string | null>(null);
+  const [fullName, setFullName] = useState('');
+  const [phone, setPhone] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+
   const [isLoading, setIsLoading] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [otpSent, setOtpSent] = useState<AuthApiResponse | null>(null);
   const [next, setNext] = useState<string>();
-  /** Set once the account exists: does it still need its email confirmed? */
-  const [created, setCreated] = useState<{ mustConfirm: boolean } | null>(null);
-  const [resent, setResent] = useState(false);
 
   useEffect(() => {
     setNext(new URLSearchParams(window.location.search).get('next') ?? undefined);
   }, []);
 
   useEffect(() => {
-    if (isAuthenticated) router.replace(afterSignInPath(locale));
+    if (isAuthenticated) {
+      router.replace(afterSignInPath(locale));
+    }
   }, [isAuthenticated, locale, router]);
 
-  const showFieldErrors = (fields: string[]) =>
-    setFieldErrors(
-      Object.fromEntries(
-        fields
-          .filter((field): field is Field => field in FIELD_ERRORS)
-          .map((field) => [field, t(`auth:signup.errors.${FIELD_ERRORS[field]}`)])
-      )
-    );
+  const clearFieldError = (field: keyof FieldErrors) => {
+    setFieldErrors((prev) => {
+      if (!prev[field]) return prev;
+      const next = { ...prev };
+      delete next[field];
+      return next;
+    });
+    if (errorMsg) setErrorMsg(null);
+  };
 
-  const sendLink = async () => {
-    setIsLoading(true);
-    setError(null);
-    setResent(false);
-    try {
-      const code = await sendConfirmationEmail(supabase, values.email.trim().toLowerCase(), locale);
-      if (code) setError(authErrorMessage(t, code));
-      else setResent(true);
-    } catch {
-      setError(authErrorMessage(t, 'send_failed'));
-    } finally {
-      setIsLoading(false);
+  const mapZodErrors = (issues: Array<{ path: (string | number)[]; message: string }>): FieldErrors => {
+    const errors: FieldErrors = {};
+    for (const issue of issues) {
+      const key = issue.path[0] as keyof FieldErrors | undefined;
+      if (!key || errors[key]) continue;
+
+      switch (key) {
+        case 'fullName':
+          errors.fullName = t('auth:signup.errors.fullNameRequired');
+          break;
+        case 'phone':
+          errors.phone = issue.message.toLowerCase().includes('required')
+            ? t('auth:signup.errors.phoneRequired')
+            : t('auth:signup.errors.phoneInvalid');
+          break;
+        case 'email':
+          errors.email = !email.trim()
+            ? t('auth:signup.errors.emailRequired')
+            : t('auth:signup.errors.emailInvalid');
+          break;
+        case 'password':
+          errors.password = t('auth:signup.errors.passwordWeak');
+          break;
+        case 'confirmPassword':
+          errors.confirmPassword = t('auth:signup.errors.passwordMismatch');
+          break;
+      }
     }
+    return errors;
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setError(null);
-    setFieldErrors({});
-    const input = { ...values, locale };
-    const parsed = signUpSchema.safeParse(input);
+    setErrorMsg(null);
+
+    const parsed = signUpSchema.safeParse({
+      fullName,
+      phone,
+      email,
+      password,
+      confirmPassword,
+      locale: isBangla ? 'bn' : 'en',
+    });
+
     if (!parsed.success) {
-      showFieldErrors(parsed.error.issues.map((issue) => String(issue.path[0])));
+      const nextErrors = mapZodErrors(parsed.error.issues);
+      setFieldErrors(nextErrors);
+      setErrorMsg(Object.values(nextErrors)[0] || t('auth:signup.errors.serverError'));
       return;
     }
 
+    setFieldErrors({});
     setIsLoading(true);
+
     try {
-      const res = await registerUserAccount(input);
+      const res = await createAuthApi().signUp(parsed.data, locale);
       if (!res.success) {
-        if (res.fieldErrors) showFieldErrors(Object.keys(res.fieldErrors));
-        setError(res.error ?? authErrorMessage(t));
+        setFieldErrors((res.fieldErrors ?? {}) as FieldErrors);
+        setErrorMsg(res.error ?? t('auth:signup.errors.serverError'));
         return;
       }
-      const mustConfirm = res.requiresEmailVerification === true;
-      setCreated({ mustConfirm });
-      if (mustConfirm) await sendLink();
-    } catch (err) {
-      console.error('Sign-up failed', err);
-      setError(t('auth:signup.errors.serverError'));
+      setOtpSent(res);
+    } catch {
+      setErrorMsg(t('auth:networkError'));
     } finally {
       setIsLoading(false);
     }
   };
 
+  if (otpSent) {
+    return (
+      <OtpStep
+        sent={otpSent}
+        password={password}
+        fullName={fullName.trim()}
+        email={email.trim()}
+        onBack={() => setOtpSent(null)}
+      />
+    );
+  }
+
   return (
-    <main className="min-h-[calc(100vh-80px)] flex items-center justify-center p-4 py-8 sm:py-12">
-      <div className="w-full max-w-md space-y-5">
-        <div className="text-center">
-          <h1 className="text-2xl sm:text-3xl font-bold text-accent">
-            {t(created ? 'auth:signup.successTitle' : 'auth:signup.title')}
-          </h1>
-          {!created && (
-            <p className="text-sm text-content-secondary mt-1">{t('auth:signup.subtitle')}</p>
-          )}
-        </div>
+    <AuthCard title={t('auth:signup.title')} subtitle={t('auth:signup.subtitle')} error={errorMsg}>
+      <form onSubmit={handleSubmit} noValidate className="space-y-4">
+        {/* Full Name */}
+        <Input
+          id="signup-fullname"
+          name="fullName"
+          type="text"
+          autoComplete="name"
+          required
+          label={`${t('auth:signup.fullNameLabel')} *`}
+          placeholder={t('auth:signup.fullNamePlaceholder')}
+          value={fullName}
+          onChange={(e) => {
+            setFullName(e.target.value);
+            clearFieldError('fullName');
+          }}
+          leftIcon={<User className="w-4 h-4" />}
+          error={fieldErrors.fullName}
+        />
 
-        <Card className="p-6 sm:p-8 bg-app-card shadow-2 rounded-xl border border-stroke-subtle">
-          {!isConfigured && (
-            <p className="p-3 mb-5 rounded-lg border border-warning-line bg-warning-soft text-warning text-sm">
-              {t('auth:signup.localModeBanner')}
-            </p>
-          )}
+        {/* Phone Number (mandatory) */}
+        <Input
+          id="signup-phone"
+          name="phone"
+          type="tel"
+          inputMode="tel"
+          autoComplete="tel"
+          required
+          aria-required="true"
+          label={`${t('auth:signup.phoneLabel')} *`}
+          placeholder={t('auth:signup.phonePlaceholder')}
+          value={phone}
+          onChange={(e) => {
+            setPhone(e.target.value);
+            clearFieldError('phone');
+          }}
+          leftIcon={<Phone className="w-4 h-4" />}
+          error={fieldErrors.phone}
+          className="font-mono text-base"
+        />
 
-          {error && (
-            <div
-              role="alert"
-              className="p-3 mb-5 text-sm text-danger bg-danger-soft rounded-lg border border-danger-line flex items-start gap-2"
-            >
-              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
-              <span>{error}</span>
-            </div>
-          )}
+        {/* Email Address */}
+        <Input
+          id="signup-email"
+          name="email"
+          type="email"
+          autoComplete="email"
+          required
+          label={`${t('auth:signup.emailLabel')} *`}
+          placeholder={t('auth:signup.emailPlaceholder')}
+          value={email}
+          onChange={(e) => {
+            setEmail(e.target.value);
+            clearFieldError('email');
+          }}
+          leftIcon={<Mail className="w-4 h-4" />}
+          error={fieldErrors.email}
+        />
 
-          {created ? (
-            <div className="space-y-4 text-center">
-              <CheckCircle2 className="mx-auto h-10 w-10 text-accent" aria-hidden="true" />
-              <p role="status" className="text-base text-content-primary">
-                {t(created.mustConfirm ? 'auth:signup.successVerifyEmail' : 'auth:signup.successDesc')}
-              </p>
-              {created.mustConfirm && (
-                <>
-                  <p className="break-all text-base font-semibold text-content-primary">
-                    {values.email.trim()}
-                  </p>
-                  {resent && (
-                    <p className="text-sm text-content-secondary">{t('auth:signup.linkSent')}</p>
-                  )}
-                  <Button variant="secondary" isFullWidth disabled={isLoading} onClick={sendLink}>
-                    {t('auth:signup.resendLink')}
-                  </Button>
-                </>
-              )}
-            </div>
-          ) : (
-            <form onSubmit={handleSubmit} noValidate className="space-y-4">
-              {FIELDS.map(({ name, type, autoComplete, Icon }) => (
-                <Input
-                  key={name}
-                  id={`signup-${name}`}
-                  name={name}
-                  type={type}
-                  autoComplete={autoComplete}
-                  required
-                  label={t(`auth:signup.${name}Label`)}
-                  placeholder={t(`auth:signup.${name}Placeholder`)}
-                  helperText={name === 'password' ? t('auth:errors.weakPassword') : undefined}
-                  value={values[name]}
-                  error={fieldErrors[name]}
-                  leftIcon={<Icon className="w-4 h-4" />}
-                  onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
-                    setValues((current) => ({ ...current, [name]: e.target.value }));
-                    setFieldErrors((current) => ({ ...current, [name]: undefined }));
-                  }}
-                />
-              ))}
-              <Button type="submit" variant="primary" size="lg" disabled={isLoading} isFullWidth>
-                {t(isLoading ? 'auth:signup.submitting' : 'auth:signup.submit')}
-              </Button>
-            </form>
-          )}
+        <PasswordField
+          id="signup-password"
+          label={t('auth:signup.passwordLabel')}
+          placeholder={t('auth:signup.passwordPlaceholder')}
+          autoComplete="new-password"
+          value={password}
+          onChange={(value) => {
+            setPassword(value);
+            clearFieldError('password');
+          }}
+          error={fieldErrors.password}
+        />
 
-          <div className="mt-6 pt-4 border-t border-stroke-subtle text-center text-sm text-content-secondary">
-            <span>{t('auth:signup.haveAccount')} </span>
-            <Link
-              href={loginHref(locale, next)}
-              className="inline-flex min-h-[48px] items-center font-semibold text-accent hover:underline"
-            >
-              {t('auth:signup.goToLogin')}
-            </Link>
-          </div>
-        </Card>
+        <PasswordField
+          id="signup-confirm-password"
+          label={t('auth:signup.confirmPasswordLabel')}
+          placeholder={t('auth:signup.confirmPasswordPlaceholder')}
+          autoComplete="new-password"
+          value={confirmPassword}
+          onChange={(value) => {
+            setConfirmPassword(value);
+            clearFieldError('confirmPassword');
+          }}
+          error={fieldErrors.confirmPassword}
+        />
+
+        <Button
+          type="submit"
+          variant="primary"
+          size="lg"
+          disabled={isLoading}
+          isFullWidth
+          className="mt-2"
+        >
+          {isLoading ? t('auth:signup.submitting') : t('auth:signup.submit')}
+        </Button>
+      </form>
+
+      <div className="mt-6 pt-4 border-t border-stroke-subtle text-center text-sm text-content-secondary">
+        <span>{t('auth:signup.haveAccount')} </span>
+        <Link
+          href={loginHref(locale, next)}
+          className="font-semibold text-accent hover:underline"
+        >
+          {t('auth:signup.goToLogin')}
+        </Link>
       </div>
-    </main>
+    </AuthCard>
   );
 }

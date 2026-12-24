@@ -27,6 +27,7 @@ function isPublicAuthPath(pathname: string): boolean {
   return (
     pathname.endsWith('/login') ||
     pathname.includes('/login/') ||
+    pathname.endsWith('/staff-login') ||
     pathname.endsWith('/signup') ||
     pathname.includes('/signup/') ||
     pathname.endsWith('/forgot-password') ||
@@ -125,6 +126,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const maintenance = settings.maintenance_mode;
   const isOpenPath =
     path === '/login' ||
+    path === '/staff-login' ||
     path.startsWith('/admin') ||
     path.startsWith('/superadmin') ||
     path.startsWith('/emergency');

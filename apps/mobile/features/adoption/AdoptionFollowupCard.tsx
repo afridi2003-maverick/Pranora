@@ -1,15 +1,7 @@
 import React, { useState } from 'react';
-import {
-  View,
-  Text,
-  TouchableOpacity,
-  TextInput,
-  Image,
-  ScrollView,
-  ActivityIndicator,
-  StyleSheet,
-} from 'react-native';
-import { useLocale } from '@pranora/i18n';
+import { Image, StyleSheet } from 'react-native';
+import { View, Text, TouchableOpacity, TextInput, ScrollView, ActivityIndicator } from '../theme/primitives';
+import { useLocale, formatDate } from '@pranora/i18n';
 import type { FollowupWithHandover } from './mockData';
 import { DISTRICT_MAP } from './mockData';
 
@@ -33,7 +25,7 @@ export function AdoptionFollowupCard({
   onSubmitFollowup,
   onBack,
 }: AdoptionFollowupCardProps) {
-  const { isBangla } = useLocale();
+  const { isBangla, locale } = useLocale();
   const [followups, setFollowups] = useState<FollowupWithHandover[]>(initialFollowups);
   const [selectedId, setSelectedId] = useState<string>(
     initialSelectedId || followups[0]?.followup.id || ''
@@ -190,7 +182,7 @@ export function AdoptionFollowupCard({
                 </View>
 
                 <Text style={styles.milestoneDate}>
-                  {new Date(f.due_on).toLocaleDateString()}
+                  {formatDate(f.due_on, locale)}
                 </Text>
 
                 <View
@@ -238,7 +230,7 @@ export function AdoptionFollowupCard({
                 </Text>
                 <Text style={styles.answeredDate}>
                   {isBangla ? 'তারিখ: ' : 'Date: '}
-                  {new Date(followup.answered_at!).toLocaleDateString()}
+                  {formatDate(followup.answered_at!, locale)}
                 </Text>
               </View>
               <View style={styles.verifiedBadge}>
@@ -435,8 +427,8 @@ export function AdoptionFollowupCard({
             </Text>
             <Text style={styles.waitSub}>
               {isBangla
-                ? `নির্ধারিত তারিখ: ${new Date(followup.due_on).toLocaleDateString()}`
-                : `Scheduled for: ${new Date(followup.due_on).toLocaleDateString()}`}
+                ? `নির্ধারিত তারিখ: ${formatDate(followup.due_on, locale)}`
+                : `Scheduled for: ${formatDate(followup.due_on, locale)}`}
             </Text>
           </View>
         )}

@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { Platform } from 'react-native';
 import {
   View,
   Text,
@@ -6,9 +7,8 @@ import {
   TouchableOpacity,
   SafeAreaView,
   KeyboardAvoidingView,
-  Platform,
   ActivityIndicator,
-} from 'react-native';
+} from '../../features/theme/primitives';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useLocale } from '@pranora/i18n';
 import {

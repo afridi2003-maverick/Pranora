@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { useLocale } from '@pranora/i18n';
+import { useLocale, formatDate } from '@pranora/i18n';
 import { Card, Button } from '@pranora/ui';
 import type { AdoptionApplicationWithListing } from '@pranora/api';
 import type { AdoptionApplicationStatus } from '@pranora/types';
@@ -30,7 +30,7 @@ export function AdoptionApplicationStatusTracker({
   onViewListing,
   onGoToHandover,
 }: AdoptionApplicationStatusTrackerProps) {
-  const { t, isBangla } = useLocale();
+  const { t, isBangla, locale } = useLocale();
   const [applications, setApplications] = useState<AdoptionApplicationWithListing[]>(initialApplications);
   const [errorId, setErrorId] = useState<string | null>(null);
   const [withdrawingId, setWithdrawingId] = useState<string | null>(null);
@@ -162,7 +162,7 @@ export function AdoptionApplicationStatusTracker({
                   </h3>
                   <p className="text-[11px] text-content-secondary">
                     {isBangla ? 'আবেদনের তারিখ: ' : 'Applied on: '}
-                    {new Date(application.created_at).toLocaleDateString()}
+                    {formatDate(application.created_at, locale)}
                   </p>
                 </div>
               </div>

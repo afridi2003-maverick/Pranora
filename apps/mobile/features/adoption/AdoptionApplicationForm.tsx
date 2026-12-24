@@ -1,15 +1,6 @@
 import React, { useState } from 'react';
-import {
-  View,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  ScrollView,
-  Image,
-  Switch,
-  ActivityIndicator,
-  StyleSheet,
-} from 'react-native';
+import { Image, Switch, StyleSheet } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, ScrollView, ActivityIndicator } from '../theme/primitives';
 import { useLocale } from '@pranora/i18n';
 import type { AdoptionListingRow, CreateApplicationPayload } from '@pranora/api';
 import type { HomeType } from '@pranora/types';

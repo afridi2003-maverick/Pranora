@@ -1,11 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import {
-  View,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  ScrollView,
-} from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, ScrollView } from '../theme/primitives';
 import { useLocale } from '@pranora/i18n';
 import type { LostFoundBoardItem } from '@pranora/api';
 import type { SpeciesType } from '@pranora/types';

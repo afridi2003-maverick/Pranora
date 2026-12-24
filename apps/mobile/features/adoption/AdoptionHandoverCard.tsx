@@ -1,14 +1,7 @@
 import React, { useState } from 'react';
-import {
-  View,
-  Text,
-  Image,
-  TouchableOpacity,
-  ScrollView,
-  ActivityIndicator,
-  StyleSheet,
-} from 'react-native';
-import { useLocale } from '@pranora/i18n';
+import { Image, StyleSheet } from 'react-native';
+import { View, Text, TouchableOpacity, ScrollView, ActivityIndicator } from '../theme/primitives';
+import { useLocale, formatDate } from '@pranora/i18n';
 import type { HandoverFullDetails } from './mockData';
 import { DISTRICT_MAP } from './mockData';
 
@@ -27,7 +20,7 @@ export function AdoptionHandoverCard({
   onGoToFollowup,
   onBack,
 }: AdoptionHandoverCardProps) {
-  const { isBangla } = useLocale();
+  const { isBangla, locale } = useLocale();
   const [details, setDetails] = useState<HandoverFullDetails>(initialDetails);
   const [isConfirming, setIsConfirming] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -168,8 +161,8 @@ export function AdoptionHandoverCard({
           <Text style={styles.partyTimestamp}>
             {isGiverConfirmed
               ? isBangla
-                ? `নিশ্চিত: ${new Date(handover.giver_confirmed_at!).toLocaleDateString()}`
-                : `Confirmed: ${new Date(handover.giver_confirmed_at!).toLocaleDateString()}`
+                ? `নিশ্চিত: ${formatDate(handover.giver_confirmed_at!, locale)}`
+                : `Confirmed: ${formatDate(handover.giver_confirmed_at!, locale)}`
               : isBangla
               ? 'দাতার নিশ্চিতকরণের অপেক্ষায়'
               : 'Awaiting giver confirmation'}
@@ -193,8 +186,8 @@ export function AdoptionHandoverCard({
           <Text style={styles.partyTimestamp}>
             {isAdopterConfirmed
               ? isBangla
-                ? `নিশ্চিত: ${new Date(handover.adopter_confirmed_at!).toLocaleDateString()}`
-                : `Confirmed: ${new Date(handover.adopter_confirmed_at!).toLocaleDateString()}`
+                ? `নিশ্চিত: ${formatDate(handover.adopter_confirmed_at!, locale)}`
+                : `Confirmed: ${formatDate(handover.adopter_confirmed_at!, locale)}`
               : isBangla
               ? 'গ্রহীতার নিশ্চিতকরণের অপেক্ষায়'
               : 'Awaiting adopter confirmation'}

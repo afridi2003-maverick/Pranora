@@ -1,13 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import {
-  View,
-  Text,
-  ScrollView,
-  TouchableOpacity,
-  ActivityIndicator,
-  Alert,
-  TextInput,
-} from 'react-native';
+import { Alert } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, ActivityIndicator, TextInput } from '../theme/primitives';
 import { useLocale } from '@pranora/i18n';
 import {
   listProviderBookings,
@@ -342,9 +335,9 @@ export function ProviderBookingsScreen({
   };
 
   return (
-    <View className="flex-1 bg-neutral-50 dark:bg-neutral-950">
+    <View className="flex-1 bg-neutral-50">
       {/* Header */}
-      <View className="px-4 pt-12 pb-3 bg-white dark:bg-neutral-900 border-b border-neutral-200 dark:border-neutral-800">
+      <View className="px-4 pt-12 pb-3 bg-white border-b border-neutral-200">
         <Text className="text-xl font-bold text-foreground">
           {t('booking.provider.title')}
         </Text>
@@ -354,7 +347,7 @@ export function ProviderBookingsScreen({
       </View>
 
       {/* Tabs */}
-      <View className="flex-row bg-white dark:bg-neutral-900 border-b border-neutral-200 dark:border-neutral-800">
+      <View className="flex-row bg-white border-b border-neutral-200">
         <TouchableOpacity
           className={`flex-1 py-3 items-center border-b-2 ${
             tab === 'pending' ? 'border-primary' : 'border-transparent'
@@ -440,7 +433,7 @@ export function ProviderBookingsScreen({
             return (
               <View
                 key={booking.id}
-                className="bg-white dark:bg-neutral-900 rounded-xl p-4 mb-3 border border-neutral-200 dark:border-neutral-800"
+                className="bg-white rounded-xl p-4 mb-3 border border-neutral-200"
               >
                 {/* Header: Code + Status */}
                 <View className="flex-row justify-between items-start mb-2">
@@ -471,13 +464,13 @@ export function ProviderBookingsScreen({
                 </View>
 
                 {/* Details */}
-                <View className="bg-neutral-50 dark:bg-neutral-800/50 p-2.5 rounded-lg mb-2">
+                <View className="bg-neutral-50 p-2.5 rounded-lg mb-2">
                   <Text className="text-xs text-content-secondary mb-0.5">
                     <Text className="font-medium text-foreground">{t('booking.summary.pet')}: </Text>
                     {booking.petId ? 'Pet #' + booking.petId.substring(0, 5) : (isBangla ? 'সাধারণ' : 'General')}
                   </Text>
                   <View className="flex-row justify-between items-center mb-0.5">
-                    <Text className="text-xs text-content-secondary">
+                    <Text className="flex-1 mr-2 text-xs text-content-secondary">
                       <Text className="font-medium text-foreground">{t('booking.summary.price')}: </Text>
                       ৳{booking.price ?? 500} ({booking.paymentMethod})
                       <Text
@@ -508,7 +501,7 @@ export function ProviderBookingsScreen({
                 </View>
 
                 {/* Actions */}
-                <View className="flex-row justify-end gap-2 pt-2 border-t border-neutral-100 dark:border-neutral-800">
+                <View className="flex-row justify-end gap-2 pt-2 border-t border-neutral-100">
                   {booking.status === 'pending' && (
                     <>
                       <TouchableOpacity
@@ -585,12 +578,12 @@ export function ProviderBookingsScreen({
       {/* Decline Note Modal */}
       {declineTargetId && (
         <View className="absolute inset-0 bg-black/50 justify-center items-center p-4">
-          <View className="bg-white dark:bg-neutral-900 rounded-2xl p-5 w-full max-w-sm border border-neutral-200 dark:border-neutral-800">
+          <View className="bg-white rounded-2xl p-5 w-full max-w-sm border border-neutral-200">
             <Text className="text-base font-bold text-foreground mb-2">
               {t('booking.provider.declineModal.title')}
             </Text>
             <TextInput
-              className="border border-neutral-300 dark:border-neutral-700 rounded-xl p-3 text-xs text-foreground bg-neutral-50 dark:bg-neutral-800 mb-3"
+              className="border border-neutral-300 rounded-xl p-3 text-xs text-foreground bg-neutral-50 mb-3"
               placeholder={t('booking.provider.declineModal.reasonPlaceholder')}
               placeholderTextColor="#9ca3af"
               multiline
@@ -600,7 +593,7 @@ export function ProviderBookingsScreen({
             />
             <View className="flex-row justify-end gap-2">
               <TouchableOpacity
-                className="px-3 py-2 rounded-lg bg-neutral-200 dark:bg-neutral-700"
+                className="px-3 py-2 rounded-lg bg-neutral-200"
                 onPress={() => setDeclineTargetId(null)}
               >
                 <Text className="text-xs font-semibold text-foreground">

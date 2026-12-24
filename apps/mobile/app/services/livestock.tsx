@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { Alert } from 'react-native';
 import {
   View,
   Text,
@@ -6,9 +7,8 @@ import {
   TouchableOpacity,
   TextInput,
   ActivityIndicator,
-  Alert,
   SafeAreaView,
-} from 'react-native';
+} from '../../features/theme/primitives';
 import { useRouter } from 'expo-router';
 import { useLocale } from '@pranora/i18n';
 import {
@@ -100,15 +100,15 @@ export default function MobileLivestockScreen() {
 
   const handleSubmit = async () => {
     if (!farmerName.trim()) {
-      Alert.alert('ত্রুটি', isBangla ? 'খামারির নাম লিখুন' : 'Enter farmer name');
+      Alert.alert(isBangla ? 'ত্রুটি' : 'Error', isBangla ? 'খামারির নাম লিখুন' : 'Enter farmer name');
       return;
     }
     if (!address.trim() || address.length < 5) {
-      Alert.alert('ত্রুটি', isBangla ? 'খামার বা বাড়ির পূর্ণ ঠিকানা লিখুন' : 'Enter farm address');
+      Alert.alert(isBangla ? 'ত্রুটি' : 'Error', isBangla ? 'খামার বা বাড়ির পূর্ণ ঠিকানা লিখুন' : 'Enter farm address');
       return;
     }
     if (!phone.trim() || phone.length < 8) {
-      Alert.alert('ত্রুটি', isBangla ? 'সঠিক মোবাইল নম্বর লিখুন' : 'Enter valid phone number');
+      Alert.alert(isBangla ? 'ত্রুটি' : 'Error', isBangla ? 'সঠিক মোবাইল নম্বর লিখুন' : 'Enter valid phone number');
       return;
     }
 
@@ -414,7 +414,7 @@ export default function MobileLivestockScreen() {
                     {isBangla ? h.nameBn : h.nameEn}
                   </Text>
                   <Text className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded">
-                    {h.distanceKm} km
+                    {h.distanceKm} {isBangla ? 'কিমি' : 'km'}
                   </Text>
                 </View>
                 <Text className="text-[10px] text-gray-500 mt-0.5">

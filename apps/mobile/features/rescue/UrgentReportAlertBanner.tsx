@@ -1,11 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import {
-  View,
-  Text,
-  TouchableOpacity,
-  ActivityIndicator,
-  StyleSheet,
-} from 'react-native';
+import { StyleSheet } from 'react-native';
+import { View, Text, TouchableOpacity, ActivityIndicator } from '../theme/primitives';
 import { useLocale } from '@pranora/i18n';
 import type { AnimalReportRow } from '@pranora/api';
 import { calculateEscalationCountdown } from '@pranora/api';

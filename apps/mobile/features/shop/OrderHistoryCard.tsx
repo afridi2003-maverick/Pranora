@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, TouchableOpacity } from 'react-native';
+import { View, Text, TouchableOpacity } from '../theme/primitives';
 import { useLocale } from '@pranora/i18n';
 import type { ShopOrder } from '@pranora/validation';
 
@@ -9,7 +9,7 @@ interface OrderHistoryCardProps {
 }
 
 export function OrderHistoryCard({ order, onCancelOrder }: OrderHistoryCardProps) {
-  const { isBangla } = useLocale();
+  const { isBangla, locale } = useLocale();
 
   const statusLabel: Record<string, { bn: string; en: string; color: string }> = {
     placed: { bn: 'গৃহীত হয়েছে', en: 'Placed', color: 'bg-blue-100 text-blue-700' },
@@ -50,7 +50,7 @@ export function OrderHistoryCard({ order, onCancelOrder }: OrderHistoryCardProps
               × {it.quantity}
             </Text>
             <Text className="text-xs font-semibold text-gray-900">
-              ৳{(it.unit_price * it.quantity).toLocaleString('bn-BD')}
+              ৳{(it.unit_price * it.quantity).toLocaleString(locale === 'bn' ? 'bn-BD' : 'en-US')}
             </Text>
           </View>
         ))}
@@ -67,7 +67,7 @@ export function OrderHistoryCard({ order, onCancelOrder }: OrderHistoryCardProps
 
         <View className="flex-row items-center gap-2">
           <Text className="text-sm font-extrabold text-green-700">
-            ৳{order.total.toLocaleString('bn-BD')}
+            ৳{order.total.toLocaleString(locale === 'bn' ? 'bn-BD' : 'en-US')}
           </Text>
 
           {canCancel && (

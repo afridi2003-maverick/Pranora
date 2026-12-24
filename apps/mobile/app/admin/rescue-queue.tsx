@@ -5,17 +5,15 @@
  */
 
 import React, { useState } from 'react';
+import { Modal, StyleSheet, Image } from 'react-native';
 import {
   View,
   Text,
   FlatList,
   TouchableOpacity,
-  Modal,
+  SafeAreaView,
   ScrollView,
-  StyleSheet,
-  Image,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+} from '../../features/theme/primitives';
 import { useLocale } from '@pranora/i18n';
 import type { UrgentRescueReportItem } from '@pranora/api';
 import type { UrgencyLevel, AnimalReportKind, SpeciesType } from '@pranora/types';

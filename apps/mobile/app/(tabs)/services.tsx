@@ -130,6 +130,15 @@ const SERVICE_CATEGORIES: ServiceCategoryGroup[] = [
         subtitleEn: 'Verified pet sitters & walkers',
       },
       {
+        id: 'livestock',
+        route: '/services/livestock',
+        icon: 'clinic',
+        titleBn: 'গবাদিপশু সেবা',
+        titleEn: 'Livestock Care',
+        subtitleBn: 'গরু, ছাগল, হাঁস ও মুরগির চিকিৎসা',
+        subtitleEn: 'Vet care for cattle, goats, ducks and chickens',
+      },
+      {
         id: 'grooming',
         route: '/services/grooming',
         icon: 'sparkles',

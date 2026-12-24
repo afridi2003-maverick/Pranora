@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, FlatList } from 'react-native';
+import { View, Text, FlatList } from '../theme/primitives';
 import { useLocale } from '@pranora/i18n';
 import type { AdoptionMatch } from '@pranora/validation';
 import { SmartMatchCard } from './SmartMatchCard';

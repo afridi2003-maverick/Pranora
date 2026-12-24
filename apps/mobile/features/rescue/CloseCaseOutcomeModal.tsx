@@ -1,13 +1,6 @@
 import React, { useState } from 'react';
-import {
-  View,
-  Text,
-  Modal,
-  ScrollView,
-  TouchableOpacity,
-  TextInput,
-  ActivityIndicator,
-} from 'react-native';
+import { Modal } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, TextInput, ActivityIndicator } from '../theme/primitives';
 import { useLocale } from '@pranora/i18n';
 import type { RescueOutcome } from '@pranora/types';
 
@@ -89,7 +82,7 @@ export function CloseCaseOutcomeModal({
                 🔒 {isBangla ? 'কেস সমাপ্তি ও ফলাফল' : 'Record Outcome & Close Case'}
               </Text>
               <Text className="text-[11px] font-mono text-gray-500">
-                Case #{caseId.slice(0, 8)} {animalSpecies && `· ${animalSpecies}`}
+                {isBangla ? 'কেস' : 'Case'} #{caseId.slice(0, 8)} {animalSpecies && `· ${animalSpecies}`}
               </Text>
             </View>
             <TouchableOpacity

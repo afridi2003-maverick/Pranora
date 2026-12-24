@@ -227,7 +227,9 @@ export const LocaleProvider: React.FC<LocaleProviderProps> = ({
       let resolved =
         (customDict ? lookupNested(customDict[ns] ?? customDict, cleanKey) : undefined) ??
         lookupNested(fallbackDict[ns], cleanKey) ??
-        lookupNested(fallbackDict.common, cleanKey);
+        lookupNested(fallbackDict.common, cleanKey) ??
+        // Some screens write the namespace with a dot: "booking.upcoming"
+        (hasNamespace ? undefined : lookupNested(fallbackDict, key));
 
       if (resolved === undefined) {
         return cleanKey;

@@ -38,7 +38,7 @@ export function MedicalHistory({
   isVet = false,
   loading = false,
 }: MedicalHistoryProps) {
-  const { t, isBangla } = useLocale();
+  const { t, isBangla, locale } = useLocale();
   const [activeTab, setActiveTab] = useState<'clinical' | 'documents'>('clinical');
   const [showUploadModal, setShowUploadModal] = useState(false);
   const [showAddRecordModal, setShowAddRecordModal] = useState(false);
@@ -158,7 +158,7 @@ export function MedicalHistory({
                           {item.diagnosis || 'Clinical Examination'}
                         </h4>
                         <span className="text-xs text-content-secondary">
-                          📅 {formatDate(item.visit_date)}
+                          📅 {formatDate(item.visit_date, locale)}
                         </span>
                       </div>
                       <Chip
@@ -263,7 +263,7 @@ export function MedicalHistory({
                     </div>
                     {item.document_date && (
                       <span className="text-xs text-content-secondary block">
-                        📅 {formatDate(item.document_date)}
+                        📅 {formatDate(item.document_date, locale)}
                       </span>
                     )}
                     <span className="text-[11px] text-content-secondary block truncate">

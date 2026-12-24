@@ -7,7 +7,7 @@ import {
   FlatList,
   SafeAreaView,
   ScrollView,
-} from 'react-native';
+} from '../theme/primitives';
 import { useRouter } from 'expo-router';
 import { useLocale } from '@pranora/i18n';
 import type { Article, ArticleCategory } from '@pranora/api';
@@ -93,11 +93,11 @@ export function TipsScreen({ initialArticles }: TipsScreenProps) {
     <SafeAreaView className="flex-1 bg-gray-50">
       {/* Header */}
       <View className="bg-white border-b border-gray-200 px-4 py-3 flex-row items-center justify-between">
-        <View className="flex-1">
+        <View className="flex-1 mr-3">
           <Text className="text-xl font-bold text-gray-900">
             📚 {t('tips:pageTitle')}
           </Text>
-          <Text className="text-xs text-gray-500 mt-0.5" numberOfLines={1}>
+          <Text className="text-xs text-gray-500 mt-0.5" numberOfLines={2}>
             {t('tips:pageSubtitle')}
           </Text>
         </View>

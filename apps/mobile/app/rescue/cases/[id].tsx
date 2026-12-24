@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, TouchableOpacity } from 'react-native';
+import { View, Text, TouchableOpacity } from '../../../features/theme/primitives';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useLocale } from '@pranora/i18n';
 import {
@@ -87,7 +87,7 @@ export default function RescueCaseScreen() {
           </Text>
         </TouchableOpacity>
         <Text className="text-xs font-bold text-gray-900 font-mono">
-          Case #{caseId.slice(0, 8)}
+          {isBangla ? 'কেস' : 'Case'} #{caseId.slice(0, 8)}
         </Text>
       </View>
 

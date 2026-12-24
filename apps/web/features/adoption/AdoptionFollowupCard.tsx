@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { useLocale } from '@pranora/i18n';
+import { useLocale, formatDate, formatDateTime } from '@pranora/i18n';
 import { Card, Button } from '@pranora/ui';
 import type { FollowupDetails } from '@pranora/api';
 import { DISTRICT_MAP } from '../../lib/districts';
@@ -26,7 +26,7 @@ export function AdoptionFollowupCard({
   onSubmitFollowup,
   onBack,
 }: AdoptionFollowupCardProps) {
-  const { isBangla } = useLocale();
+  const { isBangla, locale } = useLocale();
   const [followups, setFollowups] = useState<FollowupDetails[]>(initialFollowups);
   const [selectedId, setSelectedId] = useState<string>(
     initialSelectedId || followups[0]?.followup.id || ''
@@ -221,7 +221,7 @@ export function AdoptionFollowupCard({
                     {isBangla ? 'নির্ধারিত তারিখ:' : 'Due Date:'}
                   </p>
                   <p className="text-xs font-medium text-content-primary">
-                    {new Date(f.due_on).toLocaleDateString()}
+                    {formatDate(f.due_on, locale)}
                   </p>
                 </div>
 
@@ -260,7 +260,7 @@ export function AdoptionFollowupCard({
                 </h3>
                 <p className="text-xs text-content-secondary">
                   {isBangla ? 'জমা দেওয়ার তারিখ: ' : 'Submitted on: '}
-                  {new Date(followup.answered_at!).toLocaleString()}
+                  {formatDateTime(followup.answered_at!, locale)}
                 </p>
               </div>
 
@@ -494,8 +494,8 @@ export function AdoptionFollowupCard({
             </h4>
             <p className="text-xs text-content-secondary max-w-md mx-auto">
               {isBangla
-                ? `এই চেক-ইনটি আগামী ${new Date(followup.due_on).toLocaleDateString()} তারিখে উন্মুক্ত হবে। সময় হলে আপনাকে নোটিফিকেশনের মাধ্যমে মনে করিয়ে দেওয়া হবে।`
-                : `This check-in is scheduled for ${new Date(followup.due_on).toLocaleDateString()}. You will receive a notification reminder when it is due.`}
+                ? `এই চেক-ইনটি আগামী ${formatDate(followup.due_on, locale)} তারিখে উন্মুক্ত হবে। সময় হলে আপনাকে নোটিফিকেশনের মাধ্যমে মনে করিয়ে দেওয়া হবে।`
+                : `This check-in is scheduled for ${formatDate(followup.due_on, locale)}. You will receive a notification reminder when it is due.`}
             </p>
           </div>
         )}

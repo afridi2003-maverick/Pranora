@@ -31,6 +31,15 @@ if (fs.existsSync(pnpmDir)) {
   }
 }
 
+// Bundled images need @react-native/assets-registry, which pnpm only exposes to react-native itself
+const reactNativeDir = fs.realpathSync(path.join(projectRoot, 'node_modules/react-native'));
+config.resolver.extraNodeModules = {
+  ...(config.resolver.extraNodeModules || {}),
+  '@react-native/assets-registry': path.dirname(
+    require.resolve('@react-native/assets-registry/package.json', { paths: [reactNativeDir] })
+  ),
+};
+
 // Force a single React instance from apps/mobile/node_modules across all monorepo packages
 const mobileOrigin = path.join(projectRoot, 'package.json');
 config.resolver.resolveRequest = (context, moduleName, platform) => {

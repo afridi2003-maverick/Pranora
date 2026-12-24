@@ -1,13 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import {
-  View,
-  Text,
-  ScrollView,
-  TextInput,
-  Switch,
-  TouchableOpacity,
-  StyleSheet,
-} from 'react-native';
+import { Switch, StyleSheet } from 'react-native';
+import { View, Text, ScrollView, TextInput, TouchableOpacity } from '../theme/primitives';
 import { useLocale } from '@pranora/i18n';
 import {
   estimatePetTaxiFare,

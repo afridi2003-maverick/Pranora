@@ -9,9 +9,13 @@ import React, {
   useState,
 } from 'react';
 import {
+  accountToProfile,
+  createAuthApi,
   getProfile,
   getUserRoles,
   signOut as apiSignOut,
+  type AuthAccount,
+  type AuthApiResponse,
   type ProfileRow,
   type TypedSupabaseClient,
   type UserRoleRecord,
@@ -117,6 +121,8 @@ export interface SessionContextValue {
   /** Real backend, but nobody is signed in: actions must ask for sign-in, not pretend to work. */
   needsSignIn: boolean;
   refreshSession: () => Promise<void>;
+  /** Opens the session returned by a successful login or OTP check. */
+  startSession: (response: AuthApiResponse) => Promise<void>;
   signInDemo: (role?: DemoRole) => void;
   signOut: () => Promise<void>;
   authFetch: (input: string, init?: RequestInit) => Promise<Response>;
@@ -249,13 +255,44 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     [supabase, clearLocalSessionState]
   );
 
+  // Local development without Supabase: the account comes from /api/auth/session
+  const loadLocalAccount = useCallback(
+    (account: AuthAccount | null | undefined) => {
+      if (!account) {
+        clearLocalSessionState();
+        return;
+      }
+      setUser({ id: account.id, phone: account.phone, email: account.email });
+      setProfile(accountToProfile(account));
+      setRoles([{ user_id: account.id, role: account.role, status: 'verified' }]);
+      setProviderTypes([]);
+      setRolesStatus('ready');
+      setIsDemo(false);
+    },
+    [clearLocalSessionState]
+  );
+
+  const startSession = useCallback(
+    async (response: AuthApiResponse) => {
+      if (response.session) {
+        const { data, error } = await supabase.auth.setSession(response.session);
+        if (error) throw error;
+        await loadUserDetails(data.user, data.session?.access_token ?? null);
+      } else {
+        loadLocalAccount(response.user);
+      }
+    },
+    [supabase, loadUserDetails, loadLocalAccount]
+  );
+
   const handleSignOut = useCallback(async () => {
     try {
-      await apiSignOut(supabase);
+      if (configured) await apiSignOut(supabase);
+      else await createAuthApi().endSession();
     } finally {
       clearLocalSessionState();
     }
-  }, [supabase, clearLocalSessionState]);
+  }, [supabase, configured, clearLocalSessionState]);
 
   const refreshSession = useCallback(async () => {
     setIsLoading(true);
@@ -263,6 +300,10 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       const demo = savedDemo();
       if (demo) {
         showDemo(demo);
+        return;
+      }
+      if (!configured) {
+        loadLocalAccount((await createAuthApi().getSession()).user);
         return;
       }
 
@@ -289,10 +330,11 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     } finally {
       setIsLoading(false);
     }
-  }, [supabase, loadUserDetails, clearLocalSessionState, showDemo]);
+  }, [supabase, configured, loadUserDetails, loadLocalAccount, clearLocalSessionState, showDemo]);
 
   useEffect(() => {
     void refreshSession();
+    if (!configured) return;
 
     const { data: subscription } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === 'SIGNED_OUT' || !session) {
@@ -310,7 +352,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     return () => {
       subscription.subscription.unsubscribe();
     };
-  }, [supabase, refreshSession, loadUserDetails, clearLocalSessionState]);
+  }, [supabase, configured, refreshSession, loadUserDetails, clearLocalSessionState]);
 
   const authFetch = useCallback(
     async (input: string, init: RequestInit = {}) => {
@@ -356,11 +398,12 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
         isDemo,
         isDemoLoginEnabled,
         isLoading,
-        isAuthenticated: Boolean(user && (accessToken || isDemo)),
+        isAuthenticated: Boolean(user && (accessToken || isDemo || !configured)),
         isConfigured: configured,
         isLive: configured && !isDemo,
         needsSignIn: configured && !isDemo && !(user && accessToken),
         refreshSession,
+        startSession,
         signInDemo,
         signOut: handleSignOut,
         authFetch,

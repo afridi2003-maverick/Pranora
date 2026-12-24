@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useRef } from 'react';
+import { Platform, Switch, Linking, type FlatList as FlatListInstance } from 'react-native';
 import {
   View,
   Text,
@@ -8,10 +9,7 @@ import {
   SafeAreaView,
   ActivityIndicator,
   KeyboardAvoidingView,
-  Platform,
-  Switch,
-  Linking,
-} from 'react-native';
+} from '../theme/primitives';
 import { useRouter } from 'expo-router';
 import { useLocale } from '@pranora/i18n';
 import type { PetRow, AIMessageRow, AIConversationRow, EmergencyClinicPreview, ProposedBookingData, HandoffData } from '@pranora/api';
@@ -62,7 +60,7 @@ export function AIChatScreen({
   const [recordingSeconds, setRecordingSeconds] = useState(0);
   const [playingMessageId, setPlayingMessageId] = useState<string | null>(null);
   const recordingTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  const flatListRef = useRef<FlatList>(null);
+  const flatListRef = useRef<FlatListInstance>(null);
 
   useEffect(() => {
     return () => {
@@ -419,7 +417,7 @@ export function AIChatScreen({
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         {/* Header */}
-        <View className="bg-white px-4 py-3 border-b border-gray-200 flex-row items-center justify-between">
+        <View className="bg-white px-4 py-3 border-b border-gray-200">
           <View>
             <Text className="text-xl font-bold text-gray-900">
               🤖 {t('ai:pageTitle')}
@@ -428,7 +426,7 @@ export function AIChatScreen({
               {t('ai:disclaimer')}
             </Text>
           </View>
-          <View className="flex-row items-center gap-2">
+          <View className="flex-row flex-wrap" style={{ gap: 8, marginTop: 8 }}>
             <TouchableOpacity
               onPress={() => {
                 handleSendMessage(
@@ -610,7 +608,7 @@ export function AIChatScreen({
                         : 'text-gray-800'
                     }`}
                   >
-                    {item.content}
+                    {/^(msg-)?welcome/.test(item.id) ? t('ai:greeting') : item.content}
                   </Text>
 
                   {/* AI-2: Emergency First-Aid Tips */}

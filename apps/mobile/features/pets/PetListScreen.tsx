@@ -1,13 +1,6 @@
 import React, { useCallback, useState } from 'react';
-import {
-  View,
-  Text,
-  FlatList,
-  TouchableOpacity,
-  RefreshControl,
-  Alert,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Alert, RefreshControl } from 'react-native';
+import { View, Text, FlatList, TouchableOpacity, SafeAreaView } from '../theme/primitives';
 import { useLocale, formatPetAge } from '@pranora/i18n';
 import type { PetRow, BreedRow, AddPetPayload, PetOwnershipHistoryRow, OwnershipReason } from '@pranora/api';
 import { useTheme } from '../../theme/ThemeProvider';
@@ -115,7 +108,7 @@ export function PetListScreen({
 
   if (view === 'add' || view === 'edit') {
     return (
-      <SafeAreaView edges={['bottom', 'left', 'right']} style={{ flex: 1, backgroundColor: colors.bg }}>
+      <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }}>
         <PetForm
           breeds={breeds}
           initialValues={selectedPet ?? undefined}
@@ -131,7 +124,7 @@ export function PetListScreen({
   }
 
   return (
-    <SafeAreaView edges={['bottom', 'left', 'right']} style={{ flex: 1, backgroundColor: colors.bg }}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }}>
       {/* Action Bar */}
       <View
         style={{
@@ -229,7 +222,7 @@ export function PetListScreen({
                   </Text>
                   {item.weight_kg != null && (
                     <Text className="text-xs text-gray-600">
-                      ⚖️ {item.weight_kg} kg
+                      ⚖️ {item.weight_kg} {locale === 'bn' ? 'কেজি' : 'kg'}
                     </Text>
                   )}
                 </View>
@@ -239,14 +232,14 @@ export function PetListScreen({
                     onPress={() => handleStartEdit(item)}
                     className="flex-1 py-2 rounded-lg bg-gray-100 items-center"
                   >
-                    <Text className="text-xs font-semibold text-gray-800">{t('pets:edit')}</Text>
+                    <Text className="text-xs font-semibold text-gray-800 text-center">{t('pets:edit')}</Text>
                   </TouchableOpacity>
                   {onTransferPet && (
                     <TouchableOpacity
                       onPress={() => handleOpenTransfer(item)}
                       className="flex-1 py-2 rounded-lg bg-green-50 items-center border border-green-200"
                     >
-                      <Text className="text-xs font-semibold text-green-800">
+                      <Text className="text-xs font-semibold text-green-800 text-center">
                         🔄 {t('pets:ownership.transferButton')}
                       </Text>
                     </TouchableOpacity>
@@ -255,7 +248,7 @@ export function PetListScreen({
                     onPress={() => handleConfirmDelete(item)}
                     className="px-3 py-2 rounded-lg bg-red-50 items-center"
                   >
-                    <Text className="text-xs font-semibold text-red-600">{t('pets:delete')}</Text>
+                    <Text className="text-xs font-semibold text-red-600 text-center">{t('pets:delete')}</Text>
                   </TouchableOpacity>
                 </View>
               </View>
