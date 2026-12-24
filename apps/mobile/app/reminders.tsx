@@ -6,19 +6,17 @@
  */
 
 import React, { useState, useEffect } from 'react';
+import { Modal, Alert, StyleSheet } from 'react-native';
 import {
   View,
   Text,
   FlatList,
   TouchableOpacity,
   SafeAreaView,
-  Modal,
   TextInput,
   ScrollView,
-  Alert,
-  StyleSheet,
-} from 'react-native';
-import { useLocale } from '@pranora/i18n';
+} from '../features/theme/primitives';
+import { formatDateTime, formatNumber, useLocale } from '@pranora/i18n';
 import { listMyPets, type ReminderItem, type ReminderType, type CreateReminderParams } from '@pranora/api';
 
 // ── Mock Data ─────────────────────────────────────────────────────────────────
@@ -87,13 +85,6 @@ const TYPE_ICONS: ReminderTypeIconMap = {
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
-function formatRemindAt(iso: string): string {
-  return new Date(iso).toLocaleString('en-GB', {
-    day: 'numeric', month: 'short', year: 'numeric',
-    hour: '2-digit', minute: '2-digit',
-  });
-}
-
 function daysUntil(iso: string): number {
   return Math.ceil((new Date(iso).getTime() - Date.now()) / (1000 * 60 * 60 * 24));
 }
@@ -116,6 +107,7 @@ function AddReminderSheet({ pets, visible, onClose, onAdd, t }: AddReminderSheet
   const [time,       setTime]       = useState('');
   const [repeat,     setRepeat]     = useState(false);
   const [repeatDays, setRepeatDays] = useState('');
+  const { isBangla } = useLocale();
 
   function reset() {
     setTitle(''); setDate(''); setTime('');
@@ -125,7 +117,10 @@ function AddReminderSheet({ pets, visible, onClose, onAdd, t }: AddReminderSheet
 
   function handleAdd() {
     if (!title.trim() || !date || !time) {
-      Alert.alert('Missing fields', 'Please fill in title, date, and time.');
+      Alert.alert(
+        isBangla ? 'তথ্য অসম্পূর্ণ' : 'Missing fields',
+        isBangla ? 'শিরোনাম, তারিখ ও সময় পূরণ করুন।' : 'Please fill in title, date, and time.'
+      );
       return;
     }
     const remindAt = new Date(`${date}T${time}`).toISOString();
@@ -149,7 +144,7 @@ function AddReminderSheet({ pets, visible, onClose, onAdd, t }: AddReminderSheet
             <Text style={styles.sheetTitle}>{t('health:reminders.add_reminder')}</Text>
 
             {/* Pet */}
-            <Text style={styles.label}>Pet</Text>
+            <Text style={styles.label}>{isBangla ? 'প্রাণী' : 'Pet'}</Text>
             <View style={styles.chipRow}>
               {pets.map(p => (
                 <TouchableOpacity
@@ -239,7 +234,7 @@ function AddReminderSheet({ pets, visible, onClose, onAdd, t }: AddReminderSheet
             {/* Buttons */}
             <View style={styles.btnRow}>
               <TouchableOpacity style={styles.btnCancel} onPress={onClose}>
-                <Text style={styles.btnCancelText}>Cancel</Text>
+                <Text style={styles.btnCancelText}>{t('common:actions.cancel')}</Text>
               </TouchableOpacity>
               <TouchableOpacity style={styles.btnAdd} onPress={handleAdd}>
                 <Text style={styles.btnAddText}>{t('health:reminders.add_reminder')}</Text>
@@ -263,6 +258,7 @@ interface ReminderRowProps {
 }
 
 function ReminderRow({ item, petName: name, t, onDone, onDelete }: ReminderRowProps) {
+  const { locale, isBangla } = useLocale();
   const days = daysUntil(item.remindAt);
   const urgent = days <= 1;
 
@@ -284,8 +280,13 @@ function ReminderRow({ item, petName: name, t, onDone, onDelete }: ReminderRowPr
         </View>
         <Text style={styles.rowTitle} numberOfLines={1}>{item.title}</Text>
         <Text style={[styles.rowDate, urgent && styles.rowDateUrgent]}>
-          {formatRemindAt(item.remindAt)}
-          {days === 0 ? ' — আজ!' : days === 1 ? ' — আগামীকাল' : ` — ${days} দিন`}
+          {formatDateTime(item.remindAt, locale)}
+          {' — '}
+          {days <= 0
+            ? isBangla ? 'আজ!' : 'Today!'
+            : days === 1
+              ? isBangla ? 'আগামীকাল' : 'Tomorrow'
+              : isBangla ? `${formatNumber(days)} দিন` : `${days} days`}
         </Text>
       </View>
       <View style={styles.rowActions}>
@@ -307,7 +308,7 @@ export default function RemindersScreen({
 }: {
   initialPets?: Array<{ id: string; name: string; species: string }>;
 } = {}) {
-  const { t } = useLocale();
+  const { t, isBangla } = useLocale();
   const [pets, setPets] = useState(initialPets && initialPets.length > 0 ? initialPets : MOCK_PETS);
   const [reminders, setReminders] = useState<ReminderItem[]>(INITIAL_REMINDERS);
   const [showSheet, setShowSheet] = useState(false);
@@ -359,8 +360,8 @@ export default function RemindersScreen({
       t('health:reminders.delete'),
       t('health:reminders.delete_confirm'),
       [
-        { text: 'Cancel', style: 'cancel' },
-        { text: 'Delete', style: 'destructive', onPress: () =>
+        { text: isBangla ? 'বাতিল' : 'Cancel', style: 'cancel' },
+        { text: isBangla ? 'মুছুন' : 'Delete', style: 'destructive', onPress: () =>
             setReminders(prev => prev.filter(r => r.id !== id)) },
       ]
     );
@@ -370,7 +371,7 @@ export default function RemindersScreen({
     <SafeAreaView style={styles.safe}>
       {/* Header */}
       <View style={styles.header}>
-        <View>
+        <View style={{ flex: 1, marginRight: 12 }}>
           <Text style={styles.headerTitle}>🔔 {t('health:reminders.title')}</Text>
           <Text style={styles.headerSub}>{t('health:reminders.subtitle')}</Text>
         </View>

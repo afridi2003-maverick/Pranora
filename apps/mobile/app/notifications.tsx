@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, FlatList, TouchableOpacity, SafeAreaView } from 'react-native';
+import { View, Text, FlatList, TouchableOpacity, SafeAreaView } from '../features/theme/primitives';
 import { useLocale } from '@pranora/i18n';
 import type { NotificationItem } from '@pranora/api';
 
