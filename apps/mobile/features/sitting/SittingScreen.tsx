@@ -1,16 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import {
-  View,
-  Text,
-  ScrollView,
-  TouchableOpacity,
-  TextInput,
-  ActivityIndicator,
-  Modal,
-  Alert,
-  Linking,
-  StyleSheet,
-} from 'react-native';
+import { Modal, Alert, Linking, StyleSheet } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, TextInput, ActivityIndicator } from '../theme/primitives';
 import { useLocale } from '@pranora/i18n';
 import {
   SitterProfile,
@@ -253,10 +243,10 @@ export function SittingScreen() {
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipsScroll}>
             {[
               { id: 'all', label: t('sitting:areaFilter.all') },
-              { id: 'ধানমন্ডি', label: 'ধানমন্ডি' },
-              { id: 'গুলশান', label: 'গুলশান' },
-              { id: 'উত্তরা', label: 'উত্তরা' },
-              { id: 'মিরপুর', label: 'মিরপুর' },
+              { id: 'ধানমন্ডি', label: isBangla ? 'ধানমন্ডি' : 'Dhanmondi' },
+              { id: 'গুলশান', label: isBangla ? 'গুলশান' : 'Gulshan' },
+              { id: 'উত্তরা', label: isBangla ? 'উত্তরা' : 'Uttara' },
+              { id: 'মিরপুর', label: isBangla ? 'মিরপুর' : 'Mirpur' },
             ].map((area) => (
               <TouchableOpacity
                 key={area.id}
@@ -320,7 +310,7 @@ export function SittingScreen() {
                       </View>
                     </View>
                     <Text style={styles.ratingText}>
-                      ★ {s.rating} ({s.review_count} রিভিউ) • {s.experience_years} বছর অভিজ্ঞতা
+                      ★ {s.rating} ({s.review_count} {isBangla ? 'রিভিউ' : 'reviews'}) • {s.experience_years} {isBangla ? 'বছর অভিজ্ঞতা' : 'years experience'}
                     </Text>
                   </View>
                   <View style={styles.priceContainer}>

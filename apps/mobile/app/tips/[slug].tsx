@@ -1,11 +1,13 @@
 import React, { useEffect, useState } from 'react';
-import { View, ActivityIndicator } from 'react-native';
+import { View, Text, ActivityIndicator } from '../../features/theme/primitives';
 import { useLocalSearchParams } from 'expo-router';
 import { ArticleDetailScreen } from '../../features/tips';
+import { useLocale } from '@pranora/i18n';
 import type { Article } from '@pranora/api';
 import { getArticleBySlug, getRelatedArticles, MOCK_ARTICLES } from '@pranora/api';
 
 export default function ArticleDetailRoute() {
+  const { isBangla } = useLocale();
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const [article, setArticle] = useState<Article | null>(() => {
     return MOCK_ARTICLES.find((a) => a.slug === slug) ?? null;
@@ -36,7 +38,13 @@ export default function ArticleDetailRoute() {
   }
 
   if (!article) {
-    return null;
+    return (
+      <View className="flex-1 items-center justify-center bg-white px-6">
+        <Text className="text-sm text-gray-600 text-center">
+          {isBangla ? 'এই লেখাটি পাওয়া যায়নি।' : 'This article could not be found.'}
+        </Text>
+      </View>
+    );
   }
 
   return <ArticleDetailScreen article={article} relatedArticles={related} />;
