@@ -1,14 +1,14 @@
 import React, { useState } from 'react';
+import { Modal } from 'react-native';
 import {
   View,
   Text,
   TouchableOpacity,
   SafeAreaView,
   ScrollView,
-  Modal,
   TextInput,
   ActivityIndicator,
-} from 'react-native';
+} from '../../features/theme/primitives';
 import { useLocale } from '@pranora/i18n';
 import type { UserRole, VerificationStatus } from '@pranora/types';
 
@@ -250,7 +250,7 @@ export default function MobileRolesScreen() {
               <TextInput
                 value={regNo}
                 onChangeText={setRegNo}
-                placeholder="Registration / License No"
+                placeholder={isBangla ? 'রেজিস্ট্রেশন / লাইসেন্স নম্বর' : 'Registration / License No'}
                 className="border border-gray-200 rounded-xl px-4 py-3 text-sm text-gray-900 bg-gray-50 mb-4"
               />
 

@@ -1,5 +1,11 @@
 import React, { useState } from 'react';
-import { View, Text, TouchableOpacity, SafeAreaView, ActivityIndicator } from 'react-native';
+import {
+  View,
+  Text,
+  TouchableOpacity,
+  SafeAreaView,
+  ActivityIndicator,
+} from '../../features/theme/primitives';
 import { useLocale } from '@pranora/i18n';
 
 const BANGLADESH_DIVISIONS = [
