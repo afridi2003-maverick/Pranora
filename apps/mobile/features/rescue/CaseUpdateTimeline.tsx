@@ -1,12 +1,6 @@
 import React, { useState } from 'react';
-import {
-  View,
-  Text,
-  Image,
-  ScrollView,
-  TouchableOpacity,
-  Modal,
-} from 'react-native';
+import { Image, Modal } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity } from '../theme/primitives';
 import { useLocale } from '@pranora/i18n';
 import type { RescueCaseUpdateRow } from '@pranora/api';
 

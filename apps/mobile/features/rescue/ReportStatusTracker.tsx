@@ -1,12 +1,5 @@
 import React, { useState } from 'react';
-import {
-  View,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  ScrollView,
-  ActivityIndicator,
-} from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, ScrollView, ActivityIndicator } from '../theme/primitives';
 import { useLocale } from '@pranora/i18n';
 import type { MyReportStatusResponse } from '@pranora/api';
 import type { RescueStatus } from '@pranora/types';

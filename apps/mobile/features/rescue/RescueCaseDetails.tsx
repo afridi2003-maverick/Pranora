@@ -1,12 +1,6 @@
 import React, { useState } from 'react';
-import {
-  View,
-  Text,
-  Image,
-  ScrollView,
-  TouchableOpacity,
-  Linking,
-} from 'react-native';
+import { Image, Linking } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity } from '../theme/primitives';
 import { useLocale } from '@pranora/i18n';
 import type { RescueStatus, RescueOutcome } from '@pranora/types';
 import type { RescueCaseFullDetails } from './caseDetailMockData';
@@ -195,7 +189,7 @@ export function RescueCaseDetails({
                 {report.species} · {report.kind}
               </Text>
               <Text className="text-[11px] font-mono text-gray-400">
-                Case #{rescueCase.id.slice(0, 8)}
+                {isBangla ? 'কেস' : 'Case'} #{rescueCase.id.slice(0, 8)}
               </Text>
             </View>
           </View>

@@ -1,14 +1,6 @@
 import React, { useState } from 'react';
-import {
-  View,
-  Text,
-  Modal,
-  TextInput,
-  TouchableOpacity,
-  ScrollView,
-  ActivityIndicator,
-  StyleSheet,
-} from 'react-native';
+import { Modal, StyleSheet } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, ScrollView, ActivityIndicator } from '../theme/primitives';
 import { useLocale } from '@pranora/i18n';
 import type { LostFoundBoardItem } from '@pranora/api';
 
@@ -120,7 +112,7 @@ export function ReportSightingModal({
                 <Text style={styles.speciesText}>🐾 {item.species}</Text>
               </View>
               {item.area_text && (
-                <Text style={styles.areaText}>📍 {item.area_text} (~১ কিমি গ্রিড)</Text>
+                <Text style={styles.areaText}>📍 {item.area_text} {isBangla ? '(~১ কিমি গ্রিড)' : '(~1 km grid)'}</Text>
               )}
             </View>
 

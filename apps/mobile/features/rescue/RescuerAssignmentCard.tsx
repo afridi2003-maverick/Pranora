@@ -1,14 +1,6 @@
 import React, { useState } from 'react';
-import {
-  View,
-  Text,
-  Image,
-  TouchableOpacity,
-  Modal,
-  TextInput,
-  Linking,
-  ActivityIndicator,
-} from 'react-native';
+import { Image, Modal, Linking } from 'react-native';
+import { View, Text, TouchableOpacity, TextInput, ActivityIndicator } from '../theme/primitives';
 import { useLocale } from '@pranora/i18n';
 import type { AssignmentWithReport } from './assignmentMockData';
 
@@ -76,7 +68,7 @@ export function RescuerAssignmentCard({
               {report.species} · {report.kind}
             </Text>
             <Text className="text-[11px] font-mono text-gray-400">
-              Case #{rescueCase.id.slice(0, 8)}
+              {isBangla ? 'কেস' : 'Case'} #{rescueCase.id.slice(0, 8)}
             </Text>
           </View>
         </View>

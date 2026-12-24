@@ -1,11 +1,6 @@
 import React from 'react';
-import {
-  View,
-  Text,
-  Image,
-  TouchableOpacity,
-  StyleSheet,
-} from 'react-native';
+import { Image, StyleSheet } from 'react-native';
+import { View, Text, TouchableOpacity } from '../theme/primitives';
 import { useLocale } from '@pranora/i18n';
 import type { LostFoundBoardItem } from '@pranora/api';
 
@@ -51,7 +46,7 @@ export function LostFoundCard({ item, onOpenSightingModal }: LostFoundCardProps)
           <Text style={styles.areaText}>
             📍 {item.area_text || (isBangla ? 'নিকটবর্তী এলাকা' : 'Nearby Area')}
           </Text>
-          <Text style={styles.gridTag}>~১ কিমি</Text>
+          <Text style={styles.gridTag}>{isBangla ? '~১ কিমি' : '~1 km'}</Text>
         </View>
 
         {item.description && (
