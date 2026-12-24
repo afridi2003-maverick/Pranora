@@ -7,8 +7,8 @@
  */
 
 import React, { useState } from 'react';
-import { useLocale } from '@pranora/i18n';
-import { Button, Card, Chip, Input, Textarea } from '@pranora/ui';
+import { formatCurrency, formatDate, formatNumber, useLocale } from '@pranora/i18n';
+import { Button, Card, Chip } from '@pranora/ui';
 import {
   getMyClinic,
   getProviderEarnings,
@@ -16,356 +16,196 @@ import {
   listProviderPayouts,
   type ProviderEarningsSummary,
   type ProviderPayoutItem,
-  type TypedSupabaseClient,
 } from '@pranora/api';
+import type { RequestPayoutInput } from '@pranora/validation';
 import { useSession } from '../../../../hooks/useSession';
 import { useLiveData } from '../../../../hooks/useLiveData';
+import {
+  DashboardSection,
+  EmptyState,
+  FilterTabs,
+  PageHeading,
+  StatCard,
+} from '../../../../components/dashboard';
 import { LoadGate } from '../../../../components/LoadGate';
+import { useToast } from '../../../../components/ToastProvider';
 import { NoClinicNotice } from '../../../../features/provider/NoClinicNotice';
+import { PagerButtons } from '../../../../features/provider/PagerButtons';
+import { MIN_PAYOUT, PayoutForm } from '../../../../features/provider/PayoutForm';
+import { demoWork, requestDemoPayout } from '../../../../lib/demoWork';
+
+const STATUS_CHIP: Record<string, 'pending' | 'confirmed' | 'completed' | 'neutral'> = {
+  pending: 'pending',
+  processing: 'confirmed',
+  completed: 'completed',
+};
+const FILTERS = ['all', 'pending', 'processing', 'completed', 'rejected'] as const;
+const PAGE_SIZE = 20;
+
+interface PayoutData {
+  /** Null when the person has no clinic or shop. */
+  summary: ProviderEarningsSummary | null;
+  payouts: ProviderPayoutItem[];
+}
 
 export default function ProviderPayoutsPage() {
-  const { isBangla } = useLocale();
+  const { t, locale } = useLocale();
   const { supabase, isLive } = useSession();
-
-  const load = async (client: TypedSupabaseClient | null, id: string) => {
-    const [summary, payouts] = await Promise.all([
-      getProviderEarnings(client, id),
-      listProviderPayouts(client, id),
-    ]);
-    return { providerId: id, summary, payouts };
-  };
-  const [{ providerId, summary, payouts }, , loadState] = useLiveData<{
-    providerId: string | null;
-    summary: ProviderEarningsSummary | null;
-    payouts: ProviderPayoutItem[];
-  }>(
+  const { showToast } = useToast();
+  const [filter, setFilter] = useState<(typeof FILTERS)[number]>('all');
+  const [page, setPage] = useState(0);
+  const [isRequesting, setIsRequesting] = useState(false);
+  const [{ summary, payouts }, , loadState] = useLiveData<PayoutData>(
     async (client) => {
       const clinic = await getMyClinic(client);
-      if (!clinic) return { providerId: null, summary: null, payouts: [] };
-      return load(client, clinic.provider.id);
+      if (!clinic) return { summary: null, payouts: [] };
+      const [summary, payouts] = await Promise.all([
+        getProviderEarnings(client, clinic.provider.id),
+        listProviderPayouts(client, clinic.provider.id),
+      ]);
+      return {
+        summary: { ...summary, providerId: clinic.provider.id },
+        payouts,
+      };
     },
     {
-      empty: { providerId: null, summary: null, payouts: [] },
-      sample: () => load(null, 'demo-provider-1'),
+      empty: { summary: null, payouts: [] },
+      sample: () => {
+        const { earnings, payouts } = demoWork();
+        return { summary: { ...earnings }, payouts: [...payouts] };
+      },
     }
   );
-  const [showModal, setShowModal] = useState(false);
-  const [toast, setToast] = useState('');
+  const matching = payouts.filter((payout) => filter === 'all' || payout.status === filter);
 
-  // Form state
-  const [amount, setAmount] = useState('5000');
-  const [method, setMethod] = useState<'bkash' | 'nagad' | 'bank_transfer'>('bkash');
-  const [accountNumber, setAccountNumber] = useState('');
-  const [bankName, setBankName] = useState('');
-  const [branchName, setBranchName] = useState('');
-  const [notes, setNotes] = useState('');
-  const [submitting, setSubmitting] = useState(false);
-
-  const showToast = (msg: string) => {
-    setToast(msg);
-    setTimeout(() => setToast(''), 3000);
-  };
-
-  const handleRequestPayout = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const numAmt = parseFloat(amount);
-    if (!numAmt || numAmt < 500) {
-      showToast(isBangla ? 'সর্বনিম্ন উইথড্র ৫০০ টাকা' : 'Minimum withdrawal is 500 BDT');
-      return;
-    }
-    if (!providerId) return;
-    if (!accountNumber) {
-      showToast(isBangla ? 'অ্যাকাউন্ট নম্বর আবশ্যক' : 'Account number is required');
-      return;
-    }
-
-    setSubmitting(true);
-    try {
-      await requestProviderPayout(isLive ? supabase : null, {
-        providerId,
-        amount: numAmt,
-        method,
-        accountDetails: {
-          accountNumber,
-          bankName: method === 'bank_transfer' ? bankName : undefined,
-          branchName: method === 'bank_transfer' ? branchName : undefined,
-        },
-        notes: notes.trim() || undefined,
+  async function send(request: Omit<RequestPayoutInput, 'providerId'>) {
+    if (isLive) {
+      await requestProviderPayout(supabase, {
+        ...request,
+        providerId: summary!.providerId,
       });
-
-      showToast(isBangla ? 'উইথড্র অনুরোধ সফলভাবে পাঠানো হয়েছে!' : 'Withdrawal request submitted successfully!');
-      setShowModal(false);
-
-      loadState.reload();
-    } catch {
-      showToast(isBangla ? 'অনুরোধ ব্যর্থ হয়েছে' : 'Failed to submit withdrawal request');
-    } finally {
-      setSubmitting(false);
+    } else {
+      requestDemoPayout(request.amount, request.method, request.accountDetails.accountNumber);
     }
-  };
+    showToast({ type: 'success', message: t('dash-work:payouts.sent') });
+    setIsRequesting(false);
+    loadState.reload();
+  }
 
   return (
-    <main className="min-h-screen bg-app-bg py-8 px-4 font-bangla">
-      <div className="max-w-5xl mx-auto space-y-6">
-        {/* Toast */}
-        {toast && (
-          <div className="fixed top-4 right-4 z-50 bg-green-600 text-white text-xs px-4 py-2 rounded-xl shadow-lg">
-            {toast}
-          </div>
-        )}
-
-        {/* Header */}
-        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-          <div>
-            <h1 className="text-xl font-bold text-content-primary">
-              💼 {isBangla ? 'উপার্জন ও পে-আউট ড্যাশবোর্ড' : 'Earnings & Provider Payouts'}
-            </h1>
-            <p className="text-xs text-content-secondary mt-1">
-              {isBangla
-                ? 'অনলাইন বুকিং ও সেবার আয় ট্র্যাক করুন এবং সরাসরি বিকাশ, নগদ বা ব্যাংক অ্যাকাউন্টে উইথড্র করুন।'
-                : 'Track online service revenue and disburse earnings to your bKash, Nagad, or bank account.'}
-            </p>
-          </div>
-
-          <Button
-            variant="primary"
-            size="md"
-            onClick={() => setShowModal(true)}
-            disabled={!summary || summary.availableBalance < 500}
-          >
-            💸 {isBangla ? 'উইথড্র অনুরোধ করুন' : 'Request Payout'}
-          </Button>
-        </div>
-
-        <LoadGate state={loadState}>
-        {!providerId && <NoClinicNotice />}
-        {/* Earnings KPI Cards */}
-        {summary && (
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <Card className="p-4 border-stroke-subtle">
-              <p className="text-xs text-content-secondary">{isBangla ? 'মোট আয় (Gross)' : 'Gross Revenue'}</p>
-              <p className="text-xl font-extrabold text-content-primary mt-1">৳{summary.grossEarnings}</p>
-              <p className="text-[10px] text-content-secondary mt-0.5">{isBangla ? 'সব সফল বুকিং' : 'All paid bookings'}</p>
-            </Card>
-
-            <Card className="p-4 border-stroke-subtle">
-              <p className="text-xs text-content-secondary">{isBangla ? 'প্ল্যাটফর্ম ফি (১০%)' : 'Platform Fee (10%)'}</p>
-              <p className="text-xl font-extrabold text-warning mt-1">
-                ৳{summary.platformCommission}
-              </p>
-              <p className="text-[10px] text-content-secondary mt-0.5">{isBangla ? 'রক্ষণাবেক্ষণ ও গেটওয়ে' : 'Upkeep and gateway'}</p>
-            </Card>
-
-            <Card className="p-4 border-stroke-subtle">
-              <p className="text-xs text-content-secondary">{isBangla ? 'উইথড্র সম্পন্ন' : 'Total Paid Out'}</p>
-              <p className="text-xl font-extrabold text-content-primary mt-1">৳{summary.paidOut}</p>
-              <p className="text-[10px] text-content-secondary mt-0.5">{isBangla ? 'পূর্বে স্থানান্তরিত' : 'Already sent'}</p>
-            </Card>
-
-            <Card className="p-4 bg-app-tinted border-primary">
-              <p className="text-xs text-accent font-bold">
-                {isBangla ? 'উত্তোলনযোগ্য ব্যালেন্স' : 'Available Balance'}
-              </p>
-              <p className="text-xl font-black text-accent mt-1">
-                ৳{summary.availableBalance}
-              </p>
-              <p className="text-[10px] text-accent mt-0.5">{isBangla ? 'এখনই উত্তোলন করুন' : 'Ready to withdraw'}</p>
-            </Card>
-          </div>
-        )}
-
-        {/* Payout History List */}
-        <div className="space-y-3">
-          <h2 className="text-sm font-bold text-content-primary">
-            📋 {isBangla ? 'উইথড্র হিস্ট্রি' : 'Payout History'}
-          </h2>
-
-          {payouts.length === 0 ? (
-            <Card className="p-8 text-center text-content-secondary text-sm">
-              {isBangla ? 'এখনো কোনো পে-আউট হিস্ট্রি নেই' : 'No payout history yet.'}
-            </Card>
-          ) : (
-            <div className="space-y-2">
-              {payouts.map((po) => {
-                const isDone = po.status === 'completed';
-                const isPending = po.status === 'pending';
-                return (
-                  <Card key={po.id} className="p-3.5 border-stroke-subtle flex items-center justify-between">
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <span className="font-bold text-sm text-content-primary">৳{po.net_amount}</span>
-                        <Chip
-                          variant="filter"
-                          isSelected={isDone}
-                          label={po.status.toUpperCase()}
-                        />
-                        <span className="text-xs uppercase font-semibold text-content-secondary">
-                          • {po.payout_method}
-                        </span>
-                      </div>
-                      <p className="text-xs text-content-secondary mt-0.5">
-                        {po.account_details?.accountNumber && (
-                          <span>A/C: {po.account_details.accountNumber} • </span>
-                        )}
-                        {new Date(po.created_at).toLocaleDateString([], {
-                          year: 'numeric',
-                          month: 'short',
-                          day: 'numeric',
-                        })}
-                        {po.transaction_reference && (
-                          <span className="font-mono text-primary font-bold">
-                            {' '}
-                            (Ref: {po.transaction_reference})
-                          </span>
-                        )}
-                      </p>
-                    </div>
-
-                    <div className="text-right">
-                      <span className="text-xs text-content-secondary">
-                        {isDone
-                          ? isBangla ? '✓ পরিশোধিত' : 'Completed'
-                          : isPending
-                          ? isBangla ? '⏳ প্রক্রিয়াকরণাধীন' : 'In Review'
-                          : po.status}
-                      </span>
-                    </div>
-                  </Card>
-                );
-              })}
-            </div>
-          )}
-        </div>
-        </LoadGate>
-
-        {/* Withdrawal Request Modal */}
-        {showModal && (
-          <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
-            <Card className="p-6 max-w-md w-full space-y-4 bg-app-card border-stroke-subtle">
-              <h3 className="font-bold text-base text-content-primary">
-                {isBangla ? 'নতুন উইথড্র অনুরোধ' : 'Request Earnings Withdrawal'}
-              </h3>
-              <p className="text-xs text-content-secondary">
-                {isBangla
-                  ? `সর্বোচ্চ উত্তোলনযোগ্য ব্যালেন্স: ৳${summary?.availableBalance || 0}`
-                  : `Available for withdrawal: ৳${summary?.availableBalance || 0}`}
-              </p>
-
-              <form onSubmit={handleRequestPayout} className="space-y-3">
-                <div>
-                  <label htmlFor="payouts-1" className="text-xs font-semibold text-content-secondary block mb-1">
-                    {isBangla ? 'টাকার পরিমাণ (BDT) *' : 'Amount (BDT) *'}
-                  </label>
-                  <Input id="payouts-1"
-                    type="number"
-                    value={amount}
-                    onChange={(e) => setAmount(e.target.value)}
-                    min={500}
-                    max={summary?.availableBalance || 100000}
-                    className="w-full text-sm"
-                    required
-                  />
-                </div>
-
-                <div>
-                  <label className="text-xs font-semibold text-content-secondary block mb-1">
-                    {isBangla ? 'পেমেন্ট মাধ্যম *' : 'Payout Method *'}
-                  </label>
-                  <div className="grid grid-cols-3 gap-2">
-                    {(['bkash', 'nagad', 'bank_transfer'] as const).map((m) => (
-                      <button
-                        key={m}
-                        type="button"
-                        onClick={() => setMethod(m)}
-                        className={`text-xs py-2 px-2 rounded-lg font-bold border transition-all cursor-pointer ${
-                          method === m
-                            ? 'bg-green-600 text-white border-primary'
-                            : 'border-stroke-subtle text-content-secondary'
-                        }`}
-                      >
-                        {m === 'bkash' ? 'bKash' : m === 'nagad' ? 'Nagad' : 'Bank'}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <div>
-                  <label htmlFor="payouts-2" className="text-xs font-semibold text-content-secondary block mb-1">
-                    {method === 'bank_transfer'
-                      ? isBangla ? 'ব্যাংক হিসাব নম্বর *' : 'Bank Account Number *'
-                      : isBangla ? 'মোবাইল নম্বর (Wallet Number) *' : 'Wallet Phone Number *'}
-                  </label>
-                  <Input id="payouts-2"
-                    value={accountNumber}
-                    onChange={(e) => setAccountNumber(e.target.value)}
-                    placeholder={method === 'bank_transfer' ? '1234567890...' : '017XXXXXXXX'}
-                    className="w-full text-sm"
-                    required
-                  />
-                </div>
-
-                {method === 'bank_transfer' && (
-                  <>
-                    <div>
-                      <label htmlFor="payouts-3" className="text-xs font-semibold text-content-secondary block mb-1">
-                        {isBangla ? 'ব্যাংকের নাম *' : 'Bank Name *'}
-                      </label>
-                      <Input id="payouts-3"
-                        value={bankName}
-                        onChange={(e) => setBankName(e.target.value)}
-                        placeholder="e.g. BRAC Bank PLC"
-                        className="w-full text-sm"
-                        required
-                      />
-                    </div>
-                    <div>
-                      <label htmlFor="payouts-4" className="text-xs font-semibold text-content-secondary block mb-1">
-                        {isBangla ? 'শাখার নাম' : 'Branch Name'}
-                      </label>
-                      <Input id="payouts-4"
-                        value={branchName}
-                        onChange={(e) => setBranchName(e.target.value)}
-                        placeholder="e.g. Gulshan Branch"
-                        className="w-full text-sm"
-                      />
-                    </div>
-                  </>
+    <>
+      <PageHeading title={t('dash-work:payouts.title')} text={t('dash-work:payouts.text')} />
+      <LoadGate state={loadState}>
+        {!summary ? (
+          <NoClinicNotice />
+        ) : (
+          <div className="space-y-8">
+            <div className="space-y-3">
+              <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+                <StatCard
+                  label={t('dash-work:payouts.available')}
+                  value={formatCurrency(summary.availableBalance, locale)}
+                />
+                <StatCard
+                  label={t('dash-work:payouts.gross')}
+                  value={formatCurrency(summary.grossEarnings, locale)}
+                />
+                <StatCard
+                  label={t('dash-work:payouts.fee', {
+                    rate: formatNumber(Math.round(summary.commissionRate * 1000) / 10, locale),
+                  })}
+                  value={formatCurrency(summary.platformCommission, locale)}
+                />
+                <StatCard
+                  label={t('dash-work:payouts.paidOut')}
+                  value={formatCurrency(summary.paidOut, locale)}
+                />
+              </div>
+              <div className="flex flex-wrap items-center gap-3">
+                <Button
+                  onClick={() => setIsRequesting(true)}
+                  disabled={summary.availableBalance < MIN_PAYOUT}
+                >
+                  {t('dash-work:payouts.request')}
+                </Button>
+                {summary.availableBalance < MIN_PAYOUT && (
+                  <p className="text-base text-content-secondary">
+                    {t('dash-work:payouts.minimum', {
+                      amount: formatCurrency(MIN_PAYOUT, locale),
+                    })}
+                  </p>
                 )}
+              </div>
+            </div>
 
-                <div>
-                  <label htmlFor="payouts-5" className="text-xs font-semibold text-content-secondary block mb-1">
-                    {isBangla ? 'নোট (ঐচ্ছিক)' : 'Note (Optional)'}
-                  </label>
-                  <Textarea id="payouts-5"
-                    value={notes}
-                    onChange={(e) => setNotes(e.target.value)}
-                    placeholder="Weekly payout, etc."
-                    rows={2}
-                    className="w-full text-xs"
-                  />
-                </div>
-
-                <div className="flex justify-end gap-2 pt-2 border-t border-stroke-subtle">
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    disabled={submitting}
-                    onClick={() => setShowModal(false)}
-                  >
-                    {isBangla ? 'বাতিল' : 'Cancel'}
-                  </Button>
-                  <Button type="submit" variant="primary" size="sm" disabled={submitting}>
-                    {submitting
-                      ? isBangla ? 'পাঠানো হচ্ছে...' : 'Submitting...'
-                      : isBangla ? 'অনুরোধ নিশ্চিত করুন' : 'Confirm Request'}
-                  </Button>
-                </div>
-              </form>
-            </Card>
+            <DashboardSection title={t('dash-work:payouts.history')}>
+              <FilterTabs
+                label={t('dash-work:payouts.filter')}
+                value={filter}
+                onChange={(value) => {
+                  setPage(0);
+                  setFilter(value);
+                }}
+                options={FILTERS.map((value) => ({
+                  value,
+                  label: t(`dash-work:payouts.${value === 'all' ? 'all' : `status.${value}`}`),
+                }))}
+              />
+              {matching.length === 0 ? (
+                <EmptyState title={t('dash-work:payouts.empty')} />
+              ) : (
+                <ul className="space-y-3">
+                  {matching.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE).map((payout) => (
+                    <li key={payout.id}>
+                      <Card className="p-4 border-stroke-subtle flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <h3 className="text-base font-semibold text-content-primary">
+                            {formatCurrency(payout.net_amount, locale)} ·{' '}
+                            {t(`dash-work:payouts.methods.${payout.payout_method}`)}
+                          </h3>
+                          <p className="text-sm text-content-secondary break-words">
+                            {[
+                              formatDate(payout.created_at, locale),
+                              payout.account_details?.accountNumber &&
+                                t('dash-work:payouts.account', {
+                                  number: payout.account_details.accountNumber,
+                                }),
+                              payout.transaction_reference &&
+                                t('dash-work:payouts.reference', {
+                                  code: payout.transaction_reference,
+                                }),
+                            ]
+                              .filter(Boolean)
+                              .join(' · ')}
+                          </p>
+                        </div>
+                        <Chip
+                          variant="status"
+                          statusType={STATUS_CHIP[payout.status] ?? 'neutral'}
+                          label={t(`dash-work:payouts.status.${payout.status}`)}
+                          className="shrink-0"
+                        />
+                      </Card>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <PagerButtons
+                page={page}
+                hasMore={matching.length > (page + 1) * PAGE_SIZE}
+                onChange={setPage}
+              />
+            </DashboardSection>
           </div>
         )}
-      </div>
-    </main>
+      </LoadGate>
+      {isRequesting && summary && (
+        <PayoutForm
+          available={summary.availableBalance}
+          onSend={send}
+          onClose={() => setIsRequesting(false)}
+        />
+      )}
+    </>
   );
 }

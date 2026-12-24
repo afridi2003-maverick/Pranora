@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { useLocale } from '@pranora/i18n';
 import { Card, Button, Modal } from '@pranora/ui';
 import type { AnimalReportRow, PotentialDuplicateReport } from '@pranora/api';
+import { formatDateTime } from '../../lib/booking';
 
 interface DuplicateReportsCardProps {
   currentReport: AnimalReportRow;
@@ -72,27 +73,26 @@ export function DuplicateReportsCard({
       <Card className="p-4 bg-warning-soft border border-warning-line space-y-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2 text-warning">
-            <span className="text-xl">⚠️</span>
             <h4 className="text-sm font-bold">
               {isBangla
                 ? `সম্ভাব্য নকল রিপোর্ট শনাক্ত হয়েছে (${candidates.length})`
                 : `Potential Duplicate Reports Detected (${candidates.length})`}
             </h4>
           </div>
-          <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-warning-soft text-warning">
+          <span className="text-sm font-semibold px-2 py-0.5 rounded-full bg-warning-soft text-warning">
             {isBangla ? 'একই রিপোর্ট একত্র করুন' : 'Merge duplicates'}
           </span>
         </div>
 
-        <p className="text-xs text-warning leading-relaxed">
+        <p className="text-sm text-warning leading-relaxed">
           {isBangla
             ? 'একই ভৌগোলিক সীমার মধ্যে একই প্রজাতির প্রাণীর একাধিক রিপোর্ট পাওয়া গেছে। উদ্ধারকর্মীদের সমন্বয়ের সুবিধার্থে এগুলো একীভূত করতে পারেন।'
             : 'Multiple reports of the same species were submitted in close proximity. Compare and merge duplicates to avoid duplicated dispatch.'}
         </p>
 
         {mergeSuccessMsg && (
-          <div className="p-2.5 rounded-lg bg-app-tinted border border-stroke-medium text-accent text-xs font-semibold">
-            ✅ {mergeSuccessMsg}
+          <div className="p-2.5 rounded-lg bg-app-tinted border border-stroke-medium text-accent text-sm font-semibold">
+            {mergeSuccessMsg}
           </div>
         )}
 
@@ -114,21 +114,21 @@ export function DuplicateReportsCard({
                 />
                 <div className="min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-xs font-bold text-content-primary">
+                    <span className="text-sm font-bold text-content-primary">
                       #{dup.id.slice(0, 8)}
                     </span>
-                    <span className="text-[10px] px-2 py-0.5 rounded-full bg-app-elevated font-semibold uppercase text-content-primary">
+                    <span className="text-sm px-2 py-0.5 rounded-full bg-app-elevated font-semibold uppercase text-content-primary">
                       {dup.species}
                     </span>
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-app-elevated text-content-primary">
-                      📍 {Math.round(dup.distance_meters)} {isBangla ? 'মিটার দূরে' : 'm away'}
+                    <span className="text-sm font-bold px-2 py-0.5 rounded-full bg-app-elevated text-content-primary">
+                      {Math.round(dup.distance_meters)} {isBangla ? 'মিটার দূরে' : 'm away'}
                     </span>
                   </div>
-                  <p className="text-xs text-content-secondary truncate mt-1">
+                  <p className="text-sm text-content-secondary truncate mt-1">
                     {dup.description || dup.area_text || (isBangla ? 'কোনো বিবরণ নেই' : 'No description')}
                   </p>
-                  <p className="text-[10px] text-content-secondary mt-0.5">
-                    🕒 {new Date(dup.created_at).toLocaleString(isBangla ? 'bn-BD' : 'en-US')}
+                  <p className="text-sm text-content-secondary mt-0.5">
+                    {formatDateTime(dup.created_at, isBangla)}
                   </p>
                 </div>
               </div>
@@ -136,10 +136,9 @@ export function DuplicateReportsCard({
               <div className="flex items-center gap-2 flex-shrink-0 self-end sm:self-center">
                 <Button
                   variant="secondary"
-                  size="sm"
                   onClick={() => handleOpenCompare(dup)}
                 >
-                  🔍 {isBangla ? 'তুলনা ও একীভূত' : 'Compare & Merge'}
+                  {isBangla ? 'তুলনা ও একীভূত' : 'Compare & Merge'}
                 </Button>
               </div>
             </div>
@@ -155,7 +154,7 @@ export function DuplicateReportsCard({
           title={isBangla ? 'রিপোর্ট তুলনা ও একীভূতকরণ' : 'Compare & Merge Reports'}
         >
           <div className="space-y-5 max-w-2xl">
-            <p className="text-xs text-content-secondary">
+            <p className="text-sm text-content-secondary">
               {isBangla
                 ? 'উভয় রিপোর্টের ছবি ও বিবরণ যাচাই করুন। একীভূত করলে নকল রিপোর্টটি বন্ধ হবে এবং এর প্রমাণাদি বর্তমান কেসে স্থানান্তরিত হবে।'
                 : 'Review details side-by-side. Merging will close the duplicate report and transfer its evidence into primary case.'}
@@ -166,10 +165,10 @@ export function DuplicateReportsCard({
               {/* Primary Report */}
               <div className="p-3.5 rounded-xl border border-stroke-medium bg-app-tinted space-y-2">
                 <div className="flex items-center justify-between border-b border-stroke-medium pb-2">
-                  <span className="text-xs font-bold text-accent">
-                    👑 {isBangla ? 'মূল রিপোর্ট (লক্ষ্য)' : 'Primary Report (Target)'}
+                  <span className="text-sm font-bold text-accent">
+                    {isBangla ? 'মূল রিপোর্ট (লক্ষ্য)' : 'Primary Report (Target)'}
                   </span>
-                  <span className="text-[10px] font-semibold text-accent">
+                  <span className="text-sm font-semibold text-accent">
                     #{currentReport.id.slice(0, 8)}
                   </span>
                 </div>
@@ -181,11 +180,11 @@ export function DuplicateReportsCard({
                   alt="Primary report"
                   className="w-full h-36 rounded-lg object-cover border border-stroke-medium"
                 />
-                <div className="text-xs space-y-1">
+                <div className="text-sm space-y-1">
                   <p><span className="font-semibold">{isBangla ? 'প্রজাতি:' : 'Species:'}</span> {currentReport.species}</p>
                   <p><span className="font-semibold">{isBangla ? 'জরুরিতা:' : 'Urgency:'}</span> {currentReport.urgency}</p>
                   <p><span className="font-semibold">{isBangla ? 'এলাকা:' : 'Area:'}</span> {currentReport.area_text || '—'}</p>
-                  <p className="text-[11px] text-content-secondary line-clamp-3">
+                  <p className="text-sm text-content-secondary line-clamp-3">
                     <span className="font-semibold text-content-primary">{isBangla ? 'বিবরণ:' : 'Description:'}</span>{' '}
                     {currentReport.description || '—'}
                   </p>
@@ -195,10 +194,10 @@ export function DuplicateReportsCard({
               {/* Duplicate Candidate Report */}
               <div className="p-3.5 rounded-xl border border-warning-line bg-warning-soft space-y-2">
                 <div className="flex items-center justify-between border-b border-warning-line pb-2">
-                  <span className="text-xs font-bold text-warning">
-                    📑 {isBangla ? 'সম্ভাব্য নকল রিপোর্ট' : 'Candidate Duplicate'}
+                  <span className="text-sm font-bold text-warning">
+                    {isBangla ? 'সম্ভাব্য নকল রিপোর্ট' : 'Candidate Duplicate'}
                   </span>
-                  <span className="text-[10px] font-semibold text-warning">
+                  <span className="text-sm font-semibold text-warning">
                     #{selectedCandidate.id.slice(0, 8)}
                   </span>
                 </div>
@@ -210,11 +209,11 @@ export function DuplicateReportsCard({
                   alt="Candidate report"
                   className="w-full h-36 rounded-lg object-cover border border-warning-line"
                 />
-                <div className="text-xs space-y-1">
+                <div className="text-sm space-y-1">
                   <p><span className="font-semibold">{isBangla ? 'প্রজাতি:' : 'Species:'}</span> {selectedCandidate.species}</p>
                   <p><span className="font-semibold">{isBangla ? 'দূরত্ব:' : 'Distance:'}</span> ~{Math.round(selectedCandidate.distance_meters)}m</p>
                   <p><span className="font-semibold">{isBangla ? 'এলাকা:' : 'Area:'}</span> {selectedCandidate.area_text || '—'}</p>
-                  <p className="text-[11px] text-content-secondary line-clamp-3">
+                  <p className="text-sm text-content-secondary line-clamp-3">
                     <span className="font-semibold text-content-primary">{isBangla ? 'বিবরণ:' : 'Description:'}</span>{' '}
                     {selectedCandidate.description || '—'}
                   </p>
@@ -223,7 +222,7 @@ export function DuplicateReportsCard({
             </div>
 
             {errorMessage && (
-              <div className="p-2.5 rounded-lg bg-danger-soft text-danger text-xs font-semibold">
+              <div className="p-2.5 rounded-lg bg-danger-soft text-danger text-sm font-semibold">
                 {errorMessage}
               </div>
             )}
@@ -232,7 +231,6 @@ export function DuplicateReportsCard({
             <div className="pt-3 border-t border-stroke-subtle flex items-center justify-end gap-2">
               <Button
                 variant="ghost"
-                size="sm"
                 onClick={() => setIsComparing(false)}
                 disabled={isMerging}
               >
@@ -241,13 +239,12 @@ export function DuplicateReportsCard({
 
               <Button
                 variant="primary"
-                size="sm"
                 onClick={handleExecuteMerge}
                 disabled={isMerging}
               >
                 {isMerging
                   ? isBangla ? 'একীভূত করা হচ্ছে...' : 'Merging...'
-                  : isBangla ? '🔗 একীভূত নিশ্চিত করুন (Confirm Merge)' : '🔗 Confirm Merge'}
+                  : isBangla ? 'একীভূত নিশ্চিত করুন' : 'Confirm Merge'}
               </Button>
             </div>
           </div>

@@ -43,21 +43,23 @@ export function UpdateForm({ onSave, onClose }: UpdateFormProps) {
           onChange={(e) => setNote(e.target.value)}
         />
         <PhotoField
-          label={t('dash-work:rescuer.update.photos', { count: formatNumber(MAX_PHOTOS, locale) })}
+          label={t('dash-work:rescuer.update.photos', {
+            count: formatNumber(MAX_PHOTOS, locale),
+          })}
           photos={photos}
           max={MAX_PHOTOS}
           onChange={setPhotos}
         />
         {failed && (
-          <p role="alert" className="text-sm text-danger">
+          <p role="alert" className="text-base text-danger">
             {t('dash-work:rescuer.failed')}
           </p>
         )}
         <div className="flex flex-wrap justify-end gap-2">
-          <Button type="button" size="sm" variant="ghost" onClick={onClose}>
+          <Button type="button" variant="ghost" onClick={onClose}>
             {t('dash-work:rescuer.back')}
           </Button>
-          <Button type="submit" size="sm" disabled={saving || (!note.trim() && photos.length === 0)}>
+          <Button type="submit" disabled={saving || (!note.trim() && photos.length === 0)}>
             {t(`dash-work:rescuer.${saving ? 'saving' : 'save'}`)}
           </Button>
         </div>

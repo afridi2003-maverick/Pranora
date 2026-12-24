@@ -1,119 +1,104 @@
 'use client';
 
-import React, { useCallback, useMemo, useState } from 'react';
+import React from 'react';
 import { useLocale } from '@pranora/i18n';
-import { Button } from '@pranora/ui';
-import { getDoctorWorkplace, type DoctorVisit, type DoctorWorkplace } from '@pranora/api';
-import { DashboardSection } from '../../components/dashboard';
+import { listDoctorVisits, type DoctorVisitQuery } from '@pranora/api';
+import { DashboardSection, SeeAllLink, StatCard } from '../../components/dashboard';
 import { LoadGate } from '../../components/LoadGate';
 import { useLiveData } from '../../hooks/useLiveData';
-import { useSession } from '../../hooks/useSession';
-import { toDhakaDate } from '../../lib/booking';
-import { VideoCallRoom } from '../calls';
-import { NoClinicNotice } from '../provider/NoClinicNotice';
-import { OnlineConsultList } from './OnlineConsultList';
-import { PatientModal } from './PatientModal';
-import { SAMPLE_WORKPLACE, sampleOnline, sampleRequests, sampleToday } from './sampleData';
+import { demoVisits } from '../../lib/demoWork';
+import { DoctorPage, type DoctorPageContext } from './DoctorPage';
 import { VisitList } from './VisitList';
 
 const DAY_MS = 24 * 60 * 60_000;
 
-/**
- * Everything on the doctor dashboard below the page title. It has no shell, h1 or main
- * of its own: the page wraps it in DashboardShell and RoleGate.
- */
+/** The doctor's overview: requests waiting, then today's visits, then the numbers. */
 export function DoctorDashboard() {
-  const { user } = useSession();
-  const [workplace, , loadState] = useLiveData<DoctorWorkplace | null>(
-    (client) => getDoctorWorkplace(client, user!.id),
-    { empty: null, sample: SAMPLE_WORKPLACE }
-  );
+  const { t, locale } = useLocale();
 
   return (
-    <LoadGate state={loadState}>
-      {workplace ? <DoctorSections workplace={workplace} /> : <NoClinicNotice />}
-    </LoadGate>
+    <DoctorPage title={t('dash-work:doctor.title')} text={t('dash-work:doctor.help')}>
+      {(context) => {
+        const day: DoctorVisitQuery = {
+          statuses: ['confirmed', 'in_progress', 'completed', 'no_show'],
+          from: context.today.toISOString(),
+          to: new Date(context.today.getTime() + DAY_MS).toISOString(),
+        };
+        return (
+          <div className="space-y-8">
+            <DashboardSection
+              title={t('dash-work:doctor.requests')}
+              action={
+                <SeeAllLink
+                  href={`/${locale}/provider/bookings`}
+                  section={t('dash-work:doctor.requests')}
+                />
+              }
+            >
+              <VisitList
+                {...context}
+                query={{ statuses: ['pending'] }}
+                emptyText={t('dash-work:doctor.empty.requests')}
+              />
+            </DashboardSection>
+            <DashboardSection title={t('dash-work:doctor.today')}>
+              <VisitList
+                {...context}
+                showQueue
+                query={{ ...day, pageSize: 50 }}
+                emptyText={t('dash-work:doctor.empty.today')}
+              />
+            </DashboardSection>
+            <Totals {...context} day={day} />
+          </div>
+        );
+      }}
+    </DoctorPage>
   );
 }
 
-function DoctorSections({ workplace }: { workplace: DoctorWorkplace }) {
-  const { t, isBangla } = useLocale();
-  const [version, setVersion] = useState(0);
-  const [patientId, setPatientId] = useState<string | null>(null);
-  const [call, setCall] = useState<DoctorVisit | null>(null);
+const COUNT_LIMIT = 100;
 
-  const today = useMemo(() => new Date(`${toDhakaDate(new Date())}T00:00:00+06:00`), []);
-  const samples = useMemo(
-    () => ({ today: sampleToday(), requests: sampleRequests(), online: sampleOnline() }),
-    []
+function Totals({ workplace, today, version, day }: DoctorPageContext & { day: DoctorVisitQuery }) {
+  const { t, locale } = useLocale();
+  const queries: DoctorVisitQuery[] = [
+    { statuses: ['pending'] },
+    day,
+    { ...day, statuses: ['completed'] },
+    {
+      statuses: ['confirmed', 'in_progress'],
+      types: ['online'],
+      from: today.toISOString(),
+    },
+  ].map((query) => ({ ...query, pageSize: COUNT_LIMIT }) as DoctorVisitQuery);
+  const [counts, , loadState] = useLiveData<(number | string)[]>(
+    async (client) => {
+      const pages = await Promise.all(queries.map((q) => listDoctorVisits(client, workplace, q)));
+      return pages.map((page) => (page.hasMore ? `${COUNT_LIMIT}+` : page.items.length));
+    },
+    {
+      empty: [],
+      sample: () => queries.map((query) => demoVisits(query).items.length),
+      deps: [workplace, version],
+    }
   );
-  const handleChanged = useCallback(() => setVersion((n) => n + 1), []);
-  const shared = {
-    workplace,
-    version,
-    onChanged: handleChanged,
-    onOpenPatient: setPatientId,
-    onJoinCall: setCall,
-  };
-
-  if (call) {
-    return (
-      <div className="space-y-4">
-        <Button size="sm" variant="ghost" onClick={() => setCall(null)}>
-          {t('dash-work:doctor.actions.backToVisits')}
-        </Button>
-        <VideoCallRoom
-          bookingId={call.id}
-          petName={call.petName ?? t('dash-work:doctor.unknownPet')}
-          vetName={call.ownerName ?? ''}
-          clinicName={isBangla ? workplace.nameBn : workplace.nameEn}
-        />
-      </div>
-    );
-  }
+  const links = ['provider/bookings', undefined, undefined, 'dashboard/doctor/online'];
 
   return (
-    <div className="space-y-10">
-      <DashboardSection title={t('dash-work:doctor.requests')}>
-        <VisitList
-          {...shared}
-          query={{ statuses: ['pending'] }}
-          emptyText={t('dash-work:doctor.empty.requests')}
-          sample={samples.requests}
-        />
-      </DashboardSection>
-
-      <DashboardSection title={t('dash-work:doctor.today')}>
-        <VisitList
-          {...shared}
-          showQueue
-          query={{
-            statuses: ['confirmed', 'in_progress', 'completed', 'no_show'],
-            from: today.toISOString(),
-            to: new Date(today.getTime() + DAY_MS).toISOString(),
-            pageSize: 50,
-          }}
-          emptyText={t('dash-work:doctor.empty.today')}
-          sample={samples.today}
-        />
-      </DashboardSection>
-
-      <DashboardSection title={t('dash-work:doctor.online')}>
-        <VisitList
-          {...shared}
-          query={{ statuses: ['confirmed', 'in_progress'], types: ['online'], from: today.toISOString() }}
-          emptyText={t('dash-work:doctor.empty.online')}
-          sample={samples.online}
-        />
-      </DashboardSection>
-
-      {workplace.vetId && (
-        <DashboardSection title={t('dash-work:doctor.consults')}>
-          <OnlineConsultList vetId={workplace.vetId} />
-        </DashboardSection>
-      )}
-
-      {patientId && <PatientModal petId={patientId} onClose={() => setPatientId(null)} />}
-    </div>
+    <DashboardSection title={t('dash-work:doctor.totals.title')}>
+      <LoadGate state={loadState}>
+        <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+          {(['requests', 'today', 'done', 'online'] as const).map((key, index) => (
+            <StatCard
+              key={key}
+              label={t(`dash-work:doctor.totals.${key}`)}
+              value={counts[index] ?? null}
+              href={links[index] && `/${locale}/${links[index]}`}
+              tone={key === 'requests' && counts[index] !== 0 ? 'warning' : 'default'}
+            />
+          ))}
+        </div>
+      </LoadGate>
+    </DashboardSection>
   );
 }

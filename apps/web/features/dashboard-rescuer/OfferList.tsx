@@ -3,12 +3,18 @@
 import React, { useState } from 'react';
 import { useLocale } from '@pranora/i18n';
 import { Button, Card, Modal, Textarea } from '@pranora/ui';
-import { listRescueOffers, respondToAssignment, type RescueAssignmentWithReport } from '@pranora/api';
+import {
+  listRescueOffers,
+  respondToAssignment,
+  type RescueAssignmentWithReport,
+} from '@pranora/api';
+import { EmptyState } from '../../components/dashboard';
 import { LoadGate } from '../../components/LoadGate';
+import { useToast } from '../../components/ToastProvider';
 import { useLiveData } from '../../hooks/useLiveData';
 import { useSession } from '../../hooks/useSession';
+import { answerDemoOffer, demoOffers } from '../../lib/demoWork';
 import { CaseSummary } from './CaseSummary';
-import { sampleOffers } from './sampleData';
 
 const REASONS = ['far', 'busy', 'transport', 'unavailable', 'other'] as const;
 
@@ -16,64 +22,62 @@ const REASONS = ['far', 'busy', 'transport', 'unavailable', 'other'] as const;
 export function OfferList({ version, onChanged }: { version: number; onChanged: () => void }) {
   const { t } = useLocale();
   const { supabase, user, isLive } = useSession();
-  const [offers, setOffers, loadState] = useLiveData<RescueAssignmentWithReport[]>(
+  const { showToast } = useToast();
+  const [offers, , loadState] = useLiveData<RescueAssignmentWithReport[]>(
     (client) => listRescueOffers(client, user!.id),
-    { empty: [], sample: sampleOffers, deps: [version] }
+    { empty: [], sample: demoOffers, deps: [version] }
   );
   const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
   const [declining, setDeclining] = useState<string | null>(null);
   const [reason, setReason] = useState<(typeof REASONS)[number]>('far');
   const [other, setOther] = useState('');
 
   async function answer(assignmentId: string, accept: boolean, declineReason?: string) {
     setBusy(true);
-    setFailed(false);
     try {
-      if (isLive) {
-        await respondToAssignment(supabase, assignmentId, accept, declineReason);
-        onChanged();
-      } else {
-        setOffers((prev) => prev.filter((o) => o.assignment.id !== assignmentId));
-      }
+      if (isLive) await respondToAssignment(supabase, assignmentId, accept, declineReason);
+      else answerDemoOffer(assignmentId, accept, declineReason);
+      showToast({
+        type: 'success',
+        message: t(`dash-work:rescuer.offers.${accept ? 'accepted' : 'declined'}`),
+      });
     } catch {
       // Most often the case was closed or given to someone else, so show what is still open.
-      setFailed(true);
-      loadState.reload();
+      showToast({
+        type: 'warning',
+        message: t('dash-work:rescuer.offers.failed'),
+      });
     } finally {
       setBusy(false);
       setDeclining(null);
       setOther('');
+      onChanged();
     }
   }
 
   return (
     <div className="space-y-3">
-      {failed && (
-        <p role="alert" className="p-3 rounded-xl border border-danger-line bg-danger-soft text-danger text-sm">
-          {t('dash-work:rescuer.offers.failed')}
-        </p>
-      )}
       <LoadGate state={loadState}>
         {offers.length === 0 ? (
-          <Card className="p-6 text-center text-content-secondary">{t('dash-work:rescuer.offers.empty')}</Card>
+          <EmptyState title={t('dash-work:rescuer.offers.empty')} />
         ) : (
           <>
-            <p className="text-sm text-content-secondary">{t('dash-work:rescuer.offers.hint')}</p>
+            <p className="text-base text-content-secondary">{t('dash-work:rescuer.offers.hint')}</p>
             <ul className="space-y-3">
               {offers.map(({ assignment, report }) => (
                 <li key={assignment.id}>
-                  <Card className="p-4 sm:p-5 space-y-3">
+                  <Card className="p-4 border-stroke-subtle space-y-3">
                     <CaseSummary report={report} />
                     {report.description && (
-                      <p className="text-sm text-content-primary break-words">{report.description}</p>
+                      <p className="text-base text-content-primary break-words">
+                        {report.description}
+                      </p>
                     )}
                     <div className="grid grid-cols-2 gap-2">
-                      <Button size="sm" disabled={busy} onClick={() => answer(assignment.id, true)}>
+                      <Button disabled={busy} onClick={() => answer(assignment.id, true)}>
                         {t('dash-work:rescuer.offers.accept')}
                       </Button>
                       <Button
-                        size="sm"
                         variant="secondary"
                         disabled={busy}
                         onClick={() => setDeclining(assignment.id)}
@@ -107,7 +111,9 @@ export function OfferList({ version, onChanged }: { version: number; onChanged: 
           }}
         >
           <fieldset>
-            <legend className="text-sm text-content-secondary">{t('dash-work:rescuer.offers.declineText')}</legend>
+            <legend className="text-base text-content-secondary">
+              {t('dash-work:rescuer.offers.declineText')}
+            </legend>
             {REASONS.map((value) => (
               <label
                 key={value}
@@ -135,10 +141,10 @@ export function OfferList({ version, onChanged }: { version: number; onChanged: 
             />
           )}
           <div className="flex flex-wrap justify-end gap-2">
-            <Button type="button" size="sm" variant="ghost" onClick={() => setDeclining(null)}>
+            <Button type="button" variant="ghost" onClick={() => setDeclining(null)}>
               {t('dash-work:rescuer.back')}
             </Button>
-            <Button type="submit" size="sm" disabled={busy || (reason === 'other' && !other.trim())}>
+            <Button type="submit" disabled={busy || (reason === 'other' && !other.trim())}>
               {t('dash-work:rescuer.offers.decline')}
             </Button>
           </div>

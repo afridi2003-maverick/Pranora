@@ -5,6 +5,7 @@ import {
   Bell,
   CalendarCheck,
   ClipboardList,
+  Clock,
   FileText,
   Flag,
   Heart,
@@ -17,15 +18,19 @@ import {
   RotateCcw,
   Settings,
   ShieldCheck,
+  ShoppingBag,
   Siren,
   Smartphone,
+  Stethoscope,
   Syringe,
   User,
   Users,
+  Video,
   Wallet,
   type LucideIcon,
 } from '@pranora/ui';
 import { useDashboardAccess } from '../../hooks/useDashboardAccess';
+import type { WorkRole } from '../../lib/dashboardRoles';
 import type { DashboardNavGroup } from './DashboardShell';
 
 type Item = [path: string, labelKey: string, Icon: LucideIcon, exact?: boolean];
@@ -107,6 +112,67 @@ const SUPER_ADMIN: Group[] = [
   ],
 ];
 
+const WORK: Record<WorkRole, Group[]> = {
+  doctor: [
+    [null, [['dashboard/doctor', 'dash-core:overview', LayoutDashboard, true]]],
+    [
+      'appointments',
+      [
+        ['provider/bookings', 'dash-work:doctor.links.bookings', ClipboardList],
+        ['dashboard/doctor/online', 'dash-work:doctor.links.online', Video],
+        ['provider/schedule', 'dash-work:doctor.links.schedule', CalendarCheck],
+      ],
+    ],
+    ['patients', [['provider/prescription', 'dash-work:doctor.links.prescription', FileText]]],
+    [
+      'clinic',
+      [
+        ['provider/dashboard', 'dash-work:doctor.links.clinic', Stethoscope],
+        ['provider/payouts', 'dash-work:doctor.links.payouts', Wallet],
+      ],
+    ],
+  ],
+  vendor: [
+    [null, [['dashboard/vendor', 'dash-core:overview', LayoutDashboard, true]]],
+    [
+      'shop',
+      [
+        ['dashboard/vendor/orders', 'dash-work:vendor.links.orders', ClipboardList],
+        ['dashboard/vendor/products', 'dash-work:vendor.links.products', Package],
+        ['shop', 'dash-work:vendor.links.shop', ShoppingBag],
+      ],
+    ],
+    ['money', [['provider/payouts', 'dash-work:vendor.links.payouts', Wallet]]],
+  ],
+  rescuer: [
+    [null, [['dashboard/rescuer', 'dash-core:overview', LayoutDashboard, true]]],
+    [
+      'work',
+      [
+        ['rescue/assignments', 'dash-work:rescuer.links.cases', Siren],
+        ['dashboard/rescuer/availability', 'dash-work:rescuer.links.availability', Clock],
+      ],
+    ],
+    [
+      'rescueCommunity',
+      [
+        ['rescue/lost-found', 'dash-work:rescuer.links.lostFound', HeartHandshake],
+        ['rescue/report', 'dash-work:rescuer.links.report', Megaphone],
+      ],
+    ],
+  ],
+};
+
+/** The work dashboards whose menu has this page. Empty when it belongs to none of them. */
+export function workRolesForPage(path: string): WorkRole[] {
+  const page = path.replace(/^\/|\/$/g, '');
+  // A case opens from the rescuer's list, so it keeps that menu
+  if (page.startsWith('rescue/cases/')) return ['rescuer'];
+  return (Object.keys(WORK) as WorkRole[]).filter((role) =>
+    WORK[role].some(([, items]) => items.some(([itemPath]) => itemPath === page))
+  );
+}
+
 /** Pages that open beside the consumer menu, without the language in front. */
 const CONSUMER_PAGES = new Set(
   CONSUMER.flatMap(([, items]) => items.map(([path]) => `/${path}`)).concat('/bookings/reminders')
@@ -131,6 +197,10 @@ function useMenu(groups: Group[]): DashboardNavGroup[] {
 
 export function useConsumerMenu(): DashboardNavGroup[] {
   return useMenu(CONSUMER);
+}
+
+export function useWorkMenu(role: WorkRole): DashboardNavGroup[] {
+  return useMenu(WORK[role]);
 }
 
 /** The menu for the admin and super admin areas, and whose it is. */

@@ -27,8 +27,8 @@ export function CaseSummary({ report, chip }: { report: AnimalReportRow; chip?: 
           className="w-20 h-20 sm:w-24 sm:h-24 rounded-xl object-cover shrink-0"
         />
       )}
-      <div className="min-w-0 flex-1 space-y-1 text-sm">
-        <h3 className="font-bold text-base text-content-primary break-words">
+      <div className="min-w-0 flex-1 space-y-1 text-base">
+        <h3 className="font-semibold text-content-primary break-words">
           {t(`pets:species.${report.species}`)} · {t(`rescue:report.types.${report.kind}`)}
         </h3>
         {chip ?? (
@@ -39,8 +39,10 @@ export function CaseSummary({ report, chip }: { report: AnimalReportRow; chip?: 
           />
         )}
         {report.area_text && <p className="text-content-primary break-words">{report.area_text}</p>}
-        <p className="text-content-secondary">
-          {t('dash-work:rescuer.reportedAt', { time: formatDateTime(report.created_at, isBangla) })}
+        <p className="text-sm text-content-secondary">
+          {t('dash-work:rescuer.reportedAt', {
+            time: formatDateTime(report.created_at, isBangla),
+          })}
         </p>
       </div>
     </div>

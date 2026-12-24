@@ -7,7 +7,7 @@ import { getDoctorPatient, type DoctorPatient } from '@pranora/api';
 import { LoadGate } from '../../components/LoadGate';
 import { useLiveData } from '../../hooks/useLiveData';
 import { useSession } from '../../hooks/useSession';
-import { samplePatient } from './sampleData';
+import { demoPatient } from '../../lib/demoWork';
 
 /** Dates without a time, so they never shift by a day with the time zone. */
 const formatDay = (day: string, isBangla: boolean) =>
@@ -26,7 +26,7 @@ export function PatientModal({ petId, onClose }: { petId: string; onClose: () =>
 
   const [patient, , loadState] = useLiveData<DoctorPatient | null>(
     (client) => getDoctorPatient(client, petId),
-    { empty: null, sample: samplePatient, deps: [petId] }
+    { empty: null, sample: () => demoPatient(petId), deps: [petId] }
   );
 
   return (
@@ -36,7 +36,7 @@ export function PatientModal({ petId, onClose }: { petId: string; onClose: () =>
           <p className="text-content-primary">{t('dash-work:doctor.patient.notTreating')}</p>
         ) : (
           <div className="space-y-6">
-            <dl className="grid grid-cols-2 gap-4 text-sm">
+            <dl className="grid grid-cols-2 gap-4 text-base">
               <Fact label={t('pets:fields.species')} value={t(`pets:species.${patient.species}`)} />
               <Fact label={t('pets:fields.gender')} value={t(`pets:gender.${patient.gender}`)} />
               <Fact
@@ -48,7 +48,9 @@ export function PatientModal({ petId, onClose }: { petId: string; onClose: () =>
                 value={
                   patient.weightKg == null
                     ? '—'
-                    : t('dash-work:doctor.patient.weightKg', { weight: formatNumber(patient.weightKg, locale) })
+                    : t('dash-work:doctor.patient.weightKg', {
+                        weight: formatNumber(patient.weightKg, locale),
+                      })
                 }
               />
               <div className="col-span-2">
@@ -60,17 +62,26 @@ export function PatientModal({ petId, onClose }: { petId: string; onClose: () =>
             </dl>
 
             {!isVet ? (
-              <p className="text-sm text-content-secondary">{t('dash-work:doctor.patient.vetOnly')}</p>
+              <p className="text-base text-content-secondary">
+                {t('dash-work:doctor.patient.vetOnly')}
+              </p>
             ) : (
               <>
                 <section className="space-y-3">
-                  <h3 className="font-bold text-content-primary">{t('dash-work:doctor.patient.history')}</h3>
+                  <h3 className="font-bold text-content-primary">
+                    {t('dash-work:doctor.patient.history')}
+                  </h3>
                   {patient.records.length === 0 && (
-                    <p className="text-sm text-content-secondary">{t('dash-work:doctor.patient.noHistory')}</p>
+                    <p className="text-base text-content-secondary">
+                      {t('dash-work:doctor.patient.noHistory')}
+                    </p>
                   )}
                   <ul className="space-y-3">
                     {patient.records.map((record) => (
-                      <li key={record.id} className="p-3 rounded-xl bg-app-elevated text-sm space-y-1 break-words">
+                      <li
+                        key={record.id}
+                        className="p-3 rounded-xl bg-app-elevated text-base space-y-1 break-words"
+                      >
                         <p className="font-semibold text-content-primary">
                           {formatDay(record.visit_date, isBangla)}
                           {record.vet &&
@@ -87,7 +98,9 @@ export function PatientModal({ petId, onClose }: { petId: string; onClose: () =>
                           <p className="text-content-secondary">
                             {t('dash-work:doctor.patient.prescriptions')}:{' '}
                             {record.prescriptions
-                              .map((p) => [p.medicine, p.dosage, p.frequency].filter(Boolean).join(' '))
+                              .map((p) =>
+                                [p.medicine, p.dosage, p.frequency].filter(Boolean).join(' ')
+                              )
                               .join(', ')}
                           </p>
                         )}
@@ -97,19 +110,27 @@ export function PatientModal({ petId, onClose }: { petId: string; onClose: () =>
                 </section>
 
                 <section className="space-y-3">
-                  <h3 className="font-bold text-content-primary">{t('dash-work:doctor.patient.vaccines')}</h3>
+                  <h3 className="font-bold text-content-primary">
+                    {t('dash-work:doctor.patient.vaccines')}
+                  </h3>
                   {patient.vaccinations.length === 0 && (
-                    <p className="text-sm text-content-secondary">{t('dash-work:doctor.patient.noVaccines')}</p>
+                    <p className="text-base text-content-secondary">
+                      {t('dash-work:doctor.patient.noVaccines')}
+                    </p>
                   )}
-                  <ul className="divide-y divide-stroke-subtle text-sm">
+                  <ul className="divide-y divide-stroke-subtle text-base">
                     {patient.vaccinations.map((vaccine) => (
                       <li key={vaccine.id} className="py-2 flex flex-wrap justify-between gap-2">
                         <span className="text-content-primary">{vaccine.name}</span>
                         <span className="text-content-secondary">
                           {vaccine.given_date
-                            ? t('dash-work:doctor.patient.given', { date: formatDay(vaccine.given_date, isBangla) })
+                            ? t('dash-work:doctor.patient.given', {
+                                date: formatDay(vaccine.given_date, isBangla),
+                              })
                             : vaccine.due_date &&
-                              t('dash-work:doctor.patient.due', { date: formatDay(vaccine.due_date, isBangla) })}
+                              t('dash-work:doctor.patient.due', {
+                                date: formatDay(vaccine.due_date, isBangla),
+                              })}
                         </span>
                       </li>
                     ))}

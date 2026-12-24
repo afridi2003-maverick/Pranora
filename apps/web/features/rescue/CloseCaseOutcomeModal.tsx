@@ -24,7 +24,6 @@ export const RESCUE_OUTCOME_OPTIONS: {
   id: RescueOutcome;
   bn: string;
   en: string;
-  icon: string;
   descriptionBn: string;
   descriptionEn: string;
 }[] = [
@@ -32,7 +31,6 @@ export const RESCUE_OUTCOME_OPTIONS: {
     id: 'treated',
     bn: 'চিকিৎসাপ্রাপ্ত ও সুস্থ',
     en: 'Treated & Recovered',
-    icon: '🩺',
     descriptionBn: 'পশু হাসপাতালে চিকিৎসা ও ড্রেসিং সম্পন্ন হয়েছে।',
     descriptionEn: 'Medical treatment and stabilization complete.',
   },
@@ -40,7 +38,6 @@ export const RESCUE_OUTCOME_OPTIONS: {
     id: 'sent_to_shelter',
     bn: 'শেল্টারে স্থানান্তর',
     en: 'Sent to Shelter',
-    icon: '🏛️',
     descriptionBn: 'দীর্ঘমেয়াদী আশ্রয়ের জন্য রেজিস্টার্ড শেল্টারে নেওয়া হয়েছে।',
     descriptionEn: 'Transferred to verified animal shelter for care.',
   },
@@ -48,7 +45,6 @@ export const RESCUE_OUTCOME_OPTIONS: {
     id: 'returned_to_owner',
     bn: 'মালিকের কাছে হস্তান্তর (পুনর্মিলন)',
     en: 'Returned to Owner',
-    icon: '🤝',
     descriptionBn: 'হারিয়ে যাওয়া পোষা প্রাণীকে তার আসল অভিভাবকের কাছে ফিরিয়ে দেওয়া হয়েছে।',
     descriptionEn: 'Lost pet successfully reunited with registered owner.',
   },
@@ -56,7 +52,6 @@ export const RESCUE_OUTCOME_OPTIONS: {
     id: 'adopted',
     bn: 'সরাসরি দত্তক সম্পন্ন',
     en: 'Adopted on Site',
-    icon: '🏠',
     descriptionBn: 'ঘটনাস্থল বা ক্লিনিক থেকে আগ্রহী পরিবারে দত্তক হস্তান্তর সম্পন্ন।',
     descriptionEn: 'Direct adoption completed with approved family.',
   },
@@ -64,7 +59,6 @@ export const RESCUE_OUTCOME_OPTIONS: {
     id: 'released',
     bn: 'প্রাকৃতিক পরিবেশে অবমুক্ত',
     en: 'Released to Habitat',
-    icon: '🌿',
     descriptionBn: 'সুস্থ হওয়ার পর নিরাপদ প্রাকৃতিক এলাকায় মুক্ত করা হয়েছে।',
     descriptionEn: 'Released safely back into natural habitat.',
   },
@@ -72,7 +66,6 @@ export const RESCUE_OUTCOME_OPTIONS: {
     id: 'died',
     bn: 'চিকিৎসাধীন অবস্থায় মৃত',
     en: 'Deceased',
-    icon: '🕊️',
     descriptionBn: 'গুরুতর আঘাত বা অসুস্থতার কারণে প্রাণীটি মারা গেছে।',
     descriptionEn: 'Succumbed to severe injuries or illness despite care.',
   },
@@ -80,7 +73,6 @@ export const RESCUE_OUTCOME_OPTIONS: {
     id: 'not_found',
     bn: 'ঘটনাস্থলে পাওয়া যায়নি',
     en: 'Not Found at Location',
-    icon: '❓',
     descriptionBn: 'উদ্ধারকারী দল এলাকায় তল্লাশি চালিয়েও প্রাণীর সন্ধান পায়নি।',
     descriptionEn: 'Animal could not be located after extensive on-site search.',
   },
@@ -88,7 +80,6 @@ export const RESCUE_OUTCOME_OPTIONS: {
     id: 'other',
     bn: 'অন্যান্য ফলাফল',
     en: 'Other Outcome',
-    icon: '📝',
     descriptionBn: 'বিশেষ বা অনুল্লিখিত কোনো পরিস্থিতি।',
     descriptionEn: 'Other outcome or operational conclusion.',
   },
@@ -103,7 +94,7 @@ export function CloseCaseOutcomeModal({
   onSubmit,
   isSubmitting = false,
 }: CloseCaseOutcomeModalProps) {
-  const { isBangla } = useLocale();
+  const { t, isBangla } = useLocale();
 
   // If report was lost/found, default to 'returned_to_owner', otherwise 'treated'
   const [selectedOutcome, setSelectedOutcome] = useState<RescueOutcome>(
@@ -140,11 +131,11 @@ export function CloseCaseOutcomeModal({
     >
       <form onSubmit={handleSubmit} className="space-y-4 max-w-lg">
         {/* Context Note */}
-        <div className="p-3 rounded-xl bg-app-elevated border border-stroke-subtle text-xs">
+        <div className="p-3 rounded-xl bg-app-elevated border border-stroke-subtle text-sm">
           <p className="font-semibold text-content-primary">
             {isBangla ? 'কেস আইডি: ' : 'Case ID: '}
-            <span className="font-mono">{caseId}</span>
-            {animalSpecies && ` (${animalSpecies})`}
+            <span className="break-all">{caseId}</span>
+            {animalSpecies && ` (${t(`pets:species.${animalSpecies}`)})`}
           </p>
           <p className="text-content-secondary mt-0.5">
             {isBangla
@@ -154,16 +145,16 @@ export function CloseCaseOutcomeModal({
         </div>
 
         {errorMessage && (
-          <div className="p-3 rounded-lg bg-danger-soft border border-danger-line text-danger text-xs">
+          <div className="p-3 rounded-lg bg-danger-soft border border-danger-line text-danger text-sm">
             {errorMessage}
           </div>
         )}
 
         {/* Outcome Selector */}
         <div>
-          <label className="block text-xs font-semibold text-content-primary mb-1.5">
+          <p className="text-sm font-semibold text-content-primary mb-1.5">
             {isBangla ? 'উদ্ধার ফলাফল নির্বাচন করুন' : 'Select Final Outcome'} *
-          </label>
+          </p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-56 overflow-y-auto pr-1">
             {RESCUE_OUTCOME_OPTIONS.map((opt) => {
               const isSelected = selectedOutcome === opt.id;
@@ -171,19 +162,19 @@ export function CloseCaseOutcomeModal({
                 <button
                   key={opt.id}
                   type="button"
+                  aria-pressed={isSelected}
                   onClick={() => setSelectedOutcome(opt.id)}
-                  className={`p-2.5 rounded-xl border text-left flex items-start gap-2.5 transition-all ${
+                  className={`p-2.5 rounded-xl min-h-[48px] border text-left transition-all ${
                     isSelected
                       ? 'border-primary bg-primary/5 ring-2 ring-primary/20 text-content-primary font-semibold'
                       : 'border-stroke-subtle hover:bg-app-elevated text-content-primary'
                   }`}
                 >
-                  <span className="text-xl flex-shrink-0">{opt.icon}</span>
                   <div>
-                    <span className="text-xs font-bold block">
+                    <span className="text-base font-bold block">
                       {isBangla ? opt.bn : opt.en}
                     </span>
-                    <span className="text-[11px] text-content-secondary leading-tight block mt-0.5">
+                    <span className="text-sm text-content-secondary leading-tight block mt-0.5">
                       {isBangla ? opt.descriptionBn : opt.descriptionEn}
                     </span>
                   </div>
@@ -195,7 +186,7 @@ export function CloseCaseOutcomeModal({
 
         {/* Outcome Note */}
         <div>
-          <label htmlFor="close-case-outcome-modal-1" className="block text-xs font-semibold text-content-primary mb-1">
+          <label htmlFor="close-case-outcome-modal-1" className="block text-sm font-semibold text-content-primary mb-1">
             {isBangla ? 'সমাপ্তি বিবরণ / নোট' : 'Closing Notes / Medical Summary'}
           </label>
           <Textarea id="close-case-outcome-modal-1"
@@ -212,7 +203,7 @@ export function CloseCaseOutcomeModal({
 
         {/* Optional Pet ID Link (PET-5 integration) */}
         <div>
-          <label htmlFor="close-case-outcome-modal-2" className="block text-xs font-semibold text-content-primary mb-1">
+          <label htmlFor="close-case-outcome-modal-2" className="block text-sm font-semibold text-content-primary mb-1">
             {isBangla ? 'সংযুক্ত পোষা প্রাণীর প্রোফাইল আইডি (ঐচ্ছিক)' : 'Linked Pet Profile ID (Optional)'}
           </label>
           <Input id="close-case-outcome-modal-2"
@@ -220,7 +211,7 @@ export function CloseCaseOutcomeModal({
             value={petId}
             onChange={(e) => setPetId(e.target.value)}
           />
-          <p className="text-[11px] text-content-secondary mt-1">
+          <p className="text-sm text-content-secondary mt-1">
             {isBangla
               ? 'প্রাণীটির জন্য স্থায়ী পেট প্রোফাইল তৈরি থাকলে তা কেসে লিঙ্ক করতে পারেন।'
               : 'Link a newly registered pet profile for ongoing healthcare or adoption listing.'}
@@ -229,10 +220,10 @@ export function CloseCaseOutcomeModal({
 
         {/* Footer Actions */}
         <div className="flex justify-end gap-2 pt-3 border-t border-stroke-subtle">
-          <Button variant="ghost" size="sm" onClick={onClose} disabled={isSubmitting}>
+          <Button variant="ghost" onClick={onClose} disabled={isSubmitting}>
             {isBangla ? 'বাতিল' : 'Cancel'}
           </Button>
-          <Button variant="danger" size="sm" type="submit" disabled={isSubmitting}>
+          <Button variant="danger" type="submit" disabled={isSubmitting}>
             {isSubmitting
               ? isBangla ? 'সম্পন্ন হচ্ছে...' : 'Closing Case...'
               : isBangla ? 'কেস সম্পন্ন নিশ্চিত করুন' : 'Confirm & Close Case'}

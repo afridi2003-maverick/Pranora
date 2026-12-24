@@ -31,7 +31,20 @@ export const isDemoLoginEnabled =
 
 const DEMO_STORAGE_KEY = 'pranora-demo-session';
 
-export type DemoRole = 'consumer' | 'admin' | 'superadmin';
+/** What each demo holds in the database: its role, and the business it owns, if any. */
+const DEMO_ROLES = {
+  consumer: { role: null, providerTypes: [] },
+  doctor: { role: 'vet', providerTypes: [] },
+  vendor: { role: 'provider', providerTypes: ['pet_shop'] },
+  rescuer: { role: 'rescuer', providerTypes: [] },
+  admin: { role: 'admin', providerTypes: [] },
+  superadmin: { role: 'superadmin', providerTypes: [] },
+} as const;
+
+export type DemoRole = keyof typeof DEMO_ROLES;
+
+/** In the order the login page shows them. */
+export const DEMO_ROLE_LIST = Object.keys(DEMO_ROLES) as DemoRole[];
 
 /** Demo people have no access token, so whatever role they show, the server refuses them. */
 function createDemo(role: DemoRole) {
@@ -52,7 +65,8 @@ function createDemo(role: DemoRole) {
     created_at: since,
     updated_at: since,
   };
-  const held = role === 'consumer' ? (['owner'] as const) : (['owner', role] as const);
+  const { role: extraRole, providerTypes } = DEMO_ROLES[role];
+  const held = extraRole ? (['owner', extraRole] as const) : (['owner'] as const);
   const roles: UserRoleRecord[] = held.map((name) => ({
     user_id: id,
     role: name,
@@ -61,7 +75,12 @@ function createDemo(role: DemoRole) {
     verified_at: null,
     created_at: since,
   }));
-  return { user: { id, phone: profile.phone, email: null } as SessionUser, profile, roles };
+  return {
+    user: { id, phone: profile.phone, email: null } as SessionUser,
+    profile,
+    roles,
+    providerTypes: [...providerTypes] as string[],
+  };
 }
 
 /** The demo chosen in this browser tab, if any. */
@@ -69,8 +88,7 @@ function savedDemo(): DemoRole | null {
   if (!isDemoLoginEnabled || typeof window === 'undefined') return null;
   try {
     const saved = window.sessionStorage.getItem(DEMO_STORAGE_KEY);
-    if (saved === 'admin' || saved === 'superadmin') return saved;
-    return saved ? 'consumer' : null;
+    return DEMO_ROLE_LIST.find((role) => role === saved) ?? (saved ? 'consumer' : null);
   } catch {
     return null;
   }
@@ -167,7 +185,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     setUser(demo.user);
     setProfile(demo.profile);
     setRoles(demo.roles);
-    setProviderTypes([]);
+    setProviderTypes(demo.providerTypes);
     setRolesStatus('ready');
     setAccessToken(null);
     setIsDemo(true);

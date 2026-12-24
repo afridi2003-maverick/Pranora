@@ -2,8 +2,8 @@
 
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { useLocale } from '@pranora/i18n';
-import { Button, Card, Chip, ConfirmModal, Textarea } from '@pranora/ui';
+import { formatCurrency, formatNumber, useLocale } from '@pranora/i18n';
+import { Button, Card, Chip, ConfirmModal, Modal, Textarea } from '@pranora/ui';
 import {
   getMyClinic,
   listProviderBookings,
@@ -15,631 +15,396 @@ import {
   recordCashPayment,
   type BookingDetails,
   type BookingStatus,
+  type TypedSupabaseClient,
 } from '@pranora/api';
 import { useSession } from '../../hooks/useSession';
 import { useLiveData } from '../../hooks/useLiveData';
+import { EmptyState, FilterTabs, PageHeading } from '../../components/dashboard';
 import { LoadGate } from '../../components/LoadGate';
+import { useToast } from '../../components/ToastProvider';
 import { bookingErrorKey, formatDateTime } from '../../lib/booking';
+import { changeDemoBooking, demoWork } from '../../lib/demoWork';
 import { NoClinicNotice } from './NoClinicNotice';
+import { PagerButtons } from './PagerButtons';
 
-const STATUS_TYPE_MAP: Record<string, 'pending' | 'confirmed' | 'completed' | 'emergency' | 'neutral'> = {
-  pending: 'pending',
-  confirmed: 'confirmed',
-  in_progress: 'confirmed',
-  completed: 'completed',
-  cancelled_by_owner: 'neutral',
-  cancelled_by_provider: 'neutral',
-  no_show: 'emergency',
-  expired: 'neutral',
+const STATUS_CHIP: Record<
+  BookingStatus,
+  { type: 'pending' | 'confirmed' | 'completed' | 'neutral'; key: string }
+> = {
+  pending: { type: 'pending', key: 'pending' },
+  confirmed: { type: 'confirmed', key: 'confirmed' },
+  in_progress: { type: 'confirmed', key: 'inProgress' },
+  completed: { type: 'completed', key: 'completed' },
+  cancelled_by_owner: { type: 'neutral', key: 'cancelledByOwner' },
+  cancelled_by_provider: { type: 'neutral', key: 'cancelledByProvider' },
+  no_show: { type: 'neutral', key: 'noShow' },
+  expired: { type: 'neutral', key: 'expired' },
 };
 
-const MOCK_PROVIDER_BOOKINGS: BookingDetails[] = [
-  {
-    id: 'mock-p1',
-    code: 'PRN-REQ001',
-    ownerId: 'user-2',
-    petId: 'pet-1',
-    locationId: 'loc-dhaka-mirpur',
-    vetId: null,
-    providerServiceId: 'svc-1',
-    type: 'slot',
-    status: 'pending',
-    startsAt: new Date(Date.now() + 4 * 60 * 60 * 1000).toISOString(),
-    endsAt: null,
-    serialNo: null,
-    addressId: null,
-    problemNote: 'Cat has ear infection and scratch marks',
-    attachments: [],
-    price: 600,
-    paymentMethod: 'cash',
-    paymentStatus: 'pending',
-    cancelReason: null,
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
-  },
-  {
-    id: 'mock-p2',
-    code: 'PRN-24K7Q9',
-    ownerId: 'user-1',
-    petId: 'pet-2',
-    locationId: 'loc-dhaka-mirpur',
-    vetId: null,
-    providerServiceId: 'svc-2',
-    type: 'slot',
-    status: 'confirmed',
-    startsAt: new Date(Date.now() + 1 * 60 * 60 * 1000).toISOString(),
-    endsAt: null,
-    serialNo: null,
-    addressId: null,
-    problemNote: 'Routine vaccination booster',
-    attachments: [],
-    price: 450,
-    paymentMethod: 'cash',
-    paymentStatus: 'pending',
-    cancelReason: null,
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
-  },
-  {
-    id: 'mock-p3',
-    code: 'PRN-VIP999',
-    ownerId: 'user-3',
-    petId: 'pet-3',
-    locationId: 'loc-dhaka-mirpur',
-    vetId: null,
-    providerServiceId: 'svc-1',
-    type: 'serial',
-    status: 'in_progress',
-    startsAt: new Date(Date.now() - 30 * 60 * 1000).toISOString(),
-    endsAt: null,
-    serialNo: 2,
-    addressId: null,
-    problemNote: 'Follow-up dental check',
-    attachments: [],
-    price: 500,
-    paymentMethod: 'cash',
-    paymentStatus: 'pending',
-    cancelReason: null,
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
-  },
-  {
-    id: 'mock-p4',
-    code: 'PRN-OLD123',
-    ownerId: 'user-4',
-    petId: 'pet-4',
-    locationId: 'loc-dhaka-mirpur',
-    vetId: null,
-    providerServiceId: 'svc-2',
-    type: 'slot',
-    status: 'completed',
-    startsAt: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(),
-    endsAt: null,
-    serialNo: null,
-    addressId: null,
-    problemNote: 'General health checkup',
-    attachments: [],
-    price: 450,
-    paymentMethod: 'cash',
-    paymentStatus: 'paid',
-    cancelReason: null,
-    createdAt: new Date(Date.now() - 48 * 60 * 60 * 1000).toISOString(),
-    updatedAt: new Date().toISOString(),
-  },
-];
+const TABS = {
+  pending: ['pending'],
+  confirmed: ['confirmed'],
+  inProgress: ['in_progress'],
+  completed: ['completed', 'cancelled_by_provider', 'cancelled_by_owner', 'no_show', 'expired'],
+} satisfies Record<string, BookingStatus[]>;
 
-type ProviderTab = 'pending' | 'confirmed' | 'in_progress' | 'completed';
+type Tab = keyof typeof TABS;
+
+const PAGE_SIZE = 20;
 
 export function ProviderBookings() {
   const { t, isBangla, locale } = useLocale();
   const router = useRouter();
   const { supabase, isLive } = useSession();
-  const [tab, setTab] = useState<ProviderTab>('pending');
-  const [data, setData, loadState] = useLiveData<{ hasClinic: boolean; bookings: BookingDetails[] }>(
+  const { showToast } = useToast();
+  const [tab, setTab] = useState<Tab>('pending');
+  const [page, setPage] = useState(0);
+  const [{ hasClinic, bookings }, setData, loadState] = useLiveData<{
+    hasClinic: boolean;
+    bookings: BookingDetails[];
+  }>(
     async (client) => {
       const clinic = await getMyClinic(client);
       if (!clinic) return { hasClinic: false, bookings: [] };
-      return { hasClinic: true, bookings: await listProviderBookings(client, clinic.location.id) };
+      return {
+        hasClinic: true,
+        bookings: await listProviderBookings(client, clinic.location.id),
+      };
     },
     {
       empty: { hasClinic: true, bookings: [] },
-      sample: { hasClinic: true, bookings: MOCK_PROVIDER_BOOKINGS },
+      sample: () => ({ hasClinic: true, bookings: [...demoWork().bookings] }),
     }
   );
-  const { bookings } = data;
-  const setBookings = (update: (prev: BookingDetails[]) => BookingDetails[]) =>
-    setData((prev) => ({ ...prev, bookings: update(prev.bookings) }));
-  const [actionLoadingId, setActionLoadingId] = useState<string | null>(null);
-  const [actionError, setActionError] = useState<string | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [declining, setDeclining] = useState<BookingDetails | null>(null);
+  const [reason, setReason] = useState('');
+  const [absent, setAbsent] = useState<BookingDetails | null>(null);
+  const [receipt, setReceipt] = useState<BookingDetails | null>(null);
 
-  // Decline Modal State
-  const [declineTargetId, setDeclineTargetId] = useState<string | null>(null);
-  const [declineReason, setDeclineReason] = useState<string>('');
+  const inTab = (value: Tab) =>
+    bookings.filter((b) => (TABS[value] as BookingStatus[]).includes(b.status));
+  const matching = inTab(tab);
+  // Answering the last booking on a page must not leave an empty one
+  const shownPage = Math.min(page, Math.max(0, Math.ceil(matching.length / PAGE_SIZE) - 1));
+  const shown = matching.slice(shownPage * PAGE_SIZE, (shownPage + 1) * PAGE_SIZE);
 
-  // Cash Receipt Modal State (PAY-1)
-  const [receiptBooking, setReceiptBooking] = useState<BookingDetails | null>(null);
-  const [noShowTargetId, setNoShowTargetId] = useState<string | null>(null);
-
-  // Tab Filtering
-  const pendingList = bookings.filter((b) => b.status === 'pending');
-  const confirmedList = bookings.filter((b) => b.status === 'confirmed');
-  const inProgressList = bookings.filter((b) => b.status === 'in_progress');
-  const historyList = bookings.filter((b) =>
-    ['completed', 'cancelled_by_provider', 'cancelled_by_owner', 'no_show', 'expired'].includes(b.status)
-  );
-
-  const currentList =
-    tab === 'pending'
-      ? pendingList
-      : tab === 'confirmed'
-      ? confirmedList
-      : tab === 'in_progress'
-      ? inProgressList
-      : historyList;
-
-  // Actions
-  const handleConfirm = async (bookingId: string) => {
-    setActionLoadingId(bookingId);
-    setActionError(null);
+  /** Saves a change and shows it in the list. Returns false when it was not saved. */
+  async function change(
+    booking: BookingDetails,
+    result: Partial<BookingDetails>,
+    save: (client: TypedSupabaseClient) => Promise<unknown>,
+    message: string
+  ): Promise<boolean> {
+    setBusyId(booking.id);
     try {
-      if (isLive) await confirmBooking(supabase, bookingId);
-      setBookings((prev) =>
-        prev.map((b) => (b.id === bookingId ? { ...b, status: 'confirmed' } : b))
-      );
+      if (isLive) await save(supabase);
+      else changeDemoBooking(booking.id, result);
+      setData((prev) => ({
+        ...prev,
+        bookings: prev.bookings.map((b) => (b.id === booking.id ? { ...b, ...result } : b)),
+      }));
+      showToast({ type: 'success', message });
+      return true;
     } catch (err: unknown) {
-      setActionError(t(`booking:errors.${bookingErrorKey(err, 'updateFailed')}`));
-    } finally {
-      setActionLoadingId(null);
-    }
-  };
-
-  const handleDeclineSubmit = async () => {
-    if (!declineTargetId) return;
-    setActionLoadingId(declineTargetId);
-    setActionError(null);
-    try {
-      if (isLive) await rejectBooking(supabase, declineTargetId, declineReason || 'Declined by clinic');
-      setBookings((prev) =>
-        prev.map((b) =>
-          b.id === declineTargetId
-            ? { ...b, status: 'cancelled_by_provider', cancelReason: declineReason }
-            : b
-        )
-      );
-      setDeclineTargetId(null);
-      setDeclineReason('');
-    } catch (err: unknown) {
-      setActionError(t(`booking:errors.${bookingErrorKey(err, 'updateFailed')}`));
-    } finally {
-      setActionLoadingId(null);
-    }
-  };
-
-  const handleStartConsultation = async (bookingId: string) => {
-    setActionLoadingId(bookingId);
-    setActionError(null);
-    try {
-      if (isLive) await startConsultation(supabase, bookingId);
-      setBookings((prev) =>
-        prev.map((b) => (b.id === bookingId ? { ...b, status: 'in_progress' } : b))
-      );
-    } catch (err: unknown) {
-      setActionError(t(`booking:errors.${bookingErrorKey(err, 'updateFailed')}`));
-    } finally {
-      setActionLoadingId(null);
-    }
-  };
-
-  const handleComplete = async (bookingId: string) => {
-    setActionLoadingId(bookingId);
-    setActionError(null);
-    try {
-      if (isLive) await completeBooking(supabase, bookingId);
-      setBookings((prev) =>
-        prev.map((b) => (b.id === bookingId ? { ...b, status: 'completed' } : b))
-      );
-    } catch (err: unknown) {
-      setActionError(t(`booking:errors.${bookingErrorKey(err, 'updateFailed')}`));
-    } finally {
-      setActionLoadingId(null);
-    }
-  };
-
-  const handleNoShow = (bookingId: string) => {
-    setNoShowTargetId(bookingId);
-  };
-
-  const confirmNoShow = async () => {
-    if (!noShowTargetId) return;
-    setActionLoadingId(noShowTargetId);
-    setActionError(null);
-    try {
-      if (isLive) await markNoShow(supabase, noShowTargetId);
-      setBookings((prev) =>
-        prev.map((b) => (b.id === noShowTargetId ? { ...b, status: 'no_show' } : b))
-      );
-      setNoShowTargetId(null);
-    } catch (err: unknown) {
-      setActionError(t(`booking:errors.${bookingErrorKey(err, 'updateFailed')}`));
-    } finally {
-      setActionLoadingId(null);
-    }
-  };
-
-  const handleCollectCash = async (booking: BookingDetails) => {
-    setActionLoadingId(booking.id);
-    setActionError(null);
-    try {
-      if (isLive) await recordCashPayment(supabase, {
-        bookingId: booking.id,
-        amount: booking.price ?? undefined,
+      showToast({
+        type: 'warning',
+        message: t(`booking:errors.${bookingErrorKey(err, 'updateFailed')}`),
       });
-      setBookings((prev) =>
-        prev.map((b) =>
-          b.id === booking.id ? { ...b, paymentStatus: 'paid', paymentMethod: 'cash' } : b
-        )
-      );
-      setReceiptBooking({ ...booking, paymentStatus: 'paid', paymentMethod: 'cash' });
-    } catch (err: unknown) {
-      setActionError(t(`booking:errors.${bookingErrorKey(err, 'updateFailed')}`));
+      return false;
     } finally {
-      setActionLoadingId(null);
+      setBusyId(null);
     }
-  };
+  }
 
-  const statusLabel = (status: BookingStatus): string => {
-    const map: Record<string, string> = {
-      pending: t('booking:status.pending'),
-      confirmed: t('booking:status.confirmed'),
-      in_progress: t('booking:status.inProgress'),
-      completed: t('booking:status.completed'),
-      cancelled_by_owner: t('booking:status.cancelledByOwner'),
-      cancelled_by_provider: t('booking:status.cancelledByProvider'),
-      no_show: t('booking:status.noShow'),
-      expired: t('booking:status.expired'),
-    };
-    return map[status] ?? status;
-  };
+  const move = (
+    booking: BookingDetails,
+    status: 'confirmed' | 'in_progress' | 'completed',
+    save: (client: TypedSupabaseClient, id: string) => Promise<unknown>
+  ) =>
+    change(booking, { status }, (c) => save(c, booking.id), t(`dash-work:doctor.done.${status}`));
+
+  async function collectCash(booking: BookingDetails) {
+    const saved = await change(
+      booking,
+      { paymentStatus: 'paid', paymentMethod: 'cash' },
+      (c) =>
+        recordCashPayment(c, {
+          bookingId: booking.id,
+          amount: booking.price ?? undefined,
+        }),
+      t('dash-work:doctor.bookings.cashDone')
+    );
+    if (saved) setReceipt(booking);
+  }
+
+  const price = (booking: BookingDetails) =>
+    booking.price == null ? '—' : formatCurrency(booking.price, locale);
+  const statusChip = (status: BookingStatus) => (
+    <Chip
+      variant="status"
+      statusType={STATUS_CHIP[status].type}
+      label={t(`booking:status.${STATUS_CHIP[status].key}`)}
+      className="shrink-0"
+    />
+  );
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div>
-        <h1 className="text-2xl font-bold text-content-primary">
-          {t('booking:provider.title')}
-        </h1>
-        <p className="text-sm text-content-secondary mt-1">
-          {t('booking:provider.subtitle')}
-        </p>
-      </div>
-
-      {/* Tabs */}
-      <div className="flex gap-2 border-b border-stroke-subtle pb-2 overflow-x-auto">
-        <button
-          className={`px-4 py-2 text-sm font-semibold rounded-t transition-colors whitespace-nowrap ${
-            tab === 'pending'
-              ? 'text-primary border-b-2 border-primary'
-              : 'text-content-secondary hover:text-content-primary'
-          }`}
-          onClick={() => setTab('pending')}
-        >
-          {t('booking:provider.tabs.pending')} ({pendingList.length})
-        </button>
-        <button
-          className={`px-4 py-2 text-sm font-semibold rounded-t transition-colors whitespace-nowrap ${
-            tab === 'confirmed'
-              ? 'text-primary border-b-2 border-primary'
-              : 'text-content-secondary hover:text-content-primary'
-          }`}
-          onClick={() => setTab('confirmed')}
-        >
-          {t('booking:provider.tabs.confirmed')} ({confirmedList.length})
-        </button>
-        <button
-          className={`px-4 py-2 text-sm font-semibold rounded-t transition-colors whitespace-nowrap ${
-            tab === 'in_progress'
-              ? 'text-primary border-b-2 border-primary'
-              : 'text-content-secondary hover:text-content-primary'
-          }`}
-          onClick={() => setTab('in_progress')}
-        >
-          {t('booking:provider.tabs.inProgress')} ({inProgressList.length})
-        </button>
-        <button
-          className={`px-4 py-2 text-sm font-semibold rounded-t transition-colors whitespace-nowrap ${
-            tab === 'completed'
-              ? 'text-primary border-b-2 border-primary'
-              : 'text-content-secondary hover:text-content-primary'
-          }`}
-          onClick={() => setTab('completed')}
-        >
-          {t('booking:provider.tabs.completed')} ({historyList.length})
-        </button>
-      </div>
-
-      {/* Action Error Alert */}
-      {actionError && (
-        <div className="p-3 bg-danger-soft border border-danger-line rounded-xl text-danger text-sm">
-          {actionError}
-        </div>
-      )}
+    <>
+      <PageHeading
+        title={t('dash-work:doctor.bookings.title')}
+        text={t('dash-work:doctor.bookings.text')}
+      />
+      <FilterTabs
+        label={t('dash-work:doctor.bookings.status')}
+        value={tab}
+        onChange={(value) => {
+          setPage(0);
+          setTab(value);
+        }}
+        options={(Object.keys(TABS) as Tab[]).map((value) => ({
+          value,
+          label: `${t(`booking:provider.tabs.${value}`)} (${formatNumber(inTab(value).length, locale)})`,
+        }))}
+      />
 
       <LoadGate state={loadState}>
-      {!data.hasClinic && <NoClinicNotice />}
-
-      {/* Empty State */}
-      {data.hasClinic && currentList.length === 0 && (
-        <div className="py-16 text-center text-content-secondary text-sm">
-          {tab === 'pending'
-            ? t('booking:provider.empty.pending')
-            : tab === 'confirmed'
-            ? t('booking:provider.empty.confirmed')
-            : tab === 'in_progress'
-            ? t('booking:provider.empty.inProgress')
-            : t('booking:provider.empty.completed')}
-        </div>
-      )}
-
-      {/* Bookings Grid */}
-      {currentList.length > 0 && (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {currentList.map((booking) => {
-            const isLoading = actionLoadingId === booking.id;
-            return (
-              <Card key={booking.id} className="p-5 space-y-4 border border-stroke-subtle">
-                {/* Header: Code + Status */}
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <span className="text-xs font-mono text-content-secondary block">
-                      Ref: {booking.code}
-                    </span>
-                    <span className="font-semibold text-base text-content-primary mt-0.5 block">
-                      {booking.type === 'serial' && booking.serialNo != null
-                        ? `${isBangla ? 'সিরিয়াল' : 'Serial'} #${booking.serialNo}`
-                        : formatDateTime(booking.startsAt, isBangla)}
-                    </span>
-                  </div>
-                  <Chip
-                    variant="status"
-                    statusType={STATUS_TYPE_MAP[booking.status] ?? 'neutral'}
-                    label={statusLabel(booking.status)}
-                  />
-                </div>
-
-                {/* Patient & Service details */}
-                <div className="grid grid-cols-2 gap-2 text-xs text-content-secondary bg-app-elevated p-3 rounded-xl">
-                  <div>
-                    <span className="font-medium text-content-primary">{t('booking:summary.pet')}: </span>
-                    {booking.petName || (isBangla ? 'উল্লেখ নেই' : 'Not given')}
-                    {booking.ownerName ? ` (${booking.ownerName})` : ''}
-                  </div>
-                  <div>
-                    <span className="font-medium text-content-primary">{t('booking:summary.price')}: </span>
-                    {booking.price != null ? `৳${booking.price}` : '—'}
-                  </div>
-                  <div className="col-span-2 flex items-center justify-between pt-1 border-t border-stroke-subtle">
-                    <div>
-                      <span className="font-medium text-content-primary">{t('booking:payment.method')}: </span>
-                      {booking.paymentMethod === 'cash' ? t('booking:payment.cash') : booking.paymentMethod}
-                      <span className={`ml-2 font-mono text-[11px] font-bold uppercase ${
-                        booking.paymentStatus === 'paid' ? 'text-accent' : 'text-warning'
-                      }`}>
-                        ({booking.paymentStatus === 'paid' ? t('booking:payment.paid') : t('booking:payment.pending')})
-                      </span>
+        {!hasClinic ? (
+          <NoClinicNotice />
+        ) : shown.length === 0 ? (
+          <EmptyState title={t(`booking:provider.empty.${tab}`)} />
+        ) : (
+          <ul className="space-y-3">
+            {shown.map((booking) => {
+              const busy = busyId !== null;
+              const service =
+                (isBangla ? booking.serviceNameBn : booking.serviceNameEn) ??
+                booking.serviceNameEn ??
+                booking.serviceNameBn;
+              const isPaid = booking.paymentStatus === 'paid';
+              const canCollect =
+                !isPaid &&
+                ['pending', 'confirmed', 'in_progress', 'completed', 'no_show', 'expired'].includes(
+                  booking.status
+                );
+              return (
+                <li key={booking.id}>
+                  <Card className="p-4 border-stroke-subtle space-y-3">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <h2 className="text-base font-semibold text-content-primary break-words">
+                          {booking.petName || t('dash-work:doctor.unknownPet')}
+                        </h2>
+                        <p className="text-sm text-content-secondary break-words">
+                          {[
+                            booking.ownerName,
+                            service,
+                            t('dash-work:doctor.bookings.code', {
+                              code: booking.code,
+                            }),
+                          ]
+                            .filter(Boolean)
+                            .join(' · ')}
+                        </p>
+                        <p className="mt-1 text-base text-content-primary">
+                          {[
+                            booking.serialNo != null &&
+                              t('dash-work:doctor.serial', {
+                                serial: formatNumber(booking.serialNo, locale),
+                              }),
+                            booking.startsAt
+                              ? formatDateTime(booking.startsAt, isBangla)
+                              : t('dash-work:doctor.noTime'),
+                          ]
+                            .filter(Boolean)
+                            .join(' · ')}
+                        </p>
+                        <p className="text-base text-content-primary">
+                          {price(booking)} · {t(`booking:payment.${booking.paymentMethod}`)} ·{' '}
+                          {t(`booking:payment.${isPaid ? 'paid' : 'pending'}`)}
+                        </p>
+                      </div>
+                      {statusChip(booking.status)}
                     </div>
-                    {booking.paymentStatus !== 'paid' && !['cancelled_by_owner', 'cancelled_by_provider'].includes(booking.status) && (
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        disabled={isLoading}
-                        onClick={() => handleCollectCash(booking)}
-                        className="text-xs"
-                      >
-                        💵 {t('booking:payment.collectCash')}
-                      </Button>
+
+                    {booking.problemNote && (
+                      <p className="text-base text-content-primary break-words">
+                        {booking.problemNote}
+                      </p>
                     )}
-                  </div>
-                </div>
+                    {booking.cancelReason && (
+                      <p className="text-base text-content-secondary break-words">
+                        {t('dash-work:doctor.bookings.reason')}: {booking.cancelReason}
+                      </p>
+                    )}
 
-                {booking.problemNote && (
-                  <p className="text-xs text-content-secondary italic line-clamp-2 bg-app-elevated p-2.5 rounded-lg">
-                    &ldquo;{booking.problemNote}&rdquo;
-                  </p>
-                )}
-
-                {/* Actions Bar */}
-                <div className="pt-2 border-t border-stroke-subtle flex flex-wrap gap-2 justify-end">
-                  {/* PENDING: Confirm or Decline */}
-                  {booking.status === 'pending' && (
-                    <>
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        disabled={isLoading}
-                        onClick={() => {
-                          setDeclineTargetId(booking.id);
-                          setDeclineReason('');
-                        }}
-                      >
-                        {t('booking:provider.actions.decline')}
-                      </Button>
-                      <Button
-                        variant="primary"
-                        size="sm"
-                        disabled={isLoading}
-                        onClick={() => handleConfirm(booking.id)}
-                      >
-                        {isLoading ? '...' : t('booking:provider.actions.confirm')}
-                      </Button>
-                    </>
-                  )}
-
-                  {/* CONFIRMED: Start Visit or No-Show */}
-                  {booking.status === 'confirmed' && (
-                    <>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="text-danger hover:text-danger"
-                        disabled={isLoading}
-                        onClick={() => handleNoShow(booking.id)}
-                      >
-                        {t('booking:provider.actions.noShow')}
-                      </Button>
-                      <Button
-                        variant="primary"
-                        size="sm"
-                        disabled={isLoading}
-                        onClick={() => handleStartConsultation(booking.id)}
-                      >
-                        {isLoading ? '...' : t('booking:provider.actions.startVisit')}
-                      </Button>
-                    </>
-                  )}
-
-                  {booking.petId && ['in_progress', 'completed'].includes(booking.status) && (
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      onClick={() => router.push(`/${locale}/provider/prescription?booking=${booking.id}`)}
-                    >
-                      {t('health:prescription.write')}
-                    </Button>
-                  )}
-
-                  {/* IN_PROGRESS: Complete */}
-                  {booking.status === 'in_progress' && (
-                    <Button
-                      variant="primary"
-                      size="sm"
-                      disabled={isLoading}
-                      onClick={() => handleComplete(booking.id)}
-                    >
-                      {isLoading ? '...' : t('booking:provider.actions.complete')}
-                    </Button>
-                  )}
-
-                  {/* HISTORY: Just display cancel reason if exists */}
-                  {booking.cancelReason && (
-                    <span className="text-xs text-danger">
-                      Reason: {booking.cancelReason}
-                    </span>
-                  )}
-                </div>
-              </Card>
-            );
-          })}
-        </div>
-      )}
-
+                    <div className="flex flex-wrap gap-2 empty:hidden">
+                      {booking.status === 'pending' && (
+                        <>
+                          <Button
+                            disabled={busy}
+                            onClick={() => move(booking, 'confirmed', confirmBooking)}
+                          >
+                            {t('booking:provider.actions.confirm')}
+                          </Button>
+                          <Button
+                            variant="secondary"
+                            disabled={busy}
+                            onClick={() => setDeclining(booking)}
+                          >
+                            {t('booking:provider.actions.decline')}
+                          </Button>
+                        </>
+                      )}
+                      {booking.status === 'confirmed' && (
+                        <>
+                          <Button
+                            disabled={busy}
+                            onClick={() => move(booking, 'in_progress', startConsultation)}
+                          >
+                            {t('booking:provider.actions.startVisit')}
+                          </Button>
+                          <Button
+                            variant="secondary"
+                            disabled={busy}
+                            onClick={() => setAbsent(booking)}
+                          >
+                            {t('booking:provider.actions.noShow')}
+                          </Button>
+                        </>
+                      )}
+                      {booking.status === 'in_progress' && (
+                        <Button
+                          disabled={busy}
+                          onClick={() => move(booking, 'completed', completeBooking)}
+                        >
+                          {t('booking:provider.actions.complete')}
+                        </Button>
+                      )}
+                      {canCollect && (
+                        <Button
+                          variant="secondary"
+                          disabled={busy}
+                          onClick={() => collectCash(booking)}
+                        >
+                          {t('booking:payment.collectCash')}
+                        </Button>
+                      )}
+                      {booking.petId && ['in_progress', 'completed'].includes(booking.status) && (
+                        <Button
+                          variant="ghost"
+                          onClick={() =>
+                            router.push(`/${locale}/provider/prescription?booking=${booking.id}`)
+                          }
+                        >
+                          {t('health:prescription.write')}
+                        </Button>
+                      )}
+                    </div>
+                  </Card>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        <PagerButtons
+          page={shownPage}
+          hasMore={matching.length > (shownPage + 1) * PAGE_SIZE}
+          onChange={setPage}
+        />
       </LoadGate>
 
-      {/* Decline Reason Modal */}
-      {declineTargetId && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="bg-app-card border border-stroke-medium rounded-2xl max-w-md w-full p-6 space-y-4 shadow-xl">
-            <h3 className="text-lg font-bold text-content-primary">
-              {t('booking:provider.declineModal.title')}
-            </h3>
-            <div className="space-y-1">
-              <label htmlFor="provider-bookings-1" className="text-xs font-semibold text-content-secondary">
-                {t('booking:provider.declineModal.reasonLabel')}
-              </label>
-              <Textarea id="provider-bookings-1"
-                rows={3}
-                value={declineReason}
-                onChange={(e) => setDeclineReason(e.target.value)}
-                placeholder={t('booking:provider.declineModal.reasonPlaceholder')}
-                className="w-full text-sm"
-              />
-            </div>
-            <div className="flex justify-end gap-2 pt-2">
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => {
-                  setDeclineTargetId(null);
-                  setDeclineReason('');
-                }}
-              >
-                {t('booking:provider.declineModal.cancel')}
-              </Button>
-              <Button
-                variant="danger"
-                size="sm"
-                disabled={actionLoadingId === declineTargetId}
-                onClick={handleDeclineSubmit}
-              >
-                {actionLoadingId === declineTargetId
-                  ? '...'
-                  : t('booking:provider.declineModal.confirm')}
+      <Modal
+        isOpen={Boolean(declining)}
+        onClose={() => setDeclining(null)}
+        title={t('booking:provider.declineModal.title')}
+      >
+        <form
+          className="space-y-4"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            if (!declining) return;
+            const text = reason.trim();
+            const saved = await change(
+              declining,
+              { status: 'cancelled_by_provider', cancelReason: text },
+              (c) => rejectBooking(c, declining.id, text),
+              t('dash-work:doctor.done.cancelled_by_provider')
+            );
+            if (!saved) return;
+            setDeclining(null);
+            setReason('');
+          }}
+        >
+          <Textarea
+            label={t('booking:provider.declineModal.reasonLabel')}
+            required
+            maxLength={300}
+            rows={3}
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+            placeholder={t('booking:provider.declineModal.reasonPlaceholder')}
+          />
+          <div className="flex flex-wrap justify-end gap-2">
+            <Button type="button" variant="ghost" onClick={() => setDeclining(null)}>
+              {t('booking:provider.declineModal.cancel')}
+            </Button>
+            <Button type="submit" variant="danger" disabled={!reason.trim() || busyId !== null}>
+              {t('booking:provider.declineModal.confirm')}
+            </Button>
+          </div>
+        </form>
+      </Modal>
+
+      <Modal
+        isOpen={Boolean(receipt)}
+        onClose={() => setReceipt(null)}
+        title={t('booking:payment.receipt')}
+      >
+        {receipt && (
+          <div className="space-y-4">
+            <p className="text-base text-content-secondary">{t('booking:payment.receiptNotice')}</p>
+            <dl className="divide-y divide-stroke-subtle text-base text-content-primary">
+              {[
+                [t('dash-work:doctor.bookings.number'), receipt.code],
+                [t('booking:summary.pet'), receipt.petName || '—'],
+                [t('booking:summary.price'), price(receipt)],
+                [t('booking:payment.method'), t('booking:payment.cash')],
+              ].map(([label, value]) => (
+                <div key={label} className="flex justify-between gap-3 py-2">
+                  <dt className="text-content-secondary">{label}</dt>
+                  <dd className="text-right font-semibold">{value}</dd>
+                </div>
+              ))}
+            </dl>
+            <div className="flex justify-end">
+              <Button onClick={() => setReceipt(null)}>
+                {t('dash-work:doctor.bookings.close')}
               </Button>
             </div>
           </div>
-        </div>
-      )}
-
-      {/* PAY-1: Cash Receipt Modal */}
-      {receiptBooking && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="bg-app-card border border-stroke-medium rounded-2xl max-w-sm w-full p-6 space-y-4 shadow-xl">
-            <div className="flex items-center gap-3">
-              <span className="text-3xl">🧾</span>
-              <div>
-                <h3 className="text-lg font-bold text-content-primary">
-                  {t('booking:payment.receipt')}
-                </h3>
-                <p className="text-xs text-content-secondary">
-                  {t('booking:payment.receiptNotice')}
-                </p>
-              </div>
-            </div>
-
-            <div className="bg-app-elevated p-4 rounded-xl space-y-2 text-xs">
-              <div className="flex justify-between py-1 border-b border-stroke-subtle">
-                <span className="text-content-secondary">Booking Ref:</span>
-                <span className="font-mono font-bold text-content-primary">{receiptBooking.code}</span>
-              </div>
-              <div className="flex justify-between py-1 border-b border-stroke-subtle">
-                <span className="text-content-secondary">{t('booking:summary.price')}:</span>
-                <span className="font-bold text-accent text-sm">
-                  {receiptBooking.price != null ? `৳${receiptBooking.price}` : '—'}
-                </span>
-              </div>
-              <div className="flex justify-between py-1 border-b border-stroke-subtle">
-                <span className="text-content-secondary">{t('booking:payment.method')}:</span>
-                <span className="font-semibold text-content-primary">{t('booking:payment.cash')}</span>
-              </div>
-              <div className="flex justify-between py-1">
-                <span className="text-content-secondary">Status:</span>
-                <Chip variant="status" statusType="confirmed" label={t('booking:payment.paid')} />
-              </div>
-            </div>
-
-            <div className="flex justify-end pt-2">
-              <Button
-                variant="primary"
-                size="sm"
-                onClick={() => setReceiptBooking(null)}
-              >
-                OK
-              </Button>
-            </div>
-          </div>
-        </div>
-      )}
+        )}
+      </Modal>
 
       <ConfirmModal
-        isOpen={Boolean(noShowTargetId)}
-        onClose={() => setNoShowTargetId(null)}
-        onConfirm={confirmNoShow}
-        title={isBangla ? 'অনুপস্থিত চিহ্নিত করবেন?' : 'Mark as No-Show?'}
-        message={isBangla ? 'রোগী কি অনুপস্থিত ছিলেন?' : 'Mark this patient as No-Show?'}
-        confirmLabel={isBangla ? 'নিশ্চিত করুন' : 'Confirm'}
-        cancelLabel={isBangla ? 'বাতিল' : 'Cancel'}
-        variant="danger"
-        loading={Boolean(noShowTargetId && actionLoadingId === noShowTargetId)}
+        isOpen={Boolean(absent)}
+        onClose={() => setAbsent(null)}
+        onConfirm={async () => {
+          if (!absent) return;
+          const saved = await change(
+            absent,
+            { status: 'no_show' },
+            (c) => markNoShow(c, absent.id),
+            t('dash-work:doctor.done.no_show')
+          );
+          if (saved) setAbsent(null);
+        }}
+        title={t('dash-work:doctor.noShow.title')}
+        message={t('dash-work:doctor.noShow.text')}
+        confirmLabel={t('dash-work:doctor.actions.noShow')}
+        cancelLabel={t('dash-work:doctor.actions.keep')}
+        loading={busyId !== null}
       />
-    </div>
+    </>
   );
 }

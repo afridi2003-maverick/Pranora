@@ -6,30 +6,33 @@ import { Button, Card } from '@pranora/ui';
 import { upsertRescuerProfile, type RescuerProfileRow } from '@pranora/api';
 import { SpeciesSchema, UpsertRescuerProfileSchema, type Species } from '@pranora/validation';
 import { useSession } from '../../hooks/useSession';
-import { getCurrentCoords } from '../../lib/geolocation';
+import { useToast } from '../../components/ToastProvider';
+import { saveDemoRescuer } from '../../lib/demoWork';
+import { DHAKA_CENTER, getCurrentCoords } from '../../lib/geolocation';
 import { CheckField } from '../provider/CheckField';
 import { SelectField } from '../provider/SelectField';
 
 const RADIUS_KM = [3, 5, 10, 15, 25, 50];
 
-type Message = 'saved' | 'placeSaved' | 'needPlace' | 'noPlace' | 'failed';
+type Problem = 'needPlace' | 'noPlace' | 'failed';
 
 /** When, where and for which animals this rescuer can be offered cases. */
 export function AvailabilityForm({ profile }: { profile: RescuerProfileRow | null }) {
   const { t, locale } = useLocale();
   const { supabase, user, isLive } = useSession();
+  const { showToast } = useToast();
   const [available, setAvailable] = useState(profile?.is_available ?? false);
   const [radius, setRadius] = useState(Number(profile?.radius_km ?? 5));
   const [species, setSpecies] = useState<Species[]>(profile?.species ?? ['dog', 'cat']);
   // The exact base place is only ever sent, never shown.
   const [hasPlace, setHasPlace] = useState(Boolean(profile?.base_location));
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState<Message | null>(null);
+  const [problem, setProblem] = useState<Problem | null>(null);
 
   async function save(place?: { lat: number; lng: number }) {
     // Offers are matched by distance, so without a place this rescuer is never found.
     if (available && !place && !hasPlace) {
-      setMessage('needPlace');
+      setProblem('needPlace');
       return;
     }
     const input = UpsertRescuerProfileSchema.parse({
@@ -48,18 +51,28 @@ export function AvailabilityForm({ profile }: { profile: RescuerProfileRow | nul
         species: input.species,
         isAvailable: input.is_available,
       });
+    } else {
+      saveDemoRescuer({
+        radius_km: radius,
+        species,
+        is_available: available,
+        ...(place && { base_location: 'saved' }),
+      });
     }
     if (place) setHasPlace(true);
-    setMessage(place ? 'placeSaved' : 'saved');
+    showToast({
+      type: 'success',
+      message: t(`dash-work:rescuer.availability.${place ? 'placeSaved' : 'saved'}`),
+    });
   }
 
   async function run(action: () => Promise<void>) {
     setBusy(true);
-    setMessage(null);
+    setProblem(null);
     try {
       await action();
     } catch {
-      setMessage('failed');
+      setProblem('failed');
     } finally {
       setBusy(false);
     }
@@ -67,16 +80,16 @@ export function AvailabilityForm({ profile }: { profile: RescuerProfileRow | nul
 
   const savePlace = () =>
     run(async () => {
-      const place = await getCurrentCoords(15_000);
+      // A demo never asks where the visitor is
+      const place = isLive ? await getCurrentCoords(15_000) : DHAKA_CENTER;
       if (place) await save(place);
-      else setMessage('noPlace');
+      else setProblem('noPlace');
     });
 
-  const isProblem = message && message !== 'saved' && message !== 'placeSaved';
   const radiusOptions = [...new Set([...RADIUS_KM, radius])].sort((a, b) => a - b);
 
   return (
-    <Card className="p-4 sm:p-5">
+    <Card className="p-4 border-stroke-subtle">
       <form
         className="space-y-4"
         onSubmit={(e) => {
@@ -95,7 +108,9 @@ export function AvailabilityForm({ profile }: { profile: RescuerProfileRow | nul
           onChange={(value) => setRadius(Number(value))}
           options={radiusOptions.map((km) => ({
             value: String(km),
-            label: t('dash-work:rescuer.availability.km', { count: formatNumber(km, locale) }),
+            label: t('dash-work:rescuer.availability.km', {
+              count: formatNumber(km, locale),
+            }),
           }))}
         />
         <fieldset>
@@ -115,16 +130,17 @@ export function AvailabilityForm({ profile }: { profile: RescuerProfileRow | nul
             ))}
           </div>
           {species.length === 0 && (
-            <p className="text-sm text-danger">{t('dash-work:rescuer.availability.needSpecies')}</p>
+            <p className="text-base text-danger">
+              {t('dash-work:rescuer.availability.needSpecies')}
+            </p>
           )}
         </fieldset>
         <div className="space-y-2">
-          <p className="text-sm text-content-secondary">
+          <p className="text-base text-content-secondary">
             {t(`dash-work:rescuer.availability.${hasPlace ? 'placeSet' : 'placeMissing'}`)}
           </p>
           <Button
             type="button"
-            size="sm"
             variant="secondary"
             disabled={busy || species.length === 0}
             onClick={savePlace}
@@ -132,12 +148,12 @@ export function AvailabilityForm({ profile }: { profile: RescuerProfileRow | nul
             {t('dash-work:rescuer.availability.useMyPlace')}
           </Button>
         </div>
-        {message && (
-          <p role={isProblem ? 'alert' : 'status'} className={`text-sm ${isProblem ? 'text-danger' : 'text-accent'}`}>
-            {t(`dash-work:rescuer.${message === 'failed' ? 'failed' : `availability.${message}`}`)}
+        {problem && (
+          <p role="alert" className="text-base text-danger">
+            {t(`dash-work:rescuer.${problem === 'failed' ? 'failed' : `availability.${problem}`}`)}
           </p>
         )}
-        <Button type="submit" size="sm" disabled={busy || species.length === 0}>
+        <Button type="submit" disabled={busy || species.length === 0}>
           {t(`dash-work:rescuer.${busy ? 'saving' : 'save'}`)}
         </Button>
       </form>

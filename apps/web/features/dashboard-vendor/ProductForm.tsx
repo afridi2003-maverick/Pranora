@@ -78,7 +78,11 @@ export function ProductForm({ product, canSell, onSave, onClose }: ProductFormPr
   }
 
   return (
-    <Modal isOpen onClose={onClose} title={t(`dash-work:vendor.form.${product ? 'editTitle' : 'addTitle'}`)}>
+    <Modal
+      isOpen
+      onClose={onClose}
+      title={t(`dash-work:vendor.form.${product ? 'editTitle' : 'addTitle'}`)}
+    >
       <form className="space-y-4" noValidate onSubmit={submit}>
         <Input
           label={t('dash-work:vendor.form.nameBn')}
@@ -125,7 +129,9 @@ export function ProductForm({ product, canSell, onSave, onClose }: ProductFormPr
           }))}
         />
         <fieldset>
-          <legend className="text-sm font-medium text-content-primary">{t('dash-work:vendor.form.species')}</legend>
+          <legend className="text-sm font-medium text-content-primary">
+            {t('dash-work:vendor.form.species')}
+          </legend>
           <div className="grid grid-cols-2 sm:grid-cols-3">
             {SpeciesSchema.options.map((species) => (
               <CheckField
@@ -142,7 +148,7 @@ export function ProductForm({ product, canSell, onSave, onClose }: ProductFormPr
               />
             ))}
           </div>
-          {invalid.has('species') && <p className="text-sm text-danger">{errorFor('species')}</p>}
+          {invalid.has('species') && <p className="text-base text-danger">{errorFor('species')}</p>}
         </fieldset>
         <Textarea
           label={t('dash-work:vendor.form.descriptionBn')}
@@ -160,12 +166,14 @@ export function ProductForm({ product, canSell, onSave, onClose }: ProductFormPr
         />
 
         <PhotoField
-          label={t('dash-work:vendor.form.photos', { count: formatNumber(MAX_PRODUCT_PHOTOS, locale) })}
+          label={t('dash-work:vendor.form.photos', {
+            count: formatNumber(MAX_PRODUCT_PHOTOS, locale),
+          })}
           photos={values.images}
           max={MAX_PRODUCT_PHOTOS}
           onChange={(images) => set({ images })}
         />
-        {invalid.has('images') && <p className="text-sm text-danger">{errorFor('images')}</p>}
+        {invalid.has('images') && <p className="text-base text-danger">{errorFor('images')}</p>}
 
         <CheckField
           label={t('dash-work:vendor.form.prescription')}
@@ -181,15 +189,15 @@ export function ProductForm({ product, canSell, onSave, onClose }: ProductFormPr
         )}
 
         {failed && (
-          <p role="alert" className="text-sm text-danger">
+          <p role="alert" className="text-base text-danger">
             {t('dash-work:vendor.failed')}
           </p>
         )}
         <div className="flex flex-wrap justify-end gap-2">
-          <Button type="button" size="sm" variant="ghost" onClick={onClose}>
+          <Button type="button" variant="ghost" onClick={onClose}>
             {t('dash-work:vendor.form.cancel')}
           </Button>
-          <Button type="submit" size="sm" disabled={saving}>
+          <Button type="submit" disabled={saving}>
             {t(`dash-work:vendor.form.${saving ? 'saving' : 'save'}`)}
           </Button>
         </div>

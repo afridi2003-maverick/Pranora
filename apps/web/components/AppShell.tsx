@@ -6,7 +6,14 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useLocale, type Locale } from '@pranora/i18n';
 import { BottomNav } from '@pranora/ui';
 import { LanguageHeader } from './LanguageHeader';
-import { ConsumerFrame, DashboardSwitcher, isConsumerPage } from './dashboard';
+import {
+  ConsumerFrame,
+  DashboardSwitcher,
+  isConsumerPage,
+  useWorkRoleFor,
+  WorkFrame,
+  workRolesForPage,
+} from './dashboard';
 import { useSession } from '../hooks/useSession';
 import { featureForPath, useAppSettings } from '../hooks/useAppSettings';
 
@@ -92,6 +99,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const { isLoading, isAuthenticated, isConfigured, isAdmin } = useSession();
   const settings = useAppSettings(pathname);
+  const path = pathname.replace(/^\/(bn|en)(?=\/|$)/, '').replace(/\/$/, '') || '/';
+  const workRole = useWorkRoleFor(path);
 
   // The address decides the language, also after the browser's back and forward buttons
   const addressLocale = /^\/(bn|en)(?=\/|$)/.exec(pathname)?.[1] as Locale | undefined;
@@ -112,7 +121,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }, [isLoading, isConfigured, isAuthenticated, requiresAuth, pathname, locale, router]);
 
   // Admins keep full access, and sign-in stays open so they can get back in
-  const path = pathname.replace(/^\/(bn|en)(?=\/|$)/, '') || '/';
   const feature = featureForPath(path);
   const maintenance = settings.maintenance_mode;
   const isOpenPath =
@@ -182,7 +190,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }
 
   const getActiveId = () => {
-    if (isConsumerPage(path) || /^\/(dashboard|admin|superadmin)(\/|$)/.test(path)) return 'mine';
+    if (workRole || isConsumerPage(path) || /^\/(dashboard|admin|superadmin)(\/|$)/.test(path)) return 'mine';
     if (pathname.includes('/clinics') || pathname.includes('/map')) return 'clinics';
     if (
       pathname.includes('/services') ||
@@ -220,8 +228,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     },
   ];
 
-  const standaloneDashboard =
-    STANDALONE_DASHBOARDS[path as keyof typeof STANDALONE_DASHBOARDS] ?? null;
+  const standaloneDashboard = workRole
+    ? null
+    : (STANDALONE_DASHBOARDS[path as keyof typeof STANDALONE_DASHBOARDS] ?? null);
 
   const handleNavChange = (id: string) => {
     if (id === 'home') router.push(`/${locale}`);
@@ -244,7 +253,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </div>
           </div>
         )}
-        {isConsumerPage(path) ? <ConsumerFrame>{children}</ConsumerFrame> : children}
+        {isConsumerPage(path) ? (
+          <ConsumerFrame>{children}</ConsumerFrame>
+        ) : workRolesForPage(path).length ? (
+          <WorkFrame path={path} role={workRole}>
+            {children}
+          </WorkFrame>
+        ) : (
+          children
+        )}
       </div>
       <div className="fixed bottom-0 inset-x-0 z-40 md:hidden">
         <BottomNav

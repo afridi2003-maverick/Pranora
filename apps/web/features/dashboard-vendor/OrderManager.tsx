@@ -11,18 +11,19 @@ import {
   markCashReceived,
   moveShopOrder,
   nextOrderStatus,
-  type MyShop,
   type Page,
   type TypedSupabaseClient,
 } from '@pranora/api';
 import { OrderStatusSchema, type OrderStatus, type ShopOrder } from '@pranora/validation';
+import { EmptyState, FilterTabs } from '../../components/dashboard';
 import { LoadGate } from '../../components/LoadGate';
+import { useToast } from '../../components/ToastProvider';
 import { useLiveData } from '../../hooks/useLiveData';
 import { useSession } from '../../hooks/useSession';
 import { formatDateTime } from '../../lib/booking';
+import { changeDemoOrder, demoOrders } from '../../lib/demoWork';
 import { PagerButtons } from '../provider/PagerButtons';
-import { sampleOrders } from './sampleData';
-import { SelectField } from '../provider/SelectField';
+import type { VendorPageContext } from './VendorPage';
 
 const CHIP: Record<OrderStatus, 'pending' | 'confirmed' | 'completed' | 'neutral'> = {
   placed: 'pending',
@@ -33,24 +34,30 @@ const CHIP: Record<OrderStatus, 'pending' | 'confirmed' | 'completed' | 'neutral
   returned: 'neutral',
 };
 
-export function OrderManager({ shop, onChanged }: { shop: MyShop; onChanged: () => void }) {
+interface OrderManagerProps extends VendorPageContext {
+  /** Shows the orders with this status, without the filter. */
+  only?: OrderStatus;
+}
+
+export function OrderManager({ shop, version, onChanged, only }: OrderManagerProps) {
   const { t, locale, isBangla } = useLocale();
   const { supabase, isLive } = useSession();
-  const [status, setStatus] = useState<OrderStatus | 'all'>('all');
+  const { showToast } = useToast();
+  const [status, setStatus] = useState<OrderStatus | 'all'>(only ?? 'all');
   const [page, setPage] = useState(0);
   const [openId, setOpenId] = useState<string | null>(null);
   const [cancelling, setCancelling] = useState<ShopOrder | null>(null);
   const [reason, setReason] = useState('');
   const [returning, setReturning] = useState<ShopOrder | null>(null);
   const [busy, setBusy] = useState(false);
-  const [problem, setProblem] = useState<'failed' | 'changed' | null>(null);
 
-  const [{ items, hasMore }, setData, loadState] = useLiveData<Page<ShopOrder>>(
-    (client) => listShopOrders(client, shop.id, { status: status === 'all' ? undefined : status, page }),
+  const wanted = status === 'all' ? undefined : status;
+  const [{ items, hasMore }, , loadState] = useLiveData<Page<ShopOrder>>(
+    (client) => listShopOrders(client, shop.id, { status: wanted, page }),
     {
       empty: { items: [], hasMore: false },
-      sample: () => ({ items: sampleOrders(), hasMore: false }),
-      deps: [shop.id, status, page],
+      sample: () => demoOrders(wanted, page),
+      deps: [shop.id, status, page, version],
     }
   );
   const open = items.find((o) => o.id === openId);
@@ -61,23 +68,24 @@ export function OrderManager({ shop, onChanged }: { shop: MyShop; onChanged: () 
     save: (client: TypedSupabaseClient) => Promise<unknown>
   ) {
     setBusy(true);
-    setProblem(null);
     try {
       if (isLive) await save(supabase);
-      setData((prev) => ({
-        ...prev,
-        items: prev.items.map((o) => (o.id === order.id ? { ...o, ...result } : o)),
-      }));
-      if (isLive) onChanged();
+      else changeDemoOrder(order.id, result);
+      showToast({
+        type: 'success',
+        message: t('dash-work:vendor.orders.updated'),
+      });
     } catch (err) {
-      setProblem(err instanceof Error && err.message === 'Order has changed' ? 'changed' : 'failed');
+      const problem =
+        err instanceof Error && err.message === 'Order has changed' ? 'changed' : 'failed';
+      showToast({ type: 'warning', message: t(`dash-work:vendor.${problem}`) });
       setOpenId(null);
-      loadState.reload();
     } finally {
       setBusy(false);
       setCancelling(null);
       setReason('');
       setReturning(null);
+      onChanged();
     }
   }
 
@@ -90,7 +98,6 @@ export function OrderManager({ shop, onChanged }: { shop: MyShop; onChanged: () 
       <div className="flex flex-wrap gap-2">
         {next && (
           <Button
-            size="sm"
             variant={next === 'returned' ? 'ghost' : 'primary'}
             disabled={busy}
             onClick={() => {
@@ -107,11 +114,12 @@ export function OrderManager({ shop, onChanged }: { shop: MyShop; onChanged: () 
         )}
         {canMarkCashReceived(order) && (
           <Button
-            size="sm"
             variant="secondary"
             disabled={busy}
             onClick={() =>
-              change(order, { payment_status: 'paid' }, (client) => markCashReceived(client, order.id))
+              change(order, { payment_status: 'paid' }, (client) =>
+                markCashReceived(client, order.id)
+              )
             }
           >
             {t('dash-work:vendor.orders.cashReceived')}
@@ -119,7 +127,6 @@ export function OrderManager({ shop, onChanged }: { shop: MyShop; onChanged: () 
         )}
         {canCancelOrder(order.status) && (
           <Button
-            size="sm"
             variant="ghost"
             disabled={busy}
             onClick={() => {
@@ -141,44 +148,54 @@ export function OrderManager({ shop, onChanged }: { shop: MyShop; onChanged: () 
 
   return (
     <div className="space-y-4">
-      <SelectField
-        label={t('dash-work:vendor.orders.filter')}
-        value={status}
-        onChange={(value) => {
-          setPage(0);
-          setStatus(value);
-        }}
-        options={(['all', ...OrderStatusSchema.options] as const).map((value) => ({
-          value,
-          label: value === 'all' ? t('dash-work:vendor.orders.all') : t(`dash-work:vendor.status.${value}`),
-        }))}
-      />
-
-      {problem && (
-        <p role="alert" className="p-3 rounded-xl border border-danger-line bg-danger-soft text-danger text-sm">
-          {t(`dash-work:vendor.${problem}`)}
-        </p>
+      {!only && (
+        <FilterTabs
+          label={t('dash-work:vendor.orders.filter')}
+          value={status}
+          onChange={(value) => {
+            setPage(0);
+            setStatus(value);
+          }}
+          options={(['all', ...OrderStatusSchema.options] as const).map((value) => ({
+            value,
+            label:
+              value === 'all'
+                ? t('dash-work:vendor.orders.all')
+                : t(`dash-work:vendor.status.${value}`),
+          }))}
+        />
       )}
 
       <LoadGate state={loadState}>
         {items.length === 0 ? (
-          <Card className="p-6 text-center text-content-secondary">{t('dash-work:vendor.orders.empty')}</Card>
+          <EmptyState
+            title={t(
+              only ? 'dash-work:vendor.overview.noNewOrders' : 'dash-work:vendor.orders.empty'
+            )}
+          />
         ) : (
           <ul className="space-y-3">
             {items.map((order) => (
               <li key={order.id}>
-                <Card className="p-4 sm:p-5 space-y-3">
+                <Card className="p-4 border-stroke-subtle space-y-3">
                   <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0 text-sm">
-                      <h3 className="font-bold text-base text-content-primary break-words">{order.code}</h3>
-                      <p className="text-content-secondary">{formatDateTime(order.created_at, isBangla)}</p>
+                    <div className="min-w-0 text-base">
+                      <h3 className="font-semibold text-content-primary break-words">
+                        {order.code}
+                      </h3>
+                      <p className="text-sm text-content-secondary">
+                        {formatDateTime(order.created_at, isBangla)}
+                      </p>
                       <p className="text-content-primary">
                         {formatCurrency(order.total, locale)} ·{' '}
                         {t('dash-work:vendor.orders.count', {
-                          count: formatNumber((order.items ?? []).reduce((sum, i) => sum + i.quantity, 0), locale),
+                          count: formatNumber(
+                            (order.items ?? []).reduce((sum, i) => sum + i.quantity, 0),
+                            locale
+                          ),
                         })}
                       </p>
-                      <p className="text-content-secondary">{paymentText(order)}</p>
+                      <p className="text-sm text-content-secondary">{paymentText(order)}</p>
                     </div>
                     <Chip
                       variant="status"
@@ -187,7 +204,7 @@ export function OrderManager({ shop, onChanged }: { shop: MyShop; onChanged: () 
                       className="shrink-0"
                     />
                   </div>
-                  <Button size="sm" variant="secondary" onClick={() => setOpenId(order.id)}>
+                  <Button variant="secondary" onClick={() => setOpenId(order.id)}>
                     {t('dash-work:vendor.orders.details')}
                   </Button>
                 </Card>
@@ -200,7 +217,7 @@ export function OrderManager({ shop, onChanged }: { shop: MyShop; onChanged: () 
 
       {open && (
         <Modal isOpen onClose={() => setOpenId(null)} title={open.code}>
-          <div className="space-y-5 text-sm text-content-primary">
+          <div className="space-y-5 text-base text-content-primary">
             <Chip
               variant="status"
               statusType={CHIP[open.status]}
@@ -232,17 +249,26 @@ export function OrderManager({ shop, onChanged }: { shop: MyShop; onChanged: () 
                         t('dash-work:vendor.orders.product')}{' '}
                       × {formatNumber(item.quantity, locale)}
                     </span>
-                    <span className="shrink-0">{formatCurrency(item.unit_price * item.quantity, locale)}</span>
+                    <span className="shrink-0">
+                      {formatCurrency(item.unit_price * item.quantity, locale)}
+                    </span>
                   </li>
                 ))}
               </ul>
               <dl className="space-y-1 border-t border-stroke-subtle pt-2">
-                <Amount label={t('dash-work:vendor.orders.subtotal')} value={formatCurrency(open.subtotal, locale)} />
+                <Amount
+                  label={t('dash-work:vendor.orders.subtotal')}
+                  value={formatCurrency(open.subtotal, locale)}
+                />
                 <Amount
                   label={t('dash-work:vendor.orders.deliveryFee')}
                   value={formatCurrency(open.delivery_fee, locale)}
                 />
-                <Amount label={t('dash-work:vendor.orders.total')} value={formatCurrency(open.total, locale)} strong />
+                <Amount
+                  label={t('dash-work:vendor.orders.total')}
+                  value={formatCurrency(open.total, locale)}
+                  strong
+                />
                 <Amount label={t('dash-work:vendor.orders.payment')} value={paymentText(open)} />
               </dl>
               {open.payment_method !== 'cash' &&
@@ -283,10 +309,10 @@ export function OrderManager({ shop, onChanged }: { shop: MyShop; onChanged: () 
             onChange={(e) => setReason(e.target.value)}
           />
           <div className="flex flex-wrap justify-end gap-2">
-            <Button type="button" size="sm" variant="ghost" onClick={() => setCancelling(null)}>
+            <Button type="button" variant="ghost" onClick={() => setCancelling(null)}>
               {t('dash-work:vendor.orders.keep')}
             </Button>
-            <Button type="submit" size="sm" variant="danger" disabled={busy || !reason.trim()}>
+            <Button type="submit" variant="danger" disabled={busy || !reason.trim()}>
               {t('dash-work:vendor.orders.cancel')}
             </Button>
           </div>
@@ -307,7 +333,15 @@ export function OrderManager({ shop, onChanged }: { shop: MyShop; onChanged: () 
   );
 }
 
-function Amount({ label, value, strong = false }: { label: string; value: string; strong?: boolean }) {
+function Amount({
+  label,
+  value,
+  strong = false,
+}: {
+  label: string;
+  value: string;
+  strong?: boolean;
+}) {
   return (
     <div className={`flex justify-between gap-3 ${strong ? 'font-bold' : ''}`}>
       <dt>{label}</dt>
