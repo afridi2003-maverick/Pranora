@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View } from 'react-native';
+import { View } from '../features/theme/primitives';
 import { MedicalHistoryScreen } from '../features/health';
 import type { PetRow, MedicalRecordRow, PetDocumentRow, BreedRow, AddMedicalRecordPayload } from '@pranora/api';
 

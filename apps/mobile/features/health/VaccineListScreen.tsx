@@ -1,13 +1,6 @@
 import React, { useState } from 'react';
-import {
-  View,
-  Text,
-  FlatList,
-  TouchableOpacity,
-  SafeAreaView,
-  ActivityIndicator,
-  Alert,
-} from 'react-native';
+import { Alert } from 'react-native';
+import { View, Text, FlatList, TouchableOpacity, SafeAreaView, ActivityIndicator } from '../theme/primitives';
 import { useLocale, formatDate } from '@pranora/i18n';
 import type { PetRow, VaccinationRow } from '@pranora/api';
 import { PetPicker } from '../pets';
@@ -131,7 +124,7 @@ export function VaccineListScreen({
                       {nextDue.name}
                     </Text>
                     <Text className="text-xs text-gray-600 mt-0.5">
-                      📅 {t('health:vaccines.dueOn', { date: formatDate(nextDue.due_date!) })}
+                      📅 {t('health:vaccines.dueOn', { date: formatDate(nextDue.due_date!, locale) })}
                     </Text>
                   </View>
                 ) : (
@@ -142,7 +135,7 @@ export function VaccineListScreen({
               </View>
 
               {/* Action Buttons & Filters */}
-              <View className="flex-row items-center justify-between gap-2 mb-3">
+              <View className="flex-row flex-wrap items-center justify-between mb-3" style={{ gap: 8 }}>
                 <View className="flex-row bg-gray-200/80 p-0.5 rounded-xl">
                   {(['all', 'upcoming', 'completed'] as const).map((mode) => (
                     <TouchableOpacity
@@ -246,12 +239,12 @@ export function VaccineListScreen({
                 <View className="flex-row flex-wrap gap-x-4 gap-y-1 py-2 border-t border-gray-100 text-xs">
                   {item.due_date && (
                     <Text className="text-xs text-gray-600">
-                      📅 {t('health:vaccines.dueDate')}: {formatDate(item.due_date)}
+                      📅 {t('health:vaccines.dueDate')}: {formatDate(item.due_date, locale)}
                     </Text>
                   )}
                   {item.given_date && (
                     <Text className="text-xs text-green-700 font-medium">
-                      ✓ {t('health:vaccines.givenOn', { date: formatDate(item.given_date) })}
+                      ✓ {t('health:vaccines.givenOn', { date: formatDate(item.given_date, locale) })}
                     </Text>
                   )}
                   {item.batch_no && (

@@ -1,13 +1,6 @@
 import React, { useState } from 'react';
-import {
-  View,
-  Text,
-  FlatList,
-  TouchableOpacity,
-  SafeAreaView,
-  ActivityIndicator,
-  Alert,
-} from 'react-native';
+import { Alert } from 'react-native';
+import { View, Text, FlatList, TouchableOpacity, SafeAreaView, ActivityIndicator } from '../theme/primitives';
 import { useLocale, formatDate } from '@pranora/i18n';
 import type { PetRow, MedicalRecordRow, PetDocumentRow, AddMedicalRecordPayload } from '@pranora/api';
 import { PetPicker } from '../pets';
@@ -44,7 +37,7 @@ export function MedicalHistoryScreen({
   isVet = false,
   loading = false,
 }: MedicalHistoryScreenProps) {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const [activeTab, setActiveTab] = useState<'clinical' | 'documents'>('clinical');
   const [showUploadModal, setShowUploadModal] = useState(false);
   const [showAddRecordModal, setShowAddRecordModal] = useState(false);
@@ -169,7 +162,7 @@ export function MedicalHistoryScreen({
                     {item.diagnosis || 'Clinical Examination'}
                   </Text>
                   <Text className="text-xs text-gray-500">
-                    📅 {formatDate(item.visit_date)}
+                    📅 {formatDate(item.visit_date, locale)}
                   </Text>
                 </View>
                 <View className="bg-green-50 border border-green-200 px-2 py-0.5 rounded-full">
@@ -270,7 +263,7 @@ export function MedicalHistoryScreen({
                 </View>
                 {item.document_date && (
                   <Text className="text-xs text-gray-500">
-                    📅 {formatDate(item.document_date)}
+                    📅 {formatDate(item.document_date, locale)}
                   </Text>
                 )}
                 <Text className="text-[10px] text-gray-400 mt-0.5" numberOfLines={1}>
