@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { useLocale } from '@pranora/i18n';
+import { useLocale, formatDateTime } from '@pranora/i18n';
 import { Button, Card, Chip } from '@pranora/ui';
 import {
   getBookingReminders,
@@ -201,7 +201,7 @@ export function BookingRemindersCard({
                     : '1-Hour Reminder'}
               </p>
               <p className="text-xs text-neutral-500">
-                {new Date(rem.remindAt).toLocaleString()} • {rem.channel}
+                {formatDateTime(rem.remindAt, locale)} • {rem.channel}
               </p>
             </div>
             <Chip

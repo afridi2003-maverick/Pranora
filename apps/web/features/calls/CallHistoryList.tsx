@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { useLocale } from '@pranora/i18n';
+import { useLocale, formatDate } from '@pranora/i18n';
 import { Button, Card, Chip } from '@pranora/ui';
 import {
   getCallHistory,
@@ -149,7 +149,7 @@ export function CallHistoryList() {
                         : isBangla
                           ? 'অডিও কল'
                           : 'Audio Call'}{' '}
-                      • {new Date(item.createdAt).toLocaleDateString()}
+                      • {formatDate(item.createdAt, locale)}
                       {item.durationSeconds
                         ? ` • ${formatDuration(item.durationSeconds)}`
                         : ''}
