@@ -34,7 +34,7 @@ export function OwnershipTransferModal({
   onTransfer,
   loadingHistory = false,
 }: OwnershipTransferModalProps) {
-  const { t, isBangla } = useLocale();
+  const { t, isBangla, locale } = useLocale();
   const [toUserId, setToUserId] = useState('');
   const [reason, setReason] = useState<OwnershipReason>('adoption');
   const [note, setNote] = useState('');
@@ -185,7 +185,7 @@ export function OwnershipTransferModal({
                   <div className="flex justify-between font-semibold text-content-primary">
                     <span>{t(`pets:ownership.reasons.${item.reason}` as never)}</span>
                     <span className="text-content-secondary text-[11px]">
-                      {formatDate(item.created_at)}
+                      {formatDate(item.created_at, locale)}
                     </span>
                   </div>
                   {item.note && (

@@ -93,7 +93,7 @@ export function VaccineList({
                       {nextDue.name}
                     </h3>
                     <p className="text-sm text-content-secondary mt-0.5">
-                      📅 {t('health:vaccines.dueOn', { date: formatDate(nextDue.due_date!) })}
+                      📅 {t('health:vaccines.dueOn', { date: formatDate(nextDue.due_date!, locale) })}
                     </p>
                   </div>
                 ) : (
@@ -202,14 +202,14 @@ export function VaccineList({
                           <div className="flex justify-between">
                             <span>{t('health:vaccines.dueDate')}:</span>
                             <span className="font-medium text-content-primary">
-                              {formatDate(item.due_date)}
+                              {formatDate(item.due_date, locale)}
                             </span>
                           </div>
                         )}
                         {item.given_date && (
                           <div className="flex justify-between text-green-700 dark:text-green-400 font-medium">
                             <span>{t('health:vaccines.givenDate')}:</span>
-                            <span>{formatDate(item.given_date)}</span>
+                            <span>{formatDate(item.given_date, locale)}</span>
                           </div>
                         )}
                         {item.batch_no && (
