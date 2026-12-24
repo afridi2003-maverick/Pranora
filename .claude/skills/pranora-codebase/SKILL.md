@@ -1,86 +1,54 @@
 ---
 name: pranora-codebase
-description: Map of the Pranora codebase and the rules that keep changes safe in it. Use before exploring, explaining, planning, changing, reviewing or debugging anything in this repository - web pages, mobile app, packages, Supabase migrations and RLS, translations, roles and dashboards, payments, or tests - and when asked where something lives or how a feature works.
+description: Map of the Pranora repository and how a request travels through it, with a pointer to the right skill for each area. Use when exploring, explaining or planning across several areas, or when asked where something lives or how a feature works.
 ---
 
-# Pranora codebase
+# Pranora map
 
-Pet care platform for Bangladesh: adoption, rescue, vet booking, shop. Bangla first, English second.
-pnpm + Turborepo, TypeScript strict. Web is Next.js App Router, mobile is Expo, backend is Supabase.
+This map can go out of date. Check that a path exists before relying on it, and fix this file when it is wrong.
 
-This map can go out of date. Check a path or function exists before relying on it, and fix this file when it is wrong.
+## Which skill
 
-## Where things live
-
-| Need | Place |
+| Working on | Load |
 |---|---|
-| Web pages | `apps/web/app/[locale]/**/page.tsx`, thin wrappers around a feature |
-| Web feature UI | `apps/web/features/<feature>/` |
-| Shared web parts | `apps/web/components/`, `apps/web/hooks/`, `apps/web/lib/` |
-| Server routes | `apps/web/app/api/{admin,auth,email,payments,settings}/` |
-| Mobile | `apps/mobile/` |
-| All database calls | `packages/api/src/<area>/` |
-| Text and formatters | `packages/i18n/locales/{bn,en}/*.json`, `packages/i18n/src/` |
-| Shared UI and tokens | `packages/ui/src/` |
-| Database types, Zod schemas | `packages/types/src/`, `packages/validation/src/` |
-| Schema, RLS, RPCs | `supabase/migrations/` |
-| Database tests (pgTAP) | `supabase/tests/` |
-| Edge functions, seeds | `supabase/functions/`, `supabase/seed/` |
-
-Docs: `docs/rules.md` (team rules), `docs/schema.md` (tables), `docs/prd.md` (features), `docs/trd.md` (architecture), `docs/app-flow.md` (screens), `docs/design-system.md`, `docs/team.md` (who owns which path).
+| Web pages, components, dashboards, demo accounts | `pranora-frontend` |
+| Expo app | `pranora-mobile` |
+| Visible text, prices, dates | `pranora-i18n` |
+| API routes, edge functions, email, SMS | `pranora-backend` |
+| `packages/api`, types, Zod schemas | `pranora-api` |
+| Migrations, RLS, RPCs, pgTAP | `pranora-database` |
+| Roles, sessions, private data, secrets | `pranora-security` |
+| Checkout, refunds, earnings, payouts | `pranora-payments` |
+| Which tests to run, checking pages | `pranora-testing` |
+| Something is broken | `pranora-debugging` |
+| Something is slow | `pranora-performance` |
+| CI, builds, environment variables, release | `pranora-devops` |
+| Commits, branches, ownership | `pranora-git` |
+| Files in `docs/` | `pranora-docs` |
 
 ## How a request flows
 
-page -> feature component -> `useLiveData` -> function in `packages/api` -> Supabase table or RPC -> RLS decides.
+Page, feature component, `useLiveData`, function in `packages/api`, Supabase table or RPC, and then RLS decides.
 
 Payments, admin work and email go through `apps/web/app/api`, because they need server secrets.
 
-To understand a feature, follow it in that order:
+## To understand a feature
 
 1. Find the route: `find apps/web/app -path '*<word>*' -name page.tsx`
 2. Open the feature component it renders and list its `@pranora/api` imports.
 3. Read those functions and note each `.from('table')` and `.rpc('name')`.
-4. Find the current SQL: `grep -rln 'function public.<name>' supabase/migrations | sort | tail -1`. Later migrations replace earlier ones, so **only the last definition is live**. Do the same for policies and triggers, and look for a later `drop policy`.
+4. Find the live SQL for them, as `pranora-database` describes.
 5. Check the matching file in `supabase/tests/`.
 
-Before changing a shared function, type or component, grep `apps/web`, `apps/mobile` and `packages` for every user of it.
+The same feature usually has a folder with the same name in `apps/web/features`, `apps/mobile/features`, `packages/api/src`, `packages/validation/src` and `packages/i18n/locales`.
 
-## Patterns to reuse
+## Product rules no other skill covers
 
-- Session and roles: `useSession()` in `apps/web/hooks/useSession.tsx`.
-- Loading data: `useLiveData(load, { empty, sample, deps, requireAuth })` with `<LoadGate>`. `sample` is for demo mode only; never show it to a signed-in user.
-- Return address after sign-in: `safeNextPath` and `loginHref` in `apps/web/lib/auth-redirect.ts`.
-- Admin API routes: `requireAdmin`, `logAdminAudit` and helpers in `apps/web/lib/adminAuth.ts`. These routes use the service role, which skips RLS, so every check must be in the route or the RPC.
-- Text: `t('namespace:path')`. A new namespace must also be registered in `packages/i18n/src/context.tsx`.
-- Money, dates, numbers: formatters in `packages/i18n/src/formatters.ts`.
+- The emergency button is always reachable on Home and Map.
+- Only verified providers are public. Map results are also shown as a list.
+- AI never diagnoses, names a medicine or dose, or decides an adoption.
+- People decide adoptions; only vets write medical records.
 
-## Rules that are easy to break
+## Third-party skills
 
-- **Remote database.** `apps/web/.env.local` and `apps/mobile/.env` can point at the real Supabase project. Do not run write, load or security tests with them, do not run SQL against it, and never print their values. Use a local database with dummy data.
-- **Migrations.** Never edit an existing one. Add `YYYYMMDDHHMMSS_<area>_<description>.sql`, dated after the newest file. A new enum value needs its own migration before anything uses it.
-- **Security is in the database.** New tables need RLS, policies and a pgTAP test. `SECURITY DEFINER` functions need a pinned `search_path`, an `auth.uid()` check, and execute revoked from `public` and `anon`. Hiding a button protects nothing.
-- **Both languages.** Every string exists in bn and en.
-- **Design.** Theme tokens only (`bg-app-card`, `text-content-primary`, ...), no raw hex. Red means emergency or error. Works in dark and light at 360, 768 and 1440 px, 48 px touch targets, one `h1` and one `main` per page.
-- **Privacy.** Never log or expose phone numbers, addresses, OTPs, medical data or exact animal locations.
-- **Payments** succeed only through server-side validation, never the browser redirect.
-- **AI features** never diagnose, name a medicine or dose, or decide an adoption.
-- Types changed in `packages/` also affect `apps/mobile`, so typecheck everything.
-
-## Check before finishing
-
-```bash
-pnpm typecheck
-pnpm lint
-pnpm test
-pnpm build
-```
-
-`lint` covers web only; `typecheck` covers mobile too. CI runs all four on pull requests.
-
-## Using the other skills here
-
-- Database work: `supabase-postgres-best-practices` and `supabase`.
-- React and Next.js: `vercel-react-best-practices`, `vercel-composition-patterns`.
-- Interface work: `ui-ux-pro-max`, `frontend-design`, `web-design-guidelines`.
-
-Where they disagree with this file or `docs/rules.md`, the project wins. In particular: keep the existing design tokens and brand instead of inventing a new look, write migrations by hand under the naming rule above instead of iterating on a live database, and check the installed React and Next.js versions before using newer APIs.
+Sources and versions: `.claude/skills/SOURCES.md`. Where one disagrees with a `pranora-*` skill, the project wins: keep the existing design tokens and brand, write migrations by hand instead of trying them on a live database, and check the installed React and Next.js versions before using newer features.
