@@ -5,16 +5,15 @@
  */
 
 import React, { useState } from 'react';
+import { Modal, StyleSheet } from 'react-native';
 import {
   View,
   Text,
   FlatList,
   TouchableOpacity,
   SafeAreaView,
-  Modal,
   ScrollView,
-  StyleSheet,
-} from 'react-native';
+} from '../../features/theme/primitives';
 import { useLocale } from '@pranora/i18n';
 import type { AuditLogEntry } from '@pranora/api';
 

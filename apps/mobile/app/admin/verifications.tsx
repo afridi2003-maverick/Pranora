@@ -5,18 +5,17 @@
  */
 
 import React, { useState, useCallback } from 'react';
+import { Modal, StyleSheet } from 'react-native';
 import {
   View,
   Text,
   FlatList,
   TouchableOpacity,
   SafeAreaView,
-  Modal,
   TextInput,
   ScrollView,
   ActivityIndicator,
-  StyleSheet,
-} from 'react-native';
+} from '../../features/theme/primitives';
 import { useLocale } from '@pranora/i18n';
 import type { VerifiableRole, PendingRoleRequest, ProviderPendingDoc } from '@pranora/api';
 
