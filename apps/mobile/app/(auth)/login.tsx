@@ -1,16 +1,18 @@
 import React, { useEffect, useState } from 'react';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import type { AuthApiResponse } from '@pranora/api';
 import { useLocale } from '@pranora/i18n';
 import { loginSchema } from '@pranora/validation';
 import { AuthButton, AuthField, AuthFooterLink, AuthScreen } from '../../features/auth/AuthForm';
 import { OtpStep } from '../../features/auth/OtpStep';
+import { safeNext } from '../../hooks/useOpenRoute';
 import { useSession } from '../../hooks/useSession';
 import { authApi } from '../../lib/auth-api';
 import { Lock, Phone } from '../../lib/icons';
 
 export default function MobileLoginScreen() {
   const router = useRouter();
+  const { next } = useLocalSearchParams<{ next?: string }>();
   const { locale, t } = useLocale();
   const { isAuthenticated, startSession } = useSession();
 
@@ -22,8 +24,8 @@ export default function MobileLoginScreen() {
   const [otpSent, setOtpSent] = useState<AuthApiResponse | null>(null);
 
   useEffect(() => {
-    if (isAuthenticated) router.replace('/');
-  }, [isAuthenticated, router]);
+    if (isAuthenticated) router.replace(safeNext(next) as never);
+  }, [isAuthenticated, next, router]);
 
   const handleSubmit = async () => {
     setErrorMsg(null);
@@ -54,7 +56,12 @@ export default function MobileLoginScreen() {
   if (otpSent) return <OtpStep sent={otpSent} password={password} onBack={() => setOtpSent(null)} />;
 
   return (
-    <AuthScreen title={t('auth:login.title')} subtitle={t('auth:login.subtitle')} error={errorMsg}>
+    <AuthScreen
+      title={t('auth:login.title')}
+      subtitle={t('auth:login.subtitle')}
+      error={errorMsg}
+      notice={next ? t('auth:login.needed') : undefined}
+    >
       <AuthField
         label={`${t('auth:signup.phoneLabel')} *`}
         icon={Phone}
@@ -93,7 +100,7 @@ export default function MobileLoginScreen() {
       <AuthFooterLink
         text={t('auth:signup.noAccount')}
         link={t('auth:signup.goToSignup')}
-        onPress={() => router.replace('/signup' as never)}
+        onPress={() => router.replace({ pathname: '/signup', params: next ? { next } : {} } as never)}
       />
     </AuthScreen>
   );

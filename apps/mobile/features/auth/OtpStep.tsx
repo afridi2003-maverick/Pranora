@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity } from 'react-native';
-import { useRouter } from 'expo-router';
 import type { AuthApiResponse } from '@pranora/api';
 import { useLocale } from '@pranora/i18n';
 import { useSession } from '../../hooks/useSession';
@@ -19,7 +18,6 @@ interface OtpStepProps {
 
 /** Verifies the phone number. A correct code opens the account and signs the user in. */
 export function OtpStep({ sent, password, fullName, email, onBack }: OtpStepProps) {
-  const router = useRouter();
   const { locale, t } = useLocale();
   const { colors } = useTheme();
   const { startSession } = useSession();
@@ -59,8 +57,8 @@ export function OtpStep({ sent, password, fullName, email, onBack }: OtpStepProp
         setError(res.error ?? t('auth:networkError'));
         return;
       }
+      // The login and sign up screens open the next screen once signed in
       await startSession(res);
-      router.replace('/');
     });
   };
 

@@ -20,11 +20,14 @@ export function AuthScreen({
   title,
   subtitle,
   error,
+  notice,
   children,
 }: {
   title: string;
   subtitle: string;
   error: string | null;
+  /** Why the visitor was sent here. */
+  notice?: string;
   children: React.ReactNode;
 }) {
   const { colors } = useTheme();
@@ -41,6 +44,9 @@ export function AuthScreen({
         <Text style={[styles.subtitle, { color: colors.textSecondary }]}>{subtitle}</Text>
 
         <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.borderSubtle }]}>
+          {notice && !error && (
+            <Text style={[styles.notice, { color: colors.text, backgroundColor: colors.tinted }]}>{notice}</Text>
+          )}
           {error && (
             <View
               accessibilityRole="alert"
@@ -147,6 +153,7 @@ export function AuthFooterLink({ text, link, onPress }: { text: string; link: st
 const noWebOutline = Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null;
 
 const styles = StyleSheet.create({
+  notice: { fontSize: 13, lineHeight: 21, padding: 12, borderRadius: 12, overflow: 'hidden' },
   content: { flexGrow: 1, justifyContent: 'center', padding: 16, paddingVertical: 32 },
   paw: { fontSize: 36, lineHeight: 46, textAlign: 'center' },
   title: { fontSize: 24, lineHeight: 34, fontWeight: '700', textAlign: 'center' },
