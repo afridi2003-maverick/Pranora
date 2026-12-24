@@ -12,9 +12,9 @@ import {
   Lock,
   AlertCircle,
 } from '@pranora/ui';
-import { emailSchema } from '@pranora/validation';
 import { useSession } from '../../../../hooks/useSession';
-import { authErrorMessage, authLimitMessage } from '../../../../lib/authErrors';
+import { authErrorMessage } from '../../../../lib/authErrors';
+import { signInWithEmail } from '../../../../lib/emailSignIn';
 import { sendConfirmationEmail } from '../../../../lib/confirmEmail';
 import { useToast } from '../../../../components/ToastProvider';
 import { afterSignInPath } from '../../../../lib/auth-redirect';
@@ -48,23 +48,12 @@ export default function StaffLoginPage() {
     e.preventDefault();
     setErrorMsg(null);
     setMustConfirm(false);
-    const address = email.trim().toLowerCase();
-    if (!emailSchema.safeParse(address).success || !password) {
-      setErrorMsg(t('auth:errors.badLogin'));
-      return;
-    }
-
     setIsLoading(true);
     try {
-      const limited = await authLimitMessage(t, address);
-      if (limited) {
-        setErrorMsg(limited);
-        return;
-      }
-      const { error } = await supabase.auth.signInWithPassword({ email: address, password });
-      if (error) {
-        setMustConfirm(error.code === 'email_not_confirmed');
-        setErrorMsg(authErrorMessage(t, error.code ?? 'invalid_credentials'));
+      const failed = await signInWithEmail(supabase, t, email, password);
+      if (failed) {
+        setMustConfirm(failed.code === 'email_not_confirmed');
+        setErrorMsg(failed.message ?? authErrorMessage(t, failed.code));
         return;
       }
       await refreshSession();
