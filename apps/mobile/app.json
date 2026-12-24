@@ -39,6 +39,14 @@
         "POST_NOTIFICATIONS"
       ]
     },
-    "plugins": ["expo-router"]
+    "plugins": [
+      "expo-router",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Pranora needs your location to find nearby verified veterinary clinics, emergency animal rescue, and pet services."
+        }
+      ]
+    ]
   }
 }

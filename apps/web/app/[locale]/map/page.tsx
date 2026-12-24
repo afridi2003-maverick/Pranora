@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
+import dynamic from 'next/dynamic';
 import { useLocale } from '@pranora/i18n';
 import { Button, Chip, SearchBar, EmptyState } from '@pranora/ui';
 import {
@@ -16,13 +17,25 @@ import {
   getUpazilasByDistrict,
   getUpazilaById,
   type AreaSearchResult,
-  clusterMarkers,
   autoExpandRadius,
   RADIUS_TIERS_KM,
   saveNearbyCache,
   getNearbyCache,
 } from '@pranora/api';
 import { useSession } from '../../../hooks/useSession';
+
+// MapLibre is browser-only; load the map component without SSR.
+const ClinicMap = dynamic(
+  () => import('../../../features/map/ClinicMap').then((m) => m.ClinicMap),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="absolute inset-0 grid place-items-center bg-app-elevated text-content-secondary text-sm font-bangla">
+        …
+      </div>
+    ),
+  }
+);
 
 const DEFAULT_DHAKA_COORDS = { lat: 23.7465, lng: 90.3752 }; // Dhanmondi
 
@@ -302,11 +315,6 @@ export default function WebMapPage() {
       return true;
     });
   }, [clinics, searchQuery, filter24h, filterGovt, maxFee, activeLayer, isBangla]);
-
-  // Marker clustering (MAP-9)
-  const mapClusters = useMemo(() => {
-    return clusterMarkers(displayedClinics, 12, 50);
-  }, [displayedClinics]);
 
   const selectedClinic = useMemo(() => {
     return clinics.find((c) => c.locationId === selectedClinicId) || displayedClinics[0];
@@ -848,130 +856,28 @@ export default function WebMapPage() {
             mobileView === 'list' ? 'hidden md:block' : 'block'
           }`}
         >
-          {/* Interactive Map Canvas (Visualizer) */}
-          <div className="w-full h-full relative flex items-center justify-center bg-slate-900 overflow-hidden select-none">
-            {/* Grid background representing map grid */}
-            <div
-              className="absolute inset-0 opacity-20"
-              style={{
-                backgroundImage:
-                  'radial-gradient(circle, #2F7B53 1px, transparent 1px), linear-gradient(to right, #334155 bottom, 1px)',
-                backgroundSize: '24px 24px, 96px 96px, 96px 96px',
-              }}
-            />
+          {/* Real interactive map (MapLibre GL) — MAP P0 */}
+          <ClinicMap
+            userCoords={userCoords}
+            clinics={displayedClinics}
+            selectedClinicId={selectedClinicId}
+            onSelectClinic={setSelectedClinicId}
+            radiusKm={radiusKm}
+            isBangla={isBangla}
+          />
 
-            {/* Radar / Distance rings centered at User */}
-            <div className="absolute w-[400px] h-[400px] rounded-full border border-stroke-medium pointer-events-none" />
-            <div className="absolute w-[600px] h-[600px] rounded-full border border-stroke-medium pointer-events-none" />
-            <div className="absolute w-[800px] h-[800px] rounded-full border border-stroke-medium pointer-events-none" />
+          {/* Re-center GPS control (bottom-left, clear of MapLibre zoom buttons) */}
+          <div className="absolute bottom-6 left-6 flex flex-col gap-2 z-30">
+            <button
+              onClick={handleRecenter}
+              title={isBangla ? 'আমার অবস্থানে ফিরে যান' : 'Re-center GPS'}
+              className="w-11 h-11 bg-app-card text-content-primary rounded-full shadow-lg border border-stroke-subtle flex items-center justify-center text-lg hover:bg-app-elevated active:scale-95 transition"
+            >
+              🎯
+            </button>
+          </div>
 
-            {/* User GPS Pin Center */}
-            <div className="absolute z-10 flex flex-col items-center pointer-events-none">
-              <div className="w-5 h-5 rounded-full bg-blue-500 border-2 border-white shadow-lg animate-ping opacity-75" />
-              <div className="w-4 h-4 rounded-full bg-green-600 border-2 border-white shadow-md absolute" />
-              <span className="mt-5 text-[11px] font-bold text-blue-300 bg-black/60 px-2 py-0.5 rounded shadow backdrop-blur-xs font-bangla">
-                {isBangla ? 'আমার অবস্থান' : 'You are here'}
-              </span>
-            </div>
-
-            {/* Interactive Clustered Map Markers (MAP-9) */}
-            {mapClusters.map((cluster) => {
-              const dx = (cluster.lng - userCoords.lng) * 4000;
-              const dy = (userCoords.lat - cluster.lat) * 4000;
-
-              if (cluster.isCluster) {
-                return (
-                  <div
-                    key={cluster.id}
-                    onClick={() => {
-                      if (cluster.items[0]?.locationId) {
-                        setSelectedClinicId(cluster.items[0].locationId);
-                      }
-                    }}
-                    style={{ transform: `translate(${dx}px, ${dy}px)` }}
-                    className="absolute z-25 cursor-pointer group hover:scale-110 transition-transform duration-200"
-                  >
-                    <div className="w-11 h-11 rounded-full bg-green-700 border-2 border-white shadow-xl flex items-center justify-center text-white font-bold text-sm ring-4 ring-stroke-focus animate-pulse">
-                      <span>+{cluster.count}</span>
-                    </div>
-                    <div className="absolute top-12 left-1/2 -translate-x-1/2 whitespace-nowrap px-2 py-0.5 rounded bg-black/80 text-white text-[10px] font-bangla font-semibold pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity">
-                      <span>{cluster.count} {isBangla ? 'টি ক্লিনিক ক্লাস্টার' : 'clinics cluster'}</span>
-                    </div>
-                  </div>
-                );
-              }
-
-              const c = cluster.items[0];
-              if (!c) return null;
-              const isSelected = c.locationId === selectedClinicId;
-
-              return (
-                <div
-                  key={c.locationId}
-                  onClick={() => setSelectedClinicId(c.locationId)}
-                  style={{
-                    transform: `translate(${dx}px, ${dy}px)`,
-                  }}
-                  className={`absolute z-20 cursor-pointer group transition-all duration-300 ${
-                    isSelected ? 'scale-125 z-30' : 'hover:scale-110'
-                  }`}
-                >
-                  {/* Pin Icon with Service Layer Badge (MAP-10) */}
-                  <div
-                    className={`w-9 h-9 rounded-full flex items-center justify-center text-white shadow-lg border-2 ${
-                      c.hasEmergency
-                        ? 'bg-emergency-600 border-white animate-pulse'
-                        : c.isGovernment
-                          ? 'bg-green-600 border-white'
-                          : activeLayer === 'grooming'
-                            ? 'bg-green-600 border-white'
-                            : activeLayer === 'boarding'
-                              ? 'bg-warning-solid border-white'
-                              : 'bg-green-700 border-white'
-                    }`}
-                  >
-                    <span className="text-sm">
-                      {c.hasEmergency
-                        ? '🚨'
-                        : c.isGovernment
-                          ? '🏛️'
-                          : activeLayer === 'grooming'
-                            ? '✂️'
-                            : activeLayer === 'boarding'
-                              ? '🏨'
-                              : '🏥'}
-                    </span>
-                  </div>
-
-                  {/* Marker Tooltip / Label */}
-                  <div
-                    className={`absolute top-10 left-1/2 -translate-x-1/2 whitespace-nowrap px-2.5 py-1 rounded-md text-xs font-bangla shadow-md transition-opacity pointer-events-none ${
-                      isSelected
-                        ? 'bg-gray-900 text-white font-bold opacity-100 ring-2 ring-stroke-focus'
-                        : 'bg-black/70 text-gray-200 opacity-90 group-hover:opacity-100'
-                    }`}
-                  >
-                    <span>{isBangla ? c.nameBn ?? c.nameEn : c.nameEn}</span>
-                    <span className="text-[10px] text-green-300 ml-1">
-                      ({(c.distanceM / 1000).toFixed(1)} km)
-                    </span>
-                  </div>
-                </div>
-              );
-            })}
-
-            {/* Map Controls (Re-center GPS & Zoom) */}
-            <div className="absolute bottom-6 right-6 flex flex-col gap-2 z-30">
-              <button
-                onClick={handleRecenter}
-                title={isBangla ? 'আমার অবস্থানে ফিরে যান' : 'Re-center GPS'}
-                className="w-11 h-11 bg-app-card text-content-primary rounded-full shadow-lg border border-stroke-subtle flex items-center justify-center text-lg hover:bg-app-elevated active:scale-95 transition"
-              >
-                🎯
-              </button>
-            </div>
-
-            {/* Selected Clinic Preview Card Overlay (on Map) */}
+          {/* Selected Clinic Preview Card Overlay (on Map) */}
             {selectedClinic && (
               <div className="absolute top-4 left-4 right-4 sm:left-auto sm:right-6 sm:w-80 bg-app-card/95 backdrop-blur-md p-4 rounded-2xl shadow-xl border border-stroke-subtle z-30 animate-fade-in">
                 <div className="flex items-start justify-between gap-2 mb-1">
@@ -1014,7 +920,6 @@ export default function WebMapPage() {
                 </div>
               </div>
             )}
-          </div>
         </section>
       </div>
 
