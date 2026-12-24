@@ -8,15 +8,28 @@ import { ProductList } from '../../../features/shop';
 import { useSession } from '../../../hooks/useSession';
 import { useLiveData } from '../../../hooks/useLiveData';
 import { LoadGate } from '../../../components/LoadGate';
+import { PageHeading, useWorkRole } from '../../../components/dashboard';
+import { demoWork } from '../../../lib/demoWork';
 import { getProducts, createShopOrder } from '@pranora/api';
 import type { Product, CreateShopOrderInput } from '@pranora/validation';
 
 export default function ShopCatalogPage() {
   const { t, locale, isBangla } = useLocale();
   const { supabase, isLive, needsSignIn } = useSession();
+  const isOwnShop = useWorkRole() !== null;
   const [products, , loadState] = useLiveData<Product[]>((client) => getProducts(client), {
     empty: [],
-    sample: () => getProducts(null),
+    sample: async () => {
+      const products = await getProducts(null);
+      if (!isOwnShop) return products;
+      // The shop demo also shows what was just changed on its products page
+      const own = demoWork().products;
+      return [
+        ...own.filter((product) => product.is_active),
+        ...products.filter((product) => !own.some((row) => row.id === product.id)),
+      ];
+    },
+    deps: [isOwnShop],
     requireAuth: false,
   });
 
@@ -25,61 +38,79 @@ export default function ShopCatalogPage() {
     return createShopOrder(isLive ? supabase : null, orderInput);
   };
 
+  const catalog = (
+    <LoadGate state={loadState}>
+      <ProductList products={products} onPlaceOrder={handlePlaceOrder} />
+    </LoadGate>
+  );
+
+  if (isOwnShop) {
+    return (
+      <>
+        <PageHeading
+          title={t('dash-work:vendor.shopPage.title')}
+          text={t('dash-work:vendor.shopPage.text')}
+        />
+        {catalog}
+      </>
+    );
+  }
+
   return (
-    <main className="min-h-screen bg-app-bg text-content-primary py-8">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 space-y-8">
-        {/* Hero Section */}
-        <div className="bg-gradient-to-r from-green-600 to-green-700 rounded-3xl p-6 sm:p-10 text-white shadow-md relative overflow-hidden">
-          <div className="relative z-10 max-w-xl space-y-3">
-            <div className="inline-flex items-center gap-1.5 bg-white/20 backdrop-blur-md px-3 py-1 rounded-full text-xs font-semibold">
-              <span>🛍️</span>
-              <span>{isBangla ? 'প্রাণোরা পেট শপ' : 'Pranora Pet Shop'}</span>
-            </div>
-            <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight">
-              {isBangla
-                ? 'পোষা প্রাণীর সেরা খাবার, ওষুধ ও যত্ন'
-                : 'Premium Pet Food, Care & Supplies'}
-            </h1>
-            <p className="text-sm sm:text-base text-emerald-50 leading-relaxed">
-              {isBangla
-                ? 'ভেটেরিনারি অনুমোদিত খাদ্য ও ওষুধ সরাসরি আপনার দরজায়। ঢাকা সহ সারাদেশে দ্রুত হোম ডেলিভারি ও ক্যাশ অন ডেলিভারি সুবিধা।'
-                : 'Veterinarian verified nutrition, healthcare essentials and toys delivered right to your doorstep across Bangladesh with COD.'}
-            </p>
-
-            <div className="pt-2 flex flex-wrap items-center gap-3">
-              <Link href={`/${locale}/shop/orders`}>
-                <Button variant="secondary" size="sm" className="bg-white/10 text-white border-white/40 hover:bg-white/20">
-                  <span className="mr-1.5">📦</span>
-                  {isBangla ? 'আমার অর্ডারসমূহ' : 'My Orders'}
-                </Button>
-              </Link>
-            </div>
+    <div className="space-y-8 text-content-primary">
+      {/* Hero Section */}
+      <div className="bg-gradient-to-r from-green-600 to-green-700 rounded-3xl p-6 sm:p-10 text-white shadow-md relative overflow-hidden">
+        <div className="relative z-10 max-w-xl space-y-3">
+          <div className="inline-flex items-center gap-1.5 bg-white/20 backdrop-blur-md px-3 py-1 rounded-full text-xs font-semibold">
+            <span>🛍️</span>
+            <span>{isBangla ? 'প্রাণোরা পেট শপ' : 'Pranora Pet Shop'}</span>
           </div>
+          <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight">
+            {isBangla
+              ? 'পোষা প্রাণীর সেরা খাবার, ওষুধ ও যত্ন'
+              : 'Premium Pet Food, Care & Supplies'}
+          </h1>
+          <p className="text-sm sm:text-base text-emerald-50 leading-relaxed">
+            {isBangla
+              ? 'ভেটেরিনারি অনুমোদিত খাদ্য ও ওষুধ সরাসরি আপনার দরজায়। ঢাকা সহ সারাদেশে দ্রুত হোম ডেলিভারি ও ক্যাশ অন ডেলিভারি সুবিধা।'
+              : 'Veterinarian verified nutrition, healthcare essentials and toys delivered right to your doorstep across Bangladesh with COD.'}
+          </p>
 
-          {/* Value props badges */}
-          <div className="mt-8 pt-6 border-t border-white/20 grid grid-cols-2 sm:grid-cols-3 gap-4 text-xs">
-            <div className="flex items-center gap-2">
-              <span>🚚</span>
-              <span>{isBangla ? 'দ্রুত হোম ডেলিভারি (১-২ দিন)' : 'Fast Home Delivery (1-2 days)'}</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <span>✅</span>
-              <span>{isBangla ? '১০০% অরিজিনাল পণ্য' : '100% Genuine Products'}</span>
-            </div>
-            <div className="flex items-center gap-2 col-span-2 sm:col-span-1">
-              <span>❤️</span>
-              <span>{isBangla ? 'ক্যাশ অন ডেলিভারি ও বিকাশ' : 'Cash on Delivery & bKash'}</span>
-            </div>
+          <div className="pt-2 flex flex-wrap items-center gap-3">
+            <Link href={`/${locale}/shop/orders`}>
+              <Button
+                variant="secondary"
+                size="sm"
+                className="bg-white/10 text-white border-white/40 hover:bg-white/20"
+              >
+                <span className="mr-1.5">📦</span>
+                {isBangla ? 'আমার অর্ডারসমূহ' : 'My Orders'}
+              </Button>
+            </Link>
           </div>
         </div>
 
-        {/* Product Catalog */}
-        <section>
-          <LoadGate state={loadState}>
-            <ProductList products={products} onPlaceOrder={handlePlaceOrder} />
-          </LoadGate>
-        </section>
+        {/* Value props badges */}
+        <div className="mt-8 pt-6 border-t border-white/20 grid grid-cols-2 sm:grid-cols-3 gap-4 text-xs">
+          <div className="flex items-center gap-2">
+            <span>🚚</span>
+            <span>
+              {isBangla ? 'দ্রুত হোম ডেলিভারি (১-২ দিন)' : 'Fast Home Delivery (1-2 days)'}
+            </span>
+          </div>
+          <div className="flex items-center gap-2">
+            <span>✅</span>
+            <span>{isBangla ? '১০০% অরিজিনাল পণ্য' : '100% Genuine Products'}</span>
+          </div>
+          <div className="flex items-center gap-2 col-span-2 sm:col-span-1">
+            <span>❤️</span>
+            <span>{isBangla ? 'ক্যাশ অন ডেলিভারি ও বিকাশ' : 'Cash on Delivery & bKash'}</span>
+          </div>
+        </div>
       </div>
-    </main>
+
+      {/* Product Catalog */}
+      <section>{catalog}</section>
+    </div>
   );
 }

@@ -39,7 +39,14 @@
     "queues": "Needs action",
     "manage": "Manage",
     "history": "History",
-    "platform": "Platform"
+    "platform": "Platform",
+    "appointments": "Appointments",
+    "patients": "Patients",
+    "clinic": "Clinic",
+    "shop": "Shop",
+    "money": "Money",
+    "work": "My work",
+    "rescueCommunity": "Community"
   },
   "demoNote": "Demo with sample data. Your changes stay on this screen and are not saved.",
   "demo": {

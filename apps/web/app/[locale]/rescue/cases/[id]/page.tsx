@@ -3,7 +3,7 @@
 import React, { useCallback, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useLocale } from '@pranora/i18n';
-import { Button, Card } from '@pranora/ui';
+import { ArrowRight, Button } from '@pranora/ui';
 import {
   AssignRescuerModal,
   RescueCaseDetails,
@@ -27,6 +27,8 @@ import type { RescueStatus, RescueOutcome } from '@pranora/types';
 import { useSession } from '../../../../../hooks/useSession';
 import { useLiveData } from '../../../../../hooks/useLiveData';
 import { LoadGate } from '../../../../../components/LoadGate';
+import { addDemoCaseUpdate, closeDemoCase, demoCase } from '../../../../../lib/demoWork';
+import { EmptyState, PageHeading } from '../../../../../components/dashboard';
 import { useToast } from '../../../../../components/ToastProvider';
 
 export default function RescueCasePage() {
@@ -39,7 +41,7 @@ export default function RescueCasePage() {
 
   // Shelters and admins send rescuers and merge reports; rescuers only work on their case.
   const canDispatch =
-    !isLive ||
+    (!isLive && !roles.some((r) => r.role === 'rescuer')) ||
     roles.some(
       (r) => ['shelter', 'admin', 'superadmin'].includes(r.role) && r.status === 'verified'
     );
@@ -61,9 +63,12 @@ export default function RescueCasePage() {
     {
       empty: null,
       sample: () => {
-        const details = MOCK_CASE_DETAILS[caseId];
+        const details = demoCase(caseId) ?? MOCK_CASE_DETAILS[caseId];
         return details
-          ? { details, duplicates: MOCK_POTENTIAL_DUPLICATES[details.report.id] ?? [] }
+          ? {
+              details,
+              duplicates: MOCK_POTENTIAL_DUPLICATES[details.report.id] ?? [],
+            }
           : null;
       },
       deps: [caseId, canDispatch, isLoading],
@@ -71,9 +76,10 @@ export default function RescueCasePage() {
   );
 
   /** Runs a change, then loads the case again so the page shows what was really saved. */
-  const save = async (change: () => Promise<unknown>, message: string) => {
+  const save = async (change: () => Promise<unknown>, message: string, changeDemo?: () => void) => {
     try {
       if (isLive) await change();
+      else changeDemo?.();
       showToast({ type: 'success', message });
       if (isLive) loadState.reload();
       return { success: true };
@@ -108,7 +114,8 @@ export default function RescueCasePage() {
   }): Promise<{ error?: string }> => {
     return save(
       () => addRescueCaseUpdate(supabase, user!.id, payload),
-      isBangla ? 'আপডেট যোগ হয়েছে' : 'Update added'
+      isBangla ? 'আপডেট যোগ হয়েছে' : 'Update added',
+      () => addDemoCaseUpdate(payload.case_id, payload)
     );
   };
 
@@ -119,68 +126,66 @@ export default function RescueCasePage() {
     pet_id?: string | null;
   }): Promise<{ error?: string }> => {
     return save(
-      () => closeRescueCase(supabase, payload.case_id, payload.outcome, payload.note, payload.pet_id),
-      isBangla ? 'কেস সম্পন্ন হয়েছে' : 'Case closed'
+      () =>
+        closeRescueCase(supabase, payload.case_id, payload.outcome, payload.note, payload.pet_id),
+      isBangla ? 'কেস সম্পন্ন হয়েছে' : 'Case closed',
+      () => closeDemoCase(payload.case_id, payload.outcome, payload.note)
     );
   };
 
   return (
-    <div className="min-h-screen bg-app-bg text-content-primary pb-12">
-      <main className="max-w-4xl mx-auto px-4 sm:px-6 py-6">
-        <h1 className="sr-only">{isBangla ? 'উদ্ধার কেস' : 'Rescue case'}</h1>
-        {/* Navigation Breadcrumb */}
-        <div className="mb-4">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => router.push(`/${locale}/rescue/assignments`)}
-          >
-            ← {isBangla ? 'উদ্ধারকারী ড্যাশবোর্ডে ফিরুন' : 'Back to Assignments'}
-          </Button>
-        </div>
-
-        {/* Case Details & Updates Timeline */}
-        <LoadGate state={loadState}>
-          {!data ? (
-            <Card className="p-8 text-center text-content-primary">{t('rescue:case.notFound')}</Card>
-          ) : (
-            <>
-              {canDispatch && ['under_review', 'assigned'].includes(data.details.rescueCase.status) && (
+    <>
+      <Button
+        variant="ghost"
+        className="-ml-3 self-start"
+        onClick={() => router.push(`/${locale}/rescue/assignments`)}
+      >
+        <ArrowRight className="mr-2 h-5 w-5 rotate-180" aria-hidden="true" />
+        {t('dash-work:rescuer.casePage.back')}
+      </Button>
+      <PageHeading title={t('dash-work:rescuer.casePage.title')} />
+      {/* Case Details & Updates Timeline */}
+      <LoadGate state={loadState}>
+        {!data ? (
+          <EmptyState title={t('rescue:case.notFound')} />
+        ) : (
+          <>
+            {canDispatch &&
+              ['under_review', 'assigned'].includes(data.details.rescueCase.status) && (
                 <div className="mb-4 flex justify-end">
                   <Button variant="primary" onClick={() => setIsAssignOpen(true)}>
                     {t('rescue:case.assign')}
                   </Button>
                 </div>
               )}
-              <RescueCaseDetails
-                initialDetails={data.details}
-                initialDuplicates={data.duplicates}
-                onAddUpdate={handleAddUpdate}
-                onCloseCase={handleCloseCase}
-                onMergeDuplicate={(duplicateId, targetId) =>
-                  save(
-                    () => mergeAnimalReports(supabase, duplicateId, targetId),
-                    t('rescue:case.merged')
-                  )
-                }
-              />
-              <AssignRescuerModal
-                isOpen={isAssignOpen}
-                onClose={() => setIsAssignOpen(false)}
-                caseId={caseId}
-                reportSpecies={data.details.report.species}
-                reportArea={data.details.report.area_text ?? undefined}
-                lat={data.details.report.lat ?? undefined}
-                lng={data.details.report.lng ?? undefined}
-                onAssign={(id, rescuerId) =>
-                  save(() => assignRescuer(supabase, id, rescuerId), t('rescue:case.assigned'))
-                }
-                onFindNearby={handleFindNearby}
-              />
-            </>
-          )}
-        </LoadGate>
-      </main>
-    </div>
+            <RescueCaseDetails
+              initialDetails={data.details}
+              initialDuplicates={data.duplicates}
+              onAddUpdate={handleAddUpdate}
+              onCloseCase={handleCloseCase}
+              onMergeDuplicate={(duplicateId, targetId) =>
+                save(
+                  () => mergeAnimalReports(supabase, duplicateId, targetId),
+                  t('rescue:case.merged')
+                )
+              }
+            />
+            <AssignRescuerModal
+              isOpen={isAssignOpen}
+              onClose={() => setIsAssignOpen(false)}
+              caseId={caseId}
+              reportSpecies={data.details.report.species}
+              reportArea={data.details.report.area_text ?? undefined}
+              lat={data.details.report.lat ?? undefined}
+              lng={data.details.report.lng ?? undefined}
+              onAssign={(id, rescuerId) =>
+                save(() => assignRescuer(supabase, id, rescuerId), t('rescue:case.assigned'))
+              }
+              onFindNearby={handleFindNearby}
+            />
+          </>
+        )}
+      </LoadGate>
+    </>
   );
 }

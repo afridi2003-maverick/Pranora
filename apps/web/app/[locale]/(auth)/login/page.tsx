@@ -13,13 +13,11 @@ import {
   AlertCircle,
 } from '@pranora/ui';
 import { emailSchema } from '@pranora/validation';
-import { useSession, type DemoRole } from '../../../../hooks/useSession';
+import { DEMO_ROLE_LIST, useSession, type DemoRole } from '../../../../hooks/useSession';
 import { authErrorMessage, authLimitMessage } from '../../../../lib/authErrors';
 import { sendConfirmationEmail } from '../../../../lib/confirmEmail';
 import { useToast } from '../../../../components/ToastProvider';
 import { afterSignInPath, signupHref } from '../../../../lib/auth-redirect';
-
-const DEMOS: DemoRole[] = ['consumer', 'admin', 'superadmin'];
 
 export default function LoginPage() {
   const router = useRouter();
@@ -205,7 +203,7 @@ export default function LoginPage() {
                 </h2>
                 <p className="text-sm text-content-secondary">{t('dash-core:demo.note')}</p>
               </div>
-              {DEMOS.map((role) => (
+              {DEMO_ROLE_LIST.map((role) => (
                 <Button key={role} variant="secondary" isFullWidth onClick={() => openDemo(role)}>
                   {t(`dash-core:roles.${role}`)}
                 </Button>

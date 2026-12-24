@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { useLocale } from '@pranora/i18n';
-import { Button, Card, Chip } from '@pranora/ui';
+import { Button, Card, Chip, Stethoscope, Video } from '@pranora/ui';
 import {
   initiateCall,
   endCall,
@@ -16,6 +16,8 @@ interface VideoCallRoomProps {
   vetName?: string;
   clinicName?: string;
   petName?: string;
+  /** Shows the room without asking the server for anything. */
+  isDemo?: boolean;
 }
 
 function formatDuration(seconds: number): string {
@@ -29,6 +31,7 @@ export function VideoCallRoom({
   vetName = 'ডাঃ মাহবুব রহমান (Dr. Mahbub Rahman)',
   clinicName = 'PranoraCare Veterinary Clinic, Gulshan',
   petName = 'টমি (Tommy)',
+  isDemo = false,
 }: VideoCallRoomProps) {
   const { locale } = useLocale();
   const isBangla = locale === 'bn';
@@ -61,12 +64,14 @@ export function VideoCallRoom({
     setCallState('calling');
     setElapsedSeconds(0);
     try {
-      const supabase = getSupabaseBrowserClient();
-      const created = await initiateCall(supabase, {
-        booking_id: bookingId,
-        call_type: 'video',
-      });
-      setSession(created);
+      if (!isDemo) {
+        const supabase = getSupabaseBrowserClient();
+        const created = await initiateCall(supabase, {
+          booking_id: bookingId,
+          call_type: 'video',
+        });
+        setSession(created);
+      }
       if (connectTimerRef.current) clearTimeout(connectTimerRef.current);
       connectTimerRef.current = setTimeout(() => {
         setCallState((current) => (current === 'calling' ? 'active' : current));
@@ -153,31 +158,31 @@ export function VideoCallRoom({
         {/* Remote + Local Video Stage */}
         <div className="relative bg-neutral-900 text-white aspect-video flex flex-col items-center justify-center p-6">
           <div className="text-center space-y-2">
-            <div className="w-20 h-20 mx-auto rounded-full bg-emerald-800/70 flex items-center justify-center text-3xl">
-              🩺
+            <div className="w-20 h-20 mx-auto rounded-full bg-emerald-800/70 flex items-center justify-center">
+              <Stethoscope className="h-9 w-9" aria-hidden="true" />
             </div>
             <h2 className="text-lg font-semibold">{pickLanguage(vetName, isBangla)}</h2>
-            <p className="text-xs text-neutral-300">{clinicName}</p>
-            <p className="text-xs text-neutral-400">
+            <p className="text-sm text-neutral-300">{clinicName}</p>
+            <p className="text-sm text-neutral-400">
               {isBangla ? `পোষ্য: ${pickLanguage(petName, isBangla)}` : `Pet: ${pickLanguage(petName, isBangla)}`}
             </p>
             <div className="text-2xl font-mono font-semibold pt-2">
               {formatDuration(elapsedSeconds)}
             </div>
             {session && (
-              <p className="text-xs text-neutral-400">
+              <p className="text-sm text-neutral-400">
                 {isBangla ? `রুম: ${session.roomName}` : `Room: ${session.roomName}`}
               </p>
             )}
           </div>
 
           {/* Picture-in-Picture Local Camera Preview */}
-          <div className="absolute bottom-4 right-4 w-32 h-24 rounded-lg bg-neutral-800 border border-neutral-700 flex flex-col items-center justify-center text-xs text-neutral-300 p-2">
+          <div className="absolute bottom-4 right-4 w-32 h-24 rounded-lg bg-neutral-800 border border-neutral-700 flex flex-col items-center justify-center text-sm text-neutral-300 p-2">
             {isCameraOff ? (
               <span>{isBangla ? 'ক্যামেরা বন্ধ' : 'Camera Off'}</span>
             ) : (
               <>
-                <span className="text-lg">📷</span>
+                <Video className="h-5 w-5" aria-hidden="true" />
                 <span className="mt-1">
                   {facingMode === 'user'
                     ? isBangla

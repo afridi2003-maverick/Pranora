@@ -7,6 +7,8 @@ import type {
 } from '@pranora/validation';
 
 export type { ProviderDashboardStats, SerialQueueItem };
+export * from './doctor';
+export * from './doctorRules';
 
 // ── Types ───────────────────────────────────────────────────────────────────
 

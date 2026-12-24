@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { useLocale } from '@pranora/i18n';
-import { Button, Textarea, Card } from '@pranora/ui';
+import { Button, Textarea, Card, X } from '@pranora/ui';
 import type { RescueStatus } from '@pranora/types';
 
 interface AddCaseUpdateFormProps {
@@ -19,9 +19,9 @@ interface AddCaseUpdateFormProps {
 
 const STATUS_TRANSITIONS: { id: RescueStatus | 'keep'; bn: string; en: string }[] = [
   { id: 'keep', bn: 'বর্তমান অবস্থা অপরিবর্তিত রাখুন', en: 'Keep Current Status' },
-  { id: 'rescue_in_progress', bn: 'উদ্ধার চলছে (Rescue in Progress)', en: 'Rescue in Progress' },
-  { id: 'under_review', bn: 'পুনর্বিবেচনা প্রয়োজন (Under Review)', en: 'Needs Re-evaluation' },
-  { id: 'closed', bn: 'কেস সম্পন্ন (Close Case)', en: 'Closed / Concluded' },
+  { id: 'rescue_in_progress', bn: 'উদ্ধার চলছে', en: 'Rescue in Progress' },
+  { id: 'under_review', bn: 'পুনর্বিবেচনা প্রয়োজন', en: 'Needs Re-evaluation' },
+  { id: 'closed', bn: 'কেস সম্পন্ন', en: 'Closed / Concluded' },
 ];
 
 export function AddCaseUpdateForm({
@@ -136,32 +136,32 @@ export function AddCaseUpdateForm({
   };
 
   return (
-    <Card className="p-5 bg-app-card border-stroke-subtle shadow-sm">
-      <h3 className="text-base font-bold text-content-primary mb-1 flex items-center gap-2">
-        <span>✍️</span> {isBangla ? 'নতুন কেস আপডেট ও অগ্রগতি লিখুন' : 'Post Case Progress Update'}
-      </h3>
-      <p className="text-xs text-content-secondary mb-4">
+    <Card className="p-4 sm:p-6 border-stroke-subtle">
+      <h2 className="text-lg font-bold text-content-primary mb-1">
+        {isBangla ? 'নতুন কেস আপডেট ও অগ্রগতি লিখুন' : 'Post Case Progress Update'}
+      </h2>
+      <p className="text-sm text-content-secondary mb-4">
         {isBangla
           ? 'উদ্ধার কাজের অগ্রগতি, চিকিৎসকের পরামর্শ বা অবস্থার পরিবর্তন টাইমলাইনে রেকর্ড করুন।'
           : 'Record on-site treatment, transfer details, or status changes on the official timeline.'}
       </p>
 
       {errorMessage && (
-        <div className="p-3 bg-danger-soft border border-danger-line text-danger rounded-lg text-xs mb-4">
+        <div className="p-3 bg-danger-soft border border-danger-line text-danger rounded-lg text-sm mb-4">
           {errorMessage}
         </div>
       )}
 
       {successMessage && (
-        <div className="p-3 bg-app-tinted border border-stroke-medium text-accent rounded-lg text-xs mb-4">
-          ✓ {successMessage}
+        <div className="p-3 bg-app-tinted border border-stroke-medium text-accent rounded-lg text-sm mb-4">
+          {successMessage}
         </div>
       )}
 
       <form onSubmit={handleSubmit} className="space-y-4">
         {/* Note Textarea */}
         <div>
-          <label htmlFor="add-case-update-form-1" className="block text-xs font-semibold text-content-primary mb-1">
+          <label htmlFor="add-case-update-form-1" className="block text-sm font-semibold text-content-primary mb-1">
             {isBangla ? 'আপডেট নোট / বিবরণ' : 'Progress Note / Observation'}
           </label>
           <Textarea id="add-case-update-form-1"
@@ -178,13 +178,13 @@ export function AddCaseUpdateForm({
 
         {/* Status Transition Selector */}
         <div>
-          <label htmlFor="add-case-update-form-2" className="block text-xs font-semibold text-content-primary mb-1">
+          <label htmlFor="add-case-update-form-2" className="block text-sm font-semibold text-content-primary mb-1">
             {isBangla ? 'অবস্থা পরিবর্তন (ঐচ্ছিক)' : 'Update Case Status (Optional)'}
           </label>
           <select id="add-case-update-form-2"
             value={targetStatus}
             onChange={(e) => setTargetStatus(e.target.value as RescueStatus | 'keep')}
-            className="w-full px-3 py-2 border border-stroke-subtle rounded-lg bg-app-card text-content-primary text-sm"
+            className="w-full min-h-[48px] px-3.5 border border-stroke-subtle rounded-md bg-app-card text-content-primary text-base focus:outline-none focus:ring-2 focus:ring-stroke-focus"
           >
             {STATUS_TRANSITIONS.map((s) => (
               <option key={s.id} value={s.id}>
@@ -196,12 +196,12 @@ export function AddCaseUpdateForm({
 
         {/* Photos Upload with EXIF Strip */}
         <div>
-          <div className="flex items-center justify-between mb-1">
-            <label className="block text-xs font-semibold text-content-primary">
+          <div className="flex flex-wrap items-center justify-between gap-x-3 mb-1">
+            <span className="block text-sm font-semibold text-content-primary">
               {isBangla ? 'ছবি যুক্ত করুন (সর্বোচ্চ ৪টি)' : 'Attach Photos (Max 4)'}
-            </label>
-            <span className="text-[11px] text-accent font-medium">
-              🔒 {isBangla ? 'EXIF/GPS স্বয়ংক্রিয়ভাবে সরানো হয়' : 'EXIF Stripped'}
+            </span>
+            <span className="text-sm text-accent font-medium">
+              {isBangla ? 'ছবি থেকে অবস্থান মুছে ফেলা হয়' : 'Location is removed from photos'}
             </span>
           </div>
 
@@ -211,26 +211,27 @@ export function AddCaseUpdateForm({
             multiple
             onChange={handlePhotoUpload}
             disabled={photos.length >= 4 || isStrippingExif}
-            className="block w-full text-xs text-content-secondary file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-app-tinted file:text-accent hover:file:bg-app-tinted"
+            className="block w-full text-sm text-content-secondary file:mr-3 file:min-h-[48px] file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-app-tinted file:text-accent hover:file:bg-app-tinted"
           />
 
           {isStrippingExif && (
-            <p className="text-xs text-warning mt-1">
+            <p className="text-sm text-warning mt-1">
               {isBangla ? 'ছবি প্রসেসিং হচ্ছে...' : 'Processing photos...'}
             </p>
           )}
 
           {photos.length > 0 && (
-            <div className="grid grid-cols-4 gap-2 mt-2">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-2">
               {photos.map((src, idx) => (
                 <div key={idx} className="relative rounded-lg overflow-hidden aspect-square border border-stroke-subtle">
                   <img src={src} alt="Update Preview" className="w-full h-full object-cover" />
                   <button
                     type="button"
                     onClick={() => handleRemovePhoto(idx)}
-                    className="absolute top-1 right-1 bg-black/60 text-white rounded-full w-5 h-5 flex items-center justify-center text-xs"
+                    aria-label={isBangla ? 'ছবি সরান' : 'Remove photo'}
+                    className="absolute top-0 right-0 bg-black/60 text-white rounded-full w-12 h-12 flex items-center justify-center text-sm"
                   >
-                    ✕
+                    <X className="h-5 w-5" aria-hidden="true" />
                   </button>
                 </div>
               ))}

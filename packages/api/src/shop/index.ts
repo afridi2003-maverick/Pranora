@@ -10,6 +10,9 @@ import type {
   ShopOrder,
 } from '@pranora/validation';
 
+export * from './vendor.ts';
+export * from './vendorRules.ts';
+
 export const MOCK_SHOP_PRODUCTS: Product[] = [
   {
     id: 'a0000000-0000-0000-0000-000000000001',

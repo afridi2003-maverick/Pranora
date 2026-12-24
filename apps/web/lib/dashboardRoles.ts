@@ -2,6 +2,9 @@
 
 export type DashboardRole = 'consumer' | 'rescuer' | 'doctor' | 'vendor' | 'admin' | 'superadmin';
 
+/** The dashboards that keep their menu beside pages other people can open too. */
+export type WorkRole = 'doctor' | 'vendor' | 'rescuer';
+
 /** Dashboards that already had their own page before the shared ones. */
 export type DashboardKey = DashboardRole | 'provider' | 'shelter';
 
@@ -80,6 +83,16 @@ export function canOpenDashboard(access: DashboardAccess, role: DashboardKey): b
 /** The dashboard to open: the last one chosen while it is still allowed, otherwise the first. */
 export function pickDashboard(access: DashboardAccess, lastChoice: string | null): DashboardKey {
   return access.allowed.find((key) => key === lastChoice) ?? access.allowed[0] ?? 'consumer';
+}
+
+/** Whose menu to show on a page: the last dashboard opened, otherwise any the person holds. */
+export function pickWorkRole(
+  candidates: WorkRole[],
+  access: DashboardAccess,
+  lastChoice: string | null
+): WorkRole | null {
+  const held = candidates.filter((role) => canOpenDashboard(access, role));
+  return held.find((role) => role === lastChoice) ?? held[0] ?? null;
 }
 
 export function dashboardHref(locale: string, key: DashboardKey): string {

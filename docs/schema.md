@@ -143,8 +143,8 @@ create table rescuer_profiles (
   user_id uuid primary key references profiles(id) on delete cascade,
   base_location geography(Point, 4326),
   district_id smallint references districts(id),
-  radius_km numeric(4,1) not null default 5,
-  species species_type[] not null default '{dog,cat}',
+  radius_km numeric(4,1) not null default 5 check (radius_km between 0.5 and 100),
+  species species_type[] not null default '{dog,cat}' check (cardinality(species) > 0),
   is_available boolean not null default true,
   updated_at timestamptz not null default now()
 );
@@ -989,8 +989,10 @@ Pass a different `p_types` array to reuse it for groomers, pet shops, boarding a
 | `audit_admin_change()` | Trigger that logs the columns an admin changes on settings, payouts, refunds, content reports and account status |
 | `review_animal_report(report_id, accept, shelter_id)` | Reviewer (admin / verified shelter) accepts → creates `rescue_cases`, or rejects / marks duplicate |
 | `assign_rescuer(case_id, rescuer_id)` / `respond_to_assignment(assignment_id, accept, reason)` | Offer a case to one rescuer; on accept sets `assigned_rescuer_id` and status `rescue_in_progress` |
+| `my_rescue_offer_previews()` | What a rescuer may know before accepting: animal, urgency, photos and a ~1 km area; no phone, reporter or exact place |
 | `close_rescue_case(case_id, outcome, note)` | Requires an outcome; optionally creates/links the animal's `pets` profile (custodian = rescuer or shelter) |
 | `my_report_status(report_id)` | Reporter-only; returns just the simplified status (জমা · দেখা হচ্ছে · উদ্ধার চলছে · শেষ), no notes or other people's data |
+| `get_shop_overview(provider_id)` | New orders, products low on stock and this month's earnings for the shop's dashboard; runs as the caller |
 | `merge_animal_reports(duplicate_id, original_id)` | RSC-8 (P1) |
 | `nearby_rescuers(lat, lng, radius_m)` | RSC-9 (P1): available verified rescuers whose area covers the point; returns ids and distance only |
 | `decide_adoption_application(application_id, approve, note)` | Human reviewer only (listing owner / shelter staff / admin); never callable by the AI service |
@@ -1099,7 +1101,8 @@ Rescuer responds to an offered assignment.
   - `p_decline_reason text`: Reason if declining.
 - **Returns:** `boolean`.
 - **Invariants:**
-  - Only the assigned rescuer (or admin) can respond.
+  - Only the assigned rescuer (or admin) can respond, and only while the case is open.
+  - Accepting needs a verified `rescuer` role; declining does not.
   - On accept, marks assignment `'accepted'`, case status `'rescue_in_progress'`, and sets `assigned_rescuer_id`.
   - On decline, marks assignment `'declined'` and reverts case status to `'under_review'`.
 
@@ -1176,14 +1179,17 @@ Toggles saved/favorite status of an adoption listing for the authenticated user.
 | `rescuer_profiles` | Own row; admins (others only via `nearby_rescuers`) | Own row |
 | `pets`, `pet_weights`, `vaccinations`, `reminders` | Owner/custodian; vet with a booking for that pet; staff of the holding shelter | Owner; vet can add vaccinations for booked pets |
 | `pet_ownership_history` | Current owner; admins | Security-definer functions only |
-| `medical_records`, `prescriptions` | Owner of pet (incl. new owner after adoption); vet who created; admins | **Vets only** (with a booking for that pet or a rescue case on it) — owners cannot write |
+| `medical_records`, `prescriptions` | Owner of pet (incl. new owner after adoption); vet who created; verified vet treating the pet (`can_treat_pet`); admins | **Vets only** (with a booking for that pet or a rescue case on it) — owners cannot write |
+| `products` | Everyone, when on sale in a verified shop; the shop's owner sees all of their own; admins | Shop owner; only a verified shop can put a product on sale. An ordered product can be hidden, not deleted |
+| `orders`, `order_items` | Customer; owner of that shop; admins | Placed with `create_shop_order` (verified shops only), cancelled with `cancel_shop_order`. The shop moves the status one step at a time and may mark cash as paid, nothing else |
+| `online_consultations` | Pet owner; the vet it is booked with (own rows only) | Via RPCs |
 | `pet_documents` | Owner of pet; vet with a booking for that pet | Owner |
 | `providers`, `provider_locations`, `location_hours`, `provider_services`, `vets` | Public if `verified`; owner always | Owner of provider; admins |
 | `provider_documents` | Owner; admins | Owner insert; admins update status |
 | `bookings` | Owner; staff of that provider; admins | Owner creates (via `create_booking`); provider updates status |
 | `payments` | Owner; admins | Edge Functions only (service role) |
 | `reviews` | Public (not hidden) | Author of a completed booking |
-| `animal_reports` | Reporter (own row); verified shelters & admins (review queue); assigned rescuer. Public (anon too) sees lost/found reports only through `lost_found_board` (no phone, ~1 km area) | Any logged-in user inserts (`pet_id` only for own pets); status changes via RPCs only |
+| `animal_reports` | Reporter (own row); verified shelters & admins (review queue); assigned rescuer, only after accepting. Public (anon too) sees lost/found reports only through `lost_found_board` (no phone, ~1 km area) | Any logged-in user inserts (`pet_id` only for own pets); status changes via RPCs only |
 | `rescue_cases`, `rescue_assignments`, `rescue_case_updates` | Assigned rescuer, case shelter, admins — **not** the reporter (uses `my_report_status`) | Via RPCs; updates by assigned rescuer / case shelter / admins |
 | `adoption_listings` | Public (anon too) when `available`/`reserved`; poster, shelter staff, admins always | Verified `shelter` staff or verified `adoption_lister`; admins can set `removed` |
 | `adoption_applications` | Applicant; listing poster / shelter staff; admins | Applicant inserts / withdraws; decision via `decide_adoption_application` only |

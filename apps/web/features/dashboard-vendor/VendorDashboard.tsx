@@ -1,0 +1,91 @@
+'use client';
+
+import React from 'react';
+import { formatCurrency, useLocale } from '@pranora/i18n';
+import { getShopOverview, type ShopOverview } from '@pranora/api';
+import { DashboardSection, SeeAllLink, StatCard } from '../../components/dashboard';
+import { LoadGate } from '../../components/LoadGate';
+import { useLiveData } from '../../hooks/useLiveData';
+import { demoShopOverview } from '../../lib/demoWork';
+import { OrderManager } from './OrderManager';
+import { ProductManager } from './ProductManager';
+import { VendorPage, type VendorPageContext } from './VendorPage';
+
+/** The shop's overview: new orders, then products running low, then the numbers. */
+export function VendorDashboard() {
+  const { t, locale } = useLocale();
+  const home = `/${locale}/dashboard/vendor`;
+  return (
+    <VendorPage title={t('dash-work:vendor.title')} text={t('dash-work:vendor.help')}>
+      {(context) => (
+        <div className="space-y-8">
+          <DashboardSection
+            title={t('dash-work:vendor.overview.newOrders')}
+            action={
+              <SeeAllLink
+                href={`${home}/orders`}
+                section={t('dash-work:vendor.overview.newOrders')}
+              />
+            }
+          >
+            <OrderManager {...context} only="placed" />
+          </DashboardSection>
+          <DashboardSection
+            title={t('dash-work:vendor.overview.lowStock')}
+            action={
+              <SeeAllLink
+                href={`${home}/products`}
+                section={t('dash-work:vendor.overview.lowStock')}
+              />
+            }
+          >
+            <ProductManager {...context} only="lowStock" />
+          </DashboardSection>
+          <Totals {...context} />
+        </div>
+      )}
+    </VendorPage>
+  );
+}
+
+function Totals({ shop, version }: VendorPageContext) {
+  const { t, locale } = useLocale();
+  const [overview, , loadState] = useLiveData<ShopOverview | null>(
+    (client) => getShopOverview(client, shop.id),
+    { empty: null, sample: demoShopOverview, deps: [shop.id, version] }
+  );
+  const home = `/${locale}/dashboard/vendor`;
+
+  return (
+    <DashboardSection title={t('dash-work:vendor.overview.title')}>
+      <LoadGate state={loadState}>
+        {overview && (
+          <div className="space-y-2">
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
+              <StatCard
+                label={t('dash-work:vendor.overview.newOrders')}
+                value={overview.newOrders}
+                href={`${home}/orders`}
+                tone={overview.newOrders > 0 ? 'warning' : 'default'}
+              />
+              <StatCard
+                label={t('dash-work:vendor.overview.lowStock')}
+                value={overview.lowStock}
+                href={`${home}/products`}
+                tone={overview.lowStock > 0 ? 'warning' : 'default'}
+              />
+              <StatCard
+                label={t('dash-work:vendor.overview.monthEarnings')}
+                value={formatCurrency(overview.monthEarnings, locale)}
+                href={`/${locale}/provider/payouts`}
+              />
+            </div>
+            <p className="text-sm text-content-secondary">
+              {t('dash-work:vendor.overview.earningsHint')}
+            </p>
+          </div>
+        )}
+      </LoadGate>
+    </DashboardSection>
+  );
+}

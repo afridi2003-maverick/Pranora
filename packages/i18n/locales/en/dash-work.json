@@ -1,27 +1,510 @@
 {
+  "common": {
+    "previous": "Previous",
+    "next": "Next",
+    "photoFailed": "That photo could not be opened. Use a JPG, PNG or WebP photo.",
+    "photoAlt": "Photo {{number}}",
+    "removePhoto": "Remove photo {{number}}",
+    "seeAll": "See all",
+    "saved": "Saved",
+    "cancel": "Go back",
+    "failed": "That did not work. Please try again."
+  },
   "doctor": {
     "title": "Doctor dashboard",
     "links": {
-      "clinic": "Clinic overview",
-      "bookings": "Appointments",
+      "bookings": "All appointments",
       "schedule": "Schedule",
       "prescription": "Write a prescription",
-      "payouts": "Earnings and payouts"
+      "payouts": "Earnings and payouts",
+      "online": "Online visits",
+      "clinic": "Clinic today"
+    },
+    "today": "Today's visits",
+    "requests": "New requests",
+    "nowServing": "Now serving serial {{serial}}",
+    "waiting": "{{count}} waiting",
+    "serial": "Serial {{serial}}",
+    "noTime": "No time set",
+    "unknownPet": "Pet not named",
+    "empty": {
+      "today": "No visits today.",
+      "requests": "No requests are waiting for an answer.",
+      "online": "No online visits coming up.",
+      "consults": "Nobody has booked an online consultation with you yet."
+    },
+    "actions": {
+      "confirm": "Confirm",
+      "decline": "Decline",
+      "start": "Start visit",
+      "complete": "Complete visit",
+      "noShow": "Did not come",
+      "patient": "View patient",
+      "prescribe": "Write prescription",
+      "join": "Join video call",
+      "backToVisits": "Back to visits",
+      "keep": "Go back"
+    },
+    "decline": {
+      "title": "Decline this request?",
+      "reason": "Reason (the pet owner will see this)"
+    },
+    "noShow": {
+      "title": "Mark as did not come?",
+      "text": "This closes the visit and cannot be undone."
+    },
+    "joinHint": "You can join from 10 minutes before the visit until 1 hour after it starts.",
+    "patient": {
+      "title": "Patient",
+      "notTreating": "You can open a patient only while you have a visit with them.",
+      "vetOnly": "Only a verified vet can read medical records.",
+      "age": "Age",
+      "weight": "Weight",
+      "weightKg": "{{weight}} kg",
+      "allergies": "Allergies",
+      "none": "None recorded",
+      "history": "Medical history",
+      "noHistory": "No medical records yet.",
+      "prescriptions": "Medicines",
+      "vaccines": "Vaccines",
+      "noVaccines": "No vaccines recorded.",
+      "given": "Given {{date}}",
+      "due": "Due {{date}}"
+    },
+    "consultStatus": {
+      "pending_payment": "Waiting for payment",
+      "confirmed": "Confirmed",
+      "in_call": "In call",
+      "completed": "Completed",
+      "cancelled": "Cancelled"
+    },
+    "help": "New requests first, then the patients you see today.",
+    "totals": {
+      "title": "At a glance",
+      "requests": "Waiting for an answer",
+      "today": "Visits today",
+      "done": "Finished today",
+      "online": "Online visits ahead"
+    },
+    "done": {
+      "confirmed": "Appointment confirmed",
+      "in_progress": "Visit started",
+      "completed": "Visit completed",
+      "cancelled_by_provider": "Request declined",
+      "no_show": "Marked as did not come"
+    },
+    "onlinePage": {
+      "title": "Online visits",
+      "text": "Video visits and online consultation bookings.",
+      "filter": "What to show",
+      "visits": "Video visits",
+      "consults": "Consultation bookings",
+      "noConsults": "Online consultations are for verified vets."
+    },
+    "bookings": {
+      "title": "All appointments",
+      "text": "Answer requests and move each visit forward.",
+      "code": "Booking {{code}}",
+      "reason": "Reason",
+      "cashDone": "Cash recorded",
+      "close": "Done",
+      "status": "Status",
+      "number": "Booking number"
+    },
+    "clinic": {
+      "title": "Clinic today",
+      "text": "Call the next serial and see who is coming today.",
+      "filter": "What to show",
+      "emergency": "Emergency care",
+      "available": "Available",
+      "unavailable": "Not available",
+      "tabs": {
+        "serials": "Serial queue",
+        "schedule": "Today's visits",
+        "info": "Clinic details"
+      },
+      "stats": {
+        "pending": "Waiting for an answer",
+        "serving": "Serial being seen",
+        "serials": "Serials left",
+        "appointments": "Appointments today",
+        "completed": "Finished today",
+        "revenue": "Earned today"
+      },
+      "noSerials": "No serials today.",
+      "nobody": "Nobody is being seen now",
+      "callNext": "Call serial {{serial}}",
+      "called": "Serial {{serial}} called",
+      "serialStatus": {
+        "waiting": "Waiting",
+        "serving": "Being seen",
+        "completed": "Done",
+        "skipped": "Skipped"
+      },
+      "name": "Name",
+      "address": "Address",
+      "phone": "Phone",
+      "verification": "Verification",
+      "verified": "Verified",
+      "unverified": "Being checked"
+    },
+    "schedule": {
+      "filter": "What to change",
+      "closedDay": "Closed on this day",
+      "title": "Schedule",
+      "text": "Set the hours you see patients and the days you are away.",
+      "weekly": "Weekly hours",
+      "holidays": "Days off",
+      "open": "Open",
+      "start": "Starts",
+      "end": "Ends",
+      "mode": "Patients come by",
+      "modes": {
+        "slot": "Set time",
+        "serial": "Serial number"
+      },
+      "slotLength": "Time per visit",
+      "minutes": "{{count}} minutes",
+      "capacity": "Patients at the same time",
+      "maxSerials": "Most serials",
+      "save": "Save schedule",
+      "saving": "Saving…",
+      "badTimes": "On every open day, the start must be before the end.",
+      "addHoliday": "Add a day off",
+      "date": "Date",
+      "reason": "Reason (optional)",
+      "noReason": "No reason given",
+      "noHolidays": "No days off are set.",
+      "remove": "Remove",
+      "days": {
+        "0": "Sunday",
+        "1": "Monday",
+        "2": "Tuesday",
+        "3": "Wednesday",
+        "4": "Thursday",
+        "5": "Friday",
+        "6": "Saturday"
+      }
+    },
+    "prescription": {
+      "title": "Prescription",
+      "text": "Choose a visit, then write its prescription.",
+      "view": "What to show",
+      "edit": "Write",
+      "preview": "Preview and print"
     }
   },
   "vendor": {
     "title": "Shop dashboard",
     "links": {
       "payouts": "Earnings and payouts",
-      "shop": "See the shop"
+      "shop": "See the shop",
+      "orders": "Orders",
+      "products": "Products"
+    },
+    "noShop": {
+      "text": "You have not registered a pet shop yet.",
+      "action": "Register a shop"
+    },
+    "unverified": "Your shop is waiting for verification. You can prepare products now, but they stay hidden and nobody can order until the shop is verified.",
+    "overview": {
+      "newOrders": "New orders",
+      "lowStock": "Low on stock",
+      "monthEarnings": "Earned this month",
+      "earningsHint": "Online payments after the platform fee. Cash you collect yourself is not counted.",
+      "title": "At a glance",
+      "noNewOrders": "No new orders.",
+      "noLowStock": "All products are well stocked."
+    },
+    "failed": "That did not work. Please try again.",
+    "changed": "This order has changed since you opened it. Please check it again.",
+    "orders": {
+      "title": "Orders",
+      "filter": "Show orders",
+      "all": "All orders",
+      "empty": "No orders here.",
+      "items": "Products",
+      "product": "Product",
+      "customer": "Deliver to",
+      "phone": "Phone",
+      "address": "Address",
+      "notes": "Note",
+      "subtotal": "Products",
+      "deliveryFee": "Delivery",
+      "total": "Total",
+      "payment": "Payment",
+      "cash": "Cash on delivery",
+      "online": "Online payment",
+      "details": "View details",
+      "count": "Items: {{count}}",
+      "next": {
+        "confirmed": "Confirm order",
+        "shipped": "Mark as shipped",
+        "delivered": "Mark as delivered",
+        "returned": "Mark as returned"
+      },
+      "cashReceived": "Cash received",
+      "cancel": "Cancel order",
+      "keep": "Go back",
+      "unpaidOnline": "The online payment has not arrived yet.",
+      "returnTitle": "Mark as returned?",
+      "returnText": "This cannot be undone. Stock is not added back, so update the product yourself if you can sell it again.",
+      "cancelTitle": "Cancel this order?",
+      "cancelText": "The stock goes back to your products and the customer is told.",
+      "cancelReason": "Reason (the customer will see this)",
+      "text": "Confirm, send and track every order.",
+      "updated": "Order updated"
+    },
+    "status": {
+      "placed": "New",
+      "confirmed": "Confirmed",
+      "shipped": "On the way",
+      "delivered": "Delivered",
+      "cancelled": "Cancelled",
+      "returned": "Returned"
+    },
+    "payment": {
+      "pending": "Not paid",
+      "paid": "Paid",
+      "failed": "Failed",
+      "refunded": "Refunded"
+    },
+    "products": {
+      "title": "Products",
+      "add": "Add product",
+      "edit": "Edit",
+      "hide": "Hide",
+      "show": "Put on sale",
+      "search": "Search by name",
+      "filter": "Show products",
+      "filters": {
+        "all": "All products",
+        "onSale": "On sale",
+        "hidden": "Hidden",
+        "lowStock": "Low on stock"
+      },
+      "empty": "No products here.",
+      "stock": "{{count}} in stock",
+      "onSale": "On sale",
+      "hidden": "Hidden",
+      "low": "Low stock",
+      "text": "Add products and keep prices and stock right."
+    },
+    "category": {
+      "food": "Food",
+      "medicine": "Medicine",
+      "accessories": "Accessories",
+      "toys": "Toys",
+      "hygiene": "Hygiene"
+    },
+    "form": {
+      "addTitle": "Add product",
+      "editTitle": "Edit product",
+      "nameBn": "Name in Bangla",
+      "nameEn": "Name in English",
+      "descriptionBn": "Description in Bangla (optional)",
+      "descriptionEn": "Description in English (optional)",
+      "category": "Category",
+      "species": "For which animals",
+      "price": "Price (BDT)",
+      "salePrice": "Sale price (optional)",
+      "stock": "Stock",
+      "photos": "Photos (up to {{count}})",
+      "prescription": "Needs a prescription",
+      "onSale": "Put on sale",
+      "save": "Save",
+      "saving": "Saving…",
+      "cancel": "Cancel"
+    },
+    "errors": {
+      "name_bn": "Write the name in Bangla, up to 150 letters.",
+      "name_en": "Write the name in English, up to 150 letters.",
+      "description_bn": "Keep the description under 2000 letters.",
+      "description_en": "Keep the description under 2000 letters.",
+      "species": "Choose at least one animal.",
+      "price": "Write a price above 0, with at most 2 decimals.",
+      "sale_price": "The sale price must be above 0 and below the price.",
+      "stock": "Write the stock as a whole number, 0 or more.",
+      "images": "Add up to 5 photos."
+    },
+    "help": "New orders first, then products running low.",
+    "shopPage": {
+      "title": "What customers see",
+      "text": "Every product in the shop, as a customer sees it."
     }
   },
   "rescuer": {
     "title": "Rescuer dashboard",
     "links": {
-      "assignments": "My assignments",
       "lostFound": "Lost and found",
-      "report": "Report an animal"
+      "report": "Report an animal",
+      "cases": "My cases",
+      "availability": "Availability"
+    },
+    "role": {
+      "none": {
+        "title": "This page is for rescuers",
+        "text": "Your account does not have the rescuer role."
+      },
+      "draft": {
+        "title": "Your request is not finished",
+        "text": "Finish your rescuer request so we can check it."
+      },
+      "pending": {
+        "title": "We are checking your request",
+        "text": "You can take cases as soon as your rescuer request is approved."
+      },
+      "rejected": {
+        "title": "Your request was not approved",
+        "text": "You cannot take rescue cases with this account. Contact Pranora if you think this is a mistake."
+      },
+      "suspended": {
+        "title": "Your rescuer role is on hold",
+        "text": "You cannot take rescue cases right now. Contact Pranora to find out why."
+      }
+    },
+    "reportedAt": "Reported {{time}}",
+    "urgency": {
+      "critical": "Critical",
+      "high": "Urgent",
+      "medium": "Medium",
+      "low": "Low"
+    },
+    "offers": {
+      "title": "New cases for you",
+      "empty": "No cases are waiting for your answer.",
+      "hint": "You see the exact place and phone number after you accept.",
+      "accept": "Accept",
+      "decline": "Decline",
+      "failed": "Your answer was not saved. The case may already be closed or given to someone else.",
+      "declineTitle": "Decline this case?",
+      "declineText": "The case goes back so someone else can be sent. Why can you not take it?",
+      "reasons": {
+        "far": "It is too far away",
+        "busy": "I am busy with another rescue",
+        "transport": "I have no transport or equipment",
+        "unavailable": "I am not available now",
+        "other": "Another reason"
+      },
+      "otherReason": "Your reason",
+      "accepted": "The case is yours",
+      "declined": "Your answer is saved"
+    },
+    "active": {
+      "title": "Cases you are working on",
+      "empty": "You are not working on any case.",
+      "status": "Status",
+      "lastNote": "Latest note",
+      "open": "Open case",
+      "addUpdate": "Add update",
+      "call": "Call the reporter"
+    },
+    "update": {
+      "note": "What is happening?",
+      "photos": "Photos (up to {{count}})"
+    },
+    "availability": {
+      "title": "When and where you can help",
+      "available": "I can take new cases now",
+      "radius": "How far you can go",
+      "km": "{{count}} km",
+      "species": "Animals you can help",
+      "needSpecies": "Choose at least one animal.",
+      "placeSet": "Your starting place is saved. Other rescuers cannot see it.",
+      "placeMissing": "Your starting place is not saved yet, so we cannot offer you cases.",
+      "useMyPlace": "Use where I am now",
+      "saved": "Saved.",
+      "placeSaved": "Your starting place is saved.",
+      "needPlace": "Save your starting place first, so we can find cases near you.",
+      "noPlace": "We could not find where you are. Allow location access and try again.",
+      "text": "We use this to offer you cases near you."
+    },
+    "totals": {
+      "active": "Working on",
+      "finished": "Finished",
+      "declined": "Declined",
+      "title": "At a glance"
+    },
+    "history": {
+      "title": "Your past cases",
+      "empty": "You have not finished any case yet."
+    },
+    "outcome": {
+      "treated": "Treated",
+      "sent_to_shelter": "Sent to a shelter",
+      "adopted": "Adopted",
+      "returned_to_owner": "Returned to owner",
+      "released": "Released",
+      "died": "Died",
+      "not_found": "Not found",
+      "other": "Other"
+    },
+    "failed": "That did not work. Please try again.",
+    "save": "Save",
+    "saving": "Saving…",
+    "back": "Go back",
+    "help": "The most urgent cases come first.",
+    "casesPage": {
+      "title": "My cases",
+      "text": "Answer new cases and report on the ones you are working on.",
+      "filter": "Which cases to show",
+      "new": "New",
+      "active": "Active",
+      "past": "Past"
+    },
+    "casePage": {
+      "title": "Rescue case",
+      "back": "Back to my cases"
+    },
+    "reportPage": {
+      "title": "Report an animal",
+      "text": "Tell us about an injured, lost, found or abandoned animal."
+    },
+    "lostFoundPage": {
+      "title": "Lost and found",
+      "text": "Places are shown to about 1 km, and phone numbers stay hidden."
     }
+  },
+  "payouts": {
+    "title": "Earnings and payouts",
+    "text": "See your online earnings and withdraw them.",
+    "gross": "Total earned",
+    "fee": "Platform fee ({{rate}}%)",
+    "paidOut": "Already withdrawn",
+    "available": "Ready to withdraw",
+    "request": "Withdraw money",
+    "minimum": "You can withdraw once you have at least {{amount}}.",
+    "history": "Past payouts",
+    "empty": "No payouts yet",
+    "account": "Account {{number}}",
+    "reference": "Reference {{code}}",
+    "amount": "Amount (BDT)",
+    "method": "Where to send it",
+    "bankAccount": "Bank account number",
+    "wallet": "Mobile wallet number",
+    "bankName": "Bank name",
+    "branch": "Branch (optional)",
+    "note": "Note (optional)",
+    "send": "Send request",
+    "sending": "Sending…",
+    "sent": "Withdrawal request sent",
+    "badAmount": "Enter an amount between {{min}} and {{max}}.",
+    "needAccount": "Enter the full number, at least 11 digits.",
+    "methods": {
+      "bkash": "bKash",
+      "nagad": "Nagad",
+      "bank_transfer": "Bank",
+      "rocket": "Rocket"
+    },
+    "status": {
+      "pending": "In review",
+      "processing": "On its way",
+      "completed": "Sent",
+      "rejected": "Rejected",
+      "failed": "Failed"
+    },
+    "all": "All",
+    "filter": "Which payouts to show",
+    "needBank": "Enter the bank name."
   }
 }

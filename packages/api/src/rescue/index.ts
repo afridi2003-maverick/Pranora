@@ -1,4 +1,5 @@
 import { storePhotos } from '../photos';
+import { withOfferPreviews } from './offers';
 import type { TypedSupabaseClient } from '../client';
 import type {
   Database,
@@ -9,6 +10,9 @@ import type {
   RescueOutcome,
   AssignmentStatus,
 } from '@pranora/types';
+
+export * from './rescuer';
+export * from './rescuerRules';
 
 // ── Types ───────────────────────────────────────────────────────────────────
 
@@ -275,27 +279,32 @@ export interface RescueAssignmentWithReport extends RescueCaseWithReport {
   assignment: RescueAssignmentRow;
 }
 
-/** A rescuer's offers and accepted cases, each with its report. */
+/**
+ * A rescuer's offers and accepted cases, each with its report.
+ * Until a rescuer accepts, the database gives only a preview: no phone number, no
+ * reporter and no exact place.
+ */
 export async function getMyAssignmentsWithReports(
   client: TypedSupabaseClient,
-  rescuerId: string
+  rescuerId: string,
+  status?: AssignmentStatus
 ): Promise<RescueAssignmentWithReport[]> {
-  const { data, error } = await (client as any)
+  let query = (client as any)
     .from('rescue_assignments')
     .select(
       '*, rescue_case:rescue_cases!rescue_assignments_case_id_fkey(*, report:animal_reports!rescue_cases_report_id_fkey(*))'
     )
-    .eq('rescuer_id', rescuerId)
-    .order('created_at', { ascending: false });
+    .eq('rescuer_id', rescuerId);
+  if (status) query = query.eq('status', status);
 
-  if (error) throw error;
-  return (data ?? [])
-    .filter((row: any) => row.rescue_case?.report)
-    .map(({ rescue_case: { report, ...rescueCase }, ...assignment }: any) => ({
-      assignment,
-      rescueCase,
-      report,
-    }));
+  const [assignments, previews] = await Promise.all([
+    query.order('created_at', { ascending: false }),
+    (client as any).rpc('my_rescue_offer_previews'),
+  ]);
+
+  if (assignments.error) throw assignments.error;
+  if (previews.error) throw previews.error;
+  return withOfferPreviews(assignments.data ?? [], previews.data ?? []);
 }
 
 /** Fetch cases assigned to the current rescuer */
