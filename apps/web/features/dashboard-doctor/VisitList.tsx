@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { formatNumber, useLocale } from '@pranora/i18n';
-import { Button, Card, Chip, ConfirmModal, Modal, Textarea } from '@pranora/ui';
+import { Button, Chip, ConfirmModal, Modal, Textarea } from '@pranora/ui';
 import {
   canJoinVisitCall,
   completeBooking,
@@ -19,12 +19,12 @@ import {
   type Page,
   type TypedSupabaseClient,
 } from '@pranora/api';
-import { EmptyState } from '../../components/dashboard';
+import { EmptyState, RecordCard } from '../../components/dashboard';
 import { LoadGate } from '../../components/LoadGate';
 import { useToast } from '../../components/ToastProvider';
 import { useLiveData } from '../../hooks/useLiveData';
 import { useSession } from '../../hooks/useSession';
-import { bookingErrorKey, formatDateTime } from '../../lib/booking';
+import { bookingErrorKey, formatDay, formatTime } from '../../lib/booking';
 import { changeDemoBooking, demoVisits } from '../../lib/demoWork';
 import { PagerButtons } from '../provider/PagerButtons';
 
@@ -168,122 +168,129 @@ export function VisitList({
 
               return (
                 <li key={visit.id}>
-                  <Card className="p-4 border-stroke-subtle space-y-3">
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <h3 className="text-base font-semibold text-content-primary break-words">
-                          {visit.petName ?? t('dash-work:doctor.unknownPet')}
-                        </h3>
-                        <p className="text-sm text-content-secondary break-words">
-                          {[visit.ownerName, service].filter(Boolean).join(' · ')}
-                        </p>
-                        <p className="text-base text-content-primary mt-1">
-                          {[
-                            visit.serialNo != null &&
-                              t('dash-work:doctor.serial', {
-                                serial: formatNumber(visit.serialNo, locale),
-                              }),
-                            visit.startsAt
-                              ? formatDateTime(visit.startsAt, isBangla)
-                              : t('dash-work:doctor.noTime'),
-                          ]
-                            .filter(Boolean)
-                            .join(' · ')}
-                        </p>
-                      </div>
+                  <RecordCard
+                    isCurrent={visit.status === 'in_progress'}
+                    lead={
+                      <p className="w-24 shrink-0 self-start rounded-xl bg-app-elevated px-1 py-2 text-center text-sm text-content-secondary">
+                        {visit.startsAt ? (
+                          <>
+                            <span className="block whitespace-nowrap text-base font-bold tabular-nums text-content-primary">
+                              {formatTime(visit.startsAt, isBangla)}
+                            </span>{' '}
+                            {formatDay(visit.startsAt, isBangla)}
+                          </>
+                        ) : (
+                          t('dash-work:doctor.noTime')
+                        )}
+                      </p>
+                    }
+                    title={visit.petName ?? t('dash-work:doctor.unknownPet')}
+                    chip={
                       <Chip
                         variant="status"
                         statusType={chip.type}
                         label={t(`booking:status.${chip.key}`)}
                         className="shrink-0"
                       />
-                    </div>
-
+                    }
+                    actions={
+                      <>
+                        {visit.status === 'pending' && (
+                          <>
+                            <Button
+                              disabled={busy}
+                              onClick={() =>
+                                change(visit, 'confirmed', (c) => confirmBooking(c, visit.id))
+                              }
+                            >
+                              {t('dash-work:doctor.actions.confirm')}
+                            </Button>
+                            <Button
+                              variant="secondary"
+                              disabled={busy}
+                              onClick={() => setDeclining(visit)}
+                            >
+                              {t('dash-work:doctor.actions.decline')}
+                            </Button>
+                          </>
+                        )}
+                        {visit.status === 'confirmed' && (
+                          <>
+                            <Button
+                              disabled={busy}
+                              onClick={() =>
+                                change(visit, 'in_progress', (c) => startConsultation(c, visit.id))
+                              }
+                            >
+                              {t('dash-work:doctor.actions.start')}
+                            </Button>
+                            <Button
+                              variant="secondary"
+                              disabled={busy}
+                              onClick={() => setAbsent(visit)}
+                            >
+                              {t('dash-work:doctor.actions.noShow')}
+                            </Button>
+                          </>
+                        )}
+                        {visit.status === 'in_progress' && (
+                          <Button
+                            disabled={busy}
+                            onClick={() =>
+                              change(visit, 'completed', (c) => completeBooking(c, visit.id))
+                            }
+                          >
+                            {t('dash-work:doctor.actions.complete')}
+                          </Button>
+                        )}
+                        {callOpen && (
+                          <Button
+                            variant="secondary"
+                            disabled={!canJoinVisitCall(visit, now)}
+                            onClick={() => onJoinCall(visit)}
+                          >
+                            {t('dash-work:doctor.actions.join')}
+                          </Button>
+                        )}
+                        {petId && (
+                          <Button variant="ghost" onClick={() => onOpenPatient(petId)}>
+                            {t('dash-work:doctor.actions.patient')}
+                          </Button>
+                        )}
+                        {canPrescribe && (
+                          <Link
+                            href={`/${locale}/provider/prescription?booking=${visit.id}`}
+                            className="inline-flex items-center min-h-[48px] px-5 rounded-pill text-base font-medium text-accent hover:bg-app-tinted"
+                          >
+                            {t('dash-work:doctor.actions.prescribe')}
+                          </Link>
+                        )}
+                      </>
+                    }
+                  >
+                    <p className="break-words text-sm text-content-secondary">
+                      {[
+                        visit.serialNo != null &&
+                          t('dash-work:doctor.serial', {
+                            serial: formatNumber(visit.serialNo, locale),
+                          }),
+                        visit.ownerName,
+                        service,
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </p>
                     {visit.problemNote && (
-                      <p className="text-base text-content-primary break-words">
+                      <p className="break-words text-base text-content-primary">
                         {visit.problemNote}
                       </p>
                     )}
-
-                    <div className="flex flex-wrap gap-2">
-                      {visit.status === 'pending' && (
-                        <>
-                          <Button
-                            disabled={busy}
-                            onClick={() =>
-                              change(visit, 'confirmed', (c) => confirmBooking(c, visit.id))
-                            }
-                          >
-                            {t('dash-work:doctor.actions.confirm')}
-                          </Button>
-                          <Button
-                            variant="secondary"
-                            disabled={busy}
-                            onClick={() => setDeclining(visit)}
-                          >
-                            {t('dash-work:doctor.actions.decline')}
-                          </Button>
-                        </>
-                      )}
-                      {visit.status === 'confirmed' && (
-                        <>
-                          <Button
-                            disabled={busy}
-                            onClick={() =>
-                              change(visit, 'in_progress', (c) => startConsultation(c, visit.id))
-                            }
-                          >
-                            {t('dash-work:doctor.actions.start')}
-                          </Button>
-                          <Button
-                            variant="secondary"
-                            disabled={busy}
-                            onClick={() => setAbsent(visit)}
-                          >
-                            {t('dash-work:doctor.actions.noShow')}
-                          </Button>
-                        </>
-                      )}
-                      {visit.status === 'in_progress' && (
-                        <Button
-                          disabled={busy}
-                          onClick={() =>
-                            change(visit, 'completed', (c) => completeBooking(c, visit.id))
-                          }
-                        >
-                          {t('dash-work:doctor.actions.complete')}
-                        </Button>
-                      )}
-                      {callOpen && (
-                        <Button
-                          variant="secondary"
-                          disabled={!canJoinVisitCall(visit, now)}
-                          onClick={() => onJoinCall(visit)}
-                        >
-                          {t('dash-work:doctor.actions.join')}
-                        </Button>
-                      )}
-                      {petId && (
-                        <Button variant="ghost" onClick={() => onOpenPatient(petId)}>
-                          {t('dash-work:doctor.actions.patient')}
-                        </Button>
-                      )}
-                      {canPrescribe && (
-                        <Link
-                          href={`/${locale}/provider/prescription?booking=${visit.id}`}
-                          className="inline-flex items-center min-h-[48px] px-5 rounded-pill text-base font-medium text-accent hover:bg-app-tinted"
-                        >
-                          {t('dash-work:doctor.actions.prescribe')}
-                        </Link>
-                      )}
-                    </div>
-
                     {callOpen && !canJoinVisitCall(visit, now) && (
                       <p className="text-sm text-content-secondary">
                         {t('dash-work:doctor.joinHint')}
                       </p>
                     )}
-                  </Card>
+                  </RecordCard>
                 </li>
               );
             })}

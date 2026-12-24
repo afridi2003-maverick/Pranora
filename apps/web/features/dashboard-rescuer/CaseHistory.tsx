@@ -31,10 +31,10 @@ export function CaseHistory() {
       {items.length === 0 ? (
         <EmptyState title={t('dash-work:rescuer.history.empty')} />
       ) : (
-        <ul className="space-y-3">
+        <ul className="grid gap-3 xl:grid-cols-2 xl:[&>li:only-child]:col-span-2">
           {items.map(({ rescueCase, report }) => (
             <li key={rescueCase.id}>
-              <Card className="p-4 border-stroke-subtle space-y-2">
+              <Card className="flex h-full flex-col gap-2 !p-4">
                 <CaseSummary
                   report={report}
                   chip={
@@ -51,7 +51,7 @@ export function CaseHistory() {
                 />
                 <Link
                   href={`/${locale}/rescue/cases/${rescueCase.id}`}
-                  className="inline-flex items-center min-h-[48px] text-accent text-base font-semibold"
+                  className="mt-auto inline-flex min-h-[48px] items-center self-start text-base font-semibold text-accent underline-offset-4 hover:underline"
                 >
                   {t('dash-work:rescuer.active.open')}
                 </Link>

@@ -3,8 +3,9 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { formatCurrency, useLocale } from '@pranora/i18n';
-import { Button, type ChipProps } from '@pranora/ui';
+import { Button, CalendarCheck, type ChipProps } from '@pranora/ui';
 import { checkCancellationCutoff } from '@pranora/api';
+import { IconTile } from '../../components/dashboard';
 import { useToast } from '../../components/ToastProvider';
 import type { useOnlinePayment } from '../../hooks/useOnlinePayment';
 import { formatDateTime } from '../../lib/booking';
@@ -33,7 +34,8 @@ export function BookingRow({ booking, payment }: BookingRowProps) {
   const status = STATUS[booking.status];
   const canChange =
     booking.status !== 'in_progress' &&
-    checkCancellationCutoff(booking.starts_at, booking.location?.cancel_cutoff_hours ?? 2).canModify;
+    checkCancellationCutoff(booking.starts_at, booking.location?.cancel_cutoff_hours ?? 2)
+      .canModify;
   const showPay = payment.available && canBePaid(booking);
 
   const pay = async () => {
@@ -48,6 +50,7 @@ export function BookingRow({ booking, payment }: BookingRowProps) {
 
   return (
     <Row
+      icon={<IconTile Icon={CalendarCheck} />}
       title={name(booking.location) || booking.code}
       detail={[
         booking.starts_at

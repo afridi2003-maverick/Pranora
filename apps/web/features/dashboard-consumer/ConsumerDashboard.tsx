@@ -2,15 +2,11 @@
 
 import React from 'react';
 import Link from 'next/link';
-import {
-  formatCurrency,
-  formatDate,
-  formatDateTime,
-  formatPetAge,
-  useLocale,
-} from '@pranora/i18n';
-import { Avatar, type ChipProps } from '@pranora/ui';
+import { formatCurrency, formatDate, formatDateTime, formatPetAge, useLocale } from '@pranora/i18n';
+import { Avatar, Bell, Heart, Package, Plus, Syringe, type ChipProps } from '@pranora/ui';
 import { listReminders, type ReminderItem } from '@pranora/api';
+import { DashboardSection, IconTile, SeeAllLink } from '../../components/dashboard';
+import { LoadGate } from '../../components/LoadGate';
 import { useLiveData } from '../../hooks/useLiveData';
 import { useMyPets } from '../../hooks/useMyPets';
 import { useOnlinePayment } from '../../hooks/useOnlinePayment';
@@ -19,6 +15,7 @@ import { Attention } from './Attention';
 import { isOverdue } from './findAttention';
 import { BookingRow } from './BookingRow';
 import {
+  ROWS,
   loadApplications,
   loadBookings,
   loadOrders,
@@ -30,7 +27,7 @@ import {
   type ReportItem,
   type VaccineItem,
 } from './data';
-import { actionLinkClass, ListSection, Row } from './ListSection';
+import { ListSection, Row } from './ListSection';
 import { ReportRow } from './MyReports';
 import { QuickActions } from './QuickActions';
 import {
@@ -62,6 +59,9 @@ const APPLICATION: Record<ApplicationItem['status'], { key: string; tone: Tone }
   withdrawn: { key: 'withdrawn', tone: 'neutral' },
 };
 
+const petCard =
+  'flex h-full min-h-[88px] items-center gap-4 rounded-2xl border border-stroke-medium p-4 transition-colors hover:border-stroke-active';
+
 /** Date-only values are read at noon, so no time zone moves them to another day. */
 const noon = (day: string) => `${day}T12:00:00`;
 
@@ -69,8 +69,7 @@ export function ConsumerDashboard() {
   const { t, locale, isBangla } = useLocale();
   const { user } = useSession();
   const payment = useOnlinePayment();
-  const text = (key: string, params?: Record<string, string>) =>
-    t(`dash-consumer:${key}`, params);
+  const text = (key: string, params?: Record<string, string>) => t(`dash-consumer:${key}`, params);
   const to = (page: string) => `/${locale}/${page}`;
 
   // Separate requests: they start together, and one failure leaves the others alone
@@ -133,52 +132,60 @@ export function ConsumerDashboard() {
           </Link>
         </section>
       ) : (
-        <ListSection
+        <DashboardSection
           title={text('pets.title')}
-          seeAll={to('pets')}
-          state={petsState}
-          items={pets}
-          empty={{ title: text('start.title') }}
-          footer={
-            <Link href={to('pets')} className={actionLinkClass}>
-              {text('pets.add')}
-            </Link>
-          }
+          action={<SeeAllLink href={to('pets')} section={text('pets.title')} />}
         >
-          {(pet) => (
-            <Row
-              key={pet.id}
-              href={to('pets')}
-              icon={<Avatar src={pet.photo_url || undefined} name={pet.name} alt="" size="md" />}
-              title={pet.name}
-              detail={[
-                t(`pets:species.${pet.species}`),
-                pet.date_of_birth && formatPetAge(pet.date_of_birth, locale),
-              ]
-                .filter(Boolean)
-                .join(' · ')}
-            />
-          )}
-        </ListSection>
+          <LoadGate state={petsState}>
+            <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              {pets.slice(0, ROWS).map((pet) => (
+                <li key={pet.id}>
+                  <Link href={to('pets')} className={`${petCard} bg-app-card shadow-1`}>
+                    <Avatar src={pet.photo_url || undefined} name={pet.name} alt="" size="lg" />
+                    <span className="min-w-0">
+                      <span className="block break-words text-lg font-semibold text-content-primary">
+                        {pet.name}
+                      </span>
+                      <span className="block break-words text-sm text-content-secondary">
+                        {[
+                          t(`pets:species.${pet.species}`),
+                          pet.date_of_birth && formatPetAge(pet.date_of_birth, locale),
+                        ]
+                          .filter(Boolean)
+                          .join(' · ')}
+                      </span>
+                    </span>
+                  </Link>
+                </li>
+              ))}
+              <li>
+                <Link href={to('pets')} className={`${petCard} border-dashed text-accent`}>
+                  <IconTile Icon={Plus} />
+                  <span className="text-base font-semibold">{text('pets.add')}</span>
+                </Link>
+              </li>
+            </ul>
+          </LoadGate>
+        </DashboardSection>
       )}
 
       <QuickActions />
 
-      <ListSection
-        title={text('bookings.title')}
-        seeAll={to('bookings')}
-        state={bookingsState}
-        items={bookings}
-        hideWhenEmpty={isNew}
-        empty={{
-          title: text('bookings.empty'),
-          action: { href: to('clinics'), label: text('quick.vet') },
-        }}
-      >
-        {(booking) => <BookingRow key={booking.id} booking={booking} payment={payment} />}
-      </ListSection>
+      <div className="grid gap-x-6 gap-y-8 xl:grid-cols-2">
+        <ListSection
+          title={text('bookings.title')}
+          seeAll={to('bookings')}
+          state={bookingsState}
+          items={bookings}
+          hideWhenEmpty={isNew}
+          empty={{
+            title: text('bookings.empty'),
+            action: { href: to('clinics'), label: text('quick.vet') },
+          }}
+        >
+          {(booking) => <BookingRow key={booking.id} booking={booking} payment={payment} />}
+        </ListSection>
 
-      <div className="grid gap-8 xl:grid-cols-2">
         <ListSection
           title={text('vaccines.title')}
           seeAll={to('vaccination')}
@@ -193,6 +200,7 @@ export function ConsumerDashboard() {
               <Row
                 key={vaccine.id}
                 href={to('vaccination')}
+                icon={<IconTile Icon={Syringe} tone={overdue ? 'warning' : 'default'} />}
                 title={vaccine.name}
                 detail={`${vaccine.petName} · ${formatDate(noon(vaccine.due_date), locale)}`}
                 badge={{
@@ -219,6 +227,7 @@ export function ConsumerDashboard() {
             <Row
               key={reminder.id}
               href={to('reminders')}
+              icon={<IconTile Icon={Bell} />}
               title={reminder.title}
               detail={[petNames.get(reminder.petId), formatDateTime(reminder.remindAt, locale)]
                 .filter(Boolean)
@@ -247,6 +256,7 @@ export function ConsumerDashboard() {
             <Row
               key={order.id}
               href={to('shop/orders')}
+              icon={<IconTile Icon={Package} />}
               title={order.code}
               detail={`${formatDate(order.created_at, locale)} · ${formatCurrency(Number(order.total), locale)}`}
               badge={{
@@ -272,6 +282,7 @@ export function ConsumerDashboard() {
             <Row
               key={application.id}
               href={to('adoption/applications')}
+              icon={<IconTile Icon={Heart} />}
               title={
                 (isBangla && application.listing?.title_bn) ||
                 application.listing?.title_en ||

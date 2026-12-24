@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { formatCurrency, formatNumber, useLocale } from '@pranora/i18n';
-import { Button, Card, Chip, Input } from '@pranora/ui';
+import { Button, Chip, Input } from '@pranora/ui';
 import {
   listShopProducts,
   LOW_STOCK_AT,
@@ -12,7 +12,7 @@ import {
   type ShopProductQuery,
 } from '@pranora/api';
 import type { Product, ProductInput } from '@pranora/validation';
-import { EmptyState, FilterTabs } from '../../components/dashboard';
+import { EmptyState, FilterTabs, RecordCard } from '../../components/dashboard';
 import { LoadGate } from '../../components/LoadGate';
 import { useToast } from '../../components/ToastProvider';
 import { useLiveData } from '../../hooks/useLiveData';
@@ -133,39 +133,23 @@ export function ProductManager({ shop, version, onChanged, only }: ProductManage
           <ul className="space-y-3">
             {items.map((product) => (
               <li key={product.id}>
-                <Card className="p-4 border-stroke-subtle space-y-3">
-                  <div className="flex gap-3">
-                    {product.images[0] && (
+                <RecordCard
+                  lead={
+                    product.images[0] && (
                       <img
                         src={product.images[0]}
                         alt=""
                         loading="lazy"
-                        className="w-16 h-16 rounded-xl object-cover shrink-0"
+                        className="h-16 w-16 shrink-0 rounded-xl object-cover"
                       />
-                    )}
-                    <div className="min-w-0 flex-1 text-base">
-                      <h3 className="font-semibold text-content-primary break-words">
-                        {isBangla ? product.name_bn : product.name_en}
-                      </h3>
-                      <p className="text-content-primary">
-                        {formatCurrency(product.sale_price ?? product.price, locale)}
-                        {product.sale_price != null && (
-                          <del className="ml-2 text-content-secondary">
-                            {formatCurrency(product.price, locale)}
-                          </del>
-                        )}
-                      </p>
-                      <p className="text-sm text-content-secondary">
-                        {t(`dash-work:vendor.category.${product.category}`)} ·{' '}
-                        {t('dash-work:vendor.products.stock', {
-                          count: formatNumber(product.stock, locale),
-                        })}
-                      </p>
-                    </div>
-                    <div className="flex flex-col items-end gap-1 shrink-0">
+                    )
+                  }
+                  title={isBangla ? product.name_bn : product.name_en}
+                  chip={
+                    <>
                       <Chip
                         variant="status"
-                        statusType={product.is_active ? 'confirmed' : 'neutral'}
+                        statusType={product.is_active ? 'completed' : 'neutral'}
                         label={t(
                           `dash-work:vendor.products.${product.is_active ? 'onSale' : 'hidden'}`
                         )}
@@ -177,23 +161,40 @@ export function ProductManager({ shop, version, onChanged, only }: ProductManage
                           label={t('dash-work:vendor.products.low')}
                         />
                       )}
-                    </div>
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    <Button variant="secondary" onClick={() => setEditing(product)}>
-                      {t('dash-work:vendor.products.edit')}
-                    </Button>
-                    {(product.is_active || shop.isVerified) && (
-                      <Button
-                        variant="ghost"
-                        disabled={busyId !== null}
-                        onClick={() => toggle(product)}
-                      >
-                        {t(`dash-work:vendor.products.${product.is_active ? 'hide' : 'show'}`)}
+                    </>
+                  }
+                  actions={
+                    <>
+                      <Button variant="secondary" onClick={() => setEditing(product)}>
+                        {t('dash-work:vendor.products.edit')}
                       </Button>
+                      {(product.is_active || shop.isVerified) && (
+                        <Button
+                          variant="ghost"
+                          disabled={busyId !== null}
+                          onClick={() => toggle(product)}
+                        >
+                          {t(`dash-work:vendor.products.${product.is_active ? 'hide' : 'show'}`)}
+                        </Button>
+                      )}
+                    </>
+                  }
+                >
+                  <p className="text-base font-semibold tabular-nums text-content-primary">
+                    {formatCurrency(product.sale_price ?? product.price, locale)}
+                    {product.sale_price != null && (
+                      <del className="ml-2 font-normal text-content-secondary">
+                        {formatCurrency(product.price, locale)}
+                      </del>
                     )}
-                  </div>
-                </Card>
+                  </p>
+                  <p className="text-sm text-content-secondary">
+                    {t(`dash-work:vendor.category.${product.category}`)} ·{' '}
+                    {t('dash-work:vendor.products.stock', {
+                      count: formatNumber(product.stock, locale),
+                    })}
+                  </p>
+                </RecordCard>
               </li>
             ))}
           </ul>

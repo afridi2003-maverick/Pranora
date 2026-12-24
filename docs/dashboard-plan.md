@@ -5,7 +5,7 @@
 1. **The menu never disappears.** Every page in a dashboard's menu opens beside that menu, so nobody has to press Back.
 2. **One frame.** Same width as the site header, menu on the left, page on the right. On phones and tablets the menu is one button that names the current page and opens the full list.
 3. **One page layout.** Title and one line of help, then filters, then the list. Same sizes, same buttons, no emoji as icons.
-4. **Most urgent first.** What needs action is at the top, totals come after it.
+4. **Most urgent first.** What needs action is at the top, totals come after it. The doctor, shop and rescuer overviews start with one short row of numbers, then the most urgent list.
 5. **A way home from anywhere.** The header and the phone's bottom bar have a Dashboard button for signed-in people.
 
 ## Consumer (pet owner)

@@ -5,7 +5,16 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { isPublicPath } from '@pranora/api';
 import { useLocale, type Locale } from '@pranora/i18n';
-import { BottomNav } from '@pranora/ui';
+import {
+  BottomNav,
+  House,
+  LayoutDashboard,
+  LayoutGrid,
+  Siren,
+  Stethoscope,
+  User,
+  UserPlus,
+} from '@pranora/ui';
 import { LanguageHeader } from './LanguageHeader';
 import {
   ConsumerFrame,
@@ -180,29 +189,41 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     return 'home';
   };
 
-  const home = { id: 'home', label: isBangla ? 'হোম' : 'Home', icon: <span className="text-lg leading-none">🏠</span> };
+  const home = {
+    id: 'home',
+    label: isBangla ? 'হোম' : 'Home',
+    icon: <House className="h-6 w-6" aria-hidden="true" />,
+  };
   const services = {
     id: 'services',
     label: isBangla ? 'সেবা' : 'Services',
-    icon: <span className="text-lg leading-none">✨</span>,
+    icon: <LayoutGrid className="h-6 w-6" aria-hidden="true" />,
   };
   const visitorItems = [
     home,
     services,
-    { id: 'login', label: isBangla ? 'লগইন' : 'Sign In', icon: <span className="text-lg leading-none">🔑</span> },
-    { id: 'signup', label: isBangla ? 'সাইন আপ' : 'Sign Up', icon: <span className="text-lg leading-none">📝</span> },
+    {
+      id: 'login',
+      label: isBangla ? 'লগইন' : 'Sign In',
+      icon: <User className="h-6 w-6" aria-hidden="true" />,
+    },
+    {
+      id: 'signup',
+      label: isBangla ? 'সাইন আপ' : 'Sign Up',
+      icon: <UserPlus className="h-6 w-6" aria-hidden="true" />,
+    },
   ];
   const memberItems = [
     home,
     {
       id: 'mine',
       label: t('dash-core:openDashboard'),
-      icon: <span className="text-lg leading-none">🐾</span>,
+      icon: <LayoutDashboard className="h-6 w-6" aria-hidden="true" />,
     },
     {
       id: 'clinics',
       label: isBangla ? 'ক্লিনিক' : 'Clinics',
-      icon: <span className="text-lg leading-none">🏥</span>,
+      icon: <Stethoscope className="h-6 w-6" aria-hidden="true" />,
     },
     services,
   ];
@@ -250,7 +271,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           onChange={handleNavChange}
           onFabClick={() => router.push(isAuthenticated ? `/${locale}/emergency` : `/${locale}#emergency-info`)}
           fabLabel={isBangla ? 'জরুরি সেবা' : 'Emergency Help'}
-          fabIcon={<span className="text-xl leading-none">🚨</span>}
+          fabIcon={<Siren className="h-7 w-7" aria-hidden="true" />}
         />
       </div>
     </div>

@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { useLocale } from '@pranora/i18n';
-import { Button, Card } from '@pranora/ui';
+import { Button, Card, Phone } from '@pranora/ui';
 import { addRescueCaseUpdate, listActiveRescueCases, type ActiveRescueCase } from '@pranora/api';
 import { AddCaseUpdateSchema } from '@pranora/validation';
 import { EmptyState } from '../../components/dashboard';
@@ -59,10 +59,10 @@ export function ActiveCases({ version }: { version: number }) {
       {cases.length === 0 ? (
         <EmptyState title={t('dash-work:rescuer.active.empty')} />
       ) : (
-        <ul className="space-y-3">
+        <ul className="grid gap-3 xl:grid-cols-2 xl:[&>li:only-child]:col-span-2">
           {cases.map(({ rescueCase, report, lastUpdate }) => (
             <li key={rescueCase.id}>
-              <Card className="p-4 border-stroke-subtle space-y-3">
+              <Card className="flex h-full flex-col gap-3 !p-4">
                 <CaseSummary report={report} />
                 <p className="text-base text-content-primary">
                   {t('dash-work:rescuer.active.status')}:{' '}
@@ -73,10 +73,10 @@ export function ActiveCases({ version }: { version: number }) {
                     {t('dash-work:rescuer.active.lastNote')}: {lastUpdate.note}
                   </p>
                 )}
-                <div className="grid gap-2 sm:grid-cols-2">
+                <div className="mt-auto flex flex-wrap gap-2 pt-1">
                   <Link
                     href={`/${locale}/rescue/cases/${rescueCase.id}`}
-                    className="inline-flex items-center justify-center text-center min-h-[48px] px-5 rounded-pill bg-green-600 text-white text-base font-semibold hover:opacity-90"
+                    className="inline-flex min-h-[48px] items-center justify-center rounded-pill bg-green-600 px-5 text-center text-base font-medium text-white hover:bg-green-700"
                   >
                     {t('dash-work:rescuer.active.open')}
                   </Link>
@@ -86,8 +86,9 @@ export function ActiveCases({ version }: { version: number }) {
                   {report.contact_phone && (
                     <a
                       href={`tel:${report.contact_phone}`}
-                      className="sm:col-span-2 inline-flex items-center justify-center min-h-[48px] px-5 rounded-pill text-accent text-base font-semibold hover:bg-app-tinted"
+                      className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-pill px-4 text-base font-medium text-accent hover:bg-app-tinted"
                     >
+                      <Phone className="h-4 w-4 shrink-0" aria-hidden="true" />
                       {t('dash-work:rescuer.active.call')}
                     </a>
                   )}

@@ -2,8 +2,8 @@
 
 import React from 'react';
 import { formatDate, useLocale } from '@pranora/i18n';
-import type { ChipProps } from '@pranora/ui';
-import { EmptyState } from '../../components/dashboard';
+import { HeartHandshake, type ChipProps } from '@pranora/ui';
+import { EmptyState, IconTile } from '../../components/dashboard';
 import { LoadGate } from '../../components/LoadGate';
 import { useLiveData } from '../../hooks/useLiveData';
 import { useSession } from '../../hooks/useSession';
@@ -25,6 +25,7 @@ export function ReportRow({ report }: { report: ReportItem }) {
   const { t, locale } = useLocale();
   return (
     <Row
+      icon={<IconTile Icon={HeartHandshake} />}
       href={`/${locale}/rescue/status?id=${report.id}`}
       title={`${t(`rescue:report.types.${report.kind}`)} · ${t(`pets:species.${report.species}`)}`}
       detail={formatDate(report.created_at, locale)}
