@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { useLocale } from '@pranora/i18n';
+import { CalendarCheck, CheckCircle2, ClipboardList, Video } from '@pranora/ui';
 import { listDoctorVisits, type DoctorVisitQuery } from '@pranora/api';
 import { DashboardSection, SeeAllLink, StatCard } from '../../components/dashboard';
 import { LoadGate } from '../../components/LoadGate';
@@ -12,7 +13,7 @@ import { VisitList } from './VisitList';
 
 const DAY_MS = 24 * 60 * 60_000;
 
-/** The doctor's overview: requests waiting, then today's visits, then the numbers. */
+/** The doctor's overview: the numbers in one row, requests waiting, then today's visits. */
 export function DoctorDashboard() {
   const { t, locale } = useLocale();
 
@@ -26,6 +27,7 @@ export function DoctorDashboard() {
         };
         return (
           <div className="space-y-8">
+            <Totals {...context} day={day} />
             <DashboardSection
               title={t('dash-work:doctor.requests')}
               action={
@@ -49,7 +51,6 @@ export function DoctorDashboard() {
                 emptyText={t('dash-work:doctor.empty.today')}
               />
             </DashboardSection>
-            <Totals {...context} day={day} />
           </div>
         );
       }}
@@ -82,6 +83,7 @@ function Totals({ workplace, today, version, day }: DoctorPageContext & { day: D
       deps: [workplace, version],
     }
   );
+  const icons = [ClipboardList, CalendarCheck, CheckCircle2, Video];
   const links = ['provider/bookings', undefined, undefined, 'dashboard/doctor/online'];
 
   return (
@@ -93,6 +95,7 @@ function Totals({ workplace, today, version, day }: DoctorPageContext & { day: D
               key={key}
               label={t(`dash-work:doctor.totals.${key}`)}
               value={counts[index] ?? null}
+              icon={icons[index]}
               href={links[index] && `/${locale}/${links[index]}`}
               tone={key === 'requests' && counts[index] !== 0 ? 'warning' : 'default'}
             />

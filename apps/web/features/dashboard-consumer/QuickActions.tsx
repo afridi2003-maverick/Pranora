@@ -4,7 +4,7 @@ import React from 'react';
 import Link from 'next/link';
 import { useLocale } from '@pranora/i18n';
 import { AlertCircle, HeartHandshake, ShoppingBag, Sparkles, Stethoscope } from '@pranora/ui';
-import { DashboardSection } from '../../components/dashboard';
+import { DashboardSection, IconTile } from '../../components/dashboard';
 
 const ACTIONS = [
   { key: 'vet', page: 'clinics', Icon: Stethoscope },
@@ -23,16 +23,13 @@ export function QuickActions() {
           <li key={key} className={key === 'emergency' ? 'col-span-2 sm:col-span-1' : undefined}>
             <Link
               href={`/${locale}/${page}`}
-              className={`flex h-full min-h-[64px] items-center gap-3 rounded-2xl border px-4 py-3 text-base font-semibold transition-colors ${
+              className={`flex h-full min-h-[64px] items-center gap-3 rounded-2xl border bg-app-card p-3 text-base font-semibold shadow-1 transition-colors sm:flex-col sm:items-start sm:p-4 ${
                 key === 'emergency'
-                  ? 'border-danger-line bg-danger-soft text-danger'
-                  : 'border-stroke-subtle bg-app-card text-content-primary hover:border-stroke-active'
+                  ? 'border-danger-line text-danger'
+                  : 'border-stroke-subtle text-content-primary hover:border-stroke-active'
               }`}
             >
-              <Icon
-                className={`h-5 w-5 shrink-0 ${key === 'emergency' ? '' : 'text-accent'}`}
-                aria-hidden="true"
-              />
+              <IconTile Icon={Icon} tone={key === 'emergency' ? 'danger' : 'default'} />
               {t(`dash-consumer:quick.${key}`)}
             </Link>
           </li>

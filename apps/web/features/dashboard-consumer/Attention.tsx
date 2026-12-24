@@ -3,8 +3,8 @@
 import React from 'react';
 import Link from 'next/link';
 import { formatNumber, useLocale } from '@pranora/i18n';
-import { ArrowRight } from '@pranora/ui';
-import { DashboardSection } from '../../components/dashboard';
+import { AlertCircle, ArrowRight } from '@pranora/ui';
+import { DashboardSection, IconTile } from '../../components/dashboard';
 import type { LiveState } from '../../hooks/useLiveData';
 import { formatTime } from '../../lib/booking';
 import { findAttention } from './findAttention';
@@ -61,10 +61,11 @@ export function Attention({ bookings, bookingsState, vaccines, vaccinesState }: 
             <li key={item.key}>
               <Link
                 href={item.href}
-                className="flex min-h-[56px] items-center justify-between gap-3 rounded-2xl border border-warning-line bg-warning-soft px-4 py-3 text-base font-semibold text-warning"
+                className="flex min-h-[56px] items-center gap-3 rounded-2xl border border-warning-line bg-app-card px-4 py-3 text-base font-semibold text-content-primary shadow-1 transition-shadow hover:shadow-2"
               >
-                {item.label}
-                <ArrowRight className="h-5 w-5 shrink-0" aria-hidden="true" />
+                <IconTile Icon={AlertCircle} tone="warning" />
+                <span className="min-w-0 flex-1 break-words">{item.label}</span>
+                <ArrowRight className="h-5 w-5 shrink-0 text-warning" aria-hidden="true" />
               </Link>
             </li>
           ))}

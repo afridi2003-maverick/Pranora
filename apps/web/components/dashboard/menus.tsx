@@ -1,4 +1,3 @@
-import React from 'react';
 import { useLocale } from '@pranora/i18n';
 import {
   AlertCircle,
@@ -189,7 +188,7 @@ function useMenu(groups: Group[]): DashboardNavGroup[] {
     items: items.map(([path, labelKey, Icon, exact]) => ({
       href: `/${locale}/${path}`,
       label: t(labelKey),
-      icon: <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />,
+      icon: Icon,
       exact,
     })),
   }));

@@ -4,7 +4,15 @@ import React, { useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useLocale, type Locale } from '@pranora/i18n';
-import { BottomNav } from '@pranora/ui';
+import {
+  BottomNav,
+  House,
+  LayoutDashboard,
+  LayoutGrid,
+  PawPrint,
+  Siren,
+  Stethoscope,
+} from '@pranora/ui';
 import { LanguageHeader } from './LanguageHeader';
 import {
   ConsumerFrame,
@@ -211,22 +219,26 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     {
       id: 'home',
       label: isBangla ? 'হোম' : 'Home',
-      icon: <span className="text-lg leading-none">🏠</span>,
+      icon: <House className="h-6 w-6" aria-hidden="true" />,
     },
     {
       id: 'mine',
       label: isAuthenticated ? t('dash-core:openDashboard') : isBangla ? 'প্রাণী' : 'Pets',
-      icon: <span className="text-lg leading-none">🐾</span>,
+      icon: isAuthenticated ? (
+        <LayoutDashboard className="h-6 w-6" aria-hidden="true" />
+      ) : (
+        <PawPrint className="h-6 w-6" aria-hidden="true" />
+      ),
     },
     {
       id: 'clinics',
       label: isBangla ? 'ক্লিনিক' : 'Clinics',
-      icon: <span className="text-lg leading-none">🏥</span>,
+      icon: <Stethoscope className="h-6 w-6" aria-hidden="true" />,
     },
     {
       id: 'services',
       label: isBangla ? 'সেবা' : 'Services',
-      icon: <span className="text-lg leading-none">✨</span>,
+      icon: <LayoutGrid className="h-6 w-6" aria-hidden="true" />,
     },
   ];
 
@@ -272,7 +284,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           onChange={handleNavChange}
           onFabClick={() => router.push(`/${locale}/emergency`)}
           fabLabel={isBangla ? 'জরুরি সেবা' : 'Emergency Help'}
-          fabIcon={<span className="text-xl leading-none">🚨</span>}
+          fabIcon={<Siren className="h-7 w-7" aria-hidden="true" />}
         />
       </div>
     </div>

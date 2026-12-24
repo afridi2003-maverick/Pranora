@@ -10,6 +10,14 @@ export const formatTime = (iso: string, isBangla: boolean) =>
     timeZone: DHAKA,
   });
 
+/** "25 Dec", for places too small for the full date. */
+export const formatDay = (iso: string, isBangla: boolean) =>
+  new Date(iso).toLocaleDateString(isBangla ? 'bn-BD' : 'en-GB', {
+    day: 'numeric',
+    month: 'short',
+    timeZone: DHAKA,
+  });
+
 export const formatDateTime = (iso: string | null | undefined, isBangla: boolean) =>
   iso
     ? new Date(iso).toLocaleString(isBangla ? 'bn-BD' : 'en-GB', {

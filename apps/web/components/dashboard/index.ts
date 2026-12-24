@@ -18,3 +18,5 @@ export { SeeAllLink } from './SeeAllLink';
 export { StatCard, type StatCardProps } from './StatCard';
 export { useWorkRole, useWorkRoleFor, WorkFrame } from './WorkFrame';
 export type { DashboardRole } from '../../lib/dashboardRoles';
+export { IconTile } from './IconTile';
+export { RecordCard } from './RecordCard';
