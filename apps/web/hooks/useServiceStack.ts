@@ -1,5 +1,8 @@
 import { useEffect, type RefObject } from 'react';
 
+/** Header plus the offset of the last pinned card (see .svc-card in globals.css). */
+const PIN_SPACE = 136;
+
 const clamp = (value: number) => Math.max(0, Math.min(1, value));
 
 /**
@@ -27,6 +30,12 @@ export function useServiceStack(listRef: RefObject<HTMLElement>) {
     const draw = () => {
       frame = 0;
       const vh = window.innerHeight;
+      // A card taller than the screen must scroll normally, or its lower part could never be reached
+      const tall = cards.some((card) => card.offsetHeight + PIN_SPACE > vh);
+      if (tall !== ('tall' in list.dataset)) {
+        if (tall) list.dataset.tall = 'true';
+        else delete list.dataset.tall;
+      }
       // Read every position first, then write, so scrolling stays smooth
       const pinned = getComputedStyle(first).position === 'sticky';
       const spots = cards.map((card) => ({
@@ -66,6 +75,7 @@ export function useServiceStack(listRef: RefObject<HTMLElement>) {
       window.removeEventListener('resize', schedule);
       list.removeEventListener('focusin', onFocus);
       delete list.dataset.motion;
+      delete list.dataset.tall;
       cards.forEach((card) => {
         card.style.removeProperty('--enter');
         card.style.removeProperty('--cover');

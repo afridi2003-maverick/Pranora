@@ -80,7 +80,7 @@ export function LanguageHeader() {
   };
   const dashboardActive = /^\/(bn|en)\/(dashboard|admin|superadmin)(\/|$)/.test(pathname);
 
-  const navLinks: { href: string; bn: string; en: string; exact?: boolean }[] = [
+  const memberLinks: { href: string; bn: string; en: string; exact?: boolean }[] = [
     { href: `/${locale}`, bn: 'হোম', en: 'Home', exact: true },
     { href: `/${locale}/clinics`, bn: 'ক্লিনিক', en: 'Clinics' },
     { href: `/${locale}/services`, bn: 'সেবাসমূহ', en: 'Services' },
@@ -89,6 +89,15 @@ export function LanguageHeader() {
     { href: `/${locale}/rescue/report`, bn: 'উদ্ধার', en: 'Rescue' },
     { href: `/${locale}/assistant`, bn: 'AI সহায়ক', en: 'AI Vet' },
   ];
+
+  // Visitors read about the services on the home page; the services themselves need an account
+  const visitorLinks: typeof memberLinks = [
+    { href: `/${locale}`, bn: 'হোম', en: 'Home', exact: true },
+    { href: `/${locale}#all-services`, bn: 'সেবাসমূহ', en: 'Services' },
+    { href: `/${locale}#emergency-info`, bn: 'জরুরি তথ্য', en: 'Emergency Info' },
+    { href: `/${locale}#faq`, bn: 'প্রশ্নোত্তর', en: 'FAQ' },
+  ];
+  const navLinks = isAuthenticated ? memberLinks : visitorLinks;
 
   const extraDrawerLinks = [
     { href: `/${locale}/bookings`, bn: 'আমার বুকিং', en: 'My Bookings' },
@@ -218,25 +227,27 @@ export function LanguageHeader() {
               )}
             </button>
 
-            <Link
-              href={`/${locale}/notifications`}
-              aria-label={isBangla ? 'নোটিফিকেশন' : 'Notifications'}
-              title={isBangla ? 'নোটিফিকেশন' : 'Notifications'}
-              className={`w-7 h-7 rounded-full inline-flex items-center justify-center transition-colors ${
-                pathname.includes('/notifications')
-                  ? 'bg-white text-green-ink'
-                  : overHero
-                    ? 'hover:bg-white/15 text-white'
-                    : 'hover:bg-app-elevated text-content-primary'
-              }`}
-            >
-              <Bell className="w-3.5 h-3.5" aria-hidden="true" />
-            </Link>
+            {isAuthenticated && (
+              <Link
+                href={`/${locale}/notifications`}
+                aria-label={isBangla ? 'নোটিফিকেশন' : 'Notifications'}
+                title={isBangla ? 'নোটিফিকেশন' : 'Notifications'}
+                className={`w-7 h-7 rounded-full inline-flex items-center justify-center transition-colors ${
+                  pathname.includes('/notifications')
+                    ? 'bg-white text-green-ink'
+                    : overHero
+                      ? 'hover:bg-white/15 text-white'
+                      : 'hover:bg-app-elevated text-content-primary'
+                }`}
+              >
+                <Bell className="w-3.5 h-3.5" aria-hidden="true" />
+              </Link>
+            )}
           </div>
 
           {/* Emergency SOS — always visible on mobile and desktop */}
           <Link
-            href={`/${locale}/emergency`}
+            href={isAuthenticated ? `/${locale}/emergency` : `/${locale}#emergency-info`}
             className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-emergency-600 hover:bg-emergency-700 text-white text-xs font-semibold whitespace-nowrap transition-colors"
           >
             <Siren className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
@@ -372,17 +383,19 @@ export function LanguageHeader() {
             })}
           </nav>
 
-          <div className="border-t border-stroke-subtle pt-3 grid grid-cols-2 gap-2">
-            {extraDrawerLinks.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                className="px-3 py-2 rounded-[12px] text-xs font-medium text-content-secondary hover:text-content-primary hover:bg-app-elevated transition-colors"
-              >
-                <BiText bn={item.bn} en={item.en} />
-              </Link>
-            ))}
-          </div>
+          {isAuthenticated && (
+            <div className="border-t border-stroke-subtle pt-3 grid grid-cols-2 gap-2">
+              {extraDrawerLinks.map((item) => (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className="px-3 py-2 rounded-[12px] text-xs font-medium text-content-secondary hover:text-content-primary hover:bg-app-elevated transition-colors"
+                >
+                  <BiText bn={item.bn} en={item.en} />
+                </Link>
+              ))}
+            </div>
+          )}
 
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-stroke-subtle pt-3">
             <div className="flex items-center gap-2">
@@ -401,13 +414,15 @@ export function LanguageHeader() {
               >
                 {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
               </button>
-              <Link
-                href={`/${locale}/notifications`}
-                className="w-12 h-12 rounded-full border border-stroke-subtle bg-app-elevated inline-flex items-center justify-center text-content-primary"
-                aria-label={isBangla ? 'নোটিফিকেশন' : 'Notifications'}
-              >
-                <Bell className="w-4 h-4" />
-              </Link>
+              {isAuthenticated && (
+                <Link
+                  href={`/${locale}/notifications`}
+                  className="w-12 h-12 rounded-full border border-stroke-subtle bg-app-elevated inline-flex items-center justify-center text-content-primary"
+                  aria-label={isBangla ? 'নোটিফিকেশন' : 'Notifications'}
+                >
+                  <Bell className="w-4 h-4" />
+                </Link>
+              )}
             </div>
 
             {isAuthenticated ? (

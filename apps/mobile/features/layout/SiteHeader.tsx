@@ -3,6 +3,7 @@ import { Modal, Pressable, ScrollView, StyleSheet, Text, TouchableOpacity, View 
 import { usePathname, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLocale } from '@pranora/i18n';
+import { useOpenHomeSection } from '../../hooks/useOpenRoute';
 import { useSession } from '../../hooks/useSession';
 import { ArrowLeft, Bell, Menu, Moon, PawPrint, Siren, Sun, X } from '../../lib/icons';
 import { BiText } from '../home/BiText';
@@ -17,6 +18,12 @@ const NAV_LINKS = [
   { route: '/adoption', bn: 'দত্তক', en: 'Adoption' },
   { route: '/rescue/report', bn: 'উদ্ধার', en: 'Rescue' },
   { route: '/assistant', bn: 'AI সহায়ক', en: 'AI Vet' },
+];
+
+const VISITOR_LINKS = [
+  { route: '/', bn: 'হোম', en: 'Home' },
+  { route: '/terms', bn: 'ব্যবহারের শর্তাবলী', en: 'Terms' },
+  { route: '/privacy', bn: 'গোপনীয়তা নীতি', en: 'Privacy' },
 ];
 
 const EXTRA_LINKS = [
@@ -41,6 +48,8 @@ export function SiteHeader({ title, onBack, overHero = false }: SiteHeaderProps)
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const [menuOpen, setMenuOpen] = useState(false);
+  const { isAuthenticated } = useSession();
+  const openHomeSection = useOpenHomeSection();
 
   const text = overHero ? '#FFFFFF' : colors.text;
   const round = overHero
@@ -88,7 +97,7 @@ export function SiteHeader({ title, onBack, overHero = false }: SiteHeaderProps)
       </View>
 
       <TouchableOpacity
-        onPress={() => router.push('/emergency' as never)}
+        onPress={() => (isAuthenticated ? router.push('/emergency' as never) : openHomeSection('emergency'))}
         accessibilityRole="link"
         activeOpacity={0.85}
         style={styles.sos}
@@ -161,7 +170,7 @@ function Drawer({ top, onClose }: { top: number; onClose: () => void }) {
         </View>
 
         <View style={styles.grid}>
-          {NAV_LINKS.map((item) => {
+          {(isAuthenticated ? NAV_LINKS : VISITOR_LINKS).map((item) => {
             const active = isActive(item.route);
             return (
               <TouchableOpacity
@@ -185,18 +194,20 @@ function Drawer({ top, onClose }: { top: number; onClose: () => void }) {
           })}
         </View>
 
-        <View style={[styles.grid, styles.divided, divider]}>
-          {EXTRA_LINKS.map((item) => (
-            <TouchableOpacity
-              key={item.route}
-              onPress={() => go(item.route)}
-              accessibilityRole="link"
-              style={styles.extraLink}
-            >
-              <BiText style={[styles.extraText, { color: colors.textSecondary }]} bn={item.bn} en={item.en} />
-            </TouchableOpacity>
-          ))}
-        </View>
+        {isAuthenticated && (
+          <View style={[styles.grid, styles.divided, divider]}>
+            {EXTRA_LINKS.map((item) => (
+              <TouchableOpacity
+                key={item.route}
+                onPress={() => go(item.route)}
+                accessibilityRole="link"
+                style={styles.extraLink}
+              >
+                <BiText style={[styles.extraText, { color: colors.textSecondary }]} bn={item.bn} en={item.en} />
+              </TouchableOpacity>
+            ))}
+          </View>
+        )}
 
         <View style={[styles.controls, styles.divided, divider]}>
           <View style={styles.controlGroup}>
@@ -211,20 +222,24 @@ function Drawer({ top, onClose }: { top: number; onClose: () => void }) {
             >
               <ThemeIcon size={16} color={colors.text} />
             </TouchableOpacity>
-            <TouchableOpacity
-              onPress={() => go('/notifications')}
-              accessibilityRole="link"
-              accessibilityLabel={isBangla ? 'নোটিফিকেশন' : 'Notifications'}
-              style={[styles.smallRound, chip]}
-            >
-              <Bell size={16} color={colors.text} />
-            </TouchableOpacity>
+            {isAuthenticated && (
+              <TouchableOpacity
+                onPress={() => go('/notifications')}
+                accessibilityRole="link"
+                accessibilityLabel={isBangla ? 'নোটিফিকেশন' : 'Notifications'}
+                style={[styles.smallRound, chip]}
+              >
+                <Bell size={16} color={colors.text} />
+              </TouchableOpacity>
+            )}
           </View>
 
           {isAuthenticated ? (
             <TouchableOpacity
-              // The login screen sends signed-in users home, so finish signing out first
-              onPress={() => void signOut().then(() => go('/login'))}
+              onPress={() => {
+                go('/');
+                void signOut();
+              }}
               accessibilityRole="button"
               style={[styles.pill, { borderColor: colors.borderMedium }]}
             >

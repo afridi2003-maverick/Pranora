@@ -2,16 +2,19 @@ import React from 'react';
 import { Image, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useLocale } from '@pranora/i18n';
+import { useSession } from '../../hooks/useSession';
 import { Leaf, PawPrint } from '../../lib/icons';
 import { useTheme } from '../theme/theme';
 import { BiText } from './BiText';
 import { Pill } from './Pill';
+import { JoinButtons, LockedNote, ServiceInfoList } from './VisitorAccess';
 import { SERVICE_GROUPS, type ServiceItem } from './services';
 
 /** Same as the phone layout of the web ServicesSection: a photo card, then its services. */
 export function ServicesSection({ navigate }: { navigate: (route: string) => void }) {
   const { isBangla } = useLocale();
   const { colors } = useTheme();
+  const { isAuthenticated } = useSession();
   const card = { backgroundColor: colors.card, borderColor: colors.borderSubtle };
 
   return (
@@ -27,15 +30,19 @@ export function ServicesSection({ navigate }: { navigate: (route: string) => voi
           bn="এক প্ল্যাটফর্মে প্রাণীর সম্পূর্ণ যত্ন"
           en="Complete care in one place"
         />
-        <Pill
-          small
-          arrow
-          bn="সব সেবা দেখুন"
-          en="Explore all services"
-          color={colors.text}
-          onPress={() => navigate('/services')}
-          style={[styles.start, { backgroundColor: colors.card, borderColor: colors.borderMedium }]}
-        />
+        {isAuthenticated ? (
+          <Pill
+            small
+            arrow
+            bn="সব সেবা দেখুন"
+            en="Explore all services"
+            color={colors.text}
+            onPress={() => navigate('/services')}
+            style={[styles.start, { backgroundColor: colors.card, borderColor: colors.borderMedium }]}
+          />
+        ) : (
+          <LockedNote />
+        )}
       </View>
 
       {SERVICE_GROUPS.map((group) => {
@@ -84,20 +91,29 @@ export function ServicesSection({ navigate }: { navigate: (route: string) => voi
                   en={group.descriptionEn}
                 />
               </View>
-              <View style={styles.chips}>
-                {group.items.map((item) => (
-                  <ServiceChip key={item.id} item={item} onPress={() => navigate(item.route)} />
-                ))}
-              </View>
-              <Pill
-                small
-                arrow
-                bn="আরও দেখুন"
-                en="Explore more"
-                color={colors.text}
-                onPress={() => navigate(group.primaryRoute)}
-                style={{ backgroundColor: colors.elevated, borderColor: colors.borderMedium }}
-              />
+              {isAuthenticated ? (
+                <>
+                  <View style={styles.chips}>
+                    {group.items.map((item) => (
+                      <ServiceChip key={item.id} item={item} onPress={() => navigate(item.route)} />
+                    ))}
+                  </View>
+                  <Pill
+                    small
+                    arrow
+                    bn="আরও দেখুন"
+                    en="Explore more"
+                    color={colors.text}
+                    onPress={() => navigate(group.primaryRoute)}
+                    style={{ backgroundColor: colors.elevated, borderColor: colors.borderMedium }}
+                  />
+                </>
+              ) : (
+                <>
+                  <ServiceInfoList items={group.items} />
+                  <JoinButtons next={group.primaryRoute} />
+                </>
+              )}
             </View>
           </React.Fragment>
         );

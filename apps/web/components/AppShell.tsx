@@ -3,15 +3,17 @@
 import React, { useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
+import { isPublicPath } from '@pranora/api';
 import { useLocale, type Locale } from '@pranora/i18n';
 import {
   BottomNav,
   House,
   LayoutDashboard,
   LayoutGrid,
-  PawPrint,
   Siren,
   Stethoscope,
+  User,
+  UserPlus,
 } from '@pranora/ui';
 import { LanguageHeader } from './LanguageHeader';
 import {
@@ -24,6 +26,7 @@ import {
 } from './dashboard';
 import { useSession } from '../hooks/useSession';
 import { featureForPath, useAppSettings } from '../hooks/useAppSettings';
+import { loginHref } from '../lib/auth-redirect';
 
 /** Dashboards with their own page layout; the others get the role switcher from DashboardShell. */
 const STANDALONE_DASHBOARDS = {
@@ -40,34 +43,6 @@ function isPublicAuthPath(pathname: string): boolean {
     pathname.includes('/signup/') ||
     pathname.endsWith('/forgot-password') ||
     pathname.includes('/forgot-password/')
-  );
-}
-
-const PROTECTED_PREFIXES = [
-  '/pets',
-  '/bookings',
-  '/reminders',
-  '/medical',
-  '/vaccination',
-  '/notifications',
-  '/admin',
-  '/superadmin',
-  '/provider',
-  '/shelter',
-  '/book',
-  '/checkout',
-  '/invoices',
-  '/calls',
-  '/onboarding',
-  '/verify-email',
-  '/dashboard',
-];
-
-function isProtectedPath(pathname: string): boolean {
-  const withoutLocale = pathname.replace(/^\/(bn|en)(?=\/|$)/, '') || '/';
-  if (withoutLocale === '/') return false;
-  return PROTECTED_PREFIXES.some(
-    (prefix) => withoutLocale === prefix || withoutLocale.startsWith(`${prefix}/`)
   );
 }
 
@@ -106,7 +81,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const { t, locale, setLocale, isBangla } = useLocale();
   const pathname = usePathname() || '/';
   const router = useRouter();
-  const { isLoading, isAuthenticated, isConfigured, isAdmin } = useSession();
+  const { isLoading, isAuthenticated, isAdmin } = useSession();
   const settings = useAppSettings(pathname);
   const path = pathname.replace(/^\/(bn|en)(?=\/|$)/, '').replace(/\/$/, '') || '/';
   const workRole = useWorkRoleFor(path);
@@ -120,14 +95,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }, [pathname]);
 
   const isAuthPage = isPublicAuthPath(pathname);
-  const requiresAuth = isProtectedPath(pathname);
+  // Services need an account; home, sign-in and legal pages are open to everyone
+  const requiresAuth = !isPublicPath(pathname);
 
   useEffect(() => {
-    if (!isLoading && isConfigured && !isAuthenticated && requiresAuth) {
-      const next = encodeURIComponent(pathname);
-      router.replace(`/${locale}/login?next=${next}`);
+    if (!isLoading && !isAuthenticated && requiresAuth) {
+      router.replace(loginHref(locale, pathname + window.location.search));
     }
-  }, [isLoading, isConfigured, isAuthenticated, requiresAuth, pathname, locale, router]);
+  }, [isLoading, isAuthenticated, requiresAuth, pathname, locale, router]);
 
   // Admins keep full access, and sign-in stays open so they can get back in
   const feature = featureForPath(path);
@@ -158,8 +133,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     }
   }
 
-  // Only guard protected pages (dashboard, my pets, bookings, etc.) — never block "/"
-  if (isConfigured && requiresAuth) {
+  if (requiresAuth) {
     if (isLoading) {
       return (
         <div
@@ -215,31 +189,43 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     return 'home';
   };
 
-  const navItems = [
+  const home = {
+    id: 'home',
+    label: isBangla ? 'হোম' : 'Home',
+    icon: <House className="h-6 w-6" aria-hidden="true" />,
+  };
+  const services = {
+    id: 'services',
+    label: isBangla ? 'সেবা' : 'Services',
+    icon: <LayoutGrid className="h-6 w-6" aria-hidden="true" />,
+  };
+  const visitorItems = [
+    home,
+    services,
     {
-      id: 'home',
-      label: isBangla ? 'হোম' : 'Home',
-      icon: <House className="h-6 w-6" aria-hidden="true" />,
+      id: 'login',
+      label: isBangla ? 'লগইন' : 'Sign In',
+      icon: <User className="h-6 w-6" aria-hidden="true" />,
     },
     {
+      id: 'signup',
+      label: isBangla ? 'সাইন আপ' : 'Sign Up',
+      icon: <UserPlus className="h-6 w-6" aria-hidden="true" />,
+    },
+  ];
+  const memberItems = [
+    home,
+    {
       id: 'mine',
-      label: isAuthenticated ? t('dash-core:openDashboard') : isBangla ? 'প্রাণী' : 'Pets',
-      icon: isAuthenticated ? (
-        <LayoutDashboard className="h-6 w-6" aria-hidden="true" />
-      ) : (
-        <PawPrint className="h-6 w-6" aria-hidden="true" />
-      ),
+      label: t('dash-core:openDashboard'),
+      icon: <LayoutDashboard className="h-6 w-6" aria-hidden="true" />,
     },
     {
       id: 'clinics',
       label: isBangla ? 'ক্লিনিক' : 'Clinics',
       icon: <Stethoscope className="h-6 w-6" aria-hidden="true" />,
     },
-    {
-      id: 'services',
-      label: isBangla ? 'সেবা' : 'Services',
-      icon: <LayoutGrid className="h-6 w-6" aria-hidden="true" />,
-    },
+    services,
   ];
 
   const standaloneDashboard = workRole
@@ -248,9 +234,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const handleNavChange = (id: string) => {
     if (id === 'home') router.push(`/${locale}`);
-    else if (id === 'mine') router.push(`/${locale}/${isAuthenticated ? 'dashboard' : 'pets'}`);
+    else if (id === 'mine') router.push(`/${locale}/dashboard`);
     else if (id === 'clinics') router.push(`/${locale}/clinics`);
-    else if (id === 'services') router.push(`/${locale}/services`);
+    else if (id === 'services') router.push(isAuthenticated ? `/${locale}/services` : `/${locale}#all-services`);
+    else router.push(`/${locale}/${id}`);
   };
 
   return (
@@ -279,10 +266,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </div>
       <div className="fixed bottom-0 inset-x-0 z-40 md:hidden">
         <BottomNav
-          items={navItems}
+          items={isAuthenticated ? memberItems : visitorItems}
           activeId={getActiveId()}
           onChange={handleNavChange}
-          onFabClick={() => router.push(`/${locale}/emergency`)}
+          onFabClick={() => router.push(isAuthenticated ? `/${locale}/emergency` : `/${locale}#emergency-info`)}
           fabLabel={isBangla ? 'জরুরি সেবা' : 'Emergency Help'}
           fabIcon={<Siren className="h-7 w-7" aria-hidden="true" />}
         />

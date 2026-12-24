@@ -80,7 +80,7 @@ export default function LoginPage() {
   if (otpSent) return <OtpStep sent={otpSent} password={password} onBack={() => setOtpSent(null)} />;
 
   return (
-    <AuthCard title={t('auth:login.title')} subtitle={t('auth:login.subtitle')} error={errorMsg}>
+    <AuthCard title={t('auth:login.title')} subtitle={t('auth:login.subtitle')} error={errorMsg} notice={next ? t('auth:login.needed') : undefined}>
       <form onSubmit={handleSubmit} noValidate className="space-y-4">
         <Input
           id="login-phone"

@@ -308,14 +308,14 @@ body {
 
   /* Pin only where a whole card fits on the screen */
   @media (min-width: 768px) and (min-height: 640px) {
-    [data-motion='on'] .svc-card {
+    [data-motion='on']:not([data-tall]) .svc-card {
       position: sticky;
       top: calc(88px + var(--n) * 12px);
     }
-    [data-motion='on'] .svc-card + .svc-slot {
+    [data-motion='on']:not([data-tall]) .svc-card + .svc-slot {
       margin-top: 48px;
     }
-    [data-motion='on'] .svc-body {
+    [data-motion='on']:not([data-tall]) .svc-body {
       transform: scale(calc(1 - var(--cover, 0) * 0.06));
       transform-origin: center top;
       filter: brightness(calc(1 - var(--cover, 0) * 0.35));
