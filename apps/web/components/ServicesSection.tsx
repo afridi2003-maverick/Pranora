@@ -3,8 +3,10 @@
 import React from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { useLocale } from '@pranora/i18n';
+import { SERVICE_INFO, useLocale } from '@pranora/i18n';
+import { useSession } from '../hooks/useSession';
 import { BiText } from './BiText';
+import { JoinButtons, LockedNote } from './VisitorAccess';
 import {
   Stethoscope,
   Syringe,
@@ -20,6 +22,7 @@ import {
   ShoppingBag,
   ArrowUpRight,
   Leaf,
+  MapPin,
   type LucideIcon,
 } from '@pranora/ui';
 
@@ -115,6 +118,24 @@ export const SERVICE_GROUPS: ServiceGroup[] = [
         subtitleBn: 'ভিডিও ও অডিও ভেট পরামর্শ',
         subtitleEn: 'Video & audio vet consultation',
       },
+      {
+        id: 'livestock',
+        href: '/services/livestock',
+        icon: Leaf,
+        titleBn: 'গবাদিপশু সেবা',
+        titleEn: 'Livestock Care',
+        subtitleBn: 'গরু, ছাগল, হাঁস ও মুরগির চিকিৎসা',
+        subtitleEn: 'Vet care for cattle, goats, ducks and chickens',
+      },
+      {
+        id: 'home-visit',
+        href: '/services/home-visit',
+        icon: MapPin,
+        titleBn: 'হোম ভিজিট',
+        titleEn: 'Home Visit',
+        subtitleBn: 'বাসায় গিয়ে ভেট চেকআপ',
+        subtitleEn: 'At-home veterinary checkup',
+      },
     ],
   },
   {
@@ -178,6 +199,33 @@ export const SERVICE_GROUPS: ServiceGroup[] = [
         subtitleBn: 'যাচাইকৃত পেট সিটার ও ওয়াকার',
         subtitleEn: 'Verified pet sitters & walkers',
       },
+      {
+        id: 'grooming',
+        href: '/services/grooming',
+        icon: Sparkles,
+        titleBn: 'গ্রুমিং',
+        titleEn: 'Grooming',
+        subtitleBn: 'গোসল, লোম ছাঁটা ও নখ কাটা',
+        subtitleEn: 'Bath, trim & hygiene care',
+      },
+      {
+        id: 'boarding',
+        href: '/services/boarding',
+        icon: PawPrint,
+        titleBn: 'পেট বোর্ডিং',
+        titleEn: 'Pet Boarding',
+        subtitleBn: 'নিরাপদ পেট হোস্টেল ও ডে-কেয়ার',
+        subtitleEn: 'Trusted pet hostel & daycare',
+      },
+      {
+        id: 'pet-taxi',
+        href: '/pet-taxi',
+        icon: MapPin,
+        titleBn: 'পেট ট্যাক্সি',
+        titleEn: 'Pet Taxi',
+        subtitleBn: 'ক্লিনিক বা বাসায় নিরাপদ যাতায়াত',
+        subtitleEn: 'Safe pet transport to clinics',
+      },
     ],
   },
   {
@@ -218,6 +266,15 @@ export const SERVICE_GROUPS: ServiceGroup[] = [
         subtitleBn: 'যাচাইকৃত প্রাণীদের দত্তক নিন',
         subtitleEn: 'Adopt verified rescued pets',
       },
+      {
+        id: 'lost-found',
+        href: '/rescue/lost-found',
+        icon: MapPin,
+        titleBn: 'হারানো ও পাওয়া',
+        titleEn: 'Lost & Found',
+        subtitleBn: 'হারানো পোষা প্রাণী খুঁজুন বা জানান',
+        subtitleEn: 'Report or find lost pets nearby',
+      },
     ],
   },
   {
@@ -251,11 +308,13 @@ export const SERVICE_GROUPS: ServiceGroup[] = [
 
 export function ServicesSection() {
   const { locale, isBangla } = useLocale();
+  const { isAuthenticated } = useSession();
 
   return (
     <section
+      id="all-services"
       aria-labelledby="all-services-heading"
-      className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 space-y-8"
+      className="scroll-mt-28 max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 space-y-8"
     >
       {/* Section Header */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
@@ -267,15 +326,18 @@ export function ServicesSection() {
           <h2 id="all-services-heading" className="section-title text-content-primary">
             <BiText block bn="এক প্ল্যাটফর্মে প্রাণীর সম্পূর্ণ যত্ন" en="Complete care in one place" />
           </h2>
+          {!isAuthenticated && <LockedNote />}
         </div>
 
-        <Link
-          href={`/${locale}/services`}
-          className="group inline-flex items-center gap-1.5 self-start sm:self-auto px-4 py-2 rounded-full border border-stroke-medium bg-app-card hover:bg-app-elevated text-xs font-semibold text-content-primary transition-colors"
-        >
-          <span><BiText bn="সব সেবা দেখুন" en="Explore all services" /></span>
-          <ArrowUpRight className="w-3.5 h-3.5 arrow-nudge" aria-hidden="true" />
-        </Link>
+        {isAuthenticated && (
+          <Link
+            href={`/${locale}/services`}
+            className="group inline-flex items-center gap-1.5 self-start sm:self-auto px-4 py-2 rounded-full border border-stroke-medium bg-app-card hover:bg-app-elevated text-xs font-semibold text-content-primary transition-colors"
+          >
+            <span><BiText bn="সব সেবা দেখুন" en="Explore all services" /></span>
+            <ArrowUpRight className="w-3.5 h-3.5 arrow-nudge" aria-hidden="true" />
+          </Link>
+        )}
       </div>
 
       {/* 2-Column x 4-Row Checkerboard Bento */}
@@ -350,51 +412,82 @@ export function ServicesSection() {
                 </p>
               </div>
 
-              {/* Linked chips for every service in this category */}
-              <div className="relative z-10 flex flex-wrap items-center justify-center gap-2 max-w-lg">
-                {group.items.map((item) => {
-                  const Icon = item.icon;
-                  const isUrgent = item.badgeTone === 'urgent';
-                  const isNew = item.badgeTone === 'new';
+              {isAuthenticated ? (
+                <>
+                  {/* Linked chips for every service in this category */}
+                  <div className="relative z-10 flex flex-wrap items-center justify-center gap-2 max-w-lg">
+                    {group.items.map((item) => {
+                      const Icon = item.icon;
+                      const isUrgent = item.badgeTone === 'urgent';
+                      const isNew = item.badgeTone === 'new';
 
-                  return (
-                    <Link
-                      key={item.id}
-                      href={`/${locale}${item.href}`}
-                      title={isBangla ? item.subtitleBn : item.subtitleEn}
-                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border transition-colors ${
-                        isUrgent
-                          ? 'bg-emergency-600/15 border-emergency-600/45 text-danger hover:bg-emergency-600/25 font-semibold'
-                          : isNew
-                            ? 'bg-accent/15 border-accent/45 text-accent hover:bg-accent/25 font-semibold'
-                            : 'bg-app-elevated/70 border-stroke-subtle text-content-primary hover:border-stroke-medium hover:bg-app-elevated'
-                      }`}
-                    >
-                      <Icon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                      <BiText bn={item.titleBn} en={item.titleEn} />
-                      {item.badgeBn && (
-                        <span
-                          className={`ml-0.5 px-1.5 py-0.5 rounded-full text-[10px] leading-none font-semibold ${
+                      return (
+                        <Link
+                          key={item.id}
+                          href={`/${locale}${item.href}`}
+                          title={isBangla ? item.subtitleBn : item.subtitleEn}
+                          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border transition-colors ${
                             isUrgent
-                              ? 'bg-emergency-600 text-white'
-                              : 'bg-green-300 text-green-ink'
+                              ? 'bg-emergency-600/15 border-emergency-600/45 text-danger hover:bg-emergency-600/25 font-semibold'
+                              : isNew
+                                ? 'bg-accent/15 border-accent/45 text-accent hover:bg-accent/25 font-semibold'
+                                : 'bg-app-elevated/70 border-stroke-subtle text-content-primary hover:border-stroke-medium hover:bg-app-elevated'
                           }`}
                         >
-                          <BiText bn={item.badgeBn} en={item.badgeEn ?? item.badgeBn} />
-                        </span>
-                      )}
-                    </Link>
-                  );
-                })}
-              </div>
+                          <Icon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                          <BiText bn={item.titleBn} en={item.titleEn} />
+                          {item.badgeBn && (
+                            <span
+                              className={`ml-0.5 px-1.5 py-0.5 rounded-full text-[10px] leading-none font-semibold ${
+                                isUrgent
+                                  ? 'bg-emergency-600 text-white'
+                                  : 'bg-green-300 text-green-ink'
+                              }`}
+                            >
+                              <BiText bn={item.badgeBn} en={item.badgeEn ?? item.badgeBn} />
+                            </span>
+                          )}
+                        </Link>
+                      );
+                    })}
+                  </div>
 
-              <Link
-                href={`/${locale}${group.primaryHref}`}
-                className="group relative z-10 inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-stroke-medium bg-app-elevated/50 hover:bg-btn-primary hover:text-btn-primary-text text-xs font-semibold text-content-primary transition-colors"
-              >
-                <span><BiText bn="আরও দেখুন" en="Explore more" /></span>
-                <ArrowUpRight className="w-3.5 h-3.5 arrow-nudge" aria-hidden="true" />
-              </Link>
+                  <Link
+                    href={`/${locale}${group.primaryHref}`}
+                    className="group relative z-10 inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-stroke-medium bg-app-elevated/50 hover:bg-btn-primary hover:text-btn-primary-text text-xs font-semibold text-content-primary transition-colors"
+                  >
+                    <span><BiText bn="আরও দেখুন" en="Explore more" /></span>
+                    <ArrowUpRight className="w-3.5 h-3.5 arrow-nudge" aria-hidden="true" />
+                  </Link>
+                </>
+              ) : (
+                <>
+                  <ul className="relative z-10 grid w-full grid-cols-1 lg:grid-cols-2 gap-x-6 gap-y-4 text-left">
+                    {group.items.map((item) => {
+                      const Icon = item.icon;
+                      const info = SERVICE_INFO[item.id];
+                      return (
+                        <li key={item.id} className="flex items-start gap-3">
+                          <span className="w-9 h-9 shrink-0 rounded-full bg-app-tinted text-accent flex items-center justify-center">
+                            <Icon className="w-4 h-4" aria-hidden="true" />
+                          </span>
+                          <div className="min-w-0 flex-1 space-y-0.5">
+                            <h4 className="text-sm font-semibold text-content-primary">
+                              <BiText block bn={item.titleBn} en={item.titleEn} />
+                            </h4>
+                            <p className="text-[13px] text-content-secondary leading-relaxed">
+                              <BiText block bn={info?.bn ?? item.subtitleBn} en={info?.en ?? item.subtitleEn} />
+                            </p>
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                  <div className="relative z-10">
+                    <JoinButtons next={`/${locale}${group.primaryHref}`} />
+                  </div>
+                </>
+              )}
             </div>
           );
 
