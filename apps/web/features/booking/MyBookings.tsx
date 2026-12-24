@@ -1,9 +1,11 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import Link from 'next/link';
 import { useLocale } from '@pranora/i18n';
 import { Button, Card, Chip, Modal } from '@pranora/ui';
 import {
+  canJoinVisitCall,
   listUserBookings,
   cancelBooking,
   rescheduleBooking,
@@ -17,6 +19,7 @@ import { useSession } from '../../hooks/useSession';
 import { useToast } from '../../components/ToastProvider';
 import { useOnlinePayment } from '../../hooks/useOnlinePayment';
 import { useLiveData } from '../../hooks/useLiveData';
+import { useNow } from '../../hooks/useNow';
 import { LoadGate } from '../../components/LoadGate';
 import { bookingErrorKey, formatDateTime, formatTime, toDhakaDate } from '../../lib/booking';
 
@@ -85,8 +88,9 @@ const MOCK_BOOKINGS: BookingDetails[] = [
 type BookingTab = 'upcoming' | 'past';
 
 export function MyBookings() {
-  const { t, isBangla } = useLocale();
+  const { t, locale, isBangla } = useLocale();
   const { supabase, isLive } = useSession();
+  const now = useNow();
   const { available: canPayOnline, pay } = useOnlinePayment();
   const { showToast } = useToast();
   const [payingId, setPayingId] = useState<string | null>(null);
@@ -392,6 +396,16 @@ export function MyBookings() {
                 <p className="text-xs text-content-secondary italic line-clamp-2">
                   {booking.problemNote}
                 </p>
+              )}
+
+              {canJoinVisitCall({ ...booking, startsAt: booking.startsAt ?? null }, now) && (
+                <Link
+                  href={`/${locale}/calls/room?booking=${booking.id}`}
+                  className="inline-flex min-h-[48px] items-center justify-center rounded-pill bg-btn-primary px-6 font-medium text-btn-primary-text hover:opacity-90"
+                >
+                  {t('calls:room.join')}
+                  <span className="sr-only">: {booking.code}</span>
+                </Link>
               )}
 
               {/* Cut-off info / actions for upcoming appointments */}

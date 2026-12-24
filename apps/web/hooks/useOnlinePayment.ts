@@ -6,6 +6,9 @@ import { useSession } from './useSession';
 
 export type OnlineMethod = 'bkash' | 'nagad' | 'rocket' | 'card';
 
+/** The one thing being paid for. */
+export type PayTarget = { bookingId: string } | { orderId: string } | { consultationId: string };
+
 /** Whether online payment can be offered, and how to start one. */
 export function useOnlinePayment() {
   const { isLive, authFetch } = useSession();
@@ -26,7 +29,7 @@ export function useOnlinePayment() {
 
   /** Opens the gateway page. Throws when the payment could not be started. */
   const pay = useCallback(
-    async (target: { bookingId: string } | { orderId: string }, method: OnlineMethod) => {
+    async (target: PayTarget, method: OnlineMethod) => {
       const res = await authFetch('/api/payments/session', {
         method: 'POST',
         body: JSON.stringify({ ...target, method, locale }),

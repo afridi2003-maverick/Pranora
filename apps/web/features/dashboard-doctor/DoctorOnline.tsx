@@ -10,7 +10,7 @@ import { VisitList } from './VisitList';
 /** Video visits, and consultations booked online with this vet. */
 export function DoctorOnline() {
   const { t } = useLocale();
-  const [show, setShow] = useState<'visits' | 'consults'>('visits');
+  const [show, setShow] = useState<'visits' | 'consults'>('consults');
 
   return (
     <DoctorPage
@@ -23,7 +23,7 @@ export function DoctorOnline() {
             label={t('dash-work:doctor.onlinePage.filter')}
             value={show}
             onChange={setShow}
-            options={(['visits', 'consults'] as const).map((value) => ({
+            options={(['consults', 'visits'] as const).map((value) => ({
               value,
               label: t(`dash-work:doctor.onlinePage.${value}`),
             }))}

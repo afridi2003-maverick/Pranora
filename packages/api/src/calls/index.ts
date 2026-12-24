@@ -30,6 +30,8 @@ import type {
 } from '@pranora/validation';
 import type { TypedSupabaseClient } from '../client';
 
+export * from './room';
+
 // ─── Shapes ───────────────────────────────────────────────────────────────────
 
 export interface CallParticipant {
@@ -56,11 +58,13 @@ export interface CallSession {
 
 export interface CallHistoryItem {
   id: string;
-  bookingId: string;
+  bookingId: string | null;
   callType: CallType;
   status: CallStatus;
   roomName: string;
   otherParticipantName: string;
+  otherNameBn?: string | null;
+  otherNameEn?: string | null;
   otherParticipantAvatarUrl?: string;
   durationSeconds?: number;
   startedAt?: string;
@@ -236,7 +240,11 @@ export async function getCallHistory(
   if (userId) {
     let query = (client as any)
       .from('call_sessions')
-      .select('id, booking_id, call_type, status, room_name, duration_seconds, started_at, created_at')
+      .select(
+        `id, booking_id, call_type, status, room_name, duration_seconds, started_at, created_at,
+         owner_user_id, consultation:online_consultations!call_sessions_consultation_id_fkey(
+           vet:vets(full_name_bn, full_name_en), pet:pets(name))`
+      )
       .order('created_at', { ascending: false })
       .range(parsed.offset, parsed.offset + parsed.limit - 1);
 
@@ -253,13 +261,24 @@ export async function getCallHistory(
       callType: row.call_type,
       status: row.status,
       roomName: row.room_name,
-      otherParticipantName: 'Veterinary Consultation',
+      // The owner sees the vet, and the vet sees which patient it was
+      otherParticipantName:
+        row.owner_user_id === userId ? '' : (row.consultation?.pet?.name ?? ''),
+      otherNameBn: row.owner_user_id === userId ? row.consultation?.vet?.full_name_bn : null,
+      otherNameEn: row.owner_user_id === userId ? row.consultation?.vet?.full_name_en : null,
       durationSeconds: row.duration_seconds ?? undefined,
       startedAt: row.started_at ?? undefined,
       createdAt: row.created_at,
     }));
   }
 
+  return sampleCallHistory(parsed);
+}
+
+/** Example calls for the demo. */
+export function sampleCallHistory(
+  parsed: Pick<CallHistoryFilter, 'call_type' | 'status'>
+): CallHistoryItem[] {
   const items: CallHistoryItem[] = [
     {
       id: 'ch-001',

@@ -183,7 +183,14 @@
   },
   "consult": {
     "awaitingPayment": "The call opens after the fee is paid. Your request is waiting for payment.",
-    "noVets": "No vets are offering online calls right now."
+    "noVets": "No vets are offering online calls right now.",
+    "when": "When should the call be?",
+    "whenHint": "Bangladesh time. The call opens 10 minutes early.",
+    "badTime": "Choose a time from now on.",
+    "payNow": "Pay {{amount}} and confirm",
+    "history": "Call history",
+    "empty": "You have no online consultations yet.",
+    "callName": "Consultation"
   },
   "online": {
     "payNow": "Pay online",
@@ -206,6 +213,7 @@
     "amountPaid": "Amount paid",
     "amountDue": "Amount",
     "toBookings": "View my bookings",
-    "toShop": "Back to the shop"
+    "toShop": "Back to the shop",
+    "toConsults": "View my consultations"
   }
 }

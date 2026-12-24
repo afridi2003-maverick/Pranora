@@ -1,12 +1,7 @@
-import React from 'react';
-import { VideoCallRoom } from '@/features/calls';
+import { redirect } from 'next/navigation';
 
-export default function VideoCallPage() {
-  return (
-    <div className="min-h-screen bg-app-bg text-content-primary pb-12">
-      <main className="max-w-4xl mx-auto px-4 sm:px-6 py-6">
-        <VideoCallRoom />
-      </main>
-    </div>
-  );
+/** Old address. A call now opens from its own consultation or booking. */
+export default async function OldCallPage({ params }: { params: Promise<{ locale: string }> }) {
+  const { locale } = await params;
+  redirect(`/${locale}/online-consult`);
 }

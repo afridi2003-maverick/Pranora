@@ -2,6 +2,7 @@ import React from 'react';
 import type { Metadata } from 'next';
 import { LocaleProvider, isValidLocale, DEFAULT_LOCALE } from '@pranora/i18n';
 import { AppShell } from '../../components/AppShell';
+import { IncomingCall } from '../../features/calls';
 import {
   buildOrganizationJsonLd,
   buildPageMetadata,
@@ -61,6 +62,7 @@ export default async function LocaleLayout({
         dangerouslySetInnerHTML={{ __html: JSON.stringify(webJsonLd) }}
       />
       <AppShell>{children}</AppShell>
+      <IncomingCall />
     </LocaleProvider>
   );
 }
