@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useLocale } from '@pranora/i18n';
@@ -15,7 +15,14 @@ import {
   Siren,
   ArrowUpRight,
 } from '@pranora/ui';
+import { useActiveSection } from '../hooks/useActiveSection';
 import { useSession } from '../hooks/useSession';
+
+type NavLink = { href: string; bn: string; en: string; exact?: boolean; section?: string };
+
+/** Home page sections that have a menu link */
+const VISITOR_SECTIONS = ['emergency-info', 'all-services', 'faq'] as const;
+const MEMBER_SECTIONS = ['all-services'] as const;
 
 export function LanguageHeader() {
   const { locale, setLocale, isBangla } = useLocale();
@@ -29,6 +36,11 @@ export function LanguageHeader() {
 
   // Ignore which language the URL names, so the home header stays the same while switching
   const isHome = /^\/(bn|en)?\/?$/.test(pathname);
+
+  const activeSection = useActiveSection(
+    isAuthenticated ? MEMBER_SECTIONS : VISITOR_SECTIONS,
+    isHome
+  );
 
   useEffect(() => {
     const saved =
@@ -73,31 +85,56 @@ export function LanguageHeader() {
     );
   };
 
-  const dashboardLink: { href: string; bn: string; en: string; exact?: boolean } = {
+  const dashboardLink: NavLink = {
     href: `/${locale}/dashboard`,
     bn: 'ড্যাশবোর্ড',
     en: 'Dashboard',
   };
   const dashboardActive = /^\/(bn|en)\/(dashboard|admin|superadmin)(\/|$)/.test(pathname);
 
-  const memberLinks: { href: string; bn: string; en: string; exact?: boolean }[] = [
+  const memberLinks: NavLink[] = [
     { href: `/${locale}`, bn: 'হোম', en: 'Home', exact: true },
     { href: `/${locale}/clinics`, bn: 'ক্লিনিক', en: 'Clinics' },
-    { href: `/${locale}/services`, bn: 'সেবাসমূহ', en: 'Services' },
+    { href: `/${locale}/services`, bn: 'সেবাসমূহ', en: 'Services', section: 'all-services' },
     { href: `/${locale}/shop`, bn: 'পেট শপ', en: 'Shop' },
     { href: `/${locale}/adoption`, bn: 'দত্তক', en: 'Adoption' },
     { href: `/${locale}/rescue/report`, bn: 'উদ্ধার', en: 'Rescue' },
     { href: `/${locale}/assistant`, bn: 'AI সহায়ক', en: 'AI Vet' },
   ];
 
-  // Visitors read about the services on the home page; the services themselves need an account
-  const visitorLinks: typeof memberLinks = [
+  // Visitors read about the services on the home page; the services themselves need an account.
+  // Same order as the page, so the highlight moves one way while scrolling
+  const visitorLinks: NavLink[] = [
     { href: `/${locale}`, bn: 'হোম', en: 'Home', exact: true },
-    { href: `/${locale}#all-services`, bn: 'সেবাসমূহ', en: 'Services' },
-    { href: `/${locale}#emergency-info`, bn: 'জরুরি তথ্য', en: 'Emergency Info' },
-    { href: `/${locale}#faq`, bn: 'প্রশ্নোত্তর', en: 'FAQ' },
+    { href: `/${locale}#emergency-info`, bn: 'জরুরি তথ্য', en: 'Emergency Info', section: 'emergency-info' },
+    { href: `/${locale}#all-services`, bn: 'সেবাসমূহ', en: 'Services', section: 'all-services' },
+    { href: `/${locale}#faq`, bn: 'প্রশ্নোত্তর', en: 'FAQ', section: 'faq' },
   ];
   const navLinks = isAuthenticated ? memberLinks : visitorLinks;
+
+  // On the home page the highlight follows the section being read
+  const isActiveLink = (item: NavLink) => {
+    if (isHome) return item.exact ? !activeSection : !!item.section && item.section === activeSection;
+    return !item.exact && pathname.startsWith(item.href);
+  };
+  const activeHref = navLinks.find(isActiveLink)?.href;
+
+  // One highlight slides between the links. Until it is measured, the link draws its own background
+  const navRef = useRef<HTMLElement>(null);
+  const [pill, setPill] = useState<{ left: number; width: number } | null>(null);
+  useEffect(() => {
+    const nav = navRef.current;
+    if (!nav) return;
+    const measure = () => {
+      const link = nav.querySelector<HTMLElement>('[aria-current]');
+      setPill(link?.offsetWidth ? { left: link.offsetLeft, width: link.offsetWidth } : null);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    // The links change width as their text turns bold
+    nav.querySelectorAll('a').forEach((link) => observer.observe(link));
+    return () => observer.disconnect();
+  }, [activeHref, isAuthenticated]);
 
   const extraDrawerLinks = [
     { href: `/${locale}/bookings`, bn: 'আমার বুকিং', en: 'My Bookings' },
@@ -155,25 +192,36 @@ export function LanguageHeader() {
 
         {/* Center: Glass Pill Navigation. Signed-in visitors have more buttons, so theirs needs a wider screen */}
         <nav
-          className={`hidden ${isAuthenticated ? 'xl:flex' : 'lg:flex'} items-center gap-0.5 p-1 rounded-full backdrop-blur-md border transition-colors ${
+          ref={navRef}
+          className={`relative hidden ${isAuthenticated ? 'xl:flex' : 'lg:flex'} items-center gap-0.5 p-1 rounded-full backdrop-blur-md border transition-colors ${
             overHero
               ? 'bg-black/30 border-white/15'
               : 'bg-app-card/80 border-stroke-subtle'
           }`}
           aria-label="Main navigation"
         >
+          {pill && (
+            <span
+              aria-hidden="true"
+              className={`absolute inset-y-1 left-0 rounded-full transition-[transform,width,background-color] duration-300 ease-out motion-reduce:transition-none ${
+                overHero ? 'bg-white' : 'bg-btn-primary'
+              }`}
+              style={{ width: pill.width, transform: `translateX(${pill.left}px)` }}
+            />
+          )}
           {navLinks.map((item) => {
-            const active = item.exact ? isHome : pathname.startsWith(item.href);
+            const active = item.href === activeHref;
 
             return (
               <Link
                 key={item.href}
                 href={item.href}
-                className={`px-2.5 xl:px-3 py-1.5 rounded-full text-[12px] xl:text-[13px] font-medium whitespace-nowrap transition-all ${
+                aria-current={active ? (isHome && item.section ? 'location' : 'page') : undefined}
+                className={`relative px-2.5 xl:px-3 py-1.5 rounded-full text-[12px] xl:text-[13px] font-medium whitespace-nowrap transition-all ${
                   active
                     ? overHero
-                      ? 'bg-white text-green-ink font-semibold'
-                      : 'bg-btn-primary text-btn-primary-text font-semibold'
+                      ? `${pill ? '' : 'bg-white '}text-green-ink font-semibold`
+                      : `${pill ? '' : 'bg-btn-primary '}text-btn-primary-text font-semibold`
                     : overHero
                       ? 'text-white/85 hover:text-white hover:bg-white/10'
                       : 'text-content-secondary hover:text-content-primary hover:bg-app-elevated'
@@ -364,13 +412,12 @@ export function LanguageHeader() {
         >
           <nav className="grid grid-cols-2 gap-2" aria-label="Mobile navigation">
             {(isAuthenticated ? [dashboardLink, ...navLinks] : navLinks).map((item) => {
-              const active = item.exact
-                ? isHome
-                : pathname.startsWith(item.href);
+              const active = item === dashboardLink ? dashboardActive : item.href === activeHref;
               return (
                 <Link
                   key={item.href}
                   href={item.href}
+                  aria-current={active ? (isHome && item.section ? 'location' : 'page') : undefined}
                   className={`${item === dashboardLink ? 'md:hidden ' : ''}px-3 py-2.5 rounded-[12px] text-sm font-medium border transition-colors ${
                     active
                       ? 'bg-btn-primary text-btn-primary-text border-transparent font-semibold'
