@@ -27,6 +27,7 @@ export interface OnlineConsultation {
   id: string;
   vetId: string;
   vetName: string;
+  vetNameEn?: string;
   petId: string;
   petName: string;
   callMode: OnlineConsultMode;
@@ -196,6 +197,7 @@ export async function getMyOnlineConsultations(
       id: row.id,
       vetId: row.vet_id ?? '',
       vetName: row.vet?.full_name_bn ?? row.vet?.full_name_en ?? '',
+      vetNameEn: row.vet?.full_name_en ?? undefined,
       petId: row.pet_id ?? '',
       petName: row.pet?.name ?? '',
       callMode: row.call_mode,
@@ -221,7 +223,7 @@ export async function getMyOnlineConsultations(
       feeBdt: 500,
       paymentStatus: 'paid',
       transactionId: 'ONL-20261125-001',
-      scheduledAt: new Date(Date.now() + 3600 * 1000).toISOString(),
+      scheduledAt: new Date(Date.now() + 300 * 1000).toISOString(),
       status: 'confirmed',
       createdAt: new Date(Date.now() - 3600 * 1000).toISOString(),
     },

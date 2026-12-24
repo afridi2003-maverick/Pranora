@@ -23,6 +23,7 @@ interface PaymentResult {
   method: OnlineMethod;
   booking_id: string | null;
   order_id: string | null;
+  consultation_id?: string | null;
 }
 
 const ICONS = { paid: '✅', pending: '⏳', cancelled: '⏸️', failed: '⚠️' } as const;
@@ -39,7 +40,7 @@ function PaymentResultContent() {
     async (client) => {
       const { data, error: loadError } = await client
         .from('payments' as never)
-        .select('status, amount, method, booking_id, order_id')
+        .select('*')
         .eq('gateway_tran_id', tranId)
         .maybeSingle();
       if (loadError) throw loadError;
@@ -57,13 +58,23 @@ function PaymentResultContent() {
           ? 'cancelled'
           : 'failed';
 
+  const [backTo, backLabel] = payment?.order_id
+    ? ['shop', 'toShop']
+    : payment?.consultation_id
+      ? ['online-consult', 'toConsults']
+      : ['bookings', 'toBookings'];
+
   const tryAgain = async () => {
     if (!payment) return;
     setError(null);
     setIsPaying(true);
     try {
       await pay(
-        payment.booking_id ? { bookingId: payment.booking_id } : { orderId: payment.order_id! },
+        payment.booking_id
+          ? { bookingId: payment.booking_id }
+          : payment.consultation_id
+            ? { consultationId: payment.consultation_id }
+            : { orderId: payment.order_id! },
         payment.method
       );
     } catch (err) {
@@ -124,9 +135,9 @@ function PaymentResultContent() {
                 {t('booking:online.payAgain')}
               </Button>
             )}
-            <Link href={payment?.order_id ? `/${locale}/shop` : `/${locale}/bookings`}>
+            <Link href={`/${locale}/${backTo}`}>
               <Button variant={outcome === 'paid' ? 'primary' : 'ghost'} size="lg" isFullWidth>
-                {t(payment?.order_id ? 'booking:online.toShop' : 'booking:online.toBookings')}
+                {t(`booking:online.${backLabel}`)}
               </Button>
             </Link>
           </div>

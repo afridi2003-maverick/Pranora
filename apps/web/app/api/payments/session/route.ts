@@ -15,7 +15,7 @@ export function GET() {
   return NextResponse.json({ available: getPaymentStore() !== null });
 }
 
-/** Starts a payment for the caller's own booking or order. The amount comes from the database. */
+/** Starts a payment for the caller's own booking, order or online consultation. The amount comes from the database. */
 export async function POST(req: NextRequest) {
   const auth = await requireAuth(req);
   if (auth instanceof NextResponse) return auth;
@@ -26,15 +26,19 @@ export async function POST(req: NextRequest) {
   const body = await readJsonObject(req);
   const bookingId = body?.bookingId;
   const orderId = body?.orderId;
+  const consultationId = body?.consultationId;
   const method = body?.method;
-  if (isUuid(bookingId) === isUuid(orderId) || !METHODS.includes(String(method))) {
-    return badRequest('Choose one booking or order and a payment method.');
+  if (
+    [bookingId, orderId, consultationId].filter(isUuid).length !== 1 ||
+    !METHODS.includes(String(method))
+  ) {
+    return badRequest('Choose one thing to pay for and a payment method.');
   }
   if ((await takeRequestSlot('pay', auth.user.id, 10, 600)) > 0) {
     return badRequest('Too many attempts. Please wait and try again.', 429);
   }
 
-  // Runs as the buyer, so the database checks that the booking or order is theirs
+  // Runs as the buyer, so the database checks that what they pay for is theirs
   const { url, key } = resolvePublicSupabaseConfig();
   const asBuyer = createClient(url, key, {
     auth: { autoRefreshToken: false, persistSession: false },
@@ -46,7 +50,12 @@ export async function POST(req: NextRequest) {
         p_method: method,
         p_amount: null,
       })
-    : await asBuyer.rpc('init_order_online_payment', { p_order_id: orderId, p_method: method });
+    : isUuid(orderId)
+      ? await asBuyer.rpc('init_order_online_payment', { p_order_id: orderId, p_method: method })
+      : await asBuyer.rpc('init_consult_online_payment', {
+          p_consultation_id: consultationId,
+          p_method: method,
+        });
   if (error || !data?.transactionId) {
     console.error('[payments] could not start', error?.message);
     return badRequest('This cannot be paid online.', 409);
@@ -71,7 +80,11 @@ export async function POST(req: NextRequest) {
       customerName: buyer?.full_name || 'Pranora customer',
       customerPhone: buyer?.phone || auth.user.phone || '',
       customerEmail: buyer?.email || auth.user.email || 'no-reply@pranora.com.bd',
-      productName: isUuid(bookingId) ? 'Pranora booking' : 'Pranora shop order',
+      productName: isUuid(orderId)
+        ? 'Pranora shop order'
+        : isUuid(bookingId)
+          ? 'Pranora booking'
+          : 'Pranora online consultation',
       successUrl: back('success'),
       failUrl: back('failed'),
       cancelUrl: back('cancelled'),

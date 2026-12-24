@@ -1,9 +1,9 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useLocale } from '@pranora/i18n';
-import { Button, Card, Chip } from '@pranora/ui';
+import { Button, Card, Chip, Input } from '@pranora/ui';
 import {
   listOnlineConsultVets,
   createOnlineConsultation,
@@ -15,10 +15,16 @@ import {
 import { useSession } from '../../hooks/useSession';
 import { useLiveData } from '../../hooks/useLiveData';
 import { useMyPets } from '../../hooks/useMyPets';
+import { useNow } from '../../hooks/useNow';
+import { useOnlinePayment } from '../../hooks/useOnlinePayment';
 import { LoadGate } from '../../components/LoadGate';
 import { NoPetsNotice } from '../../components/NoPetsNotice';
 import { PetPicker } from '../pets/PetPicker';
+import { ConsultCard } from './ConsultCard';
 import { DEMO_PETS } from './demoPets';
+
+/** A time for the date field, in Bangladesh time (UTC+6 all year). */
+const toField = (ms: number) => new Date(ms + 6 * 3_600_000).toISOString().slice(0, 16);
 
 export function OnlineConsultBooking() {
   const { t, locale } = useLocale();
@@ -38,6 +44,11 @@ export function OnlineConsultBooking() {
     getMyOnlineConsultations,
     { empty: [], sample: () => getMyOnlineConsultations(null) }
   );
+  const payment = useOnlinePayment();
+  const now = useNow();
+  const [when, setWhen] = useState('');
+  // The page is built ahead of time, so the clock is read only in the browser
+  useEffect(() => setWhen(toField(Date.now() + 30 * 60_000)), []);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [lastCreated, setLastCreated] = useState<OnlineConsultation | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -63,6 +74,11 @@ export function OnlineConsultBooking() {
       );
       return;
     }
+    const scheduledAt = new Date(`${when}:00+06:00`);
+    if (!(scheduledAt.getTime() > Date.now())) {
+      setErrorMsg(t('booking:consult.badTime'));
+      return;
+    }
     setIsSubmitting(true);
     setErrorMsg(null);
     try {
@@ -73,7 +89,7 @@ export function OnlineConsultBooking() {
           petId: selectedPet.id,
           callMode,
           chiefComplaint: chiefComplaint.trim(),
-          scheduledAt: new Date(Date.now() + 1800 * 1000).toISOString(),
+          scheduledAt: scheduledAt.toISOString(),
           feeBdt: selectedVet.feeBdt,
         },
         {
@@ -113,16 +129,9 @@ export function OnlineConsultBooking() {
       )}
 
       {lastCreated && (
-        <Card className="p-4 border-stroke-medium bg-app-tinted space-y-2">
-          <p className="text-sm font-medium text-accent">
-            {isBangla
-              ? `পরামর্শের অনুরোধ জমা হয়েছে (${lastCreated.transactionId}) — ৳${lastCreated.feeBdt}`
-              : `Consultation requested (${lastCreated.transactionId}) — ৳${lastCreated.feeBdt}`}
-          </p>
-          <div className="flex flex-wrap gap-3">
-            <p className="text-sm text-accent">{t('booking:consult.awaitingPayment')}</p>
-          </div>
-        </Card>
+        <section role="status" aria-label={t('booking:consult.callName')}>
+          <ConsultCard consult={lastCreated} payment={payment} now={now} />
+        </section>
       )}
 
       <form onSubmit={handleBook} className="space-y-5">
@@ -231,6 +240,16 @@ export function OnlineConsultBooking() {
             />
           </div>
 
+          <Input
+            type="datetime-local"
+            label={t('booking:consult.when')}
+            helperText={t('booking:consult.whenHint')}
+            required
+            min={when ? toField(now) : undefined}
+            value={when}
+            onChange={(e) => setWhen(e.target.value)}
+          />
+
           <div className="flex items-center justify-between pt-2">
             <p className="text-sm font-semibold text-content-primary">
               {isBangla ? 'পরামর্শ ফি:' : 'Consultation Fee:'}{' '}
@@ -256,46 +275,28 @@ export function OnlineConsultBooking() {
       </form>
 
       <div className="space-y-3">
-        <h2 className="text-base font-semibold text-content-primary">
-          {isBangla ? 'আমার অনলাইন পরামর্শসমূহ' : 'My Online Consultations'}
-        </h2>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-base font-semibold text-content-primary">
+            {isBangla ? 'আমার অনলাইন পরামর্শসমূহ' : 'My Online Consultations'}
+          </h2>
+          <Link
+            href={`/${locale}/calls/history`}
+            className="inline-flex min-h-[48px] items-center font-medium text-accent hover:underline"
+          >
+            {t('booking:consult.history')}
+          </Link>
+        </div>
         {historyState.status === 'error' && (
           <p className="text-sm text-danger">{t('common:load.failed')}</p>
         )}
-        {consultations.map((c) => (
-          <Card
-            key={c.id}
-            className="p-4 flex flex-wrap items-center justify-between gap-3"
-          >
-            <div>
-              <p className="font-semibold text-sm text-content-primary">{c.vetName}</p>
-              <p className="text-xs text-content-secondary">
-                {c.callMode === 'video'
-                  ? isBangla
-                    ? 'ভিডিও কল'
-                    : 'Video Call'
-                  : isBangla
-                    ? 'অডিও কল'
-                    : 'Audio Call'}{' '}
-                • ৳{c.feeBdt} • {c.chiefComplaint}
-              </p>
-            </div>
-            <div className="flex items-center gap-2">
-              <Chip
-                variant="status"
-                statusType={c.paymentStatus === 'paid' ? 'confirmed' : 'pending'}
-                label={c.paymentStatus}
-              />
-              {c.status !== 'pending_payment' && (
-              <Link href={`/${locale}/calls/${c.callMode}`}>
-                <Button variant="secondary">
-                  {isBangla ? 'কল রুমে যোগ দিন' : 'Join Call'}
-                </Button>
-              </Link>
-              )}
-            </div>
-          </Card>
-        ))}
+        {historyState.status === 'ready' && consultations.length === 0 && (
+          <p className="text-sm text-content-secondary">{t('booking:consult.empty')}</p>
+        )}
+        {consultations
+          .filter((c) => c.id !== lastCreated?.id)
+          .map((c) => (
+            <ConsultCard key={c.id} consult={c} payment={payment} now={now} />
+          ))}
       </div>
     </div>
   );

@@ -5,24 +5,27 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { createAuthApi, type AuthApiResponse } from '@pranora/api';
 import { useLocale } from '@pranora/i18n';
-import { Button, Input, Phone } from '@pranora/ui';
-import { loginSchema } from '@pranora/validation';
+import { Button, Input, User } from '@pranora/ui';
+import { emailSchema, loginSchema } from '@pranora/validation';
 import { useToast } from '../../../../components/ToastProvider';
 import { AuthCard } from '../../../../features/auth/AuthCard';
 import { OtpStep } from '../../../../features/auth/OtpStep';
 import { PasswordField } from '../../../../features/auth/PasswordField';
 import { DEMO_ROLE_LIST, useSession, type DemoRole } from '../../../../hooks/useSession';
 import { afterSignInPath, signupHref } from '../../../../lib/auth-redirect';
+import { authErrorMessage } from '../../../../lib/authErrors';
+import { signInWithEmail } from '../../../../lib/emailSignIn';
 
 export default function LoginPage() {
   const router = useRouter();
   const { locale, t } = useLocale();
-  const { isAuthenticated, isDemoLoginEnabled, signInDemo, startSession } = useSession();
+  const { isAuthenticated, isDemoLoginEnabled, signInDemo, startSession, supabase, refreshSession } =
+    useSession();
   const { showToast } = useToast();
 
-  const [phone, setPhone] = useState('');
+  const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
-  const [fieldErrors, setFieldErrors] = useState<{ phone?: string; password?: string }>({});
+  const [fieldErrors, setFieldErrors] = useState<{ identifier?: string; password?: string }>({});
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [otpSent, setOtpSent] = useState<AuthApiResponse | null>(null);
@@ -41,15 +44,49 @@ export default function LoginPage() {
     showToast({ type: 'success', message: t('dash-core:demo.started') });
   };
 
+  /** Accounts made with an email have no phone number, so they sign in with Supabase directly. */
+  const signInByEmail = async () => {
+    const emailOk = emailSchema.safeParse(identifier.trim()).success;
+    if (!emailOk || !password) {
+      setFieldErrors({
+        identifier: emailOk ? undefined : t('auth:login.identifierInvalid'),
+        password: password ? undefined : t('auth:login.passwordRequired'),
+      });
+      return;
+    }
+
+    setFieldErrors({});
+    setIsLoading(true);
+    try {
+      const failed = await signInWithEmail(supabase, t, identifier, password);
+      if (failed) {
+        setErrorMsg(failed.message ?? authErrorMessage(t, failed.code));
+        return;
+      }
+      await refreshSession();
+      showToast({ type: 'success', message: t('auth:login.success') });
+      router.replace(afterSignInPath(locale));
+    } catch {
+      setErrorMsg(t('auth:networkError'));
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
 
-    const parsed = loginSchema.safeParse({ phone, password, locale });
+    if (identifier.includes('@')) {
+      await signInByEmail();
+      return;
+    }
+
+    const parsed = loginSchema.safeParse({ phone: identifier, password, locale });
     if (!parsed.success) {
       const invalid = new Set(parsed.error.issues.map((issue) => issue.path[0]));
       setFieldErrors({
-        phone: invalid.has('phone') ? t('auth:signup.errors.phoneInvalid') : undefined,
+        identifier: invalid.has('phone') ? t('auth:login.identifierInvalid') : undefined,
         password: invalid.has('password') ? t('auth:login.passwordRequired') : undefined,
       });
       return;
@@ -80,25 +117,27 @@ export default function LoginPage() {
   if (otpSent) return <OtpStep sent={otpSent} password={password} onBack={() => setOtpSent(null)} />;
 
   return (
-    <AuthCard title={t('auth:login.title')} subtitle={t('auth:login.subtitle')} error={errorMsg} notice={next ? t('auth:login.needed') : undefined}>
+    <AuthCard title={t('auth:login.title')} subtitle={t('auth:login.eitherSubtitle')} error={errorMsg} notice={next ? t('auth:login.needed') : undefined}>
       <form onSubmit={handleSubmit} noValidate className="space-y-4">
         <Input
-          id="login-phone"
-          name="phone"
-          type="tel"
-          inputMode="tel"
+          id="login-identifier"
+          name="username"
+          type="text"
+          inputMode="email"
           autoComplete="username"
+          autoCapitalize="none"
+          spellCheck={false}
           required
-          label={`${t('auth:signup.phoneLabel')} *`}
-          placeholder={t('auth:signup.phonePlaceholder')}
-          value={phone}
+          label={`${t('auth:login.identifierLabel')} *`}
+          placeholder={t('auth:login.identifierPlaceholder')}
+          value={identifier}
           onChange={(e) => {
-            setPhone(e.target.value);
-            setFieldErrors((prev) => ({ ...prev, phone: undefined }));
+            setIdentifier(e.target.value);
+            setFieldErrors((prev) => ({ ...prev, identifier: undefined }));
           }}
-          leftIcon={<Phone className="w-4 h-4" />}
-          error={fieldErrors.phone}
-          className="font-mono text-base"
+          leftIcon={<User className="w-4 h-4" />}
+          error={fieldErrors.identifier}
+          className="text-base"
         />
         <PasswordField
           id="login-password"

@@ -45,8 +45,7 @@ export function CallRecordingConsentBar({
     };
   }, [callSessionId]);
 
-  const myConsent =
-    userRole === 'owner' ? state.ownerConsented : state.vetConsented;
+  const myConsent = userRole === 'owner' ? state.ownerConsented : state.vetConsented;
 
   const handleToggleConsent = async () => {
     setIsUpdating(true);

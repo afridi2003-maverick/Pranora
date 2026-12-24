@@ -4,12 +4,13 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { formatCurrency, useLocale } from '@pranora/i18n';
 import { Button, CalendarCheck, type ChipProps } from '@pranora/ui';
-import { checkCancellationCutoff } from '@pranora/api';
+import { canJoinVisitCall, checkCancellationCutoff } from '@pranora/api';
 import { IconTile } from '../../components/dashboard';
 import { useToast } from '../../components/ToastProvider';
 import type { useOnlinePayment } from '../../hooks/useOnlinePayment';
 import { formatDateTime } from '../../lib/booking';
 import { canBePaid } from './findAttention';
+import type { BookingType } from '@pranora/api';
 import type { BookingItem } from './data';
 import { actionLinkClass, Row } from './ListSection';
 
@@ -36,6 +37,11 @@ export function BookingRow({ booking, payment }: BookingRowProps) {
     booking.status !== 'in_progress' &&
     checkCancellationCutoff(booking.starts_at, booking.location?.cancel_cutoff_hours ?? 2)
       .canModify;
+  const showJoin = canJoinVisitCall({
+    type: booking.type as BookingType,
+    status: booking.status,
+    startsAt: booking.starts_at,
+  });
   const showPay = payment.available && canBePaid(booking);
 
   const pay = async () => {
@@ -64,8 +70,14 @@ export function BookingRow({ booking, payment }: BookingRowProps) {
         .join(' · ')}
       badge={status && { label: t(`booking:status.${status.key}`), tone: status.tone }}
       actions={
-        (showPay || canChange) && (
+        (showPay || canChange || showJoin) && (
           <>
+            {showJoin && (
+              <Link href={`/${locale}/calls/room?booking=${booking.id}`} className={actionLinkClass}>
+                {t('calls:room.join')}
+                <span className="sr-only">: {booking.code}</span>
+              </Link>
+            )}
             {showPay && (
               <Button size="sm" disabled={opening} onClick={pay}>
                 {t(opening ? 'booking:online.opening' : 'dash-consumer:bookings.payNow')}

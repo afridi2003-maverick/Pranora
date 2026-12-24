@@ -1,15 +1,16 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
-import Link from 'next/link';
+import React, { useState } from 'react';
 import { useLocale } from '@pranora/i18n';
-import { Button, Card, Chip } from '@pranora/ui';
+import { Button, Card, Chip, Phone, Video } from '@pranora/ui';
 import {
   getCallHistory,
+  sampleCallHistory,
   type CallHistoryItem,
   type CallType,
 } from '@pranora/api';
-import { getSupabaseBrowserClient } from '../../lib/supabase';
+import { LoadGate } from '../../components/LoadGate';
+import { useLiveData } from '../../hooks/useLiveData';
 
 function formatDuration(seconds?: number): string {
   if (!seconds) return '00:00';
@@ -19,35 +20,15 @@ function formatDuration(seconds?: number): string {
 }
 
 export function CallHistoryList() {
-  const { locale } = useLocale();
+  const { t, locale } = useLocale();
   const isBangla = locale === 'bn';
 
   const [filterType, setFilterType] = useState<'all' | CallType>('all');
-  const [items, setItems] = useState<CallHistoryItem[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-
-  useEffect(() => {
-    let active = true;
-    setIsLoading(true);
-    const supabase = getSupabaseBrowserClient();
-    getCallHistory(supabase, {
-      call_type: filterType === 'all' ? undefined : filterType,
-      limit: 20,
-      offset: 0,
-    })
-      .then((res) => {
-        if (active) setItems(res);
-      })
-      .catch(() => {
-        if (active) setItems([]);
-      })
-      .finally(() => {
-        if (active) setIsLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, [filterType]);
+  const query = { call_type: filterType === 'all' ? undefined : filterType, limit: 20, offset: 0 };
+  const [items, , loadState] = useLiveData<CallHistoryItem[]>(
+    (client) => getCallHistory(client, query),
+    { empty: [], sample: () => sampleCallHistory(query), deps: [filterType] }
+  );
 
   const statusChipType = (status: CallHistoryItem['status']) => {
     if (status === 'ended') return 'completed';
@@ -105,75 +86,68 @@ export function CallHistoryList() {
         </div>
       </div>
 
-      {isLoading ? (
-        <Card className="p-6 text-center text-sm text-content-secondary">
-          {isBangla ? 'লোড হচ্ছে...' : 'Loading call history...'}
-        </Card>
-      ) : items.length === 0 ? (
-        <Card className="p-8 text-center space-y-2">
-          <p className="text-base font-medium text-content-primary">
-            {isBangla ? 'এখনো কোনো কল ইতিহাস নেই' : 'No call history yet'}
-          </p>
-          <p className="text-sm text-content-secondary">
-            {isBangla
-              ? 'পশু চিকিৎসকদের সাথে আপনার অডিও ও ভিডিও পরামর্শ এখানে দেখাবে।'
-              : 'Your audio and video consultations with vets will appear here.'}
-          </p>
-        </Card>
-      ) : (
-        <div className="space-y-3">
-          {items.map((item) => {
-            const targetHref =
-              item.callType === 'video'
-                ? `/${locale}/calls/video`
-                : `/${locale}/calls/audio`;
-
-            return (
-              <Card
-                key={item.id}
-                className="p-4 flex flex-wrap items-center justify-between gap-4"
-              >
-                <div className="flex items-center gap-3">
-                  <div className="w-11 h-11 rounded-full bg-app-tinted flex items-center justify-center text-xl">
-                    {item.callType === 'video' ? '📹' : '📞'}
+      <LoadGate state={loadState}>
+        {items.length === 0 ? (
+          <Card className="p-8 text-center space-y-2">
+            <p className="text-base font-medium text-content-primary">
+              {isBangla ? 'এখনো কোনো কল ইতিহাস নেই' : 'No call history yet'}
+            </p>
+            <p className="text-sm text-content-secondary">
+              {isBangla
+                ? 'পশু চিকিৎসকদের সাথে আপনার অডিও ও ভিডিও পরামর্শ এখানে দেখাবে।'
+                : 'Your audio and video consultations with vets will appear here.'}
+            </p>
+          </Card>
+        ) : (
+          <div className="space-y-3">
+            {items.map((item) => {
+              return (
+                <Card
+                  key={item.id}
+                  className="p-4 flex flex-wrap items-center justify-between gap-4"
+                >
+                  <div className="flex items-center gap-3">
+                    <div className="w-11 h-11 rounded-full bg-app-tinted flex items-center justify-center text-xl">
+                      {item.callType === 'video' ? (
+                        <Video className="h-5 w-5 text-accent" aria-hidden="true" />
+                      ) : (
+                        <Phone className="h-5 w-5 text-accent" aria-hidden="true" />
+                      )}
+                    </div>
+                    <div>
+                      <p className="font-semibold text-content-primary">
+                        {(isBangla ? item.otherNameBn : item.otherNameEn) ||
+                          item.otherParticipantName ||
+                          t('booking:consult.callName')}
+                      </p>
+                      <p className="text-xs text-content-secondary">
+                        {item.callType === 'video'
+                          ? isBangla
+                            ? 'ভিডিও কল'
+                            : 'Video Call'
+                          : isBangla
+                            ? 'অডিও কল'
+                            : 'Audio Call'}{' '}
+                        •{' '}
+                        {new Date(item.createdAt).toLocaleDateString(isBangla ? 'bn-BD' : 'en-US')}
+                        {item.durationSeconds ? ` • ${formatDuration(item.durationSeconds)}` : ''}
+                      </p>
+                    </div>
                   </div>
-                  <div>
-                    <p className="font-semibold text-content-primary">
-                      {item.otherParticipantName}
-                    </p>
-                    <p className="text-xs text-content-secondary">
-                      {item.callType === 'video'
-                        ? isBangla
-                          ? 'ভিডিও কল'
-                          : 'Video Call'
-                        : isBangla
-                          ? 'অডিও কল'
-                          : 'Audio Call'}{' '}
-                      • {new Date(item.createdAt).toLocaleDateString(isBangla ? 'bn-BD' : 'en-US')}
-                      {item.durationSeconds
-                        ? ` • ${formatDuration(item.durationSeconds)}`
-                        : ''}
-                    </p>
-                  </div>
-                </div>
 
-                <div className="flex items-center gap-3">
-                  <Chip
-                    variant="status"
-                    statusType={statusChipType(item.status)}
-                    label={statusText(item.status)}
-                  />
-                  <Link href={targetHref}>
-                    <Button variant="secondary">
-                      {isBangla ? 'আবার কল করুন' : 'Call Again'}
-                    </Button>
-                  </Link>
-                </div>
-              </Card>
-            );
-          })}
-        </div>
-      )}
+                  <div className="flex items-center gap-3">
+                    <Chip
+                      variant="status"
+                      statusType={statusChipType(item.status)}
+                      label={statusText(item.status)}
+                    />
+                  </div>
+                </Card>
+              );
+            })}
+          </div>
+        )}
+      </LoadGate>
     </div>
   );
 }

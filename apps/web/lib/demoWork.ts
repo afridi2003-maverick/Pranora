@@ -189,6 +189,14 @@ function createState(bn: boolean) {
 
   const consults: DoctorOnlineConsult[] = [
     {
+      id: 'demo-consult-0',
+      petName: tx('মতি', 'Moti'),
+      callMode: 'video',
+      complaint: tx('কান চুলকাচ্ছে', 'Itchy ears'),
+      scheduledAt: new Date(Date.now() + 5 * 60_000).toISOString(),
+      status: 'confirmed',
+    },
+    {
       id: 'demo-consult-1',
       petName: tx('সোনা', 'Sona'),
       callMode: 'video',

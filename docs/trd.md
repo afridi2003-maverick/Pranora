@@ -248,7 +248,9 @@ The MVP is cash only (PAY-1, cash at clinic). Online payment — bKash, Nagad, R
 - Every chat shows "এটি চিকিৎসকের পরামর্শের বিকল্প নয় / This is not a substitute for a vet".
 
 ### 11.2 Owner–vet calls
-- Edge Function `calls-create` checks both users share a confirmed booking (online consult) and creates a room on Agora/Daily.co with a short-lived token; `call_sessions` stores the history (CALL-3).
+- Web calls are browser to browser (WebRTC). `join_call` checks that the user is the owner or the vet of a confirmed online consultation or booking, from 10 minutes before its time to 60 minutes after, and `call_sessions` stores the history (CALL-3).
+- The browsers find each other on a private Supabase Realtime channel, `call:<session id>`, which RLS on `realtime.messages` opens only to those two people. `/api/calls/ice` returns STUN servers, and a TURN relay when `TURN_*` is set. Without a relay some mobile networks cannot connect.
+- The mobile app has no real calls yet; it needs a build with native WebRTC.
 - Incoming call notification via push; audio-only fallback on weak networks.
 - Recording (P2) is off; it can start only if both participants have set their consent flag — enforced by a `check` constraint and the Edge Function.
 
@@ -324,7 +326,8 @@ SSLCOMMERZ_STORE_ID=
 SSLCOMMERZ_STORE_PASSWORD=
 SMS_API_KEY=
 AI_API_KEY=                       # Edge Functions only (P1)
-VIDEO_APP_ID=
-VIDEO_APP_SECRET=                 # Edge Functions only (P1)
+TURN_URLS=                        # Relay for calls, optional; web server only
+TURN_USERNAME=
+TURN_CREDENTIAL=
 SENTRY_DSN=
 ```
