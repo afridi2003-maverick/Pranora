@@ -134,7 +134,7 @@ export default function SignUpPage() {
   }
 
   return (
-    <AuthCard title={t('auth:signup.title')} subtitle={t('auth:signup.subtitle')} error={errorMsg}>
+    <AuthCard title={t('auth:signup.title')} subtitle={t('auth:signup.subtitle')} error={errorMsg} notice={next ? t('auth:login.needed') : undefined}>
       <form onSubmit={handleSubmit} noValidate className="space-y-4">
         {/* Full Name */}
         <Input
