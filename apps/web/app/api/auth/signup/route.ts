@@ -1,60 +1,30 @@
-import { NextResponse } from 'next/server';
-import { createSupabaseClient, resolvePublicSupabaseConfig } from '@pranora/api';
 import { signUpSchema } from '@pranora/validation';
-import { createLocalUser, DuplicateUserError } from '../../../../lib/local-auth-store';
+import type { AuthApiCode } from '@pranora/api';
+import {
+  fail,
+  handleAuth,
+  localAuthAllowed,
+  message,
+  otpSent,
+  preflight,
+  requestSupabase,
+  supabaseErrorCode,
+} from '../../../../lib/auth-server';
+import { startLocalSignup } from '../../../../lib/local-auth-flow';
+import { DuplicateUserError } from '../../../../lib/local-auth-store';
 
 export const runtime = 'nodejs';
+export const OPTIONS = preflight;
 
-function buildDuplicateResponse(
-  phoneExists: boolean,
-  emailExists: boolean,
-  isBangla: boolean
-) {
-  const fieldErrors: Record<string, string> = {};
-  if (phoneExists) {
-    fieldErrors.phone = isBangla
-      ? 'এই মোবাইল নম্বরটি ইতোমধ্যে নিবন্ধিত আছে।'
-      : 'This phone number is already registered.';
-  }
-  if (emailExists) {
-    fieldErrors.email = isBangla
-      ? 'এই ইমেইল ঠিকানাটি ইতোমধ্যে নিবন্ধিত আছে।'
-      : 'This email address is already registered.';
-  }
-
-  const code =
-    phoneExists && emailExists
-      ? 'DUPLICATE_BOTH'
-      : phoneExists
-      ? 'DUPLICATE_PHONE'
-      : 'DUPLICATE_EMAIL';
-
-  const error =
-    code === 'DUPLICATE_BOTH'
-      ? isBangla
-        ? 'এই মোবাইল নম্বর ও ইমেইল ঠিকানা দুটিই ইতোমধ্যে নিবন্ধিত আছে।'
-        : 'Both phone number and email address are already registered.'
-      : code === 'DUPLICATE_PHONE'
-      ? fieldErrors.phone
-      : fieldErrors.email;
-
-  return NextResponse.json(
-    {
-      success: false,
-      code,
-      error,
-      fieldErrors,
+function failDuplicate(request: Request, phoneExists: boolean, emailExists: boolean, lang: 'bn' | 'en') {
+  const code: AuthApiCode =
+    phoneExists && emailExists ? 'DUPLICATE_BOTH' : phoneExists ? 'DUPLICATE_PHONE' : 'DUPLICATE_EMAIL';
+  return fail(request, code, lang, {
+    fieldErrors: {
+      ...(phoneExists && { phone: message('DUPLICATE_PHONE', lang) }),
+      ...(emailExists && { email: message('DUPLICATE_EMAIL', lang) }),
     },
-    { status: 409 }
-  );
-}
-
-function getServiceRoleKey(): string | undefined {
-  const raw = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
-  if (!raw || raw.includes('dummy_service_role_key') || raw === 'placeholder') {
-    return undefined;
-  }
-  return raw;
+  });
 }
 
 function extractFieldErrors(
@@ -95,282 +65,56 @@ function extractFieldErrors(
   return errors;
 }
 
+/** Step 1 of sign up: checks the details and sends an OTP. The account opens in /api/auth/verify-otp. */
 export async function POST(request: Request) {
-  let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
-    return NextResponse.json(
-      {
-        success: false,
-        code: 'VALIDATION_ERROR',
-        error: 'Invalid JSON request body.',
-        fieldErrors: { form: 'Invalid JSON request body.' },
-      },
-      { status: 400 }
-    );
-  }
+  return handleAuth(
+    request,
+    signUpSchema,
+    async ({ fullName, phone, email, password, locale }) => {
+      const supabase = requestSupabase();
 
-  const localeHint =
-    typeof body === 'object' && body !== null && (body as { locale?: unknown }).locale === 'en'
-      ? 'en'
-      : 'bn';
-  const isBangla = localeHint === 'bn';
+      if (supabase) {
+        const { data: duplicates } = await supabase.rpc('check_signup_duplicates' as never, {
+          p_phone: phone,
+          p_email: email,
+        } as never);
+        const { phone_exists, email_exists } = (duplicates ?? {}) as { phone_exists?: boolean; email_exists?: boolean };
+        if (phone_exists || email_exists) {
+          return failDuplicate(request, Boolean(phone_exists), Boolean(email_exists), locale);
+        }
 
-  const parsed = signUpSchema.safeParse(body);
-  if (!parsed.success) {
-    const fieldErrors = extractFieldErrors(parsed.error.issues, isBangla);
-    const firstError = Object.values(fieldErrors)[0] || (isBangla ? 'তথ্যগুলো সঠিকভাবে পূরণ করুন।' : 'Please check the form fields.');
-    return NextResponse.json(
-      {
-        success: false,
-        code: 'VALIDATION_ERROR',
-        error: firstError,
-        fieldErrors,
-      },
-      { status: 400 }
-    );
-  }
-
-  const { fullName, phone, email, password, locale } = parsed.data;
-  const supabaseConfig = resolvePublicSupabaseConfig();
-
-  // ── Mode 1: Real Supabase Backend (Auth bcrypt hashing + profiles + user_roles) ──
-  if (supabaseConfig.isConfigured) {
-    const serviceRoleKey = getServiceRoleKey();
-    const supabase = createSupabaseClient(
-      supabaseConfig.url,
-      serviceRoleKey ?? supabaseConfig.key
-    );
-
-    try {
-      // 1. Pre-check duplicate phone & email via RPC (or direct query with service role)
-      let phoneExists = false;
-      let emailExists = false;
-
-      const { data: dupData, error: dupErr } = await (supabase as unknown as {
-        rpc: (
-          fn: string,
-          args: Record<string, string>
-        ) => Promise<{
-          data: { phone_exists?: boolean; email_exists?: boolean } | null;
-          error: { message: string } | null;
-        }>;
-      }).rpc('check_signup_duplicates', {
-        p_phone: phone,
-        p_email: email,
-      });
-
-      if (!dupErr && dupData) {
-        phoneExists = Boolean(dupData.phone_exists);
-        emailExists = Boolean(dupData.email_exists);
-      } else if (serviceRoleKey) {
-        const [phoneRes, emailRes] = await Promise.all([
-          supabase.from('profiles').select('id').eq('phone', phone).maybeSingle(),
-          supabase.from('profiles').select('id').ilike('email', email).maybeSingle(),
-        ]);
-        phoneExists = Boolean(phoneRes.data);
-        emailExists = Boolean(emailRes.data);
-      }
-
-      if (phoneExists || emailExists) {
-        return buildDuplicateResponse(phoneExists, emailExists, locale === 'bn');
-      }
-
-      // 2. Register user in Supabase Auth (passwords are securely hashed with bcrypt by Supabase)
-      let createdUserId: string | null = null;
-      let requiresEmailVerification = false;
-
-      if (serviceRoleKey) {
-        const { data: adminData, error: adminErr } = await supabase.auth.admin.createUser({
-          email,
+        const { data, error } = await supabase.auth.signUp({
           phone,
           password,
-          email_confirm: false,
-          user_metadata: {
-            full_name: fullName,
-            phone,
-            locale,
-          },
+          options: { data: { full_name: fullName, phone, email, locale } },
         });
-
-        if (adminErr || !adminData.user) {
-          const msg = (adminErr?.message ?? '').toLowerCase();
-          if (msg.includes('phone')) {
-            return buildDuplicateResponse(true, false, locale === 'bn');
-          }
-          if (msg.includes('email') || msg.includes('already registered') || msg.includes('already exists')) {
-            return buildDuplicateResponse(false, true, locale === 'bn');
-          }
-          return NextResponse.json(
-            {
-              success: false,
-              code: 'SERVER_ERROR',
-              error: adminErr?.message || (locale === 'bn' ? 'অ্যাকাউন্ট তৈরি করা যায়নি।' : 'Could not create account.'),
-            },
-            { status: 500 }
-          );
+        if (error) {
+          const code = supabaseErrorCode(error);
+          if (code === 'DUPLICATE_PHONE') return failDuplicate(request, true, false, locale);
+          console.error('[auth] signUp', error.code, error.message);
+          return fail(request, code, locale);
         }
-
-        createdUserId = adminData.user.id;
-        requiresEmailVerification = !adminData.user.email_confirmed_at;
-      } else {
-        const { data: authData, error: authErr } = await supabase.auth.signUp({
-          email,
-          password,
-          options: {
-            data: {
-              full_name: fullName,
-              phone,
-              locale,
-            },
-          },
-        });
-
-        if (authErr || !authData.user) {
-          const msg = (authErr?.message ?? '').toLowerCase();
-          if (msg.includes('phone')) {
-            return buildDuplicateResponse(true, false, locale === 'bn');
-          }
-          if (msg.includes('email') || msg.includes('already registered') || msg.includes('already exists')) {
-            return buildDuplicateResponse(false, true, locale === 'bn');
-          }
-          return NextResponse.json(
-            {
-              success: false,
-              code: 'SERVER_ERROR',
-              error: authErr?.message || (locale === 'bn' ? 'অ্যাকাউন্ট তৈরি করা যায়নি।' : 'Could not create account.'),
-            },
-            { status: 500 }
-          );
+        if (data.session) {
+          // Supabase opened the account without a code: "Confirm phone" is switched off in the project
+          console.error('[auth] Turn on phone confirmations in Supabase Auth, or phone numbers are not verified');
+          return fail(request, 'NOT_CONFIGURED', locale);
         }
-
-        createdUserId = authData.user.id;
-        requiresEmailVerification = !authData.session;
+        // For a confirmed phone Supabase returns a stand-in user without identities instead of an error
+        if (data.user && data.user.identities?.length === 0) return failDuplicate(request, true, false, locale);
+        return otpSent(request, phone, null, {}, 201);
       }
 
-      // 3. Ensure profile & default owner role exist (also enforced by on_auth_user_created trigger)
-      if (serviceRoleKey && createdUserId) {
-        const { error: profileErr } = await supabase.from('profiles').upsert(
-          {
-            id: createdUserId,
-            full_name: fullName,
-            phone,
-            email,
-            locale,
-          },
-          { onConflict: 'id' }
-        );
-
-        if (profileErr) {
-          // Roll back auth user to prevent orphaned account on unique constraint violation
-          await supabase.auth.admin.deleteUser(createdUserId).catch(() => null);
-          const pgCode = (profileErr as { code?: string }).code;
-          const pgMsg = (profileErr.message ?? '').toLowerCase();
-          if (pgCode === '23505') {
-            return buildDuplicateResponse(
-              pgMsg.includes('phone'),
-              pgMsg.includes('email'),
-              locale === 'bn'
-            );
-          }
-          return NextResponse.json(
-            {
-              success: false,
-              code: 'SERVER_ERROR',
-              error: locale === 'bn' ? 'প্রোফাইল সংরক্ষণ করা যায়নি।' : 'Failed to save user profile.',
-            },
-            { status: 500 }
-          );
-        }
-
-        await supabase
-          .from('user_roles')
-          .upsert(
-            { user_id: createdUserId, role: 'owner', status: 'verified' },
-            { onConflict: 'user_id,role' }
-          );
+      if (!localAuthAllowed()) return fail(request, 'NOT_CONFIGURED', locale);
+      try {
+        return otpSent(request, phone, startLocalSignup({ fullName, phone, email, password, locale }), {}, 201);
+      } catch (err) {
+        if (err instanceof DuplicateUserError) return failDuplicate(request, err.phoneExists, err.emailExists, locale);
+        throw err;
       }
-
-      return NextResponse.json(
-        {
-          success: true,
-          mode: 'supabase',
-          requiresEmailVerification,
-          message:
-            locale === 'bn'
-              ? requiresEmailVerification
-                ? 'অ্যাকাউন্ট তৈরি হয়েছে! লগইন করার আগে ইমেইল যাচাই করুন।'
-                : 'অ্যাকাউন্ট সফলভাবে তৈরি হয়েছে!'
-              : requiresEmailVerification
-              ? 'Account created! Please verify your email before signing in.'
-              : 'Account created successfully!',
-          user: {
-            id: createdUserId,
-            fullName,
-            phone,
-            email,
-            locale,
-            role: 'owner',
-            createdAt: new Date().toISOString(),
-          },
-        },
-        { status: 201 }
-      );
-    } catch (err) {
-      return NextResponse.json(
-        {
-          success: false,
-          code: 'SERVER_ERROR',
-          error:
-            err instanceof Error
-              ? err.message
-              : locale === 'bn'
-              ? 'সার্ভারে সমস্যা হয়েছে।'
-              : 'Unexpected server error.',
-        },
-        { status: 500 }
-      );
+    },
+    (issues, lang) => {
+      const fieldErrors = extractFieldErrors(issues, lang === 'bn');
+      return { fieldErrors, error: Object.values(fieldErrors)[0] };
     }
-  }
-
-  // ── Mode 2: Local Offline Dev Store (Node.js scrypt + random salt + duplicate prevention) ──
-  try {
-    const user = createLocalUser({
-      fullName,
-      phone,
-      email,
-      password,
-      locale,
-    });
-
-    return NextResponse.json(
-      {
-        success: true,
-        mode: 'local',
-        requiresEmailVerification: false,
-        message:
-          locale === 'bn'
-            ? 'অ্যাকাউন্ট সফলভাবে তৈরি হয়েছে!'
-            : 'Account created successfully!',
-        user,
-      },
-      { status: 201 }
-    );
-  } catch (err) {
-    if (err instanceof DuplicateUserError) {
-      return buildDuplicateResponse(err.phoneExists, err.emailExists, locale === 'bn');
-    }
-    return NextResponse.json(
-      {
-        success: false,
-        code: 'SERVER_ERROR',
-        error:
-          locale === 'bn'
-            ? 'অ্যাকাউন্ট সংরক্ষণ করা যায়নি।'
-            : 'Failed to persist account locally.',
-      },
-      { status: 500 }
-    );
-  }
+  );
 }
