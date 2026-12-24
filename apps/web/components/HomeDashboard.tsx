@@ -4,6 +4,8 @@ import React from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useLocale } from '@pranora/i18n';
+import { BiText } from './BiText';
+import { HeroHeadline } from './HeroHeadline';
 import { ArrowUpRight, Sparkles, HeartHandshake, Siren, CalendarCheck, FileText } from '@pranora/ui';
 import { ServicesSection } from './ServicesSection';
 import { ScrollStatement } from './ScrollStatement';
@@ -13,18 +15,25 @@ import { useSession } from '../hooks/useSession';
 const HERO_MEDIA = {
   // Swap image files in apps/web/public/images/ anytime without touching JSX
   hero: {
-    src: '/images/hero-bg.webp',
+    src: '/images/hero-farmer.webp',
     width: 1920,
     height: 1080,
-    altBn: 'ঢাকার সবুজ ছাদবাগানে পোষা কুকুর ও বিড়ালের সাথে হাস্যোজ্জ্বল বাংলাদেশি পরিবার',
-    altEn: 'Smiling Bangladeshi family playing with a pet dog and cat in a lush Dhaka garden',
+    altBn: 'সবুজ ধানখেতের পাশে গরু দিয়ে জমি চাষ করছেন বাংলাদেশি কৃষক',
+    altEn: 'Bangladeshi farmer ploughing his land with cattle beside a green rice field',
   },
   aiVetCard: {
-    src: '/images/ai-vet-card.webp',
+    src: '/images/farm-ducks.webp',
     width: 600,
     height: 400,
-    altBn: 'ঘরের স্বাভাবিক আলোয় পোষা বিড়ালের পাশে স্মার্টফোনে পরামর্শ নিচ্ছেন অভিভাবক',
-    altEn: 'Pet parent holding a smartphone at home with a calm cat in the background',
+    altBn: 'সবুজ জলজ উদ্ভিদে ভরা পুকুরে ভেসে বেড়াচ্ছে হাঁসের দল',
+    altEn: 'Farm ducks swimming in a pond full of green water plants',
+  },
+  adoptionDuo: {
+    src: '/images/adoption-duo.webp',
+    width: 1200,
+    height: 900,
+    altBn: 'পাশাপাশি বসে থাকা একটি দেশি কুকুর ও একটি বিড়াল',
+    altEn: 'A local dog and a cat sitting side by side',
   },
 } as const;
 
@@ -57,8 +66,9 @@ export function HomeDashboard() {
             priority
             loading="eager"
             fetchPriority="high"
+            decoding="sync"
             sizes="100vw"
-            className="absolute inset-0 w-full h-full object-cover object-right"
+            className="absolute inset-0 w-full h-full object-cover object-[80%_50%] sm:object-right"
           />
 
           {/* Top subtle scrim for navbar readability & bottom gradient fading into page bg */}
@@ -71,7 +81,7 @@ export function HomeDashboard() {
             className="absolute inset-0 pointer-events-none"
             style={{
               background:
-                'linear-gradient(to top, var(--bg-app) 0%, rgba(16, 20, 15, 0.72) 34%, rgba(16, 20, 15, 0.15) 68%, transparent 100%)',
+                'linear-gradient(to top, var(--bg-app) 0%, rgba(16, 20, 15, 0.72) 7%, rgba(16, 20, 15, 0.72) 34%, rgba(16, 20, 15, 0.15) 68%, transparent 100%)',
             }}
           />
 
@@ -82,33 +92,20 @@ export function HomeDashboard() {
               <div className="flex flex-wrap items-center gap-2">
                 <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 backdrop-blur-md border border-white/15 text-xs font-medium text-white/95">
                   <span className="w-1.5 h-1.5 rounded-full bg-[#6FAF7A]" aria-hidden="true" />
-                  {isBangla ? 'পেট কেয়ার বাংলাদেশ' : 'Pet Care Bangladesh'}
+                  <BiText bn="প্রাণী ও খামার সেবা" en="Animal &amp; Farm Care" />
                 </span>
 
                 {isAuthenticated && (
                   <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#6FAF7A]/20 backdrop-blur-md border border-[#6FAF7A]/35 text-xs font-medium text-white">
-                    {isBangla
-                      ? `স্বাগতম, ${profile?.full_name || user?.phone || 'অভিভাবক'}`
-                      : `Welcome, ${profile?.full_name || user?.phone || 'Pet Parent'}`}
+                    <BiText
+                      bn={`স্বাগতম, ${profile?.full_name || user?.phone || 'অভিভাবক'}`}
+                      en={`Welcome, ${profile?.full_name || user?.phone || 'Pet Parent'}`}
+                    />
                   </span>
                 )}
               </div>
 
-              <h1 className="hero-title text-white tracking-tight">
-                {isBangla ? (
-                  <>
-                    স্মার্ট পেট কেয়ার
-                    <br />
-                    বাংলাদেশের পোষা প্রাণীদের জন্য
-                  </>
-                ) : (
-                  <>
-                    Smart Pet Care
-                    <br />
-                    For Pets in Bangladesh
-                  </>
-                )}
-              </h1>
+              <HeroHeadline />
             </div>
 
             {/* Bottom Row: Left Glass AI Vet Card + Right Paragraph & Pill CTAs */}
@@ -134,17 +131,17 @@ export function HomeDashboard() {
                   />
                   <span className="absolute top-2.5 left-2.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-black/50 backdrop-blur-md border border-white/15 text-[11px] font-medium text-white">
                     <Sparkles className="w-3 h-3 text-[#6FAF7A]" aria-hidden="true" />
-                    <span>{isBangla ? '২৪/৭ সহায়ক' : '24/7 Assistant'}</span>
+                    <span><BiText bn="২৪/৭ সহায়ক" en="24/7 Assistant" /></span>
                   </span>
                 </div>
 
                 <div className="flex items-center justify-between gap-2 px-1">
                   <div>
                     <p className="text-sm font-semibold text-white">
-                      {isBangla ? 'AI ভেট সহায়ক' : 'AI Vet Assistant'}
+                      <BiText block bn="AI ভেট সহায়ক" en="AI Vet Assistant" />
                     </p>
                     <p className="text-xs text-white/70">
-                      {isBangla ? 'তাৎক্ষণিক প্রাথমিক পরামর্শ' : 'Instant primary care guidance'}
+                      <BiText block bn="তাৎক্ষণিক প্রাথমিক পরামর্শ" en="Instant primary care guidance" />
                     </p>
                   </div>
                   <span className="w-8 h-8 rounded-full bg-white/10 border border-white/15 flex items-center justify-center text-white shrink-0">
@@ -156,9 +153,7 @@ export function HomeDashboard() {
               {/* Bottom Right: Hero Paragraph + White Pill + Ghost Pill */}
               <div className="max-w-md space-y-5 lg:text-left">
                 <p className="text-sm sm:text-[15px] text-white/85 leading-relaxed">
-                  {isBangla
-                    ? 'প্রাণোরা আপনাকে যাচাইকৃত পশু চিকিৎসক, তাৎক্ষণিক AI পরামর্শ, জরুরি উদ্ধার এবং মানবিক দত্তকের সাথে যুক্ত করে — কোনো ঝামেলা ছাড়াই।'
-                    : 'Pranora connects you with BVC-verified vets, real-time AI care guidance, urgent rescue, and trusted adoptions — all in one place.'}
+                  <BiText block bn="প্রাণোরা আপনাকে যাচাইকৃত পশু চিকিৎসক, তাৎক্ষণিক AI পরামর্শ, জরুরি উদ্ধার এবং মানবিক দত্তকের সাথে যুক্ত করে — সব এক জায়গায়।" en="Pranora connects you with verified vets, instant AI advice, urgent rescue, and trusted adoptions — all in one place." />
                 </p>
 
                 <div className="flex flex-wrap items-center gap-3">
@@ -166,7 +161,7 @@ export function HomeDashboard() {
                     href={`/${locale}/clinics`}
                     className="group inline-flex items-center gap-2 px-6 py-3 rounded-full bg-white text-[#10140F] hover:bg-white/90 text-sm font-semibold transition-colors"
                   >
-                    <span>{isBangla ? 'ভেট খুঁজুন' : 'Find a Vet'}</span>
+                    <span><BiText bn="ভেট খুঁজুন" en="Find a Vet" /></span>
                     <ArrowUpRight className="w-4 h-4 arrow-nudge" aria-hidden="true" />
                   </Link>
 
@@ -174,7 +169,7 @@ export function HomeDashboard() {
                     href={`/${locale}/services`}
                     className="inline-flex items-center gap-2 px-6 py-3 rounded-full border border-white/25 bg-white/10 hover:bg-white/15 backdrop-blur-md text-white text-sm font-semibold transition-colors"
                   >
-                    <span>{isBangla ? 'সেবাসমূহ দেখুন' : 'Explore Services'}</span>
+                    <span><BiText bn="সেবাসমূহ দেখুন" en="Explore Services" /></span>
                   </Link>
                 </div>
               </div>
@@ -190,7 +185,7 @@ export function HomeDashboard() {
       >
         <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 flex flex-wrap items-center justify-center sm:justify-between gap-x-8 gap-y-3">
           <span className="text-xs font-medium text-content-disabled">
-            {isBangla ? 'বিশ্বস্ত ইকোসিস্টেম' : 'Trusted Ecosystem'}
+            <BiText block bn="বিশ্বস্ত ইকোসিস্টেম" en="Trusted Ecosystem" />
           </span>
           <div className="flex flex-wrap items-center justify-center gap-x-8 gap-y-2">
             {partnerEcosystem.map((name) => (
@@ -211,11 +206,8 @@ export function HomeDashboard() {
         className="py-16 lg:py-[120px]"
       >
         <ScrollStatement
-          text={
-            isBangla
-              ? 'প্রাণোরা যাচাইকৃত পশু চিকিৎসক, তাৎক্ষণিক এআই পরামর্শ, জরুরি উদ্ধার এবং মানবিক দত্তকের মাধ্যমে বাংলাদেশের প্রতিটি পোষা প্রাণীর জন্য নিরাপদ ও নির্ভরযোগ্য যত্ন নিশ্চিত করে।'
-              : 'Pranora brings together verified veterinarians, instant AI guidance, urgent rescue, and humane adoption to ensure safe, reliable care for every pet in Bangladesh.'
-          }
+          textBn="প্রাণোরা যাচাইকৃত পশু চিকিৎসক, তাৎক্ষণিক এআই পরামর্শ, জরুরি উদ্ধার এবং মানবিক দত্তকের মাধ্যমে বাংলাদেশের প্রতিটি পোষা প্রাণীর জন্য নিরাপদ ও নির্ভরযোগ্য যত্ন নিশ্চিত করে।"
+          textEn="Pranora brings together verified veterinarians, instant AI guidance, urgent rescue, and humane adoption to ensure safe, reliable care for every pet in Bangladesh."
         />
       </section>
 
@@ -228,45 +220,39 @@ export function HomeDashboard() {
           {/* Left (~60%): Adoption Photo Card */}
           <Link
             href={`/${locale}/adoption`}
-            data-missing-image="/images/adoption-duo.webp"
             className="group lg:col-span-7 relative min-h-[340px] sm:min-h-[380px] rounded-[20px] border border-stroke-subtle bg-app-card overflow-hidden p-6 sm:p-8 flex flex-col justify-between transition-colors hover:border-stroke-medium"
           >
+            <Image
+              src={HERO_MEDIA.adoptionDuo.src}
+              alt={isBangla ? HERO_MEDIA.adoptionDuo.altBn : HERO_MEDIA.adoptionDuo.altEn}
+              width={HERO_MEDIA.adoptionDuo.width}
+              height={HERO_MEDIA.adoptionDuo.height}
+              loading="lazy"
+              sizes="(max-width: 1024px) 100vw, 740px"
+              className="absolute inset-0 w-full h-full object-cover img-hover-zoom"
+            />
+            {/* Card-coloured fade so the title and text stay readable in both themes */}
             <div
               aria-hidden="true"
-              className="absolute inset-0 bg-gradient-to-br from-accent/15 via-transparent to-app-elevated/90 img-hover-zoom"
+              className="absolute inset-0 bg-gradient-to-t from-app-card from-25% via-app-card/70 via-40% to-transparent to-65% pointer-events-none"
             />
 
             <div className="relative z-10 flex items-center justify-between">
-              <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-app-bg/75 backdrop-blur-md border border-stroke-subtle text-xs font-medium text-content-primary">
-                <HeartHandshake className="w-3.5 h-3.5 text-accent" aria-hidden="true" />
-                <span>{isBangla ? 'দত্তক পোর্টাল' : 'Adoption Portal'}</span>
+              <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-black/45 backdrop-blur-md border border-white/15 text-xs font-medium text-white">
+                <HeartHandshake className="w-3.5 h-3.5 text-[#6FAF7A]" aria-hidden="true" />
+                <span><BiText bn="দত্তক পোর্টাল" en="Adoption Portal" /></span>
               </span>
-              <span className="w-9 h-9 rounded-full bg-app-bg/75 border border-stroke-subtle flex items-center justify-center text-content-primary">
+              <span className="w-9 h-9 rounded-full bg-black/45 backdrop-blur-md border border-white/15 flex items-center justify-center text-white">
                 <ArrowUpRight className="w-4 h-4 arrow-nudge" aria-hidden="true" />
               </span>
             </div>
 
-            <div className="relative z-10 py-6 flex flex-col items-center justify-center text-center space-y-2">
-              <div className="w-14 h-14 rounded-2xl bg-app-elevated border border-stroke-subtle flex items-center justify-center text-accent/80">
-                <HeartHandshake className="w-7 h-7" strokeWidth={1.6} aria-hidden="true" />
-              </div>
-              <p className="text-xs text-content-disabled font-mono">
-                {isBangla
-                  ? 'ছবি প্রয়োজন: adoption-duo.webp (৪:৩)'
-                  : 'Image slot: adoption-duo.webp (4:3)'}
-              </p>
-            </div>
-
             <div className="relative z-10 max-w-lg space-y-1.5">
               <h2 className="text-xl sm:text-2xl font-medium text-content-primary">
-                {isBangla
-                  ? 'যাচাইকৃত উদ্ধারকৃত প্রাণীকে দিন নতুন ঘর'
-                  : 'Give a verified rescued pet a loving home'}
+                <BiText block bn="যাচাইকৃত উদ্ধারকৃত প্রাণীকে দিন নতুন ঘর" en="Give a verified rescued pet a loving home" />
               </h2>
               <p className="text-sm text-content-secondary">
-                {isBangla
-                  ? 'শেল্টার ও উদ্ধারকারীদের যাচাইকৃত প্রোফাইল দেখে নিরাপদভাবে দত্তক নিন।'
-                  : 'Browse health-checked profiles from verified shelters and rescuers.'}
+                <BiText block bn="শেল্টার ও উদ্ধারকারীদের যাচাইকৃত প্রোফাইল দেখে নিরাপদভাবে দত্তক নিন।" en="Browse health-checked profiles from verified shelters and rescuers." />
               </p>
             </div>
           </Link>
@@ -281,19 +267,15 @@ export function HomeDashboard() {
             <div className="relative z-10 space-y-4">
               <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#D13B32]/15 border border-[#D13B32]/35 text-xs font-semibold text-[#B52F27] dark:text-[#ff8b84]">
                 <Siren className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>{isBangla ? 'জরুরি উদ্ধার' : 'Emergency Rescue'}</span>
+                <span><BiText bn="জরুরি উদ্ধার" en="Emergency Rescue" /></span>
               </span>
 
               <h2 className="text-2xl sm:text-[28px] font-medium text-content-primary leading-snug">
-                {isBangla
-                  ? 'রাস্তায় আহত প্রাণী দেখেছেন?'
-                  : 'Spotted an injured animal on the street?'}
+                <BiText block bn="রাস্তায় আহত প্রাণী দেখেছেন?" en="Spotted an injured animal on the street?" />
               </h2>
 
               <p className="text-sm text-content-secondary leading-relaxed">
-                {isBangla
-                  ? 'দ্রুত ছবি ও লোকেশনসহ উদ্ধার রিপোর্ট পাঠান, যাতে কাছের স্বেচ্ছাসেবক ও শেল্টার টিম দ্রুত সাড়া দিতে পারে।'
-                  : 'Send a quick rescue report with photo and location so nearby volunteers and shelters can respond quickly.'}
+                <BiText block bn="দ্রুত ছবি ও লোকেশনসহ উদ্ধার রিপোর্ট পাঠান, যাতে কাছের স্বেচ্ছাসেবক ও শেল্টার টিম দ্রুত সাড়া দিতে পারে।" en="Send a quick rescue report with photo and location so nearby volunteers and shelters can respond quickly." />
               </p>
             </div>
 
@@ -302,7 +284,7 @@ export function HomeDashboard() {
                 href={`/${locale}/rescue/report`}
                 className="group inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#D13B32] hover:bg-[#b52f27] text-white text-sm font-semibold transition-colors"
               >
-                <span>{isBangla ? 'উদ্ধার রিপোর্ট' : 'Report Rescue'}</span>
+                <span><BiText bn="উদ্ধার রিপোর্ট" en="Report Rescue" /></span>
                 <ArrowUpRight className="w-4 h-4 arrow-nudge" aria-hidden="true" />
               </Link>
 
@@ -310,7 +292,7 @@ export function HomeDashboard() {
                 href={`/${locale}/emergency`}
                 className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full border border-stroke-medium bg-app-elevated/60 hover:bg-app-elevated text-xs font-semibold text-content-primary transition-colors"
               >
-                <span>{isBangla ? '২৪/৭ জরুরি' : '24/7 SOS'}</span>
+                <span><BiText bn="২৪/৭ জরুরি" en="24/7 SOS" /></span>
               </Link>
             </div>
           </div>
@@ -330,15 +312,13 @@ export function HomeDashboard() {
             <div className="space-y-2 max-w-xl">
               <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-app-tinted text-accent text-xs font-semibold">
                 <CalendarCheck className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>{isBangla ? 'ম্যানেজমেন্ট ও বুকিং' : 'Bookings & Records'}</span>
+                <span><BiText bn="ম্যানেজমেন্ট ও বুকিং" en="Bookings &amp; Records" /></span>
               </span>
               <h3 className="text-xl sm:text-2xl font-medium text-content-primary">
-                {isBangla ? 'আমার বুকিং ও মেডিকেল রেকর্ড' : 'My Bookings & Medical History'}
+                <BiText block bn="আমার বুকিং ও মেডিকেল রেকর্ড" en="My Bookings &amp; Medical History" />
               </h3>
               <p className="text-sm text-content-secondary">
-                {isBangla
-                  ? 'আপনার আসন্ন ভেট অ্যাপয়েন্টমেন্ট, প্রেসক্রিপশন এবং পূর্ববর্তী ভিজিট নোট দেখুন।'
-                  : 'View your upcoming vet appointments, prescriptions, and past clinical visit notes.'}
+                <BiText block bn="আপনার আসন্ন ভেট অ্যাপয়েন্টমেন্ট, প্রেসক্রিপশন এবং পূর্ববর্তী ভিজিট নোট দেখুন।" en="View your upcoming vet appointments, prescriptions, and past clinical visit notes." />
               </p>
             </div>
 
@@ -347,7 +327,7 @@ export function HomeDashboard() {
                 href={`/${locale}/bookings`}
                 className="group inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-btn-primary text-btn-primary-text text-sm font-semibold hover:opacity-90 transition-opacity"
               >
-                <span>{isBangla ? 'আমার বুকিং' : 'My Bookings'}</span>
+                <span><BiText bn="আমার বুকিং" en="My Bookings" /></span>
                 <ArrowUpRight className="w-4 h-4 arrow-nudge" aria-hidden="true" />
               </Link>
               <Link
@@ -355,7 +335,7 @@ export function HomeDashboard() {
                 className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full border border-stroke-medium bg-app-elevated/60 hover:bg-app-elevated text-sm font-semibold text-content-primary transition-colors"
               >
                 <FileText className="w-4 h-4 text-accent" aria-hidden="true" />
-                <span>{isBangla ? 'মেডিকেল রেকর্ড' : 'Medical History'}</span>
+                <span><BiText bn="মেডিকেল রেকর্ড" en="Medical History" /></span>
               </Link>
             </div>
           </div>

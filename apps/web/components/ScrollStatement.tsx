@@ -1,12 +1,16 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
+import { useLocale } from '@pranora/i18n';
 
 interface ScrollStatementProps {
-  text: string;
+  textBn: string;
+  textEn: string;
 }
 
-export function ScrollStatement({ text }: ScrollStatementProps) {
+export function ScrollStatement({ textBn, textEn }: ScrollStatementProps) {
+  const { isBangla } = useLocale();
+  const text = isBangla ? textBn : textEn;
   const containerRef = useRef<HTMLDivElement>(null);
   const [activeCount, setActiveCount] = useState<number>(0);
   const [useCssScroll, setUseCssScroll] = useState<boolean>(false);
@@ -53,8 +57,8 @@ export function ScrollStatement({ text }: ScrollStatementProps) {
   }, [words.length]);
 
   return (
-    <div ref={containerRef} className="max-w-[900px] mx-auto text-center px-4">
-      <p className="section-title font-medium tracking-normal">
+    <div ref={containerRef} className="max-w-[900px] mx-auto text-center px-4 grid">
+      <p className="section-title font-medium tracking-normal [grid-area:1/1] min-w-0">
         {words.map((word, idx) => {
           const isLit = idx < activeCount;
           return (
@@ -84,6 +88,10 @@ export function ScrollStatement({ text }: ScrollStatementProps) {
             </React.Fragment>
           );
         })}
+      </p>
+      {/* Invisible copy keeps the section the same height in both languages */}
+      <p aria-hidden="true" className="section-title font-medium tracking-normal [grid-area:1/1] min-w-0 invisible select-none">
+        {isBangla ? textEn : textBn}
       </p>
     </div>
   );
