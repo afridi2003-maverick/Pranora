@@ -1,12 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import {
-  View,
-  Text,
-  FlatList,
-  TouchableOpacity,
-  StyleSheet,
-} from 'react-native';
-import { useLocale } from '@pranora/i18n';
+import { StyleSheet } from 'react-native';
+import { View, Text, FlatList, TouchableOpacity } from '../theme/primitives';
+import { useLocale, formatDate } from '@pranora/i18n';
 import {
   getCallHistory,
   createSupabaseClient,
@@ -134,7 +129,7 @@ export function CallHistoryScreen() {
                     : isBangla
                       ? 'অডিও কল'
                       : 'Audio'}{' '}
-                  • {new Date(item.createdAt).toLocaleDateString()}
+                  • {formatDate(item.createdAt, locale)}
                   {item.durationSeconds
                     ? ` • ${formatDuration(item.durationSeconds)}`
                     : ''}
