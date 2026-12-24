@@ -1,5 +1,6 @@
 import React from 'react';
-import { View, Text, Modal, TouchableOpacity, ScrollView, Image } from 'react-native';
+import { Modal, Image } from 'react-native';
+import { View, Text, TouchableOpacity, ScrollView } from '../theme/primitives';
 import { useLocale } from '@pranora/i18n';
 import type { CartItem } from '@pranora/validation';
 
@@ -20,7 +21,7 @@ export function CartModal({
   onRemoveItem,
   onProceedToCheckout,
 }: CartModalProps) {
-  const { isBangla } = useLocale();
+  const { isBangla, locale } = useLocale();
 
   const subtotal = items.reduce((acc, item) => {
     const price = item.product.sale_price ?? item.product.price;
@@ -79,7 +80,7 @@ export function CartModal({
                         {title}
                       </Text>
                       <Text className="text-xs text-green-700 font-bold mt-0.5">
-                        ৳{unitPrice.toLocaleString('bn-BD')}
+                        ৳{unitPrice.toLocaleString(locale === 'bn' ? 'bn-BD' : 'en-US')}
                       </Text>
 
                       <View className="flex-row items-center justify-between mt-2">
@@ -105,7 +106,7 @@ export function CartModal({
                         </View>
 
                         <Text className="text-xs font-bold text-gray-900">
-                          ৳{(unitPrice * item.quantity).toLocaleString('bn-BD')}
+                          ৳{(unitPrice * item.quantity).toLocaleString(locale === 'bn' ? 'bn-BD' : 'en-US')}
                         </Text>
 
                         <TouchableOpacity
@@ -127,15 +128,15 @@ export function CartModal({
             <View className="pt-3 border-t border-gray-200">
               <View className="flex-row justify-between mb-1">
                 <Text className="text-xs text-gray-500">{isBangla ? 'সাবটোটাল' : 'Subtotal'}</Text>
-                <Text className="text-xs font-medium text-gray-700">৳{subtotal.toLocaleString('bn-BD')}</Text>
+                <Text className="text-xs font-medium text-gray-700">৳{subtotal.toLocaleString(locale === 'bn' ? 'bn-BD' : 'en-US')}</Text>
               </View>
               <View className="flex-row justify-between mb-1">
                 <Text className="text-xs text-gray-500">{isBangla ? 'ডেলিভারি ফি' : 'Delivery Fee'}</Text>
-                <Text className="text-xs font-medium text-gray-700">৳{deliveryFee.toLocaleString('bn-BD')}</Text>
+                <Text className="text-xs font-medium text-gray-700">৳{deliveryFee.toLocaleString(locale === 'bn' ? 'bn-BD' : 'en-US')}</Text>
               </View>
               <View className="flex-row justify-between mb-3 pt-1 border-t border-gray-100">
                 <Text className="text-sm font-bold text-gray-900">{isBangla ? 'সর্বমোট' : 'Total'}</Text>
-                <Text className="text-base font-extrabold text-green-700">৳{total.toLocaleString('bn-BD')}</Text>
+                <Text className="text-base font-extrabold text-green-700">৳{total.toLocaleString(locale === 'bn' ? 'bn-BD' : 'en-US')}</Text>
               </View>
 
               <TouchableOpacity
