@@ -11,7 +11,7 @@ interface ProductCardProps {
 }
 
 export function ProductCard({ product, onAddToCart, cartQuantity = 0 }: ProductCardProps) {
-  const { isBangla } = useLocale();
+  const { isBangla, locale } = useLocale();
 
   const title = isBangla ? product.name_bn : product.name_en;
   const description = isBangla
@@ -102,11 +102,11 @@ export function ProductCard({ product, onAddToCart, cartQuantity = 0 }: ProductC
           <div className="flex flex-col">
             <div className="flex items-baseline gap-1.5">
               <span className="text-lg font-bold text-primary">
-                ৳{currentPrice.toLocaleString('bn-BD')}
+                ৳{currentPrice.toLocaleString(locale === 'bn' ? 'bn-BD' : 'en-US')}
               </span>
               {hasDiscount && (
                 <span className="text-xs line-through text-muted-foreground">
-                  ৳{product.price.toLocaleString('bn-BD')}
+                  ৳{product.price.toLocaleString(locale === 'bn' ? 'bn-BD' : 'en-US')}
                 </span>
               )}
             </div>

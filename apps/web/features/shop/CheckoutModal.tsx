@@ -27,7 +27,7 @@ export function CheckoutModal({
   onConfirmOrder,
   onOrderSuccess,
 }: CheckoutModalProps) {
-  const { isBangla } = useLocale();
+  const { isBangla, locale } = useLocale();
 
   const [customerName, setCustomerName] = useState('');
   const [phone, setPhone] = useState('');
@@ -148,7 +148,7 @@ export function CheckoutModal({
             </div>
             <div className="flex justify-between">
               <span className="text-muted-foreground">{isBangla ? 'সর্বমোট প্রদেয়:' : 'Total Amount:'}</span>
-              <span className="font-bold text-primary">৳{(createdOrderTotal ?? total).toLocaleString('bn-BD')}</span>
+              <span className="font-bold text-primary">৳{(createdOrderTotal ?? total).toLocaleString(locale === 'bn' ? 'bn-BD' : 'en-US')}</span>
             </div>
             <div className="flex justify-between">
               <span className="text-muted-foreground">{isBangla ? 'ডেলিভারি ঠিকানা:' : 'Delivery Address:'}</span>
@@ -345,15 +345,15 @@ export function CheckoutModal({
           <div className="bg-muted/40 rounded-xl p-3 border border-border/60 text-xs space-y-1.5">
             <div className="flex justify-between text-muted-foreground">
               <span>{isBangla ? `পণ্যসমূহ (${items.length}টি)` : `Items (${items.length})`}</span>
-              <span>৳{subtotal.toLocaleString('bn-BD')}</span>
+              <span>৳{subtotal.toLocaleString(locale === 'bn' ? 'bn-BD' : 'en-US')}</span>
             </div>
             <div className="flex justify-between text-muted-foreground">
               <span>{isBangla ? 'ডেলিভারি ফি' : 'Delivery Fee'}</span>
-              <span>৳{deliveryFee.toLocaleString('bn-BD')}</span>
+              <span>৳{deliveryFee.toLocaleString(locale === 'bn' ? 'bn-BD' : 'en-US')}</span>
             </div>
             <div className="flex justify-between font-bold text-sm text-foreground border-t border-border/40 pt-1.5">
               <span>{isBangla ? 'সর্বমোট' : 'Total Payable'}</span>
-              <span className="text-primary">৳{total.toLocaleString('bn-BD')}</span>
+              <span className="text-primary">৳{total.toLocaleString(locale === 'bn' ? 'bn-BD' : 'en-US')}</span>
             </div>
           </div>
 

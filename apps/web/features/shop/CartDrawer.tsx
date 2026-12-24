@@ -21,7 +21,7 @@ export function CartDrawer({
   onRemoveItem,
   onProceedToCheckout,
 }: CartDrawerProps) {
-  const { isBangla } = useLocale();
+  const { isBangla, locale } = useLocale();
 
   const subtotal = items.reduce((acc, item) => {
     const price = item.product.sale_price ?? item.product.price;
@@ -80,11 +80,11 @@ export function CartDrawer({
                       </h4>
                       <div className="flex items-baseline gap-1 mt-0.5">
                         <span className="text-xs font-semibold text-primary">
-                          ৳{unitPrice.toLocaleString('bn-BD')}
+                          ৳{unitPrice.toLocaleString(locale === 'bn' ? 'bn-BD' : 'en-US')}
                         </span>
                         {prod.sale_price && (
                           <span className="text-[11px] line-through text-muted-foreground">
-                            ৳{prod.price.toLocaleString('bn-BD')}
+                            ৳{prod.price.toLocaleString(locale === 'bn' ? 'bn-BD' : 'en-US')}
                           </span>
                         )}
                       </div>
@@ -114,7 +114,7 @@ export function CartDrawer({
                         </div>
 
                         <span className="text-xs font-bold text-foreground ml-auto">
-                          ৳{(unitPrice * item.quantity).toLocaleString('bn-BD')}
+                          ৳{(unitPrice * item.quantity).toLocaleString(locale === 'bn' ? 'bn-BD' : 'en-US')}
                         </span>
 
                         <button
@@ -136,15 +136,15 @@ export function CartDrawer({
             <div className="mt-4 pt-4 border-t border-border/60 flex flex-col gap-2">
               <div className="flex justify-between text-xs text-muted-foreground">
                 <span>{isBangla ? 'সাবটোটাল' : 'Subtotal'}</span>
-                <span>৳{subtotal.toLocaleString('bn-BD')}</span>
+                <span>৳{subtotal.toLocaleString(locale === 'bn' ? 'bn-BD' : 'en-US')}</span>
               </div>
               <div className="flex justify-between text-xs text-muted-foreground">
                 <span>{isBangla ? 'হোম ডেলিভারি ফি (ঢাকা)' : 'Home Delivery Fee (Dhaka)'}</span>
-                <span>৳{deliveryFee.toLocaleString('bn-BD')}</span>
+                <span>৳{deliveryFee.toLocaleString(locale === 'bn' ? 'bn-BD' : 'en-US')}</span>
               </div>
               <div className="flex justify-between text-base font-bold text-foreground border-t border-border/40 pt-2">
                 <span>{isBangla ? 'সর্বমোট' : 'Total'}</span>
-                <span className="text-primary">৳{total.toLocaleString('bn-BD')}</span>
+                <span className="text-primary">৳{total.toLocaleString(locale === 'bn' ? 'bn-BD' : 'en-US')}</span>
               </div>
 
               <div className="flex items-center gap-2 mt-3">

@@ -11,7 +11,7 @@ interface OrderHistoryCardProps {
 }
 
 export function OrderHistoryCard({ order, onCancelOrder }: OrderHistoryCardProps) {
-  const { isBangla } = useLocale();
+  const { isBangla, locale } = useLocale();
   const [isCancelModalOpen, setIsCancelModalOpen] = useState(false);
   const [cancelReason, setCancelReason] = useState('');
   const [isCancelling, setIsCancelling] = useState(false);
@@ -125,7 +125,7 @@ export function OrderHistoryCard({ order, onCancelOrder }: OrderHistoryCardProps
                 <span className="text-muted-foreground shrink-0">× {it.quantity}</span>
               </div>
               <span className="font-semibold text-foreground">
-                ৳{(it.unit_price * it.quantity).toLocaleString('bn-BD')}
+                ৳{(it.unit_price * it.quantity).toLocaleString(locale === 'bn' ? 'bn-BD' : 'en-US')}
               </span>
             </div>
           ))
@@ -165,7 +165,7 @@ export function OrderHistoryCard({ order, onCancelOrder }: OrderHistoryCardProps
               {isBangla ? 'মোট:' : 'Total:'}
             </span>
             <span className="text-base font-bold text-primary">
-              ৳{order.total.toLocaleString('bn-BD')}
+              ৳{order.total.toLocaleString(locale === 'bn' ? 'bn-BD' : 'en-US')}
             </span>
           </div>
 

@@ -19,7 +19,7 @@ interface ProductListProps {
 }
 
 export function ProductList({ products, onPlaceOrder }: ProductListProps) {
-  const { isBangla } = useLocale();
+  const { isBangla, locale } = useLocale();
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
@@ -222,7 +222,7 @@ export function ProductList({ products, onPlaceOrder }: ProductListProps) {
                 {isBangla ? 'কার্ট দেখুন' : 'View Cart'}
               </div>
               <div className="text-sm font-bold">
-                ৳{totalCartPrice.toLocaleString('bn-BD')}
+                ৳{totalCartPrice.toLocaleString(locale === 'bn' ? 'bn-BD' : 'en-US')}
               </div>
             </div>
           </button>
