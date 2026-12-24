@@ -24,9 +24,13 @@ import {
   WorkFrame,
   workRolesForPage,
 } from './dashboard';
+import { useActiveSection } from '../hooks/useActiveSection';
 import { useSession } from '../hooks/useSession';
 import { featureForPath, useAppSettings } from '../hooks/useAppSettings';
 import { loginHref } from '../lib/auth-redirect';
+
+/** Home page sections with a button in the phone bottom bar */
+const BAR_SECTIONS = ['all-services'] as const;
 
 /** Dashboards with their own page layout; the others get the role switcher from DashboardShell. */
 const STANDALONE_DASHBOARDS = {
@@ -85,6 +89,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const settings = useAppSettings(pathname);
   const path = pathname.replace(/^\/(bn|en)(?=\/|$)/, '').replace(/\/$/, '') || '/';
   const workRole = useWorkRoleFor(path);
+  const activeSection = useActiveSection(BAR_SECTIONS, path === '/');
 
   // The address decides the language, also after the browser's back and forward buttons
   const addressLocale = /^\/(bn|en)(?=\/|$)/.exec(pathname)?.[1] as Locale | undefined;
@@ -174,6 +179,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }
 
   const getActiveId = () => {
+    if (activeSection) return 'services';
     if (workRole || isConsumerPage(path) || /^\/(dashboard|admin|superadmin)(\/|$)/.test(path)) return 'mine';
     if (pathname.includes('/clinics') || pathname.includes('/map')) return 'clinics';
     if (
