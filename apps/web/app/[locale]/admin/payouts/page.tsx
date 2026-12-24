@@ -7,7 +7,7 @@
  */
 
 import React, { useEffect, useState } from 'react';
-import { useLocale } from '@pranora/i18n';
+import { useLocale, formatDate } from '@pranora/i18n';
 import { Button, Card, Chip, Input, Textarea } from '@pranora/ui';
 import {
   listAdminPayoutQueue,
@@ -16,7 +16,7 @@ import {
 } from '@pranora/api';
 
 export default function AdminPayoutsPage() {
-  const { isBangla } = useLocale();
+  const { isBangla, locale } = useLocale();
 
   const [queue, setQueue] = useState<ProviderPayoutItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -179,7 +179,7 @@ export default function AdminPayoutsPage() {
                         {item.account_details?.bankName && (
                           <span>Bank: {item.account_details.bankName} • </span>
                         )}
-                        {new Date(item.created_at).toLocaleDateString()}
+                        {formatDate(item.created_at, locale)}
                       </p>
                       {item.notes && (
                         <p className="text-xs text-content-secondary mt-1 italic">

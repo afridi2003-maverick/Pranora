@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { useLocale } from '@pranora/i18n';
+import { useLocale, formatDate } from '@pranora/i18n';
 import { Button, Card, EmptyState, Chip } from '@pranora/ui';
 import {
   listNotifications,
@@ -55,7 +55,7 @@ const MOCK_NOTIFICATIONS: NotificationItem[] = [
 ];
 
 export default function NotificationsPage() {
-  const { isBangla } = useLocale();
+  const { isBangla, locale } = useLocale();
   const { supabase, user, isConfigured, isAuthenticated } = useSession();
   const [items, setItems] = useState<NotificationItem[]>(MOCK_NOTIFICATIONS);
   const [filter, setFilter] = useState<'all' | 'unread'>('all');
@@ -225,7 +225,7 @@ export default function NotificationsPage() {
                         {body}
                       </p>
                       <div className="flex items-center justify-between text-xs text-gray-400">
-                        <span>{new Date(item.createdAt).toLocaleDateString()}</span>
+                        <span>{formatDate(item.createdAt, locale)}</span>
                         <div className="flex items-center gap-3">
                           {!item.isRead && (
                             <button

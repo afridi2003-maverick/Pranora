@@ -7,12 +7,12 @@
  */
 
 import React, { useEffect, useState } from 'react';
-import { useLocale } from '@pranora/i18n';
+import { useLocale, formatDate } from '@pranora/i18n';
 import { Button, Card, Chip, Textarea } from '@pranora/ui';
 import { listRefundRequests, processPaymentRefund, type RefundRequestItem } from '@pranora/api';
 
 export default function AdminRefundsPage() {
-  const { isBangla } = useLocale();
+  const { isBangla, locale } = useLocale();
 
   const [requests, setRequests] = useState<RefundRequestItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -172,7 +172,7 @@ export default function AdminRefundsPage() {
                         ৳{item.refund_amount}
                       </span>
                       <p className="text-[10px] text-content-secondary">
-                        {new Date(item.created_at).toLocaleDateString()}
+                        {formatDate(item.created_at, locale)}
                       </p>
                     </div>
                   </div>
