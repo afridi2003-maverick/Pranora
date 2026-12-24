@@ -64,7 +64,7 @@ flowchart TD
   ROLE -- Shelter/Vet/Provider --> PROV[Provider / shelter onboarding §8]
 ```
 
-Browsing adoption listings, the map and services works without login; login is asked when the user applies, books or reports.
+Visitors can read about every service and basic first aid on the home page. Using any service, including adoption listings, the map and the emergency page, needs an account. After login the user returns to the page they wanted. The open pages are listed in `packages/api/src/auth/access.ts`.
 
 ---
 
@@ -274,11 +274,11 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  A0[দত্তক / Adoption — no login needed] --> A1[Filters: প্রজাতি · বয়স · জেলা<br/>Species · Age · District]
+  A0[দত্তক / Adoption — login needed] --> A1[Filters: প্রজাতি · বয়স · জেলা<br/>Species · Age · District]
   A1 --> A2[Listing card → detail: photos, age, vaccinated, area, shelter ✔]
   A2 --> SAVE[♡ সেভ করুন · P1]
   A2 --> REP[ভুয়া তালিকা রিপোর্ট · P1]
-  A2 --> A3[আবেদন করুন / Apply → login if needed]
+  A2 --> A3[আবেদন করুন / Apply]
   A3 --> A4[One form: বাসার ধরন · আগের অভিজ্ঞতা · কেন নিতে চান]
   A4 --> A5[জমা হয়েছে / Submitted]
   A5 --> A6[দেখা হচ্ছে / Under review — shelter or lister, a human]
