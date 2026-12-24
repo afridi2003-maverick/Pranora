@@ -1,14 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import {
-  View,
-  Text,
-  ScrollView,
-  TouchableOpacity,
-  TextInput,
-  Modal,
-  StyleSheet,
-} from 'react-native';
-import { useLocale } from '@pranora/i18n';
+import { Modal, StyleSheet } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, TextInput } from '../theme/primitives';
+import { useLocale, formatDate } from '@pranora/i18n';
 import {
   decideAdoptionApplication,
   getReviewableAdoptionApplications,
@@ -340,7 +333,7 @@ export function AdoptionReviewScreen() {
                     </View>
                     <View style={styles.metaCol}>
                       <Text style={styles.metaLabel}>{t.appliedOn}:</Text>
-                      <Text style={styles.metaValue}>{new Date(app.createdAt).toLocaleDateString()}</Text>
+                      <Text style={styles.metaValue}>{formatDate(app.createdAt, locale)}</Text>
                     </View>
                   </View>
 

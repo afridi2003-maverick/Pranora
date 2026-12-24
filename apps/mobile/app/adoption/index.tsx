@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, TouchableOpacity } from 'react-native';
+import { View, Text, TouchableOpacity } from '../../features/theme/primitives';
 import { useRouter } from 'expo-router';
 import { useLocale } from '@pranora/i18n';
 import { AdoptionListScreen } from '../../features/adoption';
@@ -17,8 +17,8 @@ export default function AdoptionScreen() {
   return (
     <View className="flex-1 bg-white">
       {/* Top Header Banner */}
-      <View className="p-3.5 bg-green-50 border-b border-green-200 flex-row items-center justify-between">
-        <View className="flex-1 pr-2">
+      <View className="p-3.5 bg-green-50 border-b border-green-200">
+        <View>
           <Text className="text-base font-bold text-green-900">
             🐾 {isBangla ? 'দত্তক পোর্টাল (উন্মুক্ত)' : 'Public Adoption Portal'}
           </Text>
@@ -29,7 +29,7 @@ export default function AdoptionScreen() {
           </Text>
         </View>
 
-        <View className="flex-row items-center gap-2">
+        <View className="flex-row flex-wrap" style={{ gap: 8, marginTop: 10 }}>
           <TouchableOpacity
             onPress={() => router.push('/adoption/saved')}
             className="bg-rose-100 px-2.5 py-1.5 rounded-lg border border-rose-300"

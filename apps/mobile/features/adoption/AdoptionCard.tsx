@@ -1,5 +1,6 @@
 import React from 'react';
-import { View, Text, Image, TouchableOpacity } from 'react-native';
+import { Image } from 'react-native';
+import { View, Text, TouchableOpacity } from '../theme/primitives';
 import { useLocale } from '@pranora/i18n';
 import type { AdoptionListingRow } from '@pranora/api';
 import { DISTRICT_MAP } from './mockData';

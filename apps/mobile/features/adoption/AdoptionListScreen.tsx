@@ -1,11 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import {
-  View,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  ScrollView,
-} from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, ScrollView } from '../theme/primitives';
 import { useLocale } from '@pranora/i18n';
 import type { AdoptionListingRow } from '@pranora/api';
 import type { SpeciesType } from '@pranora/types';
@@ -227,7 +221,7 @@ export function AdoptionListScreen({
             ? `উপলব্ধ প্রাণী: ${filteredListings.length} টি`
             : `${filteredListings.length} pets available`}
         </Text>
-        {(selectedSpecies !== 'all' || selectedDistrictId !== null || selectedAge !== 'all' || search) && (
+        {(selectedSpecies !== 'all' || selectedDistrictId !== null || selectedAge !== 'all' || search !== '') && (
           <TouchableOpacity onPress={resetFilters}>
             <Text className="text-xs text-primary font-bold">
               ✕ {isBangla ? 'রিসেট' : 'Reset'}

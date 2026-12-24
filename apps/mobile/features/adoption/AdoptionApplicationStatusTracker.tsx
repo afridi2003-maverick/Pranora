@@ -1,14 +1,7 @@
 import React, { useState } from 'react';
-import {
-  View,
-  Text,
-  Image,
-  TouchableOpacity,
-  ScrollView,
-  ActivityIndicator,
-  StyleSheet,
-} from 'react-native';
-import { useLocale } from '@pranora/i18n';
+import { Image, StyleSheet } from 'react-native';
+import { View, Text, TouchableOpacity, ScrollView, ActivityIndicator } from '../theme/primitives';
+import { useLocale, formatDate } from '@pranora/i18n';
 import type { AdoptionApplicationWithListing } from '@pranora/api';
 import type { AdoptionApplicationStatus } from '@pranora/types';
 import {
@@ -39,7 +32,7 @@ export function AdoptionApplicationStatusTracker({
   onViewListing,
   onGoToHandover,
 }: AdoptionApplicationStatusTrackerProps) {
-  const { isBangla } = useLocale();
+  const { isBangla, locale } = useLocale();
   const [applications, setApplications] = useState<AdoptionApplicationWithListing[]>(initialApplications);
   const [withdrawingId, setWithdrawingId] = useState<string | null>(null);
   const [expandedAppId, setExpandedAppId] = useState<string | null>(null);
@@ -155,7 +148,7 @@ export function AdoptionApplicationStatusTracker({
                 </Text>
                 <Text style={styles.dateText}>
                   {isBangla ? 'আবেদন: ' : 'Applied: '}
-                  {new Date(application.created_at).toLocaleDateString()}
+                  {formatDate(application.created_at, locale)}
                 </Text>
               </View>
 
