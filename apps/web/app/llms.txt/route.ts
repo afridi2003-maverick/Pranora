@@ -11,7 +11,8 @@ export async function GET() {
 - Region & Languages: Bangladesh (bn-BD, en-BD)
 - Support: support@pranora.com.bd
 
-## Primary Services & Public Pages
+## Primary Services
+Anyone can read about the services on the home page (/bn, /en). The pages below need a free account.
 - Khamari / Livestock & Poultry Vet Care:
   - /bn/services/livestock | /en/services/livestock
   - Covers cattle (cow, buffalo), goat, sheep, and poultry (broiler, layer, duck) disease treatment, emergency calving, artificial insemination, and DLS-aligned vaccination schedules (FMD, BQ, HS, Anthrax, PPR, Ranikhet/Newcastle, Gumboro).
