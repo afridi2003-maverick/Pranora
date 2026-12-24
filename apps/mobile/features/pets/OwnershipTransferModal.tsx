@@ -1,14 +1,6 @@
 import React, { useState } from 'react';
-import {
-  View,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  Modal,
-  ScrollView,
-  ActivityIndicator,
-  Alert,
-} from 'react-native';
+import { Modal, Alert } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, ScrollView, ActivityIndicator } from '../theme/primitives';
 import { useLocale, formatDate } from '@pranora/i18n';
 import type { PetRow, PetOwnershipHistoryRow, OwnershipReason } from '@pranora/api';
 
@@ -41,7 +33,7 @@ export function OwnershipTransferModal({
   onTransfer,
   loadingHistory = false,
 }: OwnershipTransferModalProps) {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const [toUserId, setToUserId] = useState('');
   const [reason, setReason] = useState<OwnershipReason>('adoption');
   const [note, setNote] = useState('');
@@ -220,7 +212,7 @@ export function OwnershipTransferModal({
                           {t(`pets:ownership.reasons.${item.reason}` as never)}
                         </Text>
                         <Text className="text-[10px] text-gray-500">
-                          {formatDate(item.created_at)}
+                          {formatDate(item.created_at, locale)}
                         </Text>
                       </View>
                       {item.note ? (
