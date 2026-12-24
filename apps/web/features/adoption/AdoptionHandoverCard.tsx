@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { useLocale } from '@pranora/i18n';
+import { useLocale, formatDateTime } from '@pranora/i18n';
 import { Card, Button } from '@pranora/ui';
 import type { HandoverFullDetails } from './mockData';
 import { DISTRICT_MAP } from './mockData';
@@ -19,7 +19,7 @@ export function AdoptionHandoverCard({
   onConfirmHandover,
   onBack,
 }: AdoptionHandoverCardProps) {
-  const { isBangla } = useLocale();
+  const { isBangla, locale } = useLocale();
   const [details, setDetails] = useState<HandoverFullDetails>(initialDetails);
   const [isConfirming, setIsConfirming] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -178,8 +178,8 @@ export function AdoptionHandoverCard({
             <p className="text-xs text-foreground-secondary mt-1">
               {isGiverConfirmed
                 ? isBangla
-                  ? `নিশ্চিত করেছেন: ${new Date(handover.giver_confirmed_at!).toLocaleString()}`
-                  : `Confirmed: ${new Date(handover.giver_confirmed_at!).toLocaleString()}`
+                  ? `নিশ্চিত করেছেন: ${formatDateTime(handover.giver_confirmed_at!, locale)}`
+                  : `Confirmed: ${formatDateTime(handover.giver_confirmed_at!, locale)}`
                 : isBangla
                 ? 'দাতার নিশ্চিতকরণের অপেক্ষায়'
                 : 'Awaiting giver confirmation'}
@@ -204,8 +204,8 @@ export function AdoptionHandoverCard({
             <p className="text-xs text-foreground-secondary mt-1">
               {isAdopterConfirmed
                 ? isBangla
-                  ? `নিশ্চিত করেছেন: ${new Date(handover.adopter_confirmed_at!).toLocaleString()}`
-                  : `Confirmed: ${new Date(handover.adopter_confirmed_at!).toLocaleString()}`
+                  ? `নিশ্চিত করেছেন: ${formatDateTime(handover.adopter_confirmed_at!, locale)}`
+                  : `Confirmed: ${formatDateTime(handover.adopter_confirmed_at!, locale)}`
                 : isBangla
                 ? 'গ্রহীতার নিশ্চিতকরণের অপেক্ষায়'
                 : 'Awaiting adopter confirmation'}

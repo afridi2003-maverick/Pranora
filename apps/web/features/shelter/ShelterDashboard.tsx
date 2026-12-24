@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { useLocale } from '@pranora/i18n';
+import { useLocale, formatDate } from '@pranora/i18n';
 import { Button, Card, Chip } from '@pranora/ui';
 import {
   getMyShelterProfile,
@@ -492,7 +492,7 @@ export function ShelterDashboard() {
                       />
                     </div>
                     <div className="text-xs text-content-secondary">
-                      Report ID: {c.report_id} • Started: {new Date(c.created_at).toLocaleDateString()}
+                      Report ID: {c.report_id} • Started: {formatDate(c.created_at, locale)}
                     </div>
                   </div>
                   <div className="flex items-center gap-2 self-end md:self-center">
