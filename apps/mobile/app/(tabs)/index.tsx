@@ -52,11 +52,25 @@ export default function HomeScreen() {
   const scrollTo = (name: 'services' | 'emergency') =>
     scroll.current?.scrollTo({ y: sections.current[name] - insets.top - 72, animated: true });
 
+  // While the screen is still loading its positions keep moving, so follow the section until it settles
+  const pending = useRef<'services' | 'emergency' | null>(null);
+  const placeSection = (name: 'services' | 'emergency', y: number) => {
+    sections.current[name] = y;
+    if (pending.current === name) scrollTo(name);
+  };
+
   useEffect(() => {
     if (section !== 'services' && section !== 'emergency') return;
-    // The first time, wait until the sections have their positions
-    const timer = setTimeout(() => scrollTo(section), 300);
-    return () => clearTimeout(timer);
+    pending.current = section;
+    const start = setTimeout(() => scrollTo(section), 300);
+    const settled = setTimeout(() => {
+      if (pending.current === section) scrollTo(section);
+      pending.current = null;
+    }, 1500);
+    return () => {
+      clearTimeout(start);
+      clearTimeout(settled);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [section, at]);
   const card = { backgroundColor: colors.card, borderColor: colors.borderSubtle };
@@ -77,7 +91,13 @@ export default function HomeScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
-      <ScrollView ref={scroll} onScroll={handleScroll} scrollEventThrottle={32} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        ref={scroll}
+        onScroll={handleScroll}
+        onScrollBeginDrag={() => (pending.current = null)}
+        scrollEventThrottle={32}
+        showsVerticalScrollIndicator={false}
+      >
         {/* A. Hero */}
         <View
           onLayout={(e) => setHeroHeight(e.nativeEvent.layout.height)}
@@ -292,11 +312,11 @@ export default function HomeScreen() {
 
         {/* E. Services */}
         {!isAuthenticated && (
-          <View onLayout={(e) => (sections.current.emergency = e.nativeEvent.layout.y)}>
+          <View onLayout={(e) => placeSection('emergency', e.nativeEvent.layout.y)}>
             <EmergencyInfo />
           </View>
         )}
-        <View onLayout={(e) => (sections.current.services = e.nativeEvent.layout.y)}>
+        <View onLayout={(e) => placeSection('services', e.nativeEvent.layout.y)}>
           <ServicesSection navigate={navigate} />
         </View>
 
