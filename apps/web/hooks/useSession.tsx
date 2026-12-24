@@ -2,9 +2,13 @@
 
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import {
+  accountToProfile,
+  createAuthApi,
   getProfile,
   getUserRoles,
   signOut as apiSignOut,
+  type AuthAccount,
+  type AuthApiResponse,
   type ProfileRow,
   type TypedSupabaseClient,
   type UserRoleRecord,
@@ -26,6 +30,8 @@ export interface SessionContextValue {
   isAuthenticated: boolean;
   isConfigured: boolean;
   refreshSession: () => Promise<void>;
+  /** Opens the session returned by a successful login or OTP check. */
+  startSession: (response: AuthApiResponse) => Promise<void>;
   signOut: () => Promise<void>;
 }
 
@@ -68,9 +74,20 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     [supabase]
   );
 
+  // Local development without Supabase: the account comes from /api/auth/session
+  const loadLocalAccount = useCallback((account: AuthAccount | null | undefined) => {
+    setUser(account ? { id: account.id, phone: account.phone, email: account.email } : null);
+    setProfile(account ? accountToProfile(account) : null);
+    setRoles(account ? [{ user_id: account.id, role: account.role, status: 'verified' }] : []);
+  }, []);
+
   const refreshSession = useCallback(async () => {
     setIsLoading(true);
     try {
+      if (!configured) {
+        loadLocalAccount((await createAuthApi().getSession()).user);
+        return;
+      }
       const { data } = await supabase.auth.getSession();
       await loadUserDetails(data.session?.user ?? null);
     } catch {
@@ -80,10 +97,24 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     } finally {
       setIsLoading(false);
     }
-  }, [supabase, loadUserDetails]);
+  }, [supabase, configured, loadUserDetails, loadLocalAccount]);
+
+  const startSession = useCallback(
+    async (response: AuthApiResponse) => {
+      if (response.session) {
+        const { data, error } = await supabase.auth.setSession(response.session);
+        if (error) throw error;
+        await loadUserDetails(data.user);
+      } else {
+        loadLocalAccount(response.user);
+      }
+    },
+    [supabase, loadUserDetails, loadLocalAccount]
+  );
 
   useEffect(() => {
     void refreshSession();
+    if (!configured) return;
 
     const { data: subscription } = supabase.auth.onAuthStateChange((_event, session) => {
       void loadUserDetails(session?.user ?? null);
@@ -93,17 +124,18 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     return () => {
       subscription.subscription.unsubscribe();
     };
-  }, [supabase, refreshSession, loadUserDetails]);
+  }, [supabase, configured, refreshSession, loadUserDetails]);
 
   const handleSignOut = useCallback(async () => {
     try {
-      await apiSignOut(supabase);
+      if (configured) await apiSignOut(supabase);
+      else await createAuthApi().endSession();
     } finally {
       setUser(null);
       setProfile(null);
       setRoles([]);
     }
-  }, [supabase]);
+  }, [supabase, configured]);
 
   return (
     <SessionContext.Provider
@@ -116,6 +148,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
         isAuthenticated: Boolean(user),
         isConfigured: configured,
         refreshSession,
+        startSession,
         signOut: handleSignOut,
       }}
     >
