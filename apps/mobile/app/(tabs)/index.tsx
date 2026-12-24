@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Image,
   ScrollView,
@@ -11,7 +11,7 @@ import {
   type NativeSyntheticEvent,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLocale } from '@pranora/i18n';
 import { AnimatedHeadline, type HeadlineLine } from '../../features/home/AnimatedHeadline';
@@ -20,8 +20,10 @@ import { HomeFooter } from '../../features/home/HomeFooter';
 import { Pill } from '../../features/home/Pill';
 import { ScrollStatement } from '../../features/home/ScrollStatement';
 import { ServicesSection } from '../../features/home/ServicesSection';
+import { EmergencyInfo } from '../../features/home/VisitorAccess';
 import { SiteHeader } from '../../features/layout/SiteHeader';
 import { useTheme } from '../../features/theme/theme';
+import { useOpenRoute } from '../../hooks/useOpenRoute';
 import { useSession } from '../../hooks/useSession';
 import { ArrowUpRight, CalendarCheck, FileText, HeartHandshake, Siren, Sparkles } from '../../lib/icons';
 
@@ -34,7 +36,6 @@ const PARTNERS = ['DLS Vet Network', 'BVC Verified', 'SSLCommerz', 'Supabase', '
 
 /** Same sections, in the same order, as the phone layout of the web HomeDashboard. */
 export default function HomeScreen() {
-  const router = useRouter();
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
   const { isBangla } = useLocale();
@@ -44,7 +45,20 @@ export default function HomeScreen() {
   const [statementY, setStatementY] = useState(0);
   const [statementProgress, setStatementProgress] = useState(0);
 
-  const navigate = (route: string) => router.navigate(route as never);
+  const navigate = useOpenRoute();
+  const scroll = useRef<ScrollView>(null);
+  const sections = useRef({ services: 0, emergency: 0 });
+  const { section, at } = useLocalSearchParams<{ section?: 'services' | 'emergency'; at?: string }>();
+  const scrollTo = (name: 'services' | 'emergency') =>
+    scroll.current?.scrollTo({ y: sections.current[name] - insets.top - 72, animated: true });
+
+  useEffect(() => {
+    if (section !== 'services' && section !== 'emergency') return;
+    // The first time, wait until the sections have their positions
+    const timer = setTimeout(() => scrollTo(section), 300);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [section, at]);
   const card = { backgroundColor: colors.card, borderColor: colors.borderSubtle };
   const cardClear = `${colors.card}00`;
 
@@ -63,7 +77,7 @@ export default function HomeScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
-      <ScrollView onScroll={handleScroll} scrollEventThrottle={32} showsVerticalScrollIndicator={false}>
+      <ScrollView ref={scroll} onScroll={handleScroll} scrollEventThrottle={32} showsVerticalScrollIndicator={false}>
         {/* A. Hero */}
         <View
           onLayout={(e) => setHeroHeight(e.nativeEvent.layout.height)}
@@ -152,17 +166,17 @@ export default function HomeScreen() {
             <View style={styles.actions}>
               <Pill
                 arrow
-                bn="ভেট খুঁজুন"
-                en="Find a Vet"
+                bn={isAuthenticated ? 'ভেট খুঁজুন' : 'সাইন আপ করুন'}
+                en={isAuthenticated ? 'Find a Vet' : 'Sign Up'}
                 color="#10140F"
-                onPress={() => navigate('/clinics')}
+                onPress={() => navigate(isAuthenticated ? '/clinics' : '/signup')}
                 style={styles.whitePill}
               />
               <Pill
                 bn="সেবাসমূহ দেখুন"
                 en="Explore Services"
                 color="#FFFFFF"
-                onPress={() => navigate('/services')}
+                onPress={() => (isAuthenticated ? navigate('/services') : scrollTo('services'))}
                 style={styles.ghostPill}
               />
             </View>
@@ -269,7 +283,7 @@ export default function HomeScreen() {
                 bn="২৪/৭ জরুরি"
                 en="24/7 SOS"
                 color={colors.text}
-                onPress={() => navigate('/emergency')}
+                onPress={() => (isAuthenticated ? navigate('/emergency') : scrollTo('emergency'))}
                 style={[styles.sosPill, { backgroundColor: colors.elevated, borderColor: colors.borderMedium }]}
               />
             </View>
@@ -277,7 +291,14 @@ export default function HomeScreen() {
         </View>
 
         {/* E. Services */}
-        <ServicesSection navigate={navigate} />
+        {!isAuthenticated && (
+          <View onLayout={(e) => (sections.current.emergency = e.nativeEvent.layout.y)}>
+            <EmergencyInfo />
+          </View>
+        )}
+        <View onLayout={(e) => (sections.current.services = e.nativeEvent.layout.y)}>
+          <ServicesSection navigate={navigate} />
+        </View>
 
         {/* Bookings and medical records */}
         <View style={[styles.card, styles.records, card]}>
