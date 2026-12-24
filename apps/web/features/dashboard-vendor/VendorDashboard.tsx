@@ -2,13 +2,13 @@
 
 import React, { useCallback, useState } from 'react';
 import Link from 'next/link';
-import { formatCurrency, formatNumber, useLocale } from '@pranora/i18n';
+import { formatCurrency, useLocale } from '@pranora/i18n';
 import { Card } from '@pranora/ui';
 import { getMyShop, getShopOverview, type MyShop, type ShopOverview } from '@pranora/api';
+import { DashboardSection, StatCard } from '../../components/dashboard';
 import { LoadGate } from '../../components/LoadGate';
 import { useLiveData } from '../../hooks/useLiveData';
 import { useSession } from '../../hooks/useSession';
-import { WorkSection } from '../provider/WorkSection';
 import { OrderManager } from './OrderManager';
 import { ProductManager } from './ProductManager';
 import { SAMPLE_OVERVIEW, SAMPLE_SHOP } from './sampleData';
@@ -45,7 +45,7 @@ export function VendorDashboard() {
 }
 
 function VendorSections({ shop }: { shop: MyShop }) {
-  const { t, locale } = useLocale();
+  const { t } = useLocale();
   const [version, setVersion] = useState(0);
   const handleChanged = useCallback(() => setVersion((n) => n + 1), []);
 
@@ -57,20 +57,12 @@ function VendorSections({ shop }: { shop: MyShop }) {
         </p>
       )}
       <Overview shop={shop} version={version} />
-      <WorkSection id="vendor-orders" title={t('dash-work:vendor.orders.title')}>
+      <DashboardSection title={t('dash-work:vendor.orders.title')}>
         <OrderManager shop={shop} onChanged={handleChanged} />
-      </WorkSection>
-      <WorkSection id="vendor-products" title={t('dash-work:vendor.products.title')}>
+      </DashboardSection>
+      <DashboardSection title={t('dash-work:vendor.products.title')}>
         <ProductManager shop={shop} version={version} onChanged={handleChanged} />
-      </WorkSection>
-      <WorkSection id="vendor-more" title={t('dash-work:vendor.more')}>
-        <Link
-          href={`/${locale}/provider/payouts`}
-          className="flex items-center min-h-[56px] px-5 rounded-2xl border border-stroke-subtle bg-app-card text-content-primary font-semibold hover:bg-app-tinted"
-        >
-          {t('dash-work:vendor.links.payouts')}
-        </Link>
-      </WorkSection>
+      </DashboardSection>
     </div>
   );
 }
@@ -86,26 +78,21 @@ function Overview({ shop, version }: { shop: MyShop; version: number }) {
     <LoadGate state={loadState}>
       {overview && (
         <div className="space-y-2">
-          <dl className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-            <Stat label={t('dash-work:vendor.overview.newOrders')} value={formatNumber(overview.newOrders, locale)} />
-            <Stat label={t('dash-work:vendor.overview.lowStock')} value={formatNumber(overview.lowStock, locale)} />
-            <Stat
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+            <StatCard label={t('dash-work:vendor.overview.newOrders')} value={overview.newOrders} />
+            <StatCard
+              label={t('dash-work:vendor.overview.lowStock')}
+              value={overview.lowStock}
+              tone={overview.lowStock > 0 ? 'warning' : 'default'}
+            />
+            <StatCard
               label={t('dash-work:vendor.overview.monthEarnings')}
               value={formatCurrency(overview.monthEarnings, locale)}
             />
-          </dl>
+          </div>
           <p className="text-sm text-content-secondary">{t('dash-work:vendor.overview.earningsHint')}</p>
         </div>
       )}
     </LoadGate>
-  );
-}
-
-function Stat({ label, value }: { label: string; value: string }) {
-  return (
-    <Card className="p-4">
-      <dt className="text-sm text-content-secondary">{label}</dt>
-      <dd className="text-2xl font-bold text-content-primary break-words">{value}</dd>
-    </Card>
   );
 }

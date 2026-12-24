@@ -1,14 +1,13 @@
 'use client';
 
 import React, { useCallback, useState } from 'react';
-import Link from 'next/link';
-import { formatNumber, useLocale } from '@pranora/i18n';
+import { useLocale } from '@pranora/i18n';
 import { Card } from '@pranora/ui';
 import { getRescuerProfile, getRescuerTotals, type RescuerProfileRow, type RescuerTotals } from '@pranora/api';
+import { DashboardSection, StatCard } from '../../components/dashboard';
 import { LoadGate } from '../../components/LoadGate';
 import { useLiveData } from '../../hooks/useLiveData';
 import { useSession } from '../../hooks/useSession';
-import { WorkSection } from '../provider/WorkSection';
 import { ActiveCases } from './ActiveCases';
 import { AvailabilityForm } from './AvailabilityForm';
 import { CaseHistory } from './CaseHistory';
@@ -43,7 +42,7 @@ export function RescuerDashboard() {
 }
 
 function RescuerSections() {
-  const { t, locale } = useLocale();
+  const { t } = useLocale();
   const { user } = useSession();
   const [version, setVersion] = useState(0);
   const handleChanged = useCallback(() => setVersion((n) => n + 1), []);
@@ -55,35 +54,27 @@ function RescuerSections() {
 
   return (
     <div className="space-y-10">
-      <WorkSection id="rescuer-offers" title={t('dash-work:rescuer.offers.title')}>
+      <DashboardSection title={t('dash-work:rescuer.offers.title')}>
         <OfferList version={version} onChanged={handleChanged} />
-      </WorkSection>
-      <WorkSection id="rescuer-active" title={t('dash-work:rescuer.active.title')}>
+      </DashboardSection>
+      <DashboardSection title={t('dash-work:rescuer.active.title')}>
         <ActiveCases version={version} />
-      </WorkSection>
-      <WorkSection id="rescuer-availability" title={t('dash-work:rescuer.availability.title')}>
+      </DashboardSection>
+      <DashboardSection title={t('dash-work:rescuer.availability.title')}>
         <LoadGate state={profileState}>
           <AvailabilityForm profile={profile} />
         </LoadGate>
-      </WorkSection>
-      <WorkSection id="rescuer-history" title={t('dash-work:rescuer.history.title')}>
+      </DashboardSection>
+      <DashboardSection title={t('dash-work:rescuer.history.title')}>
         <Totals version={version} />
         <CaseHistory version={version} />
-      </WorkSection>
-      <WorkSection id="rescuer-more" title={t('dash-work:rescuer.more')}>
-        <Link
-          href={`/${locale}/rescue/lost-found`}
-          className="flex items-center min-h-[56px] px-5 rounded-2xl border border-stroke-subtle bg-app-card text-content-primary font-semibold hover:bg-app-tinted"
-        >
-          {t('dash-work:rescuer.links.lostFound')}
-        </Link>
-      </WorkSection>
+      </DashboardSection>
     </div>
   );
 }
 
 function Totals({ version }: { version: number }) {
-  const { t, locale } = useLocale();
+  const { t } = useLocale();
   const { user } = useSession();
   const [totals, , loadState] = useLiveData<RescuerTotals | null>(
     (client) => getRescuerTotals(client, user!.id),
@@ -93,14 +84,11 @@ function Totals({ version }: { version: number }) {
   return (
     <LoadGate state={loadState}>
       {totals && (
-        <dl className="grid grid-cols-3 gap-3">
+        <div className="grid grid-cols-3 gap-3">
           {(['active', 'finished', 'declined'] as const).map((key) => (
-            <Card key={key} className="p-3 sm:p-4">
-              <dt className="text-sm text-content-secondary">{t(`dash-work:rescuer.totals.${key}`)}</dt>
-              <dd className="text-2xl font-bold text-content-primary">{formatNumber(totals[key], locale)}</dd>
-            </Card>
+            <StatCard key={key} label={t(`dash-work:rescuer.totals.${key}`)} value={totals[key]} />
           ))}
-        </dl>
+        </div>
       )}
     </LoadGate>
   );

@@ -2,14 +2,11 @@
 
 import React from 'react';
 import { useLocale } from '@pranora/i18n';
-import { DashboardSection, DashboardShell, LinkGrid, RoleGate } from '@/components/dashboard';
+import { DashboardShell, RoleGate } from '@/components/dashboard';
+import { VendorDashboard } from '@/features/dashboard-vendor';
 
 export default function VendorDashboardPage() {
   const { t, locale } = useLocale();
-  const links = [
-    { href: `/${locale}/provider/payouts`, label: t('dash-work:vendor.links.payouts') },
-    { href: `/${locale}/shop`, label: t('dash-work:vendor.links.shop') },
-  ];
 
   return (
     <RoleGate role="vendor">
@@ -18,12 +15,11 @@ export default function VendorDashboardPage() {
         title={t('dash-work:vendor.title')}
         navItems={[
           { href: `/${locale}/dashboard/vendor`, label: t('dash-core:overview'), exact: true },
-          ...links,
+          { href: `/${locale}/provider/payouts`, label: t('dash-work:vendor.links.payouts') },
+          { href: `/${locale}/shop`, label: t('dash-work:vendor.links.shop') },
         ]}
       >
-        <DashboardSection title={t('dash-core:quickLinks')}>
-          <LinkGrid items={links} />
-        </DashboardSection>
+        <VendorDashboard />
       </DashboardShell>
     </RoleGate>
   );

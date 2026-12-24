@@ -1,17 +1,16 @@
 'use client';
 
 import React, { useCallback, useMemo, useState } from 'react';
-import Link from 'next/link';
 import { useLocale } from '@pranora/i18n';
 import { Button } from '@pranora/ui';
 import { getDoctorWorkplace, type DoctorVisit, type DoctorWorkplace } from '@pranora/api';
+import { DashboardSection } from '../../components/dashboard';
 import { LoadGate } from '../../components/LoadGate';
 import { useLiveData } from '../../hooks/useLiveData';
 import { useSession } from '../../hooks/useSession';
 import { toDhakaDate } from '../../lib/booking';
 import { VideoCallRoom } from '../calls';
 import { NoClinicNotice } from '../provider/NoClinicNotice';
-import { WorkSection } from '../provider/WorkSection';
 import { OnlineConsultList } from './OnlineConsultList';
 import { PatientModal } from './PatientModal';
 import { SAMPLE_WORKPLACE, sampleOnline, sampleRequests, sampleToday } from './sampleData';
@@ -38,7 +37,7 @@ export function DoctorDashboard() {
 }
 
 function DoctorSections({ workplace }: { workplace: DoctorWorkplace }) {
-  const { t, locale, isBangla } = useLocale();
+  const { t, isBangla } = useLocale();
   const [version, setVersion] = useState(0);
   const [patientId, setPatientId] = useState<string | null>(null);
   const [call, setCall] = useState<DoctorVisit | null>(null);
@@ -73,30 +72,18 @@ function DoctorSections({ workplace }: { workplace: DoctorWorkplace }) {
     );
   }
 
-  const links = [
-    // The clinic-wide booking list and the earnings belong to the clinic's owner.
-    ...(workplace.ownedProviderId
-      ? [
-          { href: 'bookings', key: 'bookings' },
-          { href: 'payouts', key: 'earnings' },
-        ]
-      : []),
-    ...(workplace.locationId ? [{ href: 'schedule', key: 'schedule' }] : []),
-    ...(workplace.vetId ? [{ href: 'prescription', key: 'prescription' }] : []),
-  ];
-
   return (
     <div className="space-y-10">
-      <WorkSection id="doctor-requests" title={t('dash-work:doctor.requests')}>
+      <DashboardSection title={t('dash-work:doctor.requests')}>
         <VisitList
           {...shared}
           query={{ statuses: ['pending'] }}
           emptyText={t('dash-work:doctor.empty.requests')}
           sample={samples.requests}
         />
-      </WorkSection>
+      </DashboardSection>
 
-      <WorkSection id="doctor-today" title={t('dash-work:doctor.today')}>
+      <DashboardSection title={t('dash-work:doctor.today')}>
         <VisitList
           {...shared}
           showQueue
@@ -109,38 +96,21 @@ function DoctorSections({ workplace }: { workplace: DoctorWorkplace }) {
           emptyText={t('dash-work:doctor.empty.today')}
           sample={samples.today}
         />
-      </WorkSection>
+      </DashboardSection>
 
-      <WorkSection id="doctor-online" title={t('dash-work:doctor.online')}>
+      <DashboardSection title={t('dash-work:doctor.online')}>
         <VisitList
           {...shared}
           query={{ statuses: ['confirmed', 'in_progress'], types: ['online'], from: today.toISOString() }}
           emptyText={t('dash-work:doctor.empty.online')}
           sample={samples.online}
         />
-      </WorkSection>
+      </DashboardSection>
 
       {workplace.vetId && (
-        <WorkSection id="doctor-consults" title={t('dash-work:doctor.consults')}>
+        <DashboardSection title={t('dash-work:doctor.consults')}>
           <OnlineConsultList vetId={workplace.vetId} />
-        </WorkSection>
-      )}
-
-      {links.length > 0 && (
-        <WorkSection id="doctor-more" title={t('dash-work:doctor.more')}>
-          <ul className="grid sm:grid-cols-2 gap-3">
-            {links.map(({ href, key }) => (
-              <li key={key}>
-                <Link
-                  href={`/${locale}/provider/${href}`}
-                  className="flex items-center min-h-[56px] px-5 rounded-2xl border border-stroke-subtle bg-app-card text-content-primary font-semibold hover:bg-app-tinted"
-                >
-                  {t(`dash-work:doctor.links.${key}`)}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </WorkSection>
+        </DashboardSection>
       )}
 
       {patientId && <PatientModal petId={patientId} onClose={() => setPatientId(null)} />}
