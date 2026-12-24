@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { useLocale } from '@pranora/i18n';
-import { ConfirmModal, Skeleton } from '@pranora/ui';
+import { ConfirmModal } from '@pranora/ui';
 import { PetList, PetForm } from '../../../features/pets';
 import {
   addPet,
@@ -10,7 +10,6 @@ import {
   editPet,
   getPetOwnershipHistory,
   listBreeds,
-  listMyPets,
   transferPetOwnership,
   type AddPetPayload,
   type BreedRow,
@@ -19,6 +18,8 @@ import {
   type PetRow,
 } from '@pranora/api';
 import { useSession } from '../../../hooks/useSession';
+import { useMyPets } from '../../../hooks/useMyPets';
+import { LoadGate } from '../../../components/LoadGate';
 import { useToast } from '../../../components/ToastProvider';
 
 const MOCK_BREEDS: BreedRow[] = [
@@ -106,17 +107,13 @@ const INITIAL_HISTORY: Record<string, PetOwnershipHistoryRow[]> = {
 
 export default function PetsPage() {
   const { t, isBangla } = useLocale();
-  const { supabase, isAuthenticated, isConfigured, isLoading: sessionLoading } = useSession();
+  const { supabase, isLive, isDemo } = useSession();
   const { showToast } = useToast();
 
-  const useLiveApi = isConfigured && isAuthenticated;
-
-  const [pets, setPets] = useState<PetRow[]>(INITIAL_MOCK_PETS);
+  const { pets, setPets, petsState } = useMyPets(INITIAL_MOCK_PETS);
   const [breeds, setBreeds] = useState<BreedRow[]>(MOCK_BREEDS);
   const [historyStore, setHistoryStore] =
     useState<Record<string, PetOwnershipHistoryRow[]>>(INITIAL_HISTORY);
-  const [loading, setLoading] = useState(true);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [view, setView] = useState<'list' | 'add' | 'edit'>('list');
   const [selectedPet, setSelectedPet] = useState<PetRow | null>(null);
   const [petToDelete, setPetToDelete] = useState<PetRow | null>(null);
@@ -124,53 +121,20 @@ export default function PetsPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
-    if (sessionLoading) return;
+    if (!isLive) return;
     let active = true;
-
-    async function loadData() {
-      setErrorMsg(null);
-      if (!useLiveApi) {
-        setPets(INITIAL_MOCK_PETS);
-        setBreeds(MOCK_BREEDS);
-        setLoading(false);
-        return;
-      }
-
-      setLoading(true);
-      try {
-        const [petsRes, breedsRes] = await Promise.all([
-          listMyPets(supabase),
-          listBreeds(supabase),
-        ]);
-        if (!active) return;
-
-        if (petsRes.error) {
-          setErrorMsg(petsRes.error);
-        } else {
-          setPets(petsRes.data);
-        }
-
-        if (!breedsRes.error && breedsRes.data.length > 0) {
-          setBreeds(breedsRes.data);
-        }
-      } catch (err) {
-        if (!active) return;
-        setErrorMsg(err instanceof Error ? err.message : 'Failed to load pets');
-      } finally {
-        if (active) setLoading(false);
-      }
-    }
-
-    void loadData();
+    listBreeds(supabase).then((res) => {
+      if (active && !res.error && res.data.length > 0) setBreeds(res.data);
+    });
     return () => {
       active = false;
     };
-  }, [sessionLoading, useLiveApi, supabase]);
+  }, [isLive, supabase]);
 
   const handleAddSubmit = async (payload: AddPetPayload) => {
     setIsSubmitting(true);
     try {
-      if (useLiveApi) {
+      if (isLive) {
         const res = await addPet(supabase, payload);
         if (res.error || !res.data) {
           showToast({
@@ -225,7 +189,7 @@ export default function PetsPage() {
     if (!selectedPet) return { error: 'No pet selected' };
     setIsSubmitting(true);
     try {
-      if (useLiveApi) {
+      if (isLive) {
         const res = await editPet(supabase, { id: selectedPet.id, ...payload });
         if (res.error || !res.data) {
           showToast({
@@ -271,7 +235,7 @@ export default function PetsPage() {
     if (!petToDelete) return;
     setIsDeleting(true);
     try {
-      if (useLiveApi) {
+      if (isLive) {
         const res = await deletePet(supabase, petToDelete.id);
         if (!res.success) {
           showToast({
@@ -304,7 +268,7 @@ export default function PetsPage() {
     reason: OwnershipReason;
     note?: string;
   }) => {
-    if (useLiveApi) {
+    if (isLive) {
       const res = await transferPetOwnership(supabase, {
         pet_id,
         to_user_id,
@@ -340,7 +304,7 @@ export default function PetsPage() {
   };
 
   const handleFetchHistory = async (petId: string) => {
-    if (useLiveApi) {
+    if (isLive) {
       const res = await getPetOwnershipHistory(supabase, petId);
       return res.data;
     }
@@ -348,29 +312,15 @@ export default function PetsPage() {
   };
 
   return (
-    <div className="min-h-screen bg-app-bg">
-      <main className="max-w-6xl mx-auto px-4 py-8 space-y-4">
-        {!useLiveApi && !sessionLoading && (
-          <div className="px-4 py-2.5 rounded-xl border border-amber-300 bg-amber-50 dark:bg-amber-900/30 text-amber-900 dark:text-amber-200 text-xs font-medium">
-            {isBangla
-              ? 'ডেমো মোড: আপনার নিজস্ব পোষা প্রাণী সংরক্ষণ করতে লগইন করুন।'
-              : 'Demo mode: Sign in with a connected Supabase project to persist your real pets.'}
-          </div>
-        )}
+    <>
+      {!isLive && !isDemo && petsState.status === 'ready' && (
+        <div className="px-4 py-2.5 rounded-xl border border-warning-line bg-warning-soft text-warning text-sm font-medium">
+          {t('pets:demoNotice')}
+        </div>
+      )}
 
-        {errorMsg && (
-          <div className="p-3 rounded-lg border border-red-200 bg-red-50 dark:bg-red-900/30 text-red-700 dark:text-red-200 text-sm">
-            {errorMsg}
-          </div>
-        )}
-
-        {loading ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {[1, 2, 3].map((i) => (
-              <Skeleton key={i} className="h-48 w-full rounded-xl" />
-            ))}
-          </div>
-        ) : view === 'list' ? (
+      <LoadGate state={petsState}>
+        {view === 'list' ? (
           <PetList
             pets={pets}
             onAddPet={() => {
@@ -397,7 +347,7 @@ export default function PetsPage() {
             isSubmitting={isSubmitting}
           />
         )}
-      </main>
+      </LoadGate>
 
       <ConfirmModal
         isOpen={Boolean(petToDelete)}
@@ -410,6 +360,6 @@ export default function PetsPage() {
         variant="danger"
         loading={isDeleting}
       />
-    </div>
+    </>
   );
 }

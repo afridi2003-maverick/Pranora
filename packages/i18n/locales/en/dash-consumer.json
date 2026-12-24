@@ -1,0 +1,89 @@
+{
+  "title": "My dashboard",
+  "links": {
+    "pets": "My pets",
+    "bookings": "My bookings",
+    "reminders": "Reminders",
+    "vaccination": "Vaccines",
+    "orders": "Shop orders",
+    "adoption": "Adoption applications",
+    "reports": "My rescue reports",
+    "medical": "Health records",
+    "notifications": "Notifications"
+  },
+  "seeAll": "See all",
+  "attention": {
+    "title": "Needs your attention",
+    "today": "Booking today at {{time}}, {{clinic}}",
+    "vaccines": "Overdue vaccines: {{count}}",
+    "unpaid": "Payment not finished: {{clinic}} ({{code}})",
+    "incomplete": "We could not check everything. Try again in the sections below."
+  },
+  "start": {
+    "title": "Add your first pet",
+    "text": "Then you can book vets, follow vaccines and set reminders, all from this page."
+  },
+  "pets": {
+    "title": "My pets",
+    "add": "Add pet"
+  },
+  "quick": {
+    "title": "Quick actions",
+    "vet": "Book a vet",
+    "rescue": "Report a rescue",
+    "shop": "Pet shop",
+    "assistant": "AI assistant",
+    "emergency": "Emergency"
+  },
+  "bookings": {
+    "title": "Next bookings",
+    "empty": "No upcoming bookings",
+    "noTime": "Time not set yet",
+    "payNow": "Pay now",
+    "change": "Reschedule or cancel"
+  },
+  "vaccines": {
+    "title": "Vaccines due",
+    "empty": "No vaccines due",
+    "overdue": "Overdue",
+    "due": "Upcoming"
+  },
+  "reminders": {
+    "title": "Reminders",
+    "empty": "No reminders set",
+    "add": "Set a reminder",
+    "missed": "Not done yet"
+  },
+  "orders": {
+    "title": "Recent shop orders",
+    "empty": "No orders yet",
+    "status": {
+      "placed": "Placed",
+      "confirmed": "Confirmed",
+      "shipped": "On the way",
+      "delivered": "Delivered",
+      "cancelled": "Cancelled",
+      "returned": "Returned"
+    }
+  },
+  "adoption": {
+    "title": "Adoption applications",
+    "empty": "No applications yet",
+    "browse": "See animals for adoption",
+    "closedListing": "Listing no longer available"
+  },
+  "reports": {
+    "title": "Rescue and lost or found reports",
+    "empty": "No reports yet",
+    "status": {
+      "submitted": "Submitted",
+      "under_review": "Being reviewed",
+      "assigned": "Rescuer assigned",
+      "rescue_in_progress": "Rescue in progress",
+      "closed": "Closed",
+      "rejected": "Not accepted",
+      "duplicate": "Already reported"
+    }
+  },
+  "subtitle": "Your animals, bookings and orders in one place."
+}

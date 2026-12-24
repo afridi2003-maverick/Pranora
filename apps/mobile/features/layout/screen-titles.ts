@@ -2,6 +2,7 @@
 export const SCREEN_TITLES: Record<string, { bn: string; en: string }> = {
   '(auth)/login': { bn: 'লগইন', en: 'Sign In' },
   '(auth)/signup': { bn: 'সাইন আপ', en: 'Sign Up' },
+  '(auth)/verify-email': { bn: 'ইমেইল যাচাই', en: 'Verify Email' },
   'admin/audit': { bn: 'অডিট লগ', en: 'Audit Log' },
   'admin/moderation': { bn: 'মডারেশন', en: 'Moderation' },
   'admin/payouts': { bn: 'পেআউট তালিকা', en: 'Payout Queue' },

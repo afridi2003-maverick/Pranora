@@ -1,0 +1,211 @@
+import React from 'react';
+import { useLocale } from '@pranora/i18n';
+import {
+  AlertCircle,
+  Bell,
+  CalendarCheck,
+  ClipboardList,
+  Clock,
+  FileText,
+  Flag,
+  Heart,
+  HeartHandshake,
+  History,
+  LayoutDashboard,
+  Megaphone,
+  Package,
+  PawPrint,
+  RotateCcw,
+  Settings,
+  ShieldCheck,
+  ShoppingBag,
+  Siren,
+  Smartphone,
+  Stethoscope,
+  Syringe,
+  User,
+  Users,
+  Video,
+  Wallet,
+  type LucideIcon,
+} from '@pranora/ui';
+import { useDashboardAccess } from '../../hooks/useDashboardAccess';
+import type { WorkRole } from '../../lib/dashboardRoles';
+import type { DashboardNavGroup } from './DashboardShell';
+
+type Item = [path: string, labelKey: string, Icon: LucideIcon, exact?: boolean];
+type Group = [groupKey: string | null, items: Item[]];
+
+const CONSUMER: Group[] = [
+  [null, [['dashboard/consumer', 'dash-core:overview', LayoutDashboard, true]]],
+  [
+    'pets',
+    [
+      ['pets', 'dash-consumer:links.pets', PawPrint],
+      ['medical', 'dash-consumer:links.medical', FileText],
+      ['vaccination', 'dash-consumer:links.vaccination', Syringe],
+      ['reminders', 'dash-consumer:links.reminders', CalendarCheck],
+    ],
+  ],
+  [
+    'orders',
+    [
+      ['bookings', 'dash-consumer:links.bookings', ClipboardList],
+      ['shop/orders', 'dash-consumer:links.orders', Package],
+    ],
+  ],
+  [
+    'community',
+    [
+      ['adoption/applications', 'dash-consumer:links.adoption', Heart],
+      ['rescue/status', 'dash-consumer:links.reports', HeartHandshake],
+    ],
+  ],
+  ['messages', [['notifications', 'dash-consumer:links.notifications', Bell]]],
+];
+
+const ADMIN_WORK: Group[] = [
+  [
+    'queues',
+    [
+      ['admin/rescue-queue', 'dash-admin:nav.rescue-queue', Siren],
+      ['admin/verifications', 'dash-admin:nav.verifications', ShieldCheck],
+      ['admin/moderation', 'dash-admin:nav.moderation', Flag],
+      ['admin/refunds', 'dash-admin:nav.refunds', RotateCcw],
+      ['admin/payouts', 'dash-admin:nav.payouts', Wallet],
+    ],
+  ],
+  [
+    'manage',
+    [
+      ['admin/users', 'dash-admin:nav.users', Users],
+      ['admin/content', 'dash-admin:nav.content', FileText],
+      ['admin/announcements', 'dash-admin:nav.announcements', Megaphone],
+    ],
+  ],
+];
+
+const ADMIN: Group[] = [
+  [null, [['admin', 'dash-core:overview', LayoutDashboard, true]]],
+  ...ADMIN_WORK,
+  ['history', [['admin/audit', 'dash-admin:nav.audit', History]]],
+];
+
+/** Everything an admin has as well, so a super admin works from one menu. */
+const SUPER_ADMIN: Group[] = [
+  [
+    null,
+    [
+      ['superadmin', 'dash-core:overview', LayoutDashboard, true],
+      ['admin', 'dash-admin:super.nav.work', AlertCircle, true],
+    ],
+  ],
+  ...ADMIN_WORK,
+  [
+    'platform',
+    [
+      ['superadmin/admins', 'dash-admin:super.nav.admins', User],
+      ['superadmin/settings', 'dash-admin:super.nav.settings', Settings],
+      ['superadmin/app-release', 'dash-admin:super.nav.app-release', Smartphone],
+      ['superadmin/audit', 'dash-admin:super.nav.audit', History],
+    ],
+  ],
+];
+
+const WORK: Record<WorkRole, Group[]> = {
+  doctor: [
+    [null, [['dashboard/doctor', 'dash-core:overview', LayoutDashboard, true]]],
+    [
+      'appointments',
+      [
+        ['provider/bookings', 'dash-work:doctor.links.bookings', ClipboardList],
+        ['dashboard/doctor/online', 'dash-work:doctor.links.online', Video],
+        ['provider/schedule', 'dash-work:doctor.links.schedule', CalendarCheck],
+      ],
+    ],
+    ['patients', [['provider/prescription', 'dash-work:doctor.links.prescription', FileText]]],
+    [
+      'clinic',
+      [
+        ['provider/dashboard', 'dash-work:doctor.links.clinic', Stethoscope],
+        ['provider/payouts', 'dash-work:doctor.links.payouts', Wallet],
+      ],
+    ],
+  ],
+  vendor: [
+    [null, [['dashboard/vendor', 'dash-core:overview', LayoutDashboard, true]]],
+    [
+      'shop',
+      [
+        ['dashboard/vendor/orders', 'dash-work:vendor.links.orders', ClipboardList],
+        ['dashboard/vendor/products', 'dash-work:vendor.links.products', Package],
+        ['shop', 'dash-work:vendor.links.shop', ShoppingBag],
+      ],
+    ],
+    ['money', [['provider/payouts', 'dash-work:vendor.links.payouts', Wallet]]],
+  ],
+  rescuer: [
+    [null, [['dashboard/rescuer', 'dash-core:overview', LayoutDashboard, true]]],
+    [
+      'work',
+      [
+        ['rescue/assignments', 'dash-work:rescuer.links.cases', Siren],
+        ['dashboard/rescuer/availability', 'dash-work:rescuer.links.availability', Clock],
+      ],
+    ],
+    [
+      'rescueCommunity',
+      [
+        ['rescue/lost-found', 'dash-work:rescuer.links.lostFound', HeartHandshake],
+        ['rescue/report', 'dash-work:rescuer.links.report', Megaphone],
+      ],
+    ],
+  ],
+};
+
+/** The work dashboards whose menu has this page. Empty when it belongs to none of them. */
+export function workRolesForPage(path: string): WorkRole[] {
+  const page = path.replace(/^\/|\/$/g, '');
+  // A case opens from the rescuer's list, so it keeps that menu
+  if (page.startsWith('rescue/cases/')) return ['rescuer'];
+  return (Object.keys(WORK) as WorkRole[]).filter((role) =>
+    WORK[role].some(([, items]) => items.some(([itemPath]) => itemPath === page))
+  );
+}
+
+/** Pages that open beside the consumer menu, without the language in front. */
+const CONSUMER_PAGES = new Set(
+  CONSUMER.flatMap(([, items]) => items.map(([path]) => `/${path}`)).concat('/bookings/reminders')
+);
+
+export function isConsumerPage(path: string): boolean {
+  return CONSUMER_PAGES.has(path.replace(/\/$/, ''));
+}
+
+function useMenu(groups: Group[]): DashboardNavGroup[] {
+  const { t, locale } = useLocale();
+  return groups.map(([key, items]) => ({
+    label: key ? t(`dash-core:groups.${key}`) : undefined,
+    items: items.map(([path, labelKey, Icon, exact]) => ({
+      href: `/${locale}/${path}`,
+      label: t(labelKey),
+      icon: <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />,
+      exact,
+    })),
+  }));
+}
+
+export function useConsumerMenu(): DashboardNavGroup[] {
+  return useMenu(CONSUMER);
+}
+
+export function useWorkMenu(role: WorkRole): DashboardNavGroup[] {
+  return useMenu(WORK[role]);
+}
+
+/** The menu for the admin and super admin areas, and whose it is. */
+export function useAdminMenu(): { role: 'admin' | 'superadmin'; menu: DashboardNavGroup[] } {
+  const { access } = useDashboardAccess();
+  const isSuper = access.allowed.includes('superadmin');
+  return { role: isSuper ? 'superadmin' : 'admin', menu: useMenu(isSuper ? SUPER_ADMIN : ADMIN) };
+}

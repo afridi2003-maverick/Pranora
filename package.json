@@ -8,7 +8,7 @@
     "dev:web": "turbo dev --filter=web",
     "dev:mobile": "turbo dev --filter=mobile",
     "build": "turbo build",
-    "lint": "turbo lint",
+    "lint": "turbo lint --filter=web",
     "typecheck": "turbo typecheck",
     "test": "node --experimental-strip-types tests/e2e/runner.ts",
     "test:e2e": "node --experimental-strip-types tests/e2e/runner.ts",

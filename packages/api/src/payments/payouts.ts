@@ -58,22 +58,18 @@ export interface ProcessPayoutParams {
  * Get provider revenue, commission and withdrawal balance summary.
  */
 export async function getProviderEarnings(
-  client: TypedSupabaseClient,
+  client: TypedSupabaseClient | null,
   providerId: string
 ): Promise<ProviderEarningsSummary> {
   if (client) {
-    try {
-      const { data, error } = await (client.rpc as any)('get_provider_earnings_summary', {
-        p_provider_id: providerId,
-      });
-      if (error) throw error;
-      if (data) return data as ProviderEarningsSummary;
-    } catch {
-      // Fallback
-    }
+    const { data, error } = await (client.rpc as any)('get_provider_earnings_summary', {
+      p_provider_id: providerId,
+    });
+    if (error) throw new Error(error.message);
+    return data as ProviderEarningsSummary;
   }
 
-  // Realistic mock summary
+  // Demo mode only: summary
   return {
     providerId,
     grossEarnings: 45000,
@@ -91,25 +87,21 @@ export async function getProviderEarnings(
  * Submit a withdrawal/payout request for provider earnings.
  */
 export async function requestProviderPayout(
-  client: TypedSupabaseClient,
+  client: TypedSupabaseClient | null,
   params: RequestPayoutParams
 ): Promise<{ success: boolean; payoutId: string; message: string }> {
   const { providerId, amount, method, accountDetails, notes } = params;
 
   if (client) {
-    try {
-      const { data, error } = await (client.rpc as any)('request_provider_payout', {
-        p_provider_id: providerId,
-        p_amount: amount,
-        p_method: method,
-        p_account_details: accountDetails,
-        p_notes: notes || null,
-      });
-      if (error) throw error;
-      return data;
-    } catch {
-      // Fallback
-    }
+    const { data, error } = await (client.rpc as any)('request_provider_payout', {
+      p_provider_id: providerId,
+      p_amount: amount,
+      p_method: method,
+      p_account_details: accountDetails,
+      p_notes: notes || null,
+    });
+    if (error) throw new Error(error.message);
+    return data;
   }
 
   return {
@@ -123,22 +115,18 @@ export async function requestProviderPayout(
  * List payouts for a specific provider.
  */
 export async function listProviderPayouts(
-  client: TypedSupabaseClient,
+  client: TypedSupabaseClient | null,
   providerId: string
 ): Promise<ProviderPayoutItem[]> {
   if (client) {
-    try {
-      const { data, error } = await (client as any)
-        .from('provider_payouts')
-        .select('*')
-        .eq('provider_id', providerId)
-        .order('created_at', { ascending: false });
+    const { data, error } = await (client as any)
+      .from('provider_payouts')
+      .select('*')
+      .eq('provider_id', providerId)
+      .order('created_at', { ascending: false });
 
-      if (error) throw error;
-      return (data || []) as ProviderPayoutItem[];
-    } catch {
-      // Fallback
-    }
+    if (error) throw new Error(error.message);
+    return (data || []) as ProviderPayoutItem[];
   }
 
   return [
@@ -198,36 +186,32 @@ export async function listProviderPayouts(
  * List all pending payouts across providers for Administrator processing queue.
  */
 export async function listAdminPayoutQueue(
-  client: TypedSupabaseClient,
+  client: TypedSupabaseClient | null,
   options: { status?: PayoutStatus | 'all'; limit?: number } = {}
 ): Promise<ProviderPayoutItem[]> {
   const { status = 'all', limit = 50 } = options;
 
   if (client) {
-    try {
-      let query = (client as any)
-        .from('provider_payouts')
-        .select(`
-          *,
-          providers:provider_id ( name_en, name_bn )
-        `)
-        .order('created_at', { ascending: false })
-        .limit(limit);
+    let query = (client as any)
+      .from('provider_payouts')
+      .select(`
+        *,
+        providers:provider_id ( name_en, name_bn )
+      `)
+      .order('created_at', { ascending: false })
+      .limit(limit);
 
-      if (status !== 'all') {
-        query = query.eq('status', status);
-      }
-
-      const { data, error } = await query;
-      if (error) throw error;
-
-      return (data || []).map((row: any) => ({
-        ...row,
-        provider_name: row.providers?.name_bn || row.providers?.name_en || 'Clinic',
-      }));
-    } catch {
-      // Fallback
+    if (status !== 'all') {
+      query = query.eq('status', status);
     }
+
+    const { data, error } = await query;
+    if (error) throw new Error(error.message);
+
+    return (data || []).map((row: any) => ({
+      ...row,
+      provider_name: row.providers?.name_bn || row.providers?.name_en || 'Clinic',
+    }));
   }
 
   return [
@@ -274,24 +258,20 @@ export async function listAdminPayoutQueue(
  * Process a payout (Admin approval or completion).
  */
 export async function processProviderPayout(
-  client: TypedSupabaseClient,
+  client: TypedSupabaseClient | null,
   params: ProcessPayoutParams
 ): Promise<{ success: boolean; payoutId: string; status: string }> {
   const { payoutId, action, reference, notes } = params;
 
   if (client) {
-    try {
-      const { data, error } = await (client.rpc as any)('process_provider_payout', {
-        p_payout_id: payoutId,
-        p_action: action,
-        p_reference: reference || null,
-        p_notes: notes || null,
-      });
-      if (error) throw error;
-      return data;
-    } catch {
-      // Fallback
-    }
+    const { data, error } = await (client.rpc as any)('process_provider_payout', {
+      p_payout_id: payoutId,
+      p_action: action,
+      p_reference: reference || null,
+      p_notes: notes || null,
+    });
+    if (error) throw new Error(error.message);
+    return data;
   }
 
   return {

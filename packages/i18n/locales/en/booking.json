@@ -59,7 +59,9 @@
     "cutoffNotice": "Free cancellation available until {{cutoff}}",
     "reasonLabel": "Reason for Cancellation",
     "reasonPlaceholder": "Please choose or describe why you are cancelling...",
-    "submitting": "Cancelling..."
+    "submitting": "Cancelling...",
+    "window": "You can change or cancel up to {{hours}} hours before the visit.",
+    "cutoffClosed": "Too late to change online (less than {{hours}} hours to go)."
   },
   "reschedule": {
     "label": "Reschedule",
@@ -70,7 +72,8 @@
     "reasonPlaceholder": "e.g., Change in schedule, pet not available...",
     "success": "Appointment rescheduled successfully!",
     "submitting": "Rescheduling...",
-    "cutoffPassed": "Rescheduling is locked within {{cutoff}} hours of the appointment."
+    "cutoffPassed": "Rescheduling is locked within {{cutoff}} hours of the appointment.",
+    "serialNotice": "Your new serial will be {{serial}}."
   },
   "payment": {
     "method": "Payment Method",
@@ -87,7 +90,10 @@
     "paid": "Paid",
     "pending": "Pending",
     "receipt": "Cash Receipt",
-    "receiptNotice": "Cash collected at reception desk"
+    "receiptNotice": "Cash collected at reception desk",
+    "bkashDesc": "Pay from your bKash account",
+    "nagadDesc": "Pay from your Nagad account",
+    "cardDesc": "Card or internet banking"
   },
   "summary": {
     "clinic": "Clinic",
@@ -105,14 +111,26 @@
     "back": "Back",
     "submit": "Confirm & Book",
     "viewBookings": "View My Bookings",
-    "backToClinic": "Back to Clinic"
+    "backToClinic": "Back to Clinic",
+    "chooseClinic": "Choose a clinic"
   },
   "errors": {
     "selectService": "Please select a service to proceed",
     "selectSlot": "Please select a time slot",
     "selectSerial": "Please select an available serial number",
     "bookingFailed": "Failed to complete booking. Please try again.",
-    "noLocation": "No clinic selected. Please choose a clinic first."
+    "noLocation": "No clinic selected. Please choose a clinic first.",
+    "signIn": "Sign in to book. The clinic needs to know who is coming.",
+    "slotTaken": "That time is no longer available. Please choose another.",
+    "closed": "The clinic is closed on this date. Please choose another.",
+    "notAccepting": "This clinic is not accepting bookings right now.",
+    "blocked": "This account cannot make bookings. Please contact support.",
+    "slotsFailed": "Could not load available times. Please try again.",
+    "retry": "Try again",
+    "cutoffPassed": "The clinic's deadline for changes has passed. Please call the clinic.",
+    "cancelFailed": "The booking was not cancelled. Please try again.",
+    "rescheduleFailed": "The booking was not moved. Please try again.",
+    "updateFailed": "That did not work. The booking has not changed. Please try again."
   },
   "provider": {
     "title": "Clinic Bookings & Schedule",
@@ -142,7 +160,9 @@
       "confirmed": "No confirmed bookings",
       "inProgress": "No visits currently in progress",
       "completed": "No past visits recorded"
-    }
+    },
+    "noClinic": "You have not registered a clinic yet.",
+    "registerClinic": "Register a clinic"
   },
   "bookingReminders": {
     "title": "Appointment Reminders",
@@ -157,5 +177,35 @@
       "sent": "Sent",
       "cancelled": "Muted"
     }
+  },
+  "review": {
+    "needVisit": "You can review this clinic after a completed visit booked here."
+  },
+  "consult": {
+    "awaitingPayment": "The call opens after the fee is paid. Your request is waiting for payment.",
+    "noVets": "No vets are offering online calls right now."
+  },
+  "online": {
+    "payNow": "Pay online",
+    "opening": "Opening the payment page...",
+    "payAgain": "Try payment again",
+    "checkAgain": "Check again",
+    "startFailed": "The payment page could not be opened. Please try again.",
+    "bookingSavedPayFailed": "Your booking is saved, but the payment page could not be opened. Try again, or pay at the clinic.",
+    "orderSavedPayFailed": "Your order is saved, but the payment page could not be opened. You can pay when it is delivered.",
+    "paidTitle": "Payment received",
+    "paidText": "Thank you. Your payment is confirmed.",
+    "pendingTitle": "Checking your payment",
+    "pendingText": "We have not received confirmation yet. This can take a minute. Please do not pay again.",
+    "cancelledTitle": "Payment cancelled",
+    "cancelledText": "You have not been charged.",
+    "failedTitle": "Payment not completed",
+    "failedText": "The payment did not go through. If money left your account, contact support with the number below.",
+    "notFound": "We could not find this payment.",
+    "transaction": "Transaction ID",
+    "amountPaid": "Amount paid",
+    "amountDue": "Amount",
+    "toBookings": "View my bookings",
+    "toShop": "Back to the shop"
   }
 }

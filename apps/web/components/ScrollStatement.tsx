@@ -68,7 +68,7 @@ export function ScrollStatement({ textBn, textEn }: ScrollStatementProps) {
                   useCssScroll
                     ? 'statement-word-css inline-block transition-colors duration-300'
                     : `inline-block transition-colors duration-300 ${
-                        isLit ? 'text-content-primary' : 'text-content-disabled'
+                        isLit ? 'text-content-primary' : 'text-content-secondary'
                       }`
                 }
                 style={

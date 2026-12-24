@@ -7,6 +7,8 @@ import type {
 } from '@pranora/validation';
 
 export type { ProviderDashboardStats, SerialQueueItem };
+export * from './doctor';
+export * from './doctorRules';
 
 // ── Types ───────────────────────────────────────────────────────────────────
 
@@ -63,44 +65,62 @@ export interface RegisterProviderResponse {
 
 // ── Client Methods ──────────────────────────────────────────────────────────
 
-/** Register a new provider business via register_provider RPC */
+/** Register a new provider business together with its opening hours and services */
 export async function registerProvider(
   client: TypedSupabaseClient,
   input: ProviderOnboardingInput
 ): Promise<RegisterProviderResponse> {
-  const formattedHours = input.hours.map((h) => ({
-    weekday: h.weekday,
-    open_time: h.openTime,
-    close_time: h.closeTime,
-  }));
-
-  const { data, error } = await (client.rpc as unknown as (fn: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: unknown }>)(
-    'register_provider',
-    {
-      p_type: input.type,
-      p_name_en: input.name,
-      p_name_bn: input.nameBn ?? null,
-      p_phone: input.phone,
-      p_email: input.email || null,
-      p_trade_license_no: input.tradeLicenseNo || null,
-      p_website: input.website || null,
-      p_address_en: input.address,
-      p_address_bn: input.addressBn ?? null,
-      p_latitude: input.latitude ?? 23.8103,
-      p_longitude: input.longitude ?? 90.4125,
-      p_upazila_id: input.upazilaId ?? null,
-      p_is_24h: input.is24h,
-      p_has_emergency: input.hasEmergency,
-      p_offers_home_visit: input.offersHomeVisit,
-      p_cancel_cutoff_hours: input.cancelCutoffHours,
-      p_species_treated: input.speciesTreated,
-      p_hours: formattedHours,
-      p_documents: input.documents,
-    }
-  );
+  const { data, error } = await (client as any).rpc('register_provider_with_services', {
+    p_provider: {
+      type: input.type,
+      name_en: input.name,
+      name_bn: input.nameBn || null,
+      phone: input.phone,
+      email: input.email || null,
+      trade_license_no: input.tradeLicenseNo || null,
+      website: input.website || null,
+      address_en: input.address,
+      address_bn: input.addressBn || null,
+      latitude: input.latitude,
+      longitude: input.longitude,
+      upazila_id: input.upazilaId ?? null,
+      is_24h: input.is24h,
+      has_emergency: input.hasEmergency,
+      offers_home_visit: input.offersHomeVisit,
+      cancel_cutoff_hours: input.cancelCutoffHours,
+      species_treated: input.speciesTreated,
+      hours: input.hours
+        .filter((h) => !h.isClosed)
+        .map((h) => ({ weekday: h.weekday, open_time: h.openTime, close_time: h.closeTime })),
+      documents: input.documents,
+    },
+    p_services: input.services.map((s) => ({
+      service_id: s.serviceId,
+      price: s.price,
+      duration_min: s.durationMinutes,
+    })),
+  });
 
   if (error) throw error;
   return data as RegisterProviderResponse;
+}
+
+export interface ServiceOption {
+  id: number;
+  name_en: string;
+  name_bn: string;
+}
+
+/** Catalogue services a business can sell; rescue and adoption are not sold. */
+export async function listSellableServices(client: TypedSupabaseClient): Promise<ServiceOption[]> {
+  const { data, error } = await (client as any)
+    .from('services')
+    .select('id, name_en, name_bn')
+    .eq('is_active', true)
+    .not('slug', 'in', '(shelter_intake,rescue_report,list_for_adoption,adopt_pet)')
+    .order('sort_order');
+  if (error) throw error;
+  return data ?? [];
 }
 
 /** Fetch provider profile owned by the current authenticated user */
@@ -114,6 +134,8 @@ export async function getMyProviderProfile(
     .from('providers' as any)
     .select('*')
     .eq('owner_user_id', user.user.id)
+    .order('created_at', { ascending: true })
+    .limit(1)
     .maybeSingle();
 
   if (error) throw error;
@@ -135,6 +157,28 @@ export async function getMyProviderLocations(
   return (data ?? []) as unknown as ProviderLocationRow[];
 }
 
+export interface MyClinic {
+  provider: ProviderRow;
+  location: ProviderLocationRow;
+}
+
+/** The signed-in person's clinic and its first branch, or null when they have none. */
+export async function getMyClinic(client: TypedSupabaseClient): Promise<MyClinic | null> {
+  const provider = await getMyProviderProfile(client);
+  if (!provider) return null;
+  const [location] = await getMyProviderLocations(client, provider.id);
+  return location ? { provider, location } : null;
+}
+
+/** Start and end of today in Dhaka, where the clinics are, whatever the device clock says. */
+function dhakaDay(): { start: Date; end: Date } {
+  const date = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Dhaka' });
+  return {
+    start: new Date(`${date}T00:00:00+06:00`),
+    end: new Date(`${date}T23:59:59.999+06:00`),
+  };
+}
+
 /**
  * PRV-2: Fetch dashboard metric summary for a provider location
  */
@@ -142,10 +186,7 @@ export async function getProviderDashboardSummary(
   client: TypedSupabaseClient,
   locationId: string
 ): Promise<ProviderDashboardStats> {
-  const todayStart = new Date();
-  todayStart.setHours(0, 0, 0, 0);
-  const todayEnd = new Date();
-  todayEnd.setHours(23, 59, 59, 999);
+  const { start: todayStart, end: todayEnd } = dhakaDay();
 
   const { data: bookings, error } = await client
     .from('bookings' as any)
@@ -166,15 +207,14 @@ export async function getProviderDashboardSummary(
     .filter((b) => b.payment_status === 'paid' && b.price != null)
     .reduce((acc, curr) => acc + Number(curr.price || 0), 0);
 
-  // Lowest incomplete serial is currently serving
-  const activeSerials = serialBookings.filter((b) => b.status !== 'completed' && b.status !== 'cancelled_by_owner');
-  const currentServing = activeSerials.length > 0
-    ? Math.min(...activeSerials.map((s) => s.serial_no ?? 1))
-    : 1;
+  const activeSerials = serialBookings.filter((b) =>
+    ['pending', 'confirmed', 'in_progress'].includes(b.status)
+  );
+  const currentServing = activeSerials.find((b) => b.status === 'in_progress')?.serial_no ?? undefined;
 
   return {
     todayAppointmentsCount: todayAppointments.length,
-    activeSerialsCount: serialBookings.length,
+    activeSerialsCount: activeSerials.length,
     currentServingSerial: currentServing,
     todayRevenue,
     pendingRequestsCount: pending.length,
@@ -189,8 +229,7 @@ export async function getProviderSerialQueue(
   client: TypedSupabaseClient,
   locationId: string
 ): Promise<SerialQueueItem[]> {
-  const todayStart = new Date();
-  todayStart.setHours(0, 0, 0, 0);
+  const { start: todayStart, end: todayEnd } = dhakaDay();
 
   const { data, error } = await client
     .from('bookings' as any)
@@ -198,6 +237,8 @@ export async function getProviderSerialQueue(
     .eq('location_id', locationId)
     .eq('type', 'serial')
     .gte('starts_at', todayStart.toISOString())
+    .lte('starts_at', todayEnd.toISOString())
+    .in('status', ['pending', 'confirmed', 'in_progress', 'completed'])
     .order('serial_no', { ascending: true });
 
   if (error) throw error;

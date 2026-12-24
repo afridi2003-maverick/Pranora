@@ -3,6 +3,7 @@
 // Admin verification, audit logs, urgent rescue queue, and content moderation
 
 export * from './moderation';
+export * from './app-release';
 
 import type { TypedSupabaseClient } from '../client';
 import type {
@@ -91,7 +92,6 @@ export interface PendingRoleRequest {
   verified_by: string | null;
   // joined from profiles
   full_name: string | null;
-  full_name_bn: string | null;
   phone: string | null;
   avatar_url: string | null;
 }
@@ -151,7 +151,7 @@ export async function listPendingRoleRequests(
     .select(
       `user_id, role, status, created_at, verified_at, verified_by,
        profiles!user_roles_user_id_fkey (
-         full_name, full_name_bn, phone, avatar_url
+         full_name, phone, avatar_url
        )`
     )
     .eq('status', 'pending')
@@ -174,7 +174,6 @@ export async function listPendingRoleRequests(
     verified_at: row.verified_at,
     verified_by: row.verified_by,
     full_name: row.profiles?.full_name ?? null,
-    full_name_bn: row.profiles?.full_name_bn ?? null,
     phone: row.profiles?.phone ?? null,
     avatar_url: row.profiles?.avatar_url ?? null,
   }));
@@ -305,7 +304,7 @@ export async function verifyRoleRequest(
         : `Your ${roleEn} verification request was rejected. Please contact support for more info.`,
     },
     channels: ['in_app'],
-  }).catch(() => {});
+  }).catch((err) => console.error('Verification notice was not sent', err));
 }
 
 /**
@@ -358,7 +357,7 @@ export async function verifyProvider(
           : 'Your institution verification request was rejected. Contact support for details.',
       },
       channels: ['in_app'],
-    }).catch(() => {});
+    }).catch((err) => console.error('Verification notice was not sent', err));
   }
 }
 

@@ -1,16 +1,17 @@
 'use client';
 
 import React, { useState } from 'react';
-import { useLocale } from '@pranora/i18n';
-import { Card, Button } from '@pranora/ui';
+import { formatNumber, useLocale } from '@pranora/i18n';
+import { Button, Card, Chip } from '@pranora/ui';
 import type { RescueStatus, RescueOutcome } from '@pranora/types';
+import { formatDateTime } from '../../lib/booking';
+import { CASE_STATUS_KEY } from './caseStatus';
 import type { RescueCaseFullDetails } from './caseDetailMockData';
 import { CaseUpdateTimeline } from './CaseUpdateTimeline';
 import { AddCaseUpdateForm } from './AddCaseUpdateForm';
 import { CloseCaseOutcomeModal } from './CloseCaseOutcomeModal';
 import { UrgentReportAlertBanner } from './UrgentReportAlertBanner';
 import { DuplicateReportsCard } from './DuplicateReportsCard';
-import { getMockDuplicatesForReport } from './caseDetailMockData';
 import type { PotentialDuplicateReport } from '@pranora/api';
 
 interface RescueCaseDetailsProps {
@@ -29,7 +30,10 @@ interface RescueCaseDetailsProps {
     pet_id?: string | null;
   }) => Promise<{ error?: string }>;
   onCloseCaseClick?: () => void;
-  onMergeDuplicate?: (duplicateId: string, targetId: string) => Promise<{ success: boolean; error?: string }>;
+  onMergeDuplicate?: (
+    duplicateId: string,
+    targetId: string
+  ) => Promise<{ success: boolean; error?: string }>;
 }
 
 export function RescueCaseDetails({
@@ -40,7 +44,7 @@ export function RescueCaseDetails({
   onCloseCaseClick,
   onMergeDuplicate,
 }: RescueCaseDetailsProps) {
-  const { isBangla } = useLocale();
+  const { t, locale, isBangla } = useLocale();
   const [details, setDetails] = useState<RescueCaseFullDetails>(initialDetails);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isCloseModalOpen, setIsCloseModalOpen] = useState(false);
@@ -133,7 +137,9 @@ export function RescueCaseDetails({
         author_name: isBangla ? 'উদ্ধারকারী দল' : 'Rescue Team',
         author_role: 'rescuer',
         status: 'closed' as RescueStatus,
-        note: `[Case Closed] Outcome: ${payload.outcome}. ${payload.note || ''}`,
+        note: [t(`dash-work:rescuer.outcome.${payload.outcome}`), payload.note]
+          .filter(Boolean)
+          .join('. '),
         photos: [],
         created_at: closedTimestamp,
       };
@@ -160,74 +166,58 @@ export function RescueCaseDetails({
   const isClosed = rescueCase.status === 'closed';
 
   return (
-    <div className="space-y-6 max-w-4xl mx-auto">
+    <div className="space-y-6">
       {/* Urgent Report Alert & 15-min Escalation Window (RSC-6) */}
       <UrgentReportAlertBanner report={report} />
 
       {/* Potential Duplicate Reports Detection & Merge (RSC-8) */}
       <DuplicateReportsCard
         currentReport={report}
-        duplicates={initialDuplicates ?? getMockDuplicatesForReport(report.id)}
+        duplicates={initialDuplicates}
         onMergeDuplicate={handleMergeDuplicate}
       />
 
       {/* 1. Header Card */}
-      <Card className="p-6 bg-white dark:bg-neutral-900 border-stroke-subtle shadow-sm space-y-4">
+      <Card className="p-4 sm:p-6 border-stroke-subtle space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-stroke-subtle">
           <div className="flex items-center gap-3">
-            <span className="text-3xl">
-              {report.kind === 'injured'
-                ? '🚑'
-                : report.kind === 'lost'
-                ? '🔍'
-                : report.kind === 'found'
-                ? '🐾'
-                : '📦'}
-            </span>
             <div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-xl sm:text-2xl font-bold text-foreground capitalize">
-                  {report.species} · {report.kind}
-                </h1>
-                <span
-                  className={`px-2.5 py-0.5 rounded-full text-xs font-semibold capitalize ${
-                    isClosed
-                      ? 'bg-neutral-200 dark:bg-neutral-800 text-neutral-800 dark:text-neutral-200'
-                      : 'bg-green-50 dark:bg-green-950/40 text-green-800 dark:text-green-300 border border-green-200 dark:border-green-800'
-                  }`}
-                >
-                  {rescueCase.status.replace('_', ' ')}
-                </span>
-              </div>
-              <p className="text-xs font-mono text-neutral-500 mt-0.5">
-                Case ID: {rescueCase.id} · Report ID: {report.id}
+              <h2 className="text-xl font-bold text-content-primary">
+                {t(`pets:species.${report.species}`)} · {t(`rescue:report.types.${report.kind}`)}
+              </h2>
+              <p className="text-sm text-content-secondary mt-0.5 break-all">
+                {isBangla ? 'কেস নম্বর' : 'Case number'}: {rescueCase.id}
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
-            <span
-              className={`text-xs px-3 py-1 rounded-full font-bold uppercase ${
+          <div className="flex flex-wrap items-center gap-2">
+            <Chip
+              variant="status"
+              statusType={isClosed ? 'completed' : 'confirmed'}
+              label={t(`rescue:caseStatus.${CASE_STATUS_KEY[rescueCase.status]}`)}
+            />
+            <Chip
+              variant="status"
+              statusType={
                 report.urgency === 'critical'
-                  ? 'bg-red-600 text-white animate-pulse'
+                  ? 'emergency'
                   : report.urgency === 'high'
-                  ? 'bg-amber-600 text-white'
-                  : 'bg-green-700 text-white'
-              }`}
-            >
-              {report.urgency}
-            </span>
+                    ? 'pending'
+                    : 'neutral'
+              }
+              label={t(`dash-work:rescuer.urgency.${report.urgency}`)}
+            />
 
             {!isClosed && (
               <Button
-                variant="danger"
-                size="sm"
+                variant="secondary"
                 onClick={() => {
                   if (onCloseCaseClick) onCloseCaseClick();
                   else setIsCloseModalOpen(true);
                 }}
               >
-                🔒 {isBangla ? 'কেস সম্পন্ন করুন' : 'Close Case'}
+                {isBangla ? 'কেস সম্পন্ন করুন' : 'Close Case'}
               </Button>
             )}
           </div>
@@ -235,29 +225,30 @@ export function RescueCaseDetails({
 
         {/* Closed Outcome Showcase Banner */}
         {isClosed && rescueCase.outcome && (
-          <div className="p-4 rounded-xl bg-green-50 dark:bg-green-950/40 border border-green-300 dark:border-green-800 space-y-2">
+          <div className="p-4 rounded-xl bg-app-tinted border border-stroke-medium space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <span className="text-2xl">🏆</span>
                 <div>
-                  <h4 className="text-sm font-bold text-green-900 dark:text-green-200">
-                    {isBangla ? 'কেস সম্পন্ন ও ফলাফল রেকর্ডকৃত' : 'Case Closed with Recorded Outcome'}
-                  </h4>
-                  <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-green-200 dark:bg-green-800 text-green-900 dark:text-green-100 uppercase">
-                    {rescueCase.outcome}
+                  <h3 className="text-base font-bold text-accent">
+                    {isBangla
+                      ? 'কেস সম্পন্ন ও ফলাফল রেকর্ডকৃত'
+                      : 'Case Closed with Recorded Outcome'}
+                  </h3>
+                  <span className="text-sm font-bold px-2.5 py-0.5 rounded-full bg-app-tinted text-accent">
+                    {t(`dash-work:rescuer.outcome.${rescueCase.outcome}`)}
                   </span>
                 </div>
               </div>
               {rescueCase.closed_at && (
-                <span className="text-xs text-green-700 dark:text-green-400">
-                  🕒 {new Date(rescueCase.closed_at).toLocaleString(isBangla ? 'bn-BD' : 'en-US')}
+                <span className="text-sm text-accent">
+                  {formatDateTime(rescueCase.closed_at, isBangla)}
                 </span>
               )}
             </div>
 
             {rescueCase.outcome_note && (
-              <p className="text-xs text-green-800 dark:text-green-300 italic pt-1">
-                "{rescueCase.outcome_note}"
+              <p className="text-sm text-accent italic pt-1">
+                &ldquo;{rescueCase.outcome_note}&rdquo;
               </p>
             )}
           </div>
@@ -267,19 +258,28 @@ export function RescueCaseDetails({
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {/* Photos */}
           <div className="md:col-span-1 space-y-2">
-            <h4 className="text-xs font-semibold text-neutral-500 uppercase">
+            <h3 className="text-sm font-semibold text-content-secondary">
               {isBangla ? 'রিপোর্টকৃত ছবি' : 'Report Photos'}
-            </h4>
+            </h3>
             {report.photos && report.photos.length > 0 ? (
               <div className="grid grid-cols-2 gap-2">
                 {report.photos.map((src, i) => (
-                  <div key={i} className="aspect-square rounded-xl overflow-hidden border border-stroke-subtle">
-                    <img src={src} alt="Animal" className="w-full h-full object-cover" />
+                  <div
+                    key={i}
+                    className="aspect-square rounded-xl overflow-hidden border border-stroke-subtle"
+                  >
+                    <img
+                      src={src}
+                      alt={t('dash-work:common.photoAlt', {
+                        number: formatNumber(i + 1, locale),
+                      })}
+                      className="w-full h-full object-cover"
+                    />
                   </div>
                 ))}
               </div>
             ) : (
-              <div className="aspect-video rounded-xl bg-neutral-100 dark:bg-neutral-800 flex items-center justify-center text-xs text-neutral-400">
+              <div className="aspect-video rounded-xl bg-app-elevated flex items-center justify-center text-sm text-content-secondary">
                 {isBangla ? 'ছবি নেই' : 'No photos'}
               </div>
             )}
@@ -288,25 +288,25 @@ export function RescueCaseDetails({
           {/* Details & Location */}
           <div className="md:col-span-2 space-y-3">
             <div>
-              <h4 className="text-xs font-semibold text-neutral-500 uppercase mb-1">
+              <h3 className="text-sm font-semibold text-content-secondary mb-1">
                 {isBangla ? 'ঘটনাস্থল ও এলাকা' : 'Incident Location'}
-              </h4>
-              <p className="text-sm font-semibold text-foreground flex items-center gap-1.5">
-                <span>📍</span> {report.area_text || (isBangla ? 'এলাকা নির্ধারিত নয়' : 'Location unspecified')}
+              </h3>
+              <p className="text-base font-semibold text-content-primary">
+                {report.area_text || (isBangla ? 'এলাকা নির্ধারিত নয়' : 'Location unspecified')}
               </p>
               {Boolean(report.location) && (
-                <p className="text-xs font-mono text-neutral-400 mt-0.5">
-                  Coordinates: {String(report.location)}
+                <p className="text-sm font-mono text-content-secondary mt-0.5">
+                  {isBangla ? 'সঠিক অবস্থান' : 'Exact place'}: {String(report.location)}
                 </p>
               )}
             </div>
 
             {report.description && (
               <div>
-                <h4 className="text-xs font-semibold text-neutral-500 uppercase mb-1">
+                <h3 className="text-sm font-semibold text-content-secondary mb-1">
                   {isBangla ? 'প্রাথমিক বিবরণ' : 'Initial Description'}
-                </h4>
-                <p className="text-xs text-neutral-700 dark:text-neutral-300 leading-relaxed bg-neutral-50 dark:bg-neutral-800/40 p-3 rounded-xl border border-stroke-subtle">
+                </h3>
+                <p className="text-base text-content-primary leading-relaxed bg-app-elevated p-3 rounded-xl border border-stroke-subtle">
                   {report.description}
                 </p>
               </div>
@@ -314,18 +314,20 @@ export function RescueCaseDetails({
 
             {/* Confidential Hotline for Rescuer / Admin */}
             {report.contact_phone && (
-              <div className="p-3 rounded-xl bg-green-50 dark:bg-green-950/30 border border-green-200 dark:border-green-800/60 flex items-center justify-between">
+              <div className="p-3 rounded-xl bg-app-tinted border border-stroke-medium flex items-center justify-between">
                 <div>
-                  <span className="text-xs font-semibold text-green-900 dark:text-green-300 block">
-                    📞 {isBangla ? 'রিপোর্টার হটলাইন (গোপনীয়)' : 'Reporter Direct Contact (Confidential)'}
+                  <span className="text-sm font-semibold text-accent block">
+                    {isBangla
+                      ? 'রিপোর্টার হটলাইন (গোপনীয়)'
+                      : 'Reporter Direct Contact (Confidential)'}
                   </span>
-                  <span className="font-mono text-sm font-bold text-green-800 dark:text-green-400">
+                  <span className="font-mono text-sm font-bold text-accent">
                     {report.contact_phone}
                   </span>
                 </div>
                 <a
                   href={`tel:${report.contact_phone}`}
-                  className="px-3 py-1.5 rounded-lg bg-green-700 text-white font-semibold text-xs hover:bg-green-800"
+                  className="inline-flex min-h-[48px] shrink-0 items-center px-5 rounded-pill bg-green-700 text-white font-semibold text-base hover:bg-green-800"
                 >
                   {isBangla ? 'কল করুন' : 'Call Reporter'}
                 </a>

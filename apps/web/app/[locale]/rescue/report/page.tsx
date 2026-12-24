@@ -5,8 +5,15 @@ import { useRouter } from 'next/navigation';
 import { useLocale } from '@pranora/i18n';
 import { Button, Card } from '@pranora/ui';
 import { AnimalReportForm } from '../../../../features/rescue';
-import { createAnimalReport, listMyPets, type CreateReportPayload, type PetRow } from '@pranora/api';
+import {
+  createAnimalReport,
+  listMyPets,
+  type CreateReportPayload,
+  type PetRow,
+} from '@pranora/api';
 import { useSession } from '../../../../hooks/useSession';
+import { SignInNotice } from '../../../../components/SignInNotice';
+import { PageHeading, useWorkRole } from '../../../../components/dashboard';
 
 const MOCK_USER_PETS: PetRow[] = [
   {
@@ -61,14 +68,22 @@ const MOCK_USER_PETS: PetRow[] = [
 
 export default function RescueReportPage() {
   const router = useRouter();
-  const { isBangla, locale } = useLocale();
-  const { supabase, user, isConfigured, isAuthenticated } = useSession();
-  const [pets, setPets] = useState<PetRow[]>(MOCK_USER_PETS);
+  const { t, isBangla, locale } = useLocale();
+  const { supabase, user, isLive, isAuthenticated, isLoading } = useSession();
+  const isInDashboard = useWorkRole() !== null;
+  // Inside the dashboard, the page heading is the h1
+  const Title = isInDashboard ? 'h2' : 'h1';
+  const [pets, setPets] = useState<PetRow[]>([]);
   const [submittedReportId, setSubmittedReportId] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
-    if (!isConfigured || !isAuthenticated) return;
+    if (isLoading) return;
+    if (!isLive) {
+      setPets(MOCK_USER_PETS);
+      return;
+    }
+    if (!isAuthenticated) return;
     let active = true;
     async function loadPets() {
       const res = await listMyPets(supabase);
@@ -79,25 +94,29 @@ export default function RescueReportPage() {
     return () => {
       active = false;
     };
-  }, [isConfigured, isAuthenticated, supabase]);
+  }, [isLive, isLoading, isAuthenticated, supabase]);
 
-  const handleSubmit = async (payload: CreateReportPayload): Promise<{ error?: string; reportId?: string }> => {
+  const handleSubmit = async (
+    payload: CreateReportPayload
+  ): Promise<{ error?: string; reportId?: string }> => {
     setIsSubmitting(true);
     try {
-      if (isConfigured && isAuthenticated && user) {
+      if (isLive) {
+        // Never claim a report was sent when nobody received it
+        if (!isAuthenticated || !user) return { error: t('rescue:report.signIn') };
         const created = await createAnimalReport(supabase, user.id, payload);
         setSubmittedReportId(created.id);
         return { reportId: created.id };
       }
 
-      // Demo fallback when offline/unauthenticated
+      // Demo mode only
       await new Promise((resolve) => setTimeout(resolve, 400));
       const generatedId = `rep-${Date.now().toString(36)}`;
       setSubmittedReportId(generatedId);
       return { reportId: generatedId };
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'Failed to submit animal report';
-      return { error: message };
+      console.error('Animal report failed:', err);
+      return { error: t('rescue:report.failed') };
     } finally {
       setIsSubmitting(false);
     }
@@ -108,75 +127,83 @@ export default function RescueReportPage() {
   };
 
   return (
-    <div className="min-h-screen bg-neutral-50 dark:bg-neutral-950 text-foreground">
-      <main className="max-w-3xl mx-auto px-4 py-8">
-        {/* Emergency Notice Banner */}
-        <div className="mb-6 p-4 rounded-xl border border-red-200 dark:border-red-900/60 bg-red-50/70 dark:bg-red-950/30 flex items-start gap-3">
-          <span className="text-2xl flex-shrink-0">🚨</span>
-          <div>
-            <h2 className="text-sm font-bold text-red-900 dark:text-red-200">
-              {isBangla ? 'জরুরি উদ্ধার ও প্রাথমিক সতর্কতা' : 'Urgent Emergency Notice'}
-            </h2>
-            <p className="text-xs text-red-700 dark:text-red-300 mt-0.5">
-              {isBangla
-                ? 'প্রাণীর জীবন যদি অবিলম্বে ঝুঁকিপূর্ণ হয় তবে জাতীয় জরুরি সেবা ৯৯৯ অথবা নিকটস্থ ভেটেরিনারি হাসপাতালে তাৎক্ষণিক কল করুন।'
-                : 'If an animal is critically wounded or facing immediate life threat, contact emergency helpline (999) or local vet directly.'}
-            </p>
-          </div>
+    <div className="text-content-primary">
+      {isInDashboard && (
+        <div className="mb-6">
+          <PageHeading
+            title={t('dash-work:rescuer.reportPage.title')}
+            text={t('dash-work:rescuer.reportPage.text')}
+          />
         </div>
+      )}
+      {/* Emergency Notice Banner */}
+      <div className="mb-6 p-4 rounded-xl border border-danger-line bg-danger-soft flex items-start gap-3">
+        <span className="text-2xl flex-shrink-0">🚨</span>
+        <div>
+          <h2 className="text-sm font-bold text-danger">
+            {isBangla ? 'জরুরি উদ্ধার ও প্রাথমিক সতর্কতা' : 'Urgent Emergency Notice'}
+          </h2>
+          <p className="text-xs text-danger mt-0.5">
+            {isBangla
+              ? 'প্রাণীর জীবন যদি অবিলম্বে ঝুঁকিপূর্ণ হয় তবে জাতীয় জরুরি সেবা ৯৯৯ অথবা নিকটস্থ ভেটেরিনারি হাসপাতালে তাৎক্ষণিক কল করুন।'
+              : 'If an animal is critically wounded or facing immediate life threat, contact emergency helpline (999) or local vet directly.'}
+          </p>
+        </div>
+      </div>
 
-        {submittedReportId ? (
-          <Card className="p-8 text-center max-w-xl mx-auto border-green-200 dark:border-green-800 bg-white dark:bg-neutral-900 shadow-sm">
-            <div className="w-16 h-16 bg-green-100 dark:bg-green-900/50 text-green-700 dark:text-green-300 rounded-full flex items-center justify-center text-3xl mx-auto mb-4">
-              ✓
-            </div>
-            <h1 className="text-2xl font-bold text-green-800 dark:text-green-300 mb-2">
-              {isBangla ? 'রিপোর্টটি সফলভাবে জমা হয়েছে' : 'Report Submitted Successfully'}
-            </h1>
-            <p className="text-sm text-neutral-600 dark:text-neutral-400 mb-4">
-              {isBangla
-                ? 'আমাদের দল ও নিকটস্থ রেসকিউ স্বেচ্ছাসেবকরা অবিলম্বে তথ্যটি যাচাই করবেন।'
-                : 'Our verified responder network and local shelters have been notified for review.'}
-            </p>
+      {submittedReportId ? (
+        <Card className="p-8 text-center max-w-xl mx-auto border-stroke-medium bg-app-card shadow-sm">
+          <div className="w-16 h-16 bg-app-tinted text-accent rounded-full flex items-center justify-center text-3xl mx-auto mb-4">
+            ✓
+          </div>
+          <Title className="text-2xl font-bold text-accent mb-2">
+            {isBangla ? 'রিপোর্টটি সফলভাবে জমা হয়েছে' : 'Report Submitted Successfully'}
+          </Title>
+          <p className="text-sm text-content-secondary mb-4">
+            {isBangla
+              ? 'আমাদের দল ও নিকটস্থ রেসকিউ স্বেচ্ছাসেবকরা অবিলম্বে তথ্যটি যাচাই করবেন।'
+              : 'Our verified responder network and local shelters have been notified for review.'}
+          </p>
 
-            <div className="inline-block px-4 py-2 bg-neutral-100 dark:bg-neutral-800 rounded-lg text-xs font-mono text-neutral-700 dark:text-neutral-300 mb-6">
-              {isBangla ? 'রিপোর্ট ট্র্যাকিং আইডি: ' : 'Report ID: '}
-              <span className="font-bold">{submittedReportId}</span>
-            </div>
+          <div className="inline-block px-4 py-2 bg-app-elevated rounded-lg text-xs font-mono text-content-primary mb-6">
+            {isBangla ? 'রিপোর্ট ট্র্যাকিং আইডি: ' : 'Report ID: '}
+            <span className="font-bold">{submittedReportId}</span>
+          </div>
 
-            <div className="flex flex-wrap justify-center gap-3">
-              <Button
-                variant="primary"
-                onClick={() => router.push(`/${locale}/rescue/status?id=${submittedReportId}`)}
-              >
-                🔍 {isBangla ? 'অগ্রগতি ট্র্যাক করুন' : 'Track Status'}
-              </Button>
-              <Button variant="secondary" onClick={handleReset}>
-                {isBangla ? 'নতুন রিপোর্ট করুন' : 'Submit Another Report'}
-              </Button>
-            </div>
-          </Card>
-        ) : (
-          <div className="bg-white dark:bg-neutral-900 rounded-2xl border border-stroke-subtle shadow-sm p-6 sm:p-8">
+          <div className="flex flex-wrap justify-center gap-3">
+            <Button
+              variant="primary"
+              onClick={() => router.push(`/${locale}/rescue/status?id=${submittedReportId}`)}
+            >
+              🔍 {isBangla ? 'অগ্রগতি ট্র্যাক করুন' : 'Track Status'}
+            </Button>
+            <Button variant="secondary" onClick={handleReset}>
+              {isBangla ? 'নতুন রিপোর্ট করুন' : 'Submit Another Report'}
+            </Button>
+          </div>
+        </Card>
+      ) : (
+        <div className="bg-app-card rounded-2xl border border-stroke-subtle shadow-sm p-6 sm:p-8">
+          {!isInDashboard && (
             <div className="mb-6 pb-4 border-b border-stroke-subtle">
-              <h1 className="text-2xl font-bold text-foreground">
+              <h1 className="text-2xl font-bold text-content-primary">
                 🐾 {isBangla ? 'প্রাণীর রিপোর্ট দাখিল করুন' : 'Report an Animal'}
               </h1>
-              <p className="text-sm text-neutral-600 dark:text-neutral-400 mt-1">
+              <p className="text-sm text-content-secondary mt-1">
                 {isBangla
                   ? 'আহত, হারিয়ে যাওয়া, খুঁজে পাওয়া বা পরিত্যক্ত যেকোনো প্রাণীর বিবরণ জমা দিন।'
                   : 'Report injured, lost, found, or abandoned animals to activate local rescue and volunteer networks.'}
               </p>
             </div>
+          )}
 
-            <AnimalReportForm
-              userPets={pets}
-              onSubmit={handleSubmit}
-              isSubmitting={isSubmitting}
-            />
-          </div>
-        )}
-      </main>
+          {isLive && !isLoading && !isAuthenticated && (
+            <SignInNotice message={t('rescue:report.signIn')} className="mb-6" />
+          )}
+
+          <AnimalReportForm userPets={pets} onSubmit={handleSubmit} isSubmitting={isSubmitting} />
+        </div>
+      )}
     </div>
   );
 }

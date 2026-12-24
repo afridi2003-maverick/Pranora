@@ -5,13 +5,10 @@ import { useLocale, formatDate } from '@pranora/i18n';
 import { Card, Button } from '@pranora/ui';
 import type { AdoptionApplicationWithListing } from '@pranora/api';
 import type { AdoptionApplicationStatus } from '@pranora/types';
-import {
-  MOCK_MY_APPLICATIONS,
-  DISTRICT_MAP,
-} from './mockData';
+import { DISTRICT_MAP } from '../../lib/districts';
 
 interface AdoptionApplicationStatusTrackerProps {
-  initialApplications?: AdoptionApplicationWithListing[];
+  initialApplications: AdoptionApplicationWithListing[];
   onWithdrawApplication?: (applicationId: string) => Promise<{ success: boolean; error?: string }>;
   onViewListing?: (listingId: string) => void;
   onGoToHandover?: (listingId: string) => void;
@@ -28,21 +25,27 @@ const STATUS_STEPS: {
 ];
 
 export function AdoptionApplicationStatusTracker({
-  initialApplications = MOCK_MY_APPLICATIONS,
+  initialApplications,
   onWithdrawApplication,
   onViewListing,
   onGoToHandover,
 }: AdoptionApplicationStatusTrackerProps) {
-  const { isBangla, locale } = useLocale();
+  const { t, isBangla, locale } = useLocale();
   const [applications, setApplications] = useState<AdoptionApplicationWithListing[]>(initialApplications);
+  const [errorId, setErrorId] = useState<string | null>(null);
   const [withdrawingId, setWithdrawingId] = useState<string | null>(null);
   const [expandedAppId, setExpandedAppId] = useState<string | null>(null);
 
   const handleWithdraw = async (applicationId: string) => {
     setWithdrawingId(applicationId);
+    setErrorId(null);
     try {
       if (onWithdrawApplication) {
-        await onWithdrawApplication(applicationId);
+        const result = await onWithdrawApplication(applicationId);
+        if (!result.success) {
+          setErrorId(applicationId);
+          return;
+        }
       }
       setApplications((prev) =>
         prev.map((item) =>
@@ -94,12 +97,12 @@ export function AdoptionApplicationStatusTracker({
 
   if (applications.length === 0) {
     return (
-      <Card className="p-8 text-center max-w-lg mx-auto bg-white dark:bg-neutral-900 border-stroke-subtle shadow-sm space-y-3">
+      <Card className="p-8 text-center max-w-lg mx-auto bg-app-card border-stroke-subtle shadow-sm space-y-3">
         <span className="text-3xl">🐾</span>
-        <h3 className="text-base font-bold text-foreground">
+        <h3 className="text-base font-bold text-content-primary">
           {isBangla ? 'এখনো কোনো দত্তক আবেদন জমা দেননি' : 'No adoption applications yet'}
         </h3>
-        <p className="text-xs text-foreground-secondary">
+        <p className="text-xs text-content-secondary">
           {isBangla
             ? 'পাবলিক দত্তক পোর্টাল ব্রাউজ করে আপনার পছন্দের প্রাণীর জন্য আবেদন করতে পারেন।'
             : 'Browse the public adoption portal to find and apply for rescued pets.'}
@@ -109,7 +112,7 @@ export function AdoptionApplicationStatusTracker({
   }
 
   return (
-    <div className="space-y-6 max-w-3xl mx-auto">
+    <div className="space-y-6">
       {applications.map(({ application, listing }) => {
         const isApproved = application.status === 'approved';
         const isRejected = application.status === 'rejected';
@@ -130,12 +133,12 @@ export function AdoptionApplicationStatusTracker({
           ? 'বাংলাদেশ'
           : 'Bangladesh';
 
-        const photo = listing.photos?.[0] || 'https://images.unsplash.com/photo-1543466835-00a7907e9de1?w=800';
+        const photo = listing.photos?.[0] || '/images/no-pet-photo.svg';
 
         return (
           <Card
             key={application.id}
-            className="p-5 bg-white dark:bg-neutral-900 border-stroke-subtle shadow-sm space-y-4"
+            className="p-5 bg-app-card border-stroke-subtle shadow-sm space-y-4"
           >
             {/* Header: Pet Summary & Status Chip */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-stroke-subtle">
@@ -147,17 +150,17 @@ export function AdoptionApplicationStatusTracker({
                 />
                 <div>
                   <div className="flex items-center gap-2">
-                    <span className="text-xs font-semibold uppercase px-2 py-0.5 rounded bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300">
+                    <span className="text-xs font-semibold uppercase px-2 py-0.5 rounded bg-app-elevated text-content-primary">
                       {listing.species}
                     </span>
-                    <span className="text-xs text-foreground-secondary">
+                    <span className="text-xs text-content-secondary">
                       📍 {district}
                     </span>
                   </div>
-                  <h3 className="text-base font-bold text-foreground mt-0.5">
+                  <h3 className="text-base font-bold text-content-primary mt-0.5">
                     {title}
                   </h3>
-                  <p className="text-[11px] text-foreground-secondary">
+                  <p className="text-[11px] text-content-secondary">
                     {isBangla ? 'আবেদনের তারিখ: ' : 'Applied on: '}
                     {formatDate(application.created_at, locale)}
                   </p>
@@ -169,14 +172,14 @@ export function AdoptionApplicationStatusTracker({
                 <span
                   className={`px-3 py-1 rounded-full text-xs font-bold tracking-wide ${
                     isApproved
-                      ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-300'
+                      ? 'bg-app-tinted text-accent border border-stroke-medium'
                       : isRejected
-                      ? 'bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300 border border-rose-300'
+                      ? 'bg-danger-soft text-danger border border-danger-line'
                       : isWithdrawn
-                      ? 'bg-neutral-200 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300'
+                      ? 'bg-app-elevated text-content-primary'
                       : isUnderReview
-                      ? 'bg-sky-100 text-sky-800 dark:bg-sky-950/60 dark:text-sky-300 border border-sky-300'
-                      : 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-300'
+                      ? 'bg-app-elevated text-content-primary border border-stroke-medium'
+                      : 'bg-warning-soft text-warning border border-warning-line'
                   }`}
                 >
                   {isApproved
@@ -205,17 +208,17 @@ export function AdoptionApplicationStatusTracker({
                         <div
                           className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold transition-all ${
                             state === 'completed'
-                              ? 'bg-emerald-600 text-white'
+                              ? 'bg-green-600 text-white'
                               : state === 'current'
-                              ? 'bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300 ring-4 ring-emerald-500/20'
+                              ? 'bg-app-tinted text-accent ring-4 ring-stroke-focus'
                               : state === 'rejected'
-                              ? 'bg-rose-600 text-white'
-                              : 'bg-neutral-200 dark:bg-neutral-800 text-neutral-500'
+                              ? 'bg-emergency-600 text-white'
+                              : 'bg-app-elevated text-content-secondary'
                           }`}
                         >
                           {state === 'completed' ? '✓' : state === 'rejected' ? '✕' : idx + 1}
                         </div>
-                        <span className="text-[11px] font-semibold text-foreground mt-1.5 text-center">
+                        <span className="text-[11px] font-semibold text-content-primary mt-1.5 text-center">
                           {isLast && isApproved
                             ? isBangla ? 'অনুমোদিত' : 'Approved'
                             : isLast && isRejected
@@ -228,8 +231,8 @@ export function AdoptionApplicationStatusTracker({
                         <div
                           className={`flex-1 h-0.5 -mx-2 -mt-4 transition-all ${
                             state === 'completed'
-                              ? 'bg-emerald-500'
-                              : 'bg-neutral-200 dark:bg-neutral-800'
+                              ? 'bg-green-500'
+                              : 'bg-app-elevated'
                           }`}
                         />
                       )}
@@ -241,20 +244,20 @@ export function AdoptionApplicationStatusTracker({
 
             {/* Celebration Card when Approved */}
             {isApproved && (
-              <div className="p-3.5 bg-emerald-50/90 dark:bg-emerald-950/40 rounded-xl border border-emerald-300 dark:border-emerald-800 text-emerald-950 dark:text-emerald-100 space-y-1.5">
+              <div className="p-3.5 bg-app-tinted rounded-xl border border-stroke-medium text-accent space-y-1.5">
                 <div className="flex items-center gap-2">
                   <span className="text-xl">🎉</span>
                   <h4 className="font-bold text-sm">
                     {isBangla ? 'অভিনন্দন! আপনার আবেদন অনুমোদিত হয়েছে' : 'Congratulations! Application Approved'}
                   </h4>
                 </div>
-                <p className="text-xs opacity-90 leading-relaxed">
+                <p className="text-sm leading-relaxed">
                   {isBangla
-                    ? 'আশ্রয়কেন্দ্র বা লিস্টার আপনার আবেদনটি মঞ্জুর করেছেন। পরবর্তী ধাপ হিসেবে দুই-পক্ষীয় সুরক্ষিত হস্তান্তরের (Handover) মাধ্যমে প্রাণীর চূড়ান্ত মালিকানা ও স্বাস্থ্য রেকর্ড আপনার নামে স্থানান্তর করা হবে।'
-                    : 'The caretaker has approved your application! Next, proceed to the two-sided handover to finalize ownership transfer.'}
+                    ? 'আশ্রয়কেন্দ্র বা লিস্টার আপনার আবেদনটি মঞ্জুর করেছেন। পরবর্তী ধাপ হিসেবে দুই-পক্ষীয় সুরক্ষিত হস্তান্তরের (Handover) মাধ্যমে প্রাণীর চূড়ান্ত মালিকানা ও স্বাস্থ্য রেকর্ড নামে স্থানান্তর করা হবে।'
+                    : 'The caretaker has approved your application! Next, proceed to the two-sided handover finalize ownership transfer.'}
                 </p>
                 {application.decision_note && (
-                  <p className="text-xs bg-white/70 dark:bg-black/30 p-2 rounded border border-emerald-200 text-emerald-900 dark:text-emerald-200">
+                  <p className="text-xs bg-app-card p-2 rounded border border-stroke-medium text-accent">
                     <span className="font-semibold">{isBangla ? 'লিস্টারের বার্তা: ' : 'Guardian Note: '}</span>
                     {application.decision_note}
                   </p>
@@ -280,7 +283,7 @@ export function AdoptionApplicationStatusTracker({
 
             {/* Rejection Note */}
             {isRejected && application.decision_note && (
-              <div className="p-3 bg-rose-50/90 dark:bg-rose-950/40 rounded-xl border border-rose-300 dark:border-rose-800 text-rose-950 dark:text-rose-100 space-y-1">
+              <div className="p-3 bg-danger-soft rounded-xl border border-danger-line text-danger space-y-1">
                 <h4 className="font-bold text-xs">
                   {isBangla ? 'পর্যালোচকের সিদ্ধান্ত ও কারণ:' : 'Reviewer Decision & Note:'}
                 </h4>
@@ -295,7 +298,7 @@ export function AdoptionApplicationStatusTracker({
               <button
                 type="button"
                 onClick={() => setExpandedAppId(isExpanded ? null : application.id)}
-                className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 hover:underline flex items-center gap-1"
+                className="text-xs font-semibold text-accent hover:underline flex items-center gap-1"
               >
                 <span>{isExpanded ? '▲' : '▼'}</span>
                 <span>
@@ -306,7 +309,7 @@ export function AdoptionApplicationStatusTracker({
               </button>
 
               {isExpanded && (
-                <div className="mt-2.5 p-3 rounded-lg bg-neutral-50 dark:bg-neutral-800/60 border border-stroke-subtle text-xs space-y-2">
+                <div className="mt-2.5 p-3 rounded-lg bg-app-elevated border border-stroke-subtle text-xs space-y-2">
                   <p>
                     <span className="font-semibold">{isBangla ? 'বাসার ধরন: ' : 'Home Type: '}</span>
                     {application.home_type}
@@ -329,9 +332,15 @@ export function AdoptionApplicationStatusTracker({
               )}
             </div>
 
+            {errorId === application.id && (
+              <p role="alert" className="text-sm text-danger">
+                {t('common:load.actionFailed')}
+              </p>
+            )}
+
             {/* Footer Actions */}
             <div className="flex items-center justify-between pt-1 border-t border-stroke-subtle">
-              <span className="text-[11px] text-foreground-secondary">
+              <span className="text-[11px] text-content-secondary">
                 🛡️ {isBangla ? '১০০% মানবিক সিদ্ধান্ত' : '100% Human Decision'}
               </span>
 

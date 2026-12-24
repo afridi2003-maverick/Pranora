@@ -81,18 +81,28 @@ export interface TransferPetPayload {
 
 // ── API Functions ────────────────────────────────────────────────────────────
 
+async function getUserId(client: TypedSupabaseClient): Promise<string | null> {
+  const { data } = await client.auth.getSession();
+  return data.session?.user.id ?? null;
+}
+
 /**
  * List all non-deleted pets owned by the current authenticated user.
  */
 export async function listMyPets(
   client: TypedSupabaseClient
 ): Promise<{ data: PetRow[]; error?: string }> {
+  const userId = await getUserId(client);
+  if (!userId) return { data: [], error: 'Not signed in' };
+
+  // Row security also lets people read pets they treat or may adopt, so filter by owner
   const { data, error } = await client
     .from('pets' as never)
     .select(`
       *,
       breed:breeds(id, species, name_bn, name_en)
     `)
+    .eq('owner_id', userId)
     .is('deleted_at', null)
     .order('created_at', { ascending: false });
 
@@ -128,9 +138,12 @@ export async function addPet(
   client: TypedSupabaseClient,
   payload: AddPetPayload
 ): Promise<{ data: PetRow | null; error?: string }> {
+  const userId = await getUserId(client);
+  if (!userId) return { data: null, error: 'Not signed in' };
+
   const { data, error } = await client
     .from('pets' as never)
-    .insert(payload as never)
+    .insert({ ...payload, owner_id: userId } as never)
     .select(`
       *,
       breed:breeds(id, species, name_bn, name_en)
@@ -232,8 +245,8 @@ export async function getPetOwnershipHistory(
     .from('pet_ownership_history' as never)
     .select(`
       *,
-      from_user:profiles!pet_ownership_history_from_user_id_fkey(id, full_name, phone),
-      to_user:profiles!pet_ownership_history_to_user_id_fkey(id, full_name, phone)
+      from_user:people!pet_ownership_history_from_user_id_fkey(id, full_name, phone),
+      to_user:people!pet_ownership_history_to_user_id_fkey(id, full_name, phone)
     `)
     .eq('pet_id', petId)
     .order('created_at', { ascending: false });

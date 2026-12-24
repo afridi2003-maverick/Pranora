@@ -81,7 +81,7 @@ export function Footer() {
 
               <Link
                 href={`/${locale}/emergency`}
-                className="inline-flex items-center gap-2 px-5 py-3 rounded-full border border-[#D13B32]/40 bg-[#D13B32]/10 text-[#B52F27] dark:text-[#ff8b84] hover:bg-[#D13B32]/20 text-sm font-semibold transition-colors"
+                className="inline-flex items-center gap-2 px-5 py-3 rounded-full border border-emergency-600/40 bg-emergency-600/10 text-danger hover:bg-emergency-600/20 text-sm font-semibold transition-colors"
               >
                 <span><BiText bn="জরুরি সহায়তা" en="Emergency Help" /></span>
               </Link>
@@ -114,10 +114,10 @@ export function Footer() {
                 <span><BiText bn="ইমেইল" en="Email" /></span>
               </p>
               <a
-                href="mailto:support@pranora.com.bd"
+                href="mailto:pranora160@gmail.com"
                 className="block text-sm font-medium text-content-primary hover:text-accent transition-colors"
               >
-                support@pranora.com.bd
+                pranora160@gmail.com
               </a>
             </div>
           </div>

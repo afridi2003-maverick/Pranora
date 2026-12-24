@@ -2,11 +2,13 @@ import { verifySignUpOtpSchema } from '@pranora/validation';
 import {
   fail,
   handleAuth,
+  limited,
   localAuthAllowed,
   localSignedIn,
   preflight,
   reply,
   requestSupabase,
+  serviceSupabase,
   supabaseErrorCode,
 } from '../../../../lib/auth-server';
 import { createLocalSession, verifyLocalSignup } from '../../../../lib/local-auth-flow';
@@ -19,6 +21,9 @@ export const OPTIONS = preflight;
 export async function POST(request: Request) {
   return handleAuth(request, verifySignUpOtpSchema, async (input, lang, mobile) => {
     const { phone, code, password, fullName, email, locale } = input;
+    const blocked = await limited(request, phone, lang);
+    if (blocked) return blocked;
+
     const supabase = requestSupabase();
 
     if (supabase) {
@@ -45,6 +50,12 @@ export async function POST(request: Request) {
         // Separate, because another account may have taken this email since sign up
         const { error: emailError } = await profiles.update({ email: email.toLowerCase() }).eq('id', data.user.id);
         if (emailError) console.warn('[auth] email not saved to profile', emailError.code);
+        else if (!data.user.email) {
+          // Password reset is sent to this address, so Supabase Auth has to know it too
+          const { error: resetError } =
+            (await serviceSupabase()?.auth.admin.updateUserById(data.user.id, { email: email.toLowerCase() })) ?? {};
+          if (resetError) console.warn('[auth] email not saved for password reset', resetError.code);
+        }
       }
 
       const { data: current } = await supabase.auth.getSession();
@@ -57,7 +68,7 @@ export async function POST(request: Request) {
       const user = verifyLocalSignup({ phone, code, password });
       return localSignedIn(request, user, createLocalSession(user.id), mobile);
     } catch (err) {
-      if (err instanceof DuplicateUserError) return fail(request, err.code, lang);
+      if (err instanceof DuplicateUserError) return fail(request, 'DUPLICATE_ACCOUNT', lang);
       throw err;
     }
   });

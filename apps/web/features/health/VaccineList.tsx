@@ -54,9 +54,9 @@ export function VaccineList({
     <div className="w-full space-y-6">
       {/* Header & Pet Selection */}
       <div className="bg-app-card border border-stroke-subtle rounded-2xl p-5 shadow-sm">
-        <h2 className="text-xl sm:text-2xl font-bold text-content-primary mb-3">
-          💉 {t('health:vaccines.schedule')}
-        </h2>
+        <h1 className="mb-3 text-2xl font-bold text-content-primary sm:text-3xl">
+          {t('health:vaccines.schedule')}
+        </h1>
         <PetPicker
           pets={pets}
           selectedPetId={selectedPet?.id ?? null}
@@ -68,7 +68,7 @@ export function VaccineList({
       {loading ? (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {[1, 2, 3, 4].map((i) => (
-            <div key={i} className="h-32 rounded-xl bg-surface-secondary/40 animate-pulse" />
+            <div key={i} className="h-32 rounded-xl bg-app-elevated animate-pulse" />
           ))}
         </div>
       ) : !selectedPet ? (
@@ -81,10 +81,10 @@ export function VaccineList({
       ) : (
         <>
           {/* Overview Banner */}
-          <Card className="p-6 bg-gradient-to-r from-green-50/70 to-emerald-50/40 border border-green-200">
+          <Card className="p-6 bg-app-tinted border border-stroke-medium">
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
               <div>
-                <span className="text-xs font-bold uppercase tracking-wider text-green-800">
+                <span className="text-xs font-bold uppercase tracking-wider text-accent">
                   {t('health:vaccines.nextDue')}
                 </span>
                 {nextDue ? (
@@ -93,13 +93,13 @@ export function VaccineList({
                       {nextDue.name}
                     </h3>
                     <p className="text-sm text-content-secondary mt-0.5">
-                      📅 {t('health:vaccines.dueOn', { date: formatDate(nextDue.due_date!, locale) })}
+                      {t('health:vaccines.dueOn', { date: formatDate(nextDue.due_date!, locale) })}
                     </p>
                   </div>
                 ) : (
                   <div className="mt-1">
-                    <h3 className="text-lg font-bold text-green-900">
-                      🎉 {t('health:vaccines.upToDate')}
+                    <h3 className="text-lg font-bold text-accent">
+                      {t('health:vaccines.upToDate')}
                     </h3>
                   </div>
                 )}
@@ -125,8 +125,8 @@ export function VaccineList({
                 onClick={() => setFilter(mode)}
                 className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                   filter === mode
-                    ? 'bg-primary text-white shadow-sm'
-                    : 'bg-surface-secondary/50 text-content-secondary hover:text-content-primary'
+                    ? 'bg-green-600 text-white shadow-sm'
+                    : 'bg-app-elevated text-content-secondary hover:text-content-primary'
                 }`}
               >
                 {mode === 'all'
@@ -207,7 +207,7 @@ export function VaccineList({
                           </div>
                         )}
                         {item.given_date && (
-                          <div className="flex justify-between text-green-700 dark:text-green-400 font-medium">
+                          <div className="flex justify-between text-accent font-medium">
                             <span>{t('health:vaccines.givenDate')}:</span>
                             <span>{formatDate(item.given_date, locale)}</span>
                           </div>

@@ -41,6 +41,7 @@ export function VetScheduleScreen() {
   const [exceptions, setExceptions] = useState<AvailabilityException[]>(DEFAULT_EXCEPTIONS);
   const [saving, setSaving] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   // New holiday inputs
   const [holidayDate, setHolidayDate] = useState('');
@@ -92,31 +93,56 @@ export function VetScheduleScreen() {
   }
 
   async function handleSaveSchedule() {
-    setSaving(true);
+    setErrorMsg(null);
     setSaveSuccess(false);
+    const activeRules = rules.filter((r) => r.isActive);
+    if (activeRules.some((r) => r.startTime >= r.endTime)) {
+      setErrorMsg(
+        isBangla
+          ? 'খোলার সময় শেষের সময়ের চেয়ে আগে হতে হবে।'
+          : 'Start time must be earlier than end time for all open days.'
+      );
+      return;
+    }
+
+    setSaving(true);
     try {
       const client = null as any;
-      const activeRules = rules.filter((r) => r.isActive);
       await saveScheduleRules(client, {
         locationId: 'loc-001',
         rules: activeRules,
       });
       setSaveSuccess(true);
       setTimeout(() => setSaveSuccess(false), 3500);
-    } catch {
-      setSaveSuccess(true);
-      setTimeout(() => setSaveSuccess(false), 3500);
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error
+          ? err.message
+          : isBangla
+            ? 'সময়সূচী সংরক্ষণ করা যায়নি।'
+            : 'Failed to save schedule.'
+      );
     } finally {
       setSaving(false);
     }
   }
 
   async function handleAddHoliday() {
-    if (!holidayDate.trim()) return;
+    setErrorMsg(null);
+    const trimmedDate = holidayDate.trim();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(trimmedDate)) {
+      setErrorMsg(
+        isBangla
+          ? 'তারিখ YYYY-MM-DD ফরম্যাটে লিখুন (যেমন: 2026-12-25)।'
+          : 'Please enter date in YYYY-MM-DD format (e.g. 2026-12-25).'
+      );
+      return;
+    }
+
     const newExc: AvailabilityException = {
       id: `exc-${Date.now()}`,
       locationId: 'loc-001',
-      date: holidayDate.trim(),
+      date: trimmedDate,
       isClosed: true,
       note: holidayNote.trim() || null,
     };
@@ -125,17 +151,26 @@ export function VetScheduleScreen() {
       const client = null as any;
       await addAvailabilityException(client, {
         locationId: 'loc-001',
-        date: holidayDate.trim(),
+        date: trimmedDate,
         isClosed: true,
         note: holidayNote.trim() || undefined,
       });
-    } catch {
-      // offline fallback
+      setExceptions((prev) =>
+        [...prev.filter((x) => x.date !== newExc.date), newExc].sort((a, b) =>
+          a.date.localeCompare(b.date)
+        )
+      );
+      setHolidayDate('');
+      setHolidayNote('');
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error
+          ? err.message
+          : isBangla
+            ? 'ছুটির দিন যোগ করা যায়নি।'
+            : 'Failed to add holiday.'
+      );
     }
-
-    setExceptions((prev) => [...prev.filter((x) => x.date !== newExc.date), newExc].sort((a, b) => a.date.localeCompare(b.date)));
-    setHolidayDate('');
-    setHolidayNote('');
   }
 
   async function handleDeleteException(id: string) {
@@ -155,6 +190,13 @@ export function VetScheduleScreen() {
         <Text style={styles.headerTitle}>{t.title}</Text>
         <Text style={styles.headerSubtitle}>{t.subtitle}</Text>
       </View>
+
+      {/* Error Banner */}
+      {errorMsg && (
+        <View style={[styles.successBanner, { backgroundColor: '#fee2e2', borderColor: '#fecaca' }]}>
+          <Text style={[styles.successText, { color: '#b91c1c' }]}>{errorMsg}</Text>
+        </View>
+      )}
 
       {/* Save Success Banner */}
       {saveSuccess && (

@@ -4,7 +4,7 @@ import React from 'react';
 import { useLocale } from '@pranora/i18n';
 import { Input, Button } from '@pranora/ui';
 import type { SpeciesType, PetGender } from '@pranora/types';
-import { DISTRICT_MAP } from './mockData';
+import { districtOptions } from '../../lib/districts';
 
 export interface FilterState {
   species?: SpeciesType;
@@ -83,7 +83,7 @@ export function AdoptionFilters({
         {/* Dropdowns row */}
         <div className="flex flex-wrap items-center gap-2">
           {/* District Selector */}
-          <select
+          <select aria-label={isBangla ? 'জেলা' : 'District'}
             value={filters.districtId || ''}
             onChange={(e) =>
               onChange({
@@ -91,18 +91,18 @@ export function AdoptionFilters({
                 districtId: e.target.value ? Number(e.target.value) : undefined,
               })
             }
-            className="px-3 py-2 border border-stroke-subtle rounded-lg bg-white dark:bg-neutral-900 text-foreground text-sm"
+            className="px-3 py-2 border border-stroke-subtle rounded-lg bg-app-card text-content-primary text-sm"
           >
             <option value="">{isBangla ? 'সকল জেলা' : 'All Districts'}</option>
-            {Object.entries(DISTRICT_MAP).map(([id, d]) => (
-              <option key={id} value={id}>
-                {isBangla ? d.bn : d.en}
+            {districtOptions(isBangla).map((d) => (
+              <option key={d.id} value={d.id}>
+                {d.name}
               </option>
             ))}
           </select>
 
           {/* Age Group Selector */}
-          <select
+          <select aria-label={isBangla ? 'বয়স' : 'Age'}
             value={filters.ageGroup || 'all'}
             onChange={(e) =>
               onChange({
@@ -110,7 +110,7 @@ export function AdoptionFilters({
                 ageGroup: e.target.value as FilterState['ageGroup'],
               })
             }
-            className="px-3 py-2 border border-stroke-subtle rounded-lg bg-white dark:bg-neutral-900 text-foreground text-sm"
+            className="px-3 py-2 border border-stroke-subtle rounded-lg bg-app-card text-content-primary text-sm"
           >
             {AGE_OPTIONS.map((a) => (
               <option key={a.id} value={a.id}>
@@ -120,7 +120,7 @@ export function AdoptionFilters({
           </select>
 
           {/* Gender Selector */}
-          <select
+          <select aria-label={isBangla ? 'লিঙ্গ' : 'Gender'}
             value={filters.gender || ''}
             onChange={(e) =>
               onChange({
@@ -128,7 +128,7 @@ export function AdoptionFilters({
                 gender: e.target.value ? (e.target.value as PetGender) : undefined,
               })
             }
-            className="px-3 py-2 border border-stroke-subtle rounded-lg bg-white dark:bg-neutral-900 text-foreground text-sm"
+            className="px-3 py-2 border border-stroke-subtle rounded-lg bg-app-card text-content-primary text-sm"
           >
             <option value="">{isBangla ? 'সকল লিঙ্গ' : 'All Genders'}</option>
             <option value="male">{isBangla ? 'পুরুষ ♂' : 'Male ♂'}</option>
@@ -151,8 +151,8 @@ export function AdoptionFilters({
           onClick={() => onChange({ ...filters, savedOnly: !filters.savedOnly })}
           className={`px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all flex items-center gap-1.5 border ${
             filters.savedOnly
-              ? 'bg-rose-600 text-white border-rose-600 shadow-sm'
-              : 'bg-white dark:bg-neutral-900 border-stroke-subtle text-foreground hover:bg-neutral-50 dark:hover:bg-neutral-800'
+              ? 'bg-emergency-600 text-white border-emergency-600 shadow-sm'
+              : 'bg-app-card border-stroke-subtle text-content-primary hover:bg-app-elevated'
           }`}
         >
           <span>♥</span>
@@ -160,7 +160,7 @@ export function AdoptionFilters({
           {savedCount !== undefined && (
             <span
               className={`px-1.5 py-0.2 rounded-full text-[10px] ${
-                filters.savedOnly ? 'bg-white/30 text-white' : 'bg-neutral-200 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300'
+                filters.savedOnly ? 'bg-white/20 text-white' : 'bg-app-elevated text-content-primary'
               }`}
             >
               {savedCount}
@@ -178,8 +178,8 @@ export function AdoptionFilters({
               onClick={() => handleSpeciesClick(s.id)}
               className={`px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all flex items-center gap-1.5 border ${
                 isSelected
-                  ? 'bg-primary text-white border-primary shadow-sm'
-                  : 'bg-white dark:bg-neutral-900 border-stroke-subtle text-foreground hover:bg-neutral-50 dark:hover:bg-neutral-800'
+                  ? 'bg-green-600 text-white border-primary shadow-sm'
+                  : 'bg-app-card border-stroke-subtle text-content-primary hover:bg-app-elevated'
               }`}
             >
               <span>{s.icon}</span>
@@ -190,7 +190,7 @@ export function AdoptionFilters({
       </div>
 
       {/* Results Header */}
-      <div className="flex items-center justify-between text-xs text-neutral-500 pt-1">
+      <div className="flex items-center justify-between text-xs text-content-secondary pt-1">
         <span>
           {isBangla
             ? `মোট ${totalCount} টি প্রাণী দত্তকের জন্য প্রস্তুত`

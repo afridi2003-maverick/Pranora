@@ -286,7 +286,7 @@ export function ServicesSection() {
 
           const photoCard = (
             <div
-              className={`group relative aspect-[4/3] min-h-[260px] md:min-h-[340px] w-full rounded-[16px] border border-stroke-subtle bg-[#e8efe9] overflow-hidden flex flex-col justify-between p-5 sm:p-6 order-1 ${
+              className={`group relative aspect-[4/3] min-h-[260px] md:min-h-[340px] w-full rounded-[16px] border border-stroke-subtle bg-app-elevated overflow-hidden flex flex-col justify-between p-5 sm:p-6 order-1 ${
                 isEvenRow ? 'md:order-1' : 'md:order-2'
               }`}
             >
@@ -310,7 +310,7 @@ export function ServicesSection() {
                 <span className="px-3 py-1 rounded-full bg-black/45 backdrop-blur-md border border-white/15 text-[11px] font-medium text-white">
                   <BiText bn={group.headingBn} en={group.headingEn} />
                 </span>
-                <span className="w-9 h-9 rounded-full bg-black/45 backdrop-blur-md border border-white/15 flex items-center justify-center text-[#6FAF7A]">
+                <span className="w-9 h-9 rounded-full bg-black/45 backdrop-blur-md border border-white/15 flex items-center justify-center text-green-300">
                   <HeroIcon className="w-4 h-4" aria-hidden="true" />
                 </span>
               </div>
@@ -364,7 +364,7 @@ export function ServicesSection() {
                       title={isBangla ? item.subtitleBn : item.subtitleEn}
                       className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border transition-colors ${
                         isUrgent
-                          ? 'bg-[#D13B32]/15 border-[#D13B32]/45 text-[#B52F27] dark:text-[#ff8b84] hover:bg-[#D13B32]/25 font-semibold'
+                          ? 'bg-emergency-600/15 border-emergency-600/45 text-danger hover:bg-emergency-600/25 font-semibold'
                           : isNew
                             ? 'bg-accent/15 border-accent/45 text-accent hover:bg-accent/25 font-semibold'
                             : 'bg-app-elevated/70 border-stroke-subtle text-content-primary hover:border-stroke-medium hover:bg-app-elevated'
@@ -376,8 +376,8 @@ export function ServicesSection() {
                         <span
                           className={`ml-0.5 px-1.5 py-0.5 rounded-full text-[10px] leading-none font-semibold ${
                             isUrgent
-                              ? 'bg-[#D13B32] text-white'
-                              : 'bg-accent text-white dark:text-[#10140F]'
+                              ? 'bg-emergency-600 text-white'
+                              : 'bg-green-300 text-green-ink'
                           }`}
                         >
                           <BiText bn={item.badgeBn} en={item.badgeEn ?? item.badgeBn} />

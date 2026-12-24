@@ -42,8 +42,8 @@ export const SearchBar: React.FC<SearchBarProps> = ({
         onChange={handleChange}
         placeholder={placeholder}
         disabled={disabled}
-        className="w-full min-h-[44px] pl-10 pr-16 py-2.5 rounded-pill text-base bg-app-card text-content-primary border border-stroke-subtle
-          placeholder:text-content-disabled hover:border-stroke-medium focus:outline-none focus:ring-2 focus:ring-green-600 focus:border-transparent
+        className="w-full min-h-[48px] pl-10 pr-16 py-2.5 rounded-pill text-base bg-app-card text-content-primary border border-stroke-subtle
+          placeholder:text-content-secondary hover:border-stroke-medium focus:outline-none focus:ring-2 focus:ring-stroke-focus focus:border-transparent
           disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-150 shadow-1"
         {...props}
       />
@@ -53,7 +53,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
           <button
             type="button"
             onClick={handleClear}
-            className="p-1 rounded-full text-content-secondary hover:text-content-primary hover:bg-green-100 dark:hover:bg-green-800 transition-colors"
+            className="p-1 rounded-full text-content-secondary hover:text-content-primary hover:bg-app-tinted transition-colors"
             aria-label="Clear search"
           >
             <X className="w-4 h-4" />

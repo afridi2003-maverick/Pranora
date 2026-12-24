@@ -1,8 +1,15 @@
 import React, { useState } from 'react';
-import { Modal, Alert } from 'react-native';
-import { View, Text, TextInput, TouchableOpacity, ScrollView, ActivityIndicator } from '../theme/primitives';
+import {
+  View,
+  Text,
+  TouchableOpacity,
+  ActivityIndicator,
+  Alert,
+} from 'react-native';
 import { useLocale, formatDate } from '@pranora/i18n';
 import type { PetRow, PetOwnershipHistoryRow, OwnershipReason } from '@pranora/api';
+import { useTheme } from '../../theme/ThemeProvider';
+import { AppBottomSheet, AppButton, AppTextField } from '../../components/ui';
 
 export interface OwnershipTransferModalProps {
   visible: boolean;
@@ -34,6 +41,7 @@ export function OwnershipTransferModal({
   loadingHistory = false,
 }: OwnershipTransferModalProps) {
   const { t, locale } = useLocale();
+  const { colors, radius, spacing } = useTheme();
   const [toUserId, setToUserId] = useState('');
   const [reason, setReason] = useState<OwnershipReason>('adoption');
   const [note, setNote] = useState('');
@@ -80,154 +88,159 @@ export function OwnershipTransferModal({
   };
 
   return (
-    <Modal visible={visible} animationType="slide" transparent>
-      <View className="flex-1 bg-black/50 justify-end">
-        <View className="bg-white rounded-t-3xl p-5 max-h-[85%]">
-          {/* Header */}
-          <View className="flex-row justify-between items-center pb-3 border-b border-gray-200">
-            <View>
-              <Text className="text-lg font-bold text-gray-900">
-                🔄 {t('pets:ownership.transferTitle')}
-              </Text>
-              <Text className="text-xs text-gray-500">
-                {pet.name} • {t('pets:ownership.oneProfileForLife')}
-              </Text>
-            </View>
-            <TouchableOpacity onPress={onClose} className="p-2">
-              <Text className="text-gray-500 font-bold text-base">✕</Text>
-            </TouchableOpacity>
+    <AppBottomSheet
+      visible={visible}
+      onClose={onClose}
+      title={t('pets:ownership.transferTitle')}
+      subtitle={`${pet.name} • ${t('pets:ownership.oneProfileForLife')}`}
+    >
+      <View
+        style={{
+          backgroundColor: colors.accentSoft,
+          borderColor: colors.accent,
+          borderWidth: 1,
+          borderRadius: radius.md,
+          padding: spacing.md,
+          gap: spacing.sm,
+        }}
+      >
+        <Text style={{ fontSize: 12.5, color: colors.text, fontWeight: '500', lineHeight: 18 }}>
+          {t('pets:ownership.transferDesc')}
+        </Text>
+        {pet.rescue_case_id ? (
+          <View
+            style={{
+              backgroundColor: colors.card,
+              borderRadius: radius.sm,
+              paddingHorizontal: 8,
+              paddingVertical: 4,
+              alignSelf: 'flex-start',
+            }}
+          >
+            <Text style={{ fontSize: 11.5, fontWeight: '700', color: colors.accent }}>
+              {t('pets:ownership.rescuedBadge')}
+            </Text>
           </View>
+        ) : null}
+      </View>
 
-          <ScrollView showsVerticalScrollIndicator={false} className="mt-4">
-            {/* Lifelong Profile Notice */}
-            <View className="bg-green-50 border border-green-200 rounded-xl p-3 mb-4">
-              <Text className="text-xs text-green-800 font-medium">
-                🛡️ {t('pets:ownership.transferDesc')}
-              </Text>
-              {pet.rescue_case_id && (
-                <View className="mt-2 bg-white/80 rounded-lg px-2 py-1 self-start">
-                  <Text className="text-xs font-bold text-green-900">
-                    🛟 {t('pets:ownership.rescuedBadge')}
-                  </Text>
-                </View>
-              )}
-            </View>
+      <AppTextField
+        label={`${t('pets:ownership.recipientUserId')} *`}
+        value={toUserId}
+        onChangeText={setToUserId}
+        placeholder={t('pets:ownership.recipientPlaceholder')}
+        autoCapitalize="none"
+      />
 
-            {/* Recipient User ID Input */}
-            <View className="mb-4">
-              <Text className="text-xs font-semibold text-gray-700 mb-1">
-                {t('pets:ownership.recipientUserId')} *
-              </Text>
-              <TextInput
-                value={toUserId}
-                onChangeText={setToUserId}
-                placeholder={t('pets:ownership.recipientPlaceholder')}
-                placeholderTextColor="#9ca3af"
-                className="bg-gray-50 border border-gray-300 rounded-xl px-3 py-2.5 text-sm text-gray-900"
-                autoCapitalize="none"
-              />
-            </View>
-
-            {/* Transfer Reason Selection */}
-            <View className="mb-4">
-              <Text className="text-xs font-semibold text-gray-700 mb-1.5">
-                {t('pets:ownership.reason')}
-              </Text>
-              <View className="flex-row flex-wrap gap-2">
-                {REASONS.map((r) => (
-                  <TouchableOpacity
-                    key={r}
-                    onPress={() => setReason(r)}
-                    className={`px-3 py-1.5 rounded-lg border ${
-                      reason === r
-                        ? 'bg-primary border-primary'
-                        : 'bg-white border-gray-300'
-                    }`}
-                  >
-                    <Text
-                      className={`text-xs font-medium ${
-                        reason === r ? 'text-white' : 'text-gray-700'
-                      }`}
-                    >
-                      {t(`pets:ownership.reasons.${r}` as never)}
-                    </Text>
-                  </TouchableOpacity>
-                ))}
-              </View>
-            </View>
-
-            {/* Notes Input */}
-            <View className="mb-5">
-              <Text className="text-xs font-semibold text-gray-700 mb-1">
-                {t('pets:ownership.note')}
-              </Text>
-              <TextInput
-                value={note}
-                onChangeText={setNote}
-                placeholder={t('pets:ownership.notePlaceholder')}
-                placeholderTextColor="#9ca3af"
-                multiline
-                numberOfLines={2}
-                className="bg-gray-50 border border-gray-300 rounded-xl px-3 py-2 text-sm text-gray-900"
-              />
-            </View>
-
-            {/* Submit Transfer Button */}
-            <TouchableOpacity
-              onPress={handleTransfer}
-              disabled={isSubmitting}
-              className="bg-primary py-3 rounded-xl items-center mb-6"
-              activeOpacity={0.8}
-            >
-              {isSubmitting ? (
-                <ActivityIndicator color="#fff" />
-              ) : (
-                <Text className="text-white font-bold text-sm">
-                  {t('pets:ownership.transferButton')}
+      <View style={{ gap: 6 }}>
+        <Text style={{ fontSize: 13, fontWeight: '600', color: colors.text }}>
+          {t('pets:ownership.reason')}
+        </Text>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
+          {REASONS.map((r) => {
+            const active = reason === r;
+            return (
+              <TouchableOpacity
+                key={r}
+                onPress={() => setReason(r)}
+                style={{
+                  minHeight: 40,
+                  justifyContent: 'center',
+                  paddingHorizontal: 14,
+                  paddingVertical: 8,
+                  borderRadius: radius.pill,
+                  borderWidth: 1,
+                  backgroundColor: active ? colors.accent : colors.elevated,
+                  borderColor: active ? colors.accent : colors.borderStrong,
+                }}
+              >
+                <Text
+                  style={{
+                    fontSize: 12.5,
+                    fontWeight: '600',
+                    color: active ? colors.accentText : colors.text,
+                  }}
+                >
+                  {t(`pets:ownership.reasons.${r}` as never)}
                 </Text>
-              )}
-            </TouchableOpacity>
-
-            {/* Ownership History Section */}
-            <View className="border-t border-gray-200 pt-4 mb-4">
-              <Text className="text-sm font-bold text-gray-900 mb-3">
-                📜 {t('pets:ownership.history')}
-              </Text>
-
-              {loadingHistory ? (
-                <ActivityIndicator size="small" color="#2F7B53" />
-              ) : history.length === 0 ? (
-                <Text className="text-xs text-gray-500 italic">
-                  {t('pets:ownership.noHistory')}
-                </Text>
-              ) : (
-                <View className="gap-2">
-                  {history.map((item) => (
-                    <View
-                      key={item.id}
-                      className="bg-gray-50 rounded-xl p-3 border border-gray-200"
-                    >
-                      <View className="flex-row justify-between items-center mb-1">
-                        <Text className="text-xs font-bold text-gray-900">
-                          {t(`pets:ownership.reasons.${item.reason}` as never)}
-                        </Text>
-                        <Text className="text-[10px] text-gray-500">
-                          {formatDate(item.created_at, locale)}
-                        </Text>
-                      </View>
-                      {item.note ? (
-                        <Text className="text-xs text-gray-600 italic mt-0.5">
-                          "{item.note}"
-                        </Text>
-                      ) : null}
-                    </View>
-                  ))}
-                </View>
-              )}
-            </View>
-          </ScrollView>
+              </TouchableOpacity>
+            );
+          })}
         </View>
       </View>
-    </Modal>
+
+      <AppTextField
+        label={t('pets:ownership.note')}
+        value={note}
+        onChangeText={setNote}
+        placeholder={t('pets:ownership.notePlaceholder')}
+        multiline
+        numberOfLines={2}
+      />
+
+      <AppButton
+        title={t('pets:ownership.transferButton')}
+        onPress={handleTransfer}
+        loading={isSubmitting}
+        fullWidth
+      />
+
+      <View
+        style={{
+          borderTopWidth: 1,
+          borderTopColor: colors.border,
+          paddingTop: spacing.lg,
+          gap: spacing.sm,
+        }}
+      >
+        <Text style={{ fontSize: 14, fontWeight: '700', color: colors.text }}>
+          {t('pets:ownership.history')}
+        </Text>
+
+        {loadingHistory ? (
+          <ActivityIndicator size="small" color={colors.accent} />
+        ) : history.length === 0 ? (
+          <Text style={{ fontSize: 12.5, color: colors.textMuted, fontStyle: 'italic' }}>
+            {t('pets:ownership.noHistory')}
+          </Text>
+        ) : (
+          <View style={{ gap: spacing.sm }}>
+            {history.map((item) => (
+              <View
+                key={item.id}
+                style={{
+                  backgroundColor: colors.elevated,
+                  borderRadius: radius.md,
+                  padding: spacing.md,
+                  borderWidth: 1,
+                  borderColor: colors.border,
+                  gap: 4,
+                }}
+              >
+                <View
+                  style={{
+                    flexDirection: 'row',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                  }}
+                >
+                  <Text style={{ fontSize: 12.5, fontWeight: '700', color: colors.text }}>
+                    {t(`pets:ownership.reasons.${item.reason}` as never)}
+                  </Text>
+                  <Text style={{ fontSize: 11, color: colors.textMuted }}>
+                    {formatDate(item.created_at, locale)}
+                  </Text>
+                </View>
+                {item.note ? (
+                  <Text style={{ fontSize: 12, color: colors.textMuted, fontStyle: 'italic' }}>
+                    "{item.note}"
+                  </Text>
+                ) : null}
+              </View>
+            ))}
+          </View>
+        )}
+      </View>
+    </AppBottomSheet>
   );
 }

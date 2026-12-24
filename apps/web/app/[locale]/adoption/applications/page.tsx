@@ -1,57 +1,44 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { useRouter } from 'next/navigation';
 import { useLocale } from '@pranora/i18n';
 import { Button } from '@pranora/ui';
-import { AdoptionApplicationStatusTracker } from '../../../../features/adoption';
+import {
+  AdoptionApplicationStatusTracker,
+  MOCK_MY_APPLICATIONS,
+} from '../../../../features/adoption';
 import {
   getMyApplicationsWithListings,
   withdrawAdoptionApplication,
   type AdoptionApplicationWithListing,
 } from '@pranora/api';
 import { useSession } from '../../../../hooks/useSession';
+import { useLiveData } from '../../../../hooks/useLiveData';
+import { LoadGate } from '../../../../components/LoadGate';
 import { useToast } from '../../../../components/ToastProvider';
 
 export default function MyAdoptionApplicationsPage() {
-  const { locale, isBangla } = useLocale();
+  const { t, locale, isBangla } = useLocale();
   const router = useRouter();
-  const { supabase, user, isConfigured, isAuthenticated } = useSession();
+  const { supabase, user, isLive } = useSession();
   const { showToast } = useToast();
-  const [applications, setApplications] = useState<AdoptionApplicationWithListing[] | undefined>(
-    undefined
+  const [applications, , loadState] = useLiveData<AdoptionApplicationWithListing[]>(
+    (client) => getMyApplicationsWithListings(client, user!.id),
+    { empty: [], sample: MOCK_MY_APPLICATIONS }
   );
 
-  useEffect(() => {
-    if (!isConfigured || !isAuthenticated || !user) return;
-    let active = true;
-    getMyApplicationsWithListings(supabase, user.id)
-      .then((rows) => {
-        if (active && rows.length > 0) setApplications(rows);
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
-  }, [isConfigured, isAuthenticated, user, supabase]);
-
   const handleWithdraw = async (applicationId: string) => {
-    if (isConfigured && isAuthenticated && user) {
-      try {
-        await withdrawAdoptionApplication(supabase, applicationId, user.id);
-        showToast({
-          type: 'info',
-          message: isBangla ? 'আবেদন প্রত্যাহার করা হয়েছে' : 'Application withdrawn',
-        });
-        return { success: true };
-      } catch (err) {
-        return {
-          success: false,
-          error: err instanceof Error ? err.message : 'Withdraw failed',
-        };
-      }
+    try {
+      if (isLive) await withdrawAdoptionApplication(supabase, applicationId, user!.id);
+      showToast({
+        type: 'info',
+        message: isBangla ? 'আবেদন প্রত্যাহার করা হয়েছে' : 'Application withdrawn',
+      });
+      return { success: true };
+    } catch {
+      return { success: false, error: t('common:load.actionFailed') };
     }
-    return { success: true };
   };
 
   const handleViewListing = (listingId: string) => {
@@ -63,37 +50,31 @@ export default function MyAdoptionApplicationsPage() {
   };
 
   return (
-    <div className="min-h-screen bg-neutral-50 dark:bg-neutral-950 text-foreground">
-      <main className="max-w-4xl mx-auto px-4 sm:px-6 py-8">
-        <div className="flex items-center justify-between gap-4 mb-6">
-          <div>
-            <div className="flex items-center gap-2">
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => router.push(`/${locale}/adoption`)}
-              >
-                ← {isBangla ? 'পাবলিক তালিকায় ফিরুন' : 'Back to Listings'}
-              </Button>
-            </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-foreground mt-2">
-              {isBangla ? 'আমার দত্তক আবেদনসমূহ' : 'My Adoption Applications'}
-            </h1>
-            <p className="text-sm text-foreground-secondary mt-1">
-              {isBangla
-                ? 'আবেদনের বর্তমান স্থিতি ও মানব পর্যালোচনার অগ্রগতি ট্র্যাক করুন (ADP-4)।'
-                : 'Track the status and review progress of your adoption requests (ADP-4).'}
-            </p>
-          </div>
+    <>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold text-content-primary sm:text-3xl">
+            {isBangla ? 'আমার দত্তক আবেদনসমূহ' : 'My Adoption Applications'}
+          </h1>
+          <p className="mt-1 text-base text-content-secondary">
+            {isBangla
+              ? 'আবেদনের বর্তমান স্থিতি ও মানব পর্যালোচনার অগ্রগতি ট্র্যাক করুন।'
+              : 'Track the status and review progress of your adoption requests.'}
+          </p>
         </div>
+        <Button variant="secondary" onClick={() => router.push(`/${locale}/adoption`)}>
+          {t('dash-consumer:adoption.browse')}
+        </Button>
+      </div>
 
+      <LoadGate state={loadState}>
         <AdoptionApplicationStatusTracker
           initialApplications={applications}
           onWithdrawApplication={handleWithdraw}
           onViewListing={handleViewListing}
           onGoToHandover={handleGoToHandover}
         />
-      </main>
-    </div>
+      </LoadGate>
+    </>
   );
 }

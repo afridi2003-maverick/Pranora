@@ -83,7 +83,7 @@ export function OwnershipTransferModal({
     >
       <form onSubmit={handleSubmit} className="space-y-5">
         {/* Lifelong Profile Banner */}
-        <div className="bg-green-50 dark:bg-green-950/30 border border-green-200 dark:border-green-800 rounded-xl p-3.5 text-xs text-green-800 dark:text-green-300">
+        <div className="bg-app-tinted border border-stroke-medium rounded-xl p-3.5 text-xs text-accent">
           <p className="font-medium">🛡️ {t('pets:ownership.transferDesc')}</p>
           {pet.rescue_case_id && (
             <div className="mt-2 inline-flex">
@@ -97,7 +97,7 @@ export function OwnershipTransferModal({
         </div>
 
         {errorMsg && (
-          <div className="p-3 bg-red-50 text-red-700 text-xs rounded-lg border border-red-200">
+          <div className="p-3 bg-danger-soft text-danger text-xs rounded-lg border border-danger-line">
             {errorMsg}
           </div>
         )}
@@ -124,7 +124,7 @@ export function OwnershipTransferModal({
                 onClick={() => setReason(r)}
                 className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-all cursor-pointer ${
                   reason === r
-                    ? 'bg-primary text-white border-primary shadow-sm'
+                    ? 'bg-green-600 text-white border-primary shadow-sm'
                     : 'bg-app-card text-content-primary border-stroke-subtle hover:border-stroke-medium'
                 }`}
               >
@@ -170,7 +170,7 @@ export function OwnershipTransferModal({
           </h4>
 
           {loadingHistory ? (
-            <div className="h-16 bg-surface-secondary/40 rounded-xl animate-pulse" />
+            <div className="h-16 bg-app-elevated rounded-xl animate-pulse" />
           ) : history.length === 0 ? (
             <p className="text-xs text-content-secondary italic">
               {t('pets:ownership.noHistory')}
@@ -180,7 +180,7 @@ export function OwnershipTransferModal({
               {history.map((item) => (
                 <div
                   key={item.id}
-                  className="bg-surface-secondary/30 rounded-lg p-2.5 border border-stroke-subtle text-xs"
+                  className="bg-app-elevated rounded-lg p-2.5 border border-stroke-subtle text-xs"
                 >
                   <div className="flex justify-between font-semibold text-content-primary">
                     <span>{t(`pets:ownership.reasons.${item.reason}` as never)}</span>
@@ -189,7 +189,7 @@ export function OwnershipTransferModal({
                     </span>
                   </div>
                   {item.note && (
-                    <p className="text-content-secondary italic mt-1">"{item.note}"</p>
+                    <p className="text-content-secondary italic mt-1">&ldquo;{item.note}&rdquo;</p>
                   )}
                 </div>
               ))}

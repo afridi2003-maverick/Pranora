@@ -10,10 +10,19 @@ import {
   type HomeVisitProviderOption,
   type HomeVisitBookingResult,
 } from '@pranora/api';
+import { DemoOnly } from '../../../../components/DemoOnly';
 
 export default function HomeVisitPage() {
+  return (
+    <DemoOnly liveHref="/services/home_vet_visit/providers">
+      <HomeVisitPageDemo />
+    </DemoOnly>
+  );
+}
+
+function HomeVisitPageDemo() {
   const router = useRouter();
-  const { isBangla, locale } = useLocale();
+  const { t, isBangla, locale } = useLocale();
 
   // State
   const [clinics, setClinics] = useState<HomeVisitProviderOption[]>([]);
@@ -103,7 +112,8 @@ export default function HomeVisitPage() {
       });
       setSubmittedBooking(res);
     } catch (err: any) {
-      setErrorMsg(err.message || 'Failed to submit home visit request');
+      console.error('Request failed', err);
+      setErrorMsg(t('common:load.actionFailed'));
     } finally {
       setSubmitting(false);
     }
@@ -112,8 +122,8 @@ export default function HomeVisitPage() {
   if (submittedBooking) {
     return (
       <div className="max-w-3xl mx-auto px-4 py-8">
-        <Card className="p-8 text-center bg-white border border-primary-200 shadow-md">
-          <div className="w-16 h-16 bg-primary-100 text-primary-700 rounded-full flex items-center justify-center mx-auto mb-4 text-3xl">
+        <Card className="p-8 text-center bg-app-card border border-stroke-active shadow-md">
+          <div className="w-16 h-16 bg-app-tinted text-accent rounded-full flex items-center justify-center mx-auto mb-4 text-3xl">
             ✓
           </div>
           <h2 className="text-2xl font-bold text-content-primary mb-2">
@@ -125,20 +135,20 @@ export default function HomeVisitPage() {
               : 'The clinic will contact you shortly via phone to confirm doctor dispatch.'}
           </p>
 
-          <div className="bg-surface-secondary rounded-lg p-5 mb-6 text-left space-y-2 border border-border-light">
-            <div className="flex justify-between border-b pb-2 border-border-light">
+          <div className="bg-app-elevated rounded-lg p-5 mb-6 text-left space-y-2 border border-stroke-subtle">
+            <div className="flex justify-between border-b pb-2 border-stroke-subtle">
               <span className="text-content-secondary">{isBangla ? 'ট্র্যাকিং কোড:' : 'Tracking Code:'}</span>
-              <span className="font-mono font-bold text-primary-700">{submittedBooking.code}</span>
+              <span className="font-mono font-bold text-accent">{submittedBooking.code}</span>
             </div>
-            <div className="flex justify-between border-b pb-2 border-border-light">
+            <div className="flex justify-between border-b pb-2 border-stroke-subtle">
               <span className="text-content-secondary">{isBangla ? 'প্রাণীর নাম:' : 'Pet Name:'}</span>
               <span className="font-semibold text-content-primary">{submittedBooking.petName}</span>
             </div>
-            <div className="flex justify-between border-b pb-2 border-border-light">
+            <div className="flex justify-between border-b pb-2 border-stroke-subtle">
               <span className="text-content-secondary">{isBangla ? 'ভিজিটের তারিখ:' : 'Visit Date:'}</span>
               <span className="font-semibold text-content-primary">{submittedBooking.visitDate}</span>
             </div>
-            <div className="flex justify-between border-b pb-2 border-border-light">
+            <div className="flex justify-between border-b pb-2 border-stroke-subtle">
               <span className="text-content-secondary">{isBangla ? 'সময়:' : 'Time Slot:'}</span>
               <span className="font-semibold text-content-primary">
                 {submittedBooking.timeSlot === 'morning'
@@ -148,13 +158,13 @@ export default function HomeVisitPage() {
                   : (isBangla ? 'সন্ধ্যা ৬টা – রাত ৯টা' : 'Evening (6pm–9pm)')}
               </span>
             </div>
-            <div className="flex justify-between border-b pb-2 border-border-light">
+            <div className="flex justify-between border-b pb-2 border-stroke-subtle">
               <span className="text-content-secondary">{isBangla ? 'ঠিকানা:' : 'Address:'}</span>
               <span className="font-semibold text-content-primary">{submittedBooking.address}</span>
             </div>
             <div className="flex justify-between pt-2">
               <span className="text-content-secondary font-bold">{isBangla ? 'মোট আনুমানিক ফি:' : 'Total Estimated Fee:'}</span>
-              <span className="font-bold text-primary-800 text-lg">৳ {submittedBooking.totalFee}</span>
+              <span className="font-bold text-accent text-lg">৳ {submittedBooking.totalFee}</span>
             </div>
           </div>
 
@@ -190,9 +200,6 @@ export default function HomeVisitPage() {
           <h1 className="text-2xl sm:text-3xl font-bold text-content-primary">
             {isBangla ? 'বাসায় ডাক্তার (হোম ভিজিট)' : 'Home Vet Visit Request'}
           </h1>
-          <span className="bg-primary-100 text-primary-800 text-xs px-2.5 py-0.5 rounded-full font-semibold">
-            SVC-HOME
-          </span>
         </div>
         <p className="text-content-secondary">
           {isBangla
@@ -202,24 +209,24 @@ export default function HomeVisitPage() {
       </div>
 
       {errorMsg && (
-        <div className="mb-6 p-4 bg-red-50 border border-red-200 text-red-700 rounded-lg text-sm">
+        <div className="mb-6 p-4 bg-danger-soft border border-danger-line text-danger rounded-lg text-sm">
           {errorMsg}
         </div>
       )}
 
       <form onSubmit={handleSubmit} className="space-y-6">
         {/* Step 1: Address & Location Check */}
-        <Card className="p-5 border border-border-light shadow-sm">
+        <Card className="p-5 border border-stroke-subtle shadow-sm">
           <h2 className="text-lg font-bold text-content-primary mb-3 flex items-center gap-2">
             <span>📍</span> {isBangla ? '১. আপনার ঠিকানা ও কভারেজ এলাকা' : '1. Your Address & Coverage'}
           </h2>
           <div>
-            <label className="block text-sm font-medium text-content-secondary mb-1">
+            <label htmlFor="home-visit-1" className="block text-sm font-medium text-content-secondary mb-1">
               {isBangla ? 'বিস্তারিত ঠিকানা (বাড়ি, রোড, এলাকা)' : 'Detailed Address (House, Road, Area)'}
             </label>
-            <input
+            <input id="home-visit-1"
               type="text"
-              className="w-full border border-border-input rounded-lg px-3 py-2 text-content-primary focus:outline-none focus:ring-2 focus:ring-primary-500"
+              className="w-full border border-stroke-subtle rounded-lg px-3 py-2 text-content-primary focus:outline-none focus:ring-2 focus:ring-stroke-focus"
               value={address}
               onChange={(e) => setAddress(e.target.value)}
               placeholder="e.g. House 14, Road 7, Dhanmondi, Dhaka"
@@ -229,7 +236,7 @@ export default function HomeVisitPage() {
         </Card>
 
         {/* Step 2: Clinic Selection */}
-        <Card className="p-5 border border-border-light shadow-sm">
+        <Card className="p-5 border border-stroke-subtle shadow-sm">
           <h2 className="text-lg font-bold text-content-primary mb-3 flex items-center gap-2">
             <span>🩺</span> {isBangla ? '২. হোম ভিজিট প্রদানকারী ক্লিনিক নির্বাচন' : '2. Select Home Visit Clinic'}
           </h2>
@@ -237,7 +244,7 @@ export default function HomeVisitPage() {
           {loadingClinics ? (
             <p className="text-sm text-content-secondary">{isBangla ? 'ক্লিনিক খোঁজা হচ্ছে...' : 'Finding clinics...'}</p>
           ) : clinics.length === 0 ? (
-            <p className="text-sm text-amber-700 bg-amber-50 p-3 rounded">
+            <p className="text-sm text-warning bg-warning-soft p-3 rounded">
               {isBangla ? 'আপনার এলাকায় কোনো হোম ভিজিট ক্লিনিক পাওয়া যায়নি।' : 'No home visit clinics found in your area.'}
             </p>
           ) : (
@@ -250,15 +257,15 @@ export default function HomeVisitPage() {
                     onClick={() => setSelectedClinicId(c.clinicId)}
                     className={`cursor-pointer p-4 rounded-xl border-2 transition-all ${
                       isSelected
-                        ? 'border-primary-600 bg-primary-50/50 shadow-sm'
-                        : 'border-border-light hover:border-primary-300 bg-white'
+                        ? 'border-stroke-active bg-app-tinted shadow-sm'
+                        : 'border-stroke-subtle hover:border-stroke-active bg-app-card'
                     }`}
                   >
                     <div className="flex justify-between items-start mb-2">
                       <h3 className="font-bold text-content-primary text-base">
                         {isBangla ? c.nameBn : c.nameEn}
                       </h3>
-                      <span className="text-xs font-semibold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">
+                      <span className="text-xs font-semibold px-2 py-0.5 rounded bg-app-tinted text-accent">
                         ★ {c.ratingAvg} ({c.ratingCount})
                       </span>
                     </div>
@@ -267,14 +274,14 @@ export default function HomeVisitPage() {
                       📍 {isBangla ? c.addressBn : c.addressEn} ({c.distanceKm} km {isBangla ? 'দূরে' : 'away'})
                     </p>
 
-                    <div className="flex items-center justify-between pt-2 border-t border-border-light text-xs">
+                    <div className="flex items-center justify-between pt-2 border-t border-stroke-subtle text-xs">
                       <div>
                         <span className="text-content-secondary">{isBangla ? 'কভারেজ রেঞ্জ:' : 'Coverage:'} </span>
                         <span className="font-semibold text-content-primary">{c.homeVisitRadiusKm} km</span>
                       </div>
                       <div className="text-right">
                         <span className="text-content-secondary">{isBangla ? 'আনুমানিক ফি:' : 'Est. Fee:'} </span>
-                        <span className="font-bold text-primary-700 text-sm">৳ {c.totalFee}</span>
+                        <span className="font-bold text-accent text-sm">৳ {c.totalFee}</span>
                       </div>
                     </div>
                   </div>
@@ -285,19 +292,19 @@ export default function HomeVisitPage() {
         </Card>
 
         {/* Step 3: Pet Info */}
-        <Card className="p-5 border border-border-light shadow-sm">
+        <Card className="p-5 border border-stroke-subtle shadow-sm">
           <h2 className="text-lg font-bold text-content-primary mb-3 flex items-center gap-2">
             <span>🐾</span> {isBangla ? '৩. পোষা প্রাণীর তথ্য' : '3. Pet Details'}
           </h2>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
             <div>
-              <label className="block text-sm font-medium text-content-secondary mb-1">
+              <label htmlFor="home-visit-1" className="block text-sm font-medium text-content-secondary mb-1">
                 {isBangla ? 'প্রাণীর নাম *' : 'Pet Name *'}
               </label>
-              <input
+              <input id="home-visit-1"
                 type="text"
-                className="w-full border border-border-input rounded-lg px-3 py-2 text-content-primary focus:outline-none focus:ring-2 focus:ring-primary-500"
+                className="w-full border border-stroke-subtle rounded-lg px-3 py-2 text-content-primary focus:outline-none focus:ring-2 focus:ring-stroke-focus"
                 value={petName}
                 onChange={(e) => setPetName(e.target.value)}
                 placeholder="e.g. Milo / বাঘা"
@@ -306,11 +313,11 @@ export default function HomeVisitPage() {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-content-secondary mb-1">
+              <label htmlFor="home-visit-2" className="block text-sm font-medium text-content-secondary mb-1">
                 {isBangla ? 'প্রাণীর প্রজাতি *' : 'Pet Species *'}
               </label>
-              <select
-                className="w-full border border-border-input rounded-lg px-3 py-2 text-content-primary focus:outline-none focus:ring-2 focus:ring-primary-500"
+              <select id="home-visit-2"
+                className="w-full border border-stroke-subtle rounded-lg px-3 py-2 text-content-primary focus:outline-none focus:ring-2 focus:ring-stroke-focus"
                 value={petSpecies}
                 onChange={(e) => setPetSpecies(e.target.value as any)}
               >
@@ -324,12 +331,12 @@ export default function HomeVisitPage() {
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-content-secondary mb-1">
+            <label htmlFor="home-visit-2" className="block text-sm font-medium text-content-secondary mb-1">
               {isBangla ? 'সমস্যা / লক্ষণ বিস্তারিত লিখুন *' : 'Describe Symptoms / Reason *'}
             </label>
-            <textarea
+            <textarea id="home-visit-2"
               rows={3}
-              className="w-full border border-border-input rounded-lg px-3 py-2 text-content-primary focus:outline-none focus:ring-2 focus:ring-primary-500"
+              className="w-full border border-stroke-subtle rounded-lg px-3 py-2 text-content-primary focus:outline-none focus:ring-2 focus:ring-stroke-focus"
               value={symptoms}
               onChange={(e) => setSymptoms(e.target.value)}
               placeholder={
@@ -343,19 +350,19 @@ export default function HomeVisitPage() {
         </Card>
 
         {/* Step 4: Date & Slot */}
-        <Card className="p-5 border border-border-light shadow-sm">
+        <Card className="p-5 border border-stroke-subtle shadow-sm">
           <h2 className="text-lg font-bold text-content-primary mb-3 flex items-center gap-2">
             <span>📅</span> {isBangla ? '৪. ভিজিটের তারিখ ও সময়' : '4. Date & Time Slot'}
           </h2>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-content-secondary mb-1">
+              <label htmlFor="home-visit-3" className="block text-sm font-medium text-content-secondary mb-1">
                 {isBangla ? 'তারিখ *' : 'Visit Date *'}
               </label>
-              <input
+              <input id="home-visit-3"
                 type="date"
-                className="w-full border border-border-input rounded-lg px-3 py-2 text-content-primary focus:outline-none focus:ring-2 focus:ring-primary-500"
+                className="w-full border border-stroke-subtle rounded-lg px-3 py-2 text-content-primary focus:outline-none focus:ring-2 focus:ring-stroke-focus"
                 value={visitDate}
                 onChange={(e) => setVisitDate(e.target.value)}
                 required
@@ -375,7 +382,7 @@ export default function HomeVisitPage() {
                   <label
                     key={s.id}
                     className={`flex items-center gap-3 p-2.5 rounded-lg border cursor-pointer transition-colors ${
-                      timeSlot === s.id ? 'bg-primary-50 border-primary-500 font-semibold' : 'border-border-light'
+                      timeSlot === s.id ? 'bg-app-tinted border-stroke-active font-semibold' : 'border-stroke-subtle'
                     }`}
                   >
                     <input
@@ -383,7 +390,7 @@ export default function HomeVisitPage() {
                       name="slot"
                       checked={timeSlot === s.id}
                       onChange={() => setTimeSlot(s.id as any)}
-                      className="text-primary-600 focus:ring-primary-500"
+                      className="text-accent focus:ring-stroke-focus"
                     />
                     <span className="text-sm text-content-primary">
                       {isBangla ? s.labelBn : s.labelEn}
@@ -396,19 +403,19 @@ export default function HomeVisitPage() {
         </Card>
 
         {/* Step 5: Contact & Payment */}
-        <Card className="p-5 border border-border-light shadow-sm">
+        <Card className="p-5 border border-stroke-subtle shadow-sm">
           <h2 className="text-lg font-bold text-content-primary mb-3 flex items-center gap-2">
             <span>💳</span> {isBangla ? '৫. যোগাযোগ ও পেমেন্ট' : '5. Contact & Payment'}
           </h2>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
             <div>
-              <label className="block text-sm font-medium text-content-secondary mb-1">
+              <label htmlFor="home-visit-3" className="block text-sm font-medium text-content-secondary mb-1">
                 {isBangla ? 'মোবাইল নম্বর *' : 'Phone Number *'}
               </label>
-              <input
+              <input id="home-visit-3"
                 type="tel"
-                className="w-full border border-border-input rounded-lg px-3 py-2 text-content-primary focus:outline-none focus:ring-2 focus:ring-primary-500"
+                className="w-full border border-stroke-subtle rounded-lg px-3 py-2 text-content-primary focus:outline-none focus:ring-2 focus:ring-stroke-focus"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 placeholder="+880 1712-345678"
@@ -417,11 +424,11 @@ export default function HomeVisitPage() {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-content-secondary mb-1">
+              <label htmlFor="home-visit-4" className="block text-sm font-medium text-content-secondary mb-1">
                 {isBangla ? 'পেমেন্ট মাধ্যম *' : 'Payment Method *'}
               </label>
-              <select
-                className="w-full border border-border-input rounded-lg px-3 py-2 text-content-primary focus:outline-none focus:ring-2 focus:ring-primary-500"
+              <select id="home-visit-4"
+                className="w-full border border-stroke-subtle rounded-lg px-3 py-2 text-content-primary focus:outline-none focus:ring-2 focus:ring-stroke-focus"
                 value={paymentMethod}
                 onChange={(e) => setPaymentMethod(e.target.value as any)}
               >
@@ -433,7 +440,7 @@ export default function HomeVisitPage() {
           </div>
 
           {selectedClinic && (
-            <div className="bg-primary-50/50 p-4 rounded-xl border border-primary-200 mt-4 space-y-2 text-sm">
+            <div className="bg-app-tinted p-4 rounded-xl border border-stroke-active mt-4 space-y-2 text-sm">
               <div className="flex justify-between">
                 <span className="text-content-secondary">{isBangla ? 'ডাক্তার কনসালটেশন ফি:' : 'Vet Consultation Fee:'}</span>
                 <span className="font-semibold text-content-primary">৳ {selectedClinic.baseFee}</span>
@@ -444,9 +451,9 @@ export default function HomeVisitPage() {
                 </span>
                 <span className="font-semibold text-content-primary">৳ {selectedClinic.travelFee}</span>
               </div>
-              <div className="flex justify-between pt-2 border-t border-primary-200 font-bold text-base">
-                <span className="text-primary-900">{isBangla ? 'সর্বমোট প্রদেয়:' : 'Total Payable:'}</span>
-                <span className="text-primary-800">৳ {selectedClinic.totalFee}</span>
+              <div className="flex justify-between pt-2 border-t border-stroke-active font-bold text-base">
+                <span className="text-accent">{isBangla ? 'সর্বমোট প্রদেয়:' : 'Total Payable:'}</span>
+                <span className="text-accent">৳ {selectedClinic.totalFee}</span>
               </div>
             </div>
           )}

@@ -35,25 +35,25 @@ export const Button: React.FC<ButtonProps> = ({
   const variantClasses = {
     primary:
       'bg-green-600 hover:bg-green-700 text-white shadow-1 hover:shadow-2 ' +
-      'focus-visible:ring-green-600 focus-visible:ring-offset-app-bg',
+      'focus-visible:ring-stroke-focus focus-visible:ring-offset-app-bg',
     secondary:
-      'bg-transparent border-2 border-green-600 text-green-600 hover:bg-green-50 dark:hover:bg-green-900/40 ' +
-      'dark:text-lime-400 dark:border-lime-400 focus-visible:ring-green-600',
+      'bg-transparent border-2 border-stroke-active text-accent hover:bg-app-tinted ' +
+      'focus-visible:ring-stroke-focus',
     ghost:
-      'bg-transparent text-content-primary hover:bg-green-50 dark:hover:bg-green-900/30 ' +
-      'focus-visible:ring-green-600',
+      'bg-transparent text-content-primary hover:bg-app-tinted ' +
+      'focus-visible:ring-stroke-focus',
     danger:
       'bg-emergency-600 hover:bg-emergency-700 text-white shadow-1 hover:shadow-2 ' +
       'focus-visible:ring-emergency-600 focus-visible:ring-offset-app-bg',
     lime:
-      'bg-lime-400 hover:bg-lime-500 text-green-900 font-semibold shadow-1 hover:shadow-2 ' +
-      'focus-visible:ring-lime-400',
+      'bg-green-300 hover:bg-green-200 text-green-ink font-semibold shadow-1 hover:shadow-2 ' +
+      'focus-visible:ring-stroke-focus',
   }[variant];
 
   // Size classes
   const sizeClasses = {
-    sm: 'min-h-[36px] px-3.5 py-1.5 text-sm rounded-pill gap-1.5',
-    md: 'min-h-[44px] px-5 py-2.5 text-base rounded-pill gap-2',
+    sm: 'min-h-[48px] px-3.5 py-1.5 text-sm rounded-pill gap-1.5',
+    md: 'min-h-[48px] px-5 py-2.5 text-base rounded-pill gap-2',
     lg: 'min-h-[52px] px-7 py-3.5 text-lg rounded-pill gap-2.5 font-semibold',
     fab: 'w-14 h-14 min-w-[56px] min-h-[56px] rounded-full p-0 shadow-3 gap-0',
   }[size];

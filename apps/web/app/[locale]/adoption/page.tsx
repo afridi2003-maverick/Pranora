@@ -17,17 +17,17 @@ export default function AdoptionPublicPage() {
   };
 
   return (
-    <div className="min-h-screen bg-neutral-50 dark:bg-neutral-950 text-foreground">
+    <div className="min-h-screen bg-app-bg text-content-primary">
       <main className="max-w-6xl mx-auto px-4 sm:px-6 py-8">
         {/* Hero Banner */}
         <div className="text-center mb-8">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-green-50 dark:bg-green-950/40 text-primary border border-green-200 dark:border-green-800 text-xs font-semibold mb-3">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-app-tinted text-primary border border-stroke-medium text-xs font-semibold mb-3">
             🐾 {isBangla ? 'পাবলিক দত্তক পোর্টাল' : 'Public Adoption Portal'}
           </div>
-          <h1 className="text-2xl sm:text-4xl font-extrabold text-foreground mb-2">
+          <h1 className="text-2xl sm:text-4xl font-extrabold text-content-primary mb-2">
             {isBangla ? 'দত্তক নিন, একটি জীবন ভালোবাসায় ভরিয়ে তুলুন' : 'Adopt, Save a Life'}
           </h1>
-          <p className="text-sm sm:text-base text-neutral-600 dark:text-neutral-400 max-w-2xl mx-auto">
+          <p className="text-sm sm:text-base text-content-secondary max-w-2xl mx-auto">
             {isBangla
               ? 'শেল্টার ও উদ্ধারকারীদের যত্নশীল আশ্রয়ে থাকা প্রাণীদের প্রোফাইল ব্রাউজ করুন। কোনো লগইন ছাড়াই সকল তথ্য দেখুন।'
               : 'Browse profiles of rescued pets lovingly sheltered across Bangladesh. Freely explore without logging in.'}
@@ -39,7 +39,7 @@ export default function AdoptionPublicPage() {
               size="sm"
               onClick={() => router.push(`/${locale}/adoption/create`)}
             >
-              ➕ {isBangla ? 'পোষা প্রাণী তালিকাভুক্ত করুন (ADP-2)' : 'List Pet for Adoption (ADP-2)'}
+              ➕ {isBangla ? 'পোষা প্রাণী তালিকাভুক্ত করুন' : 'List Pet for Adoption'}
             </Button>
 
             <Button
@@ -47,7 +47,7 @@ export default function AdoptionPublicPage() {
               size="sm"
               onClick={() => router.push(`/${locale}/adoption/applications`)}
             >
-              📋 {isBangla ? 'আমার আবেদন ট্র্যাকার (ADP-4)' : 'My Applications (ADP-4)'}
+              📋 {isBangla ? 'আমার আবেদন ট্র্যাকার' : 'My Applications'}
             </Button>
 
             <Button
@@ -55,7 +55,7 @@ export default function AdoptionPublicPage() {
               size="sm"
               onClick={() => router.push(`/${locale}/adoption/saved`)}
             >
-              ♥ {isBangla ? 'সংরক্ষিত তালিকা (ADP-7)' : 'Saved Pets (ADP-7)'}
+              ♥ {isBangla ? 'সংরক্ষিত তালিকা' : 'Saved Pets'}
             </Button>
 
             <Button
@@ -63,7 +63,7 @@ export default function AdoptionPublicPage() {
               size="sm"
               onClick={() => router.push(`/${locale}/adoption/matches`)}
             >
-              🎯 {isBangla ? 'স্মার্ট ম্যাচিং (ADP-10)' : 'Smart Matching (ADP-10)'}
+              🎯 {isBangla ? 'স্মার্ট ম্যাচিং' : 'Smart Matching'}
             </Button>
           </div>
         </div>
@@ -72,12 +72,12 @@ export default function AdoptionPublicPage() {
         <div className="mb-8 p-4 rounded-xl border border-primary/20 bg-primary/5 flex items-start gap-3">
           <span className="text-2xl flex-shrink-0">🤝</span>
           <div>
-            <h2 className="text-xs sm:text-sm font-bold text-foreground">
+            <h2 className="text-xs sm:text-sm font-bold text-content-primary">
               {isBangla ? '১০০% মানবিক যাচাই ও সুরক্ষা' : '100% Human Reviewed & Safe'}
             </h2>
-            <p className="text-xs text-neutral-600 dark:text-neutral-400 mt-0.5 leading-relaxed">
+            <p className="text-xs text-content-secondary mt-0.5 leading-relaxed">
               {isBangla
-                ? 'প্রাণীর সুরক্ষা ও কল্যাণে প্রতিটি দত্তক আবেদন মানুষের হাত দিয়েই যাচাই ও অনুমোদিত হয় (কোনো এআই বা স্বয়ংক্রিয় সিদ্ধান্ত নয়)। সুরক্ষিত দুই-পক্ষীয় হস্তান্তরের মাধ্যমে মালিকানা নিশ্চিত করা হয়।'
+                ? 'প্রাণীর সুরক্ষা ও কল্যাণে প্রতিটি দত্তক আবেদন মানুষের হাত দিয়েই যাচাই অনুমোদিত হয় (কোনো এআই বা স্বয়ংক্রিয় সিদ্ধান্ত নয়)। সুরক্ষিত দুই-পক্ষীয় হস্তান্তরের মাধ্যমে মালিকানা নিশ্চিত করা হয়।'
                 : 'Every application is personally reviewed and decided by real shelter staff or rescuer guardians. We never use AI to decide adoptions.'}
             </p>
           </div>

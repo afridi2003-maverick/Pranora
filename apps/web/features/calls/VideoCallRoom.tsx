@@ -1,20 +1,23 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useLocale } from '@pranora/i18n';
-import { Button, Card, Chip } from '@pranora/ui';
+import { Button, Card, Chip, Stethoscope, Video } from '@pranora/ui';
 import {
   initiateCall,
   endCall,
   type CallSession,
 } from '@pranora/api';
 import { getSupabaseBrowserClient } from '../../lib/supabase';
+import { pickLanguage } from '../../lib/bilingual';
 
 interface VideoCallRoomProps {
   bookingId?: string;
   vetName?: string;
   clinicName?: string;
   petName?: string;
+  /** Shows the room without asking the server for anything. */
+  isDemo?: boolean;
 }
 
 function formatDuration(seconds: number): string {
@@ -28,6 +31,7 @@ export function VideoCallRoom({
   vetName = 'ডাঃ মাহবুব রহমান (Dr. Mahbub Rahman)',
   clinicName = 'PranoraCare Veterinary Clinic, Gulshan',
   petName = 'টমি (Tommy)',
+  isDemo = false,
 }: VideoCallRoomProps) {
   const { locale } = useLocale();
   const isBangla = locale === 'bn';
@@ -39,6 +43,13 @@ export function VideoCallRoom({
   const [facingMode, setFacingMode] = useState<'user' | 'environment'>('user');
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const connectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (connectTimerRef.current) clearTimeout(connectTimerRef.current);
+    };
+  }, []);
 
   useEffect(() => {
     if (callState !== 'active') return;
@@ -53,13 +64,16 @@ export function VideoCallRoom({
     setCallState('calling');
     setElapsedSeconds(0);
     try {
-      const supabase = getSupabaseBrowserClient();
-      const created = await initiateCall(supabase, {
-        booking_id: bookingId,
-        call_type: 'video',
-      });
-      setSession(created);
-      setTimeout(() => {
+      if (!isDemo) {
+        const supabase = getSupabaseBrowserClient();
+        const created = await initiateCall(supabase, {
+          booking_id: bookingId,
+          call_type: 'video',
+        });
+        setSession(created);
+      }
+      if (connectTimerRef.current) clearTimeout(connectTimerRef.current);
+      connectTimerRef.current = setTimeout(() => {
         setCallState((current) => (current === 'calling' ? 'active' : current));
       }, 1200);
     } catch {
@@ -73,6 +87,10 @@ export function VideoCallRoom({
   };
 
   const handleEndCall = async () => {
+    if (connectTimerRef.current) {
+      clearTimeout(connectTimerRef.current);
+      connectTimerRef.current = null;
+    }
     if (session) {
       try {
         const supabase = getSupabaseBrowserClient();
@@ -108,10 +126,10 @@ export function VideoCallRoom({
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-foreground">
+          <h1 className="text-2xl font-bold text-content-primary">
             {isBangla ? 'ভিডিও কল' : 'Video Call'}
           </h1>
-          <p className="text-sm text-neutral-600 dark:text-neutral-400">
+          <p className="text-sm text-content-secondary">
             {isBangla
               ? 'আপনার পশু চিকিৎসকের সাথে মুখোমুখি পরামর্শ'
               : 'Face-to-face consultation with your vet'}
@@ -131,8 +149,8 @@ export function VideoCallRoom({
       </div>
 
       {errorMessage && (
-        <Card className="p-4 border-red-300 bg-red-50 dark:bg-red-950/30">
-          <p className="text-sm text-red-700 dark:text-red-300">{errorMessage}</p>
+        <Card className="p-4 border-danger-line bg-danger-soft">
+          <p className="text-sm text-danger">{errorMessage}</p>
         </Card>
       )}
 
@@ -140,31 +158,31 @@ export function VideoCallRoom({
         {/* Remote + Local Video Stage */}
         <div className="relative bg-neutral-900 text-white aspect-video flex flex-col items-center justify-center p-6">
           <div className="text-center space-y-2">
-            <div className="w-20 h-20 mx-auto rounded-full bg-emerald-800/70 flex items-center justify-center text-3xl">
-              🩺
+            <div className="w-20 h-20 mx-auto rounded-full bg-emerald-800/70 flex items-center justify-center">
+              <Stethoscope className="h-9 w-9" aria-hidden="true" />
             </div>
-            <h2 className="text-lg font-semibold">{vetName}</h2>
-            <p className="text-xs text-neutral-300">{clinicName}</p>
-            <p className="text-xs text-neutral-400">
-              {isBangla ? `পোষ্য: ${petName}` : `Pet: ${petName}`}
+            <h2 className="text-lg font-semibold">{pickLanguage(vetName, isBangla)}</h2>
+            <p className="text-sm text-neutral-300">{clinicName}</p>
+            <p className="text-sm text-neutral-400">
+              {isBangla ? `পোষ্য: ${pickLanguage(petName, isBangla)}` : `Pet: ${pickLanguage(petName, isBangla)}`}
             </p>
             <div className="text-2xl font-mono font-semibold pt-2">
               {formatDuration(elapsedSeconds)}
             </div>
             {session && (
-              <p className="text-xs text-neutral-400">
+              <p className="text-sm text-neutral-400">
                 {isBangla ? `রুম: ${session.roomName}` : `Room: ${session.roomName}`}
               </p>
             )}
           </div>
 
           {/* Picture-in-Picture Local Camera Preview */}
-          <div className="absolute bottom-4 right-4 w-32 h-24 rounded-lg bg-neutral-800 border border-neutral-700 flex flex-col items-center justify-center text-xs text-neutral-300 p-2">
+          <div className="absolute bottom-4 right-4 w-32 h-24 rounded-lg bg-neutral-800 border border-neutral-700 flex flex-col items-center justify-center text-sm text-neutral-300 p-2">
             {isCameraOff ? (
               <span>{isBangla ? 'ক্যামেরা বন্ধ' : 'Camera Off'}</span>
             ) : (
               <>
-                <span className="text-lg">📷</span>
+                <Video className="h-5 w-5" aria-hidden="true" />
                 <span className="mt-1">
                   {facingMode === 'user'
                     ? isBangla
@@ -180,7 +198,7 @@ export function VideoCallRoom({
         </div>
 
         {/* Call Controls */}
-        <div className="p-5 flex flex-wrap items-center justify-center gap-3 bg-white dark:bg-neutral-950">
+        <div className="p-5 flex flex-wrap items-center justify-center gap-3 bg-app-card">
           {callState === 'idle' || callState === 'ended' ? (
             <Button variant="primary" onClick={handleStartCall}>
               {isBangla ? 'ভিডিও কল শুরু করুন' : 'Start Video Call'}

@@ -1,0 +1,28 @@
+/**
+ * Only same-site paths are allowed as a return address, so a crafted link
+ * cannot send someone to another website after they sign in.
+ */
+export function safeNextPath(next: string | null | undefined, fallback: string): string {
+  if (!next || !next.startsWith('/') || next.startsWith('//') || next.includes('\\')) {
+    return fallback;
+  }
+  return next;
+}
+
+function withNext(base: string, next?: string): string {
+  return next ? `${base}?next=${encodeURIComponent(next)}` : base;
+}
+
+export function loginHref(locale: string, next?: string): string {
+  return withNext(`/${locale}/login`, next);
+}
+
+export function signupHref(locale: string, next?: string): string {
+  return withNext(`/${locale}/signup`, next);
+}
+
+/** Where to go once signed in: the page the visitor came from, otherwise their dashboard. */
+export function afterSignInPath(locale: string): string {
+  const next = new URLSearchParams(window.location.search).get('next');
+  return safeNextPath(next, `/${locale}/dashboard`);
+}

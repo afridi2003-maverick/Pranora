@@ -7,6 +7,7 @@ import {
   createOnlineConsultation,
   getMyOnlineConsultations,
   createSupabaseClient,
+  resolvePublicSupabaseConfig,
   type OnlineVetOption,
   type OnlineConsultation,
   type OnlineConsultMode,
@@ -22,44 +23,67 @@ export function OnlineConsultScreen() {
   const [chiefComplaint, setChiefComplaint] = useState('');
   const [consultations, setConsultations] = useState<OnlineConsultation[]>([]);
   const [lastBooked, setLastBooked] = useState<OnlineConsultation | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   useEffect(() => {
-    const supabase = createSupabaseClient(
-      'https://placeholder.supabase.co',
-      'placeholder'
-    );
-    listOnlineConsultVets(supabase).then((list) => {
-      setVets(list);
-      if (list[0]) setSelectedVetId(list[0].vetId);
-    });
-    getMyOnlineConsultations(supabase).then(setConsultations);
-  }, []);
+    let active = true;
+    const { url, key } = resolvePublicSupabaseConfig();
+    const supabase = createSupabaseClient(url, key);
+    listOnlineConsultVets(supabase)
+      .then((list) => {
+        if (!active) return;
+        setVets(list);
+        if (list[0]) setSelectedVetId(list[0].vetId);
+      })
+      .catch(() => {
+        if (active) setErrorMsg(isBangla ? 'চিকিৎসক তালিকা লোড করা যায়নি।' : 'Could not load vets.');
+      });
+    getMyOnlineConsultations(supabase)
+      .then((list) => {
+        if (active) setConsultations(list);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [isBangla]);
 
   const selectedVet = vets.find((v) => v.vetId === selectedVetId) ?? vets[0];
 
   const handleBook = async () => {
-    if (!selectedVet || chiefComplaint.trim().length < 5) return;
-    const supabase = createSupabaseClient(
-      'https://placeholder.supabase.co',
-      'placeholder'
-    );
-    const created = await createOnlineConsultation(
-      supabase,
-      {
-        vetId: selectedVet.vetId,
-        petId: '550e8400-e29b-41d4-a716-446655440201',
-        callMode,
-        chiefComplaint: chiefComplaint.trim(),
-        scheduledAt: new Date(Date.now() + 1800 * 1000).toISOString(),
-        feeBdt: selectedVet.feeBdt,
-      },
-      {
-        vetName: isBangla ? selectedVet.nameBn : selectedVet.nameEn,
-      }
-    );
-    setLastBooked(created);
-    setConsultations((prev) => [created, ...prev]);
-    setChiefComplaint('');
+    setErrorMsg(null);
+    if (!selectedVet) return;
+    if (chiefComplaint.trim().length < 5) {
+      setErrorMsg(
+        isBangla
+          ? 'অনুগ্রহ করে পোষ্যের লক্ষণ অন্তত ৫ অক্ষরে লিখুন।'
+          : 'Please describe symptoms (at least 5 characters).'
+      );
+      return;
+    }
+    try {
+      const { url, key } = resolvePublicSupabaseConfig();
+      const supabase = createSupabaseClient(url, key);
+      const created = await createOnlineConsultation(
+        supabase,
+        {
+          vetId: selectedVet.vetId,
+          petId: '550e8400-e29b-41d4-a716-446655440201',
+          callMode,
+          chiefComplaint: chiefComplaint.trim(),
+          scheduledAt: new Date(Date.now() + 1800 * 1000).toISOString(),
+          feeBdt: selectedVet.feeBdt,
+        },
+        {
+          vetName: isBangla ? selectedVet.nameBn : selectedVet.nameEn,
+        }
+      );
+      setLastBooked(created);
+      setConsultations((prev) => [created, ...prev]);
+      setChiefComplaint('');
+    } catch {
+      setErrorMsg(isBangla ? 'বুকিং সম্পন্ন করা যায়নি।' : 'Failed to book consultation.');
+    }
   };
 
   return (
@@ -72,6 +96,12 @@ export function OnlineConsultScreen() {
           ? 'যাচাইকৃত পশু চিকিৎসকের সাথে অডিও বা ভিডিও পরামর্শ বুক করুন'
           : 'Book a paid audio or video consultation with a verified vet'}
       </Text>
+
+      {errorMsg && (
+        <View style={[styles.banner, { backgroundColor: '#fee2e2' }]}>
+          <Text style={[styles.bannerText, { color: '#b91c1c' }]}>{errorMsg}</Text>
+        </View>
+      )}
 
       {lastBooked && (
         <View style={styles.banner}>

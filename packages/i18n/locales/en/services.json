@@ -122,5 +122,9 @@
     "phone": "Contact Mobile Phone",
     "problem": "Symptoms / Issue Description",
     "submit": "Dispatch Emergency Livestock Call"
+  },
+  "shop": {
+    "orderFailed": "Your order was not placed. Please try again.",
+    "outOfStockNow": "Something in your cart is out of stock. Change the quantity and try again."
   }
 }

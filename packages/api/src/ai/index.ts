@@ -1,7 +1,5 @@
 import type { TypedSupabaseClient } from '../client';
 import type {
-  CreateAIConversationInput,
-  SendAIMessageInput,
   GuardrailCheckResult,
   HandoffClinicPreview,
   HandoffData,
@@ -344,7 +342,8 @@ export async function getEmergencyClinicsForAI(
       lat: c.lat,
       lng: c.lng,
     }));
-  } catch {
+  } catch (err) {
+    if (client) throw err;
     return [
       {
         locationId: 'loc-dhaka-central-vet',
@@ -431,7 +430,19 @@ export function confirmProposedBooking(
   };
 }
 
+/** With `live`, the clinic list is left empty for the caller to fill from the database. */
+function buildHandoffData(reason: HandoffData['reason'], live: boolean): HandoffData {
+  return {
+    reason,
+    clinics: live ? [] : getHandoffClinicsForAI(),
+    support_phone: '+880 9612-772667',
+    support_label_bn: 'প্রাণোরা ভেটেরিনারি হেল্পলাইন',
+    support_label_en: 'Pranora Veterinary Helpline',
+  };
+}
+
 /**
+ * Pass `live` for real users: no sample clinics and no simulated bookings.
  * Generates an automated safe answer for general pet care inquiries (diet, vaccines, grooming, care)
  * and assists with vet appointment booking under explicit user consent (§4.13, AI-4).
  */
@@ -439,7 +450,8 @@ export function generateAssistantReply(
   prompt: string,
   locale: 'bn' | 'en' = 'bn',
   petContext?: PetContextInfo | null,
-  pendingBooking?: ProposedBookingData | null
+  pendingBooking?: ProposedBookingData | null,
+  live = false
 ): {
   content: string;
   emergency_flag: boolean;
@@ -449,6 +461,47 @@ export function generateAssistantReply(
   handoff_data?: HandoffData | null;
 } {
   const trimmed = prompt.trim();
+
+  // Emergencies come first, even when the message also asks for a booking.
+  const guardrail = evaluateUserMessageGuardrails(prompt, locale);
+
+  if (guardrail.action === 'emergency') {
+    const emergencyClinics: EmergencyClinicPreview[] = live ? [] : [
+      {
+        locationId: 'loc-dhaka-central-vet',
+        nameBn: 'ঢাকা সেন্ট্রাল ভেটেরিনারি হাসপাতাল (জরুরি ২৪/৭)',
+        nameEn: 'Dhaka Central Veterinary Hospital (Emergency 24/7)',
+        addressBn: '৪৮ কাজী আলাউদ্দিন রোড, ঢাকা',
+        addressEn: '48 Kazi Alauddin Road, Dhaka',
+        phone: '+8801711223344',
+        distanceKm: '2.4 km',
+        is24h: true,
+        lat: 23.7231,
+        lng: 90.4086,
+      },
+      {
+        locationId: 'loc-dhanmondi-pet-clinic',
+        nameBn: 'ধানমন্ডি পেট কেয়ার অ্যান্ড ইমার্জেন্সি',
+        nameEn: 'Dhanmondi Pet Care & Emergency Clinic',
+        addressBn: 'সাত মসজিদ রোড, ধানমন্ডি, ঢাকা',
+        addressEn: 'Sat Masjid Road, Dhanmondi, Dhaka',
+        phone: '+8801799887766',
+        distanceKm: '1.1 km',
+        is24h: true,
+        lat: 23.7465,
+        lng: 90.3752,
+      },
+    ];
+
+    return {
+      content: guardrail.safeResponse ?? '',
+      emergency_flag: true,
+      handoff_flag: true,
+      emergency_clinics: emergencyClinics,
+      proposed_booking: null,
+      handoff_data: null,
+    };
+  }
 
   // AI-4: Handle explicit user confirmation or rejection of a pending proposed booking
   if (pendingBooking && pendingBooking.status === 'pending_confirmation') {
@@ -509,7 +562,21 @@ export function generateAssistantReply(
     /ক্লিনিক.*যাব/i.test(trimmed) ||
     /appointment/i.test(trimmed) ||
     /book/i.test(trimmed) ||
-    /schedule/i.test(trimmed);
+    /schedule\s+(a|an|my|the)\s+(visit|vet|check)/i.test(trimmed);
+
+  if (isBookingRequest && live) {
+    return {
+      content:
+        locale === 'bn'
+          ? 'আমি নিজে অ্যাপয়েন্টমেন্ট বুক করতে পারি না। নিচের তালিকা থেকে একটি ক্লিনিক বেছে নিন, তারপর ক্লিনিকের পাতায় খালি সময় দেখে বুক করুন।'
+          : 'I cannot book an appointment myself. Choose a clinic below, then pick a free time on its page to book.',
+      emergency_flag: false,
+      handoff_flag: true,
+      emergency_clinics: null,
+      proposed_booking: null,
+      handoff_data: buildHandoffData('user_requested', live),
+    };
+  }
 
   if (isBookingRequest) {
     const proposed: ProposedBookingData = {
@@ -547,54 +614,8 @@ export function generateAssistantReply(
     };
   }
 
-  const guardrail = evaluateUserMessageGuardrails(prompt, locale);
-
-  if (guardrail.action === 'emergency') {
-    const emergencyClinics: EmergencyClinicPreview[] = [
-      {
-        locationId: 'loc-dhaka-central-vet',
-        nameBn: 'ঢাকা সেন্ট্রাল ভেটেরিনারি হাসপাতাল (জরুরি ২৪/৭)',
-        nameEn: 'Dhaka Central Veterinary Hospital (Emergency 24/7)',
-        addressBn: '৪৮ কাজী আলাউদ্দিন রোড, ঢাকা',
-        addressEn: '48 Kazi Alauddin Road, Dhaka',
-        phone: '+8801711223344',
-        distanceKm: '2.4 km',
-        is24h: true,
-        lat: 23.7231,
-        lng: 90.4086,
-      },
-      {
-        locationId: 'loc-dhanmondi-pet-clinic',
-        nameBn: 'ধানমন্ডি পেট কেয়ার অ্যান্ড ইমার্জেন্সি',
-        nameEn: 'Dhanmondi Pet Care & Emergency Clinic',
-        addressBn: 'সাত মসজিদ রোড, ধানমন্ডি, ঢাকা',
-        addressEn: 'Sat Masjid Road, Dhanmondi, Dhaka',
-        phone: '+8801799887766',
-        distanceKm: '1.1 km',
-        is24h: true,
-        lat: 23.7465,
-        lng: 90.3752,
-      },
-    ];
-
-    return {
-      content: guardrail.safeResponse ?? '',
-      emergency_flag: true,
-      handoff_flag: true,
-      emergency_clinics: emergencyClinics,
-      proposed_booking: null,
-      handoff_data: null,
-    };
-  }
-
   if (guardrail.action === 'block_diagnosis_medicine') {
-    const handoffData: HandoffData = {
-      reason: 'medical_consultation',
-      clinics: getHandoffClinicsForAI(),
-      support_phone: '+880 9612-772667',
-      support_label_bn: 'প্রাণোরা ভেটেরিনারি হেল্পলাইন',
-      support_label_en: 'Pranora Veterinary Helpline',
-    };
+    const handoffData = buildHandoffData('medical_consultation', live);
 
     return {
       content: guardrail.safeResponse ?? '',
@@ -608,13 +629,7 @@ export function generateAssistantReply(
 
   // AI-5: Explicit user request to speak with a human agent, vet, or clinic support
   if (guardrail.action === 'handoff') {
-    const handoffData: HandoffData = {
-      reason: 'user_requested',
-      clinics: getHandoffClinicsForAI(),
-      support_phone: '+880 9612-772667',
-      support_label_bn: 'প্রাণোরা ভেটেরিনারি হেল্পলাইন',
-      support_label_en: 'Pranora Veterinary Helpline',
-    };
+    const handoffData = buildHandoffData('user_requested', live);
 
     const reply =
       locale === 'bn'
@@ -783,13 +798,7 @@ export function generateAssistantReply(
 
   const hasSicknessSymptom = SICKNESS_PATTERNS.some((p) => p.test(prompt));
   if (hasSicknessSymptom) {
-    const handoffData: HandoffData = {
-      reason: 'uncertain',
-      clinics: getHandoffClinicsForAI(),
-      support_phone: '+880 9612-772667',
-      support_label_bn: 'প্রাণোরা ভেটেরিনারি হেল্পলাইন',
-      support_label_en: 'Pranora Veterinary Helpline',
-    };
+    const handoffData = buildHandoffData('uncertain', live);
 
     const reply =
       locale === 'bn'
@@ -823,194 +832,3 @@ export function generateAssistantReply(
 }
 
 // ── In-Memory Fallback for Client Testing / Offline Mode ─────────────────────
-
-let mockConversations: AIConversationRow[] = [
-  {
-    id: 'ai-conv-default',
-    user_id: 'mock-user-1',
-    pet_id: null,
-    share_pet_context: false,
-    locale: 'bn',
-    created_at: new Date(Date.now() - 3600000).toISOString(),
-  },
-];
-
-let mockMessages: AIMessageRow[] = [
-  {
-    id: 'ai-msg-1',
-    conversation_id: 'ai-conv-default',
-    role: 'assistant',
-    content: 'স্বাগতম! আমি প্রাণোরা এআই সহকারী। আপনার পোষা প্রাণীর খাবার, যত্ন, টিকা বা সাধারণ প্রশ্নের উত্তর দিতে আমি প্রস্তুত। মনে রাখবেন, আমি কোনো নিবন্ধিত পশু চিকিৎসকের বিকল্প নই।',
-    is_voice: false,
-    emergency_flag: false,
-    handoff_flag: false,
-    emergency_clinics: null,
-    proposed_booking: null,
-    handoff_data: null,
-    created_at: new Date(Date.now() - 3600000).toISOString(),
-  },
-];
-
-// ── API Functions ────────────────────────────────────────────────────────────
-
-export async function listAIConversations(
-  client: TypedSupabaseClient,
-  userId: string
-): Promise<{ data: AIConversationRow[]; error?: string }> {
-  try {
-    const { data, error } = await client
-      .from('ai_conversations' as never)
-      .select('*')
-      .eq('user_id', userId)
-      .order('created_at', { ascending: false });
-
-    if (error) {
-      return { data: mockConversations.filter((c) => c.user_id === userId) };
-    }
-    return { data: (data ?? []) as unknown as AIConversationRow[] };
-  } catch {
-    return { data: mockConversations.filter((c) => c.user_id === userId) };
-  }
-}
-
-export async function createAIConversation(
-  client: TypedSupabaseClient,
-  userId: string,
-  payload: CreateAIConversationInput
-): Promise<{ data: AIConversationRow | null; error?: string }> {
-  try {
-    const { data, error } = await client
-      .from('ai_conversations' as never)
-      .insert({
-        user_id: userId,
-        pet_id: payload.pet_id ?? null,
-        share_pet_context: payload.share_pet_context ?? false,
-        locale: payload.locale ?? 'bn',
-      } as never)
-      .select()
-      .single();
-
-    if (error) {
-      const fallback: AIConversationRow = {
-        id: `ai-conv-${Date.now()}`,
-        user_id: userId,
-        pet_id: payload.pet_id ?? null,
-        share_pet_context: payload.share_pet_context ?? false,
-        locale: payload.locale ?? 'bn',
-        created_at: new Date().toISOString(),
-      };
-      mockConversations.unshift(fallback);
-      return { data: fallback };
-    }
-
-    return { data: data as unknown as AIConversationRow };
-  } catch {
-    const fallback: AIConversationRow = {
-      id: `ai-conv-${Date.now()}`,
-      user_id: userId,
-      pet_id: payload.pet_id ?? null,
-      share_pet_context: payload.share_pet_context ?? false,
-      locale: payload.locale ?? 'bn',
-      created_at: new Date().toISOString(),
-    };
-    mockConversations.unshift(fallback);
-    return { data: fallback };
-  }
-}
-
-export async function listAIMessages(
-  client: TypedSupabaseClient,
-  conversationId: string
-): Promise<{ data: AIMessageRow[]; error?: string }> {
-  try {
-    const { data, error } = await client
-      .from('ai_messages' as never)
-      .select('*')
-      .eq('conversation_id', conversationId)
-      .order('created_at', { ascending: true });
-
-    if (error) {
-      return { data: mockMessages.filter((m) => m.conversation_id === conversationId) };
-    }
-    return { data: (data ?? []) as unknown as AIMessageRow[] };
-  } catch {
-    return { data: mockMessages.filter((m) => m.conversation_id === conversationId) };
-  }
-}
-
-export async function sendAIMessage(
-  client: TypedSupabaseClient,
-  payload: SendAIMessageInput,
-  options?: {
-    locale?: 'bn' | 'en';
-    petContext?: PetContextInfo | null;
-    pendingBooking?: ProposedBookingData | null;
-  }
-): Promise<{
-  data: { userMessage: AIMessageRow; assistantMessage: AIMessageRow } | null;
-  error?: string;
-}> {
-  const locale = options?.locale ?? 'bn';
-  const petContext = options?.petContext ?? null;
-  const pendingBooking = options?.pendingBooking ?? null;
-
-  const userMsgId = `ai-msg-${Date.now()}`;
-  const assistantMsgId = `ai-msg-${Date.now() + 1}`;
-  const now = new Date().toISOString();
-
-  // Guardrail & booking check and generate reply
-  const reply = generateAssistantReply(payload.content, locale, petContext, pendingBooking);
-
-  const userMsg: AIMessageRow = {
-    id: userMsgId,
-    conversation_id: payload.conversation_id,
-    role: 'user',
-    content: payload.content,
-    is_voice: payload.is_voice ?? false,
-    emergency_flag: false,
-    handoff_flag: false,
-    emergency_clinics: null,
-    proposed_booking: null,
-    handoff_data: null,
-    created_at: now,
-  };
-
-  const assistantMsg: AIMessageRow = {
-    id: assistantMsgId,
-    conversation_id: payload.conversation_id,
-    role: 'assistant',
-    content: reply.content,
-    is_voice: payload.is_voice ?? false,
-    emergency_flag: reply.emergency_flag,
-    handoff_flag: reply.handoff_flag,
-    emergency_clinics: reply.emergency_clinics ?? null,
-    proposed_booking: reply.proposed_booking ?? null,
-    handoff_data: reply.handoff_data ?? null,
-    created_at: new Date(Date.now() + 500).toISOString(),
-  };
-
-  try {
-    await client.from('ai_messages' as never).insert([
-      {
-        conversation_id: payload.conversation_id,
-        role: 'user',
-        content: payload.content,
-        is_voice: payload.is_voice ?? false,
-      },
-      {
-        conversation_id: payload.conversation_id,
-        role: 'assistant',
-        content: reply.content,
-        is_voice: payload.is_voice ?? false,
-        emergency_flag: reply.emergency_flag,
-        handoff_flag: reply.handoff_flag,
-        proposed_booking: reply.proposed_booking ?? null,
-      },
-    ] as never);
-  } catch {
-    // If DB fails, fallback to in-memory store
-  }
-
-  mockMessages.push(userMsg, assistantMsg);
-  return { data: { userMessage: userMsg, assistantMessage: assistantMsg } };
-}

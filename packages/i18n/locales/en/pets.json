@@ -88,7 +88,8 @@
     "invalid_date": "Date must be in YYYY-MM-DD format",
     "weight_positive": "Weight must be a positive number",
     "weight_too_large": "Weight seems too large",
-    "invalid_url": "Invalid photo URL"
+    "invalid_url": "Invalid photo URL",
+    "future_date_not_allowed": "The date cannot be in the future."
   },
   "actions": {
     "save": "Save",
@@ -103,5 +104,10 @@
     "added": "Pet profile created!",
     "updated": "Pet profile updated!",
     "deleted": "Pet profile removed."
-  }
+  },
+  "needPet": {
+    "message": "Add your pet first, then you can use this page.",
+    "action": "Add a pet"
+  },
+  "demoNotice": "Demo mode: these are sample pets. Sign in to save your own."
 }

@@ -1,11 +1,13 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { useLocale, formatDate } from '@pranora/i18n';
 import { Button, Card, Chip } from '@pranora/ui';
 import {
   getMyShelterProfile,
+  getShelterCapacity,
   getShelterRescueQueue,
   getShelterActiveCases,
   getShelterAdoptionListings,
@@ -18,8 +20,12 @@ import {
   type RescueCaseRow,
   type AdoptionListingRow,
   type AdoptionApplicationRow,
+  type TypedSupabaseClient,
 } from '@pranora/api';
 import { useSession } from '../../hooks/useSession';
+import { useLiveData } from '../../hooks/useLiveData';
+import { LoadGate } from '../../components/LoadGate';
+import { CloseCaseOutcomeModal } from '../rescue/CloseCaseOutcomeModal';
 
 // ── Mock Fallback Data ───────────────────────────────────────────────────────
 
@@ -51,7 +57,7 @@ const MOCK_QUEUE: AnimalReportRow[] = [
     location: null,
     area_text: 'Dhanmondi 8/A, Dhaka',
     upazila_id: 1,
-    district_id: 1,
+    district_id: 18,
     status: 'submitted',
     duplicate_of: null,
     reviewed_by: null,
@@ -73,7 +79,7 @@ const MOCK_QUEUE: AnimalReportRow[] = [
     location: null,
     area_text: 'Banani Block C, Dhaka',
     upazila_id: 1,
-    district_id: 1,
+    district_id: 18,
     status: 'submitted',
     duplicate_of: null,
     reviewed_by: null,
@@ -128,7 +134,7 @@ const MOCK_LISTINGS: AdoptionListingRow[] = [
     photos: [],
     is_vaccinated: true,
     is_neutered: false,
-    district_id: 1,
+    district_id: 18,
     upazila_id: 1,
     status: 'available',
     created_at: new Date(Date.now() - 86400000 * 5).toISOString(),
@@ -149,7 +155,7 @@ const MOCK_LISTINGS: AdoptionListingRow[] = [
     photos: [],
     is_vaccinated: true,
     is_neutered: true,
-    district_id: 1,
+    district_id: 18,
     upazila_id: 1,
     status: 'available',
     created_at: new Date(Date.now() - 86400000 * 10).toISOString(),
@@ -175,109 +181,115 @@ const MOCK_APPLICATIONS: AdoptionApplicationRow[] = [
   },
 ];
 
+interface ShelterData {
+  shelter: ShelterProviderRow;
+  capacity: number | null;
+  queue: AnimalReportRow[];
+  cases: RescueCaseRow[];
+  listings: AdoptionListingRow[];
+  applications: AdoptionApplicationRow[];
+}
+
+const camel = (status: string) => status.replace(/_([a-z])/g, (_, c: string) => c.toUpperCase());
+
 export function ShelterDashboard() {
   const router = useRouter();
-  const { locale } = useLocale();
+  const { t, locale } = useLocale();
   const isBn = locale === 'bn';
-  const { supabase, isConfigured, isAuthenticated } = useSession();
+  const { supabase, isLive } = useSession();
 
-  const [shelter, setShelter] = useState<ShelterProviderRow>(MOCK_SHELTER);
   const [activeTab, setActiveTab] = useState<'queue' | 'cases' | 'listings' | 'applications'>('queue');
   const [actionInProgress, setActionInProgress] = useState<string | null>(null);
 
-  const [queue, setQueue] = useState<AnimalReportRow[]>(MOCK_QUEUE);
-  const [cases, setCases] = useState<RescueCaseRow[]>(MOCK_CASES);
-  const [listings, setListings] = useState<AdoptionListingRow[]>(MOCK_LISTINGS);
-  const [applications, setApplications] = useState<AdoptionApplicationRow[]>(MOCK_APPLICATIONS);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [closingCaseId, setClosingCaseId] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (!isConfigured || !isAuthenticated) return;
-    async function loadData() {
-      try {
-        const profile = await getMyShelterProfile(supabase);
-        if (profile) {
-          setShelter(profile);
-          const [qData, cData, lData, aData] = await Promise.all([
-            getShelterRescueQueue(supabase, profile.id).catch(() => MOCK_QUEUE),
-            getShelterActiveCases(supabase, profile.id).catch(() => MOCK_CASES),
-            getShelterAdoptionListings(supabase, profile.id).catch(() => MOCK_LISTINGS),
-            getShelterPendingApplications(supabase, profile.id).catch(() => MOCK_APPLICATIONS),
-          ]);
-          if (qData.length > 0) setQueue(qData);
-          if (cData.length > 0) setCases(cData);
-          if (lData.length > 0) setListings(lData);
-          if (aData.length > 0) setApplications(aData);
-        }
-      } catch (err) {
-        console.warn('Shelter dashboard loading notice:', err);
-      }
-    }
-    loadData();
-  }, []);
-
-  // Actions
-  const handleAdmitReport = async (reportId: string) => {
-    setActionInProgress(reportId);
-    try {
-      await reviewAnimalReport(isConfigured && isAuthenticated ? supabase : (null as any), reportId, true, shelter.id);
-    } catch {
-      // optimistic fallback
-    }
-    setQueue((prev) => prev.filter((r) => r.id !== reportId));
-    setCases((prev) => [
-      {
-        id: `case-new-${Date.now()}`,
-        report_id: reportId,
-        status: 'rescue_in_progress',
-        shelter_id: shelter.id,
-        assigned_rescuer_id: null,
-        pet_id: null,
-        outcome: null,
-        outcome_note: null,
-        closed_at: null,
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
+  const [data, setData, loadState] = useLiveData<ShelterData | null>(
+    async (client) => {
+      const shelter = await getMyShelterProfile(client);
+      if (!shelter) return null;
+      const [capacity, queue, cases, listings, applications] = await Promise.all([
+        getShelterCapacity(client, shelter.id),
+        getShelterRescueQueue(client, shelter.id),
+        getShelterActiveCases(client, shelter.id),
+        getShelterAdoptionListings(client, shelter.id),
+        getShelterPendingApplications(client, shelter.id),
+      ]);
+      return { shelter, capacity, queue, cases, listings, applications };
+    },
+    {
+      empty: null,
+      sample: {
+        shelter: MOCK_SHELTER,
+        capacity: 50,
+        queue: MOCK_QUEUE,
+        cases: MOCK_CASES,
+        listings: MOCK_LISTINGS,
+        applications: MOCK_APPLICATIONS,
       },
-      ...prev,
-    ]);
-    setActionInProgress(null);
-  };
-
-  const handleDeclineReport = async (reportId: string) => {
-    setActionInProgress(reportId);
-    try {
-      await reviewAnimalReport(isConfigured && isAuthenticated ? supabase : (null as any), reportId, false);
-    } catch {
-      // optimistic fallback
     }
-    setQueue((prev) => prev.filter((r) => r.id !== reportId));
-    setActionInProgress(null);
-  };
+  );
 
-  const handleCloseCase = async (caseId: string) => {
-    setActionInProgress(caseId);
+  /** Saves a change, then loads everything again. Returns false if it was not saved. */
+  const runAction = async (
+    id: string,
+    save: (client: TypedSupabaseClient) => Promise<unknown>,
+    demo: (prev: ShelterData) => ShelterData
+  ): Promise<boolean> => {
+    setActionInProgress(id);
+    setActionError(null);
     try {
-      await closeRescueCase(isConfigured && isAuthenticated ? supabase : (null as any), caseId, 'adopted', 'Rehabilitated and ready for adoption');
+      if (isLive) {
+        await save(supabase);
+        loadState.reload();
+      } else {
+        setData((prev) => prev && demo(prev));
+      }
+      return true;
     } catch {
-      // optimistic fallback
+      setActionError(t('common:load.actionFailed'));
+      return false;
+    } finally {
+      setActionInProgress(null);
     }
-    setCases((prev) => prev.filter((c) => c.id !== caseId));
-    setActionInProgress(null);
   };
 
-  const handleDecideApplication = async (appId: string, approve: boolean) => {
-    setActionInProgress(appId);
-    try {
-      await decideAdoptionApplication(isConfigured && isAuthenticated ? supabase : (null as any), appId, approve);
-    } catch {
-      // optimistic fallback
-    }
-    setApplications((prev) => prev.filter((a) => a.id !== appId));
-    setActionInProgress(null);
-  };
+  const reviewReport = (reportId: string, accept: boolean) =>
+    runAction(
+      reportId,
+      (client) => reviewAnimalReport(client, reportId, accept, accept ? data?.shelter.id : null),
+      (prev) => ({ ...prev, queue: prev.queue.filter((r) => r.id !== reportId) })
+    );
 
+  const handleDecideApplication = (appId: string, approve: boolean) =>
+    runAction(
+      appId,
+      (client) => decideAdoptionApplication(client, appId, approve),
+      (prev) => ({ ...prev, applications: prev.applications.filter((a) => a.id !== appId) })
+    );
+
+  if (loadState.status !== 'ready' || !data) {
+    return (
+      <div className="max-w-6xl mx-auto py-8 px-4 space-y-6">
+        <h1 className="text-2xl font-bold text-content-primary">{t('rescue:shelter.dashboard')}</h1>
+        <LoadGate state={loadState}>
+          <Card className="p-8 text-center space-y-4">
+            <p className="text-content-primary">{t('rescue:shelter.none')}</p>
+            <Link
+              href={`/${locale}/shelter/onboarding`}
+              className="inline-flex items-center justify-center min-h-[48px] px-5 rounded-full bg-green-600 text-white text-sm font-semibold hover:opacity-90"
+            >
+              {t('rescue:shelter.register')}
+            </Link>
+          </Card>
+        </LoadGate>
+      </div>
+    );
+  }
+
+  const { shelter, queue, cases, listings, applications } = data;
   const stats = {
-    totalCapacity: 50,
+    totalCapacity: data.capacity ?? '—',
     occupancy: cases.length,
     pendingQueue: queue.length,
     activeCases: cases.length,
@@ -322,6 +334,12 @@ export function ShelterDashboard() {
         </div>
       </div>
 
+      {actionError && (
+        <p role="alert" className="p-4 bg-danger-soft border border-danger-line rounded-lg text-sm text-danger">
+          {actionError}
+        </p>
+      )}
+
       {/* KPI Stats Bar */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
         <Card className="p-4 text-center">
@@ -334,13 +352,13 @@ export function ShelterDashboard() {
           <div className="text-xs text-content-secondary font-medium">
             {isBn ? 'বর্তমান প্রাণী' : 'Occupancy'}
           </div>
-          <div className="text-xl font-bold text-brand-primary mt-1">{stats.occupancy}</div>
+          <div className="text-xl font-bold text-accent mt-1">{stats.occupancy}</div>
         </Card>
         <Card className="p-4 text-center">
           <div className="text-xs text-content-secondary font-medium">
             {isBn ? 'অপেক্ষমাণ রিপোর্ট' : 'Pending Reports'}
           </div>
-          <div className="text-xl font-bold text-status-emergency mt-1">{stats.pendingQueue}</div>
+          <div className="text-xl font-bold text-danger mt-1">{stats.pendingQueue}</div>
         </Card>
         <Card className="p-4 text-center">
           <div className="text-xs text-content-secondary font-medium">
@@ -358,7 +376,7 @@ export function ShelterDashboard() {
           <div className="text-xs text-content-secondary font-medium">
             {isBn ? 'দত্তক আবেদন' : 'Applications'}
           </div>
-          <div className="text-xl font-bold text-brand-primary mt-1">{stats.pendingApps}</div>
+          <div className="text-xl font-bold text-accent mt-1">{stats.pendingApps}</div>
         </Card>
       </div>
 
@@ -368,7 +386,7 @@ export function ShelterDashboard() {
           onClick={() => setActiveTab('queue')}
           className={`px-4 py-2 text-sm font-semibold border-b-2 transition-colors ${
             activeTab === 'queue'
-              ? 'border-brand-primary text-brand-primary'
+              ? 'border-stroke-active text-accent'
               : 'border-transparent text-content-secondary hover:text-content-primary'
           }`}
         >
@@ -378,7 +396,7 @@ export function ShelterDashboard() {
           onClick={() => setActiveTab('cases')}
           className={`px-4 py-2 text-sm font-semibold border-b-2 transition-colors ${
             activeTab === 'cases'
-              ? 'border-brand-primary text-brand-primary'
+              ? 'border-stroke-active text-accent'
               : 'border-transparent text-content-secondary hover:text-content-primary'
           }`}
         >
@@ -388,7 +406,7 @@ export function ShelterDashboard() {
           onClick={() => setActiveTab('listings')}
           className={`px-4 py-2 text-sm font-semibold border-b-2 transition-colors ${
             activeTab === 'listings'
-              ? 'border-brand-primary text-brand-primary'
+              ? 'border-stroke-active text-accent'
               : 'border-transparent text-content-secondary hover:text-content-primary'
           }`}
         >
@@ -398,7 +416,7 @@ export function ShelterDashboard() {
           onClick={() => setActiveTab('applications')}
           className={`px-4 py-2 text-sm font-semibold border-b-2 transition-colors ${
             activeTab === 'applications'
-              ? 'border-brand-primary text-brand-primary'
+              ? 'border-stroke-active text-accent'
               : 'border-transparent text-content-secondary hover:text-content-primary'
           }`}
         >
@@ -444,14 +462,14 @@ export function ShelterDashboard() {
                   <div className="flex items-center gap-2 self-end md:self-center">
                     <Button
                       variant="secondary"
-                      onClick={() => handleDeclineReport(rep.id)}
+                      onClick={() => reviewReport(rep.id, false)}
                       disabled={actionInProgress === rep.id}
                     >
                       {isBn ? 'বাতিল' : 'Decline'}
                     </Button>
                     <Button
                       variant="primary"
-                      onClick={() => handleAdmitReport(rep.id)}
+                      onClick={() => reviewReport(rep.id, true)}
                       disabled={actionInProgress === rep.id}
                     >
                       {actionInProgress === rep.id
@@ -488,7 +506,7 @@ export function ShelterDashboard() {
                       <Chip
                         variant="status"
                         statusType="confirmed"
-                        label={c.status.toUpperCase()}
+                        label={t(`rescue:caseStatus.${camel(c.status)}`)}
                       />
                     </div>
                     <div className="text-xs text-content-secondary">
@@ -496,9 +514,12 @@ export function ShelterDashboard() {
                     </div>
                   </div>
                   <div className="flex items-center gap-2 self-end md:self-center">
+                    <Button variant="secondary" onClick={() => router.push(`/${locale}/rescue/cases/${c.id}`)}>
+                      {t('rescue:case.open')}
+                    </Button>
                     <Button
                       variant="primary"
-                      onClick={() => handleCloseCase(c.id)}
+                      onClick={() => setClosingCaseId(c.id)}
                       disabled={actionInProgress === c.id}
                     >
                       {actionInProgress === c.id
@@ -547,15 +568,15 @@ export function ShelterDashboard() {
                     <Chip
                       variant="status"
                       statusType={item.status === 'available' ? 'confirmed' : 'neutral'}
-                      label={item.status.toUpperCase()}
+                      label={t(`adoption:listing.status.${item.status}`)}
                     />
                   </div>
                   <p className="text-xs text-content-secondary line-clamp-2">
                     {isBn && item.description_bn ? item.description_bn : item.description_en}
                   </p>
                   <div className="flex gap-2 text-xs">
-                    {item.is_vaccinated && <span className="bg-brand-primary/10 text-brand-primary px-2 py-0.5 rounded">Vaccinated</span>}
-                    {item.is_neutered && <span className="bg-brand-primary/10 text-brand-primary px-2 py-0.5 rounded">Neutered</span>}
+                    {item.is_vaccinated && <span className="bg-app-tinted text-accent px-2 py-0.5 rounded">Vaccinated</span>}
+                    {item.is_neutered && <span className="bg-app-tinted text-accent px-2 py-0.5 rounded">Neutered</span>}
                   </div>
                 </Card>
               ))}
@@ -588,7 +609,7 @@ export function ShelterDashboard() {
                       <Chip
                         variant="status"
                         statusType="pending"
-                        label={app.status.toUpperCase()}
+                        label={t(`adoption:application.status.${camel(app.status)}`)}
                       />
                     </div>
                     <div className="text-sm text-content-primary">
@@ -620,6 +641,23 @@ export function ShelterDashboard() {
             </div>
           )}
         </div>
+      )}
+
+      {closingCaseId && (
+        <CloseCaseOutcomeModal
+          isOpen
+          caseId={closingCaseId}
+          isSubmitting={actionInProgress === closingCaseId}
+          onClose={() => setClosingCaseId(null)}
+          onSubmit={async ({ case_id, outcome, note, pet_id }) => {
+            const saved = await runAction(
+              case_id,
+              (client) => closeRescueCase(client, case_id, outcome, note, pet_id),
+              (prev) => ({ ...prev, cases: prev.cases.filter((c) => c.id !== case_id) })
+            );
+            return saved ? { success: true } : { error: t('common:load.actionFailed') };
+          }}
+        />
       )}
     </div>
   );

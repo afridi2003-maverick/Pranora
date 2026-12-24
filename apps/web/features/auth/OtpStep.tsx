@@ -7,6 +7,7 @@ import { useLocale } from '@pranora/i18n';
 import { Button, Input } from '@pranora/ui';
 import { useToast } from '../../components/ToastProvider';
 import { useSession } from '../../hooks/useSession';
+import { afterSignInPath } from '../../lib/auth-redirect';
 import { AuthCard } from './AuthCard';
 
 interface OtpStepProps {
@@ -63,7 +64,7 @@ export function OtpStep({ sent, password, fullName, email, onBack }: OtpStepProp
       }
       await startSession(res);
       showToast({ type: 'success', message: t('auth:otp.success') });
-      router.replace(`/${locale}`);
+      router.replace(afterSignInPath(locale));
     });
   };
 
@@ -83,7 +84,7 @@ export function OtpStep({ sent, password, fullName, email, onBack }: OtpStepProp
   return (
     <AuthCard title={t('auth:otp.title')} subtitle={t('auth:otp.subtitle', { phone })} error={error}>
       {devOtp && (
-        <p className="p-3 mb-4 rounded-lg border border-amber-300 bg-amber-50 dark:bg-amber-900/30 text-amber-900 dark:text-amber-200 text-xs">
+        <p className="p-3 mb-4 rounded-lg border border-warning-line bg-warning-soft text-warning text-xs">
           {t('auth:otp.devHint', { code: devOtp })}
         </p>
       )}
@@ -118,7 +119,7 @@ export function OtpStep({ sent, password, fullName, email, onBack }: OtpStepProp
             type="button"
             onClick={handleResend}
             disabled={isLoading}
-            className="font-semibold text-green-700 dark:text-lime-400 hover:underline cursor-pointer"
+            className="font-semibold text-accent hover:underline cursor-pointer"
           >
             {t('auth:otp.resend')}
           </button>

@@ -1,30 +1,27 @@
 import { signUpSchema } from '@pranora/validation';
-import type { AuthApiCode } from '@pranora/api';
 import {
   fail,
   handleAuth,
   localAuthAllowed,
-  message,
   otpSent,
   preflight,
   requestSupabase,
+  serviceSupabase,
   supabaseErrorCode,
 } from '../../../../lib/auth-server';
+import { getClientIp } from '../../../../lib/adminAuth';
+import { takeRequestSlot } from '../../../../lib/rateLimit';
 import { startLocalSignup } from '../../../../lib/local-auth-flow';
 import { DuplicateUserError } from '../../../../lib/local-auth-store';
 
 export const runtime = 'nodejs';
 export const OPTIONS = preflight;
 
-function failDuplicate(request: Request, phoneExists: boolean, emailExists: boolean, lang: 'bn' | 'en') {
-  const code: AuthApiCode =
-    phoneExists && emailExists ? 'DUPLICATE_BOTH' : phoneExists ? 'DUPLICATE_PHONE' : 'DUPLICATE_EMAIL';
-  return fail(request, code, lang, {
-    fieldErrors: {
-      ...(phoneExists && { phone: message('DUPLICATE_PHONE', lang) }),
-      ...(emailExists && { email: message('DUPLICATE_EMAIL', lang) }),
-    },
-  });
+/** Admins can close sign up in the admin panel. */
+async function signupsOpen(): Promise<boolean> {
+  const { data } =
+    (await serviceSupabase()?.from('app_settings').select('value').eq('key', 'feature_flags').maybeSingle()) ?? {};
+  return (data?.value as { new_registrations?: boolean } | null)?.new_registrations !== false;
 }
 
 function extractFieldErrors(
@@ -71,17 +68,18 @@ export async function POST(request: Request) {
     request,
     signUpSchema,
     async ({ fullName, phone, email, password, locale }) => {
+      const wait = await takeRequestSlot('signup-ip', getClientIp(request) ?? 'unknown', 20, 3600);
+      if (wait > 0) return fail(request, 'TOO_MANY_ATTEMPTS', locale, { retryAfter: wait });
+      if (!(await signupsOpen())) return fail(request, 'SIGNUPS_CLOSED', locale);
+
       const supabase = requestSupabase();
 
       if (supabase) {
-        const { data: duplicates } = await supabase.rpc('check_signup_duplicates' as never, {
-          p_phone: phone,
-          p_email: email,
-        } as never);
+        // Only the service key may ask which details are taken
+        const { data: duplicates } =
+          (await serviceSupabase()?.rpc('check_signup_duplicates', { p_phone: phone, p_email: email })) ?? {};
         const { phone_exists, email_exists } = (duplicates ?? {}) as { phone_exists?: boolean; email_exists?: boolean };
-        if (phone_exists || email_exists) {
-          return failDuplicate(request, Boolean(phone_exists), Boolean(email_exists), locale);
-        }
+        if (phone_exists || email_exists) return fail(request, 'DUPLICATE_ACCOUNT', locale);
 
         const { data, error } = await supabase.auth.signUp({
           phone,
@@ -90,7 +88,7 @@ export async function POST(request: Request) {
         });
         if (error) {
           const code = supabaseErrorCode(error);
-          if (code === 'DUPLICATE_PHONE') return failDuplicate(request, true, false, locale);
+          if (code === 'DUPLICATE_ACCOUNT') return fail(request, code, locale);
           console.error('[auth] signUp', error.code, error.message);
           return fail(request, code, locale);
         }
@@ -100,7 +98,7 @@ export async function POST(request: Request) {
           return fail(request, 'NOT_CONFIGURED', locale);
         }
         // For a confirmed phone Supabase returns a stand-in user without identities instead of an error
-        if (data.user && data.user.identities?.length === 0) return failDuplicate(request, true, false, locale);
+        if (data.user && data.user.identities?.length === 0) return fail(request, 'DUPLICATE_ACCOUNT', locale);
         return otpSent(request, phone, null, {}, 201);
       }
 
@@ -108,7 +106,7 @@ export async function POST(request: Request) {
       try {
         return otpSent(request, phone, startLocalSignup({ fullName, phone, email, password, locale }), {}, 201);
       } catch (err) {
-        if (err instanceof DuplicateUserError) return failDuplicate(request, err.phoneExists, err.emailExists, locale);
+        if (err instanceof DuplicateUserError) return fail(request, 'DUPLICATE_ACCOUNT', locale);
         throw err;
       }
     },

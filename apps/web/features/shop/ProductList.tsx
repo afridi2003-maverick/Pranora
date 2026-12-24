@@ -19,7 +19,7 @@ interface ProductListProps {
 }
 
 export function ProductList({ products, onPlaceOrder }: ProductListProps) {
-  const { isBangla, locale } = useLocale();
+  const { isBangla } = useLocale();
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
@@ -104,16 +104,16 @@ export function ProductList({ products, onPlaceOrder }: ProductListProps) {
   return (
     <div className="space-y-6">
       {/* Search and Filters Bar */}
-      <div className="bg-card border border-border/60 rounded-2xl p-4 shadow-sm flex flex-col md:flex-row gap-3 items-center justify-between">
+      <div className="bg-app-card border border-stroke-subtle rounded-2xl p-4 shadow-sm flex flex-col md:flex-row gap-3 items-center justify-between">
         {/* Search input */}
         <div className="relative w-full md:w-80">
-          <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">🔍</span>
+          <span className="absolute left-3 top-1/2 -translate-y-1/2 text-content-secondary">🔍</span>
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder={isBangla ? 'খাবার, ওষুধ বা খেলনা খুঁজুন...' : 'Search pet food, toys, supplies...'}
-            className="w-full pl-9 pr-3 py-2 text-sm bg-muted/40 border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary text-foreground"
+            className="w-full pl-9 pr-3 py-2 text-sm bg-app-elevated border border-stroke-subtle rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary text-content-primary"
           />
         </div>
 
@@ -124,8 +124,8 @@ export function ProductList({ products, onPlaceOrder }: ProductListProps) {
             onClick={() => setSelectedSpecies('all')}
             className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors ${
               selectedSpecies === 'all'
-                ? 'bg-primary text-primary-foreground'
-                : 'bg-muted/60 text-muted-foreground hover:bg-muted'
+                ? 'bg-green-600 text-white'
+                : 'bg-app-elevated text-content-secondary hover:opacity-90'
             }`}
           >
             {isBangla ? 'সকল প্রাণী' : 'All Pets'}
@@ -135,8 +135,8 @@ export function ProductList({ products, onPlaceOrder }: ProductListProps) {
             onClick={() => setSelectedSpecies('dog')}
             className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors flex items-center gap-1 ${
               selectedSpecies === 'dog'
-                ? 'bg-primary text-primary-foreground'
-                : 'bg-muted/60 text-muted-foreground hover:bg-muted'
+                ? 'bg-green-600 text-white'
+                : 'bg-app-elevated text-content-secondary hover:opacity-90'
             }`}
           >
             🐶 {isBangla ? 'কুকুর' : 'Dog'}
@@ -146,8 +146,8 @@ export function ProductList({ products, onPlaceOrder }: ProductListProps) {
             onClick={() => setSelectedSpecies('cat')}
             className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors flex items-center gap-1 ${
               selectedSpecies === 'cat'
-                ? 'bg-primary text-primary-foreground'
-                : 'bg-muted/60 text-muted-foreground hover:bg-muted'
+                ? 'bg-green-600 text-white'
+                : 'bg-app-elevated text-content-secondary hover:opacity-90'
             }`}
           >
             🐱 {isBangla ? 'বিড়াল' : 'Cat'}
@@ -164,8 +164,8 @@ export function ProductList({ products, onPlaceOrder }: ProductListProps) {
             onClick={() => setSelectedCategory(cat.id)}
             className={`px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all flex items-center gap-1.5 ${
               selectedCategory === cat.id
-                ? 'bg-primary text-primary-foreground shadow-sm'
-                : 'bg-card border border-border/60 text-foreground hover:border-primary/50'
+                ? 'bg-green-600 text-white shadow-sm'
+                : 'bg-app-card border border-stroke-subtle text-content-primary hover:border-primary/50'
             }`}
           >
             <span>{cat.icon}</span>
@@ -176,12 +176,12 @@ export function ProductList({ products, onPlaceOrder }: ProductListProps) {
 
       {/* Products Grid */}
       {filteredProducts.length === 0 ? (
-        <div className="py-16 text-center border border-dashed border-border rounded-2xl p-8">
+        <div className="py-16 text-center border border-dashed border-stroke-subtle rounded-2xl p-8">
           <div className="text-3xl mb-2">🔍</div>
-          <h3 className="font-bold text-base text-foreground mb-1">
+          <h3 className="font-bold text-base text-content-primary mb-1">
             {isBangla ? 'কোনো পণ্য খুঁজে পাওয়া যায়নি' : 'No products found'}
           </h3>
-          <p className="text-xs text-muted-foreground max-w-sm mx-auto">
+          <p className="text-xs text-content-secondary max-w-sm mx-auto">
             {isBangla
               ? 'আপনার অনুসন্ধান শব্দ বা ফিল্টার পরিবর্তন করে পুনরায় চেষ্টা করুন।'
               : 'Try adjusting your search query or selected category.'}
@@ -209,11 +209,11 @@ export function ProductList({ products, onPlaceOrder }: ProductListProps) {
           <button
             type="button"
             onClick={() => setIsCartOpen(true)}
-            className="flex items-center gap-3 bg-primary text-primary-foreground px-5 py-3 rounded-full shadow-lg hover:shadow-xl hover:bg-primary/95 transition-all"
+            className="flex items-center gap-3 bg-green-600 text-white px-5 py-3 rounded-full shadow-lg hover:shadow-xl hover:bg-primary/95 transition-all"
           >
             <div className="relative">
               <span>🛍️</span>
-              <span className="absolute -top-2 -right-2 bg-red-500 text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center">
+              <span className="absolute -top-2 -right-2 bg-emergency-600 text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center">
                 {totalCartCount}
               </span>
             </div>
@@ -222,7 +222,7 @@ export function ProductList({ products, onPlaceOrder }: ProductListProps) {
                 {isBangla ? 'কার্ট দেখুন' : 'View Cart'}
               </div>
               <div className="text-sm font-bold">
-                ৳{totalCartPrice.toLocaleString(locale === 'bn' ? 'bn-BD' : 'en-US')}
+                ৳{totalCartPrice.toLocaleString(isBangla ? 'bn-BD' : 'en-US')}
               </div>
             </div>
           </button>

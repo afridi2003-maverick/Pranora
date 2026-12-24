@@ -1,0 +1,30 @@
+double submit order 1 => [{"id":"de2552c2-8bbf-47be-a589-d8f4f50c65fa"}]
+double submit order 2 => [{"id":"3b68aeeb-f291-4cab-b9c0-2c5ca16ea952"}]
+stock after 2 orders [ { stock: 3 } ]
+cancel a PAID order => [{"cancel_shop_order":{"status":"cancelled","success":true,"order_id":"de2552c2-8bbf-47be-a589-d8f4f50c65fa"}}]
+order+payment after cancel [
+  {
+    status: 'cancelled',
+    payment_status: 'paid',
+    pay: 'paid',
+    refund_status: 'none'
+  }
+]
+verify payment for already-cancelled order:  => [{"status":"cancelled","payment_status":"paid"}]
+shop owner cancels directly via UPDATE (stock restore?) => [{"status":"cancelled"}]
+stock [ { stock: 4 } ]
+shop owner edits total after order => [{"total":"99999.00","payment_status":"paid"}]
+slot 1st => [{"c":"PRN-14948E"}]
+slot 2nd same time => Selected slot is no longer available
+direct insert bypasses slot check => [{"code":"DUP"}]
+serial -5 => [{"create_booking":{"code":"PRN-BFF14E","status":"pending","serialNo":-5,"startsAt":"2026-12-27T04:00:00Z","bookingId":"2478061d-e1d4-4d8e-b526-37f45a0d19fe"}}]
+refund then booking earnings: ledger rows => [{"n":0}]
+who writes ledger: []
+refund processed -> gateway called? => [{"calls_gateway":false}]
+buckets created by migrations: [] storage policies: [ { n: 0 } ]
+FK columns without index: [
+  {
+    n: 62,
+    l: 'districts.division_id, upazilas.district_id, profiles.district_id, user_roles.verified_by, addresses.user_id, addresses.upazila_id, rescuer_profiles.district_id, bookings.address_id, pets.breed_id, pet_weights.pet_id, pet_ownership_history.from_user_id, pet_ownership_history.to_user_id, vaccinations.template_id, vaccinations.given_by_vet_id, medical_records.created_by, prescriptions.medical_record_id, pet_documents.uploaded_by, reminders.vaccination_id, provider_documents.reviewed_by, animal_reports.upazila_id, animal_reports.reviewed_by, rescue_assignments.assigned_by, pets.shelter_id
+  }
+]

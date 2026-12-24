@@ -1,22 +1,201 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect } from 'react';
+import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { useLocale } from '@pranora/i18n';
+import { useLocale, type Locale } from '@pranora/i18n';
 import { BottomNav } from '@pranora/ui';
 import { LanguageHeader } from './LanguageHeader';
+import {
+  ConsumerFrame,
+  DashboardSwitcher,
+  isConsumerPage,
+  useWorkRoleFor,
+  WorkFrame,
+  workRolesForPage,
+} from './dashboard';
+import { useSession } from '../hooks/useSession';
+import { featureForPath, useAppSettings } from '../hooks/useAppSettings';
+
+/** Dashboards with their own page layout; the others get the role switcher from DashboardShell. */
+const STANDALONE_DASHBOARDS = {
+  '/provider/dashboard': 'provider',
+  '/shelter/dashboard': 'shelter',
+} as const;
+
+function isPublicAuthPath(pathname: string): boolean {
+  return (
+    pathname.endsWith('/login') ||
+    pathname.includes('/login/') ||
+    pathname.endsWith('/staff-login') ||
+    pathname.endsWith('/signup') ||
+    pathname.includes('/signup/') ||
+    pathname.endsWith('/forgot-password') ||
+    pathname.includes('/forgot-password/')
+  );
+}
+
+const PROTECTED_PREFIXES = [
+  '/pets',
+  '/bookings',
+  '/reminders',
+  '/medical',
+  '/vaccination',
+  '/notifications',
+  '/admin',
+  '/superadmin',
+  '/provider',
+  '/shelter',
+  '/book',
+  '/checkout',
+  '/invoices',
+  '/calls',
+  '/onboarding',
+  '/verify-email',
+  '/dashboard',
+];
+
+function isProtectedPath(pathname: string): boolean {
+  const withoutLocale = pathname.replace(/^\/(bn|en)(?=\/|$)/, '') || '/';
+  if (withoutLocale === '/') return false;
+  return PROTECTED_PREFIXES.some(
+    (prefix) => withoutLocale === prefix || withoutLocale.startsWith(`${prefix}/`)
+  );
+}
+
+function ClosedNotice({ title, text, homeHref }: { title: string; text: string; homeHref?: string }) {
+  const { t, locale } = useLocale();
+  return (
+    <main
+      lang={locale}
+      className="min-h-screen bg-app-bg text-content-primary flex items-center justify-center p-6"
+    >
+      <div className="max-w-md text-center space-y-4">
+        <h1 className="text-2xl font-bold">{title}</h1>
+        <p className="text-base text-content-secondary">{text}</p>
+        {homeHref && (
+          <Link
+            href={homeHref}
+            className="inline-flex min-h-[48px] items-center px-5 font-semibold text-accent underline"
+          >
+            {t('common:closed.home')}
+          </Link>
+        )}
+        <p>
+          <Link
+            href={`/${locale}/emergency`}
+            className="inline-flex min-h-[48px] items-center px-5 font-semibold text-danger underline"
+          >
+            {t('common:closed.emergency')}
+          </Link>
+        </p>
+      </div>
+    </main>
+  );
+}
 
 export function AppShell({ children }: { children: React.ReactNode }) {
-  const { locale, isBangla } = useLocale();
+  const { t, locale, setLocale, isBangla } = useLocale();
   const pathname = usePathname() || '/';
   const router = useRouter();
+  const { isLoading, isAuthenticated, isConfigured, isAdmin } = useSession();
+  const settings = useAppSettings(pathname);
+  const path = pathname.replace(/^\/(bn|en)(?=\/|$)/, '').replace(/\/$/, '') || '/';
+  const workRole = useWorkRoleFor(path);
+
+  // The address decides the language, also after the browser's back and forward buttons
+  const addressLocale = /^\/(bn|en)(?=\/|$)/.exec(pathname)?.[1] as Locale | undefined;
+  useEffect(() => {
+    if (addressLocale && addressLocale !== locale) void setLocale(addressLocale);
+    // Only when the address changes: the language button updates both together
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pathname]);
+
+  const isAuthPage = isPublicAuthPath(pathname);
+  const requiresAuth = isProtectedPath(pathname);
+
+  useEffect(() => {
+    if (!isLoading && isConfigured && !isAuthenticated && requiresAuth) {
+      const next = encodeURIComponent(pathname);
+      router.replace(`/${locale}/login?next=${next}`);
+    }
+  }, [isLoading, isConfigured, isAuthenticated, requiresAuth, pathname, locale, router]);
+
+  // Admins keep full access, and sign-in stays open so they can get back in
+  const feature = featureForPath(path);
+  const maintenance = settings.maintenance_mode;
+  const isOpenPath =
+    path === '/login' ||
+    path === '/staff-login' ||
+    path.startsWith('/admin') ||
+    path.startsWith('/superadmin') ||
+    path.startsWith('/emergency');
+  if (!isAdmin && !isOpenPath) {
+    if (maintenance.enabled) {
+      return (
+        <ClosedNotice
+          title={t('common:closed.maintenanceTitle')}
+          text={isBangla ? maintenance.message_bn : maintenance.message_en}
+        />
+      );
+    }
+    if (feature && !settings.feature_flags[feature]) {
+      return (
+        <ClosedNotice
+          title={t('common:closed.featureTitle')}
+          text={t('common:closed.featureText')}
+          homeHref={`/${locale}`}
+        />
+      );
+    }
+  }
+
+  // Only guard protected pages (dashboard, my pets, bookings, etc.) — never block "/"
+  if (isConfigured && requiresAuth) {
+    if (isLoading) {
+      return (
+        <div
+          lang={locale}
+          className="min-h-screen w-full bg-app-bg text-content-primary flex items-center justify-center p-6"
+        >
+          <div className="flex flex-col items-center gap-3">
+            <div className="w-8 h-8 rounded-full border-2 border-accent border-t-transparent animate-spin" />
+            <p className="text-sm text-content-secondary">
+              {isBangla ? 'নিরাপদ সেশন যাচাই করা হচ্ছে...' : 'Checking authentication...'}
+            </p>
+          </div>
+        </div>
+      );
+    }
+
+    if (!isAuthenticated) {
+      return (
+        <div
+          lang={locale}
+          className="min-h-screen w-full bg-app-bg text-content-primary flex items-center justify-center p-6"
+        >
+          <p className="text-sm text-content-secondary">
+            {isBangla ? 'লগইন পাতায় নিয়ে যাওয়া হচ্ছে...' : 'Redirecting to sign in...'}
+          </p>
+        </div>
+      );
+    }
+  }
+
+  // On auth pages (login / signup / forgot-password), keep screen clean with zero nav leakage
+  if (isAuthPage && !isAuthenticated) {
+    return (
+      <div lang={locale} className="min-h-screen w-full bg-app-bg text-content-primary">
+        {children}
+      </div>
+    );
+  }
 
   const getActiveId = () => {
-    if (pathname.includes('/pets')) return 'pets';
+    if (workRole || isConsumerPage(path) || /^\/(dashboard|admin|superadmin)(\/|$)/.test(path)) return 'mine';
     if (pathname.includes('/clinics') || pathname.includes('/map')) return 'clinics';
     if (
       pathname.includes('/services') ||
-      pathname.includes('/bookings') ||
       pathname.includes('/shop') ||
       pathname.includes('/training') ||
       pathname.includes('/sitting') ||
@@ -35,8 +214,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       icon: <span className="text-lg leading-none">🏠</span>,
     },
     {
-      id: 'pets',
-      label: isBangla ? 'প্রাণী' : 'Pets',
+      id: 'mine',
+      label: isAuthenticated ? t('dash-core:openDashboard') : isBangla ? 'প্রাণী' : 'Pets',
       icon: <span className="text-lg leading-none">🐾</span>,
     },
     {
@@ -51,17 +230,41 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     },
   ];
 
+  const standaloneDashboard = workRole
+    ? null
+    : (STANDALONE_DASHBOARDS[path as keyof typeof STANDALONE_DASHBOARDS] ?? null);
+
   const handleNavChange = (id: string) => {
     if (id === 'home') router.push(`/${locale}`);
-    else if (id === 'pets') router.push(`/${locale}/pets`);
+    else if (id === 'mine') router.push(`/${locale}/${isAuthenticated ? 'dashboard' : 'pets'}`);
     else if (id === 'clinics') router.push(`/${locale}/clinics`);
     else if (id === 'services') router.push(`/${locale}/services`);
   };
 
   return (
-    <div lang={locale} className="min-h-screen w-full overflow-x-hidden flex flex-col bg-app-bg text-content-primary">
+    <div
+      lang={locale}
+      className="min-h-screen w-full overflow-x-clip flex flex-col bg-app-bg text-content-primary"
+    >
       <LanguageHeader />
-      <div className="flex-1 min-w-0 w-full pb-24 md:pb-8">{children}</div>
+      <div className="flex-1 min-w-0 w-full pb-24 md:pb-8">
+        {standaloneDashboard && (
+          <div className="mx-auto max-w-6xl px-4 pt-4 empty:hidden">
+            <div className="empty:hidden sm:max-w-xs">
+              <DashboardSwitcher current={standaloneDashboard} />
+            </div>
+          </div>
+        )}
+        {isConsumerPage(path) ? (
+          <ConsumerFrame>{children}</ConsumerFrame>
+        ) : workRolesForPage(path).length ? (
+          <WorkFrame path={path} role={workRole}>
+            {children}
+          </WorkFrame>
+        ) : (
+          children
+        )}
+      </div>
       <div className="fixed bottom-0 inset-x-0 z-40 md:hidden">
         <BottomNav
           items={navItems}

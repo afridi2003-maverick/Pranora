@@ -75,27 +75,27 @@ export default function LocationPermissionPage() {
   };
 
   return (
-    <div className="min-h-screen bg-green-50/40 dark:bg-gray-900 text-content-primary flex flex-col">
+    <div className="min-h-screen bg-app-bg text-content-primary flex flex-col">
       <main className="flex-1 flex items-center justify-center p-4">
         <div className="w-full max-w-md">
           {/* Header */}
           <div className="text-center mb-6">
-            <div className="w-16 h-16 rounded-full bg-green-100 dark:bg-green-900/40 text-green-700 dark:text-green-300 flex items-center justify-center text-3xl mx-auto mb-3 shadow-xs">
+            <div className="w-16 h-16 rounded-full bg-app-tinted text-accent flex items-center justify-center text-3xl mx-auto mb-3 shadow-sm">
               📍
             </div>
-            <h1 className="text-2xl sm:text-3xl font-bold font-bangla text-green-900 dark:text-green-300">
+            <h1 className="text-2xl sm:text-3xl font-bold font-bangla text-accent">
               {isBangla ? 'আপনার অবস্থান' : 'Your Location'}
             </h1>
-            <p className="text-sm text-gray-600 dark:text-gray-400 mt-2 font-bangla max-w-sm mx-auto">
+            <p className="text-sm text-content-secondary mt-2 font-bangla max-w-sm mx-auto">
               {isBangla
                 ? 'কাছের পশু চিকিৎসক, জরুরি ক্লিনিক ও উদ্ধারকারী সহজে খুঁজে পেতে আপনার অবস্থানের অনুমতি দিন।'
                 : 'Allow location access to discover nearby veterinarians, 24/7 clinics, and emergency rescuers.'}
             </p>
           </div>
 
-          <Card className="p-6 sm:p-8 bg-white dark:bg-gray-800 shadow-md rounded-2xl border border-gray-100 dark:border-gray-700">
+          <Card className="p-6 sm:p-8 bg-app-card shadow-md rounded-2xl border border-stroke-subtle">
             {feedback && (
-              <div className="p-3 mb-5 text-sm font-bangla rounded-xl bg-green-50 text-green-800 border border-green-200">
+              <div className="p-3 mb-5 text-sm font-bangla rounded-xl bg-app-tinted text-accent border border-stroke-medium">
                 {feedback}
               </div>
             )}
@@ -123,14 +123,14 @@ export default function LocationPermissionPage() {
                   variant="ghost"
                   size="md"
                   onClick={() => setPermissionDenied(true)}
-                  className="w-full font-bangla text-gray-600 hover:text-gray-900"
+                  className="w-full font-bangla text-content-secondary hover:text-content-primary"
                 >
                   {isBangla ? 'ম্যানুয়ালি এলাকা বেছে নিন' : 'Choose region manually'}
                 </Button>
               </div>
             ) : (
               <div className="space-y-4">
-                <div className="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 text-xs text-amber-800 dark:text-amber-200 font-bangla">
+                <div className="p-3.5 rounded-xl bg-warning-soft border border-warning-line text-xs text-warning font-bangla">
                   <strong>{isBangla ? 'অনুমতি দেওয়া হয়নি:' : 'GPS unavailable:'}</strong>{' '}
                   {isBangla
                     ? 'আপনি নিচে বিভাগ নির্বাচন করে ক্লিনিক ও উদ্ধার সেবা খুঁজতে পারেন।'
@@ -138,10 +138,10 @@ export default function LocationPermissionPage() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1.5 font-bangla">
+                  <label htmlFor="location-1" className="block text-xs font-semibold text-content-primary mb-1.5 font-bangla">
                     {isBangla ? 'বিভাগ নির্বাচন করুন' : 'Select Division'}
                   </label>
-                  <Select
+                  <Select id="location-1"
                     value={selectedDivision}
                     onChange={(e) => setSelectedDivision(e.target.value)}
                     options={BANGLADESH_DIVISIONS.map((d) => ({
@@ -163,11 +163,11 @@ export default function LocationPermissionPage() {
             )}
 
             {/* Skip Option */}
-            <div className="mt-5 text-center pt-2 border-t border-gray-100 dark:border-gray-700">
+            <div className="mt-5 text-center pt-2 border-t border-stroke-subtle">
               <button
                 type="button"
                 onClick={handleSkip}
-                className="text-xs text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 font-bangla hover:underline"
+                className="text-xs text-content-secondary hover:text-content-primary font-bangla hover:underline"
               >
                 {isBangla ? 'পরে করুন (এড়িয়ে যান)' : 'Skip for now'}
               </button>

@@ -11,12 +11,13 @@ import { useToast } from '../../../../components/ToastProvider';
 import { AuthCard } from '../../../../features/auth/AuthCard';
 import { OtpStep } from '../../../../features/auth/OtpStep';
 import { PasswordField } from '../../../../features/auth/PasswordField';
-import { useSession } from '../../../../hooks/useSession';
+import { DEMO_ROLE_LIST, useSession, type DemoRole } from '../../../../hooks/useSession';
+import { afterSignInPath, signupHref } from '../../../../lib/auth-redirect';
 
 export default function LoginPage() {
   const router = useRouter();
   const { locale, t } = useLocale();
-  const { isAuthenticated, startSession } = useSession();
+  const { isAuthenticated, isDemoLoginEnabled, signInDemo, startSession } = useSession();
   const { showToast } = useToast();
 
   const [phone, setPhone] = useState('');
@@ -25,10 +26,20 @@ export default function LoginPage() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [otpSent, setOtpSent] = useState<AuthApiResponse | null>(null);
+  const [next, setNext] = useState<string>();
 
   useEffect(() => {
-    if (isAuthenticated) router.replace(`/${locale}`);
+    setNext(new URLSearchParams(window.location.search).get('next') ?? undefined);
+  }, []);
+
+  useEffect(() => {
+    if (isAuthenticated) router.replace(afterSignInPath(locale));
   }, [isAuthenticated, locale, router]);
+
+  const openDemo = (role: DemoRole) => {
+    signInDemo(role);
+    showToast({ type: 'success', message: t('dash-core:demo.started') });
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -58,7 +69,7 @@ export default function LoginPage() {
       }
       await startSession(res);
       showToast({ type: 'success', message: t('auth:login.success') });
-      router.replace(`/${locale}`);
+      router.replace(afterSignInPath(locale));
     } catch {
       setErrorMsg(t('auth:networkError'));
     } finally {
@@ -104,14 +115,47 @@ export default function LoginPage() {
         <Button type="submit" variant="primary" size="lg" disabled={isLoading} isFullWidth className="mt-2">
           {isLoading ? t('auth:login.submitting') : t('auth:login.submit')}
         </Button>
+        <Link
+          href={`/${locale}/forgot-password`}
+          className="flex min-h-[48px] items-center justify-center text-sm font-semibold text-accent hover:underline"
+        >
+          {t('auth:login.forgot')}
+        </Link>
       </form>
+
+      {isDemoLoginEnabled && (
+        <section
+          aria-labelledby="demo-title"
+          className="mt-4 space-y-3 border-t border-stroke-subtle pt-5"
+        >
+          <div>
+            <h2 id="demo-title" className="text-lg font-bold text-content-primary">
+              {t('dash-core:demo.title')}
+            </h2>
+            <p className="text-sm text-content-secondary">{t('dash-core:demo.note')}</p>
+          </div>
+          {DEMO_ROLE_LIST.map((role) => (
+            <Button key={role} variant="secondary" isFullWidth onClick={() => openDemo(role)}>
+              {t(`dash-core:roles.${role}`)}
+            </Button>
+          ))}
+        </section>
+      )}
 
       <div className="mt-6 pt-4 border-t border-stroke-subtle text-center text-sm text-content-secondary">
         <span>{t('auth:signup.noAccount')} </span>
-        <Link href={`/${locale}/signup`} className="font-semibold text-green-700 dark:text-lime-400 hover:underline">
+        <Link href={signupHref(locale, next)} className="font-semibold text-accent hover:underline">
           {t('auth:signup.goToSignup')}
         </Link>
       </div>
+      {next && /\/(super)?admin(\/|$)/.test(next) && (
+        <Link
+          href={`/${locale}/staff-login?next=${encodeURIComponent(next)}`}
+          className="flex min-h-[48px] items-center justify-center text-sm font-semibold text-accent hover:underline"
+        >
+          {t('auth:login.staffLink')}
+        </Link>
+      )}
     </AuthCard>
   );
 }

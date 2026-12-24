@@ -62,5 +62,8 @@
     "optInDesc": "Receive SMS for vaccine dates and clinic appointments",
     "vaccineText": "[Pranora] Reminder: {{petName}}'s vaccine ({{title}}) is due on {{date}}. Please visit your nearest clinic on time.",
     "appointmentText": "[Pranora] Appointment Reminder: Booking #{{code}} is scheduled for {{dateTime}}. Please arrive 10m early."
+  },
+  "validation": {
+    "invalid_phone": "Enter a valid Bangladeshi mobile number, such as 01712345678."
   }
 }

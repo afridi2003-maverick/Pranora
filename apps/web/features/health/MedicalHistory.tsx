@@ -64,9 +64,9 @@ export function MedicalHistory({
     <div className="w-full space-y-6">
       {/* Header & Pet Selection */}
       <div className="bg-app-card border border-stroke-subtle rounded-2xl p-5 shadow-sm">
-        <h2 className="text-xl sm:text-2xl font-bold text-content-primary mb-3">
-          📋 {t('health:medicalHistory.label')}
-        </h2>
+        <h1 className="mb-3 text-2xl font-bold text-content-primary sm:text-3xl">
+          {t('health:medicalHistory.label')}
+        </h1>
         <PetPicker
           pets={pets}
           selectedPetId={selectedPet?.id ?? null}
@@ -105,7 +105,7 @@ export function MedicalHistory({
       {loading ? (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {[1, 2, 3, 4].map((i) => (
-            <div key={i} className="h-32 rounded-xl bg-surface-secondary/40 animate-pulse" />
+            <div key={i} className="h-32 rounded-xl bg-app-elevated animate-pulse" />
           ))}
         </div>
       ) : !selectedPet ? (
@@ -117,12 +117,12 @@ export function MedicalHistory({
         </Card>
       ) : activeTab === 'clinical' ? (
         <div className="space-y-4">
-          <div className="flex justify-between items-center bg-amber-50/70 border border-amber-200 rounded-xl p-3.5">
+          <div className="flex justify-between items-center bg-warning-soft border border-warning-line rounded-xl p-3.5">
             <div>
-              <span className="text-xs font-bold text-amber-900 block">
+              <span className="text-xs font-bold text-warning block">
                 🛡️ {t('health:medicalHistory.vetWritten')}
               </span>
-              <span className="text-[11px] text-amber-700">
+              <span className="text-[11px] text-warning">
                 {t('health:medicalHistory.ownerReadOnly')}
               </span>
             </div>
@@ -187,7 +187,7 @@ export function MedicalHistory({
                     )}
 
                     {item.prescriptions && item.prescriptions.length > 0 && (
-                      <div className="mt-3 bg-surface-secondary/40 p-3 rounded-xl border border-stroke-subtle">
+                      <div className="mt-3 bg-app-elevated p-3 rounded-xl border border-stroke-subtle">
                         <span className="text-xs font-bold text-content-primary block mb-1">
                           💊 {t('health:medicalHistory.prescription')}
                         </span>
@@ -207,7 +207,7 @@ export function MedicalHistory({
         </div>
       ) : (
         <div className="space-y-4">
-          <div className="flex justify-between items-center bg-surface-secondary/40 border border-stroke-subtle rounded-xl p-3.5">
+          <div className="flex justify-between items-center bg-app-elevated border border-stroke-subtle rounded-xl p-3.5">
             <div>
               <span className="text-xs font-bold text-content-primary block">
                 📁 {t('health:medicalHistory.ownerUploads')}
@@ -266,7 +266,7 @@ export function MedicalHistory({
                         📅 {formatDate(item.document_date, locale)}
                       </span>
                     )}
-                    <span className="text-[11px] text-content-tertiary block truncate">
+                    <span className="text-[11px] text-content-secondary block truncate">
                       📎 {item.file_path}
                     </span>
                   </div>
@@ -274,7 +274,7 @@ export function MedicalHistory({
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="text-red-600 hover:bg-red-50"
+                    className="text-danger hover:bg-danger-soft"
                     onClick={() => handleDeleteDoc(item.id)}
                   >
                     ✕

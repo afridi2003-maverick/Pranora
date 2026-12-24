@@ -22,7 +22,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
     <div
       className={`flex flex-col items-center justify-center p-8 sm:p-12 text-center rounded-xl bg-app-card border border-stroke-subtle shadow-1 max-w-md mx-auto ${className}`}
     >
-      <div className="w-16 h-16 rounded-full bg-green-50 dark:bg-green-900/40 text-green-600 dark:text-lime-300 flex items-center justify-center mb-4">
+      <div className="w-16 h-16 rounded-full bg-app-tinted text-accent flex items-center justify-center mb-4">
         {icon}
       </div>
 

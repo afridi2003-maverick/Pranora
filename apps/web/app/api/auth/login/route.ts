@@ -3,6 +3,7 @@ import type { AuthApiResponse } from '@pranora/api';
 import {
   fail,
   handleAuth,
+  limited,
   localAuthAllowed,
   localSignedIn,
   preflight,
@@ -18,6 +19,9 @@ export const OPTIONS = preflight;
 /** Phone and password only. An unfinished sign up with the right password continues at the OTP step. */
 export async function POST(request: Request) {
   return handleAuth(request, loginSchema, async ({ phone, password }, lang, mobile) => {
+    const blocked = await limited(request, phone, lang);
+    if (blocked) return blocked;
+
     const unverified = (extra: Partial<AuthApiResponse>) =>
       fail(request, 'PHONE_NOT_VERIFIED', lang, { otpRequired: true, phone, retryAfter: 60, ...extra });
 

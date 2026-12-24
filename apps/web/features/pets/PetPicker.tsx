@@ -50,7 +50,7 @@ export function PetPicker({
       )}
 
       {pets.length === 0 ? (
-        <Card className="p-6 border-dashed border-stroke-medium text-center bg-surface-secondary/40">
+        <Card className="p-6 border-dashed border-stroke-medium text-center bg-app-elevated">
           <p className="text-content-secondary text-sm mb-3">
             {placeholder || t('pets:noPets')}
           </p>
@@ -75,7 +75,7 @@ export function PetPicker({
                 onClick={() => onSelectPet(pet)}
                 className={`flex items-center gap-3 px-4 py-2.5 rounded-xl border text-left transition-all cursor-pointer ${
                   isSelected
-                    ? 'bg-green-50 dark:bg-green-950/40 border-primary ring-2 ring-primary shadow-sm'
+                    ? 'bg-app-tinted border-primary ring-2 ring-primary shadow-sm'
                     : 'bg-app-card border-stroke-subtle hover:border-stroke-medium'
                 }`}
               >
@@ -96,7 +96,7 @@ export function PetPicker({
             <button
               type="button"
               onClick={onAddPet}
-              className="flex items-center gap-2 px-4 py-2.5 rounded-xl border border-dashed border-stroke-medium hover:border-primary text-primary text-sm font-semibold transition-all cursor-pointer bg-surface-secondary/20"
+              className="flex items-center gap-2 px-4 py-2.5 rounded-xl border border-dashed border-stroke-medium hover:border-primary text-primary text-sm font-semibold transition-all cursor-pointer bg-app-elevated"
             >
               <span>+</span>
               <span>{t('pets:add')}</span>

@@ -207,17 +207,12 @@ export async function listTrainingPackages(
   client: TypedSupabaseClient | null
 ): Promise<TrainingPackage[]> {
   if (client) {
-    try {
-      const { data, error } = await (client as any)
-        .from('training_packages')
-        .select('*')
-        .order('base_price', { ascending: true });
-      if (!error && data && data.length > 0) {
-        return data as TrainingPackage[];
-      }
-    } catch {
-      // Fallback to static packages
-    }
+    const { data, error } = await (client as any)
+      .from('training_packages')
+      .select('*')
+      .order('base_price', { ascending: true });
+    if (error) throw new Error(`Failed to load training packages: ${error.message}`);
+    return (data ?? []) as TrainingPackage[];
   }
   return TRAINING_PACKAGES;
 }
@@ -229,19 +224,13 @@ export async function listTrainers(
   let results: TrainerProfile[] = [...MOCK_TRAINERS];
 
   if (client) {
-    try {
-      const { data, error } = await (client as any)
-        .from('trainers')
-        .select('*')
-        .eq('is_verified', true)
-        .order('rating', { ascending: false });
-
-      if (!error && data && data.length > 0) {
-        results = data as TrainerProfile[];
-      }
-    } catch {
-      // Fallback to mock trainers
-    }
+    const { data, error } = await (client as any)
+      .from('trainers')
+      .select('*')
+      .eq('is_verified', true)
+      .order('rating', { ascending: false });
+    if (error) throw new Error(`Failed to load trainers: ${error.message}`);
+    results = (data ?? []) as TrainerProfile[];
   }
 
   if (filters?.specialty) {
@@ -276,18 +265,15 @@ export async function listMyTrainingBookings(
   client: TypedSupabaseClient | null
 ): Promise<TrainingBooking[]> {
   if (client) {
-    try {
-      const { data, error } = await (client as any)
-        .from('training_bookings')
-        .select('*, trainer:trainers(*)')
-        .order('created_at', { ascending: false });
-
-      if (!error && data) {
-        return data as TrainingBooking[];
-      }
-    } catch {
-      // Fallback
-    }
+    const { data: auth } = await client.auth.getUser();
+    if (!auth.user) throw new Error('Authentication required');
+    const { data, error } = await (client as any)
+      .from('training_bookings')
+      .select('*, trainer:trainers(*)')
+      .eq('owner_id', auth.user.id)
+      .order('created_at', { ascending: false });
+    if (error) throw new Error(`Failed to load training bookings: ${error.message}`);
+    return (data ?? []) as TrainingBooking[];
   }
   return [...inMemoryTrainingBookings];
 }
@@ -296,6 +282,32 @@ export async function createTrainingBooking(
   client: TypedSupabaseClient | null,
   input: CreateTrainingBookingInput
 ): Promise<{ booking: TrainingBooking | null; error: string | null }> {
+  if (client) {
+    const { data: auth } = await client.auth.getUser();
+    if (!auth.user) return { booking: null, error: 'Authentication required' };
+
+    // Price, session count and payment status are set by the database
+    const { data, error } = await (client as any)
+      .from('training_bookings')
+      .insert({
+        trainer_id: input.trainer_id,
+        owner_id: auth.user.id,
+        pet_id: input.pet_id ?? null,
+        package_type: input.package_type,
+        booking_mode: input.booking_mode,
+        training_format: input.training_format,
+        start_date: input.start_date,
+        preferred_time: input.preferred_time,
+        payment_method: input.payment_method,
+        address: input.address,
+        pet_behavior_notes: input.pet_behavior_notes ?? null,
+      })
+      .select('*, trainer:trainers(*)')
+      .single();
+    if (error) return { booking: null, error: error.message };
+    return { booking: data as TrainingBooking, error: null };
+  }
+
   const trainer = MOCK_TRAINERS.find((t) => t.id === input.trainer_id) ?? MOCK_TRAINERS[0]!;
   const pkg = TRAINING_PACKAGES.find((p) => p.slug === input.package_type);
 
@@ -306,43 +318,6 @@ export async function createTrainingBooking(
       : trainer.package_rate;
 
   const isOnlinePayment = input.payment_method !== 'cash';
-
-  if (client) {
-    try {
-      const { data: userData } = await (client as any).auth.getUser();
-      const userId = userData?.user?.id;
-      if (userId) {
-        const { data, error } = await (client as any)
-          .from('training_bookings')
-          .insert({
-            trainer_id: input.trainer_id,
-            owner_id: userId,
-            pet_id: input.pet_id ?? null,
-            package_type: input.package_type,
-            booking_mode: input.booking_mode,
-            training_format: input.training_format,
-            start_date: input.start_date,
-            preferred_time: input.preferred_time,
-            sessions_total: sessionsTotal,
-            sessions_completed: 0,
-            total_price: totalPrice,
-            payment_method: input.payment_method,
-            payment_status: isOnlinePayment ? 'paid' : 'pending',
-            address: input.address,
-            pet_behavior_notes: input.pet_behavior_notes ?? null,
-            status: 'pending',
-          })
-          .select('*, trainer:trainers(*)')
-          .single();
-
-        if (!error && data) {
-          return { booking: data as TrainingBooking, error: null };
-        }
-      }
-    } catch {
-      // Fallback to in-memory
-    }
-  }
 
   const newBooking: TrainingBooking = {
     id: `booking-trn-${Date.now()}`,
@@ -375,17 +350,14 @@ export async function cancelTrainingBooking(
   bookingId: string
 ): Promise<{ success: boolean; error: string | null }> {
   if (client) {
-    try {
-      const { error } = await (client as any)
-        .from('training_bookings')
-        .update({ status: 'cancelled' })
-        .eq('id', bookingId);
-      if (!error) {
-        return { success: true, error: null };
-      }
-    } catch {
-      // Fallback
-    }
+    const { data, error } = await (client as any)
+      .from('training_bookings')
+      .update({ status: 'cancelled' })
+      .eq('id', bookingId)
+      .select('id');
+    if (error) return { success: false, error: error.message };
+    if (!data?.length) return { success: false, error: 'Booking not found' };
+    return { success: true, error: null };
   }
 
   inMemoryTrainingBookings = inMemoryTrainingBookings.map((b) =>

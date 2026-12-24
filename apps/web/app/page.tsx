@@ -4,9 +4,9 @@ import { LocaleProvider, isValidLocale, DEFAULT_LOCALE } from '@pranora/i18n';
 import { AppShell } from '../components/AppShell';
 import { HomeDashboard } from '../components/HomeDashboard';
 
-export default function HomePage() {
+export default async function HomePage() {
   // Read the saved language on the server, so the first render matches the browser
-  const saved = cookies().get('NEXT_LOCALE')?.value;
+  const saved = (await cookies()).get('NEXT_LOCALE')?.value;
   const locale = saved && isValidLocale(saved) ? saved : DEFAULT_LOCALE;
 
   return (

@@ -9,9 +9,8 @@ export interface ServiceCategoryRow {
   slug: string;
   name_bn: string;
   name_en: string;
-  icon_emoji: string | null;
-  display_order: number;
-  is_mvp: boolean;
+  icon: string | null;
+  sort_order: number;
   is_active: boolean;
 }
 
@@ -23,10 +22,9 @@ export interface ServiceRow {
   name_en: string;
   description_bn: string | null;
   description_en: string | null;
-  icon_emoji: string | null;
   is_mvp: boolean;
   is_active: boolean;
-  display_order: number;
+  sort_order: number;
   // joined
   category?: ServiceCategoryRow | null;
 }
@@ -34,7 +32,7 @@ export interface ServiceRow {
 // ── API Functions ────────────────────────────────────────────────────────────
 
 /**
- * List all active service categories, ordered by display_order.
+ * List all active service categories, ordered by sort_order.
  */
 export async function listServiceCategories(
   client: TypedSupabaseClient
@@ -43,14 +41,14 @@ export async function listServiceCategories(
     .from('service_categories' as never)
     .select('*')
     .eq('is_active', true)
-    .order('display_order', { ascending: true });
+    .order('sort_order', { ascending: true });
 
   if (error) return { data: [], error: error.message };
   return { data: (data ?? []) as unknown as ServiceCategoryRow[] };
 }
 
 /**
- * List only MVP services (is_mvp=true), ordered by display_order.
+ * List only MVP services (is_mvp=true), ordered by sort_order.
  */
 export async function listMvpServices(
   client: TypedSupabaseClient
@@ -59,11 +57,11 @@ export async function listMvpServices(
     .from('services' as never)
     .select(`
       *,
-      category:service_categories(id, slug, name_bn, name_en, icon_emoji, display_order, is_mvp, is_active)
+      category:service_categories(id, slug, name_bn, name_en, icon, sort_order, is_active)
     `)
     .eq('is_active', true)
     .eq('is_mvp', true)
-    .order('display_order', { ascending: true });
+    .order('sort_order', { ascending: true });
 
   if (error) return { data: [], error: error.message };
   return { data: (data ?? []) as unknown as ServiceRow[] };
@@ -80,11 +78,11 @@ export async function listServicesByCategory(
     .from('services' as never)
     .select(`
       *,
-      category:service_categories!inner(id, slug, name_bn, name_en, icon_emoji, display_order, is_mvp, is_active)
+      category:service_categories!inner(id, slug, name_bn, name_en, icon, sort_order, is_active)
     `)
     .eq('is_active', true)
-    .eq('service_categories.slug', categorySlug)
-    .order('display_order', { ascending: true });
+    .eq('category.slug', categorySlug)
+    .order('sort_order', { ascending: true });
 
   if (error) return { data: [], error: error.message };
   return { data: (data ?? []) as unknown as ServiceRow[] };

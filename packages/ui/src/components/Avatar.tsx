@@ -39,14 +39,14 @@ export const Avatar: React.FC<AvatarProps> = ({
 
   const statusColors = {
     online: 'bg-green-500',
-    offline: 'bg-gray-400',
+    offline: 'bg-content-disabled',
     emergency: 'bg-emergency-600 animate-ping',
   };
 
   return (
     <div className={`relative inline-flex shrink-0 ${className}`}>
       <div
-        className={`rounded-full overflow-hidden bg-green-100 dark:bg-green-900/60 text-green-800 dark:text-lime-300 flex items-center justify-center border border-stroke-subtle select-none shadow-1 ${sizeClasses}`}
+        className={`rounded-full overflow-hidden bg-app-tinted text-accent flex items-center justify-center border border-stroke-subtle select-none shadow-1 ${sizeClasses}`}
       >
         {src && !imageError ? (
           <img

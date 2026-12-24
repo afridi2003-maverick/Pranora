@@ -11,7 +11,7 @@ interface OrderHistoryCardProps {
 }
 
 export function OrderHistoryCard({ order, onCancelOrder }: OrderHistoryCardProps) {
-  const { isBangla, locale } = useLocale();
+  const { isBangla } = useLocale();
   const [isCancelModalOpen, setIsCancelModalOpen] = useState(false);
   const [cancelReason, setCancelReason] = useState('');
   const [isCancelling, setIsCancelling] = useState(false);
@@ -24,37 +24,37 @@ export function OrderHistoryCard({ order, onCancelOrder }: OrderHistoryCardProps
       labelBn: 'গৃহীত হয়েছে',
       labelEn: 'Placed',
       emoji: '📦',
-      className: 'bg-blue-100 text-blue-700 dark:bg-blue-950/60 dark:text-blue-400',
+      className: 'bg-app-elevated text-content-primary',
     },
     confirmed: {
       labelBn: 'নিশ্চিত হয়েছে',
       labelEn: 'Confirmed',
       emoji: '✅',
-      className: 'bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-400',
+      className: 'bg-warning-soft text-warning',
     },
     shipped: {
       labelBn: 'পথে আছে',
       labelEn: 'Shipped',
       emoji: '🚚',
-      className: 'bg-purple-100 text-purple-700 dark:bg-purple-950/60 dark:text-purple-400',
+      className: 'bg-app-elevated text-content-primary',
     },
     delivered: {
       labelBn: 'ডেলিভারি সম্পন্ন',
       labelEn: 'Delivered',
       emoji: '✅',
-      className: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400',
+      className: 'bg-app-tinted text-accent',
     },
     cancelled: {
       labelBn: 'বাতিলকৃত',
       labelEn: 'Cancelled',
       emoji: '❌',
-      className: 'bg-red-100 text-red-700 dark:bg-red-950/60 dark:text-red-400',
+      className: 'bg-danger-soft text-danger',
     },
     returned: {
       labelBn: 'ফেরত এসেছে',
       labelEn: 'Returned',
       emoji: '↩️',
-      className: 'bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300',
+      className: 'bg-app-elevated text-content-primary',
     },
   };
 
@@ -62,7 +62,7 @@ export function OrderHistoryCard({ order, onCancelOrder }: OrderHistoryCardProps
     labelBn: 'গৃহীত হয়েছে',
     labelEn: 'Placed',
     emoji: '📦',
-    className: 'bg-blue-100 text-blue-700 dark:bg-blue-950/60 dark:text-blue-400',
+    className: 'bg-app-elevated text-content-primary',
   };
 
   const canCancel = ['placed', 'confirmed'].includes(order.status) && onCancelOrder;
@@ -88,13 +88,13 @@ export function OrderHistoryCard({ order, onCancelOrder }: OrderHistoryCardProps
   );
 
   return (
-    <Card className="p-4 border border-border/60 hover:shadow-sm transition-shadow">
+    <Card className="p-4 border border-stroke-subtle hover:shadow-sm transition-shadow">
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/40 pb-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stroke-subtle pb-3">
         <div className="flex items-center gap-2">
           <span>📦</span>
-          <span className="font-mono font-bold text-sm text-foreground">{order.code}</span>
-          <span className="text-xs text-muted-foreground">• {formattedDate}</span>
+          <span className="font-mono font-bold text-sm text-content-primary">{order.code}</span>
+          <span className="text-xs text-content-secondary">• {formattedDate}</span>
         </div>
 
         <div className="flex items-center gap-2">
@@ -108,12 +108,12 @@ export function OrderHistoryCard({ order, onCancelOrder }: OrderHistoryCardProps
       </div>
 
       {/* Items preview */}
-      <div className="py-3 divide-y divide-border/20">
+      <div className="py-3 divide-y divide-stroke-subtle">
         {order.items && order.items.length > 0 ? (
           order.items.map((it) => (
             <div key={it.id} className="py-2 flex items-center justify-between text-xs">
               <div className="flex items-center gap-2 max-w-[70%]">
-                <span className="font-medium text-foreground line-clamp-1">
+                <span className="font-medium text-content-primary line-clamp-1">
                   {it.product
                     ? isBangla
                       ? it.product.name_bn
@@ -122,31 +122,31 @@ export function OrderHistoryCard({ order, onCancelOrder }: OrderHistoryCardProps
                     ? 'পোষা প্রাণীর পণ্য'
                     : 'Pet Product'}
                 </span>
-                <span className="text-muted-foreground shrink-0">× {it.quantity}</span>
+                <span className="text-content-secondary shrink-0">× {it.quantity}</span>
               </div>
-              <span className="font-semibold text-foreground">
-                ৳{(it.unit_price * it.quantity).toLocaleString(locale === 'bn' ? 'bn-BD' : 'en-US')}
+              <span className="font-semibold text-content-primary">
+                ৳{(it.unit_price * it.quantity).toLocaleString(isBangla ? 'bn-BD' : 'en-US')}
               </span>
             </div>
           ))
         ) : (
-          <p className="text-xs text-muted-foreground py-2">
+          <p className="text-xs text-content-secondary py-2">
             {isBangla ? 'পণ্য তথ্যাবলি সংরক্ষিত' : 'Order items'}
           </p>
         )}
       </div>
 
       {/* Footer & Total */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/40 pt-3">
-        <div className="text-xs text-muted-foreground">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-stroke-subtle pt-3">
+        <div className="text-xs text-content-secondary">
           <span>{isBangla ? 'পেমেন্ট:' : 'Payment:'} </span>
-          <span className="font-semibold text-foreground uppercase">{order.payment_method}</span>
+          <span className="font-semibold text-content-primary uppercase">{order.payment_method}</span>
           <span className="mx-1">•</span>
           <span
             className={
               order.payment_status === 'paid'
-                ? 'text-emerald-600 font-medium'
-                : 'text-amber-600 font-medium'
+                ? 'text-accent font-medium'
+                : 'text-warning font-medium'
             }
           >
             {order.payment_status === 'paid'
@@ -161,11 +161,11 @@ export function OrderHistoryCard({ order, onCancelOrder }: OrderHistoryCardProps
 
         <div className="flex items-center gap-3">
           <div className="text-right">
-            <span className="text-xs text-muted-foreground mr-1.5">
+            <span className="text-xs text-content-secondary mr-1.5">
               {isBangla ? 'মোট:' : 'Total:'}
             </span>
             <span className="text-base font-bold text-primary">
-              ৳{order.total.toLocaleString(locale === 'bn' ? 'bn-BD' : 'en-US')}
+              ৳{order.total.toLocaleString(isBangla ? 'bn-BD' : 'en-US')}
             </span>
           </div>
 
@@ -191,7 +191,7 @@ export function OrderHistoryCard({ order, onCancelOrder }: OrderHistoryCardProps
         className="max-w-md w-full"
       >
         <div className="space-y-4">
-          <div className="flex items-center gap-2 text-amber-600 text-xs bg-amber-50 dark:bg-amber-950/40 p-3 rounded-lg border border-amber-200 dark:border-amber-800">
+          <div className="flex items-center gap-2 text-warning text-xs bg-warning-soft p-3 rounded-lg border border-warning-line">
             <span>⚠️</span>
             <span>
               {isBangla
@@ -201,10 +201,10 @@ export function OrderHistoryCard({ order, onCancelOrder }: OrderHistoryCardProps
           </div>
 
           <div>
-            <label className="text-xs font-medium text-foreground block mb-1">
+            <label htmlFor="order-history-card-1" className="text-xs font-medium text-content-primary block mb-1">
               {isBangla ? 'বাতিলের কারণ লিখুন' : 'Reason for Cancellation'}
             </label>
-            <Textarea
+            <Textarea id="order-history-card-1"
               value={cancelReason}
               onChange={(e) => setCancelReason(e.target.value)}
               placeholder={isBangla ? 'উদা: ভুলবশত অর্ডার দিয়েছি' : 'e.g. Placed order by mistake'}

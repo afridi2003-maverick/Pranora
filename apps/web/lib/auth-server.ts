@@ -6,6 +6,8 @@ import {
   type AuthApiResponse,
   type TypedSupabaseClient,
 } from '@pranora/api';
+import { getClientIp, getSupabaseAdminClient } from './adminAuth';
+import { takeRequestSlot } from './rateLimit';
 import { AuthFlowError, OTP_RESEND_MS, SESSION_TTL_MS } from './local-auth-flow';
 import type { SanitizedLocalUser } from './local-auth-store';
 
@@ -16,12 +18,16 @@ const RESEND_SECONDS = OTP_RESEND_MS / 1000;
 
 const MESSAGES: Record<AuthApiCode, Record<Lang, string>> = {
   VALIDATION_ERROR: { bn: 'তথ্যগুলো সঠিকভাবে পূরণ করুন।', en: 'Please check the form fields.' },
-  DUPLICATE_PHONE: { bn: 'এই মোবাইল নম্বরটি ইতোমধ্যে নিবন্ধিত আছে।', en: 'This phone number is already registered.' },
-  DUPLICATE_EMAIL: { bn: 'এই ইমেইল ঠিকানাটি ইতোমধ্যে নিবন্ধিত আছে।', en: 'This email address is already registered.' },
-  DUPLICATE_BOTH: {
-    bn: 'এই মোবাইল নম্বর ও ইমেইল ঠিকানা দুটিই ইতোমধ্যে নিবন্ধিত আছে।',
-    en: 'Both phone number and email address are already registered.',
+  // Never says which of the two is taken, so this cannot be used to look people up
+  DUPLICATE_ACCOUNT: {
+    bn: 'এই তথ্য দিয়ে অ্যাকাউন্ট খোলা যায়নি। আগে অ্যাকাউন্ট খুলে থাকলে লগইন করুন।',
+    en: 'We could not create an account with these details. If you already have one, sign in instead.',
   },
+  ACCOUNT_BLOCKED: {
+    bn: 'এই অ্যাকাউন্টটি বন্ধ আছে। সাপোর্টে যোগাযোগ করুন।',
+    en: 'This account is blocked. Please contact support.',
+  },
+  SIGNUPS_CLOSED: { bn: 'এখন নতুন অ্যাকাউন্ট খোলা বন্ধ আছে।', en: 'New accounts are closed right now.' },
   INVALID_CREDENTIALS: {
     bn: 'মোবাইল নম্বর বা পাসওয়ার্ড মেলেনি। অ্যাকাউন্ট না থাকলে আগে সাইন আপ করুন।',
     en: 'Phone number or password is incorrect. If you have no account, sign up first.',
@@ -52,9 +58,9 @@ const STATUS: Partial<Record<AuthApiCode, number>> = {
   NO_PENDING_SIGNUP: 400,
   INVALID_CREDENTIALS: 401,
   PHONE_NOT_VERIFIED: 403,
-  DUPLICATE_PHONE: 409,
-  DUPLICATE_EMAIL: 409,
-  DUPLICATE_BOTH: 409,
+  DUPLICATE_ACCOUNT: 409,
+  ACCOUNT_BLOCKED: 403,
+  SIGNUPS_CLOSED: 403,
   OTP_TOO_SOON: 429,
   TOO_MANY_ATTEMPTS: 429,
   NOT_CONFIGURED: 503,
@@ -83,7 +89,23 @@ export function fail(request: Request, code: AuthApiCode, lang: Lang, extra: Par
   return reply(request, { success: false, code, error: MESSAGES[code][lang], ...extra }, STATUS[code] ?? 500);
 }
 
-export const message = (code: AuthApiCode, lang: Lang) => MESSAGES[code][lang];
+/** Refuses callers that try too often. The phone limit includes the address, so nobody can lock another person out. */
+export async function limited(request: Request, phone: string, lang: Lang): Promise<NextResponse | null> {
+  const ip = getClientIp(request) ?? 'unknown';
+  const waits = await Promise.all([
+    takeRequestSlot('auth-ip', ip, 60, 60),
+    takeRequestSlot('auth-id', `${ip}|${phone}`, 8, 60),
+  ]);
+  const retryAfter = Math.max(...waits);
+  return retryAfter > 0 ? fail(request, 'TOO_MANY_ATTEMPTS', lang, { retryAfter }) : null;
+}
+
+/** Client with the service key, or null when the server has none. */
+export function serviceSupabase() {
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+  if (!key || key === 'placeholder' || key.includes('dummy_service_role_key')) return null;
+  return getSupabaseAdminClient();
+}
 
 interface Schema<T> {
   safeParse(
@@ -161,9 +183,10 @@ export function supabaseErrorCode(error: { code?: string; status?: number; messa
       return 'PHONE_NOT_VERIFIED';
     case 'user_already_exists':
     case 'phone_exists':
-      return 'DUPLICATE_PHONE';
     case 'email_exists':
-      return 'DUPLICATE_EMAIL';
+      return 'DUPLICATE_ACCOUNT';
+    case 'user_banned':
+      return 'ACCOUNT_BLOCKED';
     case 'otp_expired':
       // Supabase uses this code for wrong codes too
       return 'OTP_INVALID';

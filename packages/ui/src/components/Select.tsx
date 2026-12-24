@@ -32,9 +32,9 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
             id={selectId}
             ref={ref}
             disabled={disabled}
-            className={`w-full min-h-[44px] pl-3.5 pr-10 py-2.5 rounded-md text-base bg-app-card text-content-primary border appearance-none transition-colors duration-150 cursor-pointer
-              focus:outline-none focus:ring-2 focus:ring-green-600 focus:border-transparent
-              disabled:opacity-50 disabled:bg-gray-100 dark:disabled:bg-green-900/20 disabled:cursor-not-allowed
+            className={`w-full min-h-[48px] pl-3.5 pr-10 py-2.5 rounded-md text-base bg-app-card text-content-primary border appearance-none transition-colors duration-150 cursor-pointer
+              focus:outline-none focus:ring-2 focus:ring-stroke-focus focus:border-transparent
+              disabled:opacity-50 disabled:bg-app-elevated disabled:cursor-not-allowed
               ${error ? 'border-emergency-500 ring-1 ring-emergency-500' : 'border-stroke-subtle hover:border-stroke-medium'}
               ${className}
             `}
@@ -53,7 +53,7 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
         </div>
 
         {error ? (
-          <p className="text-xs text-emergency-600 dark:text-emergency-500 font-medium">
+          <p className="text-xs text-danger font-medium">
             {error}
           </p>
         ) : helperText ? (

@@ -19,7 +19,7 @@ export default function PrivacyPage() {
   return (
     <div className="min-h-screen bg-app-bg">
       <main className="max-w-4xl mx-auto px-4 py-8 sm:py-12">
-        <Card className="p-6 sm:p-10 bg-white shadow-sm">
+        <Card className="p-6 sm:p-10 bg-app-card shadow-sm">
           <div className="border-b border-stroke-subtle pb-6 mb-8">
             <h1 className="text-2xl sm:text-3xl font-bold text-content-primary mb-2">
               🔒 {t('legal:privacy.title')}
@@ -35,7 +35,7 @@ export default function PrivacyPage() {
 
           <div className="space-y-6">
             {sections.map((section) => (
-              <div key={section} className="bg-surface-secondary/20 p-5 rounded-xl border border-stroke-subtle">
+              <div key={section} className="bg-app-elevated p-5 rounded-xl border border-stroke-subtle">
                 <h2 className="text-base sm:text-lg font-bold text-content-primary mb-2">
                   {t(`legal:privacy.sections.${section}.title` as never)}
                 </h2>

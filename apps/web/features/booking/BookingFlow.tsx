@@ -15,10 +15,12 @@ import {
   type CreateBookingResult,
   type PetRow,
   listMyPets,
-  createPaymentSession,
 } from '@pranora/api';
 import { PetPicker } from '../pets/PetPicker';
 import { useSession } from '../../hooks/useSession';
+import { useOnlinePayment, type OnlineMethod } from '../../hooks/useOnlinePayment';
+import { bookingErrorKey, formatTime, toDhakaDate } from '../../lib/booking';
+import { SignInNotice } from '../../components/SignInNotice';
 
 export interface BookingFlowProps {
   initialLocationId?: string;
@@ -29,6 +31,13 @@ export interface BookingFlowProps {
   onSuccess?: (result: CreateBookingResult) => void;
   onCancel?: () => void;
 }
+
+const PAYMENT_CHOICES: { method: 'cash' | OnlineMethod; icon: string }[] = [
+  { method: 'cash', icon: '💵' },
+  { method: 'bkash', icon: '📱' },
+  { method: 'nagad', icon: '⚡' },
+  { method: 'card', icon: '💳' },
+];
 
 export function BookingFlow({
   initialLocationId,
@@ -41,7 +50,7 @@ export function BookingFlow({
 }: BookingFlowProps) {
   const { t, isBangla, locale } = useLocale();
   const router = useRouter();
-  const { supabase, isConfigured, isAuthenticated } = useSession();
+  const { supabase, isLive, isAuthenticated, isLoading: isSessionLoading } = useSession();
 
   // ── 1. Flow Step State ──────────────────────────────────────
   // 1: Service, 2: Pet, 3: DateTime, 4: Problem, 5: Review & Confirm, 6: Success
@@ -65,7 +74,7 @@ export function BookingFlow({
       return initialDate;
     }
     const d = new Date();
-    return d.toISOString().split('T')[0]!;
+    return toDhakaDate(d);
   }, [initialDate]);
 
   const [selectedDate, setSelectedDate] = useState<string>(defaultDateStr);
@@ -76,12 +85,17 @@ export function BookingFlow({
   const [selectedSerialNo, setSelectedSerialNo] = useState<number | null>(null);
   const [loadingSlots, setLoadingSlots] = useState<boolean>(false);
   const [isClinicClosed, setIsClinicClosed] = useState<boolean>(false);
+  const [slotsFailed, setSlotsFailed] = useState<boolean>(false);
+  const [slotsAttempt, setSlotsAttempt] = useState<number>(0);
 
   // Problem & Payment
   const [problemNote, setProblemNote] = useState<string>('');
   const [attachmentUrl, setAttachmentUrl] = useState<string>('');
   const [attachments, setAttachments] = useState<string[]>([]);
-  const [paymentMethod, setPaymentMethod] = useState<'cash' | 'bkash' | 'nagad' | 'rocket' | 'card'>('cash');
+  const [paymentMethod, setPaymentMethod] = useState<'cash' | OnlineMethod>('cash');
+  const { available: canPayOnline, pay } = useOnlinePayment();
+  const [paymentError, setPaymentError] = useState<string | null>(null);
+  const [isPaying, setIsPaying] = useState(false);
 
   // Submission & Result
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
@@ -90,17 +104,17 @@ export function BookingFlow({
 
   // ── 4. Initial Clinic & Pets Loading ─────────────────────────
   useEffect(() => {
+    if (isSessionLoading) return;
     let isMounted = true;
     async function loadInitial() {
       setLoadingClinic(true);
       try {
-        const clinicsList = getAllMockClinics();
-        // clinicsList is used for fallback locationId only
-
-        const targetLocId = selectedLocationId || clinicsList[0]?.location.id || '';
+        // Demo mode opens a sample clinic; a live visitor has to choose a real one
+        const targetLocId =
+          selectedLocationId || (isLive ? '' : getAllMockClinics()[0]?.location.id) || '';
         if (targetLocId) {
           if (!selectedLocationId) setSelectedLocationId(targetLocId);
-          const detail = await getClinicFullDetail(targetLocId, isConfigured ? supabase : null);
+          const detail = await getClinicFullDetail(targetLocId, isLive ? supabase : null);
           if (isMounted && detail) {
             setClinic(detail);
             if (initialServiceId && detail.services.some((s) => s.id === initialServiceId)) {
@@ -113,7 +127,7 @@ export function BookingFlow({
 
         // Try to load user pets when authenticated
         try {
-          if (isConfigured && isAuthenticated) {
+          if (isLive && isAuthenticated) {
             const petsResult = await listMyPets(supabase);
             const userPets = petsResult.data ?? [];
             if (isMounted && userPets.length > 0) {
@@ -139,20 +153,24 @@ export function BookingFlow({
     return () => {
       isMounted = false;
     };
-  }, [selectedLocationId]);
+  }, [selectedLocationId, isLive, isAuthenticated, isSessionLoading]);
 
   // ── 5. Fetch Availability Slots / Serials when date/location changes ──
   useEffect(() => {
     let isMounted = true;
     async function fetchAvailability() {
-      if (!selectedLocationId || !selectedDate) return;
+      if (isSessionLoading || !selectedLocationId || !selectedDate) return;
       setLoadingSlots(true);
+      setSlotsFailed(false);
       setIsClinicClosed(false);
       setSelectedSlot(null);
       setSelectedSerialNo(null);
 
       try {
-        if (!isConfigured) throw new Error('Offline mode');
+        if (!isLive) {
+          simulateSlotsFallback(selectedDate);
+          return;
+        }
         const response = await getAvailableSlots(supabase, {
           locationId: selectedLocationId,
           vetId: selectedVetId || undefined,
@@ -160,6 +178,7 @@ export function BookingFlow({
         });
 
         if (isMounted && response) {
+          setIsClinicClosed(Boolean(response.isClosed));
           setScheduleMode(response.mode);
           setSlots(response.slots || []);
           setSerials(response.serials || []);
@@ -168,9 +187,11 @@ export function BookingFlow({
           }
         }
       } catch (err) {
-        // Fallback simulation when offline/no client
+        console.error('Failed to load availability:', err);
         if (isMounted) {
-          simulateSlotsFallback(selectedDate);
+          setSlots([]);
+          setSerials([]);
+          setSlotsFailed(true);
         }
       } finally {
         if (isMounted) setLoadingSlots(false);
@@ -181,9 +202,9 @@ export function BookingFlow({
     return () => {
       isMounted = false;
     };
-  }, [selectedLocationId, selectedVetId, selectedDate]);
+  }, [selectedLocationId, selectedVetId, selectedDate, isLive, isSessionLoading, slotsAttempt]);
 
-  // Fallback slots simulator
+  // Demo mode only
   const simulateSlotsFallback = (dateStr: string) => {
     const isSerialMode = initialBookingType === 'serial';
     setScheduleMode(isSerialMode ? 'serial' : 'slot');
@@ -224,7 +245,7 @@ export function BookingFlow({
     for (let i = 0; i < 7; i++) {
       const d = new Date(today);
       d.setDate(today.getDate() + i);
-      const dateStr = d.toISOString().split('T')[0]!;
+      const dateStr = toDhakaDate(d);
       const weekdayEn = d.toLocaleDateString('en-US', { weekday: 'short' });
       const weekdayBn = d.toLocaleDateString('bn-BD', { weekday: 'short' });
       const dayNum = d.getDate();
@@ -244,6 +265,19 @@ export function BookingFlow({
     setAttachmentUrl('');
   };
 
+  // The booking is already saved here, so a payment problem must not look like a booking problem
+  const startPayment = async (bookingId: string, method: OnlineMethod) => {
+    setPaymentError(null);
+    setIsPaying(true);
+    try {
+      await pay({ bookingId }, method);
+    } catch (err) {
+      console.error('Payment could not be started', err);
+      setPaymentError(t('booking:online.bookingSavedPayFailed'));
+      setIsPaying(false);
+    }
+  };
+
   // ── 6. Final Booking Submission ──────────────────────────────
   const handleConfirmBooking = async () => {
     if (!clinic || !selectedServiceId) {
@@ -261,6 +295,11 @@ export function BookingFlow({
       return;
     }
 
+    if (isLive && !isAuthenticated) {
+      setSubmitError(t('booking:errors.signIn'));
+      return;
+    }
+
     setIsSubmitting(true);
     setSubmitError(null);
 
@@ -271,7 +310,7 @@ export function BookingFlow({
         vetId: selectedVetId || undefined,
         providerServiceId: selectedServiceId,
         type: scheduleMode === 'serial' ? ('serial' as const) : ('slot' as const),
-        startsAt: scheduleMode === 'slot' ? selectedSlot?.startsAt : `${selectedDate}T11:00:00Z`,
+        startsAt: scheduleMode === 'slot' ? selectedSlot?.startsAt : serials.find((s) => s.serialNo === selectedSerialNo)?.sessionStart,
         serialNo: scheduleMode === 'serial' ? selectedSerialNo || 1 : undefined,
         problemNote: problemNote.trim() || undefined,
         attachments,
@@ -279,11 +318,10 @@ export function BookingFlow({
       };
 
       let result: CreateBookingResult;
-      try {
-        if (!isConfigured || !isAuthenticated) throw new Error('Demo mode');
+      if (isLive) {
         result = await createBooking(supabase, payload);
-      } catch {
-        // Fallback simulated booking for development/smoke testing
+      } else {
+        // Demo mode only
         result = {
           bookingId: `bk-${Date.now()}`,
           code: `PRN-${Math.random().toString(36).substring(2, 8).toUpperCase()}`,
@@ -293,34 +331,19 @@ export function BookingFlow({
         };
       }
 
-      // If user selected online payment (SSLCommerz: bKash, Nagad, Rocket, card)
-      if (paymentMethod !== 'cash') {
-        try {
-          const session = await createPaymentSession(null as any, {
-            bookingId: result.bookingId,
-            amount: selectedService?.price || 500,
-            method: paymentMethod,
-            customerName: selectedPet?.name || 'Pet Owner',
-            customerPhone: '01700000000',
-          });
-          if (session?.gatewayUrl && typeof window !== 'undefined') {
-            window.location.href = session.gatewayUrl;
-            return;
-          }
-        } catch {
-          // Fall through to show confirmation with pending payment
-        }
-      }
-
       setBookingResult(result);
       setCurrentStep(6);
       if (onSuccess) onSuccess(result);
-    } catch (err: any) {
-      setSubmitError(err.message || t('booking:errors.bookingFailed'));
+      if (isLive && paymentMethod !== 'cash') await startPayment(result.bookingId, paymentMethod);
+    } catch (err) {
+      console.error('Booking failed:', err);
+      setSubmitError(t(`booking:errors.${bookingErrorKey(err)}`));
     } finally {
       setIsSubmitting(false);
     }
   };
+
+  const paymentChoices = PAYMENT_CHOICES.filter((c) => c.method === 'cash' || canPayOnline);
 
   // Step names
   const stepLabels = [
@@ -340,17 +363,28 @@ export function BookingFlow({
     );
   }
 
+  if (!clinic) {
+    return (
+      <Card className="w-full max-w-xl mx-auto p-8 text-center space-y-4">
+        <p className="text-sm text-content-primary">{t('booking:errors.noLocation')}</p>
+        <Button variant="primary" size="md" onClick={() => router.push(`/${locale}/clinics`)}>
+          {t('booking:actions.chooseClinic')}
+        </Button>
+      </Card>
+    );
+  }
+
   return (
     <div className="w-full max-w-3xl mx-auto bg-app-card rounded-2xl shadow-sm border border-stroke-subtle overflow-hidden">
       {/* ── Header & Clinic Summary ────────────────────────── */}
-      <div className="bg-green-50/60 dark:bg-green-950/20 p-5 border-b border-stroke-subtle">
+      <div className="bg-app-tinted p-5 border-b border-stroke-subtle">
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-3">
             <span className="text-2xl">🏥</span>
             <div>
-              <h1 className="text-lg font-bold text-content-primary">
+              <h2 className="text-lg font-bold text-content-primary">
                 {isBangla ? clinic?.provider.nameBn || clinic?.provider.nameEn : clinic?.provider.nameEn || clinic?.provider.nameBn}
-              </h1>
+              </h2>
               <p className="text-xs text-content-secondary">
                 {isBangla ? clinic?.location.addressBn || clinic?.location.addressEn : clinic?.location.addressEn || clinic?.location.addressBn}
               </p>
@@ -373,7 +407,7 @@ export function BookingFlow({
               {stepLabels.map((label, idx) => (
                 <span
                   key={idx}
-                  className={`${currentStep === idx + 1 ? 'text-primary font-bold' : currentStep > idx + 1 ? 'text-content-primary' : 'text-content-tertiary'}`}
+                  className={`${currentStep === idx + 1 ? 'text-primary font-bold' : currentStep > idx + 1 ? 'text-content-primary' : 'text-content-secondary'}`}
                 >
                   {label}
                 </span>
@@ -384,8 +418,12 @@ export function BookingFlow({
       </div>
 
       <div className="p-6">
+        {isLive && !isSessionLoading && !isAuthenticated && currentStep <= 5 && (
+          <SignInNotice message={t('booking:errors.signIn')} className="mb-4" />
+        )}
+
         {submitError && (
-          <div className="mb-4 p-3 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-xl text-red-700 dark:text-red-400 text-sm">
+          <div role="alert" className="mb-4 p-3 bg-danger-soft border border-danger-line rounded-xl text-danger text-sm">
             {submitError}
           </div>
         )}
@@ -407,7 +445,7 @@ export function BookingFlow({
                       onClick={() => setSelectedServiceId(svc.id)}
                       className={`p-4 cursor-pointer transition-all border ${
                         isSelected
-                          ? 'border-primary bg-green-50/50 dark:bg-green-950/30 ring-2 ring-primary/40'
+                          ? 'border-primary bg-app-tinted ring-2 ring-primary/40'
                           : 'border-stroke-subtle hover:border-stroke-medium'
                       }`}
                     >
@@ -422,7 +460,7 @@ export function BookingFlow({
                             </div>
                           )}
                         </div>
-                        <span className="font-bold text-sm text-green-700 dark:text-lime-400">
+                        <span className="font-bold text-sm text-accent">
                           ৳{svc.price}
                         </span>
                       </div>
@@ -472,7 +510,7 @@ export function BookingFlow({
             )}
 
             <div className="mt-3 pt-3 border-t border-stroke-subtle">
-              <label className="flex items-center gap-3 cursor-pointer p-3 rounded-xl border border-stroke-subtle hover:bg-surface-secondary/30">
+              <label className="flex items-center gap-3 cursor-pointer p-3 rounded-xl border border-stroke-subtle hover:bg-app-elevated">
                 <input
                   type="checkbox"
                   checked={noPetProfile}
@@ -524,7 +562,7 @@ export function BookingFlow({
                     onClick={() => setSelectedDate(item.date)}
                     className={`flex flex-col items-center min-w-[76px] px-3 py-2.5 rounded-xl border text-center transition-all cursor-pointer ${
                       isSelected
-                        ? 'bg-primary text-white border-primary shadow-sm'
+                        ? 'bg-green-600 text-white border-primary shadow-sm'
                         : 'bg-app-card border-stroke-subtle text-content-primary hover:border-stroke-medium'
                     }`}
                   >
@@ -542,8 +580,15 @@ export function BookingFlow({
                   <div className="animate-spin inline-block rounded-full h-6 w-6 border-b-2 border-primary mb-2" />
                   <p>{t('booking:slots.loading')}</p>
                 </div>
+              ) : slotsFailed ? (
+                <Card className="p-4 border-stroke-medium text-sm text-content-primary space-y-3" role="alert">
+                  <p>{t('booking:errors.slotsFailed')}</p>
+                  <Button variant="secondary" size="sm" onClick={() => setSlotsAttempt((n) => n + 1)}>
+                    {t('booking:errors.retry')}
+                  </Button>
+                </Card>
               ) : isClinicClosed ? (
-                <Card className="p-4 bg-amber-50 dark:bg-amber-950/30 border-amber-200 text-amber-800 dark:text-amber-300 text-sm">
+                <Card className="p-4 bg-warning-soft border-warning-line text-warning text-sm">
                   ⚠️ {t('booking:slots.closed')}
                 </Card>
               ) : scheduleMode === 'slot' ? (
@@ -565,10 +610,7 @@ export function BookingFlow({
                     <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
                       {slots.map((slot, idx) => {
                         const isSelected = selectedSlot?.startsAt === slot.startsAt;
-                        const timeLabel = new Date(slot.startsAt).toLocaleTimeString([], {
-                          hour: '2-digit',
-                          minute: '2-digit',
-                        });
+                        const timeLabel = formatTime(slot.startsAt, isBangla);
                         return (
                           <button
                             key={idx}
@@ -577,9 +619,9 @@ export function BookingFlow({
                             onClick={() => setSelectedSlot(slot)}
                             className={`py-2 px-2.5 rounded-xl text-xs font-semibold border transition-all cursor-pointer ${
                               !slot.isAvailable
-                                ? 'opacity-40 bg-surface-secondary border-stroke-subtle cursor-not-allowed line-through'
+                                ? 'opacity-40 bg-app-elevated border-stroke-subtle cursor-not-allowed line-through'
                                 : isSelected
-                                ? 'bg-primary text-white border-primary ring-2 ring-primary/40'
+                                ? 'bg-green-600 text-white border-primary ring-2 ring-primary/40'
                                 : 'bg-app-card border-stroke-subtle hover:border-primary text-content-primary'
                             }`}
                           >
@@ -607,7 +649,11 @@ export function BookingFlow({
                   </div>
 
                   <p className="text-xs text-content-secondary">
-                    {t('booking:slots.session', { start: '17:00', end: '20:00' })}
+                    {serials[0] &&
+                      t('booking:slots.session', {
+                        start: formatTime(serials[0].sessionStart, isBangla),
+                        end: formatTime(serials[0].sessionEnd, isBangla),
+                      })}
                   </p>
 
                   <div className="grid grid-cols-5 sm:grid-cols-6 gap-2 pt-2">
@@ -621,9 +667,9 @@ export function BookingFlow({
                           onClick={() => setSelectedSerialNo(serial.serialNo)}
                           className={`py-2 rounded-xl text-xs font-bold border transition-all cursor-pointer text-center ${
                             !serial.isAvailable
-                              ? 'opacity-30 bg-surface-secondary cursor-not-allowed'
+                              ? 'opacity-30 bg-app-elevated cursor-not-allowed'
                               : isSelected
-                              ? 'bg-primary text-white border-primary ring-2 ring-primary/40'
+                              ? 'bg-green-600 text-white border-primary ring-2 ring-primary/40'
                               : 'bg-app-card border-stroke-subtle hover:border-primary text-content-primary'
                           }`}
                         >
@@ -669,11 +715,11 @@ export function BookingFlow({
 
             {/* Optional Photo Attachment */}
             <div className="space-y-2 pt-2">
-              <label className="text-xs font-semibold text-content-secondary">
+              <label htmlFor="booking-flow-1" className="text-xs font-semibold text-content-secondary">
                 {isBangla ? 'ছবি বা প্রেসক্রিপশনের লিঙ্ক (ঐচ্ছিক)' : 'Photo / Attachment URL (Optional)'}
               </label>
               <div className="flex gap-2">
-                <Input
+                <Input id="booking-flow-1"
                   value={attachmentUrl}
                   onChange={(e) => setAttachmentUrl(e.target.value)}
                   placeholder="https://..."
@@ -715,7 +761,7 @@ export function BookingFlow({
             </h2>
 
             {/* Summary Details Card */}
-            <Card className="p-4 bg-surface-secondary/40 border-stroke-subtle space-y-2 text-sm">
+            <Card className="p-4 bg-app-elevated border-stroke-subtle space-y-2 text-sm">
               <div className="flex justify-between py-1 border-b border-stroke-subtle/60">
                 <span className="text-content-secondary">{t('booking:summary.clinic')}:</span>
                 <span className="font-semibold text-content-primary">
@@ -745,141 +791,56 @@ export function BookingFlow({
                 <span className="font-semibold text-primary">
                   {scheduleMode === 'slot'
                     ? selectedSlot
-                      ? new Date(selectedSlot.startsAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+                      ? formatTime(selectedSlot.startsAt, isBangla)
                       : '—'
                     : `#${selectedSerialNo}`}
                 </span>
               </div>
-              <div className="flex justify-between py-1 text-base font-bold text-green-700 dark:text-lime-400 pt-1">
+              <div className="flex justify-between py-1 text-base font-bold text-accent pt-1">
                 <span>{t('booking:summary.price')}:</span>
                 <span>৳{selectedService?.price || 0}</span>
               </div>
             </Card>
 
             {/* Payment Method Selector (PAY-1 & PAY-2) */}
-            <div className="space-y-3">
-              <h3 className="text-sm font-bold text-content-primary">
+            <fieldset className="space-y-3">
+              <legend className="text-sm font-bold text-content-primary mb-3">
                 💳 {t('booking:payment.method')}
-              </h3>
-
+              </legend>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                {/* Cash at clinic */}
-                <div
-                  onClick={() => setPaymentMethod('cash')}
-                  className={`p-3 rounded-xl border cursor-pointer flex items-center justify-between transition-all ${
-                    paymentMethod === 'cash'
-                      ? 'border-primary bg-green-50/50 dark:bg-green-950/20 ring-2 ring-primary/40'
-                      : 'border-stroke-subtle hover:border-stroke-medium'
-                  }`}
-                >
-                  <div className="flex items-center gap-2.5">
-                    <span className="text-xl">💵</span>
-                    <div>
-                      <div className="font-bold text-xs text-content-primary">
-                        {t('booking:payment.cash')}
-                      </div>
-                      <div className="text-[10px] text-content-secondary">
-                        {t('booking:payment.cashDesc')}
-                      </div>
-                    </div>
-                  </div>
-                  <input
-                    type="radio"
-                    name="payment"
-                    checked={paymentMethod === 'cash'}
-                    readOnly
-                    className="text-primary w-3.5 h-3.5"
-                  />
-                </div>
-
-                {/* bKash */}
-                <div
-                  onClick={() => setPaymentMethod('bkash')}
-                  className={`p-3 rounded-xl border cursor-pointer flex items-center justify-between transition-all ${
-                    paymentMethod === 'bkash'
-                      ? 'border-primary bg-pink-50/50 dark:bg-pink-950/20 ring-2 ring-primary/40'
-                      : 'border-stroke-subtle hover:border-stroke-medium'
-                  }`}
-                >
-                  <div className="flex items-center gap-2.5">
-                    <span className="text-xl">📱</span>
-                    <div>
-                      <div className="font-bold text-xs text-content-primary">
-                        {isBangla ? 'বিকাশ (bKash)' : 'bKash Online'}
-                      </div>
-                      <div className="text-[10px] text-content-secondary">
-                        {isBangla ? 'তাৎক্ষণিক পেমেন্ট ও নিশ্চিতকরণ' : 'Instant digital payment'}
-                      </div>
-                    </div>
-                  </div>
-                  <input
-                    type="radio"
-                    name="payment"
-                    checked={paymentMethod === 'bkash'}
-                    readOnly
-                    className="text-primary w-3.5 h-3.5"
-                  />
-                </div>
-
-                {/* Nagad */}
-                <div
-                  onClick={() => setPaymentMethod('nagad')}
-                  className={`p-3 rounded-xl border cursor-pointer flex items-center justify-between transition-all ${
-                    paymentMethod === 'nagad'
-                      ? 'border-primary bg-orange-50/50 dark:bg-orange-950/20 ring-2 ring-primary/40'
-                      : 'border-stroke-subtle hover:border-stroke-medium'
-                  }`}
-                >
-                  <div className="flex items-center gap-2.5">
-                    <span className="text-xl">⚡</span>
-                    <div>
-                      <div className="font-bold text-xs text-content-primary">
-                        {isBangla ? 'নগদ (Nagad)' : 'Nagad Online'}
-                      </div>
-                      <div className="text-[10px] text-content-secondary">
-                        {isBangla ? 'সহজ ও নিরাপদ মোবাইল পেমেন্ট' : 'Direct mobile banking'}
-                      </div>
-                    </div>
-                  </div>
-                  <input
-                    type="radio"
-                    name="payment"
-                    checked={paymentMethod === 'nagad'}
-                    readOnly
-                    className="text-primary w-3.5 h-3.5"
-                  />
-                </div>
-
-                {/* Card / SSLCommerz */}
-                <div
-                  onClick={() => setPaymentMethod('card')}
-                  className={`p-3 rounded-xl border cursor-pointer flex items-center justify-between transition-all ${
-                    paymentMethod === 'card'
-                      ? 'border-primary bg-blue-50/50 dark:bg-blue-950/20 ring-2 ring-primary/40'
-                      : 'border-stroke-subtle hover:border-stroke-medium'
-                  }`}
-                >
-                  <div className="flex items-center gap-2.5">
-                    <span className="text-xl">💳</span>
-                    <div>
-                      <div className="font-bold text-xs text-content-primary">
-                        {isBangla ? 'ভিসা / মাস্টারকার্ড / ইন্টারনেট ব্যাংকিং' : 'Debit/Credit Cards'}
-                      </div>
-                      <div className="text-[10px] text-content-secondary">
-                        {isBangla ? 'SSLCommerz সুরক্ষিত গেটওয়ে' : 'Secure SSLCommerz gateway'}
-                      </div>
-                    </div>
-                  </div>
-                  <input
-                    type="radio"
-                    name="payment"
-                    checked={paymentMethod === 'card'}
-                    readOnly
-                    className="text-primary w-3.5 h-3.5"
-                  />
-                </div>
+                {paymentChoices.map((choice) => (
+                  <label
+                    key={choice.method}
+                    className={`p-3 min-h-[56px] rounded-xl border cursor-pointer flex items-center justify-between gap-3 transition-colors ${
+                      paymentMethod === choice.method
+                        ? 'border-primary bg-app-tinted ring-2 ring-primary/40'
+                        : 'border-stroke-subtle hover:border-stroke-medium'
+                    }`}
+                  >
+                    <span className="flex items-center gap-2.5 min-w-0">
+                      <span className="text-xl" aria-hidden="true">
+                        {choice.icon}
+                      </span>
+                      <span className="min-w-0">
+                        <span className="block font-bold text-sm text-content-primary">
+                          {t(`booking:payment.${choice.method}`)}
+                        </span>
+                        <span className="block text-xs text-content-secondary">
+                          {t(`booking:payment.${choice.method}Desc`)}
+                        </span>
+                      </span>
+                    </span>
+                    <input
+                      type="radio"
+                      name="payment"
+                      checked={paymentMethod === choice.method}
+                      onChange={() => setPaymentMethod(choice.method)}
+                      className="accent-primary w-4 h-4 shrink-0"
+                    />
+                  </label>
+                ))}
               </div>
-            </div>
+            </fieldset>
 
             <div className="flex justify-between pt-4 border-t border-stroke-subtle">
               <Button variant="ghost" size="sm" onClick={() => setCurrentStep(4)}>
@@ -907,7 +868,7 @@ export function BookingFlow({
         {/* ── STEP 6: SUCCESS CONFIRMATION ───────────────────── */}
         {currentStep === 6 && bookingResult && (
           <div className="text-center py-6 space-y-4">
-            <div className="w-16 h-16 bg-green-100 dark:bg-green-950/60 text-green-600 dark:text-green-400 rounded-full flex items-center justify-center mx-auto text-3xl">
+            <div className="w-16 h-16 bg-app-tinted text-accent rounded-full flex items-center justify-center mx-auto text-3xl">
               ✓
             </div>
 
@@ -919,7 +880,7 @@ export function BookingFlow({
             </p>
 
             {/* Reference Code Box */}
-            <div className="p-4 bg-surface-secondary/70 border border-primary/40 rounded-2xl max-w-sm mx-auto my-4">
+            <div className="p-4 bg-app-elevated border border-primary/40 rounded-2xl max-w-sm mx-auto my-4">
               <span className="text-xs font-semibold text-content-secondary uppercase tracking-wider block mb-1">
                 {t('booking:success.codeLabel')}
               </span>
@@ -937,6 +898,25 @@ export function BookingFlow({
             <p className="text-xs text-content-secondary max-w-sm mx-auto">
               {t('booking:success.instructions')}
             </p>
+
+            {paymentMethod !== 'cash' && isLive && (
+              <div className="max-w-sm mx-auto space-y-3">
+                {paymentError && (
+                  <p role="alert" className="text-sm text-danger">
+                    {paymentError}
+                  </p>
+                )}
+                <Button
+                  variant="primary"
+                  size="lg"
+                  isFullWidth
+                  disabled={isPaying}
+                  onClick={() => startPayment(bookingResult.bookingId, paymentMethod)}
+                >
+                  {t(isPaying ? 'booking:online.opening' : 'booking:online.payNow')}
+                </Button>
+              </div>
+            )}
 
             <div className="flex justify-center gap-3 pt-6 border-t border-stroke-subtle">
               <Button

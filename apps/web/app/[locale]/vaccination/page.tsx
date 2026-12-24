@@ -1,10 +1,9 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { VaccineList } from '../../../features/health';
 import {
   autoGenerateSpeciesSchedule,
-  listMyPets,
   listPetVaccinations,
   recordVaccination,
   type BreedRow,
@@ -12,6 +11,11 @@ import {
   type VaccinationRow,
 } from '@pranora/api';
 import { useSession } from '../../../hooks/useSession';
+import { useMyPets } from '../../../hooks/useMyPets';
+import { LoadGate } from '../../../components/LoadGate';
+import { NoPetsNotice } from '../../../components/NoPetsNotice';
+import { useLiveData } from '../../../hooks/useLiveData';
+import { useLocale } from '@pranora/i18n';
 import { useToast } from '../../../components/ToastProvider';
 
 const MOCK_BREEDS: BreedRow[] = [
@@ -134,55 +138,32 @@ const INITIAL_MOCK_VACCINES: Record<string, VaccinationRow[]> = {
 };
 
 export default function VaccinationPage() {
-  const { supabase, isConfigured, isAuthenticated, isLoading: sessionLoading } = useSession();
+  const { t } = useLocale();
+  const { supabase, isLive } = useSession();
   const { showToast } = useToast();
-  const useLiveApi = isConfigured && isAuthenticated;
+  const { pets, petsState, selectedPet, setSelectedPet } = useMyPets(INITIAL_MOCK_PETS);
+  const petId = selectedPet?.id;
 
-  const [pets, setPets] = useState<PetRow[]>(INITIAL_MOCK_PETS);
-  const [selectedPet, setSelectedPet] = useState<PetRow | null>(INITIAL_MOCK_PETS[0] ?? null);
-  const [vaccinesStore, setVaccinesStore] = useState<Record<string, VaccinationRow[]>>(INITIAL_MOCK_VACCINES);
-
-  useEffect(() => {
-    if (sessionLoading || !useLiveApi) return;
-    let active = true;
-    async function loadPets() {
-      const res = await listMyPets(supabase);
-      if (!active || res.error || res.data.length === 0) return;
-      setPets(res.data);
-      setSelectedPet(res.data[0] ?? null);
-    }
-    void loadPets();
-    return () => {
-      active = false;
-    };
-  }, [sessionLoading, useLiveApi, supabase]);
-
-  useEffect(() => {
-    if (!useLiveApi || !selectedPet) return;
-    let active = true;
-    async function loadVaccines(petId: string) {
-      const res = await listPetVaccinations(supabase, petId);
-      if (!active || res.error) return;
-      setVaccinesStore((prev) => ({ ...prev, [petId]: res.data }));
-    }
-    void loadVaccines(selectedPet.id);
-    return () => {
-      active = false;
-    };
-  }, [useLiveApi, selectedPet, supabase]);
-
-  const currentVaccines = selectedPet ? vaccinesStore[selectedPet.id] || [] : [];
+  const [currentVaccines, setCurrentVaccines, vaccinesState] = useLiveData<VaccinationRow[]>(
+    async (client) => {
+      if (!petId) return [];
+      const res = await listPetVaccinations(client, petId);
+      if (res.error) throw new Error(res.error);
+      return res.data;
+    },
+    { empty: [], sample: () => (petId && INITIAL_MOCK_VACCINES[petId]) || [], deps: [petId] }
+  );
 
   const handleAutoGenerate = async (petId: string, species: string) => {
-    if (useLiveApi) {
+    if (isLive) {
       const res = await autoGenerateSpeciesSchedule(supabase, petId, species as PetRow['species']);
       if (!res.success) {
-        showToast({ type: 'emergency', message: res.error || 'Schedule generation failed' });
+        showToast({ type: 'emergency', message: t('common:load.actionFailed') });
         return { count: 0 };
       }
       const updated = await listPetVaccinations(supabase, petId);
       if (!updated.error) {
-        setVaccinesStore((prev) => ({ ...prev, [petId]: updated.data }));
+        setCurrentVaccines(updated.data);
       }
       return { count: res.count };
     }
@@ -233,10 +214,7 @@ export default function VaccinationPage() {
           },
         ];
 
-    setVaccinesStore((prev) => ({
-      ...prev,
-      [petId]: [...(prev[petId] || []), ...newItems],
-    }));
+    setCurrentVaccines((prev) => [...prev, ...newItems]);
 
     return { count: newItems.length };
   };
@@ -252,42 +230,40 @@ export default function VaccinationPage() {
   }) => {
     if (!selectedPet) return { error: 'No pet selected' };
 
-    if (useLiveApi) {
+    if (isLive) {
       const res = await recordVaccination(supabase, { id, given_date, batch_no });
       if (res.error || !res.data) {
-        return { error: res.error || 'Failed to record dose' };
+        return { error: t('common:load.actionFailed') };
       }
-      setVaccinesStore((prev) => ({
-        ...prev,
-        [selectedPet.id]: (prev[selectedPet.id] || []).map((v) =>
-          v.id === id ? res.data! : v
-        ),
-      }));
+      setCurrentVaccines((prev) => prev.map((v) => (v.id === id ? res.data! : v)));
       return {};
     }
 
-    setVaccinesStore((prev) => ({
-      ...prev,
-      [selectedPet.id]: (prev[selectedPet.id] || []).map((v) =>
-        v.id === id ? { ...v, given_date, batch_no: batch_no ?? null } : v
-      ),
-    }));
+    setCurrentVaccines((prev) =>
+      prev.map((v) => (v.id === id ? { ...v, given_date, batch_no: batch_no ?? null } : v))
+    );
 
     return {};
   };
 
   return (
-    <div className="min-h-screen bg-app-bg">
-      <main className="max-w-6xl mx-auto px-4 py-8">
-        <VaccineList
-          pets={pets}
-          selectedPet={selectedPet}
-          onSelectPet={setSelectedPet}
-          vaccinations={currentVaccines}
-          onAutoGenerate={handleAutoGenerate}
-          onRecordDose={handleRecordDose}
-        />
-      </main>
-    </div>
+    <>
+      <LoadGate state={petsState}>
+        {pets.length === 0 ? (
+          <NoPetsNotice />
+        ) : (
+          <LoadGate state={vaccinesState}>
+            <VaccineList
+              pets={pets}
+              selectedPet={selectedPet}
+              onSelectPet={setSelectedPet}
+              vaccinations={currentVaccines}
+              onAutoGenerate={handleAutoGenerate}
+              onRecordDose={handleRecordDose}
+            />
+          </LoadGate>
+        )}
+      </LoadGate>
+    </>
   );
 }

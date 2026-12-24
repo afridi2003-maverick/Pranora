@@ -2,158 +2,144 @@
 
 /**
  * apps/web/app/[locale]/checkout/callback/page.tsx
- * Task: PAY-2 — Payment Gateway Callback Handler (SSLCommerz)
+ * Task: PAY-2 — Payment result page
  * Owner: Afridi | Sprint: S7
+ *
+ * Shows the payment as the database has it. Nothing in the address decides the result.
  */
 
-import React, { useEffect, useState, Suspense } from 'react';
+import React, { Suspense, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { useLocale } from '@pranora/i18n';
 import { Button, Card } from '@pranora/ui';
-import { verifyPayment } from '@pranora/api';
-import { useSession } from '../../../../hooks/useSession';
+import { LoadGate } from '../../../../components/LoadGate';
+import { useLiveData } from '../../../../hooks/useLiveData';
+import { useOnlinePayment, type OnlineMethod } from '../../../../hooks/useOnlinePayment';
 
-function CallbackContent() {
-  const { locale, isBangla } = useLocale();
-  const { supabase, isConfigured } = useSession();
-  const searchParams = useSearchParams();
+interface PaymentResult {
+  status: 'pending' | 'paid' | 'failed' | 'refunded';
+  amount: number;
+  method: OnlineMethod;
+  booking_id: string | null;
+  order_id: string | null;
+}
 
-  const status = searchParams.get('status') || 'success';
-  const tranId = searchParams.get('tran_id') || '';
-  const valId = searchParams.get('val_id') || undefined;
-  const amount = searchParams.get('amount') || '0';
-  const cardType = searchParams.get('card_type') || 'bKash';
+const ICONS = { paid: '✅', pending: '⏳', cancelled: '⏸️', failed: '⚠️' } as const;
 
-  const [loading, setLoading] = useState(true);
-  const [verified, setVerified] = useState(false);
+function PaymentResultContent() {
+  const { t, locale } = useLocale();
+  const params = useSearchParams();
+  const tranId = params.get('tran_id') ?? '';
+  const { available, pay } = useOnlinePayment();
+  const [error, setError] = useState<string | null>(null);
+  const [isPaying, setIsPaying] = useState(false);
 
-  useEffect(() => {
-    let mounted = true;
-    async function handleVerify() {
-      let isOk = false;
-      if (status === 'success' && tranId) {
-        if (!isConfigured) {
-          isOk = true;
-        } else {
-          try {
-            // Query server-side payment status; do not trust URL query params alone.
-            const { data, error } = await (supabase as any)
-              .from('payments')
-              .select('status')
-              .eq('gateway_tran_id', tranId)
-              .maybeSingle();
+  const [payment, , state] = useLiveData<PaymentResult | null>(
+    async (client) => {
+      const { data, error: loadError } = await client
+        .from('payments' as never)
+        .select('status, amount, method, booking_id, order_id')
+        .eq('gateway_tran_id', tranId)
+        .maybeSingle();
+      if (loadError) throw loadError;
+      return data as PaymentResult | null;
+    },
+    { empty: null, sample: null, deps: [tranId], requireAuth: true }
+  );
 
-            if (!error && (data as { status?: string } | null)?.status === 'paid') {
-              isOk = true;
-            } else {
-              const res = await verifyPayment(supabase, {
-                transactionId: tranId,
-                valId,
-                cardType,
-              });
-              isOk = Boolean(res.success && res.status === 'paid');
-            }
-          } catch {
-            isOk = false;
-          }
-        }
-      }
-      if (mounted) {
-        setVerified(isOk);
-        setLoading(false);
-      }
+  const outcome: keyof typeof ICONS =
+    payment?.status === 'paid'
+      ? 'paid'
+      : payment?.status === 'pending' && params.get('result') === 'success'
+        ? 'pending'
+        : params.get('result') === 'cancelled'
+          ? 'cancelled'
+          : 'failed';
+
+  const tryAgain = async () => {
+    if (!payment) return;
+    setError(null);
+    setIsPaying(true);
+    try {
+      await pay(
+        payment.booking_id ? { bookingId: payment.booking_id } : { orderId: payment.order_id! },
+        payment.method
+      );
+    } catch (err) {
+      console.error('Payment could not be started', err);
+      setError(t('booking:online.startFailed'));
+      setIsPaying(false);
     }
-    void handleVerify();
-    return () => {
-      mounted = false;
-    };
-  }, [status, tranId, valId, cardType, supabase, isConfigured]);
-
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-app-bg flex items-center justify-center p-4">
-        <Card className="p-8 max-w-md w-full text-center space-y-4">
-          <div className="animate-spin inline-block rounded-full h-8 w-8 border-b-2 border-primary mx-auto" />
-          <p className="text-sm font-semibold text-content-primary">
-            {isBangla ? 'পেমেন্ট যাচাই করা হচ্ছে...' : 'Verifying payment status...'}
-          </p>
-        </Card>
-      </div>
-    );
-  }
-
-  const isSuccess = verified && status === 'success';
+  };
 
   return (
-    <div className="min-h-screen bg-app-bg flex items-center justify-center p-4 font-bangla">
-      <Card className="p-8 max-w-md w-full text-center space-y-6 shadow-xl border-stroke-subtle">
-        <div className="text-5xl">
-          {isSuccess ? '🎉' : status === 'cancelled' ? '⏸️' : '❌'}
-        </div>
+    <main className="min-h-[75vh] flex items-center justify-center p-4">
+      <LoadGate state={state}>
+        <Card className="p-6 sm:p-8 max-w-md w-full text-center space-y-6 border-stroke-subtle">
+          {!payment ? (
+            <h1 className="text-xl font-bold text-content-primary">{t('booking:online.notFound')}</h1>
+          ) : (
+            <>
+              <div className="text-5xl" aria-hidden="true">
+                {ICONS[outcome]}
+              </div>
+              <div role="status">
+                <h1 className="text-xl font-bold text-content-primary">
+                  {t(`booking:online.${outcome}Title`)}
+                </h1>
+                <p className="text-sm text-content-secondary mt-1">
+                  {t(`booking:online.${outcome}Text`)}
+                </p>
+              </div>
+              <dl className="rounded-xl p-4 text-sm text-left space-y-2 border border-stroke-subtle bg-app-elevated">
+                <div className="flex justify-between gap-3">
+                  <dt className="text-content-secondary">{t('booking:online.transaction')}</dt>
+                  <dd className="font-mono text-content-primary break-all text-right">{tranId}</dd>
+                </div>
+                <div className="flex justify-between gap-3">
+                  <dt className="text-content-secondary">
+                    {t(outcome === 'paid' ? 'booking:online.amountPaid' : 'booking:online.amountDue')}
+                  </dt>
+                  <dd className="font-bold text-content-primary">৳{payment.amount}</dd>
+                </div>
+              </dl>
+            </>
+          )}
 
-        <div>
-          <h1 className="text-xl font-bold text-content-primary">
-            {isSuccess
-              ? isBangla
-                ? 'পেমেন্ট সফল হয়েছে!'
-                : 'Payment Successful!'
-              : status === 'cancelled'
-              ? isBangla
-                ? 'পেমেন্ট বাতিল করা হয়েছে'
-                : 'Payment Cancelled'
-              : isBangla
-              ? 'পেমেন্ট ব্যর্থ হয়েছে'
-              : 'Payment Failed'}
-          </h1>
-          <p className="text-xs text-content-secondary mt-1">
-            {isSuccess
-              ? isBangla
-                ? 'আপনার বুকিং নিশ্চিত করা হয়েছে এবং ক্লিনিকে জানানো হয়েছে।'
-                : 'Your booking is confirmed and sent to the clinic.'
-              : isBangla
-              ? 'লেনদেনটি সম্পন্ন করা সম্ভব হয়নি। অনুগ্রহ করে পুনরায় চেষ্টা করুন।'
-              : 'Transaction could not be completed. Please try again.'}
-          </p>
-        </div>
+          {error && (
+            <p role="alert" className="text-sm text-danger">
+              {error}
+            </p>
+          )}
 
-        {/* Transaction Summary Card */}
-        <div className="bg-surface-secondary/50 rounded-xl p-4 text-xs text-left space-y-2 border border-stroke-subtle">
-          <div className="flex justify-between">
-            <span className="text-content-secondary">{isBangla ? 'ট্রানজ্যাকশন আইডি:' : 'Transaction ID:'}</span>
-            <span className="font-mono font-bold text-content-primary">{tranId}</span>
+          <div className="flex flex-col gap-2">
+            {outcome === 'pending' && payment && (
+              <Button variant="primary" size="lg" isFullWidth onClick={state.reload}>
+                {t('booking:online.checkAgain')}
+              </Button>
+            )}
+            {(outcome === 'failed' || outcome === 'cancelled') && payment && available && (
+              <Button variant="primary" size="lg" isFullWidth disabled={isPaying} onClick={tryAgain}>
+                {t('booking:online.payAgain')}
+              </Button>
+            )}
+            <Link href={payment?.order_id ? `/${locale}/shop` : `/${locale}/bookings`}>
+              <Button variant={outcome === 'paid' ? 'primary' : 'ghost'} size="lg" isFullWidth>
+                {t(payment?.order_id ? 'booking:online.toShop' : 'booking:online.toBookings')}
+              </Button>
+            </Link>
           </div>
-          <div className="flex justify-between">
-            <span className="text-content-secondary">{isBangla ? 'পেমেন্ট মাধ্যম:' : 'Method:'}</span>
-            <span className="font-semibold text-content-primary uppercase">{cardType}</span>
-          </div>
-          <div className="flex justify-between border-t border-stroke-subtle pt-2 text-sm font-bold">
-            <span className="text-content-primary">{isBangla ? 'পরিশোধিত অর্থ:' : 'Amount Paid:'}</span>
-            <span className="text-green-700 dark:text-lime-400">৳{amount}</span>
-          </div>
-        </div>
-
-        <div className="flex flex-col gap-2 pt-2">
-          <Link href={`/${locale}/bookings`} className="w-full">
-            <Button variant="primary" size="md" className="w-full">
-              {isBangla ? 'আমার বুকিংস দেখুন' : 'View My Bookings'}
-            </Button>
-          </Link>
-          <Link href={`/${locale}`} className="w-full">
-            <Button variant="ghost" size="sm" className="w-full">
-              {isBangla ? 'হোম পেইজে যান' : 'Back to Home'}
-            </Button>
-          </Link>
-        </div>
-      </Card>
-    </div>
+        </Card>
+      </LoadGate>
+    </main>
   );
 }
 
 export default function CheckoutCallbackPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-app-bg" />}>
-      <CallbackContent />
+    <Suspense fallback={<div className="min-h-[75vh]" />}>
+      <PaymentResultContent />
     </Suspense>
   );
 }

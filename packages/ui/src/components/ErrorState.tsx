@@ -23,13 +23,13 @@ export const ErrorState: React.FC<ErrorStateProps> = ({
   errorDetails,
   className = '',
 }) => {
-  const defaultIcon = <AlertCircle className="w-8 h-8 text-emergency-500" />;
+  const defaultIcon = <AlertCircle className="w-8 h-8 text-danger" />;
 
   if (variant === 'inline') {
     return (
       <div
         role="alert"
-        className={`inline-flex items-center gap-2 text-emergency-600 dark:text-emergency-500 text-sm ${className}`}
+        className={`inline-flex items-center gap-2 text-danger text-sm ${className}`}
       >
         <AlertCircle className="w-4 h-4 shrink-0" />
         <span>{title}</span>
@@ -50,17 +50,17 @@ export const ErrorState: React.FC<ErrorStateProps> = ({
     return (
       <div
         role="alert"
-        className={`w-full p-4 rounded-xl bg-emergency-50 dark:bg-emergency-900/30 border border-emergency-200 dark:border-emergency-800 flex items-start justify-between gap-3 ${className}`}
+        className={`w-full p-4 rounded-xl bg-danger-soft border border-danger-line flex items-start justify-between gap-3 ${className}`}
       >
         <div className="flex items-start gap-3">
           <div className="shrink-0 mt-0.5">
-            <AlertCircle className="w-5 h-5 text-emergency-600 dark:text-emergency-400" />
+            <AlertCircle className="w-5 h-5 text-danger" />
           </div>
           <div>
-            <h4 className="text-sm font-bold text-emergency-900 dark:text-emergency-100">{title}</h4>
-            <p className="text-xs text-emergency-700 dark:text-emergency-300 mt-0.5">{description}</p>
+            <h4 className="text-sm font-bold text-danger">{title}</h4>
+            <p className="text-xs text-danger mt-0.5">{description}</p>
             {errorDetails && (
-              <p className="text-[11px] font-mono text-emergency-600/80 dark:text-emergency-400/80 mt-1 bg-emergency-100/50 dark:bg-emergency-950/50 p-1 rounded">
+              <p className="text-[11px] font-mono text-danger mt-1 bg-danger-soft p-1 rounded">
                 {errorDetails}
               </p>
             )}
@@ -86,13 +86,13 @@ export const ErrorState: React.FC<ErrorStateProps> = ({
         role="alert"
         className={`fixed inset-0 z-50 flex flex-col items-center justify-center p-6 bg-app-bg text-center ${className}`}
       >
-        <div className="w-20 h-20 rounded-full bg-emergency-50 dark:bg-emergency-900/40 flex items-center justify-center mb-4">
-          {icon || <AlertCircle className="w-10 h-10 text-emergency-500" />}
+        <div className="w-20 h-20 rounded-full bg-danger-soft flex items-center justify-center mb-4">
+          {icon || <AlertCircle className="w-10 h-10 text-danger" />}
         </div>
         <h2 className="text-xl font-bold text-content-primary">{title}</h2>
         <p className="text-sm text-content-secondary mt-2 max-w-sm">{description}</p>
         {errorDetails && (
-          <pre className="text-xs font-mono text-content-secondary mt-3 p-2 bg-gray-100 dark:bg-green-950/40 rounded max-w-md overflow-x-auto text-left">
+          <pre className="text-xs font-mono text-content-secondary mt-3 p-2 bg-app-elevated rounded max-w-md overflow-x-auto text-left">
             {errorDetails}
           </pre>
         )}
@@ -117,7 +117,7 @@ export const ErrorState: React.FC<ErrorStateProps> = ({
       role="alert"
       className={`flex flex-col items-center justify-center p-8 sm:p-12 text-center rounded-xl bg-app-card border border-stroke-subtle shadow-1 max-w-md mx-auto ${className}`}
     >
-      <div className="w-16 h-16 rounded-full bg-emergency-50 dark:bg-emergency-900/40 flex items-center justify-center mb-4">
+      <div className="w-16 h-16 rounded-full bg-danger-soft flex items-center justify-center mb-4">
         {icon || defaultIcon}
       </div>
 
@@ -125,7 +125,7 @@ export const ErrorState: React.FC<ErrorStateProps> = ({
       <p className="text-sm text-content-secondary mt-1.5 max-w-xs">{description}</p>
 
       {errorDetails && (
-        <pre className="w-full text-xs font-mono text-content-secondary mt-3 p-2 bg-gray-100 dark:bg-green-950/40 rounded overflow-x-auto text-left">
+        <pre className="w-full text-xs font-mono text-content-secondary mt-3 p-2 bg-app-elevated rounded overflow-x-auto text-left">
           {errorDetails}
         </pre>
       )}

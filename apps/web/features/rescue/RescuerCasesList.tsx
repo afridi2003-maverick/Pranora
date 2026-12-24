@@ -2,33 +2,32 @@
 
 import React, { useState } from 'react';
 import { useLocale } from '@pranora/i18n';
-import {
-  MOCK_ASSIGNMENTS,
-  type AssignmentWithReport,
-} from './assignmentMockData';
+import type { RescueAssignmentWithReport } from '@pranora/api';
 import { RescuerAssignmentCard } from './RescuerAssignmentCard';
 
 interface RescuerCasesListProps {
-  initialAssignments?: AssignmentWithReport[];
+  initialAssignments: RescueAssignmentWithReport[];
   onRespond?: (assignmentId: string, accept: boolean, declineReason?: string) => Promise<void>;
   onViewCase?: (caseId: string) => void;
 }
 
 export function RescuerCasesList({
-  initialAssignments = MOCK_ASSIGNMENTS,
+  initialAssignments,
   onRespond,
   onViewCase,
 }: RescuerCasesListProps) {
-  const { isBangla } = useLocale();
-  const [items, setItems] = useState<AssignmentWithReport[]>(initialAssignments);
+  const { t, isBangla } = useLocale();
+  const [items, setItems] = useState<RescueAssignmentWithReport[]>(initialAssignments);
   const [activeTab, setActiveTab] = useState<'offered' | 'accepted' | 'all'>('offered');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [hasError, setHasError] = useState(false);
 
   const offeredCount = items.filter((i) => i.assignment.status === 'offered').length;
   const acceptedCount = items.filter((i) => i.assignment.status === 'accepted').length;
 
   const handleRespond = async (assignmentId: string, accept: boolean, declineReason?: string) => {
     setIsSubmitting(true);
+    setHasError(false);
     try {
       if (onRespond) {
         await onRespond(assignmentId, accept, declineReason);
@@ -55,6 +54,8 @@ export function RescuerCasesList({
           return i;
         })
       );
+    } catch {
+      setHasError(true);
     } finally {
       setIsSubmitting(false);
     }
@@ -76,12 +77,12 @@ export function RescuerCasesList({
           className={`pb-3 px-4 text-sm font-semibold border-b-2 transition-all flex items-center gap-2 ${
             activeTab === 'offered'
               ? 'border-primary text-primary font-bold'
-              : 'border-transparent text-neutral-500 hover:text-foreground'
+              : 'border-transparent text-content-secondary hover:text-content-primary'
           }`}
         >
           <span>🔔 {isBangla ? 'নতুন প্রস্তাবনা' : 'Offered Cases'}</span>
           {offeredCount > 0 && (
-            <span className="px-2 py-0.5 text-xs rounded-full bg-amber-500 text-white font-bold">
+            <span className="px-2 py-0.5 text-xs rounded-full bg-warning-solid text-white font-bold">
               {offeredCount}
             </span>
           )}
@@ -93,7 +94,7 @@ export function RescuerCasesList({
           className={`pb-3 px-4 text-sm font-semibold border-b-2 transition-all flex items-center gap-2 ${
             activeTab === 'accepted'
               ? 'border-primary text-primary font-bold'
-              : 'border-transparent text-neutral-500 hover:text-foreground'
+              : 'border-transparent text-content-secondary hover:text-content-primary'
           }`}
         >
           <span>🏃 {isBangla ? 'চলমান কেসসমূহ' : 'In Progress'}</span>
@@ -110,12 +111,18 @@ export function RescuerCasesList({
           className={`pb-3 px-4 text-sm font-semibold border-b-2 transition-all ${
             activeTab === 'all'
               ? 'border-primary text-primary font-bold'
-              : 'border-transparent text-neutral-500 hover:text-foreground'
+              : 'border-transparent text-content-secondary hover:text-content-primary'
           }`}
         >
           📋 {isBangla ? 'সকল রেকর্ড' : 'All History'}
         </button>
       </div>
+
+      {hasError && (
+        <p role="alert" className="p-3 rounded-lg border border-danger-line bg-danger-soft text-danger text-sm">
+          {t('common:load.actionFailed')}
+        </p>
+      )}
 
       {/* List of Case Cards */}
       {filteredItems.length > 0 ? (
@@ -131,9 +138,9 @@ export function RescuerCasesList({
           ))}
         </div>
       ) : (
-        <div className="text-center py-16 px-4 rounded-2xl border border-dashed border-stroke-subtle bg-white/40 dark:bg-neutral-900/40">
+        <div className="text-center py-16 px-4 rounded-2xl border border-dashed border-stroke-subtle bg-app-card">
           <span className="text-4xl block mb-2">🐾</span>
-          <h3 className="text-base font-semibold text-foreground mb-1">
+          <h3 className="text-base font-semibold text-content-primary mb-1">
             {activeTab === 'offered'
               ? isBangla
                 ? 'এই মুহূর্তে কোনো নতুন কেসের প্রস্তাব নেই'
@@ -142,7 +149,7 @@ export function RescuerCasesList({
               ? 'কোনো কেস পাওয়া যায়নি'
               : 'No rescue cases in this category'}
           </h3>
-          <p className="text-xs text-neutral-500 max-w-sm mx-auto">
+          <p className="text-xs text-content-secondary max-w-sm mx-auto">
             {isBangla
               ? 'নতুন কেস এলে নোটিফিকেশনের মাধ্যমে আপনাকে জানানো হবে।'
               : 'You will receive immediate notifications when new emergency cases are dispatched in your area.'}

@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { useLocale, formatDate } from '@pranora/i18n';
+import { useLocale } from '@pranora/i18n';
 import { Button, Card, Chip } from '@pranora/ui';
 import {
   getCallHistory,
@@ -75,10 +75,10 @@ export function CallHistoryList() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-foreground">
+          <h1 className="text-2xl font-bold text-content-primary">
             {isBangla ? 'কল ইতিহাস' : 'Call History'}
           </h1>
-          <p className="text-sm text-neutral-600 dark:text-neutral-400">
+          <p className="text-sm text-content-secondary">
             {isBangla ? 'আপনার গত পরামর্শসমূহ' : 'Your past consultations'}
           </p>
         </div>
@@ -106,15 +106,15 @@ export function CallHistoryList() {
       </div>
 
       {isLoading ? (
-        <Card className="p-6 text-center text-sm text-neutral-500">
+        <Card className="p-6 text-center text-sm text-content-secondary">
           {isBangla ? 'লোড হচ্ছে...' : 'Loading call history...'}
         </Card>
       ) : items.length === 0 ? (
         <Card className="p-8 text-center space-y-2">
-          <p className="text-base font-medium text-foreground">
+          <p className="text-base font-medium text-content-primary">
             {isBangla ? 'এখনো কোনো কল ইতিহাস নেই' : 'No call history yet'}
           </p>
-          <p className="text-sm text-neutral-500">
+          <p className="text-sm text-content-secondary">
             {isBangla
               ? 'পশু চিকিৎসকদের সাথে আপনার অডিও ও ভিডিও পরামর্শ এখানে দেখাবে।'
               : 'Your audio and video consultations with vets will appear here.'}
@@ -134,14 +134,14 @@ export function CallHistoryList() {
                 className="p-4 flex flex-wrap items-center justify-between gap-4"
               >
                 <div className="flex items-center gap-3">
-                  <div className="w-11 h-11 rounded-full bg-emerald-100 dark:bg-emerald-900/40 flex items-center justify-center text-xl">
+                  <div className="w-11 h-11 rounded-full bg-app-tinted flex items-center justify-center text-xl">
                     {item.callType === 'video' ? '📹' : '📞'}
                   </div>
                   <div>
-                    <p className="font-semibold text-foreground">
+                    <p className="font-semibold text-content-primary">
                       {item.otherParticipantName}
                     </p>
-                    <p className="text-xs text-neutral-500">
+                    <p className="text-xs text-content-secondary">
                       {item.callType === 'video'
                         ? isBangla
                           ? 'ভিডিও কল'
@@ -149,7 +149,7 @@ export function CallHistoryList() {
                         : isBangla
                           ? 'অডিও কল'
                           : 'Audio Call'}{' '}
-                      • {formatDate(item.createdAt, locale)}
+                      • {new Date(item.createdAt).toLocaleDateString(isBangla ? 'bn-BD' : 'en-US')}
                       {item.durationSeconds
                         ? ` • ${formatDuration(item.durationSeconds)}`
                         : ''}

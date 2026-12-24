@@ -193,52 +193,44 @@ export async function listArticles(
   client?: TypedSupabaseClient | null,
   query?: ArticleListQuery
 ): Promise<{ data: Article[]; count?: number; error?: string }> {
-  try {
-    if (!client) {
-      return filterMockArticles(query);
-    }
+  if (!client) return filterMockArticles(query);
 
-    let q = client
-      .from('articles' as never)
-      .select('*', { count: 'exact' })
-      .order('published_at', { ascending: false });
+  let q = client
+    .from('articles' as never)
+    .select('*', { count: 'exact' })
+    .order('published_at', { ascending: false });
 
-    if (query?.category && query.category !== 'all') {
-      q = q.eq('category', query.category);
-    }
-
-    if (query?.featured != null) {
-      q = q.eq('is_featured', query.featured);
-    }
-
-    if (query?.limit) {
-      const from = query.offset ?? 0;
-      const to = from + query.limit - 1;
-      q = q.range(from, to);
-    }
-
-    const { data, count, error } = await q;
-
-    if (error || !data || data.length === 0) {
-      return filterMockArticles(query);
-    }
-
-    let results = (data as unknown as Article[]) ?? [];
-    if (query?.search) {
-      const s = query.search.toLowerCase();
-      results = results.filter(
-        (a) =>
-          a.title_bn.toLowerCase().includes(s) ||
-          a.title_en.toLowerCase().includes(s) ||
-          (a.excerpt_bn && a.excerpt_bn.toLowerCase().includes(s)) ||
-          (a.excerpt_en && a.excerpt_en.toLowerCase().includes(s))
-      );
-    }
-
-    return { data: results, count: count ?? results.length };
-  } catch {
-    return filterMockArticles(query);
+  if (query?.category && query.category !== 'all') {
+    q = q.eq('category', query.category);
   }
+
+  if (query?.featured != null) {
+    q = q.eq('is_featured', query.featured);
+  }
+
+  if (query?.limit) {
+    const from = query.offset ?? 0;
+    const to = from + query.limit - 1;
+    q = q.range(from, to);
+  }
+
+  const { data, count, error } = await q;
+
+  if (error) return { data: [], error: error.message };
+
+  let results = (data as unknown as Article[]) ?? [];
+  if (query?.search) {
+    const s = query.search.toLowerCase();
+    results = results.filter(
+      (a) =>
+        a.title_bn.toLowerCase().includes(s) ||
+        a.title_en.toLowerCase().includes(s) ||
+        (a.excerpt_bn && a.excerpt_bn.toLowerCase().includes(s)) ||
+        (a.excerpt_en && a.excerpt_en.toLowerCase().includes(s))
+    );
+  }
+
+  return { data: results, count: count ?? results.length };
 }
 
 /**
@@ -248,28 +240,18 @@ export async function getArticleBySlug(
   client?: TypedSupabaseClient | null,
   slug: string = ''
 ): Promise<{ data: Article | null; error?: string }> {
-  try {
-    if (!client) {
-      const match = MOCK_ARTICLES.find((a) => a.slug === slug) ?? null;
-      return { data: match };
-    }
-
-    const { data, error } = await client
-      .from('articles' as never)
-      .select('*')
-      .eq('slug', slug)
-      .single();
-
-    if (error || !data) {
-      const match = MOCK_ARTICLES.find((a) => a.slug === slug) ?? null;
-      return { data: match };
-    }
-
-    return { data: data as unknown as Article };
-  } catch {
-    const match = MOCK_ARTICLES.find((a) => a.slug === slug) ?? null;
-    return { data: match };
+  if (!client) {
+    return { data: MOCK_ARTICLES.find((a) => a.slug === slug) ?? null };
   }
+
+  const { data, error } = await client
+    .from('articles' as never)
+    .select('*')
+    .eq('slug', slug)
+    .maybeSingle();
+
+  if (error) return { data: null, error: error.message };
+  return { data: (data as unknown as Article | null) ?? null };
 }
 
 /**
@@ -279,9 +261,7 @@ export async function getFeaturedArticles(
   client?: TypedSupabaseClient | null,
   limit: number = 3
 ): Promise<{ data: Article[]; error?: string }> {
-  const res = await listArticles(client, { featured: true, limit });
-  if (res.data.length > 0) return { data: res.data };
-  return { data: MOCK_ARTICLES.filter((a) => a.is_featured).slice(0, limit) };
+  return listArticles(client, { featured: true, limit });
 }
 
 /**
@@ -298,12 +278,7 @@ export async function getRelatedArticles(
     limit: limit + 1,
   });
 
-  const filtered = res.data.filter((a) => a.slug !== currentSlug).slice(0, limit);
-  if (filtered.length > 0) return { data: filtered };
-
-  return {
-    data: MOCK_ARTICLES.filter((a) => a.slug !== currentSlug).slice(0, limit),
-  };
+  return { data: res.data.filter((a) => a.slug !== currentSlug).slice(0, limit), error: res.error };
 }
 
 // ── In-Memory Helper Filter ──────────────────────────────────────────────────

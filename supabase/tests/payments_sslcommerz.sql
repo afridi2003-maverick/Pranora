@@ -89,7 +89,7 @@ begin
   v_verify_res := public.verify_and_complete_payment(
     v_tran_id,
     'VAL-SSL-9999',
-    jsonb_build_object('card_type', 'bKash-MS', 'bank_tran_id', 'BK12345')
+    jsonb_build_object('amount', 500, 'currency', 'BDT', 'card_type', 'bKash-MS', 'bank_tran_id', 'BK12345')
   );
 
   if not (v_verify_res ? 'success' and (v_verify_res->>'status') = 'paid') then

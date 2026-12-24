@@ -102,34 +102,35 @@
     "sms_toggle": "Send SMS Alert to Phone",
     "sms_opt_in_notice": "SMS reminders active for vaccine & appointments",
     "types": {
-      "vaccine":   "Vaccine",
+      "vaccine": "Vaccine",
       "deworming": "Deworming",
       "flea_tick": "Flea & Tick",
-      "medicine":  "Medicine",
-      "grooming":  "Grooming",
-      "checkup":   "Check-up",
-      "custom":    "Custom"
+      "medicine": "Medicine",
+      "grooming": "Grooming",
+      "checkup": "Check-up",
+      "custom": "Custom"
     },
     "form": {
-      "type":              "Reminder Type",
-      "title":             "Title",
+      "type": "Reminder Type",
+      "title": "Title",
       "title_placeholder": "e.g. Rabies booster due",
-      "remind_at":         "Date & Time",
-      "repeat_toggle":     "Repeat",
-      "repeat_days":       "Repeat every (days)",
-      "repeat_placeholder":"e.g. 30"
+      "remind_at": "Date & Time",
+      "repeat_toggle": "Repeat",
+      "repeat_days": "Repeat every (days)",
+      "repeat_placeholder": "e.g. 30"
     },
     "success": {
       "created": "Reminder set!",
       "updated": "Reminder updated.",
       "deleted": "Reminder removed.",
-      "done":    "Marked as done."
+      "done": "Marked as done."
     },
-    "vaccine":   "Vaccine Reminder",
+    "vaccine": "Vaccine Reminder",
     "deworming": "Deworming Reminder",
-    "checkup":   "Check-up Reminder",
-    "medicine":  "Medicine Reminder",
-    "fleaTick":  "Flea & Tick Reminder"
+    "checkup": "Check-up Reminder",
+    "medicine": "Medicine Reminder",
+    "fleaTick": "Flea & Tick Reminder",
+    "sms_active": "On"
   },
   "disclaimer": "This is not a substitute for a vet's advice",
   "weightLog": {
@@ -149,7 +150,7 @@
   },
   "prescription": {
     "title": "Digital Prescription",
-    "subtitle": "Official veterinary digital prescription (APT-5)",
+    "subtitle": "Official veterinary digital prescription",
     "vetOnlyNotice": "Authoring prescriptions is restricted to verified veterinary doctors.",
     "issueRx": "Issue Digital Prescription",
     "rxBadge": "Rx",
@@ -181,6 +182,23 @@
     "saveAndIssue": "Save & Issue Prescription",
     "saving": "Issuing Prescription...",
     "saveSuccess": "Prescription issued successfully!",
-    "print": "Print / Download PDF"
+    "print": "Print / Download PDF",
+    "noVisits": "You have no confirmed visits to write a prescription for.",
+    "chooseVisit": "Visit",
+    "chooseVisitHint": "Choose a visit",
+    "write": "Write prescription",
+    "issued": "Issued through Pranora",
+    "draft": "Draft, not issued"
+  },
+  "validation": {
+    "date_required": "Choose a date.",
+    "diagnosis_required": "Enter a diagnosis.",
+    "file_required": "Add a file.",
+    "invalid_date": "This date is not valid.",
+    "invalid_datetime": "This date or time is not valid.",
+    "invalid_pet": "Choose a pet.",
+    "medicine_required": "Enter the medicine name.",
+    "name_required": "Enter a name.",
+    "title_required": "Enter a title."
   }
 }

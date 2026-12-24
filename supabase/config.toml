@@ -75,6 +75,10 @@ site_url = "http://127.0.0.1:3000"
 additional_redirect_urls = [
   "https://127.0.0.1:3000",
   "http://localhost:3000",
+  "http://localhost:3000/bn/verify-email",
+  "http://localhost:3000/en/verify-email",
+  "http://localhost:3000/bn/auth/callback",
+  "http://localhost:3000/en/auth/callback",
   "https://*.vercel.app",
   "https://pranora.com.bd"
 ]
@@ -85,6 +89,16 @@ enable_signup = true
 enable_signup = true
 double_confirm_changes = true
 enable_confirmations = false
+
+# Production Gmail SMTP settings for pranora160@gmail.com (enable once SMTP_PASS is set):
+# [auth.email.smtp]
+# enabled = true
+# host = "smtp.gmail.com"
+# port = 465
+# user = "pranora160@gmail.com"
+# pass = "env(SMTP_PASS)"
+# admin_email = "pranora160@gmail.com"
+# sender_name = "Pranora"
 
 [auth.sms]
 enable_signup = true

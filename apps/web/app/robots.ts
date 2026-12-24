@@ -5,8 +5,8 @@ export default function robots(): MetadataRoute.Robots {
     rules: [
       {
         userAgent: '*',
-        allow: '/',
-        disallow: ['/admin/', '/api/', '/_next/'],
+        allow: ['/', '/llms.txt'],
+        disallow: ['/admin/', '/bn/admin/', '/en/admin/', '/api/', '/_next/'],
       },
     ],
     sitemap: 'https://pranora.com.bd/sitemap.xml',

@@ -56,23 +56,17 @@ export async function submitClinicSuggestion(
   };
 
   if (client) {
-    try {
-      const { data, error } = await (client as any).from('clinic_suggestions').insert({
-        id,
-        name: input.name,
-        phone: input.phone,
-        address: input.address,
-        status: 'submitted',
-        suggested_by: input.suggestedBy ?? null,
-      }).select().single();
-
-      if (!error && data) {
-        result.id = data.id;
-        result.status = data.status || 'submitted';
-      }
-    } catch {
-      // Fall through to in-memory store
-    }
+    const { data: auth } = await client.auth.getUser();
+    if (!auth.user) throw new Error('Authentication required');
+    const { error } = await (client as any).from('clinic_suggestions').insert({
+      id,
+      name: input.name.trim(),
+      phone: input.phone.trim(),
+      address: input.address.trim(),
+      suggested_by: auth.user.id,
+    });
+    if (error) throw new Error(`Failed to save the suggestion: ${error.message}`);
+    return result;
   }
 
   MOCK_SUGGESTIONS.unshift(result);
@@ -86,27 +80,22 @@ export async function getMyClinicSuggestions(
   userId?: string,
   client?: TypedSupabaseClient | null
 ): Promise<ClinicSuggestionResult[]> {
-  if (client && userId) {
-    try {
-      const { data, error } = await (client as any)
-        .from('clinic_suggestions')
-        .select('*')
-        .eq('suggested_by', userId)
-        .order('created_at', { ascending: false });
-
-      if (!error && Array.isArray(data)) {
-        return data.map((d: any) => ({
-          id: d.id,
-          name: d.name,
-          address: d.address,
-          phone: d.phone,
-          status: d.status,
-          createdAt: d.created_at,
-        }));
-      }
-    } catch {
-      // Fall through to mock list
-    }
+  if (client) {
+    if (!userId) return [];
+    const { data, error } = await (client as any)
+      .from('clinic_suggestions')
+      .select('*')
+      .eq('suggested_by', userId)
+      .order('created_at', { ascending: false });
+    if (error) throw new Error(`Failed to load suggestions: ${error.message}`);
+    return (data ?? []).map((d: any) => ({
+      id: d.id,
+      name: d.name,
+      address: d.address,
+      phone: d.phone,
+      status: d.status,
+      createdAt: d.created_at,
+    }));
   }
 
   return MOCK_SUGGESTIONS;

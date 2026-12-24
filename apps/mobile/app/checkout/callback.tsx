@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { verifyPayment } from '@pranora/api';
 import { useLocale } from '@pranora/i18n';
 import { Btn, Card, Loading, Page, Row, Txt } from '../../features/payments/kit';
 import { useSession } from '../../hooks/useSession';
@@ -10,7 +9,7 @@ export default function CheckoutCallbackScreen() {
   const router = useRouter();
   const { isBangla } = useLocale();
   const { supabase } = useSession();
-  const params = useLocalSearchParams<Record<'status' | 'tran_id' | 'val_id' | 'amount' | 'card_type', string>>();
+  const params = useLocalSearchParams<Record<'status' | 'tran_id' | 'amount' | 'card_type', string>>();
   const status = params.status ?? 'success';
   const tranId = params.tran_id ?? '';
   const cardType = params.card_type ?? 'bKash';
@@ -23,9 +22,8 @@ export default function CheckoutCallbackScreen() {
       // Local demo payments have no server record to check
       if (!supabase) return __DEV__;
       const { data } = await supabase.from('payments').select('status').eq('gateway_tran_id', tranId).maybeSingle();
-      if ((data as { status?: string } | null)?.status === 'paid') return true;
-      const result = await verifyPayment(supabase, { transactionId: tranId, valId: params.val_id, cardType });
-      return Boolean(result.success && result.status === 'paid');
+      // Only the web server confirms a payment with the gateway; this page just reads the result
+      return (data as { status?: string } | null)?.status === 'paid';
     };
     verify()
       .catch(() => false)
@@ -33,7 +31,7 @@ export default function CheckoutCallbackScreen() {
     return () => {
       mounted = false;
     };
-  }, [status, tranId, params.val_id, cardType, supabase]);
+  }, [status, tranId, supabase]);
 
   if (verified === null) {
     return (

@@ -19,8 +19,9 @@ function BookingPageContent() {
   const date = searchParams.get('date') || undefined;
 
   return (
-    <div className="min-h-screen bg-neutral-50 dark:bg-neutral-950 text-foreground pb-12">
+    <div className="min-h-screen bg-app-bg text-content-primary pb-12">
       <main className="max-w-4xl mx-auto px-4 sm:px-6 py-6">
+        <h1 className="sr-only">{isBangla ? 'অ্যাপয়েন্টমেন্ট বুক করুন' : 'Book an appointment'}</h1>
         <div className="mb-4">
           <Button
             variant="ghost"
@@ -48,7 +49,7 @@ export default function BookPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen flex items-center justify-center bg-neutral-50 dark:bg-neutral-950">
+        <div className="min-h-screen flex items-center justify-center bg-app-bg">
           <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
         </div>
       }

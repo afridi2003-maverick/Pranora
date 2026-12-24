@@ -11,6 +11,7 @@ import { AuthCard } from '../../../../features/auth/AuthCard';
 import { OtpStep } from '../../../../features/auth/OtpStep';
 import { PasswordField } from '../../../../features/auth/PasswordField';
 import { useSession } from '../../../../hooks/useSession';
+import { afterSignInPath, loginHref } from '../../../../lib/auth-redirect';
 
 type FieldErrors = Partial<Record<'fullName' | 'phone' | 'email' | 'password' | 'confirmPassword', string>>;
 
@@ -29,10 +30,15 @@ export default function SignUpPage() {
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [otpSent, setOtpSent] = useState<AuthApiResponse | null>(null);
+  const [next, setNext] = useState<string>();
+
+  useEffect(() => {
+    setNext(new URLSearchParams(window.location.search).get('next') ?? undefined);
+  }, []);
 
   useEffect(() => {
     if (isAuthenticated) {
-      router.replace(`/${locale}`);
+      router.replace(afterSignInPath(locale));
     }
   }, [isAuthenticated, locale, router]);
 
@@ -228,8 +234,8 @@ export default function SignUpPage() {
       <div className="mt-6 pt-4 border-t border-stroke-subtle text-center text-sm text-content-secondary">
         <span>{t('auth:signup.haveAccount')} </span>
         <Link
-          href={`/${locale}/login`}
-          className="font-semibold text-green-700 dark:text-lime-400 hover:underline"
+          href={loginHref(locale, next)}
+          className="font-semibold text-accent hover:underline"
         >
           {t('auth:signup.goToLogin')}
         </Link>

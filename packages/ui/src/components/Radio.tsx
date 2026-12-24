@@ -16,8 +16,8 @@ export const Radio = React.forwardRef<HTMLInputElement, RadioProps>(
         <label
           htmlFor={radioId}
           className={`flex items-start gap-3.5 p-4 rounded-lg border transition-all duration-150 cursor-pointer select-none
-            ${disabled ? 'opacity-50 cursor-not-allowed' : 'hover:border-green-400'}
-            ${checked ? 'bg-green-50 dark:bg-green-900/40 border-green-600 dark:border-lime-400 shadow-1' : 'bg-app-card border-stroke-subtle'}
+            ${disabled ? 'opacity-50 cursor-not-allowed' : 'hover:border-stroke-medium'}
+            ${checked ? 'bg-app-tinted border-stroke-active shadow-1' : 'bg-app-card border-stroke-subtle'}
             ${className}
           `}
         >
@@ -33,11 +33,11 @@ export const Radio = React.forwardRef<HTMLInputElement, RadioProps>(
           />
           <div
             className={`w-5 h-5 rounded-full border-2 transition-all duration-150 flex items-center justify-center shrink-0 mt-0.5
-              peer-focus-visible:ring-2 peer-focus-visible:ring-green-600 peer-focus-visible:ring-offset-2
-              ${checked ? 'border-green-600 dark:border-lime-400' : 'border-stroke-medium'}
+              peer-focus-visible:ring-2 peer-focus-visible:ring-stroke-focus peer-focus-visible:ring-offset-2
+              ${checked ? 'border-stroke-active' : 'border-stroke-medium'}
             `}
           >
-            {checked && <div className="w-2.5 h-2.5 rounded-full bg-green-600 dark:bg-lime-400" />}
+            {checked && <div className="w-2.5 h-2.5 rounded-full bg-green-600" />}
           </div>
           <div className="flex flex-col text-left">
             {label && <span className="text-sm font-semibold text-content-primary">{label}</span>}
@@ -50,7 +50,7 @@ export const Radio = React.forwardRef<HTMLInputElement, RadioProps>(
     return (
       <label
         htmlFor={radioId}
-        className={`inline-flex items-start gap-3 min-h-[44px] cursor-pointer select-none py-1.5 ${
+        className={`inline-flex items-start gap-3 min-h-[48px] cursor-pointer select-none py-1.5 ${
           disabled ? 'opacity-50 cursor-not-allowed' : ''
         } ${className}`}
       >
@@ -67,11 +67,11 @@ export const Radio = React.forwardRef<HTMLInputElement, RadioProps>(
           />
           <div
             className={`w-5 h-5 rounded-full border-2 transition-all duration-150 flex items-center justify-center
-              peer-focus-visible:ring-2 peer-focus-visible:ring-green-600 peer-focus-visible:ring-offset-2
-              ${checked ? 'border-green-600 dark:border-lime-400' : 'border-stroke-medium hover:border-green-600'}
+              peer-focus-visible:ring-2 peer-focus-visible:ring-stroke-focus peer-focus-visible:ring-offset-2
+              ${checked ? 'border-stroke-active' : 'border-stroke-medium hover:border-stroke-active'}
             `}
           >
-            {checked && <div className="w-2.5 h-2.5 rounded-full bg-green-600 dark:bg-lime-400" />}
+            {checked && <div className="w-2.5 h-2.5 rounded-full bg-green-600" />}
           </div>
         </div>
 

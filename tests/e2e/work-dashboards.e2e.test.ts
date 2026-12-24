@@ -1,0 +1,171 @@
+/**
+ * Rules behind the doctor, vendor and rescuer dashboards.
+ * Who may read what is proven in supabase/tests/doctor_access.sql, vendor_access.sql,
+ * rescue_access.sql and rescuer_dashboard.sql.
+ */
+
+import test from 'node:test';
+import assert from 'node:assert';
+import { getDashboardAccess, pickWorkRole } from '../../apps/web/lib/dashboardRoles.ts';
+import { canJoinVisitCall, isDoctorProviderType, toPage } from '../../packages/api/src/provider/doctorRules.ts';
+import { withOfferPreviews } from '../../packages/api/src/rescue/offers.ts';
+import { isOpenCase, sortByUrgency } from '../../packages/api/src/rescue/rescuerRules.ts';
+import {
+  canCancelOrder,
+  canMarkCashReceived,
+  nextOrderStatus,
+  productSearchFilter,
+} from '../../packages/api/src/shop/vendorRules.ts';
+import { ProductInputSchema } from '../../packages/validation/src/shop.ts';
+
+test('Doctor: a call opens 10 minutes before the visit and closes an hour after', () => {
+  const start = Date.parse('2026-12-24T10:00:00Z');
+  const visit = { type: 'online', status: 'confirmed', startsAt: new Date(start).toISOString() } as const;
+  const minutes = (n: number) => start + n * 60_000;
+
+  assert.strictEqual(canJoinVisitCall(visit, minutes(-11)), false);
+  assert.strictEqual(canJoinVisitCall(visit, minutes(-10)), true);
+  assert.strictEqual(canJoinVisitCall(visit, minutes(60)), true);
+  assert.strictEqual(canJoinVisitCall(visit, minutes(61)), false);
+  assert.strictEqual(canJoinVisitCall({ ...visit, status: 'pending' }, start), false);
+  assert.strictEqual(canJoinVisitCall({ ...visit, status: 'cancelled_by_owner' }, start), false);
+  assert.strictEqual(canJoinVisitCall({ ...visit, type: 'slot' }, start), false);
+  assert.strictEqual(canJoinVisitCall({ ...visit, startsAt: null }, start), false);
+});
+
+test('Doctor: only businesses run by doctors use the doctor dashboard', () => {
+  assert.strictEqual(isDoctorProviderType('freelance_vet'), true);
+  assert.strictEqual(isDoctorProviderType('pet_shop'), false);
+  assert.strictEqual(isDoctorProviderType(null), false);
+});
+
+test('Menus: a page shared by two dashboards keeps the menu of the one in use', () => {
+  const both = getDashboardAccess(
+    [{ role: 'provider', status: 'verified' }],
+    ['vet_clinic', 'pet_shop']
+  );
+  assert.strictEqual(pickWorkRole(['doctor', 'vendor'], both, 'vendor'), 'vendor');
+  assert.strictEqual(pickWorkRole(['doctor', 'vendor'], both, 'doctor'), 'doctor');
+  // The last dashboard has no menu for this page, but the person still holds another role that does
+  assert.strictEqual(pickWorkRole(['doctor', 'vendor'], both, 'consumer'), 'doctor');
+  assert.strictEqual(pickWorkRole(['vendor'], both, 'doctor'), 'vendor');
+});
+
+test('Menus: visitors, plain providers, shelters and unverified people get no work menu', () => {
+  const all = ['doctor', 'vendor', 'rescuer'] as const;
+  const none = (roles: { role: string; status: string }[], types: string[] = []) =>
+    assert.strictEqual(pickWorkRole([...all], getDashboardAccess(roles, types), 'doctor'), null);
+  none([]);
+  none([{ role: 'provider', status: 'verified' }]);
+  none([{ role: 'provider', status: 'verified' }], ['groomer']);
+  none([{ role: 'shelter', status: 'verified' }]);
+  none([{ role: 'rescuer', status: 'pending' }]);
+  none([{ role: 'vet', status: 'rejected' }]);
+});
+
+test('Paging: the extra row only says that another page follows', () => {
+  assert.deepStrictEqual(toPage([1, 2, 3], 2), { items: [1, 2], hasMore: true });
+  assert.deepStrictEqual(toPage([1, 2], 2), { items: [1, 2], hasMore: false });
+});
+
+test('Rescuer: an offer shows its preview, an accepted case its full report', () => {
+  const preview = {
+    assignment_id: 'offer',
+    report_id: 'report-1',
+    species: 'dog',
+    approx_lat: 23.71,
+    approx_lng: 90.41,
+  };
+  const items = withOfferPreviews(
+    [
+      { id: 'offer', status: 'offered', rescue_case: { id: 'case-1', report: null } },
+      { id: 'mine', status: 'accepted', rescue_case: { id: 'case-2', report: { id: 'report-2', contact_phone: '+8801700000000' } } },
+      { id: 'withdrawn', status: 'withdrawn', rescue_case: { id: 'case-3', report: null } },
+      { id: 'hidden', status: 'offered', rescue_case: null },
+    ],
+    [preview]
+  );
+
+  assert.deepStrictEqual(items.map((i) => i.assignment.id), ['offer', 'mine']);
+  assert.strictEqual(items[0]!.report.id, 'report-1');
+  assert.strictEqual(items[0]!.report.contact_phone, null);
+  assert.strictEqual(items[0]!.report.lat, 23.71);
+  assert.strictEqual(items[1]!.report.contact_phone, '+8801700000000');
+});
+
+test('Vendor: an order moves one step at a time and is cancelled only before it is sent', () => {
+  assert.strictEqual(nextOrderStatus('placed'), 'confirmed');
+  assert.strictEqual(nextOrderStatus('confirmed'), 'shipped');
+  assert.strictEqual(nextOrderStatus('shipped'), 'delivered');
+  assert.strictEqual(nextOrderStatus('delivered'), 'returned');
+  assert.strictEqual(nextOrderStatus('cancelled'), null);
+  assert.strictEqual(nextOrderStatus('returned'), null);
+  assert.strictEqual(canCancelOrder('confirmed'), true);
+  assert.strictEqual(canCancelOrder('shipped'), false);
+});
+
+test('Vendor: only cash that is still owed can be marked as received', () => {
+  const order = { status: 'delivered', payment_method: 'cash', payment_status: 'pending' } as const;
+  assert.strictEqual(canMarkCashReceived(order), true);
+  assert.strictEqual(canMarkCashReceived({ ...order, payment_method: 'bkash' }), false);
+  assert.strictEqual(canMarkCashReceived({ ...order, payment_status: 'paid' }), false);
+  assert.strictEqual(canMarkCashReceived({ ...order, status: 'cancelled' }), false);
+});
+
+test('Vendor: a search cannot add its own filter conditions', () => {
+  assert.strictEqual(productSearchFilter('  '), null);
+  assert.strictEqual(productSearchFilter('cat food'), 'name_bn.ilike."%cat food%",name_en.ilike."%cat food%"');
+  assert.strictEqual(
+    productSearchFilter('a",price.eq.1'),
+    'name_bn.ilike."%a\\",price.eq.1%",name_en.ilike."%a\\",price.eq.1%"'
+  );
+  assert.ok(productSearchFilter('50%')!.includes('50\\\\%'));
+});
+
+test('Vendor: product details are checked before they are sent', () => {
+  const product = {
+    name_bn: 'খাবার',
+    name_en: 'Food',
+    description_bn: null,
+    description_en: null,
+    category: 'food',
+    species: ['dog'],
+    price: 99.99,
+    sale_price: 80,
+    stock: 0,
+    images: [],
+    requires_prescription: false,
+    is_active: true,
+  };
+  const accepts = (change: object) => ProductInputSchema.safeParse({ ...product, ...change }).success;
+
+  assert.strictEqual(accepts({}), true);
+  assert.strictEqual(accepts({ sale_price: null }), true);
+  assert.strictEqual(accepts({ sale_price: 99.99 }), false);
+  assert.strictEqual(accepts({ price: -1, sale_price: null }), false);
+  assert.strictEqual(accepts({ price: NaN, sale_price: null }), false);
+  assert.strictEqual(accepts({ stock: -1 }), false);
+  assert.strictEqual(accepts({ stock: 1.5 }), false);
+  assert.strictEqual(accepts({ name_bn: '  ' }), false);
+  assert.strictEqual(accepts({ species: [] }), false);
+  assert.strictEqual(accepts({ images: ['javascript:alert(1)'] }), false);
+});
+
+test('Rescuer: the most urgent case comes first, then the one waiting longest', () => {
+  const item = (id: string, urgency: 'critical' | 'high' | 'medium' | 'low', hour: number) => ({
+    id,
+    report: { urgency, created_at: `2026-12-24T0${hour}:00:00Z` },
+  });
+  const items = [item('low', 'low', 1), item('newer', 'high', 5), item('older', 'high', 2), item('critical', 'critical', 9)];
+
+  assert.deepStrictEqual(sortByUrgency(items).map((i) => i.id), ['critical', 'older', 'newer', 'low']);
+  assert.strictEqual(items[0]!.id, 'low', 'the given list is left as it was');
+});
+
+test('Rescuer: closed, rejected and merged cases need no more work', () => {
+  assert.strictEqual(isOpenCase('assigned'), true);
+  assert.strictEqual(isOpenCase('rescue_in_progress'), true);
+  assert.strictEqual(isOpenCase('closed'), false);
+  assert.strictEqual(isOpenCase('rejected'), false);
+  assert.strictEqual(isOpenCase('duplicate'), false);
+});
