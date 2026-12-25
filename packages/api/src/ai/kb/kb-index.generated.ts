@@ -5,7 +5,6 @@ import type { KbIndex } from './types.ts';
 
 export const KB_INDEX: KbIndex = {
   "sourceHash": "3538acd9",
-  "builtAt": "2026-12-25T13:45:26.067Z",
   "byLocale": {
     "bn": {
       "entries": [

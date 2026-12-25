@@ -52,10 +52,14 @@ export interface KbLocaleBucket {
   avgLength: number;
 }
 
-/** The full bundled index, emitted by the build step. */
+/**
+ * The full bundled index, emitted by the build step. Deliberately holds no
+ * build timestamp, so regenerating with unchanged sources is byte-identical
+ * (no spurious diffs / merge conflicts on shared branches). `sourceHash` is the
+ * only drift signal the sync-check test needs.
+ */
 export interface KbIndex {
   /** Content hash of the sources; used by the sync-check test. */
   sourceHash: string;
-  builtAt: string;
   byLocale: Record<KbLocale, KbLocaleBucket>;
 }

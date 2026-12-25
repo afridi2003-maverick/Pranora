@@ -38,7 +38,7 @@ if (violations.length > 0) {
 
 // ── Build the index ───────────────────────────────────────────────────────────
 const { sourceHash, byLocale } = buildKbIndex(passages);
-const index = { sourceHash, builtAt: new Date().toISOString(), byLocale };
+const index = { sourceHash, byLocale };
 
 const header =
   '/* eslint-disable */\n' +
