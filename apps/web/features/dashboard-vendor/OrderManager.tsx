@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { formatCurrency, formatNumber, useLocale } from '@pranora/i18n';
-import { Button, Chip, ConfirmModal, Modal, Package, Textarea } from '@pranora/ui';
+import { Button, Chip, ConfirmModal, Modal, Package } from '@pranora/ui';
 import {
   cancelShopOrder,
   canCancelOrder,
@@ -23,6 +23,7 @@ import { useSession } from '../../hooks/useSession';
 import { formatDateTime } from '../../lib/booking';
 import { changeDemoOrder, demoOrders } from '../../lib/demoWork';
 import { PagerButtons } from '../provider/PagerButtons';
+import { ReasonForm } from '../provider/ReasonForm';
 import type { VendorPageContext } from './VendorPage';
 
 const CHIP: Record<OrderStatus, 'pending' | 'confirmed' | 'completed' | 'neutral'> = {
@@ -47,8 +48,8 @@ export function OrderManager({ shop, version, onChanged, only }: OrderManagerPro
   const [page, setPage] = useState(0);
   const [openId, setOpenId] = useState<string | null>(null);
   const [cancelling, setCancelling] = useState<ShopOrder | null>(null);
-  const [reason, setReason] = useState('');
   const [returning, setReturning] = useState<ShopOrder | null>(null);
+  const [collecting, setCollecting] = useState<ShopOrder | null>(null);
   const [busy, setBusy] = useState(false);
 
   const wanted = status === 'all' ? undefined : status;
@@ -83,8 +84,8 @@ export function OrderManager({ shop, version, onChanged, only }: OrderManagerPro
     } finally {
       setBusy(false);
       setCancelling(null);
-      setReason('');
       setReturning(null);
+      setCollecting(null);
       onChanged();
     }
   }
@@ -116,11 +117,10 @@ export function OrderManager({ shop, version, onChanged, only }: OrderManagerPro
           <Button
             variant="secondary"
             disabled={busy}
-            onClick={() =>
-              change(order, { payment_status: 'paid' }, (client) =>
-                markCashReceived(client, order.id)
-              )
-            }
+            onClick={() => {
+              setOpenId(null);
+              setCollecting(order);
+            }}
           >
             {t('dash-work:vendor.orders.cashReceived')}
           </Button>
@@ -296,34 +296,24 @@ export function OrderManager({ shop, version, onChanged, only }: OrderManagerPro
         onClose={() => setCancelling(null)}
         title={t('dash-work:vendor.orders.cancelTitle')}
       >
-        <form
-          className="space-y-4"
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (!cancelling || !reason.trim()) return;
-            change(cancelling, { status: 'cancelled' }, (client) =>
-              cancelShopOrder(client, cancelling.id, reason.trim())
-            );
-          }}
-        >
-          <p className="text-content-primary">{t('dash-work:vendor.orders.cancelText')}</p>
-          <Textarea
-            label={t('dash-work:vendor.orders.cancelReason')}
-            required
-            maxLength={300}
-            rows={3}
-            value={reason}
-            onChange={(e) => setReason(e.target.value)}
-          />
-          <div className="flex flex-wrap justify-end gap-2">
-            <Button type="button" variant="ghost" onClick={() => setCancelling(null)}>
-              {t('dash-work:vendor.orders.keep')}
-            </Button>
-            <Button type="submit" variant="danger" disabled={busy || !reason.trim()}>
-              {t('dash-work:vendor.orders.cancel')}
-            </Button>
+        {cancelling && (
+          <div className="space-y-4">
+            <p className="text-content-primary">{t('dash-work:vendor.orders.cancelText')}</p>
+            <ReasonForm
+              key={cancelling.id}
+              label={t('dash-work:vendor.orders.cancelReason')}
+              confirmLabel={t('dash-work:vendor.orders.cancel')}
+              cancelLabel={t('dash-work:vendor.orders.keep')}
+              busy={busy}
+              onCancel={() => setCancelling(null)}
+              onSubmit={(reason) =>
+                change(cancelling, { status: 'cancelled' }, (client) =>
+                  cancelShopOrder(client, cancelling.id, reason)
+                )
+              }
+            />
           </div>
-        </form>
+        )}
       </Modal>
 
       <ConfirmModal
@@ -333,6 +323,30 @@ export function OrderManager({ shop, version, onChanged, only }: OrderManagerPro
         title={t('dash-work:vendor.orders.returnTitle')}
         message={t('dash-work:vendor.orders.returnText')}
         confirmLabel={t('dash-work:vendor.orders.next.returned')}
+        cancelLabel={t('dash-work:vendor.orders.keep')}
+        loading={busy}
+      />
+
+      <ConfirmModal
+        isOpen={Boolean(collecting)}
+        onClose={() => setCollecting(null)}
+        onConfirm={() =>
+          collecting &&
+          change(collecting, { payment_status: 'paid' }, (client) =>
+            markCashReceived(client, collecting.id)
+          )
+        }
+        variant="primary"
+        title={t('dash-work:vendor.orders.cashTitle')}
+        message={
+          collecting
+            ? t('dash-work:vendor.orders.cashText', {
+                code: collecting.code,
+                amount: formatCurrency(collecting.total, locale),
+              })
+            : ''
+        }
+        confirmLabel={t('dash-work:vendor.orders.cashReceived')}
         cancelLabel={t('dash-work:vendor.orders.keep')}
         loading={busy}
       />

@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { formatCurrency, formatNumber, useLocale } from '@pranora/i18n';
-import { Button, Card, Chip, ConfirmModal, Modal, Textarea } from '@pranora/ui';
+import { Button, Card, Chip, ConfirmModal, Modal } from '@pranora/ui';
 import {
   getMyClinic,
   listProviderBookings,
@@ -26,6 +26,7 @@ import { bookingErrorKey, formatDateTime } from '../../lib/booking';
 import { changeDemoBooking, demoWork } from '../../lib/demoWork';
 import { NoClinicNotice } from './NoClinicNotice';
 import { PagerButtons } from './PagerButtons';
+import { ReasonForm } from './ReasonForm';
 
 const STATUS_CHIP: Record<
   BookingStatus,
@@ -78,7 +79,7 @@ export function ProviderBookings() {
   );
   const [busyId, setBusyId] = useState<string | null>(null);
   const [declining, setDeclining] = useState<BookingDetails | null>(null);
-  const [reason, setReason] = useState('');
+  const [collecting, setCollecting] = useState<BookingDetails | null>(null);
   const [absent, setAbsent] = useState<BookingDetails | null>(null);
   const [receipt, setReceipt] = useState<BookingDetails | null>(null);
 
@@ -135,6 +136,7 @@ export function ProviderBookings() {
         }),
       t('dash-work:doctor.bookings.cashDone')
     );
+    setCollecting(null);
     if (saved) setReceipt(booking);
   }
 
@@ -285,7 +287,7 @@ export function ProviderBookings() {
                         <Button
                           variant="secondary"
                           disabled={busy}
-                          onClick={() => collectCash(booking)}
+                          onClick={() => setCollecting(booking)}
                         >
                           {t('booking:payment.collectCash')}
                         </Button>
@@ -319,41 +321,26 @@ export function ProviderBookings() {
         onClose={() => setDeclining(null)}
         title={t('booking:provider.declineModal.title')}
       >
-        <form
-          className="space-y-4"
-          onSubmit={async (e) => {
-            e.preventDefault();
-            if (!declining) return;
-            const text = reason.trim();
-            const saved = await change(
-              declining,
-              { status: 'cancelled_by_provider', cancelReason: text },
-              (c) => rejectBooking(c, declining.id, text),
-              t('dash-work:doctor.done.cancelled_by_provider')
-            );
-            if (!saved) return;
-            setDeclining(null);
-            setReason('');
-          }}
-        >
-          <Textarea
+        {declining && (
+          <ReasonForm
+            key={declining.id}
             label={t('booking:provider.declineModal.reasonLabel')}
-            required
-            maxLength={300}
-            rows={3}
-            value={reason}
-            onChange={(e) => setReason(e.target.value)}
             placeholder={t('booking:provider.declineModal.reasonPlaceholder')}
+            confirmLabel={t('booking:provider.declineModal.confirm')}
+            cancelLabel={t('booking:provider.declineModal.cancel')}
+            busy={busyId !== null}
+            onCancel={() => setDeclining(null)}
+            onSubmit={async (reason) => {
+              const saved = await change(
+                declining,
+                { status: 'cancelled_by_provider', cancelReason: reason },
+                (c) => rejectBooking(c, declining.id, reason),
+                t('dash-work:doctor.done.cancelled_by_provider')
+              );
+              if (saved) setDeclining(null);
+            }}
           />
-          <div className="flex flex-wrap justify-end gap-2">
-            <Button type="button" variant="ghost" onClick={() => setDeclining(null)}>
-              {t('booking:provider.declineModal.cancel')}
-            </Button>
-            <Button type="submit" variant="danger" disabled={!reason.trim() || busyId !== null}>
-              {t('booking:provider.declineModal.confirm')}
-            </Button>
-          </div>
-        </form>
+        )}
       </Modal>
 
       <Modal
@@ -402,6 +389,25 @@ export function ProviderBookings() {
         title={t('dash-work:doctor.noShow.title')}
         message={t('dash-work:doctor.noShow.text')}
         confirmLabel={t('dash-work:doctor.actions.noShow')}
+        cancelLabel={t('dash-work:doctor.actions.keep')}
+        loading={busyId !== null}
+      />
+
+      <ConfirmModal
+        isOpen={Boolean(collecting)}
+        onClose={() => setCollecting(null)}
+        onConfirm={() => collecting && collectCash(collecting)}
+        variant="primary"
+        title={t('dash-work:doctor.bookings.cashTitle')}
+        message={
+          collecting
+            ? t('dash-work:doctor.bookings.cashText', {
+                code: collecting.code,
+                amount: price(collecting),
+              })
+            : ''
+        }
+        confirmLabel={t('booking:payment.collectCash')}
         cancelLabel={t('dash-work:doctor.actions.keep')}
         loading={busyId !== null}
       />
