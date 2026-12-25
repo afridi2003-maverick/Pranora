@@ -25,7 +25,7 @@ interface ProductListProps {
 }
 
 export function ProductList({ products, onPlaceOrder, focusProviderId, focusShopName }: ProductListProps) {
-  const { isBangla } = useLocale();
+  const { isBangla, locale, t } = useLocale();
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
