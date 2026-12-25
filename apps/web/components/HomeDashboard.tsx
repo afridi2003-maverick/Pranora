@@ -278,7 +278,7 @@ export function HomeDashboard() {
 
       {/* ── D. SERVICES BENTO ("সকল সেবা") ── */}
       <main className="pb-16 lg:pb-[120px] space-y-16 lg:space-y-[120px]">
-        {!isAuthenticated && <EmergencyInfo />}
+        <EmergencyInfo />
 
         <ServicesSection />
 

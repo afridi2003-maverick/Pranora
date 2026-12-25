@@ -126,5 +126,10 @@
     "featureText": "This part of Pranora is switched off at the moment. Please check back later.",
     "home": "Go to the home page",
     "emergency": "Emergency help"
+  },
+  "emergencyInfo": {
+    "visitor": "You need an account for the emergency clinic map and rescue reports.",
+    "member": "Nearby emergency clinics and hotlines are on the emergency page.",
+    "open": "Open the emergency page"
   }
 }
