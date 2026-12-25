@@ -1,5 +1,6 @@
 {
   "pageTitle": "AI Assistant",
+  "openChat": "Ask the AI",
   "greeting": "I'm the Pranora AI assistant. Ask me about booking a vet, the pet shop, adoption, rescue or caring for your pet.",
   "placeholder": "Type your question...",
   "send": "Send",
