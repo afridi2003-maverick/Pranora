@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { useLocale } from '@pranora/i18n';
+import { dhakaDay, useLocale } from '@pranora/i18n';
 import { Button } from '@pranora/ui';
 import {
   SitterProfile,
@@ -25,8 +25,7 @@ export function BookSittingModal({ sitter, isOpen, onClose, onSuccess }: BookSit
   const [serviceType, setServiceType] = useState<SittingServiceType>(
     sitter.service_types[0] ?? 'sitting_hourly'
   );
-  const tomorrow = new Date(Date.now() + 86400000).toISOString().split('T')[0]!;
-  const [startDate, setStartDate] = useState<string>(tomorrow);
+  const [startDate, setStartDate] = useState<string>(() => dhakaDay(1));
   const [startTime, setStartTime] = useState<string>('10:00 AM');
   const [durationHours, setDurationHours] = useState<number>(2);
   const [paymentMethod, setPaymentMethod] = useState<SittingPaymentMethod>('cash');
@@ -141,7 +140,7 @@ export function BookSittingModal({ sitter, isOpen, onClose, onSuccess }: BookSit
               </label>
               <input id="book-sitting-modal-1"
                 type="date"
-                min={new Date().toISOString().split('T')[0]}
+                min={dhakaDay()}
                 value={startDate}
                 onChange={(e) => setStartDate(e.target.value)}
                 className="w-full rounded-lg border border-stroke-medium px-3 py-2 text-sm focus:border-stroke-active focus:outline-none"

@@ -3,6 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert';
 import { toDhakaDate } from '../../apps/web/lib/booking.ts';
+import { dhakaDay } from '../../packages/i18n/src/formatters.ts';
 import { isEmptyMedicine, missingFromMedicine } from '../../apps/web/lib/prescription.ts';
 import { dayProblem } from '../../apps/web/lib/scheduleRules.ts';
 
@@ -48,5 +49,8 @@ test('Schedule: an open day needs real hours, room for a visit and whole numbers
 });
 
 test('Dates: between midnight and 6 am the date is already the new day in Dhaka', () => {
-  assert.strictEqual(toDhakaDate(new Date('2026-12-24T19:30:00Z')), '2026-12-25');
+  const night = new Date('2026-12-24T19:30:00Z');
+  assert.strictEqual(toDhakaDate(night), '2026-12-25');
+  assert.strictEqual(dhakaDay(0, night), '2026-12-25');
+  assert.strictEqual(dhakaDay(1, night), '2026-12-26');
 });

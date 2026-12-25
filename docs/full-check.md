@@ -19,7 +19,7 @@ Severity: critical, high, medium, low. Status: **fixed**, **blocked** (what is n
 | 7 | `/provider/prescription` | Add a medicine without a dosage and issue | A message on that row | The row is marked and nothing is sent | high | fixed earlier |
 | 8 | `/admin/payouts`, `/admin/refunds`, `/provider/bookings`, `/dashboard/doctor`, `/bookings` | Type a reference or reason, close, open the next item | An empty form | The form starts empty for each item | high | fixed earlier |
 | 9 | `/provider/bookings` | Press "Collect cash" | A question with the booking and amount first | It asks first | high | fixed earlier |
-| 10 | `/services/boarding`, `/services/grooming`, `/services/home-visit`, sitting and training booking | Open between midnight and 6 am in Dhaka | Tomorrow's date in Dhaka | Dates are worked out in UTC, so they are one day behind | medium | open |
+| 10 | `/services/boarding`, `/services/grooming`, `/services/home-visit`, sitting and training booking | Open between midnight and 6 am in Dhaka | Tomorrow's date in Dhaka | Dates are worked out in UTC, so they are one day behind | medium | fixed |
 | 11 | Pet birthday check in `packages/validation/src/pets.ts` | Add a pet born today between midnight and 6 am | Accepted | Refused as a future date | low | fixed |
 | 12 | Mobile app: booking, services and health forms | Same as 10 | Dhaka date | UTC date | medium | open |
 | 13 | `/provider/schedule` | Save a day that ends before it starts, or with a capacity of 0 | A message naming the day | It is refused with a message | medium | fixed earlier |

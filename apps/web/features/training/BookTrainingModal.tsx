@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { useLocale, formatCurrency } from '@pranora/i18n';
+import { dhakaDay, useLocale, formatCurrency } from '@pranora/i18n';
 import { Button, Card } from '@pranora/ui';
 import {
   TrainerProfile,
@@ -50,8 +50,7 @@ export function BookTrainingModal({
   );
   const [bookingMode, setBookingMode] = useState<TrainingBookingMode>('package');
   const [trainingFormat, setTrainingFormat] = useState<TrainingFormat>('home_visit');
-  const tomorrow = new Date(Date.now() + 86400000).toISOString().split('T')[0]!;
-  const [startDate, setStartDate] = useState<string>(tomorrow);
+  const [startDate, setStartDate] = useState<string>(() => dhakaDay(1));
   const [preferredTime, setPreferredTime] = useState<string>('04:00 PM');
   const [address, setAddress] = useState<string>('');
   const [notes, setNotes] = useState<string>('');
@@ -229,7 +228,7 @@ export function BookTrainingModal({
               <input id="book-training-modal-2"
                 type="date"
                 value={startDate}
-                min={tomorrow}
+                min={dhakaDay(1)}
                 onChange={(e) => setStartDate(e.target.value)}
                 required
                 className="w-full rounded-xl border border-stroke-subtle px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-stroke-focus"

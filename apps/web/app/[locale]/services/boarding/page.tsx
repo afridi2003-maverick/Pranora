@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { useLocale } from '@pranora/i18n';
+import { dhakaDay, useLocale } from '@pranora/i18n';
 import { Card, Button } from '@pranora/ui';
 import {
   BOARDING_ROOM_TYPES,
@@ -36,16 +36,8 @@ function BoardingPageDemo() {
   const [petName, setPetName] = useState<string>('');
   const [petSpecies] = useState<'dog' | 'cat' | 'rabbit' | 'other'>('dog');
 
-  const [checkInDate, setCheckInDate] = useState<string>(() => {
-    const d = new Date();
-    d.setDate(d.getDate() + 1);
-    return d.toISOString().split('T')[0]!;
-  });
-  const [checkOutDate, setCheckOutDate] = useState<string>(() => {
-    const d = new Date();
-    d.setDate(d.getDate() + 4); // 3 nights
-    return d.toISOString().split('T')[0]!;
-  });
+  const [checkInDate, setCheckInDate] = useState<string>(() => dhakaDay(1));
+  const [checkOutDate, setCheckOutDate] = useState<string>(() => dhakaDay(4));
 
   const [vaccinationUpToDate, setVaccinationUpToDate] = useState<boolean>(true);
   const [dietaryInstructions, setDietaryInstructions] = useState<string>('');

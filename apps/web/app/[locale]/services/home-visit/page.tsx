@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { useLocale } from '@pranora/i18n';
+import { dhakaDay, useLocale } from '@pranora/i18n';
 import { Card, Button } from '@pranora/ui';
 import {
   getHomeVisitClinics,
@@ -35,11 +35,7 @@ function HomeVisitPageDemo() {
   // Form Fields
   const [petName, setPetName] = useState<string>('');
   const [petSpecies, setPetSpecies] = useState<'dog' | 'cat' | 'bird' | 'rabbit' | 'livestock'>('dog');
-  const [visitDate, setVisitDate] = useState<string>(() => {
-    const tomorrow = new Date();
-    tomorrow.setDate(tomorrow.getDate() + 1);
-    return tomorrow.toISOString().split('T')[0]!;
-  });
+  const [visitDate, setVisitDate] = useState<string>(() => dhakaDay(1));
   const [timeSlot, setTimeSlot] = useState<'morning' | 'afternoon' | 'evening'>('morning');
   const [symptoms, setSymptoms] = useState<string>('');
   const [phone, setPhone] = useState<string>('+880 17');

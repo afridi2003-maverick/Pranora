@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { useLocale } from '@pranora/i18n';
+import { dhakaDay, useLocale } from '@pranora/i18n';
 import { Card, Button } from '@pranora/ui';
 import {
   GROOMING_PACKAGES,
@@ -39,11 +39,7 @@ function GroomingPageDemo() {
   const [selectedAddons, setSelectedAddons] = useState<string[]>([]);
   const [petName, setPetName] = useState<string>('');
   const [petSpecies] = useState<'dog' | 'cat' | 'rabbit'>('dog');
-  const [appointmentDate, setAppointmentDate] = useState<string>(() => {
-    const d = new Date();
-    d.setDate(d.getDate() + 1);
-    return d.toISOString().split('T')[0]!;
-  });
+  const [appointmentDate, setAppointmentDate] = useState<string>(() => dhakaDay(1));
   const [appointmentTime, setAppointmentTime] = useState<string>('11:30');
   const [phone, setPhone] = useState<string>('+880 17');
   const [specialInstructions] = useState<string>('');
