@@ -7,6 +7,7 @@ import { useLocale } from '@pranora/i18n';
 import { Button, Chip, SearchBar, EmptyState } from '@pranora/ui';
 import {
   getNearbyClinicsWithFallback,
+  getNearbyShopsWithFallback,
   type NearbyClinicResult,
   buildBookingUrl,
   buildDirectionsUrl,
@@ -65,7 +66,7 @@ export default function WebMapPage() {
   const [autoExpandNotice, setAutoExpandNotice] = useState<string | null>(null);
 
   // Service Layers (MAP-10)
-  const [activeLayer, setActiveLayer] = useState<'all' | 'vet' | 'grooming' | 'boarding' | 'home_visit' | 'emergency'>('all');
+  const [activeLayer, setActiveLayer] = useState<'all' | 'vet' | 'grooming' | 'boarding' | 'home_visit' | 'emergency' | 'shop'>('all');
 
   // Area Picker state (MAP-4)
   const [areaModalOpen, setAreaModalOpen] = useState<boolean>(false);
@@ -201,20 +202,32 @@ export default function WebMapPage() {
       }
 
       try {
-        const results = await getNearbyClinicsWithFallback(
-          {
-            lat: userCoords.lat,
-            lng: userCoords.lng,
-            radiusM: radiusKm * 1000,
-            openNow: filterOpenNow,
-            emergency: filterEmergency || activeLayer === 'emergency',
-            homeVisit: filterHomeVisit || activeLayer === 'home_visit',
-            species: selectedSpecies !== 'all' ? selectedSpecies : undefined,
-            maxFee: maxFee !== null ? maxFee : undefined,
-            limit: 50,
-          },
-          isLive ? supabase : null
-        );
+        const client = isLive ? supabase : null;
+        const wantsVet = activeLayer !== 'shop';
+        const wantsShop = activeLayer === 'shop' || activeLayer === 'all';
+        const baseParams = {
+          lat: userCoords.lat,
+          lng: userCoords.lng,
+          radiusM: radiusKm * 1000,
+          openNow: filterOpenNow,
+          limit: 50,
+        };
+        const [vetResults, shopResults] = await Promise.all([
+          wantsVet
+            ? getNearbyClinicsWithFallback(
+                {
+                  ...baseParams,
+                  emergency: filterEmergency || activeLayer === 'emergency',
+                  homeVisit: filterHomeVisit || activeLayer === 'home_visit',
+                  species: selectedSpecies !== 'all' ? selectedSpecies : undefined,
+                  maxFee: maxFee !== null ? maxFee : undefined,
+                },
+                client
+              )
+            : Promise.resolve([]),
+          wantsShop ? getNearbyShopsWithFallback(baseParams, client) : Promise.resolve([]),
+        ]);
+        const results = [...vetResults, ...shopResults].sort((a, b) => a.distanceM - b.distanceM);
 
         if (active) {
           // MAP-12: Cache results for offline resilience
@@ -583,6 +596,7 @@ export default function WebMapPage() {
             {[
               { id: 'all', icon: '🌐', labelBn: 'সকল সেবা', labelEn: 'All Services' },
               { id: 'vet', icon: '🩺', labelBn: 'চিকিৎসা', labelEn: 'Veterinary' },
+              { id: 'shop', icon: '🛍️', labelBn: 'শপ', labelEn: 'Shop' },
               { id: 'grooming', icon: '✂️', labelBn: 'গ্রুমিং', labelEn: 'Grooming' },
               { id: 'boarding', icon: '🏨', labelBn: 'বোর্ডিং', labelEn: 'Boarding' },
               { id: 'home_visit', icon: '🏡', labelBn: 'হোম ভিজিট', labelEn: 'Home Visit' },
@@ -822,12 +836,24 @@ export default function WebMapPage() {
                         variant="primary"
                         onClick={(e) => {
                           e.stopPropagation();
-                          handleBook(clinic.locationId);
+                          if (clinic.type === 'pet_shop') {
+                            router.push(`/${locale}/shop`);
+                          } else {
+                            handleBook(clinic.locationId);
+                          }
                         }}
                         className="py-1 px-2 text-xs font-bangla flex items-center justify-center gap-1 bg-green-700 hover:bg-green-800 text-white font-bold"
                       >
-                        <span>📅</span>
-                        <span>{isBangla ? 'বুক' : 'Book'}</span>
+                        <span>{clinic.type === 'pet_shop' ? '🛍️' : '📅'}</span>
+                        <span>
+                          {clinic.type === 'pet_shop'
+                            ? isBangla
+                              ? 'দোকান'
+                              : 'Shop'
+                            : isBangla
+                              ? 'বুক'
+                              : 'Book'}
+                        </span>
                       </Button>
 
                       <Button

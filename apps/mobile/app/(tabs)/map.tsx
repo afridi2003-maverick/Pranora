@@ -14,6 +14,7 @@ import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useLocale } from '@pranora/i18n';
 import {
   getNearbyClinicsWithFallback,
+  getNearbyShopsWithFallback,
   type NearbyClinicResult,
   buildBookingUrl,
   buildDirectionsUrl,
@@ -43,6 +44,7 @@ function regionFor(coords: { lat: number; lng: number }, radiusKm: number) {
 
 /** Marker colour by clinic type (react-native-maps pinColor). */
 function markerColor(c: NearbyClinicResult): string {
+  if (c.type === 'pet_shop') return '#7c3aed';
   if (c.hasEmergency) return '#e23b3b';
   if (c.isGovernment) return '#2563a8';
   return '#2f7b53';
@@ -66,7 +68,7 @@ export default function MobileMapScreen() {
   // MAP-8 & MAP-10
   const [radiusKm, setRadiusKm] = useState<number>(10);
   const [autoExpandNotice, setAutoExpandNotice] = useState<string | null>(null);
-  const [activeLayer, setActiveLayer] = useState<'all' | 'vet' | 'grooming' | 'boarding' | 'home_visit' | 'emergency'>('all');
+  const [activeLayer, setActiveLayer] = useState<'all' | 'vet' | 'grooming' | 'boarding' | 'home_visit' | 'emergency' | 'shop'>('all');
 
   // Area Picker state (MAP-4)
   const [area, setArea] = useState({ nameBn: 'ধানমন্ডি, ঢাকা', nameEn: 'Dhanmondi, Dhaka' });
@@ -114,15 +116,26 @@ export default function MobileMapScreen() {
     async function loadClinics() {
       setLoading(true);
       try {
-        const results = await getNearbyClinicsWithFallback({
+        const wantsVet = activeLayer !== 'shop';
+        const wantsShop = activeLayer === 'shop' || activeLayer === 'all';
+        const baseParams = {
           lat: userCoords.lat,
           lng: userCoords.lng,
           radiusM: radiusKm * 1000,
           openNow: filterOpenNow,
-          emergency: filterEmergency || activeLayer === 'emergency',
-          species: selectedSpecies !== 'all' ? selectedSpecies : undefined,
           limit: 50,
-        });
+        };
+        const [vetResults, shopResults] = await Promise.all([
+          wantsVet
+            ? getNearbyClinicsWithFallback({
+                ...baseParams,
+                emergency: filterEmergency || activeLayer === 'emergency',
+                species: selectedSpecies !== 'all' ? selectedSpecies : undefined,
+              })
+            : Promise.resolve([]),
+          wantsShop ? getNearbyShopsWithFallback(baseParams) : Promise.resolve([]),
+        ]);
+        const results = [...vetResults, ...shopResults].sort((a, b) => a.distanceM - b.distanceM);
         if (active) {
           // MAP-12: Cache results locally
           saveNearbyCache(results, userCoords, radiusKm * 1000);
@@ -331,6 +344,7 @@ export default function MobileMapScreen() {
           {[
             { id: 'all', icon: '🌐', labelBn: 'সকল', labelEn: 'All' },
             { id: 'vet', icon: '🩺', labelBn: 'চিকিৎসা', labelEn: 'Vet' },
+            { id: 'shop', icon: '🛍️', labelBn: 'শপ', labelEn: 'Shop' },
             { id: 'grooming', icon: '✂️', labelBn: 'গ্রুমিং', labelEn: 'Grooming' },
             { id: 'boarding', icon: '🏨', labelBn: 'বোর্ডিং', labelEn: 'Boarding' },
             { id: 'home_visit', icon: '🏡', labelBn: 'হোম ভিজিট', labelEn: 'Home Visit' },
@@ -550,11 +564,23 @@ export default function MobileMapScreen() {
                     </TouchableOpacity>
 
                     <TouchableOpacity
-                      onPress={() => handleBook(clinic.locationId)}
+                      onPress={() =>
+                        clinic.type === 'pet_shop'
+                          ? router.push('/shop' as any)
+                          : handleBook(clinic.locationId)
+                      }
                       className="flex-1 py-1.5 bg-green-700 rounded-lg items-center justify-center flex-row gap-1"
                     >
-                      <Text className="text-xs">📅</Text>
-                      <Text className="text-[11px] text-white font-bold">{isBangla ? 'বুক' : 'Book'}</Text>
+                      <Text className="text-xs">{clinic.type === 'pet_shop' ? '🛍️' : '📅'}</Text>
+                      <Text className="text-[11px] text-white font-bold">
+                        {clinic.type === 'pet_shop'
+                          ? isBangla
+                            ? 'দোকান'
+                            : 'Shop'
+                          : isBangla
+                            ? 'বুক'
+                            : 'Book'}
+                      </Text>
                     </TouchableOpacity>
 
                     <TouchableOpacity

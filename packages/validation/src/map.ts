@@ -43,6 +43,11 @@ export const VET_PROVIDER_TYPES: ProviderType[] = [
 ];
 
 /**
+ * Provider types shown on the shop layer of the nearby map (MAP P1).
+ */
+export const SHOP_PROVIDER_TYPES: ProviderType[] = ['pet_shop'];
+
+/**
  * Species type enum according to schema.md
  */
 export const speciesTypeSchema = z.enum([

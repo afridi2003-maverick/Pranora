@@ -73,8 +73,15 @@ function clinicMarkerEl(clinic: NearbyClinicResult, selected: boolean): HTMLElem
   el.type = 'button';
   el.className = 'pranora-clinic-marker';
   el.setAttribute('aria-label', clinic.nameEn ?? 'clinic');
-  const bg = clinic.hasEmergency ? '#e23b3b' : clinic.isGovernment ? '#2f7b53' : '#2563a8';
-  const glyph = clinic.hasEmergency ? '🚨' : clinic.isGovernment ? '🏛️' : '🏥';
+  const isShop = clinic.type === 'pet_shop';
+  const bg = isShop
+    ? '#7c3aed'
+    : clinic.hasEmergency
+      ? '#e23b3b'
+      : clinic.isGovernment
+        ? '#2f7b53'
+        : '#2563a8';
+  const glyph = isShop ? '🛍️' : clinic.hasEmergency ? '🚨' : clinic.isGovernment ? '🏛️' : '🏥';
   el.style.cssText = [
     'cursor:pointer',
     'width:' + (selected ? '38px' : '30px'),
