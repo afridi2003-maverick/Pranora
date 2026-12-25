@@ -29,8 +29,6 @@ export function OfferList({ version, onChanged }: { version: number; onChanged: 
   );
   const [busy, setBusy] = useState(false);
   const [declining, setDeclining] = useState<string | null>(null);
-  const [reason, setReason] = useState<(typeof REASONS)[number]>('far');
-  const [other, setOther] = useState('');
 
   async function answer(assignmentId: string, accept: boolean, declineReason?: string) {
     setBusy(true);
@@ -50,7 +48,6 @@ export function OfferList({ version, onChanged }: { version: number; onChanged: 
     } finally {
       setBusy(false);
       setDeclining(null);
-      setOther('');
       onChanged();
     }
   }
@@ -98,58 +95,79 @@ export function OfferList({ version, onChanged }: { version: number; onChanged: 
         onClose={() => setDeclining(null)}
         title={t('dash-work:rescuer.offers.declineTitle')}
       >
-        <form
-          className="space-y-4"
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (!declining) return;
-            answer(
-              declining,
-              false,
-              reason === 'other' ? other.trim() : t(`dash-work:rescuer.offers.reasons.${reason}`)
-            );
-          }}
-        >
-          <fieldset>
-            <legend className="text-base text-content-secondary">
-              {t('dash-work:rescuer.offers.declineText')}
-            </legend>
-            {REASONS.map((value) => (
-              <label
-                key={value}
-                className="flex items-center gap-3 min-h-[48px] text-content-primary cursor-pointer"
-              >
-                <input
-                  type="radio"
-                  name="decline-reason"
-                  className="w-5 h-5 accent-green-600"
-                  checked={reason === value}
-                  onChange={() => setReason(value)}
-                />
-                {t(`dash-work:rescuer.offers.reasons.${value}`)}
-              </label>
-            ))}
-          </fieldset>
-          {reason === 'other' && (
-            <Textarea
-              label={t('dash-work:rescuer.offers.otherReason')}
-              required
-              maxLength={300}
-              rows={3}
-              value={other}
-              onChange={(e) => setOther(e.target.value)}
-            />
-          )}
-          <div className="flex flex-wrap justify-end gap-2">
-            <Button type="button" variant="ghost" onClick={() => setDeclining(null)}>
-              {t('dash-work:rescuer.back')}
-            </Button>
-            <Button type="submit" disabled={busy || (reason === 'other' && !other.trim())}>
-              {t('dash-work:rescuer.offers.decline')}
-            </Button>
-          </div>
-        </form>
+        {declining && (
+          <DeclineForm
+            key={declining}
+            busy={busy}
+            onCancel={() => setDeclining(null)}
+            onSubmit={(reason) => answer(declining, false, reason)}
+          />
+        )}
       </Modal>
     </div>
+  );
+}
+
+interface DeclineFormProps {
+  busy: boolean;
+  onCancel: () => void;
+  onSubmit: (reason: string) => void;
+}
+
+/** Starts fresh for every case, so a reason never carries over to the next one. */
+function DeclineForm({ busy, onCancel, onSubmit }: DeclineFormProps) {
+  const { t } = useLocale();
+  const [reason, setReason] = useState<(typeof REASONS)[number]>('far');
+  const [other, setOther] = useState('');
+
+  return (
+    <form
+      className="space-y-4"
+      onSubmit={(e) => {
+        e.preventDefault();
+        onSubmit(
+          reason === 'other' ? other.trim() : t(`dash-work:rescuer.offers.reasons.${reason}`)
+        );
+      }}
+    >
+      <fieldset>
+        <legend className="text-base text-content-secondary">
+          {t('dash-work:rescuer.offers.declineText')}
+        </legend>
+        {REASONS.map((value) => (
+          <label
+            key={value}
+            className="flex items-center gap-3 min-h-[48px] text-content-primary cursor-pointer"
+          >
+            <input
+              type="radio"
+              name="decline-reason"
+              className="w-5 h-5 accent-green-600"
+              checked={reason === value}
+              onChange={() => setReason(value)}
+            />
+            {t(`dash-work:rescuer.offers.reasons.${value}`)}
+          </label>
+        ))}
+      </fieldset>
+      {reason === 'other' && (
+        <Textarea
+          label={t('dash-work:rescuer.offers.otherReason')}
+          required
+          maxLength={300}
+          rows={3}
+          value={other}
+          onChange={(e) => setOther(e.target.value)}
+        />
+      )}
+      <div className="flex flex-wrap justify-end gap-2">
+        <Button type="button" variant="ghost" onClick={onCancel}>
+          {t('dash-work:rescuer.back')}
+        </Button>
+        <Button type="submit" disabled={busy || (reason === 'other' && !other.trim())}>
+          {t('dash-work:rescuer.offers.decline')}
+        </Button>
+      </div>
+    </form>
   );
 }

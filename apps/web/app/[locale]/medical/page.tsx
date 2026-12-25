@@ -247,7 +247,7 @@ export default function MedicalPage() {
         return { error: t('common:load.actionFailed') };
       }
       addRecord(res.data);
-      showToast({ type: 'success', message: 'Medical record saved' });
+      showToast({ type: 'success', message: t('health:medicalHistory.saved') });
       return {};
     }
 

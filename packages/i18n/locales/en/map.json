@@ -77,6 +77,21 @@
     },
     "today": "Today"
   },
+  "responders": {
+    "layer": "Responders",
+    "nearby": "{{count}} responders nearby",
+    "signInHint": "Sign in to see nearby rescue responders",
+    "approxNote": "Approximate area only (~1 km), for coordination",
+    "available": "Available now",
+    "coverage": "Covers {{radius}} km",
+    "activeCases": "{{count}} active cases",
+    "species": "Helps with",
+    "empty": "No opt-in responders in this area"
+  },
+  "offlineTiles": {
+    "cached": "Map tiles cached for offline",
+    "caching": "Saving map for offline…"
+  },
   "booking": {
     "mode": {
       "slot": "Time Slot",

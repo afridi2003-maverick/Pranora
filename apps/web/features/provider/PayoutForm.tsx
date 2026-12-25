@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { formatCurrency, toAsciiDigits, useLocale } from '@pranora/i18n';
 import { Button, Input, Modal, Textarea } from '@pranora/ui';
 import { requestPayoutSchema, type RequestPayoutInput } from '@pranora/validation';
+import { useFocusFirstError } from '../../hooks/useFocusFirstError';
 import { SelectField } from './SelectField';
 
 export const MIN_PAYOUT = 500;
@@ -29,6 +30,7 @@ export function PayoutForm({ available, onSend, onClose }: PayoutFormProps) {
     notes: '',
   });
   const [invalid, setInvalid] = useState<Field[]>([]);
+  const formRef = useFocusFirstError<HTMLFormElement>(invalid);
   const [failed, setFailed] = useState(false);
   const [sending, setSending] = useState(false);
   const isBank = values.method === 'bank_transfer';
@@ -68,7 +70,7 @@ export function PayoutForm({ available, onSend, onClose }: PayoutFormProps) {
 
   return (
     <Modal isOpen onClose={onClose} title={t('dash-work:payouts.request')}>
-      <form className="space-y-4" noValidate onSubmit={submit}>
+      <form ref={formRef} className="space-y-4" noValidate onSubmit={submit}>
         <p className="text-base text-content-secondary">
           {t('dash-work:payouts.available')}: {formatCurrency(available, locale)}
         </p>

@@ -13,11 +13,14 @@ import {
   type PrescriptionVisit,
 } from '@pranora/api';
 import { useSession } from '../../hooks/useSession';
+import { useFocusFirstError } from '../../hooks/useFocusFirstError';
 import { useLiveData } from '../../hooks/useLiveData';
 import { EmptyState, FilterTabs, PageHeading } from '../../components/dashboard';
 import { LoadGate } from '../../components/LoadGate';
 import { useToast } from '../../components/ToastProvider';
+import { toDhakaDate } from '../../lib/booking';
 import { addDemoPrescription, demoPrescribing } from '../../lib/demoWork';
+import { isEmptyMedicine, missingFromMedicine } from '../../lib/prescription';
 
 const EMPTY_MEDICINE: PrescriptionItemInput = {
   medicine: '',
@@ -95,7 +98,7 @@ function PrescriptionEditor({ patient, vet, isBangla }: PrescriptionEditorProps)
   const vetName = (isBangla ? vet.nameBn : vet.nameEn) || vet.nameEn;
 
   // Every clinical field starts empty: a pre-filled diagnosis or medicine could be issued by mistake.
-  const [visitDate, setVisitDate] = useState(new Date().toISOString().slice(0, 10));
+  const [visitDate, setVisitDate] = useState(() => toDhakaDate(new Date()));
   const [diagnosis, setDiagnosis] = useState('');
   const [findings, setFindings] = useState('');
   const [weightKg, setWeightKg] = useState('');
@@ -105,7 +108,11 @@ function PrescriptionEditor({ patient, vet, isBangla }: PrescriptionEditorProps)
   const [medicines, setMedicines] = useState<PrescriptionItemInput[]>([{ ...EMPTY_MEDICINE }]);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isSuccess, setIsSuccess] = useState(false);
+  /** The saved prescription. Once it is set, only this is shown and printed. */
+  const [issued, setIssued] = useState<DigitalPrescriptionInput | null>(null);
+  /** Goes up on every try with an unfinished medicine row; 0 marks no rows yet. */
+  const [showMissing, setShowMissing] = useState(0);
+  const formRef = useFocusFirstError<HTMLDivElement>(showMissing);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<'edit' | 'preview'>('edit');
 
@@ -151,9 +158,31 @@ function PrescriptionEditor({ patient, vet, isBangla }: PrescriptionEditorProps)
     );
   }
 
+  const draft: DigitalPrescriptionInput = {
+    petId: patient.petId,
+    bookingId: patient.bookingId,
+    vetId: vet.vetId,
+    visitDate,
+    diagnosis: diagnosis.trim(),
+    findings: findings.trim(),
+    weightKg: weightKg ? parseFloat(weightKg) : null,
+    temperatureC: temperatureC ? parseFloat(temperatureC) : null,
+    medicines: medicines
+      .filter((m) => !isEmptyMedicine(m))
+      .map((m) => ({
+        ...m,
+        medicine: m.medicine.trim(),
+        dosage: m.dosage?.trim(),
+        frequency: m.frequency?.trim(),
+        instructions: m.instructions?.trim(),
+      })),
+    advice: advice.trim(),
+    followUpDate: followUpDate || null,
+  };
+  const shown = issued ?? draft;
+
   async function handleSavePrescription() {
     setErrorMsg(null);
-    setIsSuccess(false);
 
     if (!diagnosis.trim()) {
       setErrorMsg(
@@ -162,8 +191,18 @@ function PrescriptionEditor({ patient, vet, isBangla }: PrescriptionEditorProps)
       return;
     }
 
-    const validMedicines = medicines.filter((m) => m.medicine.trim() && (m.dosage?.trim() ?? ''));
-    if (validMedicines.length === 0) {
+    const payload = draft;
+    if (
+      payload.medicines.some((m) => {
+        const missing = missingFromMedicine(m);
+        return missing.medicine || missing.dosage;
+      })
+    ) {
+      setShowMissing((n) => n + 1);
+      setErrorMsg(translate('health:prescription.fixRows'));
+      return;
+    }
+    if (payload.medicines.length === 0) {
       setErrorMsg(
         isBangla
           ? 'অন্তত একটি ওষুধ ও ডোজ যোগ করুন।'
@@ -173,20 +212,6 @@ function PrescriptionEditor({ patient, vet, isBangla }: PrescriptionEditorProps)
     }
 
     setIsSubmitting(true);
-
-    const payload: DigitalPrescriptionInput = {
-      petId: patient.petId,
-      bookingId: patient.bookingId,
-      vetId: vet.vetId,
-      visitDate,
-      diagnosis: diagnosis.trim(),
-      findings: findings.trim(),
-      weightKg: weightKg ? parseFloat(weightKg) : null,
-      temperatureC: temperatureC ? parseFloat(temperatureC) : null,
-      medicines: validMedicines,
-      advice: advice.trim(),
-      followUpDate: followUpDate || null,
-    };
 
     try {
       if (isLive) {
@@ -200,9 +225,8 @@ function PrescriptionEditor({ patient, vet, isBangla }: PrescriptionEditorProps)
       } else {
         addDemoPrescription(payload);
       }
-      setIsSuccess(true);
+      setIssued(payload);
       showToast({ type: 'success', message: t.saveSuccess });
-      setViewMode('preview');
     } catch {
       setErrorMsg(translate('common:load.actionFailed'));
     } finally {
@@ -211,17 +235,23 @@ function PrescriptionEditor({ patient, vet, isBangla }: PrescriptionEditorProps)
   }
 
   return (
-    <div className="space-y-6">
+    <div ref={formRef} className="space-y-6">
       <div className="print:hidden">
-        <FilterTabs
-          label={translate('dash-work:doctor.prescription.view')}
-          value={viewMode}
-          onChange={setViewMode}
-          options={(['edit', 'preview'] as const).map((value) => ({
-            value,
-            label: translate(`dash-work:doctor.prescription.${value}`),
-          }))}
-        />
+        {issued ? (
+          <p role="status" className="p-4 rounded-xl bg-app-tinted text-base text-content-primary">
+            {translate('health:prescription.locked')}
+          </p>
+        ) : (
+          <FilterTabs
+            label={translate('dash-work:doctor.prescription.view')}
+            value={viewMode}
+            onChange={setViewMode}
+            options={(['edit', 'preview'] as const).map((value) => ({
+              value,
+              label: translate(`dash-work:doctor.prescription.${value}`),
+            }))}
+          />
+        )}
       </div>
 
       {errorMsg && (
@@ -231,7 +261,7 @@ function PrescriptionEditor({ patient, vet, isBangla }: PrescriptionEditorProps)
       )}
 
       {/* ── MODE 1: EDIT FORM ── */}
-      {viewMode === 'edit' && (
+      {!issued && viewMode === 'edit' && (
         <div className="space-y-6">
           {/* Patient Card Banner */}
           <Card className="p-4 bg-app-elevated border border-stroke-medium">
@@ -345,6 +375,11 @@ function PrescriptionEditor({ patient, vet, isBangla }: PrescriptionEditorProps)
                         onChange={(e) => handleUpdateMedicine(idx, { medicine: e.target.value })}
                         placeholder="e.g. Cefpet 50mg"
                         required
+                        error={
+                          showMissing > 0 && missingFromMedicine(m).medicine
+                            ? translate('health:prescription.medicineMissing')
+                            : undefined
+                        }
                       />
                     </div>
                     <div>
@@ -353,6 +388,12 @@ function PrescriptionEditor({ patient, vet, isBangla }: PrescriptionEditorProps)
                         value={m.dosage ?? ''}
                         onChange={(e) => handleUpdateMedicine(idx, { dosage: e.target.value })}
                         placeholder="e.g. 1 tab / 2.5ml"
+                        required
+                        error={
+                          showMissing > 0 && missingFromMedicine(m).dosage
+                            ? translate('health:prescription.dosageMissing')
+                            : undefined
+                        }
                       />
                     </div>
                   </div>
@@ -423,7 +464,6 @@ function PrescriptionEditor({ patient, vet, isBangla }: PrescriptionEditorProps)
               variant="primary"
               onClick={handleSavePrescription}
               isLoading={isSubmitting}
-              disabled={isSuccess}
             >
               {isSubmitting ? t.saving : t.saveAndIssue}
             </Button>
@@ -432,7 +472,7 @@ function PrescriptionEditor({ patient, vet, isBangla }: PrescriptionEditorProps)
       )}
 
       {/* ── MODE 2: OFFICIAL RX PREVIEW & PRINT PAD ── */}
-      {viewMode === 'preview' && (
+      {(issued || viewMode === 'preview') && (
         <Card className="p-4 sm:p-8 border-2 border-stroke-medium bg-app-card text-content-primary space-y-6 shadow-md print:shadow-none print:border-none">
           {/* Letterhead Header */}
           <div className="border-b-2 border-stroke-active pb-4 flex flex-col sm:flex-row justify-between items-start gap-4">
@@ -467,20 +507,20 @@ function PrescriptionEditor({ patient, vet, isBangla }: PrescriptionEditorProps)
             </div>
             <div>
               <span className="text-content-secondary block">{isBangla ? 'ওজন / তাপমাত্রা' : 'Weight / Temp'}:</span>
-              <span className="font-semibold text-content-primary">{weightKg ? `${weightKg} kg` : '—'} · {temperatureC ? `${temperatureC}°C` : '—'}</span>
+              <span className="font-semibold text-content-primary">{shown.weightKg ? `${shown.weightKg} kg` : '—'} · {shown.temperatureC ? `${shown.temperatureC}°C` : '—'}</span>
             </div>
             <div>
               <span className="text-content-secondary block">{t.date}:</span>
-              <span className="font-semibold text-content-primary">{formatDate(`${visitDate}T00:00:00`, isBangla ? 'bn' : 'en')}</span>
+              <span className="font-semibold text-content-primary">{formatDate(`${shown.visitDate}T00:00:00`, isBangla ? 'bn' : 'en')}</span>
             </div>
           </div>
 
           {/* Diagnosis & Findings */}
           <div className="border-b border-stroke-subtle pb-3 space-y-1 text-sm">
             <span className="font-bold text-content-primary uppercase tracking-wide">{t.diagnosis}:</span>{' '}
-            <span className="font-semibold text-content-primary">{diagnosis}</span>
-            {findings && (
-              <p className="text-content-secondary mt-1 italic">{findings}</p>
+            <span className="font-semibold text-content-primary">{shown.diagnosis}</span>
+            {shown.findings && (
+              <p className="text-content-secondary mt-1 italic">{shown.findings}</p>
             )}
           </div>
 
@@ -499,7 +539,7 @@ function PrescriptionEditor({ patient, vet, isBangla }: PrescriptionEditorProps)
                 <div className="col-span-2 text-right">{t.duration}</div>
               </div>
 
-              {medicines.map((m, i) => (
+              {shown.medicines.map((m, i) => (
                 <div key={i} className="px-4 py-3 text-sm grid grid-cols-12 gap-2 items-center hover:bg-app-elevated">
                   <div className="col-span-1 font-bold text-content-secondary">{i + 1}</div>
                   <div className="col-span-5">
@@ -525,20 +565,20 @@ function PrescriptionEditor({ patient, vet, isBangla }: PrescriptionEditorProps)
           </div>
 
           {/* Advice */}
-          {advice && (
+          {shown.advice && (
             <div className="bg-app-elevated border border-stroke-medium rounded-xl p-4 text-sm space-y-1">
               <span className="font-bold text-content-primary uppercase tracking-wide">{t.advice}:</span>
-              <p className="text-content-primary leading-relaxed">{advice}</p>
+              <p className="text-content-primary leading-relaxed">{shown.advice}</p>
             </div>
           )}
 
           {/* Footer: Follow up & Signature */}
           <div className="pt-8 border-t border-stroke-subtle flex flex-col sm:flex-row justify-between items-end gap-6 text-sm">
             <div>
-              {followUpDate && (
+              {shown.followUpDate && (
                 <div className="p-2.5 bg-warning-soft border border-warning-line rounded-lg text-warning">
                   <span className="font-bold">{t.followUp}:</span>{' '}
-                  {formatDate(`${followUpDate}T00:00:00`, isBangla ? 'bn' : 'en')}
+                  {formatDate(`${shown.followUpDate}T00:00:00`, isBangla ? 'bn' : 'en')}
                 </div>
               )}
             </div>
@@ -547,8 +587,8 @@ function PrescriptionEditor({ patient, vet, isBangla }: PrescriptionEditorProps)
               <div className="w-48 border-b border-stroke-medium mb-1" />
               <div className="font-bold text-content-primary">{vetName}</div>
               <div className="text-content-secondary font-mono text-sm">{vet.bvcRegNo}</div>
-              <div className={`text-sm font-bold mt-1 ${isSuccess ? 'text-accent' : 'text-danger'}`}>
-                {translate(isSuccess ? 'health:prescription.issued' : 'health:prescription.draft')}
+              <div className={`text-sm font-bold mt-1 ${issued ? 'text-accent' : 'text-danger'}`}>
+                {translate(issued ? 'health:prescription.issued' : 'health:prescription.draft')}
               </div>
             </div>
           </div>

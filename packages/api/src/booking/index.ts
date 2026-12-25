@@ -444,7 +444,9 @@ export async function listProviderBookings(
   locationId: string,
   params?: {
     status?: BookingStatus;
+    statuses?: BookingStatus[];
     date?: string;
+    newestFirst?: boolean;
     limit?: number;
     offset?: number;
   }
@@ -453,10 +455,15 @@ export async function listProviderBookings(
     .from('bookings')
     .select(BOOKING_SELECT)
     .eq('location_id', locationId)
-    .order('starts_at', { ascending: true });
+    .order('starts_at', { ascending: !params?.newestFirst, nullsFirst: false })
+    .order('id');
 
   if (params?.status) {
     query = query.eq('status', params.status);
+  }
+
+  if (params?.statuses) {
+    query = query.in('status', params.statuses);
   }
 
   if (params?.date) {
@@ -480,6 +487,21 @@ export async function listProviderBookings(
   }
 
   return (data ?? []).map(toBookingDetails);
+}
+
+/** How many bookings a location has with these statuses. */
+export async function countProviderBookings(
+  client: TypedSupabaseClient,
+  locationId: string,
+  statuses: BookingStatus[]
+): Promise<number> {
+  const { count, error } = await client
+    .from('bookings')
+    .select('id', { count: 'exact', head: true })
+    .eq('location_id', locationId)
+    .in('status', statuses);
+  if (error) throw new Error(`Failed to count provider bookings: ${error.message}`);
+  return count ?? 0;
 }
 
 /**

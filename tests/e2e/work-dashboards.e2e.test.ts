@@ -7,7 +7,7 @@
 import test from 'node:test';
 import assert from 'node:assert';
 import { getDashboardAccess, pickWorkRole } from '../../apps/web/lib/dashboardRoles.ts';
-import { canJoinVisitCall, isDoctorProviderType, toPage } from '../../packages/api/src/provider/doctorRules.ts';
+import { canJoinVisitCall, isDoctorProviderType, pickBusiness, toPage } from '../../packages/api/src/provider/doctorRules.ts';
 import { withOfferPreviews } from '../../packages/api/src/rescue/offers.ts';
 import { isOpenCase, sortByUrgency } from '../../packages/api/src/rescue/rescuerRules.ts';
 import {
@@ -17,6 +17,18 @@ import {
   productSearchFilter,
 } from '../../packages/api/src/shop/vendorRules.ts';
 import { ProductInputSchema } from '../../packages/validation/src/shop.ts';
+
+test('Someone with a clinic and a shop: each page uses its own business', () => {
+  const shop = { id: 'shop', type: 'pet_shop' };
+  const groomer = { id: 'groomer', type: 'groomer' };
+  const clinic = { id: 'clinic', type: 'vet_clinic' };
+
+  assert.strictEqual(pickBusiness([shop, groomer, clinic], 'clinic')?.id, 'clinic');
+  assert.strictEqual(pickBusiness([clinic, shop], 'shop')?.id, 'shop');
+  assert.strictEqual(pickBusiness([shop, groomer], 'clinic')?.id, 'groomer');
+  assert.strictEqual(pickBusiness([shop], 'clinic'), null);
+  assert.strictEqual(pickBusiness([clinic], 'shop'), null);
+});
 
 test('Doctor: a call opens 10 minutes before the visit and closes an hour after', () => {
   const start = Date.parse('2026-12-24T10:00:00Z');

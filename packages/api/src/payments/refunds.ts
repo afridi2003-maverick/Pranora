@@ -91,9 +91,9 @@ export async function processPaymentRefund(
  */
 export async function listRefundRequests(
   client: TypedSupabaseClient | null,
-  options: { status?: RefundStatus | 'all'; limit?: number } = {}
+  options: { status?: RefundStatus | 'all'; limit?: number; offset?: number } = {}
 ): Promise<RefundRequestItem[]> {
-  const { status = 'all', limit = 50 } = options;
+  const { status = 'all', limit = 50, offset = 0 } = options;
 
   if (client) {
     let query = (client as any)
@@ -106,7 +106,8 @@ export async function listRefundRequests(
       `)
       .neq('refund_status', 'none')
       .order('updated_at', { ascending: false })
-      .limit(limit);
+      .order('id')
+      .range(offset, offset + limit - 1);
 
     if (status !== 'all') {
       query = query.eq('refund_status', status);

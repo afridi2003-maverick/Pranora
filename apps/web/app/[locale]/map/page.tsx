@@ -11,6 +11,7 @@ import {
   type NearbyClinicResult,
   buildBookingUrl,
   buildDirectionsUrl,
+  buildShopDeepLink,
   buildTelUrl,
   searchAreas,
   getDivisions,
@@ -22,8 +23,11 @@ import {
   RADIUS_TIERS_KM,
   saveNearbyCache,
   getNearbyCache,
+  getNearbyRespondersWithFallback,
+  type NearbyResponder,
 } from '@pranora/api';
 import { useSession } from '../../../hooks/useSession';
+import { registerTileCache } from '../../../features/map/registerTileCache';
 
 // MapLibre is browser-only; load the map component without SSR.
 const ClinicMap = dynamic(
@@ -43,7 +47,7 @@ const DEFAULT_DHAKA_COORDS = { lat: 23.7465, lng: 90.3752 }; // Dhanmondi
 export default function WebMapPage() {
   const router = useRouter();
   const { t, isBangla, locale } = useLocale();
-  const { supabase, isLive } = useSession();
+  const { supabase, isLive, isAuthenticated } = useSession();
 
   // Location state
   const [userCoords, setUserCoords] = useState<{ lat: number; lng: number }>(DEFAULT_DHAKA_COORDS);
@@ -107,6 +111,12 @@ export default function WebMapPage() {
   const [loadFailed, setLoadFailed] = useState(false);
   const [loading, setLoading] = useState<boolean>(true);
   const [isOffline, setIsOffline] = useState<boolean>(false);
+
+  // Rescue responder layer (MAP P3) — authenticated only
+  const [showResponders, setShowResponders] = useState<boolean>(false);
+  const [responders, setResponders] = useState<NearbyResponder[]>([]);
+  const [selectedResponderId, setSelectedResponderId] = useState<string | null>(null);
+  const [tilesCached, setTilesCached] = useState<boolean>(false);
 
   // Read URL query parameters on mount for shareable filter links (docs/app-flow.md §4)
   useEffect(() => {
@@ -295,6 +305,47 @@ export default function WebMapPage() {
     };
   }, [userCoords]);
 
+  // MAP P3: register the service worker that caches map tiles for offline use.
+  useEffect(() => {
+    let active = true;
+    registerTileCache().then((ok) => {
+      if (active && ok) setTilesCached(true);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // MAP P3: load opt-in rescue responders when the layer is on (signed-in only).
+  useEffect(() => {
+    if (!showResponders || !isAuthenticated) {
+      setResponders([]);
+      return;
+    }
+    let active = true;
+    (async () => {
+      try {
+        const client = isLive ? supabase : null;
+        const result = await getNearbyRespondersWithFallback(
+          { lat: userCoords.lat, lng: userCoords.lng, radiusM: radiusKm * 1000 },
+          client
+        );
+        if (active) setResponders(result);
+      } catch (err) {
+        console.error('Failed to load responders:', err);
+        if (active) setResponders([]);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [showResponders, isAuthenticated, userCoords, radiusKm, isLive, supabase]);
+
+  const selectedResponder = useMemo(
+    () => responders.find((r) => r.rescuer_id === selectedResponderId) ?? null,
+    [responders, selectedResponderId]
+  );
+
   // Client-side search and ownership filter (MAP-3 & MAP-10)
   const displayedClinics = useMemo(() => {
     return clinics.filter((c) => {
@@ -361,6 +412,19 @@ export default function WebMapPage() {
 
   const handleBook = (locationId: string) => {
     router.push(`/${locale}${buildBookingUrl({ locationId })}`);
+  };
+
+  // MAP P1.5: Order directly from a shop card — deep-link into the shop catalog
+  // focused on that provider, so the cart + checkout flow targets the right shop.
+  const handleOrder = (clinic: NearbyClinicResult) => {
+    const name = (isBangla ? clinic.nameBn : clinic.nameEn) || clinic.nameEn || '';
+    router.push(`/${locale}${buildShopDeepLink(clinic.providerId, name)}`);
+  };
+
+  // Formats a shop's delivery ETA window (in days) for the current locale.
+  const formatEtaDays = (minDays: number, maxDays: number) => {
+    const range = minDays === maxDays ? `${minDays}` : `${minDays}-${maxDays}`;
+    return isBangla ? `${range} দিন` : `${range} day${maxDays > 1 ? 's' : ''}`;
   };
 
   return (
@@ -615,6 +679,27 @@ export default function WebMapPage() {
                 <span>{isBangla ? layer.labelBn : layer.labelEn}</span>
               </button>
             ))}
+
+            {/* MAP P3: Rescue responder overlay toggle (authenticated only) */}
+            {isAuthenticated && (
+              <button
+                onClick={() => setShowResponders((p) => !p)}
+                title={t('map:responders.approxNote')}
+                className={`px-2.5 py-1 rounded-lg font-bangla text-xs flex items-center gap-1 transition shrink-0 border ${
+                  showResponders
+                    ? 'bg-teal-600 text-white font-bold border-teal-600 shadow-sm'
+                    : 'bg-app-elevated text-content-primary border-stroke-subtle hover:opacity-90'
+                }`}
+              >
+                <span>🚑</span>
+                <span>{t('map:responders.layer')}</span>
+                {showResponders && responders.length > 0 && (
+                  <span className="ml-0.5 text-[10px] bg-white/25 px-1.5 rounded-full">
+                    {responders.length}
+                  </span>
+                )}
+              </button>
+            )}
           </div>
 
           {/* MAP-8 Radius Slider Controls */}
@@ -783,22 +868,37 @@ export default function WebMapPage() {
                       </div>
                     </div>
 
-                    {/* Stats & Consultation fee */}
+                    {/* Stats row — delivery info for shops, consultation fee for clinics */}
                     <div className="flex items-center gap-3 text-xs font-bangla text-content-secondary mt-2 pt-2 border-t border-stroke-subtle">
                       <span className="text-warning font-bold flex items-center gap-1">
                         ★ {clinic.ratingAvg.toFixed(1)} ({clinic.ratingCount})
                       </span>
-                      <span>•</span>
-                      <span className="text-accent font-semibold">
-                        {isBangla ? 'পরামর্শ ফি: ৳' : 'Fee: ৳'}
-                        {clinic.feeFrom ?? 500}
-                      </span>
-                      {clinic.offersHomeVisit && (
+                      {clinic.type === 'pet_shop' && clinic.delivery ? (
                         <>
                           <span>•</span>
-                          <span className="text-content-secondary">
-                            🏠 {isBangla ? 'হোম সার্ভিস' : 'Home visit'}
+                          <span className="text-accent font-semibold flex items-center gap-1">
+                            🚚 ৳{clinic.delivery.feeFrom}
                           </span>
+                          <span>•</span>
+                          <span className="text-content-secondary flex items-center gap-1">
+                            ⏱️ {formatEtaDays(clinic.delivery.etaMinDays, clinic.delivery.etaMaxDays)}
+                          </span>
+                        </>
+                      ) : (
+                        <>
+                          <span>•</span>
+                          <span className="text-accent font-semibold">
+                            {isBangla ? 'পরামর্শ ফি: ৳' : 'Fee: ৳'}
+                            {clinic.feeFrom ?? 500}
+                          </span>
+                          {clinic.offersHomeVisit && (
+                            <>
+                              <span>•</span>
+                              <span className="text-content-secondary">
+                                🏠 {isBangla ? 'হোম সার্ভিস' : 'Home visit'}
+                              </span>
+                            </>
+                          )}
                         </>
                       )}
                     </div>
@@ -837,19 +937,19 @@ export default function WebMapPage() {
                         onClick={(e) => {
                           e.stopPropagation();
                           if (clinic.type === 'pet_shop') {
-                            router.push(`/${locale}/shop`);
+                            handleOrder(clinic);
                           } else {
                             handleBook(clinic.locationId);
                           }
                         }}
                         className="py-1 px-2 text-xs font-bangla flex items-center justify-center gap-1 bg-green-700 hover:bg-green-800 text-white font-bold"
                       >
-                        <span>{clinic.type === 'pet_shop' ? '🛍️' : '📅'}</span>
+                        <span>{clinic.type === 'pet_shop' ? '🛒' : '📅'}</span>
                         <span>
                           {clinic.type === 'pet_shop'
                             ? isBangla
-                              ? 'দোকান'
-                              : 'Shop'
+                              ? 'অর্ডার'
+                              : 'Order'
                             : isBangla
                               ? 'বুক'
                               : 'Book'}
@@ -890,6 +990,9 @@ export default function WebMapPage() {
             onSelectClinic={setSelectedClinicId}
             radiusKm={radiusKm}
             isBangla={isBangla}
+            responders={showResponders ? responders : []}
+            selectedResponderId={selectedResponderId}
+            onSelectResponder={setSelectedResponderId}
           />
 
           {/* Re-center GPS control (bottom-left, clear of MapLibre zoom buttons) */}
@@ -914,9 +1017,22 @@ export default function WebMapPage() {
                     {(selectedClinic.distanceM / 1000).toFixed(1)} km
                   </span>
                 </div>
-                <p className="text-xs text-content-secondary font-bangla truncate mb-3">
+                <p className="text-xs text-content-secondary font-bangla truncate mb-2">
                   📍 {isBangla ? selectedClinic.addressBn : selectedClinic.addressEn}
                 </p>
+
+                {/* Delivery summary for shops (MAP P1.5) */}
+                {selectedClinic.type === 'pet_shop' && selectedClinic.delivery && (
+                  <div className="flex items-center gap-2 text-[11px] font-bangla text-content-secondary mb-3">
+                    <span className="text-accent font-semibold">🚚 ৳{selectedClinic.delivery.feeFrom}</span>
+                    <span>•</span>
+                    <span>⏱️ {formatEtaDays(selectedClinic.delivery.etaMinDays, selectedClinic.delivery.etaMaxDays)}</span>
+                    <span>•</span>
+                    <span className={selectedClinic.isOpenNow ? 'text-accent font-semibold' : 'text-danger font-semibold'}>
+                      ● {selectedClinic.isOpenNow ? (isBangla ? 'খোলা' : 'Open') : (isBangla ? 'বন্ধ' : 'Closed')}
+                    </span>
+                  </div>
+                )}
 
                 <div className="grid grid-cols-3 gap-2">
                   <Button
@@ -935,17 +1051,75 @@ export default function WebMapPage() {
                   >
                     🗺️ {isBangla ? 'পথ' : 'Dir'}
                   </Button>
-                  <Button
-                    size="sm"
-                    variant="primary"
-                    onClick={() => router.push(`/${locale}/clinics/${selectedClinic.locationId}`)}
-                    className="py-1 text-xs font-bangla bg-green-700 hover:bg-green-800 text-white"
-                  >
-                    🔍 {isBangla ? 'বিস্তারিত' : 'Detail'}
-                  </Button>
+                  {selectedClinic.type === 'pet_shop' ? (
+                    <Button
+                      size="sm"
+                      variant="primary"
+                      onClick={() => handleOrder(selectedClinic)}
+                      className="py-1 text-xs font-bangla bg-green-700 hover:bg-green-800 text-white"
+                    >
+                      🛒 {isBangla ? 'অর্ডার' : 'Order'}
+                    </Button>
+                  ) : (
+                    <Button
+                      size="sm"
+                      variant="primary"
+                      onClick={() => router.push(`/${locale}/clinics/${selectedClinic.locationId}`)}
+                      className="py-1 text-xs font-bangla bg-green-700 hover:bg-green-800 text-white"
+                    >
+                      🔍 {isBangla ? 'বিস্তারিত' : 'Detail'}
+                    </Button>
+                  )}
                 </div>
               </div>
             )}
+
+          {/* MAP P3: Responder preview card — approximate area only, no phone/address */}
+          {showResponders && selectedResponder && (
+            <div className="absolute bottom-6 right-6 w-72 bg-app-card/95 backdrop-blur-md p-4 rounded-2xl shadow-xl border border-teal-500/40 z-30 animate-fade-in">
+              <div className="flex items-start justify-between gap-2 mb-1">
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="text-lg shrink-0">🚑</span>
+                  <h4 className="text-sm font-bold font-bangla text-content-primary truncate">
+                    {selectedResponder.display_name ?? t('map:responders.layer')}
+                  </h4>
+                </div>
+                <button
+                  onClick={() => setSelectedResponderId(null)}
+                  className="text-content-secondary hover:text-content-primary text-xs shrink-0"
+                  aria-label="close"
+                >
+                  ✕
+                </button>
+              </div>
+              {selectedResponder.is_available && (
+                <p className="text-[11px] text-teal-600 font-bold font-bangla mb-1">
+                  ● {t('map:responders.available')}
+                </p>
+              )}
+              <p className="text-[11px] text-content-secondary font-bangla">
+                {t('map:responders.coverage', { radius: selectedResponder.radius_km })}
+                {' · '}
+                {t('map:responders.activeCases', { count: selectedResponder.active_cases_count })}
+              </p>
+              {selectedResponder.species.length > 0 && (
+                <p className="text-[11px] text-content-secondary font-bangla mt-1">
+                  {t('map:responders.species')}: {selectedResponder.species.join(', ')}
+                </p>
+              )}
+              <p className="text-[10px] text-content-secondary/80 font-bangla mt-2 pt-2 border-t border-stroke-subtle">
+                📍 {t('map:responders.approxNote')}
+              </p>
+            </div>
+          )}
+
+          {/* MAP P3: offline map tiles cached indicator */}
+          {tilesCached && (
+            <div className="absolute bottom-6 left-20 z-30 bg-app-card/90 border border-stroke-subtle rounded-full px-2.5 py-1 shadow text-[10px] font-bangla text-content-secondary flex items-center gap-1">
+              <span>🗺️</span>
+              <span>{t('map:offlineTiles.cached')}</span>
+            </div>
+          )}
         </section>
       </div>
 

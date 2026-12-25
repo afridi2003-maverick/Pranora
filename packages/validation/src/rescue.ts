@@ -140,6 +140,32 @@ export const NearbyRescuerItemSchema = z.object({
 });
 export type NearbyRescuerItem = z.infer<typeof NearbyRescuerItemSchema>;
 
+// ── Responder map layer (MAP P3) ─────────────────────────────────────────────
+// Mappable, privacy-preserving view of opt-in verified rescuers: approximate
+// (grid-snapped ~1 km) coordinates only, authenticated users only.
+
+export const FindNearbyRespondersSchema = z.object({
+  lat: z.number().min(-90).max(90),
+  lng: z.number().min(-180).max(180),
+  radius_m: z.number().int().min(100).max(100000).optional(),
+  species: SpeciesSchema.optional(),
+});
+export type FindNearbyRespondersInput = z.infer<typeof FindNearbyRespondersSchema>;
+
+export const NearbyResponderItemSchema = z.object({
+  rescuer_id: z.string().uuid(),
+  approx_lat: z.number(),
+  approx_lng: z.number(),
+  approx_distance_m: z.number(),
+  radius_km: z.number(),
+  is_available: z.boolean(),
+  species: z.array(SpeciesSchema),
+  display_name: z.string().nullable().optional(),
+  avatar_url: z.string().nullable().optional(),
+  active_cases_count: z.number().int(),
+});
+export type NearbyResponderItem = z.infer<typeof NearbyResponderItemSchema>;
+
 export const UpsertRescuerProfileSchema = z.object({
   user_id: z.string().uuid(),
   lat: z.number().min(-90).max(90).optional(),

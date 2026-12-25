@@ -14,6 +14,9 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
   ({ label, helperText, error, isPhone = false, leftIcon, rightIcon, disabled, className = '', id, ...props }, ref) => {
     const generatedId = React.useId();
     const inputId = id || generatedId;
+    const noteId = `${inputId}-note`;
+    const describedBy =
+      [props['aria-describedby'], (error || helperText) && noteId].filter(Boolean).join(' ') || undefined;
 
     return (
       <div className="w-full flex flex-col gap-1.5 text-left">
@@ -49,6 +52,8 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
               ${className}
             `}
             {...props}
+            aria-invalid={error ? true : props['aria-invalid']}
+            aria-describedby={describedBy}
           />
 
           {error ? (
@@ -65,11 +70,11 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
         </div>
 
         {error ? (
-          <p className="text-xs text-danger font-medium flex items-center gap-1">
+          <p id={noteId} className="text-xs text-danger font-medium flex items-center gap-1">
             {error}
           </p>
         ) : helperText ? (
-          <p className="text-xs text-content-secondary">{helperText}</p>
+          <p id={noteId} className="text-xs text-content-secondary">{helperText}</p>
         ) : null}
       </div>
     );

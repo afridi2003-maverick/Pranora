@@ -28,6 +28,7 @@ const TEST_FILES = [
   'i18n-parity.e2e.test.ts',
   'audit-guards.e2e.test.ts',
   'work-dashboards.e2e.test.ts',
+  'form-rules.e2e.test.ts',
 ];
 
 console.log('============================================================');

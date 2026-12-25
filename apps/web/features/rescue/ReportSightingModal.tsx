@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { useLocale } from '@pranora/i18n';
-import { Modal, Button, Input } from '@pranora/ui';
+import { Modal, Button, Input, Mail } from '@pranora/ui';
 import type { LostFoundBoardItem } from '@pranora/api';
 
 interface ReportSightingModalProps {
@@ -82,11 +82,11 @@ export function ReportSightingModal({
     >
       {isSuccess ? (
         <div className="py-6 text-center space-y-4 max-w-md mx-auto">
-          <span className="text-4xl block">📬</span>
+          <Mail className="mx-auto h-10 w-10 text-accent" aria-hidden="true" />
           <h3 className="text-base font-bold text-content-primary">
             {isBangla ? 'সন্ধান বার্তা সফলভাবে পাঠানো হয়েছে!' : 'Sighting Sent to Pet Reporter!'}
           </h3>
-          <p className="text-xs text-content-secondary leading-relaxed">
+          <p className="text-sm text-content-secondary leading-relaxed">
             {isBangla
               ? 'প্রাণীর মূল রিপোর্টকারীকে একটি ইন-অ্যাপ নোটিফিকেশন পাঠানো হয়েছে। আপনার তথ্যের প্রেক্ষিতে মালিক সিদ্ধান্ত নেবেন যে তিনি তার যোগাযোগ নম্বর শেয়ার করবেন কিনা।'
               : "The pet's original reporter has received an in-app notification. They will decide whether to share their phone number based on your report."}
@@ -100,35 +100,35 @@ export function ReportSightingModal({
       ) : (
         <form onSubmit={handleSubmit} className="space-y-4 max-w-lg">
           {/* Target animal context */}
-          <div className="p-3 rounded-xl bg-app-elevated border border-stroke-subtle text-xs space-y-1">
+          <div className="p-3 rounded-xl bg-app-elevated border border-stroke-subtle text-sm space-y-1">
             <div className="flex items-center gap-2">
-              <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+              <span className={`px-2 py-0.5 rounded-full text-sm font-bold ${
                 item.kind === 'lost' ? 'bg-danger-soft text-danger' : 'bg-app-tinted text-accent'
               }`}>
                 {item.kind === 'lost'
                   ? isBangla ? 'হারানো প্রাণী' : 'Lost'
                   : isBangla ? 'পাওয়া গেছে' : 'Found'}
               </span>
-              <span className="font-semibold text-content-primary capitalize">
-                🐾 {item.species}
+              <span className="font-semibold text-content-primary">
+                {t(`pets:species.${item.species}`)}
               </span>
             </div>
             {item.area_text && (
               <p className="text-content-secondary">
-                📍 {item.area_text} (~১ কিমি এলাকা)
+                {item.area_text} ({isBangla ? '~১ কিমি এলাকা' : '~1 km area'})
               </p>
             )}
           </div>
 
           {error && (
-            <div className="p-3 rounded-lg bg-danger-soft border border-danger-line text-danger text-xs">
+            <div role="alert" className="p-3 rounded-lg bg-danger-soft border border-danger-line text-danger text-sm">
               {error}
             </div>
           )}
 
           {/* Sighting message */}
           <div>
-            <label htmlFor="report-sighting-modal-1" className="block text-xs font-semibold text-content-primary mb-1">
+            <label htmlFor="report-sighting-modal-1" className="block text-sm font-semibold text-content-primary mb-1">
               {isBangla ? 'আপনি কোথায় ও কখন প্রাণীটিকে দেখেছেন?' : 'Where & when did you see this animal?'} *
             </label>
             <textarea id="report-sighting-modal-1"
@@ -141,13 +141,13 @@ export function ReportSightingModal({
                   ? 'যেমন: আজ সকালে ডিওএইচএস ৪ নম্বর রোডের মোড়ে একটি লাল কলার পরা কুকুরটি দেখেছি...'
                   : 'e.g. Saw this dog near Mirpur DOHS road 4 this morning around 9 AM...'
               }
-              className="w-full text-xs p-3 rounded-xl border border-stroke-medium bg-app-card text-content-primary focus:ring-2 focus:ring-primary focus:outline-none"
+              className="w-full text-base p-3 rounded-xl border border-stroke-medium bg-app-card text-content-primary focus:ring-2 focus:ring-primary focus:outline-none"
             />
           </div>
 
           {/* Specific Location Landmark */}
           <div>
-            <label htmlFor="report-sighting-modal-2" className="block text-xs font-semibold text-content-primary mb-1">
+            <label htmlFor="report-sighting-modal-2" className="block text-sm font-semibold text-content-primary mb-1">
               {isBangla ? 'নির্দিষ্ট ল্যান্ডমার্ক / অবস্থান' : 'Specific Landmark / Location'}
             </label>
             <Input id="report-sighting-modal-2"
@@ -163,7 +163,7 @@ export function ReportSightingModal({
 
           {/* Contact Phone (Optional) */}
           <div>
-            <label htmlFor="report-sighting-modal-3" className="block text-xs font-semibold text-content-primary mb-1">
+            <label htmlFor="report-sighting-modal-3" className="block text-sm font-semibold text-content-primary mb-1">
               {isBangla ? 'আপনার যোগাযোগের ফোন নম্বর (ঐচ্ছিক)' : 'Your Contact Phone (Optional)'}
             </label>
             <Input id="report-sighting-modal-3"
@@ -174,8 +174,8 @@ export function ReportSightingModal({
           </div>
 
           {/* Privacy Note */}
-          <div className="p-3 rounded-xl bg-app-elevated border border-stroke-medium text-[11px] text-content-primary leading-normal">
-            🔒 {isBangla
+          <div className="p-3 rounded-xl bg-app-elevated border border-stroke-medium text-sm text-content-primary leading-normal">
+            {isBangla
               ? 'নিরাপত্তা নিশ্চিত করতে জনসমক্ষে কোনো ফোন নম্বর প্রদর্শিত হয় না। আপনার পাঠানো বার্তা সরাসরি মূল উদ্ধারকারী/মালিকের নিকট পৌঁছাবে।'
               : 'For safety, phone numbers are never shown publicly. Your message goes through the in-app notification system.'}
           </div>
@@ -188,7 +188,7 @@ export function ReportSightingModal({
             <Button type="submit" variant="primary" disabled={isSubmitting}>
               {isSubmitting
                 ? isBangla ? 'পাঠানো হচ্ছে...' : 'Sending...'
-                : isBangla ? '👁️ সন্ধান বার্তা পাঠান' : "Send Sighting"}
+                : isBangla ? 'সন্ধান বার্তা পাঠান' : "Send Sighting"}
             </Button>
           </div>
         </form>

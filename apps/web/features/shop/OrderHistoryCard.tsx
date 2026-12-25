@@ -1,8 +1,8 @@
 'use client';
 
 import React, { useState } from 'react';
-import { useLocale } from '@pranora/i18n';
-import { Card, Button, Modal, Textarea } from '@pranora/ui';
+import { formatCurrency, formatDate, formatNumber, useLocale } from '@pranora/i18n';
+import { AlertTriangle, Button, Card, Modal, Package, Textarea } from '@pranora/ui';
 import type { ShopOrder } from '@pranora/validation';
 
 interface OrderHistoryCardProps {
@@ -11,49 +11,43 @@ interface OrderHistoryCardProps {
 }
 
 export function OrderHistoryCard({ order, onCancelOrder }: OrderHistoryCardProps) {
-  const { isBangla } = useLocale();
+  const { t, isBangla, locale } = useLocale();
   const [isCancelModalOpen, setIsCancelModalOpen] = useState(false);
   const [cancelReason, setCancelReason] = useState('');
   const [isCancelling, setIsCancelling] = useState(false);
 
   const statusConfig: Record<
     string,
-    { labelBn: string; labelEn: string; emoji: string; className: string }
+    { labelBn: string; labelEn: string; className: string }
   > = {
     placed: {
       labelBn: 'গৃহীত হয়েছে',
       labelEn: 'Placed',
-      emoji: '📦',
       className: 'bg-app-elevated text-content-primary',
     },
     confirmed: {
       labelBn: 'নিশ্চিত হয়েছে',
       labelEn: 'Confirmed',
-      emoji: '✅',
       className: 'bg-warning-soft text-warning',
     },
     shipped: {
       labelBn: 'পথে আছে',
       labelEn: 'Shipped',
-      emoji: '🚚',
       className: 'bg-app-elevated text-content-primary',
     },
     delivered: {
       labelBn: 'ডেলিভারি সম্পন্ন',
       labelEn: 'Delivered',
-      emoji: '✅',
       className: 'bg-app-tinted text-accent',
     },
     cancelled: {
       labelBn: 'বাতিলকৃত',
       labelEn: 'Cancelled',
-      emoji: '❌',
       className: 'bg-danger-soft text-danger',
     },
     returned: {
       labelBn: 'ফেরত এসেছে',
       labelEn: 'Returned',
-      emoji: '↩️',
       className: 'bg-app-elevated text-content-primary',
     },
   };
@@ -61,7 +55,6 @@ export function OrderHistoryCard({ order, onCancelOrder }: OrderHistoryCardProps
   const statusInfo = statusConfig[order.status] ?? {
     labelBn: 'গৃহীত হয়েছে',
     labelEn: 'Placed',
-    emoji: '📦',
     className: 'bg-app-elevated text-content-primary',
   };
 
@@ -78,30 +71,20 @@ export function OrderHistoryCard({ order, onCancelOrder }: OrderHistoryCardProps
     }
   };
 
-  const formattedDate = new Date(order.created_at).toLocaleDateString(
-    isBangla ? 'bn-BD' : 'en-US',
-    {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric',
-    }
-  );
-
   return (
-    <Card className="p-4 border border-stroke-subtle hover:shadow-sm transition-shadow">
+    <Card>
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stroke-subtle pb-3">
         <div className="flex items-center gap-2">
-          <span>📦</span>
+          <Package className="h-5 w-5 shrink-0 text-accent" aria-hidden="true" />
           <span className="font-mono font-bold text-sm text-content-primary">{order.code}</span>
-          <span className="text-xs text-content-secondary">• {formattedDate}</span>
+          <span className="text-sm text-content-secondary">• {formatDate(order.created_at, locale)}</span>
         </div>
 
         <div className="flex items-center gap-2">
           <span
-            className={`inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-0.5 rounded-full ${statusInfo.className}`}
+            className={`inline-flex items-center gap-1 text-sm font-semibold px-2.5 py-0.5 rounded-full ${statusInfo.className}`}
           >
-            <span>{statusInfo.emoji}</span>
             {isBangla ? statusInfo.labelBn : statusInfo.labelEn}
           </span>
         </div>
@@ -111,9 +94,9 @@ export function OrderHistoryCard({ order, onCancelOrder }: OrderHistoryCardProps
       <div className="py-3 divide-y divide-stroke-subtle">
         {order.items && order.items.length > 0 ? (
           order.items.map((it) => (
-            <div key={it.id} className="py-2 flex items-center justify-between text-xs">
+            <div key={it.id} className="py-2 flex items-center justify-between text-sm">
               <div className="flex items-center gap-2 max-w-[70%]">
-                <span className="font-medium text-content-primary line-clamp-1">
+                <span className="font-medium text-content-primary break-words">
                   {it.product
                     ? isBangla
                       ? it.product.name_bn
@@ -122,15 +105,15 @@ export function OrderHistoryCard({ order, onCancelOrder }: OrderHistoryCardProps
                     ? 'পোষা প্রাণীর পণ্য'
                     : 'Pet Product'}
                 </span>
-                <span className="text-content-secondary shrink-0">× {it.quantity}</span>
+                <span className="text-content-secondary shrink-0">× {formatNumber(it.quantity, locale)}</span>
               </div>
               <span className="font-semibold text-content-primary">
-                ৳{(it.unit_price * it.quantity).toLocaleString(isBangla ? 'bn-BD' : 'en-US')}
+                {formatCurrency(it.unit_price * it.quantity, locale)}
               </span>
             </div>
           ))
         ) : (
-          <p className="text-xs text-content-secondary py-2">
+          <p className="text-sm text-content-secondary py-2">
             {isBangla ? 'পণ্য তথ্যাবলি সংরক্ষিত' : 'Order items'}
           </p>
         )}
@@ -138,9 +121,11 @@ export function OrderHistoryCard({ order, onCancelOrder }: OrderHistoryCardProps
 
       {/* Footer & Total */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-stroke-subtle pt-3">
-        <div className="text-xs text-content-secondary">
+        <div className="text-sm text-content-secondary">
           <span>{isBangla ? 'পেমেন্ট:' : 'Payment:'} </span>
-          <span className="font-semibold text-content-primary uppercase">{order.payment_method}</span>
+          <span className="font-semibold text-content-primary">
+            {t(`dash-work:vendor.orders.${order.payment_method === 'cash' ? 'cash' : 'online'}`)}
+          </span>
           <span className="mx-1">•</span>
           <span
             className={
@@ -149,32 +134,26 @@ export function OrderHistoryCard({ order, onCancelOrder }: OrderHistoryCardProps
                 : 'text-warning font-medium'
             }
           >
-            {order.payment_status === 'paid'
-              ? isBangla
-                ? 'পরিশোধিত'
-                : 'Paid'
-              : isBangla
-              ? 'বকেয়া (COD)'
-              : 'Pending (COD)'}
+            {t(`dash-work:vendor.payment.${order.payment_status}`)}
           </span>
         </div>
 
         <div className="flex items-center gap-3">
           <div className="text-right">
-            <span className="text-xs text-content-secondary mr-1.5">
+            <span className="text-sm text-content-secondary mr-1.5">
               {isBangla ? 'মোট:' : 'Total:'}
             </span>
             <span className="text-base font-bold text-primary">
-              ৳{order.total.toLocaleString(isBangla ? 'bn-BD' : 'en-US')}
+              {formatCurrency(order.total, locale)}
             </span>
           </div>
 
           {canCancel && (
             <Button
-              variant="danger"
+              variant="ghost"
               size="sm"
+              className="!text-danger hover:!bg-danger-soft"
               onClick={() => setIsCancelModalOpen(true)}
-              className="text-xs h-8 px-2.5"
             >
               {isBangla ? 'বাতিল করুন' : 'Cancel'}
             </Button>
@@ -191,8 +170,8 @@ export function OrderHistoryCard({ order, onCancelOrder }: OrderHistoryCardProps
         className="max-w-md w-full"
       >
         <div className="space-y-4">
-          <div className="flex items-center gap-2 text-warning text-xs bg-warning-soft p-3 rounded-lg border border-warning-line">
-            <span>⚠️</span>
+          <div className="flex items-center gap-2 text-warning text-sm bg-warning-soft p-3 rounded-lg border border-warning-line">
+            <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>
               {isBangla
                 ? 'অর্ডারটি বাতিল করলে আপনার সংরক্ষিত পণ্যের স্টক পুনরায় ফিরে আসবে।'
@@ -201,7 +180,7 @@ export function OrderHistoryCard({ order, onCancelOrder }: OrderHistoryCardProps
           </div>
 
           <div>
-            <label htmlFor="order-history-card-1" className="text-xs font-medium text-content-primary block mb-1">
+            <label htmlFor="order-history-card-1" className="text-sm font-medium text-content-primary block mb-1">
               {isBangla ? 'বাতিলের কারণ লিখুন' : 'Reason for Cancellation'}
             </label>
             <Textarea id="order-history-card-1"

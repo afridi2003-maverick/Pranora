@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useId, useRef } from 'react';
 import { X } from 'lucide-react';
 
 export interface ModalProps {
@@ -12,6 +12,80 @@ export interface ModalProps {
   className?: string;
 }
 
+const FOCUSABLE =
+  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+/** Open dialogs, the newest last. Only the newest answers the keyboard. */
+const openPanels: HTMLElement[] = [];
+
+/** Moves focus into the dialog, keeps Tab inside it, and gives focus back when it closes. */
+function useDialogFocus(isOpen: boolean, onClose: () => void) {
+  const panelRef = useRef<HTMLDivElement>(null);
+  // Callers pass a new function on every render. Kept here, it does not restart the effect below,
+  // which would move focus on every key press.
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
+
+  // Read while rendering: a child with autoFocus takes focus before the effect runs
+  const openerRef = useRef<Element | null>(null);
+  const wasOpen = useRef(false);
+  if (isOpen !== wasOpen.current) {
+    wasOpen.current = isOpen;
+    if (isOpen && typeof document !== 'undefined') openerRef.current = document.activeElement;
+  }
+
+  useEffect(() => {
+    const panel = panelRef.current;
+    if (!isOpen || !panel) return;
+
+    const isInside = () => panel.contains(document.activeElement);
+    // When this dialog replaces another, that one has just given focus back to its own opener
+    const opener =
+      isInside() || document.activeElement === document.body
+        ? openerRef.current
+        : document.activeElement;
+    if (!isInside()) panel.focus();
+
+    openPanels.push(panel);
+    document.body.style.overflow = 'hidden';
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (openPanels[openPanels.length - 1] !== panel) return;
+      if (e.key === 'Escape') {
+        closeRef.current();
+        return;
+      }
+      if (e.key !== 'Tab') return;
+      const stops = Array.from(panel.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(
+        (element) => element.getClientRects().length > 0
+      );
+      const first = stops[0];
+      const last = stops[stops.length - 1];
+      const active = document.activeElement;
+      if (!first || !last) {
+        e.preventDefault();
+        panel.focus();
+      } else if (e.shiftKey && (active === first || active === panel || !isInside())) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && (active === last || !isInside())) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      openPanels.splice(openPanels.indexOf(panel), 1);
+      if (openPanels.length === 0) document.body.style.overflow = '';
+      if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
+    };
+  }, [isOpen]);
+
+  return panelRef;
+}
+
 export const Modal: React.FC<ModalProps> = ({
   isOpen,
   onClose,
@@ -22,21 +96,8 @@ export const Modal: React.FC<ModalProps> = ({
   variant = 'center',
   className = '',
 }) => {
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && isOpen) {
-        onClose();
-      }
-    };
-    if (isOpen) {
-      document.body.style.overflow = 'hidden';
-      window.addEventListener('keydown', handleKeyDown);
-    }
-    return () => {
-      document.body.style.overflow = '';
-      window.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [isOpen, onClose]);
+  const panelRef = useDialogFocus(isOpen, onClose);
+  const id = useId();
 
   if (!isOpen) return null;
 
@@ -48,10 +109,14 @@ export const Modal: React.FC<ModalProps> = ({
       onClick={onClose}
     >
       <div
+        ref={panelRef}
         role="dialog"
         aria-modal="true"
+        aria-labelledby={title ? `${id}-title` : undefined}
+        aria-describedby={description ? `${id}-description` : undefined}
+        tabIndex={-1}
         onClick={(e) => e.stopPropagation()}
-        className={`w-full bg-app-card text-content-primary shadow-3 border border-stroke-subtle flex flex-col transition-all duration-200 max-h-[90vh] overflow-hidden
+        className={`w-full bg-app-card text-content-primary shadow-3 border border-stroke-subtle flex flex-col transition-all duration-200 focus:outline-none max-h-[90vh] overflow-hidden
           ${
             isSheet
               ? 'rounded-t-2xl sm:rounded-2xl max-w-lg mt-auto sm:my-auto'
@@ -67,8 +132,16 @@ export const Modal: React.FC<ModalProps> = ({
 
         <div className="flex items-center justify-between p-4 sm:p-5 border-b border-stroke-subtle">
           <div>
-            {title && <h2 className="text-lg font-bold leading-tight">{title}</h2>}
-            {description && <p className="text-xs text-content-secondary mt-0.5">{description}</p>}
+            {title && (
+              <h2 id={`${id}-title`} className="text-lg font-bold leading-tight">
+                {title}
+              </h2>
+            )}
+            {description && (
+              <p id={`${id}-description`} className="text-xs text-content-secondary mt-0.5">
+                {description}
+              </p>
+            )}
           </div>
           <button
             type="button"

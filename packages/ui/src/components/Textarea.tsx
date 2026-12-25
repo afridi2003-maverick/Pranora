@@ -13,6 +13,9 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
   ({ label, helperText, error, maxLength, currentLength, disabled, className = '', id, ...props }, ref) => {
     const generatedId = React.useId();
     const textareaId = id || generatedId;
+    const noteId = `${textareaId}-note`;
+    const describedBy =
+      [props['aria-describedby'], (error || helperText) && noteId].filter(Boolean).join(' ') || undefined;
 
     return (
       <div className="w-full flex flex-col gap-1.5 text-left">
@@ -42,6 +45,8 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
               ${className}
             `}
             {...props}
+            aria-invalid={error ? true : props['aria-invalid']}
+            aria-describedby={describedBy}
           />
           {error && (
             <span className="absolute top-3 right-3 text-danger pointer-events-none">
@@ -51,11 +56,11 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
         </div>
 
         {error ? (
-          <p className="text-xs text-danger font-medium">
+          <p id={noteId} className="text-xs text-danger font-medium">
             {error}
           </p>
         ) : helperText ? (
-          <p className="text-xs text-content-secondary">{helperText}</p>
+          <p id={noteId} className="text-xs text-content-secondary">{helperText}</p>
         ) : null}
       </div>
     );

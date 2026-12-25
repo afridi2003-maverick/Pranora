@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useLocale } from '@pranora/i18n';
-import { Button, Card } from '@pranora/ui';
+import { Button, Card, Check, Search, Siren } from '@pranora/ui';
 import { AnimalReportForm } from '../../../../features/rescue';
 import {
   createAnimalReport,
@@ -71,8 +71,6 @@ export default function RescueReportPage() {
   const { t, isBangla, locale } = useLocale();
   const { supabase, user, isLive, isAuthenticated, isLoading } = useSession();
   const isInDashboard = useWorkRole() !== null;
-  // Inside the dashboard, the page heading is the h1
-  const Title = isInDashboard ? 'h2' : 'h1';
   const [pets, setPets] = useState<PetRow[]>([]);
   const [submittedReportId, setSubmittedReportId] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -128,22 +126,24 @@ export default function RescueReportPage() {
 
   return (
     <div className="text-content-primary">
-      {isInDashboard && (
-        <div className="mb-6">
+      <div className="mb-6">
+        {isInDashboard ? (
           <PageHeading
             title={t('dash-work:rescuer.reportPage.title')}
             text={t('dash-work:rescuer.reportPage.text')}
           />
-        </div>
-      )}
+        ) : (
+          <PageHeading title={t('rescue:report.title')} text={t('rescue:report.subtitle')} />
+        )}
+      </div>
       {/* Emergency Notice Banner */}
       <div className="mb-6 p-4 rounded-xl border border-danger-line bg-danger-soft flex items-start gap-3">
-        <span className="text-2xl flex-shrink-0">🚨</span>
+        <Siren className="h-6 w-6 shrink-0 text-danger" aria-hidden="true" />
         <div>
           <h2 className="text-sm font-bold text-danger">
             {isBangla ? 'জরুরি উদ্ধার ও প্রাথমিক সতর্কতা' : 'Urgent Emergency Notice'}
           </h2>
-          <p className="text-xs text-danger mt-0.5">
+          <p className="text-sm text-danger mt-0.5">
             {isBangla
               ? 'প্রাণীর জীবন যদি অবিলম্বে ঝুঁকিপূর্ণ হয় তবে জাতীয় জরুরি সেবা ৯৯৯ অথবা নিকটস্থ ভেটেরিনারি হাসপাতালে তাৎক্ষণিক কল করুন।'
               : 'If an animal is critically wounded or facing immediate life threat, contact emergency helpline (999) or local vet directly.'}
@@ -153,19 +153,19 @@ export default function RescueReportPage() {
 
       {submittedReportId ? (
         <Card className="p-8 text-center max-w-xl mx-auto border-stroke-medium bg-app-card shadow-sm">
-          <div className="w-16 h-16 bg-app-tinted text-accent rounded-full flex items-center justify-center text-3xl mx-auto mb-4">
-            ✓
+          <div className="w-16 h-16 bg-app-tinted text-accent rounded-full flex items-center justify-center mx-auto mb-4">
+            <Check className="h-8 w-8" aria-hidden="true" />
           </div>
-          <Title className="text-2xl font-bold text-accent mb-2">
+          <h2 className="text-2xl font-bold text-accent mb-2">
             {isBangla ? 'রিপোর্টটি সফলভাবে জমা হয়েছে' : 'Report Submitted Successfully'}
-          </Title>
+          </h2>
           <p className="text-sm text-content-secondary mb-4">
             {isBangla
               ? 'আমাদের দল ও নিকটস্থ রেসকিউ স্বেচ্ছাসেবকরা অবিলম্বে তথ্যটি যাচাই করবেন।'
               : 'Our verified responder network and local shelters have been notified for review.'}
           </p>
 
-          <div className="inline-block px-4 py-2 bg-app-elevated rounded-lg text-xs font-mono text-content-primary mb-6">
+          <div className="inline-block px-4 py-2 bg-app-elevated rounded-lg break-all text-sm font-mono text-content-primary mb-6">
             {isBangla ? 'রিপোর্ট ট্র্যাকিং আইডি: ' : 'Report ID: '}
             <span className="font-bold">{submittedReportId}</span>
           </div>
@@ -175,7 +175,8 @@ export default function RescueReportPage() {
               variant="primary"
               onClick={() => router.push(`/${locale}/rescue/status?id=${submittedReportId}`)}
             >
-              🔍 {isBangla ? 'অগ্রগতি ট্র্যাক করুন' : 'Track Status'}
+              <Search className="h-4 w-4" aria-hidden="true" />
+              {isBangla ? 'অগ্রগতি ট্র্যাক করুন' : 'Track Status'}
             </Button>
             <Button variant="secondary" onClick={handleReset}>
               {isBangla ? 'নতুন রিপোর্ট করুন' : 'Submit Another Report'}
@@ -183,20 +184,7 @@ export default function RescueReportPage() {
           </div>
         </Card>
       ) : (
-        <div className="bg-app-card rounded-2xl border border-stroke-subtle shadow-sm p-6 sm:p-8">
-          {!isInDashboard && (
-            <div className="mb-6 pb-4 border-b border-stroke-subtle">
-              <h1 className="text-2xl font-bold text-content-primary">
-                🐾 {isBangla ? 'প্রাণীর রিপোর্ট দাখিল করুন' : 'Report an Animal'}
-              </h1>
-              <p className="text-sm text-content-secondary mt-1">
-                {isBangla
-                  ? 'আহত, হারিয়ে যাওয়া, খুঁজে পাওয়া বা পরিত্যক্ত যেকোনো প্রাণীর বিবরণ জমা দিন।'
-                  : 'Report injured, lost, found, or abandoned animals to activate local rescue and volunteer networks.'}
-              </p>
-            </div>
-          )}
-
+        <div className="bg-app-card rounded-2xl border border-stroke-subtle p-5 shadow-1 sm:p-6">
           {isLive && !isLoading && !isAuthenticated && (
             <SignInNotice message={t('rescue:report.signIn')} className="mb-6" />
           )}
