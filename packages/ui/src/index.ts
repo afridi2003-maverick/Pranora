@@ -55,6 +55,7 @@ export {
   RotateCcw,
   Settings,
   Smartphone,
+  Download,
   Users,
   Wallet,
   Scissors,

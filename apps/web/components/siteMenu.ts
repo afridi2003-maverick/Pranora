@@ -17,7 +17,7 @@ export interface SiteLink {
 export type SiteMenu = 'landing' | 'dashboard' | 'site';
 
 /** Landing page sections with a menu link, in the order of the page, so the highlight moves one way. */
-export const LANDING_SECTIONS = ['emergency-info', 'all-services', 'faq'] as const;
+export const LANDING_SECTIONS = ['emergency-info', 'all-services', 'faq', 'get-app'] as const;
 
 export function landingLinks(locale: string): SiteLink[] {
   return [
@@ -25,6 +25,7 @@ export function landingLinks(locale: string): SiteLink[] {
     { href: `/${locale}#emergency-info`, bn: 'জরুরি তথ্য', en: 'Emergency Info', section: 'emergency-info' },
     { href: `/${locale}#all-services`, bn: 'সেবাসমূহ', en: 'Services', section: 'all-services' },
     { href: `/${locale}#faq`, bn: 'প্রশ্নোত্তর', en: 'FAQ', section: 'faq' },
+    { href: `/${locale}#get-app`, bn: 'অ্যাপ', en: 'Get the app', section: 'get-app' },
   ];
 }
 

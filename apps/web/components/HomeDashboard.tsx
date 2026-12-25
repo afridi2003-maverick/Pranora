@@ -6,7 +6,7 @@ import Image from 'next/image';
 import { useLocale } from '@pranora/i18n';
 import { BiText } from './BiText';
 import { HeroHeadline } from './HeroHeadline';
-import { ArrowUpRight, Sparkles, HeartHandshake, Siren, CalendarCheck, FileText } from '@pranora/ui';
+import { ArrowUpRight, Smartphone, Sparkles, HeartHandshake, Siren, CalendarCheck, FileText } from '@pranora/ui';
 import { ServicesSection } from './ServicesSection';
 import { ScrollStatement } from './ScrollStatement';
 import { AeoFaqSection } from './AeoFaqSection';
@@ -41,7 +41,7 @@ const HERO_MEDIA = {
 } as const;
 
 export function HomeDashboard() {
-  const { locale, isBangla } = useLocale();
+  const { t, locale, isBangla } = useLocale();
   const { isAuthenticated, profile, user } = useSession();
 
   return (
@@ -170,6 +170,15 @@ export function HomeDashboard() {
                   >
                     <span><BiText bn="সেবাসমূহ দেখুন" en="Explore Services" /></span>
                   </Link>
+
+                  {/* On larger screens the header has this link */}
+                  <a
+                    href="#get-app"
+                    className="inline-flex min-h-[48px] items-center gap-2 px-2 text-sm font-semibold text-white underline underline-offset-4 lg:hidden"
+                  >
+                    <Smartphone className="h-5 w-5" aria-hidden="true" />
+                    {t('common:getApp.link')}
+                  </a>
                 </div>
               </div>
             </div>
