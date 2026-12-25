@@ -53,5 +53,46 @@
     "title": "Try a demo",
     "note": "Sample data only. No account needed.",
     "started": "Demo opened with sample data"
+  },
+  "apply": {
+    "title": "Your roles",
+    "intro": "One account can hold several roles. An admin checks every application.",
+    "roles": {
+      "owner": {
+        "name": "Pet owner",
+        "text": "Pet profiles, vaccines, bookings and shopping."
+      },
+      "rescuer": {
+        "name": "Rescuer",
+        "text": "Take calls for injured animals near you."
+      },
+      "vet": {
+        "name": "Veterinarian",
+        "text": "See patients, write prescriptions and give online consultations."
+      },
+      "shelter": {
+        "name": "Shelter",
+        "text": "House rescued animals and manage adoption applications."
+      },
+      "provider": {
+        "name": "Clinic, pet shop or other service",
+        "text": "Take bookings, sell products, or offer grooming and other services."
+      }
+    },
+    "status": {
+      "verified": "Active",
+      "pending": "Being reviewed",
+      "rejected": "Not approved",
+      "suspended": "Suspended"
+    },
+    "contact": "See your notifications for the reason. Contact us to apply again.",
+    "apply": "Apply",
+    "register": "Register",
+    "confirm": "Your application goes to an admin. We may contact you on the phone number in your profile to check it.",
+    "send": "Send application",
+    "cancel": "Go back",
+    "sent": "Application sent. You will get a notification when it is decided.",
+    "hintTitle": "Are you a rescuer, vet, shelter or shop?",
+    "hintText": "Apply for a role to get a dashboard for your work."
   }
 }

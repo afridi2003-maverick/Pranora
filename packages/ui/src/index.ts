@@ -60,6 +60,7 @@ export {
   Tractor,
   House,
   Plus,
+  Store,
   LayoutGrid,
   LogOut,
   TrendingUp,
