@@ -225,7 +225,9 @@ const HANDOFF_PATTERNS_BN = [
   /মানুষ/i,
   /বিশেষজ্ঞ/i,
   /ডাক্তার/i,
-  /কল/i,
+  // "কল" (call) only as a standalone word — not inside চকলেট, সকল, নকল, কলা, কলেজ…
+  // (Bengali-letter boundaries; no lookbehind, so it stays Hermes-safe on Expo.)
+  /(?:^|[^\u0980-\u09ff])কল(?![\u0980-\u09ff])/,
   /ভেটেরিনার/i,
   /পশু\s*চিকিৎসক/i,
   /সাপোর্ট/i,

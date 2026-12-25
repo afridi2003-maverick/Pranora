@@ -30,6 +30,12 @@ test('AI RAG: a vet-route (health) topic also routes the user to a vet', () => {
 
 // ── Safety ordering & the hard rule hold with retrieval in place ──────────────
 
+test('AI RAG: a chocolate question now reaches retrieval (no false handoff)', () => {
+  const reply = generateAssistantReply('কুকুর চকলেট বা পেঁয়াজ খেলে কী হয়?', 'bn');
+  assert.equal(reply.emergency_flag, false);
+  assert.match(reply.content, /সূত্র/); // grounded retrieval answer, not the handoff reply
+});
+
 test('AI RAG: emergencies still win over retrieval', () => {
   const reply = generateAssistantReply('my cat ate rat poison', 'en');
   assert.equal(reply.emergency_flag, true);
