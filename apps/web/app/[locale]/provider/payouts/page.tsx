@@ -10,7 +10,7 @@ import React, { useState } from 'react';
 import { formatCurrency, formatDate, formatNumber, useLocale } from '@pranora/i18n';
 import { Button, Card, Chip } from '@pranora/ui';
 import {
-  getMyClinic,
+  getMyBusiness,
   getProviderEarnings,
   requestProviderPayout,
   listProviderPayouts,
@@ -26,6 +26,7 @@ import {
   FilterTabs,
   PageHeading,
   StatCard,
+  useWorkRole,
 } from '../../../../components/dashboard';
 import { LoadGate } from '../../../../components/LoadGate';
 import { useToast } from '../../../../components/ToastProvider';
@@ -52,19 +53,21 @@ export default function ProviderPayoutsPage() {
   const { t, locale } = useLocale();
   const { supabase, isLive } = useSession();
   const { showToast } = useToast();
+  // The doctor and shop menus both open this page, each for its own business
+  const role = useWorkRole();
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>('all');
   const [page, setPage] = useState(0);
   const [isRequesting, setIsRequesting] = useState(false);
   const [{ summary, payouts }, , loadState] = useLiveData<PayoutData>(
     async (client) => {
-      const clinic = await getMyClinic(client);
-      if (!clinic) return { summary: null, payouts: [] };
+      const business = await getMyBusiness(client, role === 'vendor' ? 'shop' : 'clinic');
+      if (!business) return { summary: null, payouts: [] };
       const [summary, payouts] = await Promise.all([
-        getProviderEarnings(client, clinic.provider.id),
-        listProviderPayouts(client, clinic.provider.id),
+        getProviderEarnings(client, business.id),
+        listProviderPayouts(client, business.id),
       ]);
       return {
-        summary: { ...summary, providerId: clinic.provider.id },
+        summary: { ...summary, providerId: business.id },
         payouts,
       };
     },
@@ -74,6 +77,7 @@ export default function ProviderPayoutsPage() {
         const { earnings, payouts } = demoWork();
         return { summary: { ...earnings }, payouts: [...payouts] };
       },
+      deps: [role],
     }
   );
   const matching = payouts.filter((payout) => filter === 'all' || payout.status === filter);

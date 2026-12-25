@@ -7,6 +7,21 @@ export function isDoctorProviderType(type: string | null | undefined): boolean {
   return DOCTOR_PROVIDER_TYPES.includes(type ?? '');
 }
 
+/**
+ * Which of a person's businesses (oldest first) a page is about. Shop pages use the pet shop.
+ * Doctor pages use the clinic, or another business that takes bookings, but never the shop.
+ */
+export function pickBusiness<T extends { type: string }>(
+  businesses: T[],
+  kind: 'clinic' | 'shop'
+): T | null {
+  const isShop = (b: T) => b.type === 'pet_shop';
+  if (kind === 'shop') return businesses.find(isShop) ?? null;
+  return (
+    businesses.find((b) => isDoctorProviderType(b.type)) ?? businesses.find((b) => !isShop(b)) ?? null
+  );
+}
+
 export interface Page<T> {
   items: T[];
   hasMore: boolean;

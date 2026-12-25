@@ -13,12 +13,16 @@ import {
   completeBooking,
   markNoShow,
   recordCashPayment,
+  countProviderBookings,
+  toPage,
   type BookingDetails,
   type BookingStatus,
+  type Page,
   type TypedSupabaseClient,
 } from '@pranora/api';
 import { useSession } from '../../hooks/useSession';
 import { useLiveData } from '../../hooks/useLiveData';
+import { useStepBack } from '../../hooks/useStepBack';
 import { EmptyState, FilterTabs, PageHeading } from '../../components/dashboard';
 import { LoadGate } from '../../components/LoadGate';
 import { useToast } from '../../components/ToastProvider';
@@ -50,8 +54,22 @@ const TABS = {
 } satisfies Record<string, BookingStatus[]>;
 
 type Tab = keyof typeof TABS;
+type Counts = Record<Tab, number>;
 
+const TAB_NAMES = Object.keys(TABS) as Tab[];
 const PAGE_SIZE = 20;
+
+interface BookingsData extends Page<BookingDetails> {
+  hasClinic: boolean;
+  counts: Counts;
+}
+
+const NO_BOOKINGS: BookingsData = {
+  hasClinic: true,
+  items: [],
+  hasMore: false,
+  counts: { pending: 0, confirmed: 0, inProgress: 0, completed: 0 },
+};
 
 export function ProviderBookings() {
   const { t, isBangla, locale } = useLocale();
@@ -60,37 +78,55 @@ export function ProviderBookings() {
   const { showToast } = useToast();
   const [tab, setTab] = useState<Tab>('pending');
   const [page, setPage] = useState(0);
-  const [{ hasClinic, bookings }, setData, loadState] = useLiveData<{
-    hasClinic: boolean;
-    bookings: BookingDetails[];
-  }>(
+  const [{ hasClinic, items, hasMore, counts }, , loadState] = useLiveData<BookingsData>(
     async (client) => {
       const clinic = await getMyClinic(client);
-      if (!clinic) return { hasClinic: false, bookings: [] };
+      if (!clinic) return { ...NO_BOOKINGS, hasClinic: false };
+      const locationId = clinic.location.id;
+      const [rows, ...totals] = await Promise.all([
+        listProviderBookings(client, locationId, {
+          statuses: TABS[tab],
+          newestFirst: tab === 'completed',
+          // One more than a page, to know whether another follows
+          limit: PAGE_SIZE + 1,
+          offset: page * PAGE_SIZE,
+        }),
+        ...TAB_NAMES.map((value) => countProviderBookings(client, locationId, TABS[value])),
+      ]);
       return {
         hasClinic: true,
-        bookings: await listProviderBookings(client, clinic.location.id),
+        ...toPage(rows, PAGE_SIZE),
+        counts: Object.fromEntries(TAB_NAMES.map((value, i) => [value, totals[i]!])) as Counts,
       };
     },
     {
-      empty: { hasClinic: true, bookings: [] },
-      sample: () => ({ hasClinic: true, bookings: [...demoWork().bookings] }),
+      empty: NO_BOOKINGS,
+      sample: () => {
+        const inTab = (value: Tab) =>
+          demoWork().bookings.filter((b) => (TABS[value] as BookingStatus[]).includes(b.status));
+        const rows = inTab(tab).sort((a, b) =>
+          (a.startsAt ?? '').localeCompare(b.startsAt ?? '')
+        );
+        if (tab === 'completed') rows.reverse();
+        return {
+          hasClinic: true,
+          ...toPage(rows.slice(page * PAGE_SIZE), PAGE_SIZE),
+          counts: Object.fromEntries(
+            TAB_NAMES.map((value) => [value, inTab(value).length])
+          ) as Counts,
+        };
+      },
+      deps: [tab, page],
     }
   );
+  useStepBack(loadState.status, items.length, page, setPage);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [declining, setDeclining] = useState<BookingDetails | null>(null);
   const [collecting, setCollecting] = useState<BookingDetails | null>(null);
   const [absent, setAbsent] = useState<BookingDetails | null>(null);
   const [receipt, setReceipt] = useState<BookingDetails | null>(null);
 
-  const inTab = (value: Tab) =>
-    bookings.filter((b) => (TABS[value] as BookingStatus[]).includes(b.status));
-  const matching = inTab(tab);
-  // Answering the last booking on a page must not leave an empty one
-  const shownPage = Math.min(page, Math.max(0, Math.ceil(matching.length / PAGE_SIZE) - 1));
-  const shown = matching.slice(shownPage * PAGE_SIZE, (shownPage + 1) * PAGE_SIZE);
-
-  /** Saves a change and shows it in the list. Returns false when it was not saved. */
+  /** Saves a change and loads the list again. Returns false when it was not saved. */
   async function change(
     booking: BookingDetails,
     result: Partial<BookingDetails>,
@@ -101,10 +137,7 @@ export function ProviderBookings() {
     try {
       if (isLive) await save(supabase);
       else changeDemoBooking(booking.id, result);
-      setData((prev) => ({
-        ...prev,
-        bookings: prev.bookings.map((b) => (b.id === booking.id ? { ...b, ...result } : b)),
-      }));
+      loadState.reload();
       showToast({ type: 'success', message });
       return true;
     } catch (err: unknown) {
@@ -164,20 +197,20 @@ export function ProviderBookings() {
           setPage(0);
           setTab(value);
         }}
-        options={(Object.keys(TABS) as Tab[]).map((value) => ({
+        options={TAB_NAMES.map((value) => ({
           value,
-          label: `${t(`booking:provider.tabs.${value}`)} (${formatNumber(inTab(value).length, locale)})`,
+          label: `${t(`booking:provider.tabs.${value}`)} (${formatNumber(counts[value], locale)})`,
         }))}
       />
 
       <LoadGate state={loadState}>
         {!hasClinic ? (
           <NoClinicNotice />
-        ) : shown.length === 0 ? (
+        ) : items.length === 0 ? (
           <EmptyState title={t(`booking:provider.empty.${tab}`)} />
         ) : (
           <ul className="space-y-3">
-            {shown.map((booking) => {
+            {items.map((booking) => {
               const busy = busyId !== null;
               const service =
                 (isBangla ? booking.serviceNameBn : booking.serviceNameEn) ??
@@ -310,8 +343,8 @@ export function ProviderBookings() {
           </ul>
         )}
         <PagerButtons
-          page={shownPage}
-          hasMore={matching.length > (shownPage + 1) * PAGE_SIZE}
+          page={page}
+          hasMore={hasMore}
           onChange={setPage}
         />
       </LoadGate>
