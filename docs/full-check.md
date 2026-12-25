@@ -24,7 +24,7 @@ Severity: critical, high, medium, low. Status: **fixed**, **blocked** (what is n
 | 12 | Mobile app: booking, services and health forms | Same as 10 | Dhaka date | UTC date | medium | fixed in code, **not tested** on a phone: no emulator here. Typecheck passes |
 | 13 | `/provider/schedule` | Save a day that ends before it starts, or with a capacity of 0 | A message naming the day | It is refused with a message | medium | fixed earlier |
 | 14 | `/admin/app-release` | Load the page while the request fails | An error with "Try again" | It is shown, and the form stays hidden | medium | fixed earlier |
-| 15 | Dialogs that report errors with a toast | Make a save fail while a dialog is open | The error is readable | To be checked in the browser | medium | open |
+| 15 | Dialogs that report errors with a toast | Make a save fail while a dialog is open | The error is readable | To be checked in the browser | medium | fixed. Checked with a failing request: the message shows above the dialog, which stays open |
 | 16 | `/admin/users` | Type quickly while an old search is still loading | Only the newest result | Old answers are ignored | medium | fixed earlier |
 | 17 | `/admin/users`, `/admin/content`, `/superadmin/audit` | Remove the last item on the last page | The page before it opens | An empty list with "page 3 of 1" | medium | fixed for users and content. Audit entries are never removed, so that list cannot become empty |
 | 18 | `/admin/moderation` | Have more than 20 reports | All can be reached | Pages of 20, counted by the database | medium | fixed earlier |
@@ -35,7 +35,7 @@ Severity: critical, high, medium, low. Status: **fixed**, **blocked** (what is n
 | 23 | `/admin/verifications`, document | Reject a document with a reason | The person can read the reason | It is saved, but nobody is told and no page shows it | medium | fixed. The owner gets a notification with the reason |
 | 24 | `/onboarding/roles` | Apply again after a rejection | Possible | The database allows one row for each role and only admins may change it | medium | open |
 | 25 | `/dashboard/vendor/products` | Type in the product form, then press Escape or click outside | A question before it closes | It asks first and keeps the text | medium | fixed earlier |
-| 26 | `Modal` and `Toast` in `packages/ui` | Tab to the close button in Bangla | Bangla name, 48 px | English name, 32 px | medium | open |
+| 26 | `Modal` and `Toast` in `packages/ui` | Tab to the close button in Bangla | Bangla name, 48 px | English name, 32 px | medium | fixed |
 | 27 | Dialogs built by hand on 9 pages | Open one, press Tab and Escape | Focus stays inside, Escape closes | Focus stays on the page behind | medium | open |
 | 28 | 11 older pages | Use a screen reader on the fields | Every field has a name, ids are unique | Repeated ids and fields without a name | medium | open |
 | 29 | Older pages | Measure buttons and fields | At least 48 px | 16 to 46 px | medium | open |

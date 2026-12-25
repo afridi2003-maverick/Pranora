@@ -1,5 +1,6 @@
 export * from './tokens';
 export * from './components';
+export { UiLocaleProvider } from './UiLocale';
 export {
   Stethoscope,
   Syringe,

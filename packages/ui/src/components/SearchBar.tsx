@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Search, X } from 'lucide-react';
+import { useUiText } from '../UiLocale';
 
 export interface SearchBarProps extends React.InputHTMLAttributes<HTMLInputElement> {
   onClear?: () => void;
@@ -10,12 +11,14 @@ export const SearchBar: React.FC<SearchBarProps> = ({
   value,
   onChange,
   onClear,
-  placeholder = 'সার্চ করুন / Search...',
+  placeholder: givenPlaceholder,
   shortcutHint,
   className = '',
   disabled,
   ...props
 }) => {
+  const text = useUiText();
+  const placeholder = givenPlaceholder ?? text('সার্চ করুন...', 'Search...');
   const [internalVal, setInternalVal] = useState(value || '');
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -41,6 +44,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
         value={value !== undefined ? value : internalVal}
         onChange={handleChange}
         placeholder={placeholder}
+        aria-label={placeholder}
         disabled={disabled}
         className="w-full min-h-[48px] pl-10 pr-16 py-2.5 rounded-pill text-base bg-app-card text-content-primary border border-stroke-subtle
           placeholder:text-content-secondary hover:border-stroke-medium focus:outline-none focus:ring-2 focus:ring-stroke-focus focus:border-transparent
@@ -53,8 +57,8 @@ export const SearchBar: React.FC<SearchBarProps> = ({
           <button
             type="button"
             onClick={handleClear}
-            className="p-1 rounded-full text-content-secondary hover:text-content-primary hover:bg-app-tinted transition-colors"
-            aria-label="Clear search"
+            className="-mr-3.5 inline-flex h-12 w-12 items-center justify-center rounded-full text-content-secondary hover:text-content-primary hover:bg-app-tinted transition-colors"
+            aria-label={text('লেখা মুছুন', 'Clear search')}
           >
             <X className="w-4 h-4" />
           </button>

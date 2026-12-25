@@ -1,5 +1,6 @@
 import React from 'react';
 import { Loader2 } from 'lucide-react';
+import { useUiText } from '../UiLocale';
 
 export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: 'primary' | 'secondary' | 'ghost' | 'danger' | 'lime';
@@ -23,6 +24,7 @@ export const Button: React.FC<ButtonProps> = ({
   className = '',
   ...props
 }) => {
+  const text = useUiText();
   const isDisabled = disabled || isLoading;
 
   // Base classes with 44px+ tap target enforcement
@@ -70,7 +72,7 @@ export const Button: React.FC<ButtonProps> = ({
       {isLoading ? (
         <>
           <Loader2 className="w-5 h-5 animate-spin" />
-          {size !== 'fab' && <span>লোড হচ্ছে... / Loading...</span>}
+          {size !== 'fab' && <span>{text('লোড হচ্ছে...', 'Loading...')}</span>}
         </>
       ) : (
         <>

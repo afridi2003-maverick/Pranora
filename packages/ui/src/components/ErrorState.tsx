@@ -1,6 +1,7 @@
 import React from 'react';
 import { AlertCircle, RotateCcw } from 'lucide-react';
 import { Button } from './Button';
+import { useUiText } from '../UiLocale';
 
 export interface ErrorStateProps {
   title?: string;
@@ -14,15 +15,24 @@ export interface ErrorStateProps {
 }
 
 export const ErrorState: React.FC<ErrorStateProps> = ({
-  title = 'কিছু সমস্যা হয়েছে / Something went wrong',
-  description = 'অনুগ্রহ করে পুনরায় চেষ্টা করুন বা ইন্টারনেট সংযোগ পরীক্ষা করুন। / Please try again or check your internet connection.',
+  title: givenTitle,
+  description: givenDescription,
   icon,
   variant = 'card',
-  actionText = 'আবার চেষ্টা করুন / Retry',
+  actionText: givenActionText,
   onRetry,
   errorDetails,
   className = '',
 }) => {
+  const text = useUiText();
+  const title = givenTitle ?? text('কিছু সমস্যা হয়েছে', 'Something went wrong');
+  const description =
+    givenDescription ??
+    text(
+      'অনুগ্রহ করে পুনরায় চেষ্টা করুন বা ইন্টারনেট সংযোগ পরীক্ষা করুন।',
+      'Please try again or check your internet connection.'
+    );
+  const actionText = givenActionText ?? text('আবার চেষ্টা করুন', 'Retry');
   const defaultIcon = <AlertCircle className="w-8 h-8 text-danger" />;
 
   if (variant === 'inline') {

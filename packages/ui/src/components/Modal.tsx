@@ -1,5 +1,6 @@
 import React, { useEffect, useId, useRef } from 'react';
 import { X } from 'lucide-react';
+import { useUiText } from '../UiLocale';
 
 export interface ModalProps {
   isOpen: boolean;
@@ -98,6 +99,7 @@ export const Modal: React.FC<ModalProps> = ({
 }) => {
   const panelRef = useDialogFocus(isOpen, onClose);
   const id = useId();
+  const text = useUiText();
 
   if (!isOpen) return null;
 
@@ -138,7 +140,7 @@ export const Modal: React.FC<ModalProps> = ({
               </h2>
             )}
             {description && (
-              <p id={`${id}-description`} className="text-xs text-content-secondary mt-0.5">
+              <p id={`${id}-description`} className="text-sm text-content-secondary mt-0.5">
                 {description}
               </p>
             )}
@@ -146,8 +148,8 @@ export const Modal: React.FC<ModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-full text-content-secondary hover:text-content-primary hover:bg-app-tinted transition-colors cursor-pointer"
-            aria-label="Close dialog"
+            className="-my-2 -mr-2 inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-content-secondary hover:text-content-primary hover:bg-app-tinted transition-colors cursor-pointer"
+            aria-label={text('বন্ধ করুন', 'Close')}
           >
             <X className="w-5 h-5" />
           </button>
