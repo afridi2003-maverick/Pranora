@@ -12,8 +12,6 @@ import { Button, Card, Chip, FileText, Modal, Textarea, User } from '@pranora/ui
 import {
   listPendingProviders,
   listPendingRoleRequests,
-  verifyProviderDocument,
-  verifyRoleRequest,
   type VerifiableRole,
   type PendingRoleRequest,
   type ProviderPendingDoc,
@@ -274,7 +272,7 @@ const ROLE_FILTERS: Array<{ key: VerifiableRole | 'all'; labelBn: string; labelE
 export default function AdminVerificationsPage() {
   const { locale } = useLocale();
   const isBn = locale === 'bn';
-  const { supabase, user, isLive } = useSession();
+  const { authFetch, user, isLive } = useSession();
 
   const [activeTab, setActiveTab] = useState<'roles' | 'providers'>('roles');
   const [roleFilter, setRoleFilter] = useState<VerifiableRole | 'all'>('all');
@@ -318,20 +316,23 @@ export default function AdminVerificationsPage() {
     setModalOpen(true);
   }
 
+  /** Goes through our server, which may also send the notice with the reason. */
+  async function decide(target: Record<string, string>) {
+    if (!isLive) return;
+    const res = await authFetch('/api/admin/verifications', {
+      method: 'POST',
+      body: JSON.stringify({ ...target, action: pendingAction?.action }),
+    });
+    if (!res.ok) throw new Error();
+  }
+
   async function handleConfirm(note: string) {
     if (!pendingAction || !user) return;
     setActionLoading(true);
     try {
       if (pendingAction.type === 'role') {
         const req = pendingAction.target as PendingRoleRequest;
-        if (isLive)
-          await verifyRoleRequest(supabase, {
-            userId: req.user_id,
-            role: req.role,
-            action: pendingAction.action,
-            adminId: user.id,
-            note: note || undefined,
-          });
+        await decide({ userId: req.user_id, role: req.role, note });
         const others = roleRequests.filter(
           (r) => !(r.user_id === req.user_id && r.role === req.role)
         );
@@ -339,13 +340,7 @@ export default function AdminVerificationsPage() {
         setQueues((prev) => ({ ...prev, roleRequests: others }));
       } else {
         const doc = pendingAction.target as ProviderPendingDoc;
-        if (isLive)
-          await verifyProviderDocument(supabase, {
-            documentId: doc.id,
-            action: pendingAction.action,
-            adminId: user.id,
-            note: note || undefined,
-          });
+        await decide({ documentId: doc.id, note });
         const others = providerDocs.filter((d) => d.id !== doc.id);
         if (!isLive) demoState().verifications.providerDocs = others;
         setQueues((prev) => ({ ...prev, providerDocs: others }));

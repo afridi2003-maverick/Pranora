@@ -31,8 +31,8 @@ Severity: critical, high, medium, low. Status: **fixed**, **blocked** (what is n
 | 19 | `/provider/bookings` | Have more than 1000 bookings | All can be reached | Pages of 20 | medium | fixed earlier |
 | 20 | `/bookings` | Have more than 1000 bookings of your own | All are listed | The database stops at 1000 | low | fixed |
 | 21 | Doctor pages | Own two clinics | Choose which one to work with | Always the oldest clinic | medium | fixed |
-| 22 | `/admin/verifications`, role | Reject a role with a reason | The person can read the reason | It is sent in the notification | medium | fixed earlier |
-| 23 | `/admin/verifications`, document | Reject a document with a reason | The person can read the reason | It is saved, but nobody is told and no page shows it | medium | open |
+| 22 | `/admin/verifications`, role | Reject a role with a reason | The person can read the reason | It is sent in the notification | medium | fixed. The notice was refused by the database, so it was never sent. Decisions now go through the server |
+| 23 | `/admin/verifications`, document | Reject a document with a reason | The person can read the reason | It is saved, but nobody is told and no page shows it | medium | fixed. The owner gets a notification with the reason |
 | 24 | `/onboarding/roles` | Apply again after a rejection | Possible | The database allows one row for each role and only admins may change it | medium | open |
 | 25 | `/dashboard/vendor/products` | Type in the product form, then press Escape or click outside | A question before it closes | It asks first and keeps the text | medium | fixed earlier |
 | 26 | `Modal` and `Toast` in `packages/ui` | Tab to the close button in Bangla | Bangla name, 48 px | English name, 32 px | medium | open |

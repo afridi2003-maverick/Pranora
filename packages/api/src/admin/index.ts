@@ -258,11 +258,13 @@ const ROLE_LABEL_EN: Record<VerifiableRole, string> = {
 
 /**
  * Approve or reject a role verification request (admin only).
- * Sends an in-app notification to the user.
+ * Sends an in-app notification to the user. The database lets only the service role send one, so
+ * the server passes its own client as `noticeClient`.
  */
 export async function verifyRoleRequest(
   client: TypedSupabaseClient,
-  params: VerifyRoleParams
+  params: VerifyRoleParams,
+  noticeClient: TypedSupabaseClient = client
 ): Promise<void> {
   const { userId, role, action, adminId } = params;
   const reason = params.note?.trim();
@@ -284,19 +286,19 @@ export async function verifyRoleRequest(
   const roleBn = ROLE_LABEL_BN[role];
   const roleEn = ROLE_LABEL_EN[role];
 
-  // Fire-and-forget notification — do not block on failure
-  notify(client, {
+  // The decision is already saved, so a failed notice is only logged
+  await notify(noticeClient, {
     userId,
     templateKey: 'role_verified',
     data: {
       role,
       status: newStatus,
       title_bn: isApproved
-        ? `✅ ${roleBn} ভেরিফিকেশন অনুমোদিত`
-        : `❌ ${roleBn} ভেরিফিকেশন প্রত্যাখ্যাত`,
+        ? `${roleBn} ভেরিফিকেশন অনুমোদিত`
+        : `${roleBn} ভেরিফিকেশন প্রত্যাখ্যাত`,
       title_en: isApproved
-        ? `✅ ${roleEn} Verification Approved`
-        : `❌ ${roleEn} Verification Rejected`,
+        ? `${roleEn} Verification Approved`
+        : `${roleEn} Verification Rejected`,
       body_bn: isApproved
         ? `অভিনন্দন! আপনার ${roleBn} ভূমিকা প্রশাসক কর্তৃক যাচাই করা হয়েছে।`
         : reason
@@ -349,11 +351,11 @@ export async function verifyProvider(
       templateKey: 'role_verified',
       data: {
         title_bn: action === 'approve'
-          ? `✅ ${nameBn} যাচাই সম্পন্ন`
-          : `❌ ${nameBn} যাচাই প্রত্যাখ্যাত`,
+          ? `${nameBn} যাচাই সম্পন্ন`
+          : `${nameBn} যাচাই প্রত্যাখ্যাত`,
         title_en: action === 'approve'
-          ? `✅ ${nameEn} Verified`
-          : `❌ ${nameEn} Verification Rejected`,
+          ? `${nameEn} Verified`
+          : `${nameEn} Verification Rejected`,
         body_bn: action === 'approve'
           ? 'আপনার প্রতিষ্ঠান Pranora-তে যাচাইকৃত হিসেবে তালিকাভুক্ত হয়েছে।'
           : 'আপনার প্রতিষ্ঠানের যাচাই অনুরোধ প্রত্যাখ্যাত হয়েছে।',
@@ -367,25 +369,46 @@ export async function verifyProvider(
 }
 
 /**
- * Update status of a single provider document (admin only).
+ * Update status of a single provider document (admin only). A rejection tells the owner why, with
+ * `noticeClient` as in `verifyRoleRequest`.
  */
 export async function verifyProviderDocument(
   client: TypedSupabaseClient,
-  params: VerifyDocumentParams
+  params: VerifyDocumentParams,
+  noticeClient: TypedSupabaseClient = client
 ): Promise<void> {
   const { documentId, action, adminId, note } = params;
   const newStatus: VerificationStatus = action === 'approve' ? 'verified' : 'rejected';
 
-  const { error } = await client
+  const { data, error } = await client
     .from('provider_documents')
     .update({
       status: newStatus,
       reviewed_by: adminId,
       review_note: note ?? null,
     })
-    .eq('id', documentId);
+    .eq('id', documentId)
+    .select('providers!provider_documents_provider_id_fkey(owner_user_id, name_en, name_bn)')
+    .single();
 
   if (error) throw error;
+
+  const provider = (data as any)?.providers;
+  if (action !== 'reject' || !provider?.owner_user_id) return;
+  const nameBn = provider.name_bn ?? provider.name_en;
+  const nameEn = provider.name_en ?? provider.name_bn;
+  const reason = note?.trim();
+  await notify(noticeClient, {
+    userId: provider.owner_user_id,
+    templateKey: 'role_verified',
+    data: {
+      title_bn: `${nameBn}: একটি কাগজ অনুমোদিত হয়নি`,
+      title_en: `${nameEn}: a document was not approved`,
+      body_bn: reason ? `কারণ: ${reason}` : 'বিস্তারিত জানতে আমাদের সাথে যোগাযোগ করুন।',
+      body_en: reason ? `Reason: ${reason}` : 'Contact us for details.',
+    },
+    channels: ['in_app'],
+  }).catch((err) => console.error('Document notice was not sent', err));
 }
 
 // ─────────────────────────────────────────────
