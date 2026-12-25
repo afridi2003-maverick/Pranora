@@ -20,6 +20,8 @@ const BN_STOP = new Set([
   'যে', 'এই', 'তার', 'হয়', 'হবে', 'না', 'এর', 'আপনার', 'আমার', 'একটি',
   'এটি', 'এটা', 'কোনো', 'কোন', 'যা', 'তা', 'সে', 'আমি', 'আপনি',
   'পোষা', 'পোষ্য', 'প্রাণী', 'প্রাণীর',
+  // Question words: they made "টাকা ফেরত পাব কীভাবে" match any "কীভাবে পাব" title.
+  'কীভাবে', 'কিভাবে', 'পাব', 'চাই', 'কোথায়', 'কোথা', 'কত',
 ]);
 
 const EN_STOP = new Set([
@@ -66,7 +68,8 @@ function stem(token: string): string {
  * removed.
  */
 export function tokenize(text: string): string[] {
-  const matches = text.toLowerCase().match(/[\u0980-\u09ff]+|[a-z0-9]+/g);
+  // NFC gives one form to letters such as য় that keyboards type in two ways.
+  const matches = text.normalize('NFC').toLowerCase().match(/[\u0980-\u09ff]+|[a-z0-9]+/g);
   if (!matches) return [];
 
   const out: string[] = [];

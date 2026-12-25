@@ -1,6 +1,6 @@
 {
   "pageTitle": "AI Assistant",
-  "greeting": "I'm the Pranora assistant. Ask me anything about your pet.",
+  "greeting": "I'm the Pranora AI assistant. Ask me about booking a vet, the pet shop, adoption, rescue or caring for your pet.",
   "placeholder": "Type your question...",
   "send": "Send",
   "thinking": "Thinking...",
@@ -17,6 +17,7 @@
   "denyContext": "No, thanks",
   "sessionLabel": "Conversation",
   "quickPrompts": "Common Questions",
+  "promptServices": "What services does Pranora have?",
   "promptFood": "What food is safe for my pet?",
   "promptVaccine": "When should vaccines be given?",
   "promptGrooming": "How often should I bathe my pet?",

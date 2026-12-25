@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useRef } from 'react';
-import { Platform, Switch, Linking, type FlatList as FlatListInstance } from 'react-native';
+import { Alert, Platform, Switch, Linking, type FlatList as FlatListInstance } from 'react-native';
 import {
   View,
   Text,
@@ -11,10 +11,29 @@ import {
   KeyboardAvoidingView,
 } from '../theme/primitives';
 import { useRouter } from 'expo-router';
+import * as Location from 'expo-location';
 import { useLocale } from '@pranora/i18n';
-import type { PetRow, AIMessageRow, AIConversationRow, EmergencyClinicPreview, ProposedBookingData, HandoffData } from '@pranora/api';
-import { generateAssistantReply, buildPetContextInfo, generateVoiceWaveform, formatVoiceDuration, getRandomVoiceSample } from '@pranora/api';
+import type { PetRow, AIMessageRow, AIConversationRow, EmergencyClinicPreview, ProposedBookingData, HandoffData, AssistantLink } from '@pranora/api';
+import { generateAssistantReply, getNearbyClinics, buildPetContextInfo, generateVoiceWaveform, formatVoiceDuration, getRandomVoiceSample } from '@pranora/api';
 import { PetPicker } from '../pets/PetPicker';
+import { useOpenRoute } from '../../hooks/useOpenRoute';
+import { supabase } from '../../lib/supabase';
+
+/** Used when the phone's position is not available. */
+const DHAKA_CENTER = { lat: 23.8103, lng: 90.4125 };
+/** Connected to the real service, so sample clinics and simulated bookings must not appear. */
+const isLive = supabase !== null;
+
+/** The last known position, only when the user already gave permission. */
+async function getKnownCoords() {
+  try {
+    const { granted } = await Location.getForegroundPermissionsAsync();
+    const position = granted ? await Location.getLastKnownPositionAsync() : null;
+    return position ? { lat: position.coords.latitude, lng: position.coords.longitude } : null;
+  } catch {
+    return null;
+  }
+}
 
 export interface AIChatScreenProps {
   pets?: PetRow[];
@@ -31,10 +50,11 @@ export function AIChatScreen({
   initialMessages = [],
 }: AIChatScreenProps) {
   const router = useRouter();
+  const openRoute = useOpenRoute();
   const { t, locale, isBangla } = useLocale();
 
   const [selectedPet, setSelectedPet] = useState<PetRow | null>(initialSelectedPet ?? pets[0] ?? null);
-  const [sharePetContext, setSharePetContext] = useState<boolean>(true);
+  const [sharePetContext, setSharePetContext] = useState<boolean>(false);
   const [messages, setMessages] = useState<AIMessageRow[]>(() => {
     if (initialMessages.length > 0) return initialMessages;
     return [
@@ -77,6 +97,11 @@ export function AIChatScreen({
   };
 
   const handleStartRecording = () => {
+    // The app has no speech recognition yet. Sending a sample question for a real user would be wrong.
+    if (isLive) {
+      Alert.alert(t('ai:voiceNotSupported'));
+      return;
+    }
     if (recordingTimerRef.current) {
       clearInterval(recordingTimerRef.current);
     }
@@ -98,6 +123,43 @@ export function AIChatScreen({
     // AI-6: Transcribe simulated voice query or random prompt
     const sampleVoicePrompt = getRandomVoiceSample(locale === 'en' ? 'en' : 'bn');
     handleSendMessage(sampleVoicePrompt, true);
+  };
+
+  /** Shows the advice at once, then adds real clinics when they arrive. */
+  const addClinics = async (message: AIMessageRow) => {
+    if (!supabase || (!message.emergency_flag && !message.handoff_data)) return;
+    try {
+      const coords = await getKnownCoords();
+      const rows = await getNearbyClinics(supabase, {
+        ...(coords ?? DHAKA_CENTER),
+        radiusM: 30000,
+        emergency: message.emergency_flag,
+        limit: 3,
+      });
+      const clinics = rows.map((c) => ({
+        locationId: c.locationId,
+        nameBn: c.nameBn ?? c.nameEn ?? '',
+        nameEn: c.nameEn ?? c.nameBn ?? '',
+        addressBn: c.addressBn ?? '',
+        addressEn: c.addressEn ?? '',
+        phone: c.phone ?? '',
+        distanceKm: coords ? `${(c.distanceM / 1000).toFixed(1)} km` : '',
+        isOpen: c.isOpenNow,
+        is24h: c.is24h,
+        lat: c.lat,
+        lng: c.lng,
+      }));
+      setMessages((prev) =>
+        prev.map((m) => {
+          if (m.id !== message.id) return m;
+          return m.emergency_flag
+            ? { ...m, emergency_clinics: clinics }
+            : { ...m, handoff_data: m.handoff_data && { ...m.handoff_data, clinics } };
+        })
+      );
+    } catch {
+      Alert.alert(t('ai:noClinicsFound'));
+    }
   };
 
   const handleSendMessage = (textToSend?: string, isVoice: boolean = false) => {
@@ -146,7 +208,8 @@ export function AIChatScreen({
         text,
         locale === 'en' ? 'en' : 'bn',
         petContext,
-        lastPendingBooking
+        lastPendingBooking,
+        isLive
       );
 
       const assistantMessage: AIMessageRow = {
@@ -160,10 +223,12 @@ export function AIChatScreen({
         emergency_clinics: reply.emergency_clinics ?? null,
         proposed_booking: reply.proposed_booking ?? null,
         handoff_data: reply.handoff_data ?? null,
+        links: reply.links ?? null,
         created_at: new Date().toISOString(),
       };
 
       setMessages((prev) => [...prev, assistantMessage]);
+      void addClinics(assistantMessage);
       setIsTyping(false);
 
       if (isVoice) {
@@ -178,6 +243,7 @@ export function AIChatScreen({
   };
 
   const quickPrompts = [
+    { label: t('ai:promptServices'), query: t('ai:promptServices') },
     { label: t('ai:quickHandoffBtn'), query: isBangla ? 'আমি একজন বিশেষজ্ঞ পশু চিকিৎসক বা সাপোর্টের সাথে সরাসরি কথা বলতে চাই' : 'I want to speak with a veterinary specialist or support agent directly' },
     { label: t('ai:bookingHelp'), query: isBangla ? 'একজন পশু চিকিৎসকের অ্যাপয়েন্টমেন্ট বুক করতে সাহায্য করুন' : 'Help me book an appointment with a vet' },
     { label: t('ai:promptFood'), query: isBangla ? 'আমার পোষা প্রাণীর জন্য কোন খাবার নিরাপদ ও পুষ্টিকর?' : 'What food is safe and healthy for my pet?' },
@@ -203,7 +269,7 @@ export function AIChatScreen({
             {isBangla ? clinic.addressBn : clinic.addressEn}
           </Text>
           <Text className="text-xs text-red-600 font-semibold mt-0.5">
-            📍 {clinic.distanceKm} {clinic.is24h ? (isBangla ? '• ২৪/৭ খোলা' : '• Open 24/7') : ''}
+            {clinic.distanceKm ? `📍 ${clinic.distanceKm} ` : ''}{clinic.is24h ? (isBangla ? '• ২৪/৭ খোলা' : '• Open 24/7') : ''}
           </Text>
 
           <View className="flex-row gap-2 mt-2">
@@ -263,7 +329,7 @@ export function AIChatScreen({
                 {isBangla ? clinic.addressBn : clinic.addressEn}
               </Text>
               <Text className="text-xs text-gray-600 font-medium mt-0.5">
-                📍 {clinic.distanceKm}
+                {clinic.distanceKm ? `📍 ${clinic.distanceKm}` : ''}
               </Text>
 
               <View className="flex-row gap-2 mt-2">
@@ -611,6 +677,22 @@ export function AIChatScreen({
                     {/^(msg-)?welcome/.test(item.id) ? t('ai:greeting') : item.content}
                   </Text>
 
+                  {item.links && item.links.length > 0 && (
+                    <View className="mt-3 flex-row flex-wrap gap-2">
+                      {item.links.map((link: AssistantLink) => (
+                        <TouchableOpacity
+                          key={link.path}
+                          onPress={() => openRoute(link.path)}
+                          accessibilityRole="button"
+                          className="bg-white border border-gray-300 px-4 py-3 rounded-lg"
+                          activeOpacity={0.8}
+                        >
+                          <Text className="text-gray-800 text-sm font-semibold">{link.label}</Text>
+                        </TouchableOpacity>
+                      ))}
+                    </View>
+                  )}
+
                   {/* AI-2: Emergency First-Aid Tips */}
                   {item.emergency_flag && (
                     <View className="mt-3 pt-2 border-t border-red-200 bg-red-100/60 rounded-lg p-2.5">
@@ -661,38 +743,7 @@ export function AIChatScreen({
 
                   {/* AI-5: Specialist & Clinic Handoff Card */}
                   {item.handoff_flag && !item.emergency_flag && (
-                    item.handoff_data ? (
-                      renderHandoffCard(item.handoff_data)
-                    ) : (
-                      renderHandoffCard({
-                        reason: 'user_requested',
-                        clinics: [
-                          {
-                            locationId: 'loc-dhanmondi-pet-clinic',
-                            nameBn: 'ধানমন্ডি পেট কেয়ার অ্যান্ড ক্লিনিক',
-                            nameEn: 'Dhanmondi Pet Care & Clinic',
-                            addressBn: 'সাত মসজিদ রোড, ধানমন্ডি, ঢাকা',
-                            addressEn: 'Sat Masjid Road, Dhanmondi, Dhaka',
-                            phone: '+8801799887766',
-                            distanceKm: '1.1 km',
-                            isOpen: true,
-                          },
-                          {
-                            locationId: 'loc-gulshan-vet',
-                            nameBn: 'গুলশান অ্যানিমেল হেলথ কেয়ার',
-                            nameEn: 'Gulshan Animal Health Care',
-                            addressBn: 'রোড ১১, বনানী/গুলশান, ঢাকা',
-                            addressEn: 'Road 11, Banani/Gulshan, Dhaka',
-                            phone: '+8801733445566',
-                            distanceKm: '3.8 km',
-                            isOpen: true,
-                          },
-                        ],
-                        support_phone: '+880 9612-772667',
-                        support_label_bn: 'প্রাণোরা ভেটেরিনারি হেল্পলাইন',
-                        support_label_en: 'Pranora Veterinary Helpline',
-                      })
-                    )
+                    renderHandoffCard(item.handoff_data ?? { reason: 'user_requested', clinics: [] })
                   )}
                 </View>
 
