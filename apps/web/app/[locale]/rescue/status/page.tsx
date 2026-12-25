@@ -9,6 +9,7 @@ import { getMyReportStatus, type MyReportStatusResponse } from '@pranora/api';
 import { useSession } from '../../../../hooks/useSession';
 import { useLiveData } from '../../../../hooks/useLiveData';
 import { LoadGate } from '../../../../components/LoadGate';
+import { PageHeading } from '../../../../components/dashboard';
 
 const MOCK_REPORTS: Record<string, MyReportStatusResponse> = {
   'rep-demo-1': {
@@ -85,16 +86,14 @@ export default function RescueStatusPage() {
 
   return (
     <>
-      <div>
-        <h1 className="text-2xl font-bold text-content-primary sm:text-3xl">
-          {t('dash-consumer:links.reports')}
-        </h1>
-        <p className="mt-1 text-base text-content-secondary">
-          {isBangla
-            ? 'রিপোর্ট দাখিলের পর এর অগ্রগতি ও উদ্ধার কার্যক্রম সরাসরি পর্যবেক্ষণ করুন।'
-            : 'Track real-time progress and verification stages for your animal rescue reports.'}
-        </p>
-      </div>
+      <PageHeading
+        title={t('dash-consumer:links.reports')}
+        text={
+          isBangla
+            ? 'রিপোর্ট জমার পর তার অগ্রগতি ও উদ্ধারের খবর এখানে দেখুন।'
+            : 'Track real-time progress and verification stages for your animal rescue reports.'
+        }
+      />
 
       {(isDemo || (isLive && !needsSignIn)) && <MyReports />}
 
