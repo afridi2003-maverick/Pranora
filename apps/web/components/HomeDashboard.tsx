@@ -44,14 +44,6 @@ export function HomeDashboard() {
   const { locale, isBangla } = useLocale();
   const { isAuthenticated, profile, user } = useSession();
 
-  const partnerEcosystem = [
-    'DLS Vet Network',
-    'BVC Verified',
-    'SSLCommerz',
-    'Supabase',
-    'Pranora Care',
-  ];
-
   return (
     <div className="w-full">
       {/* ── A. HERO (Full-bleed cinematic photo in rounded 20px frame, 12px margin, min-h-[90vh]) ── */}
@@ -185,29 +177,7 @@ export function HomeDashboard() {
         </section>
       </div>
 
-      {/* ── B. TRUST STRIP (Quiet muted row, real integrations only, no emojis) ── */}
-      <section
-        aria-label={isBangla ? 'প্ল্যাটফর্ম ইকোসিস্টেম' : 'Platform Ecosystem'}
-        className="border-y border-stroke-subtle py-6"
-      >
-        <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 flex flex-wrap items-center justify-center sm:justify-between gap-x-8 gap-y-3">
-          <span className="text-xs font-medium text-content-secondary">
-            <BiText block bn="বিশ্বস্ত ইকোসিস্টেম" en="Trusted Ecosystem" />
-          </span>
-          <div className="flex flex-wrap items-center justify-center gap-x-8 gap-y-2">
-            {partnerEcosystem.map((name) => (
-              <span
-                key={name}
-                className="text-xs sm:text-sm font-medium tracking-wide text-content-secondary hover:text-content-primary transition-colors"
-              >
-                {name}
-              </span>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ── C. STATEMENT (Centered mission sentence, scroll-driven word reveal) ── */}
+      {/* ── B. STATEMENT (Centered mission sentence, scroll-driven word reveal) ── */}
       <section
         aria-label={isBangla ? 'প্রাণোরার লক্ষ্য' : 'Pranora Mission'}
         className="py-16 lg:py-[120px]"
@@ -218,7 +188,7 @@ export function HomeDashboard() {
         />
       </section>
 
-      {/* ── D. FEATURE DUO (60/40: Left Adoption Photo Card, Right Red-Accented Rescue Card) ── */}
+      {/* ── C. FEATURE DUO (60/40: Left Adoption Photo Card, Right Red-Accented Rescue Card) ── */}
       <section
         aria-label={isBangla ? 'দত্তক ও জরুরি উদ্ধার' : 'Adoption and Emergency Rescue'}
         className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 pb-16 lg:pb-[120px]"
@@ -306,7 +276,7 @@ export function HomeDashboard() {
         </div>
       </section>
 
-      {/* ── E. SERVICES BENTO ("সকল সেবা") ── */}
+      {/* ── D. SERVICES BENTO ("সকল সেবা") ── */}
       <main className="pb-16 lg:pb-[120px] space-y-16 lg:space-y-[120px]">
         {!isAuthenticated && <EmergencyInfo />}
 
@@ -357,7 +327,7 @@ export function HomeDashboard() {
       {/* ── ADMIN-CONTROLLED APP DOWNLOAD BANNER (ABOVE FOOTER) ── */}
       <AppDownloadBanner />
 
-      {/* ── F. FOOTER ── */}
+      {/* ── E. FOOTER ── */}
       <Footer />
     </div>
   );
