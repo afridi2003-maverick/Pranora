@@ -35,7 +35,8 @@ export const PetBaseSchema = z.object({
     .refine((val) => {
       const parsed = new Date(`${val}T00:00:00Z`);
       if (Number.isNaN(parsed.getTime())) return false;
-      const today = new Date().toISOString().slice(0, 10);
+      // Today in Dhaka, 6 hours ahead of UTC
+      const today = new Date(Date.now() + 6 * 3_600_000).toISOString().slice(0, 10);
       return val <= today;
     }, 'pets:validation.future_date_not_allowed')
     .nullable()
