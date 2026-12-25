@@ -58,7 +58,7 @@ interface ModerationData {
 }
 
 export default function AdminModerationPage() {
-  const { locale } = useLocale();
+  const { t, locale } = useLocale();
   const isBn = locale === 'bn';
   const { supabase, isLive } = useSession();
 
@@ -275,7 +275,8 @@ export default function AdminModerationPage() {
                         <div>{formatDateTime(report.created_at, locale)}</div>
                         {report.action_taken !== 'none' && (
                           <div className="text-accent font-medium">
-                            {isBn ? 'গৃহীত ব্যবস্থা:' : 'Action taken:'} {report.action_taken}
+                            {isBn ? 'গৃহীত ব্যবস্থা:' : 'Action taken:'}{' '}
+                            {t(`dash-admin:actionTaken.${report.action_taken}`)}
                           </div>
                         )}
                       </div>

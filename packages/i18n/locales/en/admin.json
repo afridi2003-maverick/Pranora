@@ -171,7 +171,9 @@
       "suspended": "Suspended",
       "hidden": "Hidden",
       "visible": "Visible"
-    }
+    },
+    "deleteTitle": "Delete this record?",
+    "deleteText": "It will be deleted permanently. This cannot be undone."
   },
   "users": {
     "you": "you",
@@ -207,7 +209,10 @@
     "titleBn": "Title (Bangla)",
     "titleEn": "Title (English)",
     "bodyBn": "Message (Bangla)",
-    "bodyEn": "Message (English)"
+    "bodyEn": "Message (English)",
+    "confirmTitle": "Send to every user?",
+    "send": "Send to all",
+    "sent": "Announcement sent to {{count}} users."
   },
   "settings": {
     "feature": {

@@ -191,5 +191,13 @@
     "approveDocument": "Only this document of {{name}} will be approved. It does not verify the business.",
     "rejectRole": "Reason for rejection (optional). The person will see it.",
     "rejectDocument": "Reason for rejection (optional). It is saved with the document."
+  },
+  "actionTaken": {
+    "removed": "Removed",
+    "hidden": "Hidden",
+    "user_blocked": "User blocked",
+    "dismissed": "Dismissed",
+    "warning_issued": "Warned",
+    "clinic_updated": "Clinic details corrected"
   }
 }

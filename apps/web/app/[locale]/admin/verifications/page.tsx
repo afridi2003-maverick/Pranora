@@ -7,7 +7,7 @@
  */
 
 import React, { useState } from 'react';
-import { formatNumber, useLocale } from '@pranora/i18n';
+import { formatNumber, formatRelativeDate, useLocale, type Locale } from '@pranora/i18n';
 import { Button, Card, Chip, FileText, Modal, Textarea, User } from '@pranora/ui';
 import {
   listPendingProviders,
@@ -35,21 +35,6 @@ const DOC_TYPE_LABEL: Record<string, { bn: string; en: string }> = {
   nid: { bn: 'জাতীয় পরিচয়পত্র', en: 'National ID' },
 };
 
-function formatRelativeTime(isoString: string, locale: string): string {
-  const diff = Date.now() - new Date(isoString).getTime();
-  const mins = Math.floor(diff / 60000);
-  const hours = Math.floor(mins / 60);
-  const days = Math.floor(hours / 24);
-  if (locale === 'bn') {
-    if (days > 0) return `${days} দিন আগে`;
-    if (hours > 0) return `${hours} ঘণ্টা আগে`;
-    return `${mins} মিনিট আগে`;
-  }
-  if (days > 0) return `${days}d ago`;
-  if (hours > 0) return `${hours}h ago`;
-  return `${mins}m ago`;
-}
-
 // ─────────────────────────────────────────────
 // Confirm Modal
 // ─────────────────────────────────────────────
@@ -59,7 +44,7 @@ interface ConfirmModalProps {
   type: 'role' | 'provider';
   action: 'approve' | 'reject' | null;
   targetName: string;
-  locale: string;
+  locale: Locale;
   onConfirm: (note: string) => void;
   onClose: () => void;
   loading: boolean;
@@ -137,7 +122,7 @@ function ConfirmModal({
 
 interface RoleCardProps {
   req: PendingRoleRequest;
-  locale: string;
+  locale: Locale;
   onAction: (req: PendingRoleRequest, action: 'approve' | 'reject') => void;
 }
 
@@ -182,7 +167,7 @@ function RoleRequestCard({ req, locale, onAction }: RoleCardProps) {
           </div>
           {req.phone && <p className="text-sm text-content-secondary mb-1">{req.phone}</p>}
           <p className="text-sm text-content-secondary">
-            {isBn ? 'আবেদন:' : 'Requested:'} {formatRelativeTime(req.created_at, locale)}
+            {isBn ? 'আবেদন:' : 'Requested:'} {formatRelativeDate(req.created_at, locale)}
           </p>
         </div>
 
@@ -205,7 +190,7 @@ function RoleRequestCard({ req, locale, onAction }: RoleCardProps) {
 
 interface ProviderDocCardProps {
   doc: ProviderPendingDoc;
-  locale: string;
+  locale: Locale;
   onAction: (doc: ProviderPendingDoc, action: 'approve' | 'reject') => void;
 }
 
@@ -244,7 +229,7 @@ function ProviderDocCard({ doc, locale, onAction }: ProviderDocCardProps) {
           </div>
           <p className="text-sm text-content-secondary mb-2">
             {isBn ? 'জমা দেওয়া হয়েছে:' : 'Submitted:'}{' '}
-            {formatRelativeTime(doc.created_at, locale)}
+            {formatRelativeDate(doc.created_at, locale)}
           </p>
           {/* No storage bucket holds these files yet, so there is nothing a link could open. */}
           <Button

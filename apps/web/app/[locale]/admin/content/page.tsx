@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import { formatNumber, useLocale } from '@pranora/i18n';
-import { Button, Card } from '@pranora/ui';
+import { Button, Card, ConfirmModal } from '@pranora/ui';
 import { EmptyState, FilterTabs, PageHeading } from '../../../../components/dashboard';
 import { AdminPager } from '../../../../components/AdminPager';
 import { useSession } from '../../../../hooks/useSession';
@@ -45,6 +45,7 @@ export default function AdminContentPage() {
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [deleteId, setDeleteId] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
 
   const loadContent = useCallback(async () => {
@@ -87,11 +88,6 @@ export default function AdminContentPage() {
   };
 
   const handleDelete = async (id: string) => {
-    if (
-      !window.confirm(isBangla ? 'আপনি কি এটি মুছে ফেলতে চান?' : 'Delete this record permanently?')
-    ) {
-      return;
-    }
     setBusyId(id);
     setError(null);
     try {
@@ -105,6 +101,7 @@ export default function AdminContentPage() {
       setError(t('common:load.actionFailed'));
     } finally {
       setBusyId(null);
+      setDeleteId(null);
     }
   };
 
@@ -195,7 +192,7 @@ export default function AdminContentPage() {
                   variant="secondary"
                   className="text-danger border-danger-line"
                   disabled={busyId === item.id}
-                  onClick={() => handleDelete(item.id)}
+                  onClick={() => setDeleteId(item.id)}
                 >
                   {t('admin:content.action.delete')}
                 </Button>
@@ -206,6 +203,17 @@ export default function AdminContentPage() {
       )}
 
       <AdminPager page={page} totalPages={totalPages} onChange={setPage} />
+
+      <ConfirmModal
+        isOpen={deleteId !== null}
+        onClose={() => setDeleteId(null)}
+        onConfirm={() => deleteId && handleDelete(deleteId)}
+        title={t('admin:content.deleteTitle')}
+        message={t('admin:content.deleteText')}
+        confirmLabel={t('admin:content.action.delete')}
+        cancelLabel={t('common:actions.cancel')}
+        loading={busyId !== null}
+      />
     </>
   );
 }
