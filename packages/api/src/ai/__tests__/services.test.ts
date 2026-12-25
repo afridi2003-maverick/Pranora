@@ -101,6 +101,14 @@ test('AI services: a birth is not a shop delivery', () => {
   assert.notEqual(answerServiceQuestion('বিড়ালের বাচ্চা ডেলিভারি হতে কত সময় লাগে', 'bn')?.id, 'delivery');
 });
 
+test('AI services: a cat question ignores the shared dog profile', () => {
+  const dog = { name: 'Milo', species: 'dog', allergies: 'chicken' };
+  const cat = generateAssistantReply('বিড়ালের খাবার কী দেব?', 'bn', dog);
+  assert.match(cat.content, /বিড়াল সম্পূর্ণ মাংসাশী/);
+  assert.doesNotMatch(cat.content, /Milo/);
+  assert.match(generateAssistantReply('What food is safe for my pet?', 'en', dog).content, /Milo/);
+});
+
 test('AI services: every answer follows the safety rule', () => {
   for (const { id, bn, en } of listServiceAnswers()) {
     assert.equal(findProhibitedContent(bn), null, `${id} bn`);

@@ -501,6 +501,14 @@ const SICKNESS_PATTERNS = [
   /\bb[ae]tha\b/i,
 ];
 
+/** "cat" or "dog" when the question is about only that one. */
+function askedSpecies(text: string): 'cat' | 'dog' | null {
+  const lower = text.normalize('NFC').toLowerCase();
+  const cat = /বিড়াল|\bcats?\b|kitten|\bbiral/.test(lower);
+  const dog = /কুকুর|\bdogs?\b|pupp(y|ies)|\bkukur/.test(lower);
+  return cat === dog ? null : cat ? 'cat' : 'dog';
+}
+
 /** With `live`, the clinic list is left empty for the caller to fill from the database. */
 function buildHandoffData(reason: HandoffData['reason'], live: boolean): HandoffData {
   return {
@@ -520,7 +528,7 @@ function buildHandoffData(reason: HandoffData['reason'], live: boolean): Handoff
 export function generateAssistantReply(
   prompt: string,
   locale: 'bn' | 'en' = 'bn',
-  petContext?: PetContextInfo | null,
+  sharedPet?: PetContextInfo | null,
   pendingBooking?: ProposedBookingData | null,
   live = false
 ): {
@@ -534,6 +542,11 @@ export function generateAssistantReply(
 } {
   const trimmed = prompt.normalize('NFC').trim();
   const lang = locale === 'en' ? 'en' : 'bn';
+
+  // A question about a cat must not get advice for the dog whose details are shared.
+  const asked = askedSpecies(prompt);
+  const petContext: PetContextInfo | null =
+    asked && asked !== sharedPet?.species ? { species: asked } : sharedPet ?? null;
 
   // Emergencies come first, even when the message also asks for a booking.
   const guardrail = evaluateUserMessageGuardrails(prompt, locale);

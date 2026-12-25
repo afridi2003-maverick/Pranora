@@ -56,7 +56,7 @@ export const Switch: React.FC<SwitchProps> = ({
         className={`relative inline-flex shrink-0 transition-colors duration-200 ease-in-out rounded-full border-2 border-transparent cursor-pointer
           focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus focus-visible:ring-offset-2
           ${isSmall ? 'w-9 h-5' : 'w-12 h-6'}
-          ${checked ? 'bg-green-600' : 'bg-app-elevated'}
+          ${checked ? 'bg-green-600' : 'bg-content-disabled'}
         `}
       >
         <span

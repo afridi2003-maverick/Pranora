@@ -72,5 +72,8 @@ export {
   ShoppingCart,
   Trash2,
   Truck,
+  Send,
+  Square,
+  Volume2,
   type LucideIcon,
 } from 'lucide-react';
