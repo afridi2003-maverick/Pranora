@@ -2,6 +2,7 @@ import type {
   NearbyClinicsQueryInput,
   NearbyClinicResult,
   ProviderType,
+  ShopDelivery,
 } from '@pranora/validation';
 import { SHOP_PROVIDER_TYPES } from '@pranora/validation';
 export type { NearbyClinicResult };
@@ -233,22 +234,54 @@ const SAMPLE_SHOPS: Omit<NearbyClinicResult, 'distanceM'>[] = [
 ];
 
 /**
+ * Dhaka metro centre and radius used to pick a shop's delivery tier (MAP P1.5).
+ * Shops within the radius get the inside-Dhaka tier, matching how checkout
+ * splits ৳60 / 1-2 days (Dhaka) from ৳120 / 2-4 days (outside).
+ */
+const DHAKA_METRO_CENTER = { lat: 23.8103, lng: 90.4125 };
+const DHAKA_METRO_RADIUS_M = 30_000;
+
+/**
+ * Derives the delivery summary (fee + ETA window + tier) for a shop from its
+ * coordinates, using the area-based model the checkout flow already applies.
+ * No per-shop delivery data exists in the database (MAP P1.5).
+ */
+export function deriveShopDelivery(lat: number, lng: number): ShopDelivery {
+  const insideDhaka =
+    calculateDistanceMeters(lat, lng, DHAKA_METRO_CENTER.lat, DHAKA_METRO_CENTER.lng) <=
+    DHAKA_METRO_RADIUS_M;
+  return {
+    feeFrom: insideDhaka ? 60 : 120,
+    etaMinDays: insideDhaka ? 1 : 2,
+    etaMaxDays: insideDhaka ? 2 : 4,
+    insideDhaka,
+  };
+}
+
+/** Attaches the derived delivery summary to a shop-layer result. */
+function withShopDelivery(result: NearbyClinicResult): NearbyClinicResult {
+  return { ...result, delivery: deriveShopDelivery(result.lat, result.lng) };
+}
+
+/**
  * Resolves nearby pet shops. Live mode reuses the type-generalized
  * nearby_clinics RPC with pet_shop provider types; demo mode computes
- * distance over SAMPLE_SHOPS. (MAP P1)
+ * distance over SAMPLE_SHOPS. Each result carries a derived delivery
+ * summary (fee + ETA) for the Foodpanda-style shop cards. (MAP P1 / P1.5)
  */
 export async function getNearbyShopsWithFallback(
   params: NearbyClinicsQueryInput,
   client?: TypedSupabaseClient | null
 ): Promise<NearbyClinicResult[]> {
   if (client) {
-    return getNearbyClinics(client, {
+    const shops = await getNearbyClinics(client, {
       ...params,
       types: SHOP_PROVIDER_TYPES,
       emergency: false,
       homeVisit: false,
       species: undefined,
     });
+    return shops.map(withShopDelivery);
   }
 
   const results: NearbyClinicResult[] = [];
@@ -256,7 +289,7 @@ export async function getNearbyShopsWithFallback(
     const dist = calculateDistanceMeters(params.lat, params.lng, shop.lat, shop.lng);
     if (params.radiusM && dist > params.radiusM) continue;
     if (params.openNow && !shop.isOpenNow) continue;
-    results.push({ ...shop, distanceM: dist });
+    results.push(withShopDelivery({ ...shop, distanceM: dist }));
   }
   results.sort((a, b) => a.distanceM - b.distanceM);
   return results.slice(0, params.limit ?? 50);
@@ -294,6 +327,17 @@ export async function isLocationOpen(
  */
 export function buildGoogleMapsDirectionsUrl(lat: number, lng: number): string {
   return `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`;
+}
+
+/**
+ * Builds a deep link into the shop catalog focused on a single provider
+ * (MAP P1.5). The path is locale-agnostic; the web app prepends `/${locale}`.
+ * The optional display name drives the "ordering from X" banner on the catalog.
+ */
+export function buildShopDeepLink(providerId: string, shopName?: string | null): string {
+  const qs = new URLSearchParams({ provider: providerId });
+  if (shopName) qs.set('shop', shopName);
+  return `/shop?${qs.toString()}`;
 }
 
 /**
