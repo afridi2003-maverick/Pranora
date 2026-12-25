@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { useLocale } from '@pranora/i18n';
+import { formatNumber, useLocale } from '@pranora/i18n';
 import { Button } from '@pranora/ui';
 
 interface AdminPagerProps {
@@ -12,10 +12,15 @@ interface AdminPagerProps {
 
 /** Previous and next buttons with the current page number. */
 export function AdminPager({ page, totalPages, onChange }: AdminPagerProps) {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   return (
     <div className="flex items-center justify-between text-sm text-content-secondary">
-      <span>{t('admin:pager.position', { page, total: totalPages })}</span>
+      <span>
+        {t('admin:pager.position', {
+          page: formatNumber(page, locale),
+          total: formatNumber(totalPages, locale),
+        })}
+      </span>
       <div className="flex gap-2">
         <Button variant="secondary" disabled={page <= 1} onClick={() => onChange(page - 1)}>
           {t('admin:pager.previous')}
