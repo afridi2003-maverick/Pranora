@@ -1,8 +1,8 @@
 'use client';
 
 import React from 'react';
-import { useLocale } from '@pranora/i18n';
-import { Card, Button } from '@pranora/ui';
+import { formatCurrency, formatNumber, useLocale } from '@pranora/i18n';
+import { AlertTriangle, Button, Card, CheckCircle2, ShoppingCart } from '@pranora/ui';
 import type { Product } from '@pranora/validation';
 interface ProductCardProps {
   product: Product;
@@ -11,7 +11,7 @@ interface ProductCardProps {
 }
 
 export function ProductCard({ product, onAddToCart, cartQuantity = 0 }: ProductCardProps) {
-  const { isBangla } = useLocale();
+  const { t, isBangla, locale } = useLocale();
 
   const title = isBangla ? product.name_bn : product.name_en;
   const description = isBangla
@@ -47,20 +47,21 @@ export function ProductCard({ product, onAddToCart, cartQuantity = 0 }: ProductC
         {/* Badges */}
         <div className="absolute top-2.5 left-2.5 flex flex-col gap-1.5 items-start">
           {hasDiscount && (
-            <span className="bg-emergency-600 text-white text-xs font-bold px-2 py-0.5 rounded-full shadow-sm">
-              {isBangla ? `${discountPercent}% ছাড়` : `${discountPercent}% OFF`}
+            <span className="border border-stroke-medium bg-app-tinted text-accent text-sm font-bold px-2 py-0.5 rounded-full shadow-sm">
+              {isBangla ? `${formatNumber(discountPercent, locale)}% ছাড়` : `${formatNumber(discountPercent, locale)}% OFF`}
             </span>
           )}
           {product.requires_prescription && (
-            <span className="bg-warning-solid text-white text-xs font-medium px-2 py-0.5 rounded shadow-sm flex items-center gap-1">
-              <span className="text-xs font-medium">⚠️ {isBangla ? 'প্রেসক্রিপশন আবশ্যক' : 'Rx Required'}</span>
+            <span className="bg-warning-solid text-white text-sm font-medium px-2 py-0.5 rounded shadow-sm flex items-center gap-1">
+              <AlertTriangle className="h-4 w-4" aria-hidden="true" />
+              {isBangla ? 'প্রেসক্রিপশন আবশ্যক' : 'Rx Required'}
             </span>
           )}
         </div>
 
         {/* Category Pill */}
         <div className="absolute bottom-2.5 left-2.5">
-          <span className="bg-black/60 backdrop-blur-sm text-white text-[11px] font-medium px-2 py-0.5 rounded-md">
+          <span className="bg-black/60 backdrop-blur-sm text-white text-sm font-medium px-2 py-0.5 rounded-md">
             {isBangla ? categoryLabels[product.category]?.bn : categoryLabels[product.category]?.en}
           </span>
         </div>
@@ -68,19 +69,20 @@ export function ProductCard({ product, onAddToCart, cartQuantity = 0 }: ProductC
 
       {/* Body content */}
       <div className="flex flex-col flex-1 p-4 gap-2">
-        <div className="flex items-center gap-1.5 text-xs text-content-secondary">
+        <div className="flex flex-wrap items-center gap-1.5 text-sm text-content-secondary">
           {product.species.map((sp) => (
-            <span key={sp} className="bg-app-elevated px-1.5 py-0.5 rounded capitalize">
-              {sp === 'dog' ? (isBangla ? '🐶 কুকুর' : '🐶 Dog') : (isBangla ? '🐱 বিড়াল' : '🐱 Cat')}
+            <span key={sp} className="bg-app-elevated px-1.5 py-0.5 rounded">
+              {t(`pets:species.${sp}`)}
             </span>
           ))}
-          <span className="ml-auto text-[11px] flex items-center gap-1">
+          <span className="ml-auto text-sm flex items-center gap-1">
             {!isOutOfStock ? (
               <span className="text-accent font-medium flex items-center gap-0.5">
-                ✅ {isBangla ? 'স্টকে আছে' : 'In Stock'}
+                <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                {isBangla ? 'স্টকে আছে' : 'In Stock'}
               </span>
             ) : (
-              <span className="text-danger font-medium">
+              <span className="text-warning font-medium">
                 {isBangla ? 'স্টক শেষ' : 'Out of Stock'}
               </span>
             )}
@@ -92,21 +94,21 @@ export function ProductCard({ product, onAddToCart, cartQuantity = 0 }: ProductC
         </h3>
 
         {description && (
-          <p className="text-xs text-content-secondary line-clamp-2 leading-relaxed">
+          <p className="text-sm text-content-secondary line-clamp-2 leading-relaxed">
             {description}
           </p>
         )}
 
         {/* Price & CTA section */}
-        <div className="mt-auto pt-3 border-t border-stroke-subtle flex items-center justify-between">
+        <div className="mt-auto pt-3 border-t border-stroke-subtle flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-col">
             <div className="flex items-baseline gap-1.5">
               <span className="text-lg font-bold text-primary">
-                ৳{currentPrice.toLocaleString(isBangla ? 'bn-BD' : 'en-US')}
+                {formatCurrency(currentPrice, locale)}
               </span>
               {hasDiscount && (
-                <span className="text-xs line-through text-content-secondary">
-                  ৳{product.price.toLocaleString(isBangla ? 'bn-BD' : 'en-US')}
+                <span className="text-sm line-through text-content-secondary">
+                  {formatCurrency(product.price, locale)}
                 </span>
               )}
             </div>
@@ -119,9 +121,9 @@ export function ProductCard({ product, onAddToCart, cartQuantity = 0 }: ProductC
             onClick={() => onAddToCart(product)}
             className="gap-1.5"
           >
-            <span>🛒</span>
+            <ShoppingCart className="h-4 w-4" aria-hidden="true" />
             {cartQuantity > 0 ? (
-              <span>{isBangla ? `কার্টে (${cartQuantity})` : `In Cart (${cartQuantity})`}</span>
+              <span>{isBangla ? `কার্টে (${formatNumber(cartQuantity, locale)})` : `In Cart (${formatNumber(cartQuantity, locale)})`}</span>
             ) : (
               <span>{isBangla ? 'কিনুন' : 'Add'}</span>
             )}

@@ -1,8 +1,8 @@
 'use client';
 
 import React, { useRef, useState } from 'react';
-import { useLocale } from '@pranora/i18n';
-import { Modal, Button, Input, Textarea } from '@pranora/ui';
+import { formatCurrency, formatNumber, useLocale } from '@pranora/i18n';
+import { Modal, Button, Input, Textarea, CheckCircle2, Smartphone, Truck, Wallet } from '@pranora/ui';
 import { useOnlinePayment } from '../../hooks/useOnlinePayment';
 import type { CartItem, CreateShopOrderInput } from '@pranora/validation';
 
@@ -28,7 +28,7 @@ export function CheckoutModal({
   onConfirmOrder,
   onOrderSuccess,
 }: CheckoutModalProps) {
-  const { t, isBangla } = useLocale();
+  const { t, isBangla, locale } = useLocale();
 
   const [customerName, setCustomerName] = useState('');
   const [phone, setPhone] = useState('');
@@ -132,16 +132,16 @@ export function CheckoutModal({
       onClose={handleModalClose}
       title={
         createdOrderCode
-          ? isBangla ? '🎉 অর্ডার সফল হয়েছে!' : '🎉 Order Successful!'
-          : isBangla ? '📦 চেকআউট ও পেমেন্ট' : '📦 Checkout & Payment'
+          ? isBangla ? 'অর্ডার সফল হয়েছে!' : 'Order Successful!'
+          : isBangla ? 'চেকআউট ও পেমেন্ট' : 'Checkout & Payment'
       }
       variant="center"
       className="max-w-xl w-full"
     >
       {createdOrderCode ? (
         <div className="py-6 flex flex-col items-center text-center gap-4">
-          <div className="w-16 h-16 rounded-full bg-app-tinted flex items-center justify-center text-5xl">
-            ✅
+          <div className="w-16 h-16 rounded-full bg-app-tinted flex items-center justify-center text-accent">
+            <CheckCircle2 className="h-9 w-9" aria-hidden="true" />
           </div>
 
           <div className="space-y-1">
@@ -154,7 +154,7 @@ export function CheckoutModal({
             </p>
           </div>
 
-          <div className="bg-app-elevated border border-stroke-subtle rounded-xl p-4 w-full text-left text-xs space-y-1.5">
+          <div className="bg-app-elevated border border-stroke-subtle rounded-xl p-4 w-full text-left text-sm space-y-1.5">
             <div className="flex justify-between">
               <span className="text-content-secondary">{isBangla ? 'পেমেন্ট পদ্ধতি:' : 'Payment Method:'}</span>
               <span className="font-semibold text-content-primary">
@@ -165,11 +165,11 @@ export function CheckoutModal({
             </div>
             <div className="flex justify-between">
               <span className="text-content-secondary">{isBangla ? 'সর্বমোট প্রদেয়:' : 'Total Amount:'}</span>
-              <span className="font-bold text-primary">৳{(createdOrderTotal ?? total).toLocaleString(isBangla ? 'bn-BD' : 'en-US')}</span>
+              <span className="font-bold text-primary">{formatCurrency(createdOrderTotal ?? total, locale)}</span>
             </div>
             <div className="flex justify-between">
               <span className="text-content-secondary">{isBangla ? 'ডেলিভারি ঠিকানা:' : 'Delivery Address:'}</span>
-              <span className="font-medium text-content-primary line-clamp-1">{shippingAddress}</span>
+              <span className="font-medium text-content-primary break-words text-right">{shippingAddress}</span>
             </div>
             <div className="flex justify-between">
               <span className="text-content-secondary">{isBangla ? 'সম্ভাব্য ডেলিভারি:' : 'Estimated Delivery:'}</span>
@@ -194,19 +194,19 @@ export function CheckoutModal({
       ) : (
         <form onSubmit={handleSubmit} className="space-y-4 max-h-[75vh] overflow-y-auto pr-1">
           {errorMsg && (
-            <div className="bg-danger-soft border border-danger-line text-danger text-xs p-3 rounded-lg">
+            <div role="alert" className="bg-danger-soft border border-danger-line text-danger text-sm p-3 rounded-lg">
               {errorMsg}
             </div>
           )}
 
           {/* Contact Details */}
           <div className="space-y-3">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-content-secondary">
+            <h4 className="text-sm font-bold uppercase tracking-wider text-content-secondary">
               {isBangla ? '১. যোগাযোগ তথ্য' : '1. Contact Details'}
             </h4>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label htmlFor="checkout-modal-1" className="text-xs font-medium text-content-primary block mb-1">
+                <label htmlFor="checkout-modal-1" className="text-sm font-medium text-content-primary block mb-1">
                   {isBangla ? 'আপনার নাম' : 'Full Name'}
                 </label>
                 <Input id="checkout-modal-1"
@@ -216,7 +216,7 @@ export function CheckoutModal({
                 />
               </div>
               <div>
-                <label htmlFor="checkout-modal-2" className="text-xs font-medium text-content-primary block mb-1">
+                <label htmlFor="checkout-modal-2" className="text-sm font-medium text-content-primary block mb-1">
                   {isBangla ? 'মোবাইল নম্বর *' : 'Phone Number *'}
                 </label>
                 <Input id="checkout-modal-2"
@@ -231,13 +231,13 @@ export function CheckoutModal({
 
           {/* Delivery Area & Address */}
           <div className="space-y-3 pt-2 border-t border-stroke-subtle">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-content-secondary">
+            <h4 className="text-sm font-bold uppercase tracking-wider text-content-secondary">
               {isBangla ? '২. ডেলিভারি এলাকা ও ঠিকানা' : '2. Delivery Area & Address'}
             </h4>
 
             <div className="grid grid-cols-2 gap-3">
               <label
-                className={`flex items-center gap-2 p-3 rounded-lg border cursor-pointer text-xs transition-all ${
+                className={`flex items-center gap-2 p-3 rounded-lg border cursor-pointer text-sm transition-all ${
                   deliveryArea === 'dhaka'
                     ? 'border-primary bg-primary/5 font-semibold text-content-primary'
                     : 'border-stroke-subtle text-content-secondary'
@@ -250,15 +250,15 @@ export function CheckoutModal({
                   onChange={() => setDeliveryArea('dhaka')}
                   className="accent-primary"
                 />
-                <span>🚚</span>
+                <Truck className="h-5 w-5 shrink-0 text-accent" aria-hidden="true" />
                 <div>
                   <div className="text-content-primary">{isBangla ? 'ঢাকা মেট্রো' : 'Inside Dhaka'}</div>
-                  <div className="text-[11px] text-content-secondary">{isBangla ? '৳৬০ (১-২ দিন)' : '৳60 (1-2 days)'}</div>
+                  <div className="text-sm text-content-secondary">{isBangla ? '৳৬০ (১-২ দিন)' : '৳60 (1-2 days)'}</div>
                 </div>
               </label>
 
               <label
-                className={`flex items-center gap-2 p-3 rounded-lg border cursor-pointer text-xs transition-all ${
+                className={`flex items-center gap-2 p-3 rounded-lg border cursor-pointer text-sm transition-all ${
                   deliveryArea === 'outside'
                     ? 'border-primary bg-primary/5 font-semibold text-content-primary'
                     : 'border-stroke-subtle text-content-secondary'
@@ -271,16 +271,16 @@ export function CheckoutModal({
                   onChange={() => setDeliveryArea('outside')}
                   className="accent-primary"
                 />
-                <span>🚚</span>
+                <Truck className="h-5 w-5 shrink-0 text-accent" aria-hidden="true" />
                 <div>
                   <div className="text-content-primary">{isBangla ? 'ঢাকার বাইরে' : 'Outside Dhaka'}</div>
-                  <div className="text-[11px] text-content-secondary">{isBangla ? '৳১২০ (২-৪ দিন)' : '৳120 (2-4 days)'}</div>
+                  <div className="text-sm text-content-secondary">{isBangla ? '৳১২০ (২-৪ দিন)' : '৳120 (2-4 days)'}</div>
                 </div>
               </label>
             </div>
 
             <div>
-              <label htmlFor="checkout-modal-3" className="text-xs font-medium text-content-primary block mb-1">
+              <label htmlFor="checkout-modal-3" className="text-sm font-medium text-content-primary block mb-1">
                 {isBangla ? 'সম্পূর্ণ ঠিকানা (বাসা, রোড, এলাকা) *' : 'Full Delivery Address *'}
               </label>
               <Textarea id="checkout-modal-3"
@@ -295,13 +295,13 @@ export function CheckoutModal({
 
           {/* Payment Method */}
           <div className="space-y-3 pt-2 border-t border-stroke-subtle">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-content-secondary">
+            <h4 className="text-sm font-bold uppercase tracking-wider text-content-secondary">
               {isBangla ? '৩. পেমেন্ট পদ্ধতি' : '3. Payment Method'}
             </h4>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <label
-                className={`flex items-start gap-2.5 p-3 rounded-xl border cursor-pointer text-xs transition-all ${
+                className={`flex items-start gap-2.5 p-3 rounded-xl border cursor-pointer text-sm transition-all ${
                   paymentMethod === 'cash'
                     ? 'border-primary bg-primary/5 shadow-sm'
                     : 'border-stroke-subtle hover:bg-app-elevated'
@@ -316,10 +316,10 @@ export function CheckoutModal({
                 />
                 <div className="flex-1">
                   <div className="font-semibold flex items-center gap-1.5 text-content-primary">
-                    <span>💵</span>
+                    <Wallet className="h-4 w-4 text-accent" aria-hidden="true" />
                     {isBangla ? 'ক্যাশ অন ডেলিভারি' : 'Cash on Delivery (COD)'}
                   </div>
-                  <div className="text-[11px] text-content-secondary mt-0.5">
+                  <div className="text-sm text-content-secondary mt-0.5">
                     {isBangla ? 'পণ্য হাতে পেয়ে মূল্য পরিশোধ করুন' : 'Pay when you receive the package'}
                   </div>
                 </div>
@@ -327,7 +327,7 @@ export function CheckoutModal({
 
               {canPayOnline && (
               <label
-                className={`flex items-start gap-2.5 p-3 rounded-xl border cursor-pointer text-xs transition-all ${
+                className={`flex items-start gap-2.5 p-3 rounded-xl border cursor-pointer text-sm transition-all ${
                   paymentMethod === 'card'
                     ? 'border-primary bg-primary/5 shadow-sm'
                     : 'border-stroke-subtle hover:bg-app-elevated'
@@ -342,10 +342,10 @@ export function CheckoutModal({
                 />
                 <div className="flex-1">
                   <div className="font-semibold flex items-center gap-1.5 text-content-primary">
-                    <span>💳</span>
+                    <Smartphone className="h-4 w-4 text-accent" aria-hidden="true" />
                     {isBangla ? 'অনলাইন পেমেন্ট' : 'Online Payment'}
                   </div>
-                  <div className="text-[11px] text-content-secondary mt-0.5">
+                  <div className="text-sm text-content-secondary mt-0.5">
                     {isBangla ? 'বিকাশ, নগদ, রকেট বা ডেবিট/ক্রেডিট কার্ড' : 'bKash, Nagad, Rocket, or Cards'}
                   </div>
                 </div>
@@ -356,7 +356,7 @@ export function CheckoutModal({
 
           {/* Delivery Note */}
           <div>
-            <label htmlFor="checkout-modal-4" className="text-xs font-medium text-content-primary block mb-1">
+            <label htmlFor="checkout-modal-4" className="text-sm font-medium text-content-primary block mb-1">
               {isBangla ? 'বিশেষ নোট / ডেলিভারি নির্দেশনা (ঐচ্ছিক)' : 'Delivery Notes (Optional)'}
             </label>
             <Input id="checkout-modal-4"
@@ -367,18 +367,18 @@ export function CheckoutModal({
           </div>
 
           {/* Summary */}
-          <div className="bg-app-elevated rounded-xl p-3 border border-stroke-subtle text-xs space-y-1.5">
+          <div className="bg-app-elevated rounded-xl p-3 border border-stroke-subtle text-sm space-y-1.5">
             <div className="flex justify-between text-content-secondary">
-              <span>{isBangla ? `পণ্যসমূহ (${items.length}টি)` : `Items (${items.length})`}</span>
-              <span>৳{subtotal.toLocaleString(isBangla ? 'bn-BD' : 'en-US')}</span>
+              <span>{isBangla ? `পণ্যসমূহ (${formatNumber(items.length, locale)}টি)` : `Items (${items.length})`}</span>
+              <span>{formatCurrency(subtotal, locale)}</span>
             </div>
             <div className="flex justify-between text-content-secondary">
               <span>{isBangla ? 'ডেলিভারি ফি' : 'Delivery Fee'}</span>
-              <span>৳{deliveryFee.toLocaleString(isBangla ? 'bn-BD' : 'en-US')}</span>
+              <span>{formatCurrency(deliveryFee, locale)}</span>
             </div>
             <div className="flex justify-between font-bold text-sm text-content-primary border-t border-stroke-subtle pt-1.5">
               <span>{isBangla ? 'সর্বমোট' : 'Total Payable'}</span>
-              <span className="text-primary">৳{total.toLocaleString(isBangla ? 'bn-BD' : 'en-US')}</span>
+              <span className="text-primary">{formatCurrency(total, locale)}</span>
             </div>
           </div>
 
