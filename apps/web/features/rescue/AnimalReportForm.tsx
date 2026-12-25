@@ -2,15 +2,16 @@
 
 import React, { useState } from 'react';
 import { formatNumber, useLocale } from '@pranora/i18n';
-import { Button, Card, Input, Lock, MapPin, Textarea, X } from '@pranora/ui';
+import { Button, Card, Input, Lock, Textarea, X } from '@pranora/ui';
 import { DHAKA_DISTRICT_ID, districtOptions } from '../../lib/districts';
+import { LocationPicker } from '../map/LocationPicker';
 import {
   CreateAnimalReportSchema,
   type CreateAnimalReportInput,
   type AnimalReportKind,
   type UrgencyLevel,
 } from '@pranora/validation';
-import type { PetRow, CreateReportPayload } from '@pranora/api';
+import { DISTRICTS, type PetRow, type CreateReportPayload } from '@pranora/api';
 import type { SpeciesType } from '@pranora/types';
 import { useFocusFirstError } from '../../hooks/useFocusFirstError';
 import { KIND_ICONS } from './kindIcons';
@@ -64,8 +65,8 @@ export function AnimalReportForm({
   const [description, setDescription] = useState<string>('');
   const [areaText, setAreaText] = useState<string>('');
   const [districtId, setDistrictId] = useState<number>(DHAKA_DISTRICT_ID);
-  const [latitude, setLatitude] = useState<number>(23.8103); // Default: Dhaka Center
-  const [longitude, setLongitude] = useState<number>(90.4125);
+  // Empty until the person sets it: a made-up place would send rescuers the wrong way
+  const [place, setPlace] = useState<{ lat: number; lng: number } | null>(null);
   const [photos, setPhotos] = useState<string[]>([]);
   const [isStrippingExif, setIsStrippingExif] = useState(false);
   const [errors, setErrors] = useState<Partial<Record<keyof CreateAnimalReportInput | 'root', string>>>({});
@@ -145,23 +146,13 @@ export function AnimalReportForm({
     setPhotos((prev) => prev.filter((_, i) => i !== index));
   };
 
-  const handleGetCurrentLocation = () => {
-    if (typeof window !== 'undefined' && 'geolocation' in navigator) {
-      navigator.geolocation.getCurrentPosition(
-        (pos) => {
-          setLatitude(pos.coords.latitude);
-          setLongitude(pos.coords.longitude);
-        },
-        (err) => {
-          console.warn('Geolocation denied or unavailable:', err);
-        }
-      );
-    }
-  };
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrors({});
+    if (!place) {
+      setErrors({ latitude: t('map:pin.required') });
+      return;
+    }
 
     const payloadToValidate: CreateAnimalReportInput = {
       kind,
@@ -172,8 +163,8 @@ export function AnimalReportForm({
       contact_phone: contactPhone || null,
       description: description || null,
       photos,
-      latitude,
-      longitude,
+      latitude: place.lat,
+      longitude: place.lng,
       area_text: areaText || null,
       district_id: districtId,
       upazila_id: null,
@@ -359,15 +350,13 @@ export function AnimalReportForm({
             />
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Button type="button" variant="secondary" size="sm" onClick={handleGetCurrentLocation}>
-            <MapPin className="h-4 w-4" aria-hidden="true" />
-            {isBangla ? 'বর্তমান অবস্থান ব্যবহার করুন' : 'Use Current GPS Location'}
-          </Button>
-          <span className="text-sm text-content-secondary">
-            {latitude.toFixed(4)}, {longitude.toFixed(4)}
-          </span>
-        </div>
+        <LocationPicker
+          label={t('rescue:report.pinLabel')}
+          value={place}
+          center={DISTRICTS.find((d) => d.id === districtId) ?? DISTRICTS[0]!}
+          onChange={setPlace}
+          error={errors.latitude}
+        />
       </div>
 
       {/* Photo Upload with EXIF-Stripping Privacy Notice */}

@@ -23,6 +23,7 @@ import {
 import type { PetRow, AIMessageRow, AIConversationRow, AssistantAnswer } from '@pranora/api';
 import { generateAssistantReply, getNearbyClinics, buildPetContextInfo, formatVoiceDuration } from '@pranora/api';
 import { AssistantAvatar, ChatMessage, splitReply } from './ChatMessage';
+import { ThinkingBubble } from './ThinkingBubble';
 import { useSpeaker } from './useSpeaker';
 import { readPhoto } from '../provider/readPhoto';
 import { useSession } from '../../hooks/useSession';
@@ -573,19 +574,9 @@ export function AIChat({
                 </div>
               ))}
             {isTyping && (
-              <div className="flex items-center gap-3">
-                <AssistantAvatar />
-                <div className="flex items-center gap-1.5 rounded-3xl rounded-tl-md bg-app-elevated px-5 py-4">
-                  <span className="sr-only">{t('ai:thinking')}</span>
-                  {[0, 150, 300].map((delay) => (
-                    <span
-                      key={delay}
-                      style={{ animationDelay: `${delay}ms` }}
-                      className="h-2 w-2 rounded-full bg-accent motion-safe:animate-bounce"
-                    />
-                  ))}
-                </div>
-              </div>
+              <ThinkingBubble
+                withPhoto={Boolean(messages.filter((m) => m.role === 'user').pop()?.photo)}
+              />
             )}
           </div>
         )}

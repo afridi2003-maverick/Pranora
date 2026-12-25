@@ -7,7 +7,8 @@ import {
   type AssistantAnswer,
 } from '@pranora/api';
 import { AssistantRequestSchema } from '@pranora/validation';
-import { badRequest, readJsonObject, requireAuth } from '../../../lib/adminAuth';
+import { badRequest, getSupabaseAdminClient, readJsonObject, requireAuth } from '../../../lib/adminAuth';
+import { isAccountActive, isAssistantSwitchedOn } from '../../../lib/assistantAccess';
 import { askAssistant, isAssistantReady } from '../../../lib/assistantModel';
 import { takeRequestSlot } from '../../../lib/rateLimit';
 
@@ -19,13 +20,20 @@ const DAY = 86_400;
 
 /** Tells the chat whether photos and AI answers are switched on. */
 export async function GET() {
-  return NextResponse.json({ ready: isAssistantReady() }, { headers: { 'Cache-Control': 'no-store' } });
+  const ready = isAssistantReady() && (await isAssistantSwitchedOn(getSupabaseAdminClient()).catch(() => false));
+  return NextResponse.json({ ready }, { headers: { 'Cache-Control': 'no-store' } });
 }
 
 export async function POST(req: NextRequest) {
   const auth = await requireAuth(req);
   if (auth instanceof NextResponse) return auth;
   if (!isAssistantReady()) return badRequest('The AI service is not set up yet.', 503);
+  const [isActive, isOn] = await Promise.all([
+    isAccountActive(auth.supabaseAdmin, auth.user.id),
+    isAssistantSwitchedOn(auth.supabaseAdmin),
+  ]);
+  if (!isActive) return badRequest('This account cannot use the assistant.', 403);
+  if (!isOn) return badRequest('The AI assistant is switched off.', 503);
   if (Number(req.headers.get('content-length') ?? 0) > 4_000_000) return badRequest('The photo is too large.', 413);
 
   const parsed = AssistantRequestSchema.safeParse(await readJsonObject(req));

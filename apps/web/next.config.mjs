@@ -1,5 +1,7 @@
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim() || 'http://127.0.0.1:54321';
 const isDev = process.env.NODE_ENV === 'development';
+// The map downloads its pictures from one of these. Keep in step with features/map/useMapLibre.ts.
+const mapTiles = 'https://tile.openstreetmap.org https://api.maptiler.com';
 
 // Next.js puts small scripts and styles inside the page, so 'unsafe-inline' has to stay for
 // those two. Everything else is limited to this site and its own Supabase project.
@@ -10,7 +12,7 @@ const contentSecurityPolicy = [
   "font-src 'self' https://fonts.gstatic.com",
   "img-src 'self' data: blob: https:",
   "media-src 'self' data: blob: https:",
-  `connect-src 'self' ${supabaseUrl} ${supabaseUrl.replace(/^http/, 'ws')}${isDev ? ' ws:' : ''}`,
+  `connect-src 'self' ${supabaseUrl} ${supabaseUrl.replace(/^http/, 'ws')} ${mapTiles}${isDev ? ' ws:' : ''}`,
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
