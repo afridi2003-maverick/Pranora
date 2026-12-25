@@ -5,6 +5,7 @@ import { useLocale, formatDate } from '@pranora/i18n';
 import { Card, Button, Chip } from '@pranora/ui';
 import type { PetRow, VaccinationRow } from '@pranora/api';
 import { PetPicker } from '../pets';
+import { toDhakaDate } from '../../lib/booking';
 import { RecordVaccineModal } from './RecordVaccineModal';
 
 export interface VaccineListProps {
@@ -31,7 +32,7 @@ export function VaccineList({
   const [recordingVaccine, setRecordingVaccine] = useState<VaccinationRow | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
 
-  const todayStr = new Date().toISOString().split('T')[0] ?? '';
+  const todayStr = toDhakaDate(new Date());
 
   const filteredVaccines = vaccinations.filter((v) => {
     if (filter === 'upcoming') return !v.given_date;

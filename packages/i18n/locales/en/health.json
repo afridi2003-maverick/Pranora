@@ -188,7 +188,11 @@
     "chooseVisitHint": "Choose a visit",
     "write": "Write prescription",
     "issued": "Issued through Pranora",
-    "draft": "Draft, not issued"
+    "draft": "Draft, not issued",
+    "medicineMissing": "Enter the medicine name.",
+    "dosageMissing": "Enter the dosage.",
+    "fixRows": "Complete the marked medicine rows, or remove them.",
+    "locked": "This prescription is issued and can no longer be changed."
   },
   "validation": {
     "date_required": "Choose a date.",

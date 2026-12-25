@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { useLocale } from '@pranora/i18n';
 import { Button, Input, Textarea, Card } from '@pranora/ui';
 import type { AddMedicalRecordPayload, PrescriptionItemInput } from '@pranora/api';
+import { toDhakaDate } from '../../lib/booking';
 
 export interface VisitNoteFormProps {
   petId: string;
@@ -74,7 +75,7 @@ export function VisitNoteForm({
       vet_id: vetId,
       booking_id: bookingId ?? null,
       rescue_case_id: rescueCaseId ?? null,
-      visit_date: new Date().toISOString().split('T')[0] ?? '',
+      visit_date: toDhakaDate(new Date()),
       diagnosis: diagnosis.trim(),
       findings: findings.trim() || null,
       treatment: treatment.trim() || null,

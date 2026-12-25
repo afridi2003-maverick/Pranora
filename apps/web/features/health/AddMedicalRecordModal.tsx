@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { useLocale } from '@pranora/i18n';
 import { Modal, Button, Input, Textarea } from '@pranora/ui';
 import type { AddMedicalRecordPayload } from '@pranora/api';
+import { toDhakaDate } from '../../lib/booking';
 
 export interface AddMedicalRecordModalProps {
   isOpen: boolean;
@@ -54,7 +55,7 @@ export function AddMedicalRecordModal({
     const res = await onSubmit({
       pet_id: petId,
       vet_id: 'vet-current-user',
-      visit_date: new Date().toISOString().split('T')[0] ?? '',
+      visit_date: toDhakaDate(new Date()),
       diagnosis: diagnosis.trim(),
       findings: findings.trim() || null,
       treatment: treatment.trim() || null,
