@@ -16,7 +16,7 @@
 import React, { useEffect, useRef } from 'react';
 import * as maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
-import type { NearbyClinicResult } from '@pranora/api';
+import type { NearbyClinicResult, NearbyResponder } from '@pranora/api';
 
 export interface ClinicMapProps {
   userCoords: { lat: number; lng: number };
@@ -25,6 +25,10 @@ export interface ClinicMapProps {
   onSelectClinic: (locationId: string) => void;
   radiusKm: number;
   isBangla: boolean;
+  /** Opt-in rescue responders (MAP P3). Positions are grid-snapped (~1 km). */
+  responders?: NearbyResponder[];
+  selectedResponderId?: string | null;
+  onSelectResponder?: (rescuerId: string) => void;
 }
 
 const RADIUS_SOURCE_ID = 'search-radius';
@@ -101,6 +105,35 @@ function clinicMarkerEl(clinic: NearbyClinicResult, selected: boolean): HTMLElem
   return el;
 }
 
+/** Builds the DOM element for one responder marker (MAP P3). Teal, distinct
+ * from clinic pins; marks an approximate (~1 km) area, not an exact home. */
+function responderMarkerEl(selected: boolean): HTMLElement {
+  const el = document.createElement('button');
+  el.type = 'button';
+  el.className = 'pranora-responder-marker';
+  el.setAttribute('aria-label', 'rescue responder');
+  el.style.cssText = [
+    'cursor:pointer',
+    'width:' + (selected ? '36px' : '28px'),
+    'height:' + (selected ? '36px' : '28px'),
+    'border-radius:50% 50% 50% 0',
+    'transform:rotate(-45deg)',
+    'border:2px solid #ffffff',
+    'background:#0d9488',
+    'display:flex',
+    'align-items:center',
+    'justify-content:center',
+    'box-shadow:0 2px 6px rgba(0,0,0,.35)',
+    'transition:all .15s ease',
+    selected ? 'z-index:11;outline:3px solid rgba(13,148,136,.45)' : 'z-index:2',
+  ].join(';');
+  const glyph = document.createElement('span');
+  glyph.textContent = '🚑';
+  glyph.style.cssText = 'transform:rotate(45deg);font-size:' + (selected ? '16px' : '13px');
+  el.appendChild(glyph);
+  return el;
+}
+
 /** Builds the DOM element for the "you are here" marker. */
 function userMarkerEl(): HTMLElement {
   const el = document.createElement('div');
@@ -122,16 +155,22 @@ export function ClinicMap({
   onSelectClinic,
   radiusKm,
   isBangla,
+  responders,
+  selectedResponderId,
+  onSelectResponder,
 }: ClinicMapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const loadedRef = useRef(false);
   const userMarkerRef = useRef<maplibregl.Marker | null>(null);
   const clinicMarkersRef = useRef<Record<string, maplibregl.Marker>>({});
+  const responderMarkersRef = useRef<Record<string, maplibregl.Marker>>({});
 
-  // Keep the latest select handler without re-initialising the map.
+  // Keep the latest select handlers without re-initialising the map.
   const onSelectRef = useRef(onSelectClinic);
   onSelectRef.current = onSelectClinic;
+  const onSelectResponderRef = useRef(onSelectResponder);
+  onSelectResponderRef.current = onSelectResponder;
 
   // Initialise the map once.
   useEffect(() => {
@@ -176,6 +215,8 @@ export function ClinicMap({
       loadedRef.current = false;
       Object.values(clinicMarkersRef.current).forEach((m) => m.remove());
       clinicMarkersRef.current = {};
+      Object.values(responderMarkersRef.current).forEach((m) => m.remove());
+      responderMarkersRef.current = {};
       userMarkerRef.current?.remove();
       userMarkerRef.current = null;
       map.remove();
@@ -216,6 +257,29 @@ export function ClinicMap({
       clinicMarkersRef.current[clinic.locationId] = marker;
     });
   }, [clinics, selectedClinicId, isBangla]);
+
+  // Rebuild responder markers when the responder set or selection changes (MAP P3).
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !loadedRef.current) return;
+
+    Object.values(responderMarkersRef.current).forEach((m) => m.remove());
+    responderMarkersRef.current = {};
+
+    (responders ?? []).forEach((responder) => {
+      if (typeof responder.lat !== 'number' || typeof responder.lng !== 'number') return;
+      const selected = responder.rescuer_id === selectedResponderId;
+      const el = responderMarkerEl(selected);
+      el.addEventListener('click', (e) => {
+        e.stopPropagation();
+        onSelectResponderRef.current?.(responder.rescuer_id);
+      });
+      const marker = new maplibregl.Marker({ element: el, anchor: 'bottom' })
+        .setLngLat([responder.lng, responder.lat])
+        .addTo(map);
+      responderMarkersRef.current[responder.rescuer_id] = marker;
+    });
+  }, [responders, selectedResponderId]);
 
   // Pan to the selected clinic.
   useEffect(() => {

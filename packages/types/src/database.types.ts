@@ -1565,6 +1565,26 @@ export interface Database {
           active_cases_count: number;
         }[];
       };
+      nearby_responders: {
+        Args: {
+          p_lat: number;
+          p_lng: number;
+          p_radius_m?: number | null;
+          p_species?: SpeciesType | null;
+        };
+        Returns: {
+          rescuer_id: string;
+          approx_lat: number;
+          approx_lng: number;
+          approx_distance_m: number;
+          radius_km: number;
+          is_available: boolean;
+          species: SpeciesType[];
+          display_name: string | null;
+          avatar_url: string | null;
+          active_cases_count: number;
+        }[];
+      };
       upsert_rescuer_profile: {
         Args: {
           p_user_id: string;
