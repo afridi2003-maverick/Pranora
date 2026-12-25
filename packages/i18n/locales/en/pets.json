@@ -75,7 +75,8 @@
     "noHistory": "No previous ownership transfers recorded.",
     "from": "From",
     "to": "To",
-    "selectPet": "Select Pet"
+    "selectPet": "Select Pet",
+    "transferShort": "Transfer"
   },
   "qr": {
     "label": "QR ID Card",
@@ -109,5 +110,6 @@
     "message": "Add your pet first, then you can use this page.",
     "action": "Add a pet"
   },
-  "demoNotice": "Demo mode: these are sample pets. Sign in to save your own."
+  "demoNotice": "Demo mode: these are sample pets. Sign in to save your own.",
+  "weightKg": "{{weight}} kg"
 }

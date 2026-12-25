@@ -78,26 +78,26 @@ export function OwnershipTransferModal({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={`🔄 ${t('pets:ownership.transferTitle')} — ${pet.name}`}
+      title={`${t('pets:ownership.transferTitle')} — ${pet.name}`}
       description={t('pets:ownership.oneProfileForLife')}
     >
       <form onSubmit={handleSubmit} className="space-y-5">
         {/* Lifelong Profile Banner */}
-        <div className="bg-app-tinted border border-stroke-medium rounded-xl p-3.5 text-xs text-accent">
-          <p className="font-medium">🛡️ {t('pets:ownership.transferDesc')}</p>
+        <div className="bg-app-tinted border border-stroke-medium rounded-xl p-3.5 text-sm text-accent">
+          <p className="font-medium">{t('pets:ownership.transferDesc')}</p>
           {pet.rescue_case_id && (
             <div className="mt-2 inline-flex">
               <Chip
                 variant="status"
                 statusType="completed"
-                label={`🛟 ${t('pets:ownership.rescuedBadge')}`}
+                label={t('pets:ownership.rescuedBadge')}
               />
             </div>
           )}
         </div>
 
         {errorMsg && (
-          <div className="p-3 bg-danger-soft text-danger text-xs rounded-lg border border-danger-line">
+          <div className="p-3 bg-danger-soft text-danger text-sm rounded-lg border border-danger-line">
             {errorMsg}
           </div>
         )}
@@ -122,7 +122,7 @@ export function OwnershipTransferModal({
                 type="button"
                 key={r}
                 onClick={() => setReason(r)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-all cursor-pointer ${
+                className={`min-h-[48px] px-3 py-1.5 rounded-lg text-sm font-medium border transition-all cursor-pointer ${
                   reason === r
                     ? 'bg-green-600 text-white border-primary shadow-sm'
                     : 'bg-app-card text-content-primary border-stroke-subtle hover:border-stroke-medium'
@@ -166,13 +166,13 @@ export function OwnershipTransferModal({
         {/* Ownership History Section */}
         <div className="border-t border-stroke-subtle pt-4 mt-6">
           <h4 className="text-sm font-bold text-content-primary mb-3">
-            📜 {t('pets:ownership.history')}
+            {t('pets:ownership.history')}
           </h4>
 
           {loadingHistory ? (
             <div className="h-16 bg-app-elevated rounded-xl animate-pulse" />
           ) : history.length === 0 ? (
-            <p className="text-xs text-content-secondary italic">
+            <p className="text-sm text-content-secondary italic">
               {t('pets:ownership.noHistory')}
             </p>
           ) : (
@@ -180,11 +180,11 @@ export function OwnershipTransferModal({
               {history.map((item) => (
                 <div
                   key={item.id}
-                  className="bg-app-elevated rounded-lg p-2.5 border border-stroke-subtle text-xs"
+                  className="bg-app-elevated rounded-lg p-2.5 border border-stroke-subtle text-sm"
                 >
                   <div className="flex justify-between font-semibold text-content-primary">
                     <span>{t(`pets:ownership.reasons.${item.reason}` as never)}</span>
-                    <span className="text-content-secondary text-[11px]">
+                    <span className="text-content-secondary text-sm">
                       {formatDate(item.created_at, locale)}
                     </span>
                   </div>

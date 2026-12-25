@@ -82,7 +82,7 @@ export function AddMedicalRecordModal({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={`🩺 ${t('health:medicalHistory.addRecord')}`}
+      title={`${t('health:medicalHistory.addRecord')}`}
       description={t('health:medicalHistory.vetBadge')}
     >
       <form onSubmit={handleSubmit} className="space-y-4">
@@ -118,7 +118,7 @@ export function AddMedicalRecordModal({
 
         <div className="bg-app-tinted p-3.5 rounded-xl border border-stroke-medium space-y-2">
           <label htmlFor="add-medical-record-modal-1" className="block text-xs font-bold text-accent">
-            💊 {t('health:medicalHistory.prescription')}
+            {t('health:medicalHistory.prescription')}
           </label>
           <Input id="add-medical-record-modal-1"
             placeholder="Medicine Name (e.g. Amoxicillin)"

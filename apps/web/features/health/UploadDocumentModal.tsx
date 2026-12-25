@@ -68,7 +68,7 @@ export function UploadDocumentModal({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={`📄 ${t('health:medicalHistory.uploadDoc')}`}
+      title={`${t('health:medicalHistory.uploadDoc')}`}
       description={t('health:medicalHistory.ownerBadge')}
     >
       <form onSubmit={handleSubmit} className="space-y-4">

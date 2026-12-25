@@ -58,7 +58,7 @@ export function RecordVaccineModal({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={`💉 ${t('health:vaccines.markGiven')} — ${vaccine.name}`}
+      title={`${t('health:vaccines.markGiven')} — ${vaccine.name}`}
       description={t('health:vaccines.schedule')}
     >
       <form onSubmit={handleSubmit} className="space-y-4">
