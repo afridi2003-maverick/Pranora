@@ -30,6 +30,7 @@ const TEST_FILES = [
   'work-dashboards.e2e.test.ts',
   'form-rules.e2e.test.ts',
   'send-sms.e2e.test.ts',
+  'auth-email.e2e.test.ts',
 ];
 
 console.log('============================================================');
