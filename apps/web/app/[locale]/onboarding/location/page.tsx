@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useLocale } from '@pranora/i18n';
-import { Button, Card, Select } from '@pranora/ui';
+import { Button, Card, Select, MapPin, Target } from '@pranora/ui';
 
 // 8 Divisions of Bangladesh
 const BANGLADESH_DIVISIONS = [
@@ -81,7 +81,7 @@ export default function LocationPermissionPage() {
           {/* Header */}
           <div className="text-center mb-6">
             <div className="w-16 h-16 rounded-full bg-app-tinted text-accent flex items-center justify-center text-3xl mx-auto mb-3 shadow-sm">
-              📍
+              <MapPin className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" />
             </div>
             <h1 className="text-2xl sm:text-3xl font-bold font-bangla text-accent">
               {isBangla ? 'আপনার অবস্থান' : 'Your Location'}
@@ -113,7 +113,7 @@ export default function LocationPermissionPage() {
                     <span>{isBangla ? 'শনাক্ত হচ্ছে...' : 'Detecting GPS...'}</span>
                   ) : (
                     <>
-                      <span>🎯</span>
+                      <span><Target className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span>
                       <span>{isBangla ? 'অবস্থানের অনুমতি দিন' : 'Allow Location'}</span>
                     </>
                   )}

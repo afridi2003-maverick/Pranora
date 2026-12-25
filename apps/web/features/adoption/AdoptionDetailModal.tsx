@@ -2,7 +2,17 @@
 
 import React, { useState } from 'react';
 import { useLocale } from '@pranora/i18n';
-import { Modal, Button } from '@pranora/ui';
+import {
+  Modal,
+  Button,
+  Syringe,
+  Scissors,
+  Landmark,
+  Lock,
+  PawPrint,
+  Heart,
+  Flag,
+} from '@pranora/ui';
 import type { AdoptionListingRow } from '@pranora/api';
 import type { ListingReportReason } from '@pranora/validation';
 import { DISTRICT_MAP } from '../../lib/districts';
@@ -123,9 +133,9 @@ export function AdoptionDetailModal<T extends AdoptionListingPreview = AdoptionL
             <span className="text-content-secondary block">{isBangla ? 'লিঙ্গ' : 'Gender'}</span>
             <span className="font-bold text-content-primary">
               {listing.gender === 'male'
-                ? isBangla ? 'পুরুষ ♂' : 'Male ♂'
+                ? isBangla ? 'পুরুষ ' : 'Male '
                 : listing.gender === 'female'
-                ? isBangla ? 'স্ত্রী ♀' : 'Female ♀'
+                ? isBangla ? 'স্ত্রী ' : 'Female '
                 : isBangla ? 'অজানা' : 'Unknown'}
             </span>
           </div>
@@ -144,7 +154,7 @@ export function AdoptionDetailModal<T extends AdoptionListingPreview = AdoptionL
                 : 'bg-app-elevated text-content-secondary border-stroke-subtle'
             }`}
           >
-            💉 {isBangla ? 'টিকা সম্পন্ন' : 'Vaccinated'}:{' '}
+            <Syringe className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {isBangla ? 'টিকা সম্পন্ন' : 'Vaccinated'}:{' '}
             {listing.is_vaccinated ? (isBangla ? 'হ্যাঁ' : 'Yes') : isBangla ? 'না / প্রক্রিয়াধীন' : 'Pending'}
           </span>
 
@@ -155,13 +165,13 @@ export function AdoptionDetailModal<T extends AdoptionListingPreview = AdoptionL
                 : 'bg-app-elevated text-content-secondary border-stroke-subtle'
             }`}
           >
-            ✂️ {isBangla ? 'নির্বীজিত' : 'Neutered'}:{' '}
+            <Scissors className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {isBangla ? 'নির্বীজিত' : 'Neutered'}:{' '}
             {listing.is_neutered ? (isBangla ? 'হ্যাঁ' : 'Yes') : isBangla ? 'না' : 'No'}
           </span>
 
           {listing.shelter_id && (
             <span className="px-3 py-1 rounded-full text-xs font-medium bg-app-elevated text-content-primary border border-stroke-medium">
-              🏛️ {isBangla ? 'যাচাইকৃত শেল্টার তালিকা' : 'Verified Shelter Listing'}
+              <Landmark className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {isBangla ? 'যাচাইকৃত শেল্টার তালিকা' : 'Verified Shelter Listing'}
             </span>
           )}
         </div>
@@ -180,7 +190,7 @@ export function AdoptionDetailModal<T extends AdoptionListingPreview = AdoptionL
 
         {/* Safety & Location Disclaimer */}
         <div className="p-3 rounded-xl bg-app-elevated text-[11px] text-content-secondary leading-normal">
-          🔒 {isBangla
+          <Lock className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {isBangla
             ? 'সুরক্ষা নিশ্চিত করতে সঠিক বাসা বা উদ্ধারকারীর ব্যক্তিগত ঠিকানা জনসমক্ষে প্রকাশ করা হয় না। কেবল জেলা ও এলাকা উল্লেখ রয়েছে।'
             : 'For safety, exact residential addresses are not published publicly; only district and general area are shown.'}
         </div>
@@ -194,7 +204,7 @@ export function AdoptionDetailModal<T extends AdoptionListingPreview = AdoptionL
                 className="flex-1 py-3"
                 onClick={() => onApply(listing)}
               >
-                🐾 {isBangla ? 'দত্তকের আবেদন করুন' : 'Apply for Adoption'}
+                <PawPrint className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {isBangla ? 'দত্তকের আবেদন করুন' : 'Apply for Adoption'}
               </Button>
             )}
             {onSave && (
@@ -203,7 +213,8 @@ export function AdoptionDetailModal<T extends AdoptionListingPreview = AdoptionL
                 className="px-4 py-3"
                 onClick={() => onSave(listing.id)}
               >
-                {isSaved ? '♥ ' + (isBangla ? 'সংরক্ষিত' : 'Saved') : '♡ ' + (isBangla ? 'সংরক্ষণ' : 'Save')}
+                {isSaved ? <Heart className="inline-block h-[1em] w-[1em] align-[-0.125em] fill-current" aria-hidden="true" /> : <Heart className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" />}{' '}
+                {isSaved ? (isBangla ? 'সংরক্ষিত' : 'Saved') : isBangla ? 'সংরক্ষণ' : 'Save'}
               </Button>
             )}
           </div>
@@ -220,7 +231,7 @@ export function AdoptionDetailModal<T extends AdoptionListingPreview = AdoptionL
               onClick={() => setIsReportOpen(true)}
               className="text-xs text-content-secondary hover:text-danger transition-colors flex items-center gap-1.5"
             >
-              <span>🚩</span>
+              <span><Flag className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span>
               <span>{isBangla ? 'বিজ্ঞাপনটি রিপোর্ট করুন' : 'Report this listing'}</span>
             </button>
           </div>

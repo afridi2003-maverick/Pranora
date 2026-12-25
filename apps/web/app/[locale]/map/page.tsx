@@ -4,7 +4,42 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import { useLocale } from '@pranora/i18n';
-import { Button, Chip, SearchBar, EmptyState, Modal } from '@pranora/ui';
+import {
+  Button,
+  Chip,
+  SearchBar,
+  EmptyState,
+  Modal,
+  MapPin,
+  Target,
+  Pencil,
+  ClipboardList,
+  MapIcon,
+  X,
+  Siren,
+  Settings,
+  Plus,
+  Globe,
+  Stethoscope,
+  ShoppingBag,
+  Scissors,
+  Hotel,
+  House,
+  Ambulance,
+  Ruler,
+  AlertTriangle,
+  Wifi,
+  Search,
+  Landmark,
+  Hospital,
+  Star,
+  Truck,
+  Clock,
+  Phone,
+  ShoppingCart,
+  Calendar,
+  Check,
+} from '@pranora/ui';
 import {
   getNearbyClinicsWithFallback,
   getNearbyShopsWithFallback,
@@ -436,17 +471,17 @@ export default function WebMapPage() {
           <div className="flex items-center justify-between">
             <div>
               <h1 className="text-xl font-bold font-bangla text-accent flex items-center gap-2">
-                <span>📍</span>
+                <span><MapPin className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span>
                 <span>{isBangla ? 'নিকটস্থ পশু চিকিৎসক ও ক্লিনিক' : 'Nearest Veterinary Map'}</span>
               </h1>
               <p className="text-xs text-content-secondary font-bangla flex items-center gap-1.5 mt-0.5">
-                <span>🎯</span>
+                <span><Target className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span>
                 <span className="font-semibold text-content-primary">{locationName}</span>
                 <button
                   onClick={() => setAreaModalOpen(true)}
                   className="text-xs text-accent font-bold hover:underline ml-1 flex items-center gap-0.5"
                 >
-                  <span>✏️</span>
+                  <span><Pencil className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span>
                   <span>{isBangla ? 'এলাকা পরিবর্তন' : 'Change Area'}</span>
                 </button>
                 {locationPermission === 'denied' && (
@@ -467,7 +502,7 @@ export default function WebMapPage() {
                     : 'text-content-secondary'
                 }`}
               >
-                📋 {isBangla ? 'তালিকা' : 'List'}
+                <ClipboardList className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {isBangla ? 'তালিকা' : 'List'}
               </button>
               <button
                 onClick={() => setMobileView('map')}
@@ -477,7 +512,7 @@ export default function WebMapPage() {
                     : 'text-content-secondary'
                 }`}
               >
-                🗺️ {isBangla ? 'ম্যাপ' : 'Map'}
+                <MapIcon className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {isBangla ? 'ম্যাপ' : 'Map'}
               </button>
             </div>
           </div>
@@ -501,8 +536,9 @@ export default function WebMapPage() {
             {showAreaSuggestions && areaSuggestions.length > 0 && (
               <div className="absolute left-0 right-0 top-full mt-1 bg-app-card rounded-xl shadow-xl border border-stroke-subtle z-50 overflow-hidden divide-y divide-stroke-subtle">
                 <div className="px-3 py-1.5 bg-app-elevated text-[11px] font-bangla font-semibold text-content-secondary flex justify-between items-center">
-                  <span>📍 {isBangla ? 'এলাকা সাজেশন' : 'Area Suggestions'}</span>
-                  <button onClick={() => setShowAreaSuggestions(false)} className="text-content-secondary hover:text-content-secondary">✕</button>
+                  <span><MapPin className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {isBangla ? 'এলাকা সাজেশন' : 'Area Suggestions'}</span>
+                  <button onClick={() => setShowAreaSuggestions(false)}
+                aria-label={t('common:actions.close')} className="text-content-secondary hover:text-content-secondary"><X className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></button>
                 </div>
                 {areaSuggestions.map((area) => (
                   <button
@@ -539,7 +575,7 @@ export default function WebMapPage() {
                 : '!text-danger !border-danger-line hover:!bg-danger-soft'
             }`}
           >
-            <span>🚨</span>
+            <span><Siren className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span>
             <span>{isBangla ? 'জরুরি মোড' : 'Emergency Mode'}</span>
           </Button>
         </div>
@@ -551,7 +587,7 @@ export default function WebMapPage() {
             onClick={() => setAreaModalOpen(true)}
             className="px-3 py-1.5 rounded-full border border-stroke-medium bg-app-tinted text-accent flex items-center gap-1.5 font-bangla font-semibold shrink-0 hover:opacity-90 transition shadow-sm cursor-pointer"
           >
-            <span>📍</span>
+            <span><MapPin className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span>
             <span>{locationName}</span>
             <span className="text-[10px] bg-app-tinted text-accent px-1.5 py-0.5 rounded-full">
               {isBangla ? 'পরিবর্তন' : 'Change'}
@@ -566,7 +602,7 @@ export default function WebMapPage() {
                 : 'bg-app-card text-content-primary border-stroke-medium hover:bg-app-elevated'
             }`}
           >
-            <span>⚙️</span>
+            <span><Settings className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span>
             <span>{isBangla ? 'ফিল্টার' : 'Filters'}</span>
             {activeFilterCount > 0 && (
               <span className="w-5 h-5 bg-app-card text-accent text-[11px] rounded-full flex items-center justify-center font-bold">
@@ -591,12 +627,12 @@ export default function WebMapPage() {
             onSelect={() => setFilterHomeVisit((p) => !p)}
           />
           <Chip
-            label={isBangla ? '🏛️ সরকারি' : 'Govt'}
+            label={isBangla ? 'সরকারি' : 'Govt'}
             isSelected={filterGovt === 'govt'}
             onSelect={() => setFilterGovt((p) => (p === 'govt' ? 'all' : 'govt'))}
           />
           <Chip
-            label={isBangla ? '🏥 বেসরকারি' : 'Private'}
+            label={isBangla ? 'বেসরকারি' : 'Private'}
             isSelected={filterGovt === 'private'}
             onSelect={() => setFilterGovt((p) => (p === 'private' ? 'all' : 'private'))}
           />
@@ -616,10 +652,10 @@ export default function WebMapPage() {
           {(['all', 'dog', 'cat', 'bird', 'rabbit'] as const).map((sp) => {
             const labels = {
               all: isBangla ? 'সকল প্রজাতি' : 'All Species',
-              dog: isBangla ? '🐕 কুকুর' : '🐕 Dogs',
-              cat: isBangla ? '🐈 বিড়াল' : '🐈 Cats',
-              bird: isBangla ? '🦜 পাখি' : '🦜 Birds',
-              rabbit: isBangla ? '🐇 খরগোশ' : '🐇 Rabbits',
+              dog: isBangla ? 'কুকুর' : 'Dogs',
+              cat: isBangla ? 'বিড়াল' : 'Cats',
+              bird: isBangla ? 'পাখি' : 'Birds',
+              rabbit: isBangla ? 'খরগোশ' : 'Rabbits',
             };
             return (
               <Chip
@@ -636,7 +672,7 @@ export default function WebMapPage() {
               onClick={handleResetFilters}
               className="text-xs text-danger hover:text-danger font-bangla font-semibold px-2 py-1 rounded shrink-0 hover:bg-danger-soft transition"
             >
-              ✕ {isBangla ? 'ফিল্টার মুছুন' : 'Reset'}
+              <X className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {isBangla ? 'ফিল্টার মুছুন' : 'Reset'}
             </button>
           )}
 
@@ -645,7 +681,7 @@ export default function WebMapPage() {
             onClick={() => router.push(`/${locale}/clinics/suggest`)}
             className="ml-auto text-xs bg-app-tinted hover:opacity-90 text-accent border border-stroke-medium font-bangla font-bold px-3 py-1 rounded-full shrink-0 flex items-center gap-1 transition"
           >
-            <span>➕</span>
+            <span><Plus className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span>
             <span>{isBangla ? 'ক্লিনিক যোগ করার অনুরোধ' : 'Suggest Clinic'}</span>
           </button>
         </div>
@@ -658,13 +694,13 @@ export default function WebMapPage() {
               {isBangla ? 'লেয়ার:' : 'Layers:'}
             </span>
             {[
-              { id: 'all', icon: '🌐', labelBn: 'সকল সেবা', labelEn: 'All Services' },
-              { id: 'vet', icon: '🩺', labelBn: 'চিকিৎসা', labelEn: 'Veterinary' },
-              { id: 'shop', icon: '🛍️', labelBn: 'শপ', labelEn: 'Shop' },
-              { id: 'grooming', icon: '✂️', labelBn: 'গ্রুমিং', labelEn: 'Grooming' },
-              { id: 'boarding', icon: '🏨', labelBn: 'বোর্ডিং', labelEn: 'Boarding' },
-              { id: 'home_visit', icon: '🏡', labelBn: 'হোম ভিজিট', labelEn: 'Home Visit' },
-              { id: 'emergency', icon: '🚨', labelBn: 'জরুরি ২৪/৭', labelEn: '24/7 Emergency' },
+              { id: 'all', icon: <Globe className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" />, labelBn: 'সকল সেবা', labelEn: 'All Services' },
+              { id: 'vet', icon: <Stethoscope className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" />, labelBn: 'চিকিৎসা', labelEn: 'Veterinary' },
+              { id: 'shop', icon: <ShoppingBag className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" />, labelBn: 'শপ', labelEn: 'Shop' },
+              { id: 'grooming', icon: <Scissors className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" />, labelBn: 'গ্রুমিং', labelEn: 'Grooming' },
+              { id: 'boarding', icon: <Hotel className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" />, labelBn: 'বোর্ডিং', labelEn: 'Boarding' },
+              { id: 'home_visit', icon: <House className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" />, labelBn: 'হোম ভিজিট', labelEn: 'Home Visit' },
+              { id: 'emergency', icon: <Siren className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" />, labelBn: 'জরুরি ২৪/৭', labelEn: '24/7 Emergency' },
             ].map((layer) => (
               <button
                 key={layer.id}
@@ -691,7 +727,7 @@ export default function WebMapPage() {
                     : 'bg-app-elevated text-content-primary border-stroke-subtle hover:opacity-90'
                 }`}
               >
-                <span>🚑</span>
+                <span><Ambulance className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span>
                 <span>{t('map:responders.layer')}</span>
                 {showResponders && responders.length > 0 && (
                   <span className="ml-0.5 text-[10px] bg-white/25 px-1.5 rounded-full">
@@ -705,7 +741,7 @@ export default function WebMapPage() {
           {/* MAP-8 Radius Slider Controls */}
           <div className="flex flex-wrap items-center gap-2 bg-app-elevated px-3 py-1 rounded-xl border border-stroke-subtle">
             <span className="text-[11px] font-bangla font-semibold text-content-secondary">
-              📏 {isBangla ? 'অনুসন্ধান পরিধি:' : 'Search Radius:'} <strong className="text-accent">{radiusKm} km</strong>
+              <Ruler className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {isBangla ? 'অনুসন্ধান পরিধি:' : 'Search Radius:'} <strong className="text-accent">{radiusKm} km</strong>
             </span>
             <div className="flex flex-wrap items-center gap-1">
               {RADIUS_TIERS_KM.map((tier) => (
@@ -729,10 +765,11 @@ export default function WebMapPage() {
         {autoExpandNotice && (
           <div className="max-w-7xl mx-auto mt-1 px-3 py-1.5 bg-warning-soft border border-warning-line text-warning rounded-lg text-xs font-bangla flex items-center justify-between animate-fade-in">
             <div className="flex items-center gap-2">
-              <span>⚠️</span>
+              <span><AlertTriangle className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span>
               <span>{autoExpandNotice}</span>
             </div>
-            <button onClick={() => setAutoExpandNotice(null)} className="text-warning font-bold hover:underline">✕</button>
+            <button onClick={() => setAutoExpandNotice(null)}
+                aria-label={t('common:actions.close')} className="text-warning font-bold hover:underline"><X className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></button>
           </div>
         )}
 
@@ -740,7 +777,7 @@ export default function WebMapPage() {
         {isOffline && (
           <div className="max-w-7xl mx-auto mt-1 px-3 py-1.5 bg-warning-soft border border-warning-line text-warning rounded-lg text-xs font-bangla flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <span className="text-sm">📡</span>
+              <span className="text-sm"><Wifi className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span>
               <div>
                 <span className="font-bold">
                   {isBangla ? 'অফলাইন মোড:' : 'Offline Mode:'}
@@ -789,7 +826,7 @@ export default function WebMapPage() {
           ) : displayedClinics.length === 0 ? (
             <div className="p-8 text-center my-auto">
               <EmptyState
-                icon={<span className="text-3xl">🔍</span>}
+                icon={<span className="text-3xl"><Search className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span>}
                 title={loadFailed ? t('common:load.failed') : isBangla ? 'কোনো ক্লিনিক পাওয়া যায়নি' : 'No Clinics Found'}
                 description={
                   loadFailed
@@ -831,11 +868,11 @@ export default function WebMapPage() {
                           </h3>
                           {clinic.isGovernment ? (
                             <span className="text-[10px] bg-app-elevated text-content-primary font-semibold px-2 py-0.5 rounded-full">
-                              🏛️ {isBangla ? 'সরকারি' : 'Govt'}
+                              <Landmark className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {isBangla ? 'সরকারি' : 'Govt'}
                             </span>
                           ) : (
                             <span className="text-[10px] bg-app-elevated text-content-primary font-semibold px-2 py-0.5 rounded-full">
-                              🏥 {isBangla ? 'বেসরকারি' : 'Private'}
+                              <Hospital className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {isBangla ? 'বেসরকারি' : 'Private'}
                             </span>
                           )}
                           {clinic.is24h && (
@@ -845,7 +882,7 @@ export default function WebMapPage() {
                           )}
                         </div>
                         <p className="text-xs text-content-secondary font-bangla mt-1 truncate">
-                          📍 {address}
+                          <MapPin className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {address}
                         </p>
                       </div>
 
@@ -871,17 +908,17 @@ export default function WebMapPage() {
                     {/* Stats row — delivery info for shops, consultation fee for clinics */}
                     <div className="flex items-center gap-3 text-xs font-bangla text-content-secondary mt-2 pt-2 border-t border-stroke-subtle">
                       <span className="text-warning font-bold flex items-center gap-1">
-                        ★ {clinic.ratingAvg.toFixed(1)} ({clinic.ratingCount})
+                        <Star className="inline-block h-[1em] w-[1em] align-[-0.125em] fill-current" aria-hidden="true" /> {clinic.ratingAvg.toFixed(1)} ({clinic.ratingCount})
                       </span>
                       {clinic.type === 'pet_shop' && clinic.delivery ? (
                         <>
                           <span>•</span>
                           <span className="text-accent font-semibold flex items-center gap-1">
-                            🚚 ৳{clinic.delivery.feeFrom}
+                            <Truck className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> ৳{clinic.delivery.feeFrom}
                           </span>
                           <span>•</span>
                           <span className="text-content-secondary flex items-center gap-1">
-                            ⏱️ {formatEtaDays(clinic.delivery.etaMinDays, clinic.delivery.etaMaxDays)}
+                            <Clock className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {formatEtaDays(clinic.delivery.etaMinDays, clinic.delivery.etaMaxDays)}
                           </span>
                         </>
                       ) : (
@@ -895,7 +932,7 @@ export default function WebMapPage() {
                             <>
                               <span>•</span>
                               <span className="text-content-secondary">
-                                🏠 {isBangla ? 'হোম সার্ভিস' : 'Home visit'}
+                                <House className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {isBangla ? 'হোম সার্ভিস' : 'Home visit'}
                               </span>
                             </>
                           )}
@@ -914,8 +951,8 @@ export default function WebMapPage() {
                         }}
                         className="py-1 px-2 text-xs font-bangla flex items-center justify-center gap-1"
                       >
-                        <span>📞</span>
-                        <span className="hidden sm:inline">{isBangla ? 'কল' : 'Call'}</span>
+                        <span><Phone className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span>
+                        <span className="sr-only sm:not-sr-only">{isBangla ? 'কল' : 'Call'}</span>
                       </Button>
 
                       <Button
@@ -927,8 +964,8 @@ export default function WebMapPage() {
                         }}
                         className="py-1 px-2 text-xs font-bangla flex items-center justify-center gap-1"
                       >
-                        <span>🗺️</span>
-                        <span className="hidden sm:inline">{isBangla ? 'পথ' : 'Dir'}</span>
+                        <span><MapIcon className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span>
+                        <span className="sr-only sm:not-sr-only">{isBangla ? 'পথ' : 'Dir'}</span>
                       </Button>
 
                       <Button
@@ -944,7 +981,7 @@ export default function WebMapPage() {
                         }}
                         className="py-1 px-2 text-xs font-bangla flex items-center justify-center gap-1 bg-green-700 hover:bg-green-800 text-white font-bold"
                       >
-                        <span>{clinic.type === 'pet_shop' ? '🛒' : '📅'}</span>
+                        <span>{clinic.type === 'pet_shop' ? <ShoppingCart className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> : <Calendar className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" />}</span>
                         <span>
                           {clinic.type === 'pet_shop'
                             ? isBangla
@@ -965,7 +1002,7 @@ export default function WebMapPage() {
                         }}
                         className="py-1 px-2 text-xs font-bangla flex items-center justify-center gap-1"
                       >
-                        <span>🔍</span>
+                        <span><Search className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span>
                         <span>{isBangla ? 'বিস্তারিত' : 'Detail'}</span>
                       </Button>
                     </div>
@@ -1000,9 +1037,10 @@ export default function WebMapPage() {
             <button
               onClick={handleRecenter}
               title={isBangla ? 'আমার অবস্থানে ফিরে যান' : 'Re-center GPS'}
+              aria-label={isBangla ? 'আমার অবস্থানে ফিরে যান' : 'Re-center GPS'}
               className="w-11 h-11 bg-app-card text-content-primary rounded-full shadow-lg border border-stroke-subtle flex items-center justify-center text-lg hover:bg-app-elevated active:scale-95 transition"
             >
-              🎯
+              <Target className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" />
             </button>
           </div>
 
@@ -1018,15 +1056,15 @@ export default function WebMapPage() {
                   </span>
                 </div>
                 <p className="text-xs text-content-secondary font-bangla truncate mb-2">
-                  📍 {isBangla ? selectedClinic.addressBn : selectedClinic.addressEn}
+                  <MapPin className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {isBangla ? selectedClinic.addressBn : selectedClinic.addressEn}
                 </p>
 
                 {/* Delivery summary for shops (MAP P1.5) */}
                 {selectedClinic.type === 'pet_shop' && selectedClinic.delivery && (
                   <div className="flex items-center gap-2 text-[11px] font-bangla text-content-secondary mb-3">
-                    <span className="text-accent font-semibold">🚚 ৳{selectedClinic.delivery.feeFrom}</span>
+                    <span className="text-accent font-semibold"><Truck className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> ৳{selectedClinic.delivery.feeFrom}</span>
                     <span>•</span>
-                    <span>⏱️ {formatEtaDays(selectedClinic.delivery.etaMinDays, selectedClinic.delivery.etaMaxDays)}</span>
+                    <span><Clock className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {formatEtaDays(selectedClinic.delivery.etaMinDays, selectedClinic.delivery.etaMaxDays)}</span>
                     <span>•</span>
                     <span className={selectedClinic.isOpenNow ? 'text-accent font-semibold' : 'text-danger font-semibold'}>
                       ● {selectedClinic.isOpenNow ? (isBangla ? 'খোলা' : 'Open') : (isBangla ? 'বন্ধ' : 'Closed')}
@@ -1041,7 +1079,7 @@ export default function WebMapPage() {
                     onClick={() => handleCall(selectedClinic.phone)}
                     className="py-1 text-xs font-bangla"
                   >
-                    📞 {isBangla ? 'কল' : 'Call'}
+                    <Phone className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {isBangla ? 'কল' : 'Call'}
                   </Button>
                   <Button
                     size="sm"
@@ -1049,7 +1087,7 @@ export default function WebMapPage() {
                     onClick={() => handleDirections(selectedClinic.lat, selectedClinic.lng)}
                     className="py-1 text-xs font-bangla"
                   >
-                    🗺️ {isBangla ? 'পথ' : 'Dir'}
+                    <MapIcon className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {isBangla ? 'পথ' : 'Dir'}
                   </Button>
                   {selectedClinic.type === 'pet_shop' ? (
                     <Button
@@ -1058,7 +1096,7 @@ export default function WebMapPage() {
                       onClick={() => handleOrder(selectedClinic)}
                       className="py-1 text-xs font-bangla bg-green-700 hover:bg-green-800 text-white"
                     >
-                      🛒 {isBangla ? 'অর্ডার' : 'Order'}
+                      <ShoppingCart className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {isBangla ? 'অর্ডার' : 'Order'}
                     </Button>
                   ) : (
                     <Button
@@ -1067,7 +1105,7 @@ export default function WebMapPage() {
                       onClick={() => router.push(`/${locale}/clinics/${selectedClinic.locationId}`)}
                       className="py-1 text-xs font-bangla bg-green-700 hover:bg-green-800 text-white"
                     >
-                      🔍 {isBangla ? 'বিস্তারিত' : 'Detail'}
+                      <Search className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {isBangla ? 'বিস্তারিত' : 'Detail'}
                     </Button>
                   )}
                 </div>
@@ -1079,7 +1117,7 @@ export default function WebMapPage() {
             <div className="absolute bottom-6 right-6 w-72 bg-app-card/95 backdrop-blur-md p-4 rounded-2xl shadow-xl border border-teal-500/40 z-30 animate-fade-in">
               <div className="flex items-start justify-between gap-2 mb-1">
                 <div className="flex items-center gap-2 min-w-0">
-                  <span className="text-lg shrink-0">🚑</span>
+                  <span className="text-lg shrink-0"><Ambulance className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span>
                   <h4 className="text-sm font-bold font-bangla text-content-primary truncate">
                     {selectedResponder.display_name ?? t('map:responders.layer')}
                   </h4>
@@ -1089,7 +1127,7 @@ export default function WebMapPage() {
                   className="text-content-secondary hover:text-content-primary text-xs shrink-0"
                   aria-label="close"
                 >
-                  ✕
+                  <X className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" />
                 </button>
               </div>
               {selectedResponder.is_available && (
@@ -1108,7 +1146,7 @@ export default function WebMapPage() {
                 </p>
               )}
               <p className="text-[10px] text-content-secondary/80 font-bangla mt-2 pt-2 border-t border-stroke-subtle">
-                📍 {t('map:responders.approxNote')}
+                <MapPin className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {t('map:responders.approxNote')}
               </p>
             </div>
           )}
@@ -1116,7 +1154,7 @@ export default function WebMapPage() {
           {/* MAP P3: offline map tiles cached indicator */}
           {tilesCached && (
             <div className="absolute bottom-6 left-20 z-30 bg-app-card/90 border border-stroke-subtle rounded-full px-2.5 py-1 shadow text-[10px] font-bangla text-content-secondary flex items-center gap-1">
-              <span>🗺️</span>
+              <span><MapIcon className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span>
               <span>{t('map:offlineTiles.cached')}</span>
             </div>
           )}
@@ -1140,8 +1178,8 @@ export default function WebMapPage() {
               <div className="grid grid-cols-3 gap-2">
                 {[
                   { id: 'all', label: isBangla ? 'সকল' : 'All' },
-                  { id: 'govt', label: isBangla ? '🏛️ সরকারি' : '🏛️ Govt' },
-                  { id: 'private', label: isBangla ? '🏥 বেসরকারি' : '🏥 Private' },
+                  { id: 'govt', label: isBangla ? 'সরকারি' : 'Govt' },
+                  { id: 'private', label: isBangla ? 'বেসরকারি' : 'Private' },
                 ].map((opt) => (
                   <button
                     key={opt.id}
@@ -1196,7 +1234,7 @@ export default function WebMapPage() {
                     className="rounded text-danger focus:ring-emergency-600 w-4 h-4"
                   />
                   <span className="font-medium text-content-primary">
-                    🚨 {isBangla ? 'জরুরি সেবা উপলব্ধ' : 'Emergency Facilities'}
+                    <Siren className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {isBangla ? 'জরুরি সেবা উপলব্ধ' : 'Emergency Facilities'}
                   </span>
                 </label>
 
@@ -1208,7 +1246,7 @@ export default function WebMapPage() {
                     className="rounded text-accent focus:ring-stroke-focus w-4 h-4"
                   />
                   <span className="font-medium text-content-primary">
-                    🏠 {isBangla ? 'বাসায় ডাক্তার সেবা (Home Visit)' : 'Home Vet Visit Available'}
+                    <House className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {isBangla ? 'বাসায় ডাক্তার সেবা (Home Visit)' : 'Home Vet Visit Available'}
                   </span>
                 </label>
               </div>
@@ -1249,10 +1287,10 @@ export default function WebMapPage() {
               <div className="flex flex-wrap gap-2">
                 {[
                   { id: 'all', label: isBangla ? 'সকল' : 'All' },
-                  { id: 'dog', label: isBangla ? '🐕 কুকুর' : '🐕 Dog' },
-                  { id: 'cat', label: isBangla ? '🐈 বিড়াল' : '🐈 Cat' },
-                  { id: 'bird', label: isBangla ? '🦜 পাখি' : '🦜 Bird' },
-                  { id: 'rabbit', label: isBangla ? '🐇 খরগোশ' : '🐇 Rabbit' },
+                  { id: 'dog', label: isBangla ? 'কুকুর' : 'Dog' },
+                  { id: 'cat', label: isBangla ? 'বিড়াল' : 'Cat' },
+                  { id: 'bird', label: isBangla ? 'পাখি' : 'Bird' },
+                  { id: 'rabbit', label: isBangla ? 'খরগোশ' : 'Rabbit' },
                 ].map((s) => (
                   <button
                     key={s.id}
@@ -1276,7 +1314,7 @@ export default function WebMapPage() {
               onClick={handleResetFilters}
               className="text-xs text-danger hover:text-danger font-semibold"
             >
-              ✕ {isBangla ? 'সব মুছুন' : 'Reset All'}
+              <X className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {isBangla ? 'সব মুছুন' : 'Reset All'}
             </button>
             <Button
               variant="primary"
@@ -1381,7 +1419,7 @@ export default function WebMapPage() {
                       }`}
                     >
                       <span>{isBangla ? u.nameBn : u.nameEn}</span>
-                      {selectedUpazilaId === u.id && <span className="text-accent">✓</span>}
+                      {selectedUpazilaId === u.id && <span className="text-accent"><Check className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span>}
                     </button>
                   ))
                 ) : (
@@ -1398,7 +1436,7 @@ export default function WebMapPage() {
               {isBangla ? 'বাতিল' : 'Cancel'}
             </Button>
             <Button variant="primary" size="sm" onClick={handleConfirmAreaPicker} className="px-6 font-bangla">
-              ✓ {isBangla ? 'অবস্থান নিশ্চিত করুন' : 'Confirm Location'}
+              <Check className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {isBangla ? 'অবস্থান নিশ্চিত করুন' : 'Confirm Location'}
             </Button>
           </div>
         </div>

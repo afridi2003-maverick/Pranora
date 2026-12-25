@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useLocale } from '@pranora/i18n';
 import { useSession } from '../../../../hooks/useSession';
-import { Card, Button } from '@pranora/ui';
+import { Card, Button, Check, Plus, Hospital, Settings, Moon, Siren, House } from '@pranora/ui';
 import {
   submitClinicSuggestion,
   type ClinicSuggestionResult,
@@ -87,7 +87,7 @@ export default function SuggestClinicPage() {
       <div className="max-w-xl mx-auto px-4 py-12">
         <Card className="p-8 text-center bg-app-card border border-stroke-medium shadow-md">
           <div className="w-16 h-16 bg-app-tinted text-accent rounded-full flex items-center justify-center mx-auto mb-4 text-3xl font-bold">
-            ✓
+            <Check className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" />
           </div>
           <h2 className="text-2xl font-bold text-content-primary mb-2">
             {isBangla ? 'আপনার অবদানের জন্য ধন্যবাদ!' : 'Thank You for Your Suggestion!'}
@@ -139,7 +139,7 @@ export default function SuggestClinicPage() {
     <main className="max-w-2xl mx-auto px-4 py-8">
       <div className="mb-6">
         <div className="flex items-center gap-2 mb-2">
-          <span className="text-3xl">➕</span>
+          <span className="text-3xl"><Plus className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span>
           <h1 className="text-2xl sm:text-3xl font-bold text-content-primary">
             {isBangla ? 'ক্লিনিক যোগ করার অনুরোধ' : 'Suggest a Missing Clinic'}
           </h1>
@@ -160,7 +160,7 @@ export default function SuggestClinicPage() {
       <form onSubmit={handleSubmit} className="space-y-5">
         <Card className="p-5 border border-stroke-subtle shadow-sm space-y-4">
           <h2 className="text-base font-bold text-content-primary flex items-center gap-2">
-            <span>🏥</span> {isBangla ? '১. ক্লিনিকের প্রাথমিক তথ্য' : '1. Clinic Information'}
+            <span><Hospital className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span> {isBangla ? '১. ক্লিনিকের প্রাথমিক তথ্য' : '1. Clinic Information'}
           </h2>
 
           <div>
@@ -222,7 +222,7 @@ export default function SuggestClinicPage() {
         {/* Features & Services */}
         <Card className="p-5 border border-stroke-subtle shadow-sm space-y-4">
           <h2 className="text-base font-bold text-content-primary flex items-center gap-2">
-            <span>⚙️</span> {isBangla ? '২. সুবিধা ও সেবাসমূহ' : '2. Features & Services'}
+            <span><Settings className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span> {isBangla ? '২. সুবিধা ও সেবাসমূহ' : '2. Features & Services'}
           </h2>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -234,7 +234,7 @@ export default function SuggestClinicPage() {
                 className="rounded text-accent focus:ring-stroke-focus"
               />
               <span className="font-medium text-content-primary">
-                🌙 {isBangla ? '২৪/৭ খোলা' : 'Open 24/7'}
+                <Moon className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {isBangla ? '২৪/৭ খোলা' : 'Open 24/7'}
               </span>
             </label>
 
@@ -246,7 +246,7 @@ export default function SuggestClinicPage() {
                 className="rounded text-accent focus:ring-stroke-focus"
               />
               <span className="font-medium text-content-primary">
-                🚨 {isBangla ? 'জরুরি সেবা' : 'Emergency Help'}
+                <Siren className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {isBangla ? 'জরুরি সেবা' : 'Emergency Help'}
               </span>
             </label>
 
@@ -258,7 +258,7 @@ export default function SuggestClinicPage() {
                 className="rounded text-accent focus:ring-stroke-focus"
               />
               <span className="font-medium text-content-primary">
-                🏡 {isBangla ? 'হোম ভিজিট' : 'Home Visit'}
+                <House className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {isBangla ? 'হোম ভিজিট' : 'Home Visit'}
               </span>
             </label>
           </div>
@@ -269,12 +269,12 @@ export default function SuggestClinicPage() {
             </label>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
               {[
-                { id: 'general_checkup', labelBn: '🩺 সাধারণ চিকিৎসা', labelEn: 'General Checkup' },
-                { id: 'surgery', labelBn: '🔬 সার্জারি ও অপারেশন', labelEn: 'Surgery & Operation' },
-                { id: 'vaccination', labelBn: '💉 টিকা ও ভ্যাক্সিন', labelEn: 'Vaccination' },
-                { id: 'grooming', labelBn: '✂️ গ্রুমিং ও বাথ', labelEn: 'Grooming & Bath' },
-                { id: 'boarding', labelBn: '🏨 বোর্ডিং ও হোস্টেল', labelEn: 'Boarding' },
-                { id: 'pathology', labelBn: '🧪 ল্যাব টেস্ট ও এক্স-রে', labelEn: 'Lab Diagnostic' },
+                { id: 'general_checkup', labelBn: 'সাধারণ চিকিৎসা', labelEn: 'General Checkup' },
+                { id: 'surgery', labelBn: 'সার্জারি ও অপারেশন', labelEn: 'Surgery & Operation' },
+                { id: 'vaccination', labelBn: 'টিকা ও ভ্যাক্সিন', labelEn: 'Vaccination' },
+                { id: 'grooming', labelBn: 'গ্রুমিং ও বাথ', labelEn: 'Grooming & Bath' },
+                { id: 'boarding', labelBn: 'বোর্ডিং ও হোস্টেল', labelEn: 'Boarding' },
+                { id: 'pathology', labelBn: 'ল্যাব টেস্ট ও এক্স-রে', labelEn: 'Lab Diagnostic' },
               ].map((srv) => {
                 const checked = selectedServices.includes(srv.id);
                 return (

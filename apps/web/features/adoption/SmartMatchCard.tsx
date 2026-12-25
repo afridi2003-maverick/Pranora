@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { useLocale } from '@pranora/i18n';
-import { Card, Button } from '@pranora/ui';
+import { Card, Button, Target, MapPin, Cake, Syringe, Scissors } from '@pranora/ui';
 import type { AdoptionMatch } from '@pranora/validation';
 import { DISTRICT_MAP } from '../../lib/districts';
 import { formatAge } from './AdoptionCard';
@@ -37,11 +37,11 @@ export function SmartMatchCard({ match, onSelect }: SmartMatchCardProps) {
       : 'bg-green-600 text-white';
 
   const speciesMap: Record<string, { bn: string; en: string }> = {
-    dog: { bn: '🐶 কুকুর', en: '🐶 Dog' },
-    cat: { bn: '🐱 বিড়াল', en: '🐱 Cat' },
-    bird: { bn: '🐦 পাখি', en: '🐦 Bird' },
-    rabbit: { bn: '🐰 খরগোশ', en: '🐰 Rabbit' },
-    other: { bn: '🐾 অন্যান্য', en: '🐾 Other' },
+    dog: { bn: 'কুকুর', en: 'Dog' },
+    cat: { bn: 'বিড়াল', en: 'Cat' },
+    bird: { bn: 'পাখি', en: 'Bird' },
+    rabbit: { bn: 'খরগোশ', en: 'Rabbit' },
+    other: { bn: 'অন্যান্য', en: 'Other' },
   };
   const genderMap: Record<string, { bn: string; en: string }> = {
     male: { bn: 'পুরুষ', en: 'Male' },
@@ -64,7 +64,7 @@ export function SmartMatchCard({ match, onSelect }: SmartMatchCardProps) {
         {/* Match Score Badge */}
         <div className="absolute top-3 left-3 flex items-center gap-1">
           <span className={`px-2.5 py-1 text-xs font-bold rounded-full shadow-md ${scoreColor}`}>
-            🎯 {isBangla ? `${match.score}% মিল` : `${match.score}% Match`}
+            <Target className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {isBangla ? `${match.score}% মিল` : `${match.score}% Match`}
           </span>
         </div>
 
@@ -86,21 +86,21 @@ export function SmartMatchCard({ match, onSelect }: SmartMatchCardProps) {
             {title}
           </h3>
           <p className="text-xs text-content-secondary flex items-center gap-2">
-            <span>📍 {district}</span>
+            <span><MapPin className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {district}</span>
             <span>•</span>
-            <span>🎂 {formatAge(match.age_months, isBangla)}</span>
+            <span><Cake className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {formatAge(match.age_months, isBangla)}</span>
           </p>
 
           {/* Health tags */}
           <div className="flex flex-wrap gap-1 mt-2.5">
             {match.is_vaccinated && (
               <span className="text-[11px] px-2 py-0.5 bg-app-tinted text-accent rounded font-medium">
-                💉 {isBangla ? 'ভ্যাকসিনেটেড' : 'Vaccinated'}
+                <Syringe className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {isBangla ? 'ভ্যাকসিনেটেড' : 'Vaccinated'}
               </span>
             )}
             {match.is_neutered && (
               <span className="text-[11px] px-2 py-0.5 bg-app-elevated text-content-primary rounded font-medium">
-                ✂️ {isBangla ? 'নিউটার্ড' : 'Neutered'}
+                <Scissors className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {isBangla ? 'নিউটার্ড' : 'Neutered'}
               </span>
             )}
           </div>

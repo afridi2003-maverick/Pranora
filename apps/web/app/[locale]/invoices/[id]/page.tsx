@@ -9,7 +9,7 @@
 import React from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useLocale } from '@pranora/i18n';
-import { Button, Card, Chip } from '@pranora/ui';
+import { Button, Card, Chip, FileText, Printer, Phone, Smartphone } from '@pranora/ui';
 import { getBookingInvoice, type InvoiceData } from '@pranora/api';
 import { useLiveData } from '../../../../hooks/useLiveData';
 import { LoadGate } from '../../../../components/LoadGate';
@@ -44,7 +44,7 @@ export default function InvoicePage() {
     return (
       <main className="min-h-screen bg-app-bg flex items-center justify-center p-4">
         <Card className="p-8 text-center space-y-4">
-          <p className="text-xl">📄</p>
+          <p className="text-xl"><FileText className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></p>
           <h1 className="text-sm font-semibold text-content-primary">
             {isBangla ? 'চালান খুঁজে পাওয়া যায়নি' : 'Invoice not found'}
           </h1>
@@ -72,7 +72,7 @@ export default function InvoicePage() {
           </button>
           <div className="flex gap-2">
             <Button variant="secondary" size="sm" onClick={handlePrint}>
-              🖨️ {isBangla ? 'প্রিন্ট / ডাউনলোড (PDF)' : 'Print / Download (PDF)'}
+              <Printer className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {isBangla ? 'প্রিন্ট / ডাউনলোড (PDF)' : 'Print / Download (PDF)'}
             </Button>
           </div>
         </div>
@@ -105,10 +105,10 @@ export default function InvoicePage() {
                   isSelected={isPaid}
                   label={
                     isPaid
-                      ? isBangla ? '✓ পরিশোধিত (PAID)' : '✓ PAID'
+                      ? isBangla ? 'পরিশোধিত (PAID)' : 'PAID'
                       : isRefunded
-                      ? isBangla ? '↩ রিফান্ডকৃত (REFUNDED)' : '↩ REFUNDED'
-                      : isBangla ? '⏳ অপরিশোধিত (PENDING)' : '⏳ PENDING'
+                      ? isBangla ? 'রিফান্ডকৃত (REFUNDED)' : 'REFUNDED'
+                      : isBangla ? 'অপরিশোধিত (PENDING)' : 'PENDING'
                   }
                 />
               </div>
@@ -125,7 +125,7 @@ export default function InvoicePage() {
                 {isBangla ? invoice.provider.nameBn : invoice.provider.nameEn}
               </p>
               {invoice.provider.phone && (
-                <p className="text-content-secondary mt-0.5">📞 {invoice.provider.phone}</p>
+                <p className="text-content-secondary mt-0.5"><Phone className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {invoice.provider.phone}</p>
               )}
               <p className="text-content-secondary">Dhaka, Bangladesh</p>
             </div>
@@ -136,7 +136,7 @@ export default function InvoicePage() {
               </p>
               <p className="font-bold text-sm text-content-primary">{invoice.customer.name}</p>
               {invoice.customer.phone && (
-                <p className="text-content-secondary mt-0.5">📱 {invoice.customer.phone}</p>
+                <p className="text-content-secondary mt-0.5"><Smartphone className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {invoice.customer.phone}</p>
               )}
               <p className="text-content-secondary mt-2">
                 {isBangla ? 'তারিখ:' : 'Date:'}{' '}

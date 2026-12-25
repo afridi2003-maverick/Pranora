@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { AlertCircle, Card } from '@pranora/ui';
+import { AlertCircle, Card, PawPrint } from '@pranora/ui';
 
 interface AuthCardProps {
   title: string;
@@ -19,7 +19,7 @@ export function AuthCard({ title, subtitle, error, notice, children }: AuthCardP
       <div className="w-full max-w-md space-y-5">
         <div className="text-center">
           <span className="text-4xl mb-2 inline-block" aria-hidden="true">
-            🐾
+            <PawPrint className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" />
           </span>
           <h1 className="text-2xl sm:text-3xl font-bold text-accent">{title}</h1>
           <p className="text-sm text-content-secondary mt-1">{subtitle}</p>

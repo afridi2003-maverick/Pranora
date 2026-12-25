@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useLocale } from '@pranora/i18n';
-import { Button, Card } from '@pranora/ui';
+import { Button, Card, Globe } from '@pranora/ui';
 import type { Locale } from '@pranora/types';
 
 export default function LanguageOnboardingPage() {
@@ -26,7 +26,7 @@ export default function LanguageOnboardingPage() {
         <div className="w-full max-w-lg">
           {/* Header */}
           <div className="text-center mb-8">
-            <span className="text-4xl mb-3 inline-block">🌐</span>
+            <span className="text-4xl mb-3 inline-block"><Globe className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span>
             <h1 className="text-2xl sm:text-3xl font-bold font-bangla text-accent">
               {isBangla ? 'ভাষা বেছে নিন' : 'Choose Your Language'}
             </h1>

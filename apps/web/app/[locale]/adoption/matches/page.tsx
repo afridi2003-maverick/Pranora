@@ -3,7 +3,7 @@
 import React from 'react';
 import { useRouter } from 'next/navigation';
 import { useLocale } from '@pranora/i18n';
-import { Button } from '@pranora/ui';
+import { Button, Target } from '@pranora/ui';
 import { SmartMatchList, type AdoptionListingPreview } from '../../../../features/adoption';
 import { useSession } from '../../../../hooks/useSession';
 import { useLiveData } from '../../../../hooks/useLiveData';
@@ -69,7 +69,7 @@ export default function SmartAdoptionMatchesPage() {
         {/* Page Hero */}
         <div className="text-center space-y-2 mb-6">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-app-tinted text-accent text-xs font-semibold">
-            <span>🎯</span>
+            <span><Target className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span>
             <span>{isBangla ? 'স্মার্ট দত্তক ম্যাচিং' : 'Smart Adoption Matching'}</span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-content-primary">

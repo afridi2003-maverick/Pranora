@@ -12,7 +12,7 @@ import React, { Suspense, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { useLocale } from '@pranora/i18n';
-import { Button, Card } from '@pranora/ui';
+import { Button, Card, CheckCircle2, Hourglass, Pause, AlertTriangle } from '@pranora/ui';
 import { LoadGate } from '../../../../components/LoadGate';
 import { useLiveData } from '../../../../hooks/useLiveData';
 import { useOnlinePayment, type OnlineMethod } from '../../../../hooks/useOnlinePayment';
@@ -26,7 +26,7 @@ interface PaymentResult {
   consultation_id?: string | null;
 }
 
-const ICONS = { paid: '✅', pending: '⏳', cancelled: '⏸️', failed: '⚠️' } as const;
+const ICONS = { paid: <CheckCircle2 className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" />, pending: <Hourglass className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" />, cancelled: <Pause className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" />, failed: <AlertTriangle className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> } as const;
 
 function PaymentResultContent() {
   const { t, locale } = useLocale();

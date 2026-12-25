@@ -4,7 +4,7 @@ import React, { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useLocale } from '@pranora/i18n';
-import { Button, Card } from '@pranora/ui';
+import { Button, Card, Lock, CheckCircle2, AlertTriangle } from '@pranora/ui';
 import { useSession } from '../../../../hooks/useSession';
 import { safeNextPath } from '../../../../lib/auth-redirect';
 
@@ -91,7 +91,7 @@ function AuthCallbackContent() {
       <Card className="w-full max-w-md p-6 sm:p-8 text-center space-y-4">
         {status === 'verifying' && (
           <>
-            <div className="text-4xl animate-pulse">🔐</div>
+            <div className="text-4xl animate-pulse"><Lock className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></div>
             <h1 className="text-xl font-bold text-content-primary">
               {isBangla ? 'সেশন যাচাই হচ্ছে...' : 'Completing Sign-In...'}
             </h1>
@@ -105,7 +105,7 @@ function AuthCallbackContent() {
 
         {status === 'success' && (
           <>
-            <div className="text-4xl">✅</div>
+            <div className="text-4xl"><CheckCircle2 className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></div>
             <h1 className="text-xl font-bold text-accent">
               {isBangla ? 'যাচাইকরণ সফল হয়েছে!' : 'Authentication Verified!'}
             </h1>
@@ -124,7 +124,7 @@ function AuthCallbackContent() {
 
         {status === 'error' && (
           <>
-            <div className="text-4xl">⚠️</div>
+            <div className="text-4xl"><AlertTriangle className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></div>
             <h1 className="text-xl font-bold text-danger">
               {isBangla ? 'লগইন সম্পন্ন হয়নি' : 'Authentication Failed'}
             </h1>

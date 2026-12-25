@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useLocale, formatDate } from '@pranora/i18n';
-import { Button, Card, Chip } from '@pranora/ui';
+import { Button, Card, Chip, MapPin, Phone, House } from '@pranora/ui';
 import {
   getMyShelterProfile,
   getShelterCapacity,
@@ -456,7 +456,7 @@ export function ShelterDashboard() {
                     </div>
                     <p className="text-sm text-content-primary">{rep.description}</p>
                     <div className="text-xs text-content-secondary">
-                      📍 {rep.area_text || 'Unknown area'} • 📞 {rep.contact_phone || 'No phone'}
+                      <MapPin className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {rep.area_text || 'Unknown area'} • <Phone className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {rep.contact_phone || 'No phone'}
                     </div>
                   </div>
                   <div className="flex items-center gap-2 self-end md:self-center">
@@ -616,7 +616,7 @@ export function ShelterDashboard() {
                       <strong>{isBn ? 'কারণ:' : 'Reason:'}</strong> {app.reason}
                     </div>
                     <div className="text-xs text-content-secondary">
-                      🏠 Home: {app.home_type} • Other pets: {app.has_other_pets ? 'Yes' : 'No'}
+                      <House className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> Home: {app.home_type} • Other pets: {app.has_other_pets ? 'Yes' : 'No'}
                       {app.experience && ` • Exp: ${app.experience}`}
                     </div>
                   </div>

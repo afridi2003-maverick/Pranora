@@ -2,7 +2,17 @@
 
 import React, { useState } from 'react';
 import { useLocale } from '@pranora/i18n';
-import { Card, Button } from '@pranora/ui';
+import {
+  Card,
+  Button,
+  Check,
+  PawPrint,
+  ClipboardList,
+  Search,
+  Star,
+  MapPin,
+  Phone,
+} from '@pranora/ui';
 import {
   SitterProfile,
   SittingServiceType,
@@ -54,7 +64,7 @@ export function SittingList() {
       {/* Toast Notification */}
       {toastMessage && (
         <div className="fixed top-6 right-6 z-50 bg-green-600 text-white px-5 py-3 rounded-xl shadow-xl flex items-center space-x-2 animate-in slide-in-from-top-4">
-          <span>✓</span>
+          <span><Check className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span>
           <span className="text-sm font-semibold">{toastMessage}</span>
         </div>
       )}
@@ -62,7 +72,7 @@ export function SittingList() {
       {/* Header */}
       <div className="text-center max-w-2xl mx-auto mb-8">
         <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-app-tinted border border-stroke-medium text-accent text-xs font-semibold mb-3">
-          <span>🐾</span>
+          <span><PawPrint className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span>
           <span>{isBangla ? 'ভেরিফায়েড পেট কেয়ারার্স' : 'Verified Pet Care'}</span>
         </div>
         <h1 className="text-3xl sm:text-4xl font-black text-content-primary tracking-tight mb-2">
@@ -83,7 +93,7 @@ export function SittingList() {
                   : 'text-content-secondary hover:text-content-primary'
               }`}
             >
-              🐾 {t('sitting:tabs.sitters')}
+              <PawPrint className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {t('sitting:tabs.sitters')}
             </button>
             <button
               onClick={() => setActiveTab('myBookings')}
@@ -93,7 +103,7 @@ export function SittingList() {
                   : 'text-content-secondary hover:text-content-primary'
               }`}
             >
-              📋 {t('sitting:tabs.myBookings')}
+              <ClipboardList className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {t('sitting:tabs.myBookings')}
             </button>
           </div>
         </div>
@@ -162,7 +172,7 @@ export function SittingList() {
           <LoadGate state={loadState}>
           {sitters.length === 0 ? (
             <div className="py-16 text-center bg-app-elevated rounded-2xl border border-dashed border-stroke-subtle">
-              <span className="text-5xl block mb-3">🔍</span>
+              <span className="text-5xl block mb-3"><Search className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span>
               <h4 className="text-lg font-bold text-content-primary mb-1">
                 {t('sitting:emptySitters')}
               </h4>
@@ -195,11 +205,11 @@ export function SittingList() {
                               className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-app-tinted text-accent"
                               title={t('sitting:sitterCard.verified')}
                             >
-                              ✓ {isBangla ? 'যাচাইকৃত' : 'Verified'}
+                              <Check className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {isBangla ? 'যাচাইকৃত' : 'Verified'}
                             </span>
                           </div>
                           <div className="flex flex-wrap items-center gap-x-2 text-xs text-content-secondary mt-0.5">
-                            <span className="text-warning font-bold">★ {s.rating}</span>
+                            <span className="text-warning font-bold"><Star className="inline-block h-[1em] w-[1em] align-[-0.125em] fill-current" aria-hidden="true" /> {s.rating}</span>
                             <span>({s.review_count} {isBangla ? 'রিভিউ' : 'reviews'})</span>
                             <span>•</span>
                             <span>{t('sitting:sitterCard.experience', { years: s.experience_years })}</span>
@@ -245,7 +255,7 @@ export function SittingList() {
                         {t('sitting:sitterCard.areasTitle')}
                       </span>
                       <p className="text-xs text-content-secondary line-clamp-1">
-                        📍 {s.areas.map((area) => pickLanguage(area, isBangla)).join(' • ')}
+                        <MapPin className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {s.areas.map((area) => pickLanguage(area, isBangla)).join(' • ')}
                       </p>
                     </div>
                   </div>
@@ -263,7 +273,7 @@ export function SittingList() {
                       href={`tel:${s.phone}`}
                       className="px-4 py-2 border border-stroke-medium rounded-xl text-xs font-semibold text-content-primary hover:bg-app-elevated transition-colors flex items-center space-x-1"
                     >
-                      <span>📞</span>
+                      <span><Phone className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span>
                       <span>{t('sitting:sitterCard.callBtn')}</span>
                     </a>
                   </div>

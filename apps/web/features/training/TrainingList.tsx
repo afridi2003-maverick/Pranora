@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { useLocale, formatCurrency } from '@pranora/i18n';
-import { Card, Button } from '@pranora/ui';
+import { Card, Button, Check, GraduationCap, ClipboardList, Star, Phone } from '@pranora/ui';
 import {
   TrainerProfile,
   TrainingPackage,
@@ -134,7 +134,7 @@ export function TrainingList() {
     <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8">
       {toastMessage && (
         <div className="fixed top-6 right-6 z-50 bg-green-600 text-white px-5 py-3 rounded-xl shadow-xl flex items-center space-x-2">
-          <span>✓</span>
+          <span><Check className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span>
           <span className="text-sm font-semibold">{toastMessage}</span>
         </div>
       )}
@@ -142,7 +142,7 @@ export function TrainingList() {
       {/* Header */}
       <div className="text-center max-w-2xl mx-auto mb-8">
         <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-app-tinted border border-stroke-medium text-accent text-xs font-semibold mb-3">
-          <span>🎓</span>
+          <span><GraduationCap className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span>
           <span>{isBangla ? 'সার্টিফায়েড পেট ট্রেইনার' : 'Certified Pet Trainers'}</span>
         </div>
         <h1 className="text-3xl sm:text-4xl font-black text-content-primary tracking-tight mb-2">
@@ -165,7 +165,7 @@ export function TrainingList() {
                   : 'text-content-secondary hover:text-content-primary'
               }`}
             >
-              🎓 {isBangla ? 'ট্রেইনার ও প্রোগ্রাম' : 'Trainers & Programs'}
+              <GraduationCap className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {isBangla ? 'ট্রেইনার ও প্রোগ্রাম' : 'Trainers & Programs'}
             </button>
             <button
               onClick={() => setActiveTab('myBookings')}
@@ -175,7 +175,7 @@ export function TrainingList() {
                   : 'text-content-secondary hover:text-content-primary'
               }`}
             >
-              📋 {isBangla ? `আমার ট্রেনিং (${bookings.length})` : `My Training (${bookings.length})`}
+              <ClipboardList className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {isBangla ? `আমার ট্রেনিং (${bookings.length})` : `My Training (${bookings.length})`}
             </button>
           </div>
         </div>
@@ -276,12 +276,12 @@ export function TrainingList() {
                           </h3>
                           {trainer.is_verified && (
                             <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-app-tinted text-accent border border-stroke-medium">
-                              ✓ {isBangla ? 'সার্টিফায়েড' : 'Certified'}
+                              <Check className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {isBangla ? 'সার্টিফায়েড' : 'Certified'}
                             </span>
                           )}
                         </div>
                         <div className="text-xs text-content-secondary mt-1 flex flex-wrap items-center gap-x-3">
-                          <span>⭐ {trainer.rating.toFixed(1)} ({trainer.review_count})</span>
+                          <span><Star className="inline-block h-[1em] w-[1em] align-[-0.125em] fill-current" aria-hidden="true" /> {trainer.rating.toFixed(1)} ({trainer.review_count})</span>
                           <span>•</span>
                           <span>
                             {trainer.experience_years} {isBangla ? 'বছরের অভিজ্ঞতা' : 'yrs exp'}
@@ -329,7 +329,7 @@ export function TrainingList() {
                       href={`tel:${trainer.phone.replace(/\s+/g, '')}`}
                       className="text-xs font-bold text-accent hover:underline"
                     >
-                      📞 {trainer.phone}
+                      <Phone className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {trainer.phone}
                     </a>
                     <Button
                       variant="primary"

@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { useLocale, formatDateTime } from '@pranora/i18n';
-import { Card, Button } from '@pranora/ui';
+import { Card, Button, MapPin, PartyPopper, Calendar, CheckCircle2, Hourglass } from '@pranora/ui';
 import type { HandoverDetails } from '@pranora/api';
 import { DISTRICT_MAP } from '../../lib/districts';
 
@@ -100,7 +100,7 @@ export function AdoptionHandoverCard({
             <span className="text-xs px-2 py-0.5 rounded-full font-semibold uppercase bg-app-tinted text-accent">
               {listing.species}
             </span>
-            <span className="text-xs text-content-secondary">📍 {district}</span>
+            <span className="text-xs text-content-secondary"><MapPin className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {district}</span>
           </div>
           <h2 className="text-lg font-bold text-content-primary truncate mt-1">
             {petName}
@@ -115,7 +115,7 @@ export function AdoptionHandoverCard({
       {isCompleted && (
         <Card className="p-6 bg-app-tinted border border-stroke-medium text-accent space-y-3">
           <div className="flex items-center gap-3">
-            <span className="text-3xl">🎉</span>
+            <span className="text-3xl"><PartyPopper className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span>
             <div>
               <h3 className="font-extrabold text-base">
                 {isBangla
@@ -131,7 +131,7 @@ export function AdoptionHandoverCard({
           </div>
 
           <div className="pt-2 border-t border-stroke-medium text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <span>📅 {isBangla ? 'কল্যাণ যাচাই সূচি (Follow-ups): ৩০, ৯০ ও ১৮০ দিন' : 'Follow-up checks: 30, 90 & 180 days'}</span>
+            <span><Calendar className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {isBangla ? 'কল্যাণ যাচাই সূচি (Follow-ups): ৩০, ৯০ ও ১৮০ দিন' : 'Follow-up checks: 30, 90 & 180 days'}</span>
             <div className="flex items-center gap-2">
               <Button
                 variant="secondary"
@@ -140,10 +140,10 @@ export function AdoptionHandoverCard({
                   window.location.href = `/adoption/followup/${handover.id}`;
                 }}
               >
-                {isBangla ? '📋 ফলো-আপ চেক-ইন' : '📋 View Follow-ups'}
+                {isBangla ? 'ফলো-আপ চেক-ইন' : 'View Follow-ups'}
               </Button>
               <span className="font-bold text-[11px] px-2.5 py-0.5 bg-app-card rounded-full">
-                ✅ {isBangla ? 'একক হস্তান্তর সম্পন্ন' : 'One-Handover Policy'}
+                <CheckCircle2 className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {isBangla ? 'একক হস্তান্তর সম্পন্ন' : 'One-Handover Policy'}
               </span>
             </div>
           </div>
@@ -176,7 +176,7 @@ export function AdoptionHandoverCard({
               <span className="text-xs font-bold uppercase tracking-wider text-content-secondary">
                 {isBangla ? '১. দাতা (বর্তমান অভিভাবক)' : '1. Giver (Current Guardian)'}
               </span>
-              <span className="text-lg">{isGiverConfirmed ? '✅' : '⏳'}</span>
+              <span className="text-lg">{isGiverConfirmed ? <CheckCircle2 className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> : <Hourglass className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" />}</span>
             </div>
             <p className="font-bold text-sm text-content-primary">{giverName ?? '—'}</p>
             <p className="text-xs text-content-secondary mt-1">
@@ -202,7 +202,7 @@ export function AdoptionHandoverCard({
               <span className="text-xs font-bold uppercase tracking-wider text-content-secondary">
                 {isBangla ? '২. গ্রহীতা (নতুন দত্তককারী)' : '2. Adopter (New Guardian)'}
               </span>
-              <span className="text-lg">{isAdopterConfirmed ? '✅' : '⏳'}</span>
+              <span className="text-lg">{isAdopterConfirmed ? <CheckCircle2 className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> : <Hourglass className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" />}</span>
             </div>
             <p className="font-bold text-sm text-content-primary">{adopterName ?? '—'}</p>
             <p className="text-xs text-content-secondary mt-1">

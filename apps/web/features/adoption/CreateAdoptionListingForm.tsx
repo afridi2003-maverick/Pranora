@@ -2,7 +2,17 @@
 
 import React, { useState } from 'react';
 import { useLocale } from '@pranora/i18n';
-import { Card, Button, Input } from '@pranora/ui';
+import {
+  Card,
+  Button,
+  Input,
+  ShieldCheck,
+  AlertTriangle,
+  Check,
+  Syringe,
+  Scissors,
+  X,
+} from '@pranora/ui';
 import type { CreateListingPayload, EligiblePetItem } from '@pranora/api';
 import type { SpeciesType, PetGender } from '@pranora/types';
 import { districtOptions, DHAKA_DISTRICT_ID } from '../../lib/districts';
@@ -158,11 +168,11 @@ export function CreateAdoptionListingForm({
         text:
           targetStatus === 'available'
             ? isBangla
-              ? '✅ দত্তক তালিকা সফলভাবে প্রকাশিত হয়েছে!'
-              : '✅ Adoption listing published successfully!'
+              ? 'দত্তক তালিকা সফলভাবে প্রকাশিত হয়েছে!'
+              : 'Adoption listing published successfully!'
             : isBangla
-            ? '💾 দত্তক তালিকা খসড়া হিসেবে সংরক্ষিত হয়েছে!'
-            : '💾 Adoption listing saved as draft!',
+            ? 'দত্তক তালিকা খসড়া হিসেবে সংরক্ষিত হয়েছে!'
+            : 'Adoption listing saved as draft!',
       });
     } catch {
       setStatusMessage({
@@ -186,7 +196,7 @@ export function CreateAdoptionListingForm({
       >
         <div className="flex items-center justify-between flex-wrap gap-2">
           <div className="flex items-center gap-2">
-            <span className="text-xl">{isApprovedLister ? '🛡️' : '⚠️'}</span>
+            <span className="text-xl">{isApprovedLister ? <ShieldCheck className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> : <AlertTriangle className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" />}</span>
             <div>
               <p className="font-semibold text-sm">
                 {isApprovedLister
@@ -274,7 +284,7 @@ export function CreateAdoptionListingForm({
                 )}
                 {isSelected && (
                   <span className="absolute top-2 right-2 bg-green-600 text-white rounded-full p-1 text-xs">
-                    ✓
+                    <Check className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" />
                   </span>
                 )}
               </div>
@@ -398,7 +408,7 @@ export function CreateAdoptionListingForm({
               onChange={(e) => setIsVaccinated(e.target.checked)}
               className="w-4 h-4 text-accent rounded"
             />
-            <span>💉 {isBangla ? 'ভ্যাকসিন দেওয়া আছে' : 'Vaccinated'}</span>
+            <span><Syringe className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {isBangla ? 'ভ্যাকসিন দেওয়া আছে' : 'Vaccinated'}</span>
           </label>
 
           <label className="flex items-center gap-2 cursor-pointer text-sm font-medium text-content-primary">
@@ -408,7 +418,7 @@ export function CreateAdoptionListingForm({
               onChange={(e) => setIsNeutered(e.target.checked)}
               className="w-4 h-4 text-accent rounded"
             />
-            <span>✂️ {isBangla ? 'নিউটার্ড / স্পেড' : 'Neutered / Spayed'}</span>
+            <span><Scissors className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {isBangla ? 'নিউটার্ড / স্পেড' : 'Neutered / Spayed'}</span>
           </label>
         </div>
       </Card>
@@ -433,9 +443,10 @@ export function CreateAdoptionListingForm({
               <button
                 type="button"
                 onClick={() => handleRemovePhoto(idx)}
+                      aria-label={isBangla ? 'ছবি সরান' : 'Remove photo'}
                 className="absolute top-1 right-1 bg-black/70 hover:bg-black text-white rounded-full w-5 h-5 flex items-center justify-center text-xs"
               >
-                ✕
+                <X className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" />
               </button>
             </div>
           ))}

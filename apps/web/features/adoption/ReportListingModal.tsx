@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { useLocale } from '@pranora/i18n';
-import { Modal, Button } from '@pranora/ui';
+import { Modal, Button, ShieldCheck } from '@pranora/ui';
 import type { AdoptionListingRow } from '@pranora/api';
 import type { ListingReportReason } from '@pranora/validation';
 
@@ -134,7 +134,7 @@ export function ReportListingModal({
     >
       {isSuccess ? (
         <div className="py-6 text-center space-y-4">
-          <span className="text-4xl block">🛡️</span>
+          <span className="text-4xl block"><ShieldCheck className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span>
           <h3 className="text-base font-bold text-content-primary">
             {isBangla ? 'রিপোর্ট সফলভাবে জমা হয়েছে' : 'Report Submitted Successfully'}
           </h3>
@@ -242,7 +242,7 @@ export function ReportListingModal({
             >
               {isSubmitting
                 ? isBangla ? 'জমা হচ্ছে...' : 'Submitting...'
-                : isBangla ? '🚨 রিপোর্ট জমা দিন' : '🚨 Submit Report'}
+                : isBangla ? 'রিপোর্ট জমা দিন' : 'Submit Report'}
             </Button>
           </div>
         </form>

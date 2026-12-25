@@ -11,7 +11,7 @@
 
 import React, { useState } from 'react';
 import { useLocale } from '@pranora/i18n';
-import { Button, Modal } from '@pranora/ui';
+import { Button, Modal, CheckCircle2 } from '@pranora/ui';
 import type { ReportTarget } from '@pranora/types';
 
 type ReviewReportReason =
@@ -109,15 +109,15 @@ export function ReportModal({
   const modalTitle =
     targetType === 'review'
       ? isBangla
-        ? '⚠️ রিভিউ রিপোর্ট করুন'
-        : '⚠️ Report Review'
+        ? 'রিভিউ রিপোর্ট করুন'
+        : 'Report Review'
       : targetType === 'provider'
         ? isBangla
-          ? '⚠️ ভুল ক্লিনিক তথ্য রিপোর্ট করুন'
-          : '⚠️ Report Inaccurate Clinic Info'
+          ? 'ভুল ক্লিনিক তথ্য রিপোর্ট করুন'
+          : 'Report Inaccurate Clinic Info'
         : isBangla
-          ? '⚠️ কন্টেন্ট রিপোর্ট করুন'
-          : '⚠️ Report Content';
+          ? 'কন্টেন্ট রিপোর্ট করুন'
+          : 'Report Content';
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -178,7 +178,7 @@ export function ReportModal({
         {submitted ? (
           /* Success state */
           <div className="text-center py-6">
-            <div className="text-4xl mb-3">✅</div>
+            <div className="text-4xl mb-3"><CheckCircle2 className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></div>
             <p className="text-accent font-semibold text-base">
               {isBangla ? 'রিপোর্ট জমা হয়েছে!' : 'Report Submitted!'}
             </p>

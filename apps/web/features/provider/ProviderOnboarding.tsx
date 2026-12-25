@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useLocale } from '@pranora/i18n';
-import { Button, Card, Input, Textarea, ProgressBar } from '@pranora/ui';
+import { Button, Card, Input, Textarea, ProgressBar, Check, Clock } from '@pranora/ui';
 import { listSellableServices, registerProvider, type ServiceOption } from '@pranora/api';
 import {
   bdPhoneRegex,
@@ -199,7 +199,7 @@ export function ProviderOnboarding() {
       <div className="max-w-xl mx-auto py-12 px-4">
         <Card className="p-8 text-center space-y-6">
           <div className="w-16 h-16 bg-app-tinted text-accent rounded-full flex items-center justify-center mx-auto text-3xl font-bold">
-            ✓
+            <Check className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" />
           </div>
           <h2 className="text-2xl font-bold text-content-primary">
             {isBangla ? 'প্রতিষ্ঠান সফলভাবে নিবন্ধিত হয়েছে!' : 'Provider Registered Successfully!'}
@@ -437,7 +437,7 @@ export function ProviderOnboarding() {
                           : 'border-stroke-subtle text-content-secondary'
                       }`}
                     >
-                      {checked ? '✓ ' : ''}{isBangla ? spec.labelBn : spec.labelEn}
+                      {checked ? <Check className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> : ''}{isBangla ? spec.labelBn : spec.labelEn}
                     </button>
                   );
                 })}
@@ -524,7 +524,7 @@ export function ProviderOnboarding() {
                 <div key={i} className="flex justify-between items-center p-3 bg-app-elevated rounded-lg text-sm">
                   <div>
                     <div className="font-semibold text-content-primary">{svc.serviceName}</div>
-                    <div className="text-xs text-content-secondary">⏱ {svc.durationMinutes} mins</div>
+                    <div className="text-xs text-content-secondary"><Clock className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {svc.durationMinutes} mins</div>
                   </div>
                   <div className="font-bold text-accent">৳{svc.price}</div>
                 </div>

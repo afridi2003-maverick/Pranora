@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useLocale } from '@pranora/i18n';
-import { Card, Button } from '@pranora/ui';
+import { Card, Button, PawPrint, Syringe, Calendar, AlertTriangle, Ban, Siren } from '@pranora/ui';
 import {
   DLS_LIVESTOCK_VACCINES,
   getLivestockHospitals,
@@ -131,7 +131,7 @@ function LivestockServicesPageDemo() {
       <div className="max-w-2xl mx-auto px-4 py-12">
         <Card className="p-8 text-center bg-app-card border border-stroke-medium shadow-md">
           <div className="w-16 h-16 bg-app-tinted text-accent rounded-full flex items-center justify-center mx-auto mb-4 text-3xl font-bold">
-            🐄
+            <PawPrint className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" />
           </div>
           <h2 className="text-2xl font-bold text-content-primary mb-2">
             {isBangla ? 'জরুরি কল গ্রহণ করা হয়েছে!' : 'Livestock Call Dispatched!'}
@@ -187,7 +187,7 @@ function LivestockServicesPageDemo() {
       {/* Header */}
       <div className="mb-6">
         <div className="flex items-center gap-2 mb-2">
-          <span className="text-3xl">🐄</span>
+          <span className="text-3xl"><PawPrint className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span>
           <h1 className="text-2xl sm:text-3xl font-bold text-content-primary">
             {isBangla ? 'গবাদি পশুর চিকিৎসা ও খামারি সেবা' : 'Livestock & Farm Veterinary Services'}
           </h1>
@@ -212,7 +212,7 @@ function LivestockServicesPageDemo() {
       <div className="mb-8">
         <div className="flex items-center justify-between mb-3">
           <h2 className="text-base font-bold text-content-primary flex items-center gap-2">
-            <span>💉</span> {isBangla ? 'সরকারি ভর্তুকির টিকা সূচি (DLS প্রাণিসম্পদ অধিদপ্তর)' : 'Subsidized Livestock Vaccines (DLS)'}
+            <span><Syringe className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span> {isBangla ? 'সরকারি ভর্তুকির টিকা সূচি (DLS প্রাণিসম্পদ অধিদপ্তর)' : 'Subsidized Livestock Vaccines (DLS)'}
           </h2>
           <span className="text-xs text-accent font-bold bg-app-tinted px-2 py-0.5 rounded border border-stroke-medium">
             {isBangla ? 'সরকারি মূল্য ৳১০–৳৩০' : 'Govt Rate ৳10–৳30'}
@@ -231,10 +231,10 @@ function LivestockServicesPageDemo() {
                 </span>
               </div>
               <p className="text-[11px] text-content-secondary mb-1">
-                🐾 {isBangla ? v.targetSpeciesBn : v.targetSpeciesEn}
+                <PawPrint className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {isBangla ? v.targetSpeciesBn : v.targetSpeciesEn}
               </p>
               <p className="text-[10px] text-content-secondary">
-                🗓️ {isBangla ? v.seasonBn : v.seasonEn}
+                <Calendar className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {isBangla ? v.seasonBn : v.seasonEn}
               </p>
             </div>
           ))}
@@ -244,7 +244,7 @@ function LivestockServicesPageDemo() {
       {/* BVC Legal Compliance Safety Checker */}
       <div className="mb-8 p-4 bg-warning-soft border border-warning-line rounded-xl">
         <div className="flex items-center gap-2 mb-2">
-          <span>⚠️</span>
+          <span><AlertTriangle className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span>
           <h3 className="text-xs font-bold text-warning">
             {isBangla
               ? 'ঔষধ নিরাপত্তা সতর্কতা (BVC ও পরিবেশ মন্ত্রণালয় প্রজ্ঞাপন)'
@@ -269,7 +269,7 @@ function LivestockServicesPageDemo() {
 
         {drugWarning && (
           <div className="mt-2 text-xs font-bold text-danger bg-danger-soft p-2 rounded border border-danger-line">
-            ⛔ {drugWarning}
+            <Ban className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {drugWarning}
           </div>
         )}
       </div>
@@ -278,7 +278,7 @@ function LivestockServicesPageDemo() {
       <form onSubmit={handleSubmit} className="space-y-6">
         <Card className="p-5 border border-stroke-subtle shadow-sm space-y-4">
           <h2 className="text-base font-bold text-content-primary flex items-center gap-2">
-            <span>🚨</span> {isBangla ? 'উপজেলা ভেট বা ভ্রাম্যমাণ টিম ডাকুন' : 'Call Upazila Vet / Mobile Clinic'}
+            <span><Siren className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span> {isBangla ? 'উপজেলা ভেট বা ভ্রাম্যমাণ টিম ডাকুন' : 'Call Upazila Vet / Mobile Clinic'}
           </h2>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

@@ -2,7 +2,7 @@
 
 import React, { useState, useMemo } from 'react';
 import { useLocale } from '@pranora/i18n';
-import { Button, Card, Chip } from '@pranora/ui';
+import { Button, Card, Chip, AlertTriangle, Clock, MapPin, Phone } from '@pranora/ui';
 import {
   getRescueReviewQueue,
   reviewAnimalReport,
@@ -208,7 +208,7 @@ export function RescueReviewQueue() {
       {criticalCount > 0 && (
         <div className="p-4 bg-danger-soft border-l-4 border-emergency-600 rounded-r-lg flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <span className="text-xl">⚠️</span>
+            <span className="text-xl"><AlertTriangle className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span>
             <div>
               <div className="text-sm font-bold text-danger">
                 {isBn
@@ -341,7 +341,7 @@ export function RescueReviewQueue() {
                         {report.species} • {report.kind}
                       </span>
                       <span className="text-xs text-content-secondary bg-app-elevated px-2 py-0.5 rounded">
-                        ⏱ {formatElapsed(report.created_at)}
+                        <Clock className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {formatElapsed(report.created_at)}
                       </span>
                     </div>
 
@@ -350,13 +350,13 @@ export function RescueReviewQueue() {
                     </p>
 
                     <div className="flex flex-wrap items-center gap-4 text-xs text-content-secondary pt-1">
-                      <span>📍 {report.area_text || 'Unknown area'}</span>
+                      <span><MapPin className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {report.area_text || 'Unknown area'}</span>
                       {report.contact_phone && (
                         <a
                           href={`tel:${report.contact_phone}`}
                           className="text-accent font-medium hover:underline flex items-center gap-1"
                         >
-                          📞 {report.contact_phone}
+                          <Phone className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {report.contact_phone}
                         </a>
                       )}
                       <button

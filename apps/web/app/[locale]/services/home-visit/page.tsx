@@ -3,7 +3,18 @@
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { dhakaDay, useLocale } from '@pranora/i18n';
-import { Card, Button } from '@pranora/ui';
+import {
+  Card,
+  Button,
+  Check,
+  House,
+  MapPin,
+  Stethoscope,
+  Star,
+  PawPrint,
+  Calendar,
+  CreditCard,
+} from '@pranora/ui';
 import {
   getHomeVisitClinics,
   submitHomeVisitRequest,
@@ -120,7 +131,7 @@ function HomeVisitPageDemo() {
       <div className="max-w-3xl mx-auto px-4 py-8">
         <Card className="p-8 text-center bg-app-card border border-stroke-active shadow-md">
           <div className="w-16 h-16 bg-app-tinted text-accent rounded-full flex items-center justify-center mx-auto mb-4 text-3xl">
-            ✓
+            <Check className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" />
           </div>
           <h2 className="text-2xl font-bold text-content-primary mb-2">
             {isBangla ? 'হোম ভিজিট অনুরোধ সফল হয়েছে!' : 'Home Visit Request Submitted!'}
@@ -192,7 +203,7 @@ function HomeVisitPageDemo() {
       {/* Header */}
       <div className="mb-6">
         <div className="flex items-center gap-2 mb-2">
-          <span className="text-3xl">🏡</span>
+          <span className="text-3xl"><House className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span>
           <h1 className="text-2xl sm:text-3xl font-bold text-content-primary">
             {isBangla ? 'বাসায় ডাক্তার (হোম ভিজিট)' : 'Home Vet Visit Request'}
           </h1>
@@ -214,7 +225,7 @@ function HomeVisitPageDemo() {
         {/* Step 1: Address & Location Check */}
         <Card className="p-5 border border-stroke-subtle shadow-sm">
           <h2 className="text-lg font-bold text-content-primary mb-3 flex items-center gap-2">
-            <span>📍</span> {isBangla ? '১. আপনার ঠিকানা ও কভারেজ এলাকা' : '1. Your Address & Coverage'}
+            <span><MapPin className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span> {isBangla ? '১. আপনার ঠিকানা ও কভারেজ এলাকা' : '1. Your Address & Coverage'}
           </h2>
           <div>
             <label htmlFor="home-visit-1" className="block text-sm font-medium text-content-secondary mb-1">
@@ -234,7 +245,7 @@ function HomeVisitPageDemo() {
         {/* Step 2: Clinic Selection */}
         <Card className="p-5 border border-stroke-subtle shadow-sm">
           <h2 className="text-lg font-bold text-content-primary mb-3 flex items-center gap-2">
-            <span>🩺</span> {isBangla ? '২. হোম ভিজিট প্রদানকারী ক্লিনিক নির্বাচন' : '2. Select Home Visit Clinic'}
+            <span><Stethoscope className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span> {isBangla ? '২. হোম ভিজিট প্রদানকারী ক্লিনিক নির্বাচন' : '2. Select Home Visit Clinic'}
           </h2>
 
           {loadingClinics ? (
@@ -262,12 +273,12 @@ function HomeVisitPageDemo() {
                         {isBangla ? c.nameBn : c.nameEn}
                       </h3>
                       <span className="text-xs font-semibold px-2 py-0.5 rounded bg-app-tinted text-accent">
-                        ★ {c.ratingAvg} ({c.ratingCount})
+                        <Star className="inline-block h-[1em] w-[1em] align-[-0.125em] fill-current" aria-hidden="true" /> {c.ratingAvg} ({c.ratingCount})
                       </span>
                     </div>
 
                     <p className="text-xs text-content-secondary mb-3">
-                      📍 {isBangla ? c.addressBn : c.addressEn} ({c.distanceKm} km {isBangla ? 'দূরে' : 'away'})
+                      <MapPin className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {isBangla ? c.addressBn : c.addressEn} ({c.distanceKm} km {isBangla ? 'দূরে' : 'away'})
                     </p>
 
                     <div className="flex items-center justify-between pt-2 border-t border-stroke-subtle text-xs">
@@ -290,7 +301,7 @@ function HomeVisitPageDemo() {
         {/* Step 3: Pet Info */}
         <Card className="p-5 border border-stroke-subtle shadow-sm">
           <h2 className="text-lg font-bold text-content-primary mb-3 flex items-center gap-2">
-            <span>🐾</span> {isBangla ? '৩. পোষা প্রাণীর তথ্য' : '3. Pet Details'}
+            <span><PawPrint className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span> {isBangla ? '৩. পোষা প্রাণীর তথ্য' : '3. Pet Details'}
           </h2>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
@@ -348,7 +359,7 @@ function HomeVisitPageDemo() {
         {/* Step 4: Date & Slot */}
         <Card className="p-5 border border-stroke-subtle shadow-sm">
           <h2 className="text-lg font-bold text-content-primary mb-3 flex items-center gap-2">
-            <span>📅</span> {isBangla ? '৪. ভিজিটের তারিখ ও সময়' : '4. Date & Time Slot'}
+            <span><Calendar className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span> {isBangla ? '৪. ভিজিটের তারিখ ও সময়' : '4. Date & Time Slot'}
           </h2>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -401,7 +412,7 @@ function HomeVisitPageDemo() {
         {/* Step 5: Contact & Payment */}
         <Card className="p-5 border border-stroke-subtle shadow-sm">
           <h2 className="text-lg font-bold text-content-primary mb-3 flex items-center gap-2">
-            <span>💳</span> {isBangla ? '৫. যোগাযোগ ও পেমেন্ট' : '5. Contact & Payment'}
+            <span><CreditCard className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span> {isBangla ? '৫. যোগাযোগ ও পেমেন্ট' : '5. Contact & Payment'}
           </h2>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">

@@ -2,7 +2,19 @@
 
 import React, { useState } from 'react';
 import { useLocale, formatDate, formatDateTime } from '@pranora/i18n';
-import { Card, Button } from '@pranora/ui';
+import {
+  Card,
+  Button,
+  MapPin,
+  CheckCircle2,
+  Bell,
+  Hourglass,
+  Cat,
+  Meh,
+  Siren,
+  AlertTriangle,
+  X,
+} from '@pranora/ui';
 import type { FollowupDetails } from '@pranora/api';
 import { DISTRICT_MAP } from '../../lib/districts';
 
@@ -164,7 +176,7 @@ export function AdoptionFollowupCard({
             <span className="text-xs px-2 py-0.5 rounded-full font-semibold uppercase bg-app-tinted text-accent">
               {listing.species}
             </span>
-            <span className="text-xs text-content-secondary">📍 {district}</span>
+            <span className="text-xs text-content-secondary"><MapPin className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {district}</span>
           </div>
           <h2 className="text-lg font-bold text-content-primary truncate mt-1">
             {petName}
@@ -212,7 +224,7 @@ export function AdoptionFollowupCard({
                     {isBangla ? milestoneLabel : milestoneLabelEn}
                   </span>
                   <span className="text-xs">
-                    {itemAnswered ? '✅' : itemDue ? '🔔' : '⏳'}
+                    {itemAnswered ? <CheckCircle2 className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> : itemDue ? <Bell className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> : <Hourglass className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" />}
                   </span>
                 </div>
 
@@ -265,7 +277,7 @@ export function AdoptionFollowupCard({
               </div>
 
               <span className="px-3 py-1 rounded-full text-xs font-bold bg-app-tinted text-accent">
-                ✅ {isBangla ? 'যাচাই সম্পন্ন' : 'Verified'}
+                <CheckCircle2 className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {isBangla ? 'যাচাই সম্পন্ন' : 'Verified'}
               </span>
             </div>
 
@@ -276,7 +288,7 @@ export function AdoptionFollowupCard({
               </p>
               <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-stroke-subtle bg-app-elevated text-sm font-semibold">
                 <span>
-                  {followup.wellbeing === 'good' ? '😺' : followup.wellbeing === 'okay' ? '😐' : '🚨'}
+                  {followup.wellbeing === 'good' ? <Cat className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> : followup.wellbeing === 'okay' ? <Meh className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> : <Siren className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" />}
                 </span>
                 <span>
                   {followup.wellbeing === 'good'
@@ -343,7 +355,7 @@ export function AdoptionFollowupCard({
                 {[
                   {
                     value: 'good' as const,
-                    icon: '😺',
+                    icon: <Cat className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" />,
                     titleBn: 'খুব ভালো আছে',
                     descBn: 'সুস্থ, চঞ্চল ও নিয়মিত খাওয়া-দাওয়া করছে',
                     titleEn: 'Doing Great',
@@ -351,7 +363,7 @@ export function AdoptionFollowupCard({
                   },
                   {
                     value: 'okay' as const,
-                    icon: '😐',
+                    icon: <Meh className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" />,
                     titleBn: 'মোটামুটি চলছে',
                     descBn: 'নতুন পরিবেশে ধীরে ধীরে খাপ খাইয়ে নিচ্ছে',
                     titleEn: 'Doing Okay',
@@ -359,7 +371,7 @@ export function AdoptionFollowupCard({
                   },
                   {
                     value: 'needs_help' as const,
-                    icon: '🚨',
+                    icon: <Siren className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" />,
                     titleBn: 'সহায়তা প্রয়োজন',
                     descBn: 'খাদ্যাভ্যাস বা আচরণে সমস্যা / ভেট পরামর্শ চাই',
                     titleEn: 'Needs Help',
@@ -392,7 +404,7 @@ export function AdoptionFollowupCard({
             {wellbeing === 'needs_help' && (
               <div className="p-3 bg-warning-soft border border-warning-line rounded-xl text-warning text-xs space-y-1">
                 <p className="font-bold">
-                  ⚠️ {isBangla ? 'পরামর্শ ও সেবা নির্দেশিকা:' : 'Care & Support Notice:'}
+                  <AlertTriangle className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {isBangla ? 'পরামর্শ ও সেবা নির্দেশিকা:' : 'Care & Support Notice:'}
                 </p>
                 <p>
                   {isBangla
@@ -433,9 +445,10 @@ export function AdoptionFollowupCard({
                     <button
                       type="button"
                       onClick={() => handleRemovePhoto(idx)}
+                      aria-label={isBangla ? 'ছবি সরান' : 'Remove photo'}
                       className="absolute top-1 right-1 w-5 h-5 bg-emergency-600 text-white rounded-full flex items-center justify-center text-[10px] font-bold"
                     >
-                      ✕
+                      <X className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" />
                     </button>
                   </div>
                 ))}
@@ -456,8 +469,8 @@ export function AdoptionFollowupCard({
               </div>
               <p className="text-[10px] text-content-secondary">
                 {isBangla
-                  ? '🔒 নিরাপত্তার জন্য ডিভাইসের ভেতরেই ছবির জিপিএস ও মেটাডাটা অপসারণ করা হয়।'
-                  : '🔒 Location coordinates and device metadata are stripped on-device before uploading.'}
+                  ? 'নিরাপত্তার জন্য ডিভাইসের ভেতরেই ছবির জিপিএস ও মেটাডাটা অপসারণ করা হয়।'
+                  : 'Location coordinates and device metadata are stripped on-device before uploading.'}
               </p>
             </div>
 
@@ -488,7 +501,7 @@ export function AdoptionFollowupCard({
         ) : (
           /* Future / Scheduled Milestone */
           <div className="text-center py-8 space-y-3">
-            <span className="text-3xl">⏳</span>
+            <span className="text-3xl"><Hourglass className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span>
             <h4 className="text-sm font-bold text-content-primary">
               {isBangla ? 'এই চেক-ইনের সময় এখনো হয়নি' : 'Milestone Not Yet Due'}
             </h4>

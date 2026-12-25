@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { useLocale } from '@pranora/i18n';
 import type { RescueAssignmentWithReport } from '@pranora/api';
+import { Bell, Footprints, ClipboardList, PawPrint } from '@pranora/ui';
 import { RescuerAssignmentCard } from './RescuerAssignmentCard';
 
 interface RescuerCasesListProps {
@@ -80,7 +81,7 @@ export function RescuerCasesList({
               : 'border-transparent text-content-secondary hover:text-content-primary'
           }`}
         >
-          <span>🔔 {isBangla ? 'নতুন প্রস্তাবনা' : 'Offered Cases'}</span>
+          <span><Bell className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {isBangla ? 'নতুন প্রস্তাবনা' : 'Offered Cases'}</span>
           {offeredCount > 0 && (
             <span className="px-2 py-0.5 text-xs rounded-full bg-warning-solid text-white font-bold">
               {offeredCount}
@@ -97,7 +98,7 @@ export function RescuerCasesList({
               : 'border-transparent text-content-secondary hover:text-content-primary'
           }`}
         >
-          <span>🏃 {isBangla ? 'চলমান কেসসমূহ' : 'In Progress'}</span>
+          <span><Footprints className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {isBangla ? 'চলমান কেসসমূহ' : 'In Progress'}</span>
           {acceptedCount > 0 && (
             <span className="px-2 py-0.5 text-xs rounded-full bg-green-600 text-white font-bold">
               {acceptedCount}
@@ -114,7 +115,7 @@ export function RescuerCasesList({
               : 'border-transparent text-content-secondary hover:text-content-primary'
           }`}
         >
-          📋 {isBangla ? 'সকল রেকর্ড' : 'All History'}
+          <ClipboardList className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {isBangla ? 'সকল রেকর্ড' : 'All History'}
         </button>
       </div>
 
@@ -139,7 +140,7 @@ export function RescuerCasesList({
         </div>
       ) : (
         <div className="text-center py-16 px-4 rounded-2xl border border-dashed border-stroke-subtle bg-app-card">
-          <span className="text-4xl block mb-2">🐾</span>
+          <span className="text-4xl block mb-2"><PawPrint className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span>
           <h3 className="text-base font-semibold text-content-primary mb-1">
             {activeTab === 'offered'
               ? isBangla

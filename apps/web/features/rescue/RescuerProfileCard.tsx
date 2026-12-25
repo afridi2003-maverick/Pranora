@@ -2,7 +2,18 @@
 
 import React, { useState } from 'react';
 import { useLocale } from '@pranora/i18n';
-import { Card, Button } from '@pranora/ui';
+import {
+  Card,
+  Button,
+  Dog,
+  Cat,
+  Rabbit,
+  Sparkles,
+  Circle,
+  Target,
+  PawPrint,
+  Check,
+} from '@pranora/ui';
 import type { SpeciesType } from '@pranora/types';
 
 interface RescuerProfileCardProps {
@@ -35,11 +46,11 @@ export function RescuerProfileCard({
 
   const RADIUS_OPTIONS = [3, 5, 10, 15, 25];
 
-  const SPECIES_LIST: { id: SpeciesType; bn: string; en: string; icon: string }[] = [
-    { id: 'dog', bn: 'কুকুর', en: 'Dog', icon: '🐕' },
-    { id: 'cat', bn: 'বিড়াল', en: 'Cat', icon: '🐈' },
-    { id: 'rabbit', bn: 'খরগোশ', en: 'Rabbit', icon: '🐇' },
-    { id: 'other', bn: 'অন্যান্য', en: 'Other', icon: '✨' },
+  const SPECIES_LIST: { id: SpeciesType; bn: string; en: string; icon: React.ReactNode }[] = [
+    { id: 'dog', bn: 'কুকুর', en: 'Dog', icon: <Dog className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> },
+    { id: 'cat', bn: 'বিড়াল', en: 'Cat', icon: <Cat className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> },
+    { id: 'rabbit', bn: 'খরগোশ', en: 'Rabbit', icon: <Rabbit className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> },
+    { id: 'other', bn: 'অন্যান্য', en: 'Other', icon: <Sparkles className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> },
   ];
 
   const toggleSpecies = (sp: SpeciesType) => {
@@ -92,7 +103,7 @@ export function RescuerProfileCard({
             </span>
           </div>
           <p className="text-xs text-content-secondary mt-0.5">
-            {districtName ? `📍 ${districtName} • ` : ''}
+            {districtName ? `${districtName} • ` : ''}
             {isBangla
               ? 'জরুরি কেস অফার পাওয়ার জন্য আপনার এলাকা ও প্রাপ্যতা নির্ধারণ করুন।'
               : 'Set your coverage range and status to receive dispatch offers.'}
@@ -109,7 +120,7 @@ export function RescuerProfileCard({
               : 'bg-app-elevated hover:opacity-90 text-content-primary'
           }`}
         >
-          <span>{isAvailable ? '🟢' : '⚪'}</span>
+          <span>{isAvailable ? <Circle className="inline-block h-[1em] w-[1em] align-[-0.125em] fill-current" aria-hidden="true" /> : <Circle className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" />}</span>
           <span>
             {isAvailable
               ? isBangla ? 'প্রাপ্য (সক্রিয়)' : 'Available (Active)'
@@ -122,7 +133,7 @@ export function RescuerProfileCard({
         {/* Coverage Radius */}
         <div>
           <label className="block text-xs font-semibold text-content-primary mb-1.5">
-            🎯 {isBangla ? 'অপারেশনাল কভারেজ ব্যাসার্ধ' : 'Coverage Radius'}
+            <Target className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {isBangla ? 'অপারেশনাল কভারেজ ব্যাসার্ধ' : 'Coverage Radius'}
           </label>
           <div className="flex flex-wrap gap-1.5 mb-2">
             {RADIUS_OPTIONS.map((km) => (
@@ -150,7 +161,7 @@ export function RescuerProfileCard({
         {/* Supported Species */}
         <div>
           <label className="block text-xs font-semibold text-content-primary mb-1.5">
-            🐾 {isBangla ? 'উদ্ধারযোগ্য প্রাণী প্রজাতি' : 'Supported Species'}
+            <PawPrint className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {isBangla ? 'উদ্ধারযোগ্য প্রাণী প্রজাতি' : 'Supported Species'}
           </label>
           <div className="flex flex-wrap gap-1.5 mb-2">
             {SPECIES_LIST.map((sp) => {
@@ -186,7 +197,7 @@ export function RescuerProfileCard({
           <span role="alert" className="text-sm text-danger">{saveError}</span>
         ) : saveSuccess ? (
           <span className="text-xs text-accent font-semibold flex items-center gap-1">
-            ✓ {isBangla ? 'প্রোফাইল সেটিংস সংরক্ষিত হয়েছে' : 'Coverage profile updated'}
+            <Check className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {isBangla ? 'প্রোফাইল সেটিংস সংরক্ষিত হয়েছে' : 'Coverage profile updated'}
           </span>
         ) : (
           <span className="text-[11px] text-content-secondary">

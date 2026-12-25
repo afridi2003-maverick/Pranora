@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { useLocale } from '@pranora/i18n';
-import { Modal, Button } from '@pranora/ui';
+import { Modal, Button, PawPrint, Dog, Cat } from '@pranora/ui';
 import type { AdopterPreference } from '@pranora/validation';
 import { districtOptions } from '../../lib/districts';
 
@@ -88,7 +88,7 @@ export function AdopterPreferenceModal({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={isBangla ? '🎯 স্মার্ট দত্তক ম্যাচিং পছন্দ নির্ধারণ' : '🎯 Smart Adoption Matching Preferences'}
+      title={isBangla ? 'স্মার্ট দত্তক ম্যাচিং পছন্দ নির্ধারণ' : 'Smart Adoption Matching Preferences'}
       variant="center"
       className="max-w-xl w-full"
     >
@@ -111,9 +111,9 @@ export function AdopterPreferenceModal({
           </label>
           <div className="grid grid-cols-3 gap-2">
             {[
-              { id: 'any', labelBn: 'যেকোনো', labelEn: 'Any', emoji: '🐾' },
-              { id: 'dog', labelBn: 'কুকুর', labelEn: 'Dog', emoji: '🐶' },
-              { id: 'cat', labelBn: 'বিড়াল', labelEn: 'Cat', emoji: '🐱' },
+              { id: 'any', labelBn: 'যেকোনো', labelEn: 'Any', emoji: <PawPrint className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> },
+              { id: 'dog', labelBn: 'কুকুর', labelEn: 'Dog', emoji: <Dog className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> },
+              { id: 'cat', labelBn: 'বিড়াল', labelEn: 'Cat', emoji: <Cat className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> },
             ].map((sp) => (
               <button
                 key={sp.id}
@@ -233,7 +233,7 @@ export function AdopterPreferenceModal({
               onChange={(e) => setWantsVaccinated(e.target.checked)}
               className="rounded border-stroke-subtle text-primary focus:ring-primary"
             />
-            <span>{isBangla ? '💉 শুধুমাত্র ভ্যাকসিনেটেড প্রাণী প্রাধান্য দিন' : 'Prefer vaccinated pets'}</span>
+            <span>{isBangla ? 'শুধুমাত্র ভ্যাকসিনেটেড প্রাণী প্রাধান্য দিন' : 'Prefer vaccinated pets'}</span>
           </label>
 
           <label className="flex items-center gap-2 cursor-pointer text-xs text-content-primary">
@@ -243,7 +243,7 @@ export function AdopterPreferenceModal({
               onChange={(e) => setWantsNeutered(e.target.checked)}
               className="rounded border-stroke-subtle text-primary focus:ring-primary"
             />
-            <span>{isBangla ? '✂️ শুধুমাত্র নিউটার্ড (বন্ধ্যাকরণকৃত) প্রাণী প্রাধান্য দিন' : 'Prefer spayed/neutered pets'}</span>
+            <span>{isBangla ? 'শুধুমাত্র নিউটার্ড (বন্ধ্যাকরণকৃত) প্রাণী প্রাধান্য দিন' : 'Prefer spayed/neutered pets'}</span>
           </label>
 
           <label className="flex items-center gap-2 cursor-pointer text-xs text-content-primary">
@@ -253,7 +253,7 @@ export function AdopterPreferenceModal({
               onChange={(e) => setHasOtherPets(e.target.checked)}
               className="rounded border-stroke-subtle text-primary focus:ring-primary"
             />
-            <span>{isBangla ? '🐾 বাড়িতে ইতিমধ্যে অন্য পোষা প্রাণী আছে' : 'I already have other pets at home'}</span>
+            <span>{isBangla ? 'বাড়িতে ইতিমধ্যে অন্য পোষা প্রাণী আছে' : 'I already have other pets at home'}</span>
           </label>
         </div>
 

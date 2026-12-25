@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useLocale } from '@pranora/i18n';
-import { Button, Card } from '@pranora/ui';
+import { Button, Card, Heart, PawPrint } from '@pranora/ui';
 import {
   AdoptionCard,
   AdoptionDetailModal,
@@ -73,7 +73,7 @@ export default function SavedAdoptionListingsPage() {
               </Button>
             </div>
             <h1 className="text-2xl sm:text-3xl font-extrabold text-content-primary mt-2">
-              ♥ {isBangla ? 'সংরক্ষিত দত্তক তালিকা' : 'Saved Adoption Listings'}
+              <Heart className="inline-block h-[1em] w-[1em] align-[-0.125em] fill-current" aria-hidden="true" /> {isBangla ? 'সংরক্ষিত দত্তক তালিকা' : 'Saved Adoption Listings'}
             </h1>
             <p className="text-sm text-content-secondary mt-1">
               {isBangla
@@ -112,20 +112,20 @@ export default function SavedAdoptionListingsPage() {
           </div>
         ) : (
           <Card className="text-center py-16 px-4 rounded-2xl border border-dashed border-stroke-subtle">
-            <span className="text-4xl block mb-2">♥</span>
+            <span className="text-4xl block mb-2"><Heart className="inline-block h-[1em] w-[1em] align-[-0.125em] fill-current" aria-hidden="true" /></span>
             <h3 className="text-base font-semibold text-content-primary mb-1">
               {isBangla ? 'কোনো প্রাণী সংরক্ষিত নেই' : 'No saved pets yet'}
             </h3>
             <p className="text-xs text-content-secondary mb-4 max-w-sm mx-auto">
               {isBangla
-                ? 'পাবলিক তালিকায় কোনো প্রাণীর কার্ডে হার্ট (♥) আইকনে ক্লিক করে সংরক্ষণ করতে পারেন।'
+                ? 'পাবলিক তালিকায় কোনো প্রাণীর কার্ডে হার্ট () আইকনে ক্লিক করে সংরক্ষণ করতে পারেন।'
                 : 'Tap the heart icon on any adoption card to save it for later.'}
             </p>
             <Button
               variant="primary"
               onClick={() => router.push(`/${locale}/adoption`)}
             >
-              🐾 {isBangla ? 'দত্তক তালিকা দেখুন' : 'Browse Adoption Listings'}
+              <PawPrint className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {isBangla ? 'দত্তক তালিকা দেখুন' : 'Browse Adoption Listings'}
             </Button>
           </Card>
         )}

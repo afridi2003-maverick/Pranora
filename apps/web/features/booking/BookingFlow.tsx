@@ -3,7 +3,28 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { useLocale } from '@pranora/i18n';
-import { Button, Card, Chip, Input, Textarea, ProgressBar } from '@pranora/ui';
+import {
+  Button,
+  Card,
+  Chip,
+  Input,
+  Textarea,
+  ProgressBar,
+  Banknote,
+  Smartphone,
+  Zap,
+  CreditCard,
+  Hospital,
+  Stethoscope,
+  Clock,
+  PawPrint,
+  Calendar,
+  AlertTriangle,
+  Hash,
+  FileText,
+  ClipboardList,
+  Check,
+} from '@pranora/ui';
 import {
   getClinicFullDetail,
   getAllMockClinics,
@@ -32,11 +53,11 @@ export interface BookingFlowProps {
   onCancel?: () => void;
 }
 
-const PAYMENT_CHOICES: { method: 'cash' | OnlineMethod; icon: string }[] = [
-  { method: 'cash', icon: '💵' },
-  { method: 'bkash', icon: '📱' },
-  { method: 'nagad', icon: '⚡' },
-  { method: 'card', icon: '💳' },
+const PAYMENT_CHOICES: { method: 'cash' | OnlineMethod; icon: React.ReactNode }[] = [
+  { method: 'cash', icon: <Banknote className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> },
+  { method: 'bkash', icon: <Smartphone className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> },
+  { method: 'nagad', icon: <Zap className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> },
+  { method: 'card', icon: <CreditCard className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> },
 ];
 
 export function BookingFlow({
@@ -380,7 +401,7 @@ export function BookingFlow({
       <div className="bg-app-tinted p-5 border-b border-stroke-subtle">
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-3">
-            <span className="text-2xl">🏥</span>
+            <span className="text-2xl"><Hospital className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span>
             <div>
               <h2 className="text-lg font-bold text-content-primary">
                 {isBangla ? clinic?.provider.nameBn || clinic?.provider.nameEn : clinic?.provider.nameEn || clinic?.provider.nameBn}
@@ -432,7 +453,7 @@ export function BookingFlow({
         {currentStep === 1 && (
           <div className="space-y-4">
             <h2 className="text-base font-bold text-content-primary flex items-center gap-2">
-              <span>🩺</span> {t('booking:selectService')}
+              <span><Stethoscope className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span> {t('booking:selectService')}
             </h2>
 
             {clinic?.services && clinic.services.length > 0 ? (
@@ -456,7 +477,7 @@ export function BookingFlow({
                           </div>
                           {svc.durationMinutes && (
                             <div className="text-xs text-content-secondary mt-1">
-                              ⏱️ {svc.durationMinutes} {isBangla ? 'মিনিট' : 'mins'}
+                              <Clock className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {svc.durationMinutes} {isBangla ? 'মিনিট' : 'mins'}
                             </div>
                           )}
                         </div>
@@ -494,7 +515,7 @@ export function BookingFlow({
         {currentStep === 2 && (
           <div className="space-y-4">
             <h2 className="text-base font-bold text-content-primary flex items-center gap-2">
-              <span>🐾</span> {t('booking:selectPet')}
+              <span><PawPrint className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span> {t('booking:selectPet')}
             </h2>
 
             {!noPetProfile && (
@@ -548,7 +569,7 @@ export function BookingFlow({
         {currentStep === 3 && (
           <div className="space-y-5">
             <h2 className="text-base font-bold text-content-primary flex items-center gap-2">
-              <span>📅</span> {t('booking:selectDate')}
+              <span><Calendar className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span> {t('booking:selectDate')}
             </h2>
 
             {/* Date Selection Pills */}
@@ -589,13 +610,13 @@ export function BookingFlow({
                 </Card>
               ) : isClinicClosed ? (
                 <Card className="p-4 bg-warning-soft border-warning-line text-warning text-sm">
-                  ⚠️ {t('booking:slots.closed')}
+                  <AlertTriangle className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {t('booking:slots.closed')}
                 </Card>
               ) : scheduleMode === 'slot' ? (
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
                     <h3 className="text-sm font-bold text-content-primary">
-                      ⏰ {t('booking:selectSlot')}
+                      <Clock className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {t('booking:selectSlot')}
                     </h3>
                     <span className="text-xs text-content-secondary">
                       {slots.filter((s) => s.isAvailable).length} {t('booking:slots.available')}
@@ -637,7 +658,7 @@ export function BookingFlow({
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
                     <h3 className="text-sm font-bold text-content-primary">
-                      🔢 {t('booking:serialMode')}
+                      <Hash className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {t('booking:serialMode')}
                     </h3>
                     {selectedSerialNo && (
                       <Chip
@@ -702,7 +723,7 @@ export function BookingFlow({
         {currentStep === 4 && (
           <div className="space-y-4">
             <h2 className="text-base font-bold text-content-primary flex items-center gap-2">
-              <span>📝</span> {t('booking:problem.label')}
+              <span><FileText className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span> {t('booking:problem.label')}
             </h2>
 
             <Textarea
@@ -757,7 +778,7 @@ export function BookingFlow({
         {currentStep === 5 && (
           <div className="space-y-5">
             <h2 className="text-base font-bold text-content-primary flex items-center gap-2">
-              <span>📋</span> {t('booking:confirmBooking')}
+              <span><ClipboardList className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span> {t('booking:confirmBooking')}
             </h2>
 
             {/* Summary Details Card */}
@@ -805,7 +826,7 @@ export function BookingFlow({
             {/* Payment Method Selector (PAY-1 & PAY-2) */}
             <fieldset className="space-y-3">
               <legend className="text-sm font-bold text-content-primary mb-3">
-                💳 {t('booking:payment.method')}
+                <CreditCard className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {t('booking:payment.method')}
               </legend>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 {paymentChoices.map((choice) => (
@@ -869,7 +890,7 @@ export function BookingFlow({
         {currentStep === 6 && bookingResult && (
           <div className="text-center py-6 space-y-4">
             <div className="w-16 h-16 bg-app-tinted text-accent rounded-full flex items-center justify-center mx-auto text-3xl">
-              ✓
+              <Check className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" />
             </div>
 
             <h2 className="text-xl font-bold text-content-primary">

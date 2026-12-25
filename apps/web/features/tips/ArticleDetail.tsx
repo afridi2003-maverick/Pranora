@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useLocale } from '@pranora/i18n';
+import { Link2, Clock, Stethoscope, Hospital, MapIcon, Bot, BookOpen } from '@pranora/ui';
 import type { Article } from '@pranora/api';
 
 export interface ArticleDetailProps {
@@ -51,12 +52,12 @@ export function ArticleDetail({
   };
 
   const getSpeciesBadge = (sp: string[]) => {
-    if (sp.includes('all')) return isBangla ? '🐾 সকল প্রাণী' : '🐾 All Pets';
+    if (sp.includes('all')) return isBangla ? 'সকল প্রাণী' : 'All Pets';
     if (sp.includes('cat') && sp.includes('dog'))
-      return isBangla ? '🐱 বিড়াল ও 🐶 কুকুর' : '🐱 Cats & 🐶 Dogs';
-    if (sp.includes('cat')) return isBangla ? '🐱 বিড়াল' : '🐱 Cats';
-    if (sp.includes('dog')) return isBangla ? '🐶 কুকুর' : '🐶 Dogs';
-    return isBangla ? '🐾 পোষা প্রাণী' : '🐾 Pets';
+      return isBangla ? 'বিড়াল ও কুকুর' : 'Cats & Dogs';
+    if (sp.includes('cat')) return isBangla ? 'বিড়াল' : 'Cats';
+    if (sp.includes('dog')) return isBangla ? 'কুকুর' : 'Dogs';
+    return isBangla ? 'পোষা প্রাণী' : 'Pets';
   };
 
   // Safe formatting for markdown headings and paragraphs
@@ -126,7 +127,7 @@ export function ArticleDetail({
           onClick={handleShare}
           className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-app-elevated hover:opacity-90 text-content-secondary text-xs font-semibold transition"
         >
-          <span>🔗</span>
+          <span><Link2 className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span>
           <span>{copied ? t('tips:copiedLink') : t('tips:shareArticle')}</span>
         </button>
       </div>
@@ -141,7 +142,7 @@ export function ArticleDetail({
             {getSpeciesBadge(article.species)}
           </span>
           <span className="text-content-secondary text-xs ml-auto">
-            ⏱️ {article.read_time_minutes} {t('tips:readTimeMinutes')}
+            <Clock className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {article.read_time_minutes} {t('tips:readTimeMinutes')}
           </span>
         </div>
 
@@ -151,7 +152,7 @@ export function ArticleDetail({
 
         <div className="flex items-center gap-3 pt-3 border-t border-stroke-subtle text-xs text-content-secondary">
           <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center font-bold text-primary">
-            👨‍⚕️
+            <Stethoscope className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" />
           </div>
           <div>
             <p className="font-bold text-content-primary">{author}</p>
@@ -171,7 +172,7 @@ export function ArticleDetail({
       <div className="bg-app-tinted border border-stroke-medium rounded-3xl p-6 sm:p-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div className="space-y-1">
           <h3 className="text-base font-bold text-accent flex items-center gap-2">
-            <span>🏥</span> {t('tips:needVetHelp')}
+            <span><Hospital className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span> {t('tips:needVetHelp')}
           </h3>
           <p className="text-xs sm:text-sm text-accent max-w-xl">
             {t('tips:disclaimerText')}
@@ -182,13 +183,13 @@ export function ArticleDetail({
             href={`/${localeParam}/map`}
             className="px-4 py-2.5 rounded-xl bg-green-600 hover:bg-green-700 text-white font-bold text-xs sm:text-sm shadow-sm transition"
           >
-            🗺️ {t('tips:consultVetBtn')}
+            <MapIcon className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {t('tips:consultVetBtn')}
           </Link>
           <Link
             href={`/${localeParam}/assistant`}
             className="px-4 py-2.5 rounded-xl bg-app-card border border-stroke-medium text-accent font-bold text-xs sm:text-sm hover:bg-app-tinted transition"
           >
-            🤖 {isBangla ? 'এআই সহকারী' : 'AI Assistant'}
+            <Bot className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {isBangla ? 'এআই সহকারী' : 'AI Assistant'}
           </Link>
         </div>
       </div>
@@ -197,7 +198,7 @@ export function ArticleDetail({
       {related.length > 0 && (
         <div className="space-y-4">
           <h3 className="text-lg font-bold text-content-primary">
-            📚 {t('tips:relatedArticles')}
+            <BookOpen className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {t('tips:relatedArticles')}
           </h3>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {related.map((rel) => {
@@ -224,7 +225,7 @@ export function ArticleDetail({
                     )}
                   </div>
                   <div className="mt-3 pt-2 border-t border-stroke-subtle text-[11px] text-content-secondary flex justify-between">
-                    <span>⏱️ {rel.read_time_minutes} min</span>
+                    <span><Clock className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {rel.read_time_minutes} min</span>
                     <span className="text-primary font-semibold group-hover:translate-x-0.5 transition">
                       →
                     </span>

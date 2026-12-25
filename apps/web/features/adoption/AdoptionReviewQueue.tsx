@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { useLocale, formatDate } from '@pranora/i18n';
-import { Button, Card, Chip, Modal } from '@pranora/ui';
+import { Button, Card, Chip, Modal, Check, AlertTriangle, PawPrint, X } from '@pranora/ui';
 import {
   decideAdoptionApplication,
   getReviewableAdoptionApplications,
@@ -253,7 +253,7 @@ export function AdoptionReviewQueue() {
               : 'bg-danger-soft border border-danger-line text-danger'
           }`}
         >
-          <span>{feedback.type === 'success' ? '✓' : '⚠️'}</span>
+          <span>{feedback.type === 'success' ? <Check className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> : <AlertTriangle className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" />}</span>
           <span>{feedback.message}</span>
         </div>
       )}
@@ -312,7 +312,7 @@ export function AdoptionReviewQueue() {
       <LoadGate state={loadState}>
       {filteredApps.length === 0 ? (
         <Card className="p-12 text-center text-content-secondary">
-          <p className="text-4xl mb-2">🐾</p>
+          <p className="text-4xl mb-2"><PawPrint className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></p>
           <p className="text-base">{t.empty}</p>
         </Card>
       ) : (
@@ -407,7 +407,7 @@ export function AdoptionReviewQueue() {
                           isFullWidth
                           onClick={() => openDecisionModal(app, 'approve')}
                         >
-                          ✓ {t.approve}
+                          <Check className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {t.approve}
                         </Button>
                         <Button
                           variant="secondary"
@@ -415,7 +415,7 @@ export function AdoptionReviewQueue() {
                           isFullWidth
                           onClick={() => openDecisionModal(app, 'reject')}
                         >
-                          ✕ {t.reject}
+                          <X className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {t.reject}
                         </Button>
                       </>
                     ) : (

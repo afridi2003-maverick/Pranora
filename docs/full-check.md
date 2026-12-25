@@ -41,6 +41,6 @@ Severity: critical, high, medium, low. Status: **fixed**, **blocked** (what is n
 | 29 | Older pages | Measure buttons and fields | At least 48 px | 16 to 46 px | medium | open |
 | 30 | Consumer dashboard | Open in Bangla | Bangla digits | Bangla digits | low | fixed earlier |
 | 31 | Adoption, clinics, map, services, training, sitting, invoice and other older pages | Open in Bangla | Bangla digits | "1 বছর 2 মাস", "মোট 6 টি" and similar | low | open |
-| 32 | About 60 older files | Look at the icons | Icons from `@pranora/ui` | Emoji | low | open |
+| 32 | About 60 older files | Look at the icons | Icons from `@pranora/ui` | Emoji | low | fixed on the web. All pages scanned at 360 px in Bangla: no emoji left. The mobile app still has some |
 | 33 | Adoption, pet taxi, training, livestock and other older pages | Open in Bangla | Bangla text | "male", "rabbit", "driver_assigned" and similar | low | open |
 | 34 | Whole web app | Search for `window.confirm` | None | None | low | fixed earlier |

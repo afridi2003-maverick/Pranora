@@ -3,7 +3,17 @@
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { dhakaDay, useLocale } from '@pranora/i18n';
-import { Card, Button } from '@pranora/ui';
+import {
+  Card,
+  Button,
+  Scissors,
+  Droplets,
+  Clock,
+  Check,
+  Ruler,
+  PawPrint,
+  CreditCard,
+} from '@pranora/ui';
 import {
   GROOMING_PACKAGES,
   GROOMING_ADDONS,
@@ -123,7 +133,7 @@ function GroomingPageDemo() {
       <div className="max-w-2xl mx-auto px-4 py-8">
         <Card className="p-8 text-center bg-app-card border border-stroke-medium shadow-md">
           <div className="w-16 h-16 bg-app-tinted text-accent rounded-full flex items-center justify-center mx-auto mb-4 text-3xl font-bold">
-            ✂️
+            <Scissors className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" />
           </div>
           <h2 className="text-2xl font-bold text-content-primary mb-2">
             {isBangla ? 'গ্রুমিং বুকিং নিশ্চিত হয়েছে!' : 'Grooming Appointment Confirmed!'}
@@ -183,7 +193,7 @@ function GroomingPageDemo() {
       {/* Header */}
       <div className="mb-6">
         <div className="flex items-center gap-2 mb-2">
-          <span className="text-3xl">✂️</span>
+          <span className="text-3xl"><Scissors className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span>
           <h1 className="text-2xl sm:text-3xl font-bold text-content-primary">
             {isBangla ? 'পোষা প্রাণীর গ্রুমিং ও স্পা' : 'Pet Grooming & Spa Booking'}
           </h1>
@@ -205,7 +215,7 @@ function GroomingPageDemo() {
         {/* Step 1: Package Selection */}
         <Card className="p-5 border border-stroke-subtle shadow-sm">
           <h2 className="text-lg font-bold text-content-primary mb-3 flex items-center gap-2">
-            <span>🧴</span> {isBangla ? '১. গ্রুমিং প্যাকেজ নির্বাচন' : '1. Choose Grooming Package'}
+            <span><Droplets className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span> {isBangla ? '১. গ্রুমিং প্যাকেজ নির্বাচন' : '1. Choose Grooming Package'}
           </h2>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -228,13 +238,13 @@ function GroomingPageDemo() {
                     <span className="font-bold text-accent text-base">৳ {pkg.basePrice}</span>
                   </div>
                   <p className="text-xs text-content-secondary mb-3">
-                    {isBangla ? pkg.descriptionBn : pkg.descriptionEn} (⏱️ {pkg.durationMinutes} min)
+                    {isBangla ? pkg.descriptionBn : pkg.descriptionEn} (<Clock className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {pkg.durationMinutes} min)
                   </p>
 
                   <div className="space-y-1 pt-2 border-t border-stroke-subtle text-xs text-content-secondary">
                     {(isBangla ? pkg.featuresBn : pkg.featuresEn).map((f, i) => (
                       <div key={i} className="flex items-center gap-1.5">
-                        <span className="text-accent font-bold">✓</span>
+                        <span className="text-accent font-bold"><Check className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span>
                         <span>{f}</span>
                       </div>
                     ))}
@@ -248,7 +258,7 @@ function GroomingPageDemo() {
         {/* Step 2: Pet Size & Addons */}
         <Card className="p-5 border border-stroke-subtle shadow-sm">
           <h2 className="text-lg font-bold text-content-primary mb-3 flex items-center gap-2">
-            <span>📏</span> {isBangla ? '২. প্রাণীর আকার ও অতিরিক্ত সেবা (Addons)' : '2. Pet Size & Add-ons'}
+            <span><Ruler className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span> {isBangla ? '২. প্রাণীর আকার ও অতিরিক্ত সেবা (Addons)' : '2. Pet Size & Add-ons'}
           </h2>
 
           <div className="mb-4">
@@ -312,7 +322,7 @@ function GroomingPageDemo() {
         {/* Step 3: Salon & Pet Info */}
         <Card className="p-5 border border-stroke-subtle shadow-sm">
           <h2 className="text-lg font-bold text-content-primary mb-3 flex items-center gap-2">
-            <span>🐾</span> {isBangla ? '৩. সেলুন ও প্রাণীর তথ্য' : '3. Salon & Pet Information'}
+            <span><PawPrint className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span> {isBangla ? '৩. সেলুন ও প্রাণীর তথ্য' : '3. Salon & Pet Information'}
           </h2>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
@@ -327,7 +337,7 @@ function GroomingPageDemo() {
               >
                 {salons.map((s) => (
                   <option key={s.clinicId} value={s.clinicId}>
-                    {isBangla ? s.nameBn : s.nameEn} (★ {s.ratingAvg})
+                    {isBangla ? s.nameBn : s.nameEn} ({s.ratingAvg})
                   </option>
                 ))}
               </select>
@@ -384,7 +394,7 @@ function GroomingPageDemo() {
         {/* Step 4: Contact & Price Summary */}
         <Card className="p-5 border border-stroke-subtle shadow-sm">
           <h2 className="text-lg font-bold text-content-primary mb-3 flex items-center gap-2">
-            <span>💳</span> {isBangla ? '৪. যোগাযোগ ও মূল্য বিবরণী' : '4. Contact & Pricing Summary'}
+            <span><CreditCard className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span> {isBangla ? '৪. যোগাযোগ ও মূল্য বিবরণী' : '4. Contact & Pricing Summary'}
           </h2>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">

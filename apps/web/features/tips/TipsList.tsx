@@ -7,6 +7,23 @@ import { useLocale } from '@pranora/i18n';
 import type { Article, ArticleCategory } from '@pranora/api';
 import { listArticles } from '@pranora/api';
 import { useLiveData } from '../../hooks/useLiveData';
+import {
+  BookOpen,
+  Bone,
+  Syringe,
+  Stethoscope,
+  Scissors,
+  Bandage,
+  PawPrint,
+  Search,
+  X,
+  Cat,
+  Dog,
+  Star,
+  Clock,
+  ShieldCheck,
+  Hospital,
+} from '@pranora/ui';
 import { LoadGate } from '../../components/LoadGate';
 
 export interface TipsListProps {
@@ -31,13 +48,13 @@ export function TipsList({ initialArticles }: TipsListProps) {
   const [selectedSpecies, setSelectedSpecies] = useState<'all' | 'cat' | 'dog'>('all');
   const [searchQuery, setSearchQuery] = useState('');
 
-  const categories: { key: ArticleCategory; label: string; icon: string }[] = [
-    { key: 'all', label: t('tips:categoryAll'), icon: '📚' },
-    { key: 'diet', label: t('tips:categoryDiet'), icon: '🥩' },
-    { key: 'vaccine', label: t('tips:categoryVaccine'), icon: '💉' },
-    { key: 'health', label: t('tips:categoryHealth'), icon: '🩺' },
-    { key: 'grooming', label: t('tips:categoryGrooming'), icon: '✂️' },
-    { key: 'first_aid', label: t('tips:categoryFirstAid'), icon: '🩹' },
+  const categories: { key: ArticleCategory; label: string; icon: React.ReactNode }[] = [
+    { key: 'all', label: t('tips:categoryAll'), icon: <BookOpen className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> },
+    { key: 'diet', label: t('tips:categoryDiet'), icon: <Bone className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> },
+    { key: 'vaccine', label: t('tips:categoryVaccine'), icon: <Syringe className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> },
+    { key: 'health', label: t('tips:categoryHealth'), icon: <Stethoscope className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> },
+    { key: 'grooming', label: t('tips:categoryGrooming'), icon: <Scissors className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> },
+    { key: 'first_aid', label: t('tips:categoryFirstAid'), icon: <Bandage className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> },
   ];
 
   const filteredArticles = useMemo(() => {
@@ -92,12 +109,12 @@ export function TipsList({ initialArticles }: TipsListProps) {
   };
 
   const getSpeciesBadge = (sp: string[]) => {
-    if (sp.includes('all')) return isBangla ? '🐾 সকল প্রাণী' : '🐾 All Pets';
+    if (sp.includes('all')) return isBangla ? 'সকল প্রাণী' : 'All Pets';
     if (sp.includes('cat') && sp.includes('dog'))
-      return isBangla ? '🐱 বিড়াল ও 🐶 কুকুর' : '🐱 Cats & 🐶 Dogs';
-    if (sp.includes('cat')) return isBangla ? '🐱 বিড়াল' : '🐱 Cats';
-    if (sp.includes('dog')) return isBangla ? '🐶 কুকুর' : '🐶 Dogs';
-    return isBangla ? '🐾 পোষা প্রাণী' : '🐾 Pets';
+      return isBangla ? 'বিড়াল ও কুকুর' : 'Cats & Dogs';
+    if (sp.includes('cat')) return isBangla ? 'বিড়াল' : 'Cats';
+    if (sp.includes('dog')) return isBangla ? 'কুকুর' : 'Dogs';
+    return isBangla ? 'পোষা প্রাণী' : 'Pets';
   };
 
   return (
@@ -105,7 +122,7 @@ export function TipsList({ initialArticles }: TipsListProps) {
       {/* Header */}
       <div className="text-center max-w-2xl mx-auto space-y-3">
         <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 text-primary text-xs font-semibold">
-          <span>🐾</span>
+          <span><PawPrint className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span>
           <span>{isBangla ? 'প্রাণোরা গাইড' : 'Pranora Guide'}</span>
         </div>
         <h1 className="text-2xl sm:text-4xl font-extrabold text-content-primary tracking-tight">
@@ -119,7 +136,7 @@ export function TipsList({ initialArticles }: TipsListProps) {
       {/* Search Bar */}
       <div className="max-w-xl mx-auto relative">
         <span className="absolute left-4 top-1/2 -translate-y-1/2 text-content-secondary text-lg">
-          🔍
+          <Search className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" />
         </span>
         <input
           type="text"
@@ -132,9 +149,10 @@ export function TipsList({ initialArticles }: TipsListProps) {
           <button
             type="button"
             onClick={() => setSearchQuery('')}
+              aria-label={t('common:actions.clear')}
             className="absolute right-4 top-1/2 -translate-y-1/2 text-xs text-content-secondary hover:text-content-secondary"
           >
-            ✕
+            <X className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" />
           </button>
         )}
       </div>
@@ -182,7 +200,7 @@ export function TipsList({ initialArticles }: TipsListProps) {
                 : 'text-content-secondary'
             }`}
           >
-            🐱 {isBangla ? 'বিড়াল' : 'Cats'}
+            <Cat className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {isBangla ? 'বিড়াল' : 'Cats'}
           </button>
           <button
             type="button"
@@ -193,7 +211,7 @@ export function TipsList({ initialArticles }: TipsListProps) {
                 : 'text-content-secondary'
             }`}
           >
-            🐶 {isBangla ? 'কুকুর' : 'Dogs'}
+            <Dog className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {isBangla ? 'কুকুর' : 'Dogs'}
           </button>
         </div>
       </div>
@@ -204,13 +222,13 @@ export function TipsList({ initialArticles }: TipsListProps) {
           <div className="max-w-2xl space-y-3 relative z-10">
             <div className="flex items-center gap-2">
               <span className="bg-green-300 text-green-ink text-[11px] font-black px-2.5 py-0.5 rounded-full uppercase tracking-wider">
-                ⭐ {t('tips:featuredTitle')}
+                <Star className="inline-block h-[1em] w-[1em] align-[-0.125em] fill-current" aria-hidden="true" /> {t('tips:featuredTitle')}
               </span>
               <span className="bg-white/20 text-white text-[11px] font-semibold px-2.5 py-0.5 rounded-full backdrop-blur-xs">
                 {getCategoryLabel(featuredArticle.category)}
               </span>
               <span className="text-white/80 text-xs">
-                ⏱️ {featuredArticle.read_time_minutes} {t('tips:readTimeMinutes')}
+                <Clock className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {featuredArticle.read_time_minutes} {t('tips:readTimeMinutes')}
               </span>
             </div>
 
@@ -227,7 +245,7 @@ export function TipsList({ initialArticles }: TipsListProps) {
                 href={`/${localeParam}/tips/${featuredArticle.slug}`}
                 className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-app-card text-accent font-bold text-sm hover:bg-app-tinted transition shadow"
               >
-                <span>📖 {isBangla ? 'পুরো নিবন্ধটি পড়ুন' : 'Read Full Article'}</span>
+                <span><BookOpen className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {isBangla ? 'পুরো নিবন্ধটি পড়ুন' : 'Read Full Article'}</span>
                 <span>→</span>
               </Link>
             </div>
@@ -239,7 +257,7 @@ export function TipsList({ initialArticles }: TipsListProps) {
       <LoadGate state={loadState}>
       {filteredArticles.length === 0 ? (
         <div className="text-center py-16 bg-app-card rounded-3xl border border-stroke-subtle p-8">
-          <span className="text-4xl">🔍</span>
+          <span className="text-4xl"><Search className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span>
           <h3 className="text-base font-bold text-content-primary mt-3">
             {t('tips:emptySearch')}
           </h3>
@@ -271,7 +289,7 @@ export function TipsList({ initialArticles }: TipsListProps) {
                       {getCategoryLabel(article.category)}
                     </span>
                     <span className="text-content-secondary text-[11px]">
-                      ⏱️ {article.read_time_minutes} {t('tips:readTimeMinutes')}
+                      <Clock className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {article.read_time_minutes} {t('tips:readTimeMinutes')}
                     </span>
                   </div>
 
@@ -306,7 +324,7 @@ export function TipsList({ initialArticles }: TipsListProps) {
       <div className="bg-warning-soft border border-warning-line rounded-2xl p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div className="space-y-1">
           <p className="text-xs font-bold text-warning flex items-center gap-1.5">
-            <span>🛡️</span> {t('tips:disclaimerTitle')}
+            <span><ShieldCheck className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span> {t('tips:disclaimerTitle')}
           </p>
           <p className="text-xs text-warning leading-relaxed max-w-3xl">
             {t('tips:disclaimerText')}
@@ -316,7 +334,7 @@ export function TipsList({ initialArticles }: TipsListProps) {
           href={`/${localeParam}/map`}
           className="shrink-0 px-4 py-2 bg-warning-solid hover:opacity-90 text-white font-bold text-xs rounded-xl shadow-sm transition"
         >
-          🏥 {t('tips:consultVetBtn')}
+          <Hospital className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {t('tips:consultVetBtn')}
         </Link>
       </div>
     </div>

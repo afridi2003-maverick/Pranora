@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { dhakaDay, useLocale, formatCurrency } from '@pranora/i18n';
-import { Button, Modal } from '@pranora/ui';
+import { Button, Modal, House, School } from '@pranora/ui';
 import {
   TrainerProfile,
   TrainingPackage,
@@ -188,7 +188,7 @@ export function BookTrainingModal({
                       : 'border-stroke-subtle text-content-secondary hover:bg-app-elevated'
                   }`}
                 >
-                  🏡 {isBangla ? 'বাসায়' : 'Home Visit'}
+                  <House className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {isBangla ? 'বাসায়' : 'Home Visit'}
                 </button>
                 <button
                   type="button"
@@ -199,7 +199,7 @@ export function BookTrainingModal({
                       : 'border-stroke-subtle text-content-secondary hover:bg-app-elevated'
                   }`}
                 >
-                  🏫 {isBangla ? 'সেন্টারে' : 'Center'}
+                  <School className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {isBangla ? 'সেন্টারে' : 'Center'}
                 </button>
               </div>
             </div>

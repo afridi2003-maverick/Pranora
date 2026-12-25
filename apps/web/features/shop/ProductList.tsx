@@ -131,7 +131,7 @@ export function ProductList({ products, onPlaceOrder, focusProviderId, focusShop
       {activeFocusProvider && (
         <div className="flex items-center justify-between gap-3 bg-app-tinted border border-stroke-active rounded-2xl px-4 py-3 text-sm">
           <div className="flex items-center gap-2 text-content-primary font-bangla">
-            <span>🛍️</span>
+            <span><ShoppingBag className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span>
             <span>
               {focusHasProducts
                 ? isBangla

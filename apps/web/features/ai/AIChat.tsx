@@ -395,7 +395,7 @@ export function AIChat({
           className={HEADER_BUTTON}
         >
           <Stethoscope className="h-5 w-5 text-accent" aria-hidden="true" />
-          <span className="hidden sm:inline">{t('ai:quickHandoffBtn')}</span>
+          <span className="sr-only sm:not-sr-only">{t('ai:quickHandoffBtn')}</span>
         </button>
         {!isNewChat && (
           <button
@@ -407,7 +407,7 @@ export function AIChat({
             className={HEADER_BUTTON}
           >
             <Plus className="h-5 w-5" aria-hidden="true" />
-            <span className="hidden sm:inline">{t('ai:newChat')}</span>
+            <span className="sr-only sm:not-sr-only">{t('ai:newChat')}</span>
           </button>
         )}
       </header>

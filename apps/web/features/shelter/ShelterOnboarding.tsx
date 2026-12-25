@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useLocale } from '@pranora/i18n';
-import { Button, Card, Input, Textarea, ProgressBar } from '@pranora/ui';
+import { Button, Card, Input, Textarea, ProgressBar, Check } from '@pranora/ui';
 import { registerShelter } from '@pranora/api';
 import type { ShelterOnboardingInput } from '@pranora/validation';
 import { useSession } from '../../hooks/useSession';
@@ -99,7 +99,7 @@ export function ShelterOnboarding() {
       <div className="max-w-xl mx-auto py-12 px-4">
         <Card className="p-8 text-center space-y-6">
           <div className="w-16 h-16 bg-app-tinted text-accent rounded-full flex items-center justify-center mx-auto text-3xl font-bold">
-            ✓
+            <Check className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" />
           </div>
           <h2 className="text-2xl font-bold text-content-primary">
             {isBn ? 'শেল্টার সফলভাবে নিবন্ধিত হয়েছে!' : 'Shelter Registered Successfully!'}
@@ -262,7 +262,7 @@ export function ShelterOnboarding() {
                       }`}
                     >
                       <span className="w-4 h-4 rounded border flex items-center justify-center text-xs">
-                        {checked ? '✓' : ''}
+                        {checked ? <Check className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> : ''}
                       </span>
                       <span>{isBn ? spec.labelBn : spec.labelEn}</span>
                     </button>

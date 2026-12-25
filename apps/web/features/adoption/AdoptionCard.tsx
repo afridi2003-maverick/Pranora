@@ -2,7 +2,20 @@
 
 import React from 'react';
 import { useLocale } from '@pranora/i18n';
-import { Card, Button } from '@pranora/ui';
+import {
+  Card,
+  Button,
+  Landmark,
+  Heart,
+  Dog,
+  Cat,
+  PawPrint,
+  Mars,
+  Venus,
+  MapPin,
+  Syringe,
+  Scissors,
+} from '@pranora/ui';
 import type { AdoptionListingRow } from '@pranora/api';
 import { DISTRICT_MAP } from '../../lib/districts';
 
@@ -67,7 +80,7 @@ export function AdoptionCard({ listing, onSelect, onSave, isSaved = false }: Ado
 
           {listing.shelter_id && (
             <span className="px-2 py-1 text-[11px] font-medium rounded-full bg-black/60 text-white backdrop-blur-sm">
-              🏛️ {isBangla ? 'শেল্টার' : 'Shelter'}
+              <Landmark className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {isBangla ? 'শেল্টার' : 'Shelter'}
             </span>
           )}
         </div>
@@ -80,14 +93,16 @@ export function AdoptionCard({ listing, onSelect, onSave, isSaved = false }: Ado
               e.stopPropagation();
               onSave(listing.id);
             }}
-            className={`absolute top-3 right-3 w-8 h-8 rounded-full flex items-center justify-center backdrop-blur-md transition-colors ${
+            className={`absolute top-2 right-2 w-12 h-12 rounded-full flex items-center justify-center backdrop-blur-md transition-colors ${
               isSaved
                 ? 'bg-emergency-600 text-white'
                 : 'bg-app-card/90 text-content-primary hover:bg-app-card'
             }`}
             title={isBangla ? 'সেভ করুন' : 'Save'}
+            aria-label={isBangla ? 'সেভ করুন' : 'Save'}
+            aria-pressed={isSaved}
           >
-            {isSaved ? '♥' : '♡'}
+            {isSaved ? <Heart className="inline-block h-[1em] w-[1em] align-[-0.125em] fill-current" aria-hidden="true" /> : <Heart className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" />}
           </button>
         )}
       </div>
@@ -98,11 +113,11 @@ export function AdoptionCard({ listing, onSelect, onSave, isSaved = false }: Ado
           {/* Header Row: Species & Age */}
           <div className="flex items-center justify-between text-xs text-content-secondary mb-1">
             <span className="font-semibold text-primary capitalize flex items-center gap-1">
-              {listing.species === 'dog' ? '🐕' : listing.species === 'cat' ? '🐈' : '🐾'}{' '}
+              {listing.species === 'dog' ? <Dog className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> : listing.species === 'cat' ? <Cat className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> : <PawPrint className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" />}{' '}
               {listing.species}
             </span>
             <span>
-              {listing.gender === 'male' ? '♂ ' : listing.gender === 'female' ? '♀ ' : ''}
+              {listing.gender === 'male' ? <Mars className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> : listing.gender === 'female' ? <Venus className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> : ''}
               {formatAge(listing.age_months, isBangla)}
             </span>
           </div>
@@ -114,19 +129,19 @@ export function AdoptionCard({ listing, onSelect, onSave, isSaved = false }: Ado
 
           {/* Location */}
           <p className="text-xs text-content-secondary flex items-center gap-1 mb-3">
-            <span>📍</span> {district}
+            <span><MapPin className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span> {district}
           </p>
 
           {/* Medical Badges */}
           <div className="flex flex-wrap gap-1.5 mb-4">
             {listing.is_vaccinated && (
               <span className="px-2 py-0.5 text-[11px] font-medium rounded-md bg-app-tinted text-accent border border-stroke-medium">
-                💉 {isBangla ? 'টিকা দেওয়া' : 'Vaccinated'}
+                <Syringe className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {isBangla ? 'টিকা দেওয়া' : 'Vaccinated'}
               </span>
             )}
             {listing.is_neutered && (
               <span className="px-2 py-0.5 text-[11px] font-medium rounded-md bg-app-elevated text-content-primary border border-stroke-subtle">
-                ✂️ {isBangla ? 'নির্বীজিত' : 'Neutered'}
+                <Scissors className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {isBangla ? 'নির্বীজিত' : 'Neutered'}
               </span>
             )}
           </div>

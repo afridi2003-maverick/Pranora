@@ -4,14 +4,7 @@ import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useLocale } from '@pranora/i18n';
-import {
-  Button,
-  Card,
-  Input,
-  Mail,
-  Lock,
-  AlertCircle,
-} from '@pranora/ui';
+import { Button, Card, Input, Mail, Lock, AlertCircle, PawPrint } from '@pranora/ui';
 import { useSession } from '../../../../hooks/useSession';
 import { authErrorMessage } from '../../../../lib/authErrors';
 import { signInWithEmail } from '../../../../lib/emailSignIn';
@@ -89,7 +82,7 @@ export default function StaffLoginPage() {
       <div className="w-full max-w-md space-y-5">
         <div className="text-center">
           <span className="text-4xl mb-2 inline-block" aria-hidden="true">
-            🐾
+            <PawPrint className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" />
           </span>
           <h1 className="text-2xl sm:text-3xl font-bold text-accent">
             {t('auth:login.staffTitle')}

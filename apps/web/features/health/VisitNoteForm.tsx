@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { useLocale } from '@pranora/i18n';
-import { Button, Input, Textarea, Card } from '@pranora/ui';
+import { Button, Input, Textarea, Card, Stethoscope, Calendar, Pill, X } from '@pranora/ui';
 import type { AddMedicalRecordPayload, PrescriptionItemInput } from '@pranora/api';
 import { toDhakaDate } from '../../lib/booking';
 
@@ -96,11 +96,11 @@ export function VisitNoteForm({
       <form onSubmit={handleSubmit} className="space-y-5">
         <div className="border-b border-stroke-subtle pb-4">
           <h3 className="text-lg font-bold text-content-primary">
-            🩺 {t('health:vetNotes.label')}
+            <Stethoscope className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {t('health:vetNotes.label')}
           </h3>
           {bookingId && (
             <p className="text-xs text-primary font-medium mt-1">
-              📅 {t('health:vetNotes.linkedBooking', { id: bookingId })}
+              <Calendar className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {t('health:vetNotes.linkedBooking', { id: bookingId })}
             </p>
           )}
         </div>
@@ -151,7 +151,7 @@ export function VisitNoteForm({
         <div className="bg-app-elevated p-4 rounded-xl border border-stroke-subtle space-y-3">
           <div className="flex justify-between items-center">
             <label className="text-sm font-bold text-content-primary">
-              💊 {t('health:medicalHistory.prescription')}
+              <Pill className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {t('health:medicalHistory.prescription')}
             </label>
             <Button
               type="button"
@@ -176,9 +176,10 @@ export function VisitNoteForm({
                   <button
                     type="button"
                     onClick={() => handleRemoveMedicine(idx)}
+                      aria-label={t('common:actions.remove')}
                     className="text-xs text-danger hover:text-danger cursor-pointer font-bold"
                   >
-                    ✕
+                    <X className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" />
                   </button>
                 )}
               </div>

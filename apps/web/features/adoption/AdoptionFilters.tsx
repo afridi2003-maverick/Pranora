@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { useLocale } from '@pranora/i18n';
-import { Input, Button } from '@pranora/ui';
+import { Input, Button, PawPrint, Dog, Cat, Bird, Rabbit, Sparkles, X, Heart } from '@pranora/ui';
 import type { SpeciesType, PetGender } from '@pranora/types';
 import { districtOptions } from '../../lib/districts';
 
@@ -23,13 +23,13 @@ interface AdoptionFiltersProps {
   savedCount?: number;
 }
 
-const SPECIES_OPTIONS: { id: SpeciesType | 'all'; bn: string; en: string; icon: string }[] = [
-  { id: 'all', bn: 'সকল প্রাণী', en: 'All Species', icon: '🐾' },
-  { id: 'dog', bn: 'কুকুর', en: 'Dogs', icon: '🐕' },
-  { id: 'cat', bn: 'বিড়াল', en: 'Cats', icon: '🐈' },
-  { id: 'bird', bn: 'পাখি', en: 'Birds', icon: '🦜' },
-  { id: 'rabbit', bn: 'খরগোশ', en: 'Rabbits', icon: '🐇' },
-  { id: 'other', bn: 'অন্যান্য', en: 'Other', icon: '✨' },
+const SPECIES_OPTIONS: { id: SpeciesType | 'all'; bn: string; en: string; icon: React.ReactNode }[] = [
+  { id: 'all', bn: 'সকল প্রাণী', en: 'All Species', icon: <PawPrint className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> },
+  { id: 'dog', bn: 'কুকুর', en: 'Dogs', icon: <Dog className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> },
+  { id: 'cat', bn: 'বিড়াল', en: 'Cats', icon: <Cat className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> },
+  { id: 'bird', bn: 'পাখি', en: 'Birds', icon: <Bird className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> },
+  { id: 'rabbit', bn: 'খরগোশ', en: 'Rabbits', icon: <Rabbit className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> },
+  { id: 'other', bn: 'অন্যান্য', en: 'Other', icon: <Sparkles className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> },
 ];
 
 const AGE_OPTIONS = [
@@ -131,13 +131,13 @@ export function AdoptionFilters({
             className="px-3 py-2 border border-stroke-subtle rounded-lg bg-app-card text-content-primary text-sm"
           >
             <option value="">{isBangla ? 'সকল লিঙ্গ' : 'All Genders'}</option>
-            <option value="male">{isBangla ? 'পুরুষ ♂' : 'Male ♂'}</option>
-            <option value="female">{isBangla ? 'স্ত্রী ♀' : 'Female ♀'}</option>
+            <option value="male">{isBangla ? 'পুরুষ ' : 'Male '}</option>
+            <option value="female">{isBangla ? 'স্ত্রী ' : 'Female '}</option>
           </select>
 
           {hasActiveFilters && (
             <Button variant="ghost" size="sm" onClick={onReset}>
-              ✕ {isBangla ? 'রিসেট' : 'Reset'}
+              <X className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {isBangla ? 'রিসেট' : 'Reset'}
             </Button>
           )}
         </div>
@@ -155,7 +155,7 @@ export function AdoptionFilters({
               : 'bg-app-card border-stroke-subtle text-content-primary hover:bg-app-elevated'
           }`}
         >
-          <span>♥</span>
+          <span><Heart className="inline-block h-[1em] w-[1em] align-[-0.125em] fill-current" aria-hidden="true" /></span>
           <span>{isBangla ? 'সংরক্ষিত' : 'Saved'}</span>
           {savedCount !== undefined && (
             <span

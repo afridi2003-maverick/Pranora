@@ -2,8 +2,41 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { useLocale } from '@pranora/i18n';
-import { Button, Card, Chip, EmptyState, Modal } from '@pranora/ui';
+import { formatNumber, useLocale } from '@pranora/i18n';
+import {
+  Button,
+  Card,
+  Chip,
+  EmptyState,
+  Modal,
+  Hospital,
+  Check,
+  Landmark,
+  Clock,
+  Siren,
+  Star,
+  MapPin,
+  House,
+  Phone,
+  MapIcon,
+  Upload,
+  AlertTriangle,
+  Info,
+  Dog,
+  Cat,
+  Bird,
+  Rabbit,
+  PawPrint,
+  ShieldCheck,
+  Car,
+  Stethoscope,
+  GraduationCap,
+  Microscope,
+  ClipboardList,
+  Pencil,
+  Flag,
+  Calendar,
+} from '@pranora/ui';
 import {
   getClinicFullDetail,
   type ClinicFullDetail,
@@ -208,7 +241,7 @@ export default function ClinicDetailPage() {
       <main className="max-w-3xl mx-auto px-4 py-16 text-center">
         <Card className="p-8">
           <EmptyState
-            icon={<span className="text-4xl">🏥</span>}
+            icon={<span className="text-4xl"><Hospital className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span>}
             title={loadFailed ? t('common:load.failed') : isBangla ? 'ক্লিনিক পাওয়া যায়নি' : 'Clinic Not Found'}
             description={
               loadFailed
@@ -247,7 +280,7 @@ export default function ClinicDetailPage() {
       {/* Toast Notification */}
       {toastMessage && (
         <div className="fixed top-20 right-4 z-50 bg-gray-900 text-white px-4 py-2.5 rounded-lg shadow-lg text-sm font-bangla animate-fade-in flex items-center gap-2">
-          <span>✓</span>
+          <span><Check className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span>
           <span>{toastMessage}</span>
         </div>
       )}
@@ -284,26 +317,26 @@ export default function ClinicDetailPage() {
             <div className="absolute top-4 left-4 flex flex-wrap gap-2">
               {provider.verification === 'verified' && (
                 <span className="bg-green-700 text-white text-xs font-semibold px-2.5 py-1 rounded-full shadow flex items-center gap-1">
-                  ✓ {isBangla ? 'যাচাইকৃত ভেট ক্লিনিক' : 'Verified Clinic'}
+                  <Check className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {isBangla ? 'যাচাইকৃত ভেট ক্লিনিক' : 'Verified Clinic'}
                 </span>
               )}
               {provider.isGovernment ? (
                 <span className="bg-green-600 text-white text-xs font-semibold px-2.5 py-1 rounded-full shadow flex items-center gap-1">
-                  🏛️ {isBangla ? 'সরকারি হাসপাতাল' : 'Government Hospital'}
+                  <Landmark className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {isBangla ? 'সরকারি হাসপাতাল' : 'Government Hospital'}
                 </span>
               ) : (
                 <span className="bg-green-700 text-white text-xs font-semibold px-2.5 py-1 rounded-full shadow">
-                  🏥 {isBangla ? 'বেসরকারি পেট ক্লিনিক' : 'Private Clinic'}
+                  <Hospital className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {isBangla ? 'বেসরকারি পেট ক্লিনিক' : 'Private Clinic'}
                 </span>
               )}
               {location.is24h && (
                 <span className="bg-green-600 text-white text-xs font-semibold px-2.5 py-1 rounded-full shadow">
-                  🕒 {isBangla ? '২৪/৭ খোলা' : '24/7 Open'}
+                  <Clock className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {isBangla ? '২৪/৭ খোলা' : '24/7 Open'}
                 </span>
               )}
               {location.hasEmergency && (
                 <span className="bg-emergency-600 text-white text-xs font-semibold px-2.5 py-1 rounded-full shadow animate-pulse">
-                  🚨 {isBangla ? 'জরুরি সেবা' : 'Emergency Available'}
+                  <Siren className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {isBangla ? 'জরুরি সেবা' : 'Emergency Available'}
                 </span>
               )}
             </div>
@@ -344,7 +377,7 @@ export default function ClinicDetailPage() {
               {/* Rating & Distance */}
               <div className="flex flex-wrap items-center gap-3 mt-3 text-sm font-bangla">
                 <div className="flex items-center gap-1 bg-warning-soft text-warning font-semibold px-2.5 py-0.5 rounded-md border border-warning-line">
-                  <span>★</span>
+                  <span><Star className="inline-block h-[1em] w-[1em] align-[-0.125em] fill-current" aria-hidden="true" /></span>
                   <span>{provider.ratingAvg.toFixed(1)}</span>
                   <span className="text-xs text-warning font-normal">
                     ({provider.ratingCount} {isBangla ? 'রিভিউ' : 'reviews'})
@@ -352,7 +385,7 @@ export default function ClinicDetailPage() {
                 </div>
 
                 <div className="flex items-center gap-1 text-content-secondary">
-                  <span>📍</span>
+                  <span><MapPin className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span>
                   <span>{address}</span>
                 </div>
               </div>
@@ -371,7 +404,7 @@ export default function ClinicDetailPage() {
               </span>
               {location.offersHomeVisit && (
                 <span className="text-xs text-accent font-bangla font-medium">
-                  🏠 {isBangla ? `${location.homeVisitRadiusKm ?? 8} কিমি হোম ভিজিট` : `Home visit within ${location.homeVisitRadiusKm ?? 8}km`}
+                  <House className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {isBangla ? `${location.homeVisitRadiusKm ?? 8} কিমি হোম ভিজিট` : `Home visit within ${location.homeVisitRadiusKm ?? 8}km`}
                 </span>
               )}
             </div>
@@ -385,7 +418,7 @@ export default function ClinicDetailPage() {
               onClick={handleCall}
               className="flex items-center justify-center gap-1.5"
             >
-              <span>📞</span>
+              <span><Phone className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span>
               <span>{isBangla ? 'কল করুন' : 'Call'}</span>
             </Button>
 
@@ -395,7 +428,7 @@ export default function ClinicDetailPage() {
               onClick={handleDirections}
               className="flex items-center justify-center gap-1.5"
             >
-              <span>🗺️</span>
+              <span><MapIcon className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span>
               <span>{isBangla ? 'পথ দেখুন' : 'Directions'}</span>
             </Button>
 
@@ -405,7 +438,7 @@ export default function ClinicDetailPage() {
               onClick={handleShare}
               className="flex items-center justify-center gap-1.5"
             >
-              <span>📤</span>
+              <span><Upload className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span>
               <span>{isBangla ? 'শেয়ার' : 'Share'}</span>
             </Button>
 
@@ -415,7 +448,7 @@ export default function ClinicDetailPage() {
               onClick={() => setReportModalOpen(true)}
               className="flex items-center justify-center gap-1.5 text-content-secondary hover:text-danger"
             >
-              <span>⚠️</span>
+              <span><AlertTriangle className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span>
               <span>{isBangla ? 'ভুল তথ্য' : 'Report'}</span>
             </Button>
           </div>
@@ -426,7 +459,7 @@ export default function ClinicDetailPage() {
           {/* About / Facilities */}
           <Card className="p-6 md:col-span-2">
             <h2 className="text-lg font-bold font-bangla text-content-primary mb-3 flex items-center gap-2">
-              <span>ℹ️</span>
+              <span><Info className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span>
               <span>{isBangla ? 'ক্লিনিক পরিচিতি ও সুবিধাসমূহ' : 'About & Facilities'}</span>
             </h2>
             <p className="text-sm text-content-primary font-bangla leading-relaxed mb-4">
@@ -440,18 +473,19 @@ export default function ClinicDetailPage() {
               </h3>
               <div className="flex flex-wrap gap-1.5">
                 {location.speciesTreated.map((sp) => {
-                  const labelMap: Record<string, { bn: string; en: string; icon: string }> = {
-                    dog: { bn: 'কুকুর', en: 'Dogs', icon: '🐕' },
-                    cat: { bn: 'বিড়াল', en: 'Cats', icon: '🐈' },
-                    bird: { bn: 'পাখি', en: 'Birds', icon: '🦜' },
-                    rabbit: { bn: 'খরগোশ', en: 'Rabbits', icon: '🐇' },
-                    other: { bn: 'অন্যান্য প্রাণী', en: 'Other animals', icon: '🐾' },
+                  const labelMap: Record<string, { bn: string; en: string; icon: React.ReactNode }> = {
+                    dog: { bn: 'কুকুর', en: 'Dogs', icon: <Dog className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> },
+                    cat: { bn: 'বিড়াল', en: 'Cats', icon: <Cat className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> },
+                    bird: { bn: 'পাখি', en: 'Birds', icon: <Bird className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> },
+                    rabbit: { bn: 'খরগোশ', en: 'Rabbits', icon: <Rabbit className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> },
+                    other: { bn: 'অন্যান্য প্রাণী', en: 'Other animals', icon: <PawPrint className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> },
                   };
-                  const item = labelMap[sp] || { bn: sp, en: sp, icon: '🐾' };
+                  const item = labelMap[sp] || { bn: sp, en: sp, icon: <PawPrint className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> };
                   return (
                     <Chip
                       key={sp}
-                      label={`${item.icon} ${isBangla ? item.bn : item.en}`}
+                      icon={item.icon}
+                      label={isBangla ? item.bn : item.en}
                       isSelected={false}
                     />
                   );
@@ -462,16 +496,16 @@ export default function ClinicDetailPage() {
             {/* Quick Feature Badges */}
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 pt-3 border-t border-stroke-subtle text-xs font-bangla text-content-secondary">
               <div className="flex items-center gap-1.5">
-                <span>🛡️</span>
+                <span><ShieldCheck className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span>
                 <span>{isBangla ? 'লাইসেন্সকৃত ভেট ডাক্তার' : 'Licensed Vets'}</span>
               </div>
               <div className="flex items-center gap-1.5">
-                <span>⏱️</span>
+                <span><Clock className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span>
                 <span>{isBangla ? `${location.cancelCutoffHours} ঘণ্টা পূর্ব বাতিল সুবিধা` : `${location.cancelCutoffHours}h cancellation cutoff`}</span>
               </div>
               {location.offersHomeVisit && (
                 <div className="flex items-center gap-1.5">
-                  <span>🚗</span>
+                  <span><Car className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span>
                   <span>{isBangla ? 'হোম সার্ভিস উপলব্ধ' : 'Home Service Available'}</span>
                 </div>
               )}
@@ -482,7 +516,7 @@ export default function ClinicDetailPage() {
           <Card className="p-6">
             <div className="flex items-center justify-between mb-3">
               <h2 className="text-lg font-bold font-bangla text-content-primary flex items-center gap-2">
-                <span>🕒</span>
+                <span><Clock className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span>
                 <span>{isBangla ? 'সময়সূচি' : 'Hours'}</span>
               </h2>
               {location.is24h && (
@@ -555,7 +589,7 @@ export default function ClinicDetailPage() {
         <div className="mb-6">
           <h2 className="text-xl font-bold font-bangla text-content-primary mb-4 flex items-center justify-between">
             <span className="flex items-center gap-2">
-              <span>🩺</span>
+              <span><Stethoscope className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span>
               <span>{isBangla ? 'কর্মরত রেজিস্টার্ড পশু চিকিৎসকগণ' : 'Attending Registered Veterinarians'}</span>
             </span>
             <span className="text-xs font-normal text-content-secondary">
@@ -581,7 +615,7 @@ export default function ClinicDetailPage() {
                       aria-hidden="true"
                       className="w-16 h-16 rounded-full border-2 border-stroke-active bg-app-tinted text-3xl flex items-center justify-center shrink-0"
                     >
-                      🩺
+                      <Stethoscope className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" />
                     </span>
                   )}
                   <div className="flex-1 min-w-0">
@@ -591,7 +625,7 @@ export default function ClinicDetailPage() {
                       </h3>
                       {vet.verification === 'verified' && (
                         <span className="text-[11px] bg-app-tinted text-accent font-semibold px-2 py-0.5 rounded-full shrink-0">
-                          ✓ BVC
+                          <Check className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> BVC
                         </span>
                       )}
                     </div>
@@ -607,12 +641,12 @@ export default function ClinicDetailPage() {
                     )}
                     {vet.degrees && (
                       <p className="text-xs text-content-primary font-bangla mt-1">
-                        🎓 {vet.degrees}
+                        <GraduationCap className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {vet.degrees}
                       </p>
                     )}
                     {vet.specialization && (
                       <p className="text-xs text-content-secondary font-bangla mt-0.5">
-                        🔬 {vet.specialization}
+                        <Microscope className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {vet.specialization}
                       </p>
                     )}
 
@@ -643,7 +677,7 @@ export default function ClinicDetailPage() {
         <div className="mb-6">
           <h2 className="text-xl font-bold font-bangla text-content-primary mb-4 flex items-center justify-between">
             <span className="flex items-center gap-2">
-              <span>📋</span>
+              <span><ClipboardList className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span>
               <span>{isBangla ? 'সেবা ও মূল্য তালিকা' : 'Services & Pricing'}</span>
             </span>
             <span className="text-xs text-content-secondary font-bangla">
@@ -672,7 +706,7 @@ export default function ClinicDetailPage() {
                     </div>
                     {svc.durationMinutes && (
                       <p className="text-xs text-content-secondary font-bangla mt-0.5">
-                        ⏱️ {svc.durationMinutes} {isBangla ? 'মিনিট সেশন' : 'mins session'}
+                        <Clock className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {svc.durationMinutes} {isBangla ? 'মিনিট সেশন' : 'mins session'}
                       </p>
                     )}
                   </div>
@@ -701,7 +735,7 @@ export default function ClinicDetailPage() {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 pb-4 border-b border-stroke-subtle">
             <div>
               <h2 className="text-xl font-bold font-bangla text-content-primary flex items-center gap-2">
-                <span>⭐</span>
+                <span><Star className="inline-block h-[1em] w-[1em] align-[-0.125em] fill-current" aria-hidden="true" /></span>
                 <span>{isBangla ? 'গ্রাহকদের রেটিং ও অভিজ্ঞতা' : 'Reviews & Patient Experience'}</span>
               </h2>
               <p className="text-xs text-content-secondary font-bangla mt-0.5">
@@ -717,7 +751,7 @@ export default function ClinicDetailPage() {
               onClick={openReviewForm}
               className="bg-green-700 hover:bg-green-800 text-white font-bangla font-semibold flex items-center gap-1.5 self-start sm:self-auto cursor-pointer"
             >
-              <span>✍️</span>
+              <span><Pencil className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span>
               <span>{isBangla ? 'রিভিউ লিখুন' : 'Write a Review'}</span>
             </Button>
           </div>
@@ -727,8 +761,13 @@ export default function ClinicDetailPage() {
             <div className="flex flex-col items-center justify-center sm:border-r border-stroke-subtle sm:pr-4">
               <span className="text-4xl font-black text-warning">{reviewSummary.ratingAvg.toFixed(1)}</span>
               <div className="flex text-warning text-lg my-1">
-                {'★'.repeat(Math.round(reviewSummary.ratingAvg))}
-                {'☆'.repeat(5 - Math.round(reviewSummary.ratingAvg))}
+                {[1, 2, 3, 4, 5].map((n) => (
+                  <Star
+                    key={n}
+                    className={`h-[1em] w-[1em] ${n <= Math.round(reviewSummary.ratingAvg) ? 'fill-current' : ''}`}
+                    aria-hidden="true"
+                  />
+                ))}
               </div>
               <span className="text-xs text-content-secondary font-bangla">
                 {reviewSummary.ratingCount} {isBangla ? 'টি মোট রিভিউ' : 'total reviews'}
@@ -741,7 +780,7 @@ export default function ClinicDetailPage() {
                 const pct = reviewSummary.ratingCount > 0 ? (count / reviewSummary.ratingCount) * 100 : 0;
                 return (
                   <div key={star} className="flex items-center gap-2 text-xs font-bangla">
-                    <span className="w-6 text-content-secondary font-bold">{star} ★</span>
+                    <span className="w-6 text-content-secondary font-bold">{star} <Star className="inline-block h-[1em] w-[1em] align-[-0.125em] fill-current" aria-hidden="true" /></span>
                     <div className="flex-1 h-2 bg-app-elevated rounded-full overflow-hidden">
                       <div className="h-full bg-star rounded-full" style={{ width: `${pct}%` }} />
                     </div>
@@ -776,20 +815,23 @@ export default function ClinicDetailPage() {
                           </span>
                           {rev.isVerifiedVisit && (
                             <span className="text-[10px] bg-app-tinted text-accent px-1.5 py-0.2 rounded font-bangla font-semibold">
-                              ✓ {isBangla ? 'যাচাইকৃত ভিজিট' : 'Verified Visit'}
+                              <Check className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {isBangla ? 'যাচাইকৃত ভিজিট' : 'Verified Visit'}
                             </span>
                           )}
                         </div>
                         {rev.vetName && (
                           <p className="text-[11px] text-accent font-bangla">
-                            👨‍⚕️ {rev.vetName}
+                            <Stethoscope className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {rev.vetName}
                           </p>
                         )}
                       </div>
                     </div>
 
                     <div className="flex items-center gap-1 text-xs text-warning font-bold">
-                      {'★'.repeat(rev.rating)}
+                      {Array.from({ length: rev.rating }, (_, n) => (
+                        <Star key={n} className="h-[1em] w-[1em] fill-current" aria-hidden="true" />
+                      ))}
+                      <span className="sr-only">{formatNumber(rev.rating, locale)} / {formatNumber(5, locale)}</span>
                     </div>
                   </div>
 
@@ -805,7 +847,7 @@ export default function ClinicDetailPage() {
                       onClick={() => setReportModalOpen(true)}
                       className="text-content-secondary hover:text-danger flex items-center gap-0.5 cursor-pointer"
                     >
-                      <span>🚩</span>
+                      <span><Flag className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span>
                       <span>{isBangla ? 'রিপোর্ট' : 'Report'}</span>
                     </button>
                   </div>
@@ -826,18 +868,20 @@ export default function ClinicDetailPage() {
 
           {/* Star Picker */}
           <div>
-            <label className="block text-xs font-bold text-content-secondary font-bangla mb-2">
+            <p className="block text-sm font-bold text-content-secondary font-bangla mb-2">
               {isBangla ? 'আপনার রেটিং নির্ধারণ করুন' : 'Your Rating'}
-            </label>
-            <div className="flex items-center gap-2">
+            </p>
+            <div className="flex flex-wrap items-center">
               {[1, 2, 3, 4, 5].map((star) => (
                 <button
                   key={star}
                   type="button"
                   onClick={() => setReviewRating(star)}
-                  className="text-3xl transition hover:scale-110 cursor-pointer focus:outline-none"
+                  aria-label={t('common:labels.stars', { count: formatNumber(star, locale) })}
+                  aria-pressed={star === reviewRating}
+                  className="text-3xl transition hover:scale-110 cursor-pointer min-w-[48px]"
                 >
-                  {star <= reviewRating ? '⭐' : '☆'}
+                  {star <= reviewRating ? <Star className="inline-block h-[1em] w-[1em] align-[-0.125em] fill-current" aria-hidden="true" /> : <Star className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" />}
                 </button>
               ))}
               <span className="text-xs font-bold text-warning ml-2 font-bangla">
@@ -938,7 +982,7 @@ export default function ClinicDetailPage() {
               onClick={handleCall}
               className="flex-1 sm:flex-initial py-3 px-5 flex items-center justify-center gap-2 font-bangla shrink-0"
             >
-              <span>📞</span>
+              <span><Phone className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span>
               <span>{isBangla ? 'কল করুন' : 'Call'}</span>
             </Button>
             <Button
@@ -946,7 +990,7 @@ export default function ClinicDetailPage() {
               onClick={() => handleBook()}
               className="flex-1 sm:flex-initial py-3 px-8 flex items-center justify-center gap-2 font-bangla shadow-md bg-green-700 hover:bg-green-800 text-white font-bold"
             >
-              <span>📅</span>
+              <span><Calendar className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span>
               <span>{isBangla ? 'অ্যাপয়েন্টমেন্ট বুক করুন' : 'Book Appointment'}</span>
             </Button>
           </div>

@@ -14,6 +14,8 @@
  */
 
 import React, { useEffect, useRef } from 'react';
+import { createRoot } from 'react-dom/client';
+import { Ambulance, Hospital, Landmark, ShoppingBag, Siren } from '@pranora/ui';
 import * as maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import type { NearbyClinicResult, NearbyResponder } from '@pranora/api';
@@ -85,7 +87,13 @@ function clinicMarkerEl(clinic: NearbyClinicResult, selected: boolean): HTMLElem
       : clinic.isGovernment
         ? '#2f7b53'
         : '#2563a8';
-  const glyph = isShop ? '🛍️' : clinic.hasEmergency ? '🚨' : clinic.isGovernment ? '🏛️' : '🏥';
+  const Glyph = isShop
+    ? ShoppingBag
+    : clinic.hasEmergency
+      ? Siren
+      : clinic.isGovernment
+        ? Landmark
+        : Hospital;
   el.style.cssText = [
     'cursor:pointer',
     'width:' + (selected ? '38px' : '30px'),
@@ -101,7 +109,7 @@ function clinicMarkerEl(clinic: NearbyClinicResult, selected: boolean): HTMLElem
     'transition:all .15s ease',
     selected ? 'z-index:10;outline:3px solid rgba(37,99,235,.45)' : 'z-index:1',
   ].join(';');
-  el.textContent = glyph;
+  createRoot(el).render(<Glyph width="1.1em" height="1.1em" color="#ffffff" aria-hidden="true" />);
   return el;
 }
 
@@ -128,7 +136,9 @@ function responderMarkerEl(selected: boolean): HTMLElement {
     selected ? 'z-index:11;outline:3px solid rgba(13,148,136,.45)' : 'z-index:2',
   ].join(';');
   const glyph = document.createElement('span');
-  glyph.textContent = '🚑';
+  createRoot(glyph).render(
+    <Ambulance width="1.1em" height="1.1em" color="#ffffff" aria-hidden="true" />
+  );
   glyph.style.cssText = 'transform:rotate(45deg);font-size:' + (selected ? '16px' : '13px');
   el.appendChild(glyph);
   return el;

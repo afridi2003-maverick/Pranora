@@ -230,8 +230,8 @@ export function EmailVerificationCard({
         >
           {statusData?.emailVerified || profile?.email_verified
             ? isBangla
-              ? '✓ যাচাইকৃত'
-              : '✓ Verified'
+              ? 'যাচাইকৃত'
+              : 'Verified'
             : isBangla
             ? 'অযাচাইকৃত'
             : 'Unverified'}

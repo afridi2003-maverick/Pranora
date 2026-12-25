@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { useLocale } from '@pranora/i18n';
-import { Button, Card, ConfirmModal } from '@pranora/ui';
+import { Button, Card, ConfirmModal, Calendar } from '@pranora/ui';
 import {
   SittingBooking,
   listMySittingBookings,
@@ -87,7 +87,7 @@ export function SittingBookings({ onRefreshTrigger = 0 }: SittingBookingsProps) 
   if (bookings.length === 0) {
     return (
       <div className="py-16 text-center bg-app-elevated rounded-2xl border border-dashed border-stroke-subtle">
-        <span className="text-5xl block mb-3">📅</span>
+        <span className="text-5xl block mb-3"><Calendar className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span>
         <h4 className="text-lg font-bold text-content-primary mb-1">
           {t('sitting:bookings.empty')}
         </h4>
