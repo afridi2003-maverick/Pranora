@@ -39,6 +39,7 @@ export function Footer() {
         { href: `/${locale}/tips`, labelBn: 'যত্ন ও পরামর্শ', labelEn: 'Care Tips' },
         { href: `/${locale}/emergency`, labelBn: 'জরুরি সেবা', labelEn: 'Emergency SOS' },
         { href: `/${locale}/notifications`, labelBn: 'নোটিফিকেশন', labelEn: 'Notifications' },
+        { href: `/${locale}#get-app`, labelBn: 'মোবাইল অ্যাপ', labelEn: 'Mobile App' },
       ],
     },
   ];

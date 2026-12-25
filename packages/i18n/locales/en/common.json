@@ -131,5 +131,26 @@
     "visitor": "You need an account for the emergency clinic map and rescue reports.",
     "member": "Nearby emergency clinics and hotlines are on the emergency page.",
     "open": "Open the emergency page"
+  },
+  "getApp": {
+    "link": "Get the mobile app",
+    "title": "Pranora on your phone",
+    "text": "Add Pranora to your home screen and open it like any other app. It is free, takes almost no space and needs internet. The Google Play and App Store versions are still being made.",
+    "install": "Install on this phone",
+    "installComputer": "Install on this computer",
+    "installed": "Pranora is installed on this device.",
+    "googlePlay": "Get it on Google Play",
+    "appStore": "Download on the App Store",
+    "apk": "Download the APK",
+    "manage": "Manage app downloads",
+    "ios1": "Open this page in Safari and tap the Share button.",
+    "ios2": "Choose \"Add to Home Screen\".",
+    "ios3": "Tap \"Add\". Pranora is now on your home screen.",
+    "android1": "Open this page in Chrome and tap the ⋮ menu at the top.",
+    "android2": "Choose \"Install app\" or \"Add to Home screen\".",
+    "android3": "Tap \"Install\". Pranora is now on your home screen.",
+    "computer1": "Open this page in Chrome or Edge.",
+    "computer2": "Click the install icon at the right end of the address bar.",
+    "computer3": "For your phone, open this same page in the phone's browser."
   }
 }
