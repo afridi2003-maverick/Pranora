@@ -91,5 +91,10 @@
   "bookingYes": "Yes, please",
   "bookingNo": "No thanks",
   "voiceTapToSpeak": "Ask by voice",
-  "errorReply": "Sorry, I could not answer just now. Please try again. In an emergency, contact a vet clinic directly."
+  "errorReply": "Sorry, I could not answer just now. Please try again. In an emergency, contact a vet clinic directly.",
+  "voiceStopListening": "Stop and send",
+  "voiceNoBangla": "This browser has no Bangla voice. On a computer, open Pranora in Microsoft Edge to hear answers.",
+  "voiceNoSound": "This browser could not read the answer aloud.",
+  "voiceMicBlocked": "The microphone is blocked. Allow it in your browser settings and try again.",
+  "voiceListening": "Listening... speak, then press the button"
 }
