@@ -18,6 +18,7 @@ import {
   type NearbyClinicResult,
   buildBookingUrl,
   buildDirectionsUrl,
+  buildShopDeepLink,
   buildTelUrl,
   searchAreas,
   getDivisions,
@@ -265,6 +266,19 @@ export default function MobileMapScreen() {
   const handleBook = (locationId: string) => {
     const url = buildBookingUrl({ locationId });
     router.push(url as any);
+  };
+
+  // MAP P1.5: order from a shop card — deep-link into the shop catalog focused
+  // on that provider so the cart + checkout target the right shop.
+  const handleOrder = (clinic: NearbyClinicResult) => {
+    const name = (isBangla ? clinic.nameBn : clinic.nameEn) || clinic.nameEn || '';
+    router.push(buildShopDeepLink(clinic.providerId, name) as any);
+  };
+
+  // Formats a shop's delivery ETA window (in days) for the current locale.
+  const formatEtaDays = (minDays: number, maxDays: number) => {
+    const range = minDays === maxDays ? `${minDays}` : `${minDays}-${maxDays}`;
+    return isBangla ? `${range} দিন` : `${range} day${maxDays > 1 ? 's' : ''}`;
   };
 
   return (
@@ -533,6 +547,16 @@ export default function MobileMapScreen() {
                         )}
                       </View>
                       <Text className="text-[11px] text-gray-500 truncate mt-0.5">📍 {address}</Text>
+                      {clinic.type === 'pet_shop' && clinic.delivery && (
+                        <View className="flex-row items-center gap-2 mt-1">
+                          <Text className="text-[10px] text-emerald-700 font-bold">
+                            🚚 ৳{clinic.delivery.feeFrom}
+                          </Text>
+                          <Text className="text-[10px] text-gray-500">
+                            ⏱️ {formatEtaDays(clinic.delivery.etaMinDays, clinic.delivery.etaMaxDays)}
+                          </Text>
+                        </View>
+                      )}
                     </View>
 
                     <View className="items-end">
@@ -566,17 +590,17 @@ export default function MobileMapScreen() {
                     <TouchableOpacity
                       onPress={() =>
                         clinic.type === 'pet_shop'
-                          ? router.push('/shop' as any)
+                          ? handleOrder(clinic)
                           : handleBook(clinic.locationId)
                       }
                       className="flex-1 py-1.5 bg-green-700 rounded-lg items-center justify-center flex-row gap-1"
                     >
-                      <Text className="text-xs">{clinic.type === 'pet_shop' ? '🛍️' : '📅'}</Text>
+                      <Text className="text-xs">{clinic.type === 'pet_shop' ? '🛒' : '📅'}</Text>
                       <Text className="text-[11px] text-white font-bold">
                         {clinic.type === 'pet_shop'
                           ? isBangla
-                            ? 'দোকান'
-                            : 'Shop'
+                            ? 'অর্ডার'
+                            : 'Order'
                           : isBangla
                             ? 'বুক'
                             : 'Book'}

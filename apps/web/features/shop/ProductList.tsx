@@ -16,14 +16,36 @@ interface ProductListProps {
     total: number;
     payment_method: string;
   }>;
+  /** MAP P1.5: provider to focus the catalog on when arriving from a map shop card. */
+  focusProviderId?: string | null;
+  /** Display name of the focused shop, for the banner. */
+  focusShopName?: string | null;
 }
 
-export function ProductList({ products, onPlaceOrder }: ProductListProps) {
+export function ProductList({ products, onPlaceOrder, focusProviderId, focusShopName }: ProductListProps) {
   const { isBangla } = useLocale();
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [selectedSpecies, setSelectedSpecies] = useState<'all' | 'dog' | 'cat'>('all');
+
+  // MAP P1.5: when deep-linked from a map shop card, focus the catalog on that
+  // provider so the cart + checkout target the right shop. The user can clear it.
+  const [focusCleared, setFocusCleared] = useState(false);
+  const activeFocusProvider = !focusCleared && focusProviderId ? focusProviderId : null;
+  const focusHasProducts = activeFocusProvider
+    ? products.some((p) => p.provider_id === activeFocusProvider)
+    : false;
+  const sourceProducts = focusHasProducts
+    ? products.filter((p) => p.provider_id === activeFocusProvider)
+    : products;
+
+  const clearFocus = () => {
+    setFocusCleared(true);
+    if (typeof window !== 'undefined') {
+      window.history.replaceState(null, '', window.location.pathname);
+    }
+  };
 
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
   const [isCartOpen, setIsCartOpen] = useState(false);
@@ -31,7 +53,7 @@ export function ProductList({ products, onPlaceOrder }: ProductListProps) {
   const [_lastOrderCode, setLastOrderCode] = useState<string | null>(null);
 
   // Filter products
-  const filteredProducts = products.filter((p) => {
+  const filteredProducts = sourceProducts.filter((p) => {
     if (selectedCategory !== 'all' && p.category !== selectedCategory) return false;
     if (selectedSpecies !== 'all' && !p.species.includes(selectedSpecies)) return false;
     if (searchQuery.trim()) {
@@ -103,6 +125,31 @@ export function ProductList({ products, onPlaceOrder }: ProductListProps) {
 
   return (
     <div className="space-y-6">
+      {/* MAP P1.5: shop focus banner when deep-linked from the map */}
+      {activeFocusProvider && (
+        <div className="flex items-center justify-between gap-3 bg-app-tinted border border-stroke-active rounded-2xl px-4 py-3 text-sm">
+          <div className="flex items-center gap-2 text-content-primary font-bangla">
+            <span>🛍️</span>
+            <span>
+              {focusHasProducts
+                ? isBangla
+                  ? `${focusShopName || 'নির্বাচিত দোকান'} থেকে অর্ডার করছেন`
+                  : `Ordering from ${focusShopName || 'the selected shop'}`
+                : isBangla
+                  ? `${focusShopName || 'নির্বাচিত দোকানের'} পণ্য শীঘ্রই আসছে — এখন সম্পূর্ণ ক্যাটালগ দেখানো হচ্ছে`
+                  : `${focusShopName || 'This shop'}'s items are coming soon — showing the full catalog for now`}
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={clearFocus}
+            className="shrink-0 text-xs font-bangla font-semibold text-accent hover:underline"
+          >
+            {isBangla ? 'সব দোকান' : 'All shops'}
+          </button>
+        </div>
+      )}
+
       {/* Search and Filters Bar */}
       <div className="bg-app-card border border-stroke-subtle rounded-2xl p-4 shadow-sm flex flex-col md:flex-row gap-3 items-center justify-between">
         {/* Search input */}
@@ -247,7 +294,7 @@ export function ProductList({ products, onPlaceOrder }: ProductListProps) {
         isOpen={isCheckoutOpen}
         onClose={() => setIsCheckoutOpen(false)}
         items={cartItems}
-        providerId={products[0]?.provider_id || 'c0000000-0000-0000-0000-000000000001'}
+        providerId={sourceProducts[0]?.provider_id || products[0]?.provider_id || 'c0000000-0000-0000-0000-000000000001'}
         onConfirmOrder={handleConfirmOrder}
         onOrderSuccess={(code) => {
           setLastOrderCode(code);

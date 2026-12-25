@@ -11,6 +11,7 @@ import {
   type NearbyClinicResult,
   buildBookingUrl,
   buildDirectionsUrl,
+  buildShopDeepLink,
   buildTelUrl,
   searchAreas,
   getDivisions,
@@ -361,6 +362,19 @@ export default function WebMapPage() {
 
   const handleBook = (locationId: string) => {
     router.push(`/${locale}${buildBookingUrl({ locationId })}`);
+  };
+
+  // MAP P1.5: Order directly from a shop card — deep-link into the shop catalog
+  // focused on that provider, so the cart + checkout flow targets the right shop.
+  const handleOrder = (clinic: NearbyClinicResult) => {
+    const name = (isBangla ? clinic.nameBn : clinic.nameEn) || clinic.nameEn || '';
+    router.push(`/${locale}${buildShopDeepLink(clinic.providerId, name)}`);
+  };
+
+  // Formats a shop's delivery ETA window (in days) for the current locale.
+  const formatEtaDays = (minDays: number, maxDays: number) => {
+    const range = minDays === maxDays ? `${minDays}` : `${minDays}-${maxDays}`;
+    return isBangla ? `${range} দিন` : `${range} day${maxDays > 1 ? 's' : ''}`;
   };
 
   return (
@@ -783,22 +797,37 @@ export default function WebMapPage() {
                       </div>
                     </div>
 
-                    {/* Stats & Consultation fee */}
+                    {/* Stats row — delivery info for shops, consultation fee for clinics */}
                     <div className="flex items-center gap-3 text-xs font-bangla text-content-secondary mt-2 pt-2 border-t border-stroke-subtle">
                       <span className="text-warning font-bold flex items-center gap-1">
                         ★ {clinic.ratingAvg.toFixed(1)} ({clinic.ratingCount})
                       </span>
-                      <span>•</span>
-                      <span className="text-accent font-semibold">
-                        {isBangla ? 'পরামর্শ ফি: ৳' : 'Fee: ৳'}
-                        {clinic.feeFrom ?? 500}
-                      </span>
-                      {clinic.offersHomeVisit && (
+                      {clinic.type === 'pet_shop' && clinic.delivery ? (
                         <>
                           <span>•</span>
-                          <span className="text-content-secondary">
-                            🏠 {isBangla ? 'হোম সার্ভিস' : 'Home visit'}
+                          <span className="text-accent font-semibold flex items-center gap-1">
+                            🚚 ৳{clinic.delivery.feeFrom}
                           </span>
+                          <span>•</span>
+                          <span className="text-content-secondary flex items-center gap-1">
+                            ⏱️ {formatEtaDays(clinic.delivery.etaMinDays, clinic.delivery.etaMaxDays)}
+                          </span>
+                        </>
+                      ) : (
+                        <>
+                          <span>•</span>
+                          <span className="text-accent font-semibold">
+                            {isBangla ? 'পরামর্শ ফি: ৳' : 'Fee: ৳'}
+                            {clinic.feeFrom ?? 500}
+                          </span>
+                          {clinic.offersHomeVisit && (
+                            <>
+                              <span>•</span>
+                              <span className="text-content-secondary">
+                                🏠 {isBangla ? 'হোম সার্ভিস' : 'Home visit'}
+                              </span>
+                            </>
+                          )}
                         </>
                       )}
                     </div>
@@ -837,19 +866,19 @@ export default function WebMapPage() {
                         onClick={(e) => {
                           e.stopPropagation();
                           if (clinic.type === 'pet_shop') {
-                            router.push(`/${locale}/shop`);
+                            handleOrder(clinic);
                           } else {
                             handleBook(clinic.locationId);
                           }
                         }}
                         className="py-1 px-2 text-xs font-bangla flex items-center justify-center gap-1 bg-green-700 hover:bg-green-800 text-white font-bold"
                       >
-                        <span>{clinic.type === 'pet_shop' ? '🛍️' : '📅'}</span>
+                        <span>{clinic.type === 'pet_shop' ? '🛒' : '📅'}</span>
                         <span>
                           {clinic.type === 'pet_shop'
                             ? isBangla
-                              ? 'দোকান'
-                              : 'Shop'
+                              ? 'অর্ডার'
+                              : 'Order'
                             : isBangla
                               ? 'বুক'
                               : 'Book'}
@@ -914,9 +943,22 @@ export default function WebMapPage() {
                     {(selectedClinic.distanceM / 1000).toFixed(1)} km
                   </span>
                 </div>
-                <p className="text-xs text-content-secondary font-bangla truncate mb-3">
+                <p className="text-xs text-content-secondary font-bangla truncate mb-2">
                   📍 {isBangla ? selectedClinic.addressBn : selectedClinic.addressEn}
                 </p>
+
+                {/* Delivery summary for shops (MAP P1.5) */}
+                {selectedClinic.type === 'pet_shop' && selectedClinic.delivery && (
+                  <div className="flex items-center gap-2 text-[11px] font-bangla text-content-secondary mb-3">
+                    <span className="text-accent font-semibold">🚚 ৳{selectedClinic.delivery.feeFrom}</span>
+                    <span>•</span>
+                    <span>⏱️ {formatEtaDays(selectedClinic.delivery.etaMinDays, selectedClinic.delivery.etaMaxDays)}</span>
+                    <span>•</span>
+                    <span className={selectedClinic.isOpenNow ? 'text-accent font-semibold' : 'text-danger font-semibold'}>
+                      ● {selectedClinic.isOpenNow ? (isBangla ? 'খোলা' : 'Open') : (isBangla ? 'বন্ধ' : 'Closed')}
+                    </span>
+                  </div>
+                )}
 
                 <div className="grid grid-cols-3 gap-2">
                   <Button
@@ -935,14 +977,25 @@ export default function WebMapPage() {
                   >
                     🗺️ {isBangla ? 'পথ' : 'Dir'}
                   </Button>
-                  <Button
-                    size="sm"
-                    variant="primary"
-                    onClick={() => router.push(`/${locale}/clinics/${selectedClinic.locationId}`)}
-                    className="py-1 text-xs font-bangla bg-green-700 hover:bg-green-800 text-white"
-                  >
-                    🔍 {isBangla ? 'বিস্তারিত' : 'Detail'}
-                  </Button>
+                  {selectedClinic.type === 'pet_shop' ? (
+                    <Button
+                      size="sm"
+                      variant="primary"
+                      onClick={() => handleOrder(selectedClinic)}
+                      className="py-1 text-xs font-bangla bg-green-700 hover:bg-green-800 text-white"
+                    >
+                      🛒 {isBangla ? 'অর্ডার' : 'Order'}
+                    </Button>
+                  ) : (
+                    <Button
+                      size="sm"
+                      variant="primary"
+                      onClick={() => router.push(`/${locale}/clinics/${selectedClinic.locationId}`)}
+                      className="py-1 text-xs font-bangla bg-green-700 hover:bg-green-800 text-white"
+                    >
+                      🔍 {isBangla ? 'বিস্তারিত' : 'Detail'}
+                    </Button>
+                  )}
                 </div>
               </div>
             )}
