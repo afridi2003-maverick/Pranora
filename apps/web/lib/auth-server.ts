@@ -197,6 +197,10 @@ export function supabaseErrorCode(error: { code?: string; status?: number; messa
     case 'phone_provider_disabled':
     case 'sms_send_failed':
     case 'signup_disabled':
+    // The send-sms hook did not answer in time or answered wrongly
+    case 'hook_timeout':
+    case 'hook_timeout_after_retry':
+    case 'hook_payload_invalid_content_type':
       return 'NOT_CONFIGURED';
     default:
       return error.status === 429 ? 'TOO_MANY_ATTEMPTS' : 'SERVER_ERROR';
