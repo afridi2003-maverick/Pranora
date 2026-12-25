@@ -1,0 +1,42 @@
+export interface SiteLink {
+  href: string;
+  bn: string;
+  en: string;
+  /** The home link, which is current only at the top of the landing page. */
+  exact?: boolean;
+  /** Landing page section this link belongs to. */
+  section?: string;
+}
+
+/**
+ * Which links the header and the phone bottom bar show:
+ * - landing: the sections of the landing page, the same for visitors and signed-in people
+ * - dashboard: none, because the sidebar has them
+ * - site: the public pages, for moving between them
+ */
+export type SiteMenu = 'landing' | 'dashboard' | 'site';
+
+/** Landing page sections with a menu link, in the order of the page, so the highlight moves one way. */
+export const LANDING_SECTIONS = ['emergency-info', 'all-services', 'faq'] as const;
+
+export function landingLinks(locale: string): SiteLink[] {
+  return [
+    { href: `/${locale}`, bn: 'হোম', en: 'Home', exact: true },
+    { href: `/${locale}#emergency-info`, bn: 'জরুরি তথ্য', en: 'Emergency Info', section: 'emergency-info' },
+    { href: `/${locale}#all-services`, bn: 'সেবাসমূহ', en: 'Services', section: 'all-services' },
+    { href: `/${locale}#faq`, bn: 'প্রশ্নোত্তর', en: 'FAQ', section: 'faq' },
+  ];
+}
+
+/** The services need an account, so only signed-in people get links to them. */
+export function serviceLinks(locale: string): SiteLink[] {
+  return [
+    { href: `/${locale}`, bn: 'হোম', en: 'Home', exact: true },
+    { href: `/${locale}/clinics`, bn: 'ক্লিনিক', en: 'Clinics' },
+    { href: `/${locale}/services`, bn: 'সেবাসমূহ', en: 'Services' },
+    { href: `/${locale}/shop`, bn: 'পেট শপ', en: 'Shop' },
+    { href: `/${locale}/adoption`, bn: 'দত্তক', en: 'Adoption' },
+    { href: `/${locale}/rescue/report`, bn: 'উদ্ধার', en: 'Rescue' },
+    { href: `/${locale}/assistant`, bn: 'AI সহায়ক', en: 'AI Vet' },
+  ];
+}
