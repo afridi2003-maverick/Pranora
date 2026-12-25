@@ -7,8 +7,9 @@ import {
   Button,
   Card,
   Chip,
-  ConfirmModal,
   HousePlus,
+  Input,
+  Modal,
   PawPrint,
   Siren,
   Stethoscope,
@@ -16,8 +17,9 @@ import {
   type ChipProps,
   type LucideIcon,
 } from '@pranora/ui';
-import { requestRole } from '@pranora/api';
+import { reapplyForRole, requestRole } from '@pranora/api';
 import type { UserRole, VerificationStatus } from '@pranora/types';
+import { licenceNumberSchema } from '@pranora/validation';
 import { IconTile } from '../../components/dashboard';
 import { LoadGate } from '../../components/LoadGate';
 import { useToast } from '../../components/ToastProvider';
@@ -54,6 +56,8 @@ export function RoleApplications() {
     useSession();
   const { showToast } = useToast();
   const [applying, setApplying] = useState<RoleKey | null>(null);
+  const [number, setNumber] = useState('');
+  const [numberError, setNumberError] = useState(false);
   const [saving, setSaving] = useState(false);
   /** Demo only: a demo saves nothing. */
   const [demoPending, setDemoPending] = useState<RoleKey[]>([]);
@@ -64,12 +68,28 @@ export function RoleApplications() {
     return roles.find((r) => r.role === role)?.status ?? null;
   };
 
-  async function apply() {
-    if (!applying || !user) return;
+  function open(role: RoleKey) {
+    setNumber('');
+    setNumberError(false);
+    setApplying(role);
+  }
+
+  async function apply(event: React.FormEvent) {
+    event.preventDefault();
+    if (!applying || !user || saving) return;
+    const value = number.trim();
+    const isNeeded = applying === 'vet' || value !== '';
+    if (isNeeded && !licenceNumberSchema.safeParse(value).success) {
+      setNumberError(true);
+      return;
+    }
     setSaving(true);
     try {
       if (isLive) {
-        const result = await requestRole(supabase, user.id, applying);
+        const result =
+          statusOf(applying) === 'rejected'
+            ? await reapplyForRole(supabase, applying, value)
+            : await requestRole(supabase, user.id, applying, value);
         if (!result.success) throw new Error(result.error);
         await refreshSession();
       } else {
@@ -121,7 +141,9 @@ export function RoleApplications() {
                         {text(`roles.${role}.text`)}
                       </p>
                       {(held === 'rejected' || held === 'suspended') && (
-                        <p className="text-base text-content-primary">{text('contact')}</p>
+                        <p className="text-base text-content-primary">
+                          {text(held === 'rejected' ? 'contact' : 'suspendedText')}
+                        </p>
                       )}
                     </div>
                   </div>
@@ -132,11 +154,17 @@ export function RoleApplications() {
                         <span className="sr-only">: {text(`roles.${role}.name`)}</span>
                       </Link>
                     ) : (
-                      <Button variant="secondary" onClick={() => setApplying(role)}>
+                      <Button variant="secondary" onClick={() => open(role)}>
                         {text('apply')}
                         <span className="sr-only">: {text(`roles.${role}.name`)}</span>
                       </Button>
                     ))}
+                  {held === 'rejected' && (
+                    <Button variant="secondary" onClick={() => open(role)}>
+                      {text('again')}
+                      <span className="sr-only">: {text(`roles.${role}.name`)}</span>
+                    </Button>
+                  )}
                 </Card>
               </li>
             );
@@ -147,17 +175,44 @@ export function RoleApplications() {
         </Link>
       </LoadGate>
 
-      <ConfirmModal
+      <Modal
         isOpen={applying !== null}
         onClose={() => !saving && setApplying(null)}
-        onConfirm={() => void apply()}
-        variant="primary"
         title={applying ? text(`roles.${applying}.name`) : ''}
-        message={text('confirm')}
-        confirmLabel={text('send')}
-        cancelLabel={text('cancel')}
-        loading={saving}
-      />
+      >
+        {applying && (
+          <form noValidate onSubmit={(event) => void apply(event)} className="space-y-4">
+            <p className="text-base text-content-secondary">{text('confirm')}</p>
+            <Input
+              label={text(
+                `number.${applying === 'vet' || applying === 'rescuer' ? applying : 'business'}`
+              )}
+              helperText={text('number.help')}
+              error={numberError ? text('number.invalid') : undefined}
+              value={number}
+              onChange={(event) => {
+                setNumber(event.target.value);
+                setNumberError(false);
+              }}
+              required={applying === 'vet'}
+              autoComplete="off"
+            />
+            <div className="flex flex-wrap justify-end gap-2">
+              <Button
+                type="button"
+                variant="ghost"
+                disabled={saving}
+                onClick={() => setApplying(null)}
+              >
+                {text('cancel')}
+              </Button>
+              <Button type="submit" isLoading={saving}>
+                {text('send')}
+              </Button>
+            </div>
+          </form>
+        )}
+      </Modal>
     </main>
   );
 }

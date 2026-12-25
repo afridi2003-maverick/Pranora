@@ -90,6 +90,7 @@ export interface PendingRoleRequest {
   created_at: string;
   verified_at: string | null;
   verified_by: string | null;
+  licence_number?: string | null;
   // joined from profiles
   full_name: string | null;
   phone: string | null;
@@ -149,7 +150,7 @@ export async function listPendingRoleRequests(
   let query = client
     .from('user_roles')
     .select(
-      `user_id, role, status, created_at, verified_at, verified_by,
+      `user_id, role, status, created_at, verified_at, verified_by, licence_number,
        profiles!user_roles_user_id_fkey (
          full_name, phone, avatar_url
        )`
@@ -173,6 +174,7 @@ export async function listPendingRoleRequests(
     created_at: row.created_at,
     verified_at: row.verified_at,
     verified_by: row.verified_by,
+    licence_number: row.licence_number,
     full_name: row.profiles?.full_name ?? null,
     phone: row.profiles?.phone ?? null,
     avatar_url: row.profiles?.avatar_url ?? null,

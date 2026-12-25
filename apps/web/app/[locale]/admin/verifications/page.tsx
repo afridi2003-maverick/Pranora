@@ -125,6 +125,7 @@ interface RoleCardProps {
 }
 
 function RoleRequestCard({ req, locale, onAction }: RoleCardProps) {
+  const { t } = useLocale();
   const isBn = locale === 'bn';
   const name = req.full_name;
   const roleLabelBn: Record<VerifiableRole, string> = {
@@ -164,6 +165,11 @@ function RoleRequestCard({ req, locale, onAction }: RoleCardProps) {
             <Chip label={roleLabel} variant="status" statusType="pending" />
           </div>
           {req.phone && <p className="text-sm text-content-secondary mb-1">{req.phone}</p>}
+          <p className="mb-1 break-words text-base text-content-primary">
+            {req.licence_number
+              ? t('dash-admin:verify.number', { number: req.licence_number })
+              : t('dash-admin:verify.noNumber')}
+          </p>
           <p className="text-sm text-content-secondary">
             {isBn ? 'আবেদন:' : 'Requested:'} {formatRelativeDate(req.created_at, locale)}
           </p>

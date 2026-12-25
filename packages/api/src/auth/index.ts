@@ -336,12 +336,14 @@ export async function checkHasRole(
 export async function requestRole(
   client: TypedSupabaseClient,
   userId: string,
-  role: UserRole
+  role: UserRole,
+  licenceNumber?: string
 ): Promise<{ success: boolean; error?: string }> {
   const { error } = await client.from('user_roles').insert({
     user_id: userId,
     role,
     status: role === 'owner' ? 'verified' : 'pending',
+    ...(licenceNumber ? { licence_number: licenceNumber } : {}),
   });
 
   if (error) {
@@ -349,6 +351,19 @@ export async function requestRole(
   }
 
   return { success: true };
+}
+
+/** Sends a rejected role request to the admins again. An empty number keeps the earlier one. */
+export async function reapplyForRole(
+  client: TypedSupabaseClient,
+  role: UserRole,
+  licenceNumber?: string
+): Promise<{ success: boolean; error?: string }> {
+  const { error } = await client.rpc('reapply_for_role', {
+    p_role: role,
+    p_licence_number: licenceNumber || null,
+  });
+  return error ? { success: false, error: error.message } : { success: true };
 }
 
 export type EmailVerificationPurpose =

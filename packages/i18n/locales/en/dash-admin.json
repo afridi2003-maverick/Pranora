@@ -190,7 +190,9 @@
     "approveRole": "{{name}} will get the requested role on Pranora.",
     "approveDocument": "Only this document of {{name}} will be approved. It does not verify the business.",
     "rejectRole": "Reason for rejection (optional). The person will see it.",
-    "rejectDocument": "Reason for rejection (optional). It is saved with the document."
+    "rejectDocument": "Reason for rejection (optional). It is saved with the document.",
+    "number": "Licence or ID number: {{number}}",
+    "noNumber": "No licence or ID number given."
   },
   "actionTaken": {
     "removed": "Removed",
