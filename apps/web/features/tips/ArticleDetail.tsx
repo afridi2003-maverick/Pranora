@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { useLocale } from '@pranora/i18n';
+import { formatNumber, useLocale } from '@pranora/i18n';
 import { Link2, Clock, Stethoscope, Hospital, MapIcon, Bot, BookOpen } from '@pranora/ui';
 import type { Article } from '@pranora/api';
 
@@ -142,7 +142,7 @@ export function ArticleDetail({
             {getSpeciesBadge(article.species)}
           </span>
           <span className="text-content-secondary text-xs ml-auto">
-            <Clock className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {article.read_time_minutes} {t('tips:readTimeMinutes')}
+            <Clock className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {formatNumber(article.read_time_minutes, isBangla ? 'bn' : 'en')} {t('tips:readTimeMinutes')}
           </span>
         </div>
 
@@ -225,7 +225,7 @@ export function ArticleDetail({
                     )}
                   </div>
                   <div className="mt-3 pt-2 border-t border-stroke-subtle text-[11px] text-content-secondary flex justify-between">
-                    <span><Clock className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {rel.read_time_minutes} min</span>
+                    <span><Clock className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {formatNumber(rel.read_time_minutes, isBangla ? 'bn' : 'en')} {isBangla ? 'মিনিট' : 'min'}</span>
                     <span className="text-primary font-semibold group-hover:translate-x-0.5 transition">
                       →
                     </span>

@@ -3,7 +3,7 @@
 import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { useLocale } from '@pranora/i18n';
+import { formatNumber, useLocale } from '@pranora/i18n';
 import type { Article, ArticleCategory } from '@pranora/api';
 import { listArticles } from '@pranora/api';
 import { useLiveData } from '../../hooks/useLiveData';
@@ -143,6 +143,7 @@ export function TipsList({ initialArticles }: TipsListProps) {
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           placeholder={t('tips:searchPlaceholder')}
+          aria-label={t('tips:searchPlaceholder')}
           className="w-full bg-app-card border border-stroke-subtle rounded-2xl pl-11 pr-4 py-3 text-sm text-content-primary placeholder:text-content-secondary shadow-sm focus:outline-none focus:ring-2 focus:ring-primary/40 transition"
         />
         {searchQuery && (
@@ -228,7 +229,7 @@ export function TipsList({ initialArticles }: TipsListProps) {
                 {getCategoryLabel(featuredArticle.category)}
               </span>
               <span className="text-white/80 text-xs">
-                <Clock className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {featuredArticle.read_time_minutes} {t('tips:readTimeMinutes')}
+                <Clock className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {formatNumber(featuredArticle.read_time_minutes, isBangla ? 'bn' : 'en')} {t('tips:readTimeMinutes')}
               </span>
             </div>
 
@@ -289,7 +290,7 @@ export function TipsList({ initialArticles }: TipsListProps) {
                       {getCategoryLabel(article.category)}
                     </span>
                     <span className="text-content-secondary text-[11px]">
-                      <Clock className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {article.read_time_minutes} {t('tips:readTimeMinutes')}
+                      <Clock className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {formatNumber(article.read_time_minutes, isBangla ? 'bn' : 'en')} {t('tips:readTimeMinutes')}
                     </span>
                   </div>
 

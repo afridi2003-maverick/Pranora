@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { useLocale } from '@pranora/i18n';
+import { formatNumber, useLocale } from '@pranora/i18n';
 import { Card, Button, Target, MapPin, Cake, Syringe, Scissors } from '@pranora/ui';
 import type { AdoptionMatch } from '@pranora/validation';
 import { DISTRICT_MAP } from '../../lib/districts';
@@ -64,7 +64,7 @@ export function SmartMatchCard({ match, onSelect }: SmartMatchCardProps) {
         {/* Match Score Badge */}
         <div className="absolute top-3 left-3 flex items-center gap-1">
           <span className={`px-2.5 py-1 text-xs font-bold rounded-full shadow-md ${scoreColor}`}>
-            <Target className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {isBangla ? `${match.score}% মিল` : `${match.score}% Match`}
+            <Target className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {isBangla ? `${formatNumber(match.score, 'bn')}% মিল` : `${match.score}% Match`}
           </span>
         </div>
 

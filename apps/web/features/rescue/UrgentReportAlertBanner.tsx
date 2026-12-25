@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { useLocale } from '@pranora/i18n';
+import { formatNumber, useLocale } from '@pranora/i18n';
 import { AlertCircle, Button } from '@pranora/ui';
 import type { AnimalReportRow } from '@pranora/api';
 import { calculateEscalationCountdown } from '@pranora/api';
@@ -120,7 +120,7 @@ export function UrgentReportAlertBanner({
                   {countdown.isOverdue
                     ? isBangla ? 'অ্যাডমিন এস্কেলেশন সক্রিয়' : 'Escalated to Admins'
                     : isBangla
-                    ? `১৫ মিনিট এস্কেলেশন সময়সীমা: ${countdown.minutesRemaining} মিনিট বাকি`
+                    ? `১৫ মিনিট এস্কেলেশন সময়সীমা: ${formatNumber(countdown.minutesRemaining, 'bn')} মিনিট বাকি`
                     : `15m Escalation Window: ${countdown.minutesRemaining}m remaining`}
                 </span>
               )}

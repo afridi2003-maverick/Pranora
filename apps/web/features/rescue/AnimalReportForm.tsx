@@ -365,7 +365,7 @@ export function AnimalReportForm({
             {isBangla ? 'বর্তমান অবস্থান ব্যবহার করুন' : 'Use Current GPS Location'}
           </Button>
           <span className="text-sm text-content-secondary">
-            {latitude.toFixed(4)}, {longitude.toFixed(4)}
+            {formatNumber(latitude, locale, { minimumFractionDigits: 4, maximumFractionDigits: 4 })}, {formatNumber(longitude, locale, { minimumFractionDigits: 4, maximumFractionDigits: 4 })}
           </span>
         </div>
       </div>

@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { useLocale } from '@pranora/i18n';
+import { formatNumber, useLocale } from '@pranora/i18n';
 import {
   Card,
   Button,
@@ -120,6 +120,7 @@ export function SittingList() {
                 <input
                   type="text"
                   placeholder={t('sitting:searchPlaceholder')}
+                  aria-label={t('sitting:searchPlaceholder')}
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   className="w-full rounded-xl border border-stroke-medium px-4 py-2.5 text-sm focus:border-stroke-active focus:outline-none"
@@ -209,17 +210,19 @@ export function SittingList() {
                             </span>
                           </div>
                           <div className="flex flex-wrap items-center gap-x-2 text-xs text-content-secondary mt-0.5">
-                            <span className="text-warning font-bold"><Star className="inline-block h-[1em] w-[1em] align-[-0.125em] fill-current" aria-hidden="true" /> {s.rating}</span>
-                            <span>({s.review_count} {isBangla ? 'রিভিউ' : 'reviews'})</span>
+                            <span className="text-warning font-bold"><Star className="inline-block h-[1em] w-[1em] align-[-0.125em] fill-current" aria-hidden="true" /> {formatNumber(s.rating, isBangla ? 'bn' : 'en')}</span>
+                            <span>({formatNumber(s.review_count, isBangla ? 'bn' : 'en')} {isBangla ? 'রিভিউ' : 'reviews'})</span>
                             <span>•</span>
-                            <span>{t('sitting:sitterCard.experience', { years: s.experience_years })}</span>
+                            <span>{t('sitting:sitterCard.experience', {
+                              years: formatNumber(s.experience_years, isBangla ? 'bn' : 'en'),
+                            })}</span>
                           </div>
                         </div>
                       </div>
 
                       <div className="text-right">
                         <span className="text-2xl font-black text-accent">
-                          ৳{s.hourly_rate}
+                          ৳{formatNumber(s.hourly_rate, isBangla ? 'bn' : 'en')}
                         </span>
                         <span className="text-xs text-content-secondary block">
                           {t('sitting:sitterCard.hourly')}

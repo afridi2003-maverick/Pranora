@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { useLocale } from '@pranora/i18n';
+import { toBanglaDigits, useLocale } from '@pranora/i18n';
 import { Button, Card, Chip, Phone, Video } from '@pranora/ui';
 import {
   getCallHistory,
@@ -12,11 +12,12 @@ import {
 import { LoadGate } from '../../components/LoadGate';
 import { useLiveData } from '../../hooks/useLiveData';
 
-function formatDuration(seconds?: number): string {
-  if (!seconds) return '00:00';
+function formatDuration(seconds: number | undefined, locale: 'bn' | 'en'): string {
+  if (!seconds) return locale === 'bn' ? '০০:০০' : '00:00';
   const mins = Math.floor(seconds / 60);
   const secs = seconds % 60;
-  return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+  const time = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+  return locale === 'bn' ? toBanglaDigits(time) : time;
 }
 
 export function CallHistoryList() {
@@ -130,7 +131,7 @@ export function CallHistoryList() {
                             : 'Audio Call'}{' '}
                         •{' '}
                         {new Date(item.createdAt).toLocaleDateString(isBangla ? 'bn-BD' : 'en-US')}
-                        {item.durationSeconds ? ` • ${formatDuration(item.durationSeconds)}` : ''}
+                        {item.durationSeconds ? ` • ${formatDuration(item.durationSeconds, locale)}` : ''}
                       </p>
                     </div>
                   </div>

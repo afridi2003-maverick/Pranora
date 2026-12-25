@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { useLocale, formatCurrency } from '@pranora/i18n';
+import { formatCurrency, formatNumber, useLocale } from '@pranora/i18n';
 import { Card, Button, Check, GraduationCap, ClipboardList, Star, Phone } from '@pranora/ui';
 import {
   TrainerProfile,
@@ -12,6 +12,7 @@ import {
   listTrainingPackages,
   listMyTrainingBookings,
   cancelTrainingBooking,
+  getDistrictLabel,
 } from '@pranora/api';
 import { BookTrainingModal } from './BookTrainingModal';
 import { useSession } from '../../hooks/useSession';
@@ -175,7 +176,7 @@ export function TrainingList() {
                   : 'text-content-secondary hover:text-content-primary'
               }`}
             >
-              <ClipboardList className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {isBangla ? `আমার ট্রেনিং (${bookings.length})` : `My Training (${bookings.length})`}
+              <ClipboardList className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {isBangla ? `আমার ট্রেনিং (${formatNumber(bookings.length, 'bn')})` : `My Training (${bookings.length})`}
             </button>
           </div>
         </div>
@@ -199,7 +200,7 @@ export function TrainingList() {
               >
                 <div className="flex items-center justify-between mb-1.5">
                   <span className="text-xs font-bold text-accent bg-app-tinted px-2 py-0.5 rounded-full">
-                    {pkg.sessions_count} {isBangla ? 'সেশন' : 'sessions'}
+                    {formatNumber(pkg.sessions_count, locale)} {isBangla ? 'সেশন' : 'sessions'}
                   </span>
                   <span className="text-sm font-black text-content-primary">
                     {formatCurrency(pkg.base_price, locale)}
@@ -223,6 +224,9 @@ export function TrainingList() {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder={
+                  isBangla ? 'এলাকা বা ট্রেইনারের নাম দিয়ে খুঁজুন...' : 'Search trainers by area or name...'
+                }
+                aria-label={
                   isBangla ? 'এলাকা বা ট্রেইনারের নাম দিয়ে খুঁজুন...' : 'Search trainers by area or name...'
                 }
                 className="flex-1 rounded-xl border border-stroke-subtle px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-stroke-focus"
@@ -281,13 +285,13 @@ export function TrainingList() {
                           )}
                         </div>
                         <div className="text-xs text-content-secondary mt-1 flex flex-wrap items-center gap-x-3">
-                          <span><Star className="inline-block h-[1em] w-[1em] align-[-0.125em] fill-current" aria-hidden="true" /> {trainer.rating.toFixed(1)} ({trainer.review_count})</span>
+                          <span><Star className="inline-block h-[1em] w-[1em] align-[-0.125em] fill-current" aria-hidden="true" /> {formatNumber(trainer.rating, locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} ({formatNumber(trainer.review_count, locale)})</span>
                           <span>•</span>
                           <span>
-                            {trainer.experience_years} {isBangla ? 'বছরের অভিজ্ঞতা' : 'yrs exp'}
+                            {formatNumber(trainer.experience_years, locale)} {isBangla ? 'বছরের অভিজ্ঞতা' : 'yrs exp'}
                           </span>
                           <span>•</span>
-                          <span>{trainer.district}</span>
+                          <span>{getDistrictLabel(trainer.district, locale)}</span>
                         </div>
                       </div>
                       <div className="shrink-0 sm:text-right">
@@ -379,7 +383,7 @@ export function TrainingList() {
                   </div>
                   <div className="text-xs text-content-secondary">
                     {isBangla ? 'সেশন: ' : 'Sessions: '}
-                    {booking.sessions_completed}/{booking.sessions_total} ·{' '}
+                    {formatNumber(booking.sessions_completed, locale)}/{formatNumber(booking.sessions_total, locale)} ·{' '}
                     {booking.training_format === 'home_visit'
                       ? isBangla
                         ? 'হোম ভিজিট'

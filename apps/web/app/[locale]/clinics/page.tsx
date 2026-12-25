@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { useLocale } from '@pranora/i18n';
+import { formatNumber, useLocale } from '@pranora/i18n';
 import { Button, Card, Chip, SearchBar, Hospital, MapPin, Star } from '@pranora/ui';
 import { getAllMockClinics, listClinics, type ClinicFullDetail } from '@pranora/api';
 import { useLiveData } from '../../../hooks/useLiveData';
@@ -145,17 +145,20 @@ export default function ClinicsDirectoryPage() {
 
                   <div className="flex flex-wrap items-center gap-3 text-xs font-bangla text-content-secondary">
                     <span className="text-warning font-bold flex items-center gap-1">
-                      <Star className="inline-block h-[1em] w-[1em] align-[-0.125em] fill-current" aria-hidden="true" /> {clinic.provider.ratingAvg.toFixed(1)} ({clinic.provider.ratingCount})
+                      <Star className="inline-block h-[1em] w-[1em] align-[-0.125em] fill-current" aria-hidden="true" /> {formatNumber(clinic.provider.ratingAvg, locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} ({formatNumber(clinic.provider.ratingCount, locale)})
                     </span>
                     {clinic.vets.length > 0 && (
                       <span>
-                        • {clinic.vets.length} {isBangla ? 'জন রেজিস্টার্ড ভেট' : 'registered vets'}
+                        • {formatNumber(clinic.vets.length, locale)} {isBangla ? 'জন রেজিস্টার্ড ভেট' : 'registered vets'}
                       </span>
                     )}
                     {(clinic.vets[0]?.consultationFee ?? clinic.services[0]?.price) != null && (
                       <span className="text-accent font-semibold">
                         • {isBangla ? 'ফি: ৳' : 'Fee: ৳'}
-                        {clinic.vets[0]?.consultationFee ?? clinic.services[0]?.price}
+                        {formatNumber(
+                          clinic.vets[0]?.consultationFee ?? clinic.services[0]?.price ?? 0,
+                          locale
+                        )}
                       </span>
                     )}
                   </div>

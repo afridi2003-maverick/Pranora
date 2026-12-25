@@ -40,7 +40,7 @@ export function RescuerAssignmentCard({
   onViewCase,
   isSubmitting = false,
 }: RescuerAssignmentCardProps) {
-  const { isBangla } = useLocale();
+  const { t, isBangla } = useLocale();
   const { assignment, rescueCase, report } = item;
 
   const [isDeclineModalOpen, setIsDeclineModalOpen] = useState(false);
@@ -80,7 +80,7 @@ export function RescuerAssignmentCard({
           </span>
           <div>
             <h3 className="font-bold text-base text-content-primary capitalize">
-              {report.species} · {report.kind}
+              {t(`pets:species.${report.species}`)} · {t(`rescue:report.types.${report.kind}`)}
             </h3>
             <p className="text-xs text-content-secondary font-mono">
               Case #{rescueCase.id.slice(0, 8)} · Assignment #{assignment.id.slice(0, 8)}

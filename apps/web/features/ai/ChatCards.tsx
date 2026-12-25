@@ -2,7 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { useLocale } from '@pranora/i18n';
+import { formatNumber, useLocale } from '@pranora/i18n';
 import { ArrowRight, Button, CalendarCheck, CheckCircle2, MapPin, Phone, Stethoscope } from '@pranora/ui';
 import type { EmergencyClinicPreview, HandoffClinicPreview, HandoffData, ProposedBookingData } from '@pranora/api';
 
@@ -156,7 +156,7 @@ export function BookingCard({
   booking: ProposedBookingData;
   onAnswer: (text: string) => void;
 }) {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
 
   if (booking.status === 'declined') {
     return <p className="mt-3 text-sm text-content-secondary">{t('ai:bookingDeclined')}</p>;
@@ -167,7 +167,7 @@ export function BookingCard({
     [t('ai:bookingClinic'), booking.clinic_name],
     [t('ai:bookingService'), booking.service_name],
     [t('ai:bookingDate'), `${booking.suggested_date} (${booking.suggested_time})`],
-    [t('ai:bookingFee'), booking.price != null ? `৳ ${booking.price}` : null],
+    [t('ai:bookingFee'), booking.price != null ? `৳ ${formatNumber(booking.price, locale)}` : null],
     [t('ai:bookingCode'), confirmed ? booking.booking_code : null],
   ].filter((row): row is [string, string] => Boolean(row[1]));
 

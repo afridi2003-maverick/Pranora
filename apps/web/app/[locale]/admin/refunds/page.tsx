@@ -30,7 +30,7 @@ type RefundAction = 'approved' | 'rejected';
 const PAGE_SIZE = 20;
 
 export default function AdminRefundsPage() {
-  const { isBangla, locale } = useLocale();
+  const { t, isBangla, locale } = useLocale();
   const { supabase, isLive } = useSession();
   const { showToast } = useToast();
 
@@ -174,7 +174,7 @@ export default function AdminRefundsPage() {
                       <p className="text-sm text-content-secondary mt-1">
                         {isBangla ? 'ট্রানজ্যাকশন:' : 'Txn:'}{' '}
                         <span className="font-mono font-semibold">{item.gateway_tran_id}</span> ·{' '}
-                        <span className="uppercase">{item.method}</span>
+                        <span className="uppercase">{t(`common:payMethod.${item.method}`)}</span>
                       </p>
                     </div>
 
@@ -228,7 +228,7 @@ export default function AdminRefundsPage() {
           <div className="space-y-4">
             <p className="text-sm text-content-secondary">
               {selectedItem.customer_name} · {formatCurrency(selectedItem.refund_amount, locale)} (
-              {selectedItem.method})
+              {t(`common:payMethod.${selectedItem.method}`)})
             </p>
 
             <RefundForm

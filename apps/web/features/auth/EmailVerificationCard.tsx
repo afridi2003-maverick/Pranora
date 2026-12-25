@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { useLocale } from '@pranora/i18n';
+import { formatNumber, useLocale } from '@pranora/i18n';
 import { Button, Card, Input } from '@pranora/ui';
 import {
   confirmEmailVerification,
@@ -384,7 +384,7 @@ export function EmailVerificationCard({
             {countdown > 0 ? (
               <span className="text-xs text-content-secondary">
                 {isBangla
-                  ? `${countdown} সেকেন্ড পর পুনরায় পাঠানো যাবে`
+                  ? `${formatNumber(countdown, 'bn')} সেকেন্ড পর পুনরায় পাঠানো যাবে`
                   : `Resend available in ${countdown}s`}
               </span>
             ) : (

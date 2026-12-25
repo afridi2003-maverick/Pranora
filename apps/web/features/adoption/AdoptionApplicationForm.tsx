@@ -17,11 +17,11 @@ interface AdoptionApplicationFormProps {
 }
 
 const HOME_TYPES: { id: HomeType; bn: string; en: string }[] = [
-  { id: 'own_flat', bn: 'নিজের ফ্ল্যাট (Own Flat)', en: 'Own Flat' },
-  { id: 'rented_flat', bn: 'ভাড়া ফ্ল্যাট (Rented Flat)', en: 'Rented Flat' },
-  { id: 'own_house', bn: 'নিজের বাড়ি (Own House)', en: 'Own House' },
-  { id: 'rented_house', bn: 'ভাড়া বাড়ি (Rented House)', en: 'Rented House' },
-  { id: 'other', bn: 'অন্যান্য (Other)', en: 'Other' },
+  { id: 'own_flat', bn: 'নিজের ফ্ল্যাট', en: 'Own Flat' },
+  { id: 'rented_flat', bn: 'ভাড়া ফ্ল্যাট', en: 'Rented Flat' },
+  { id: 'own_house', bn: 'নিজের বাড়ি', en: 'Own House' },
+  { id: 'rented_house', bn: 'ভাড়া বাড়ি', en: 'Rented House' },
+  { id: 'other', bn: 'অন্যান্য', en: 'Other' },
 ];
 
 export function AdoptionApplicationForm({
@@ -31,7 +31,7 @@ export function AdoptionApplicationForm({
   onCancel,
   onSuccess,
 }: AdoptionApplicationFormProps) {
-  const { isBangla } = useLocale();
+  const { t, isBangla } = useLocale();
 
   const [homeType, setHomeType] = useState<HomeType>('own_flat');
   const [hasOtherPets, setHasOtherPets] = useState(false);
@@ -137,7 +137,7 @@ export function AdoptionApplicationForm({
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2">
             <span className="text-xs px-2 py-0.5 rounded-full font-semibold uppercase bg-app-tinted text-accent">
-              {listing.species}
+              {t(`pets:species.${listing.species}`)}
             </span>
             <span className="text-xs text-content-secondary">
               <MapPin className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {district}
@@ -147,7 +147,7 @@ export function AdoptionApplicationForm({
             {title}
           </h3>
           <p className="text-xs text-content-secondary mt-0.5">
-            {formatAge(listing.age_months, isBangla)} · {listing.gender}
+            {formatAge(listing.age_months, isBangla)} · {t(`pets:gender.${listing.gender}`)}
             {listing.is_vaccinated && ' · ' + (isBangla ? 'ভ্যাকসিনেটেড' : 'Vaccinated')}
           </p>
         </div>

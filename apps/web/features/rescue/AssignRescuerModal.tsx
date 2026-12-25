@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { useLocale } from '@pranora/i18n';
+import { formatNumber, useLocale } from '@pranora/i18n';
 import { Modal, Button, Input, MapPin, Target, Check, Car, Star } from '@pranora/ui';
 import type { RescuerProfileBrief } from './assignmentMockData';
 
@@ -151,7 +151,7 @@ export function AssignRescuerModal({
               >
                 {p === 'all'
                   ? isBangla ? 'সকল' : 'All'
-                  : `${p} ${isBangla ? 'কিমি' : 'km'}`}
+                  : `${formatNumber(p, isBangla ? 'bn' : 'en')} ${isBangla ? 'কিমি' : 'km'}`}
               </button>
             ))}
           </div>
@@ -193,13 +193,13 @@ export function AssignRescuerModal({
 
                     {rescuer.distance_meters != null && (
                       <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-app-elevated text-content-primary border border-stroke-medium">
-                        <Car className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {(rescuer.distance_meters / 1000).toFixed(1)} {isBangla ? 'কিমি দূরে' : 'km away'}
+                        <Car className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {formatNumber((rescuer.distance_meters / 1000), isBangla ? 'bn' : 'en', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} {isBangla ? 'কিমি দূরে' : 'km away'}
                       </span>
                     )}
 
                     {rescuer.radius_km != null && (
                       <span className="px-2 py-0.5 rounded-full text-[10px] font-medium bg-app-elevated text-content-secondary">
-                        <Target className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {rescuer.radius_km} {isBangla ? 'কিমি কভারেজ' : 'km range'}
+                        <Target className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {formatNumber(rescuer.radius_km, isBangla ? 'bn' : 'en')} {isBangla ? 'কিমি কভারেজ' : 'km range'}
                       </span>
                     )}
                   </div>
@@ -219,7 +219,7 @@ export function AssignRescuerModal({
                       }`}
                     >
                       {isBangla
-                        ? `${rescuer.active_cases_count}টি সক্রিয় কেস`
+                        ? `${formatNumber(rescuer.active_cases_count, 'bn')}টি সক্রিয় কেস`
                         : `${rescuer.active_cases_count} active cases`}
                     </span>
 

@@ -11,7 +11,7 @@
 
 import React, { useState, Suspense } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
-import { useLocale } from '@pranora/i18n';
+import { formatNumber, useLocale } from '@pranora/i18n';
 import { Button, Card, AlertTriangle, Search, CheckCircle2 } from '@pranora/ui';
 import type { ReportTarget } from '@pranora/types';
 
@@ -206,7 +206,7 @@ function ReportPageContent() {
                   }
                   className="w-full border border-stroke-medium rounded-xl px-3 py-2.5 text-sm bg-app-card text-content-primary placeholder-content-secondary focus:outline-none focus:ring-2 focus:ring-stroke-focus resize-none"
                 />
-                <p className="text-xs text-content-secondary mt-1 text-right">{details.length}/1000</p>
+                <p className="text-xs text-content-secondary mt-1 text-right">{formatNumber(details.length, isBangla ? 'bn' : 'en')}/1000</p>
               </div>
 
               {/* Disclaimer */}

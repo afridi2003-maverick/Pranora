@@ -10,7 +10,7 @@
  */
 
 import React, { useState } from 'react';
-import { useLocale } from '@pranora/i18n';
+import { formatNumber, useLocale } from '@pranora/i18n';
 import { Button, Modal, CheckCircle2 } from '@pranora/ui';
 import type { ReportTarget } from '@pranora/types';
 
@@ -242,7 +242,7 @@ export function ReportModal({
                 }
                 className="w-full border border-stroke-medium rounded-lg px-3 py-2 text-sm bg-app-card text-content-primary placeholder-content-secondary focus:outline-none focus:ring-2 focus:ring-stroke-focus resize-none"
               />
-              <p className="text-xs text-content-secondary mt-1 text-right">{details.length}/1000</p>
+              <p className="text-xs text-content-secondary mt-1 text-right">{formatNumber(details.length, isBangla ? 'bn' : 'en')}/1000</p>
             </div>
 
             {/* Error */}

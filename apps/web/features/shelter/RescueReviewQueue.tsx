@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useMemo } from 'react';
-import { useLocale } from '@pranora/i18n';
+import { formatNumber, useLocale } from '@pranora/i18n';
 import { Button, Card, Chip, AlertTriangle, Clock, MapPin, Phone } from '@pranora/ui';
 import {
   getRescueReviewQueue,
@@ -167,10 +167,10 @@ export function RescueReviewQueue() {
   const formatElapsed = (iso: string) => {
     const elapsedMinutes = Math.floor((Date.now() - new Date(iso).getTime()) / 60000);
     if (elapsedMinutes < 60) {
-      return isBn ? `${elapsedMinutes} মিনিট আগে` : `${elapsedMinutes}m ago`;
+      return isBn ? `${formatNumber(elapsedMinutes, 'bn')} মিনিট আগে` : `${elapsedMinutes}m ago`;
     }
     const hours = Math.floor(elapsedMinutes / 60);
-    return isBn ? `${hours} ঘণ্টা আগে` : `${hours}h ago`;
+    return isBn ? `${formatNumber(hours, 'bn')} ঘণ্টা আগে` : `${hours}h ago`;
   };
 
   return (
@@ -212,7 +212,7 @@ export function RescueReviewQueue() {
             <div>
               <div className="text-sm font-bold text-danger">
                 {isBn
-                  ? `${criticalCount}টি জীবনঝুঁকিপূর্ণ / সঙ্কটপূর্ণ রিপোর্ট অপেক্ষমাণ!`
+                  ? `${formatNumber(criticalCount, 'bn')}টি জীবনঝুঁকিপূর্ণ / সঙ্কটপূর্ণ রিপোর্ট অপেক্ষমাণ!`
                   : `${criticalCount} Critical (Life-Threatening) Report(s) Awaiting Review!`}
               </div>
               <div className="text-xs text-content-secondary">
@@ -235,27 +235,27 @@ export function RescueReviewQueue() {
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         <Card className="p-4 text-center border-l-4 border-emergency-600">
           <div className="text-xs text-content-secondary font-medium">
-            {isBn ? 'সঙ্কটাপন্ন (Critical)' : 'Critical Urgency'}
+            {isBn ? 'সঙ্কটাপন্ন' : 'Critical Urgency'}
           </div>
-          <div className="text-2xl font-bold text-danger mt-1">{criticalCount}</div>
+          <div className="text-2xl font-bold text-danger mt-1">{formatNumber(criticalCount, locale)}</div>
         </Card>
         <Card className="p-4 text-center border-l-4 border-warning-line">
           <div className="text-xs text-content-secondary font-medium">
-            {isBn ? 'উচ্চ জরুরি (High)' : 'High Priority'}
+            {isBn ? 'উচ্চ জরুরি' : 'High Priority'}
           </div>
-          <div className="text-2xl font-bold text-warning mt-1">{highCount}</div>
+          <div className="text-2xl font-bold text-warning mt-1">{formatNumber(highCount, locale)}</div>
         </Card>
         <Card className="p-4 text-center">
           <div className="text-xs text-content-secondary font-medium">
             {isBn ? 'মোট অপেক্ষমাণ' : 'Total Pending'}
           </div>
-          <div className="text-2xl font-bold text-content-primary mt-1">{reports.length}</div>
+          <div className="text-2xl font-bold text-content-primary mt-1">{formatNumber(reports.length, locale)}</div>
         </Card>
         <Card className="p-4 text-center">
           <div className="text-xs text-content-secondary font-medium">
             {isBn ? 'ফিল্টারকৃত' : 'Filtered Reports'}
           </div>
-          <div className="text-2xl font-bold text-accent mt-1">{filteredReports.length}</div>
+          <div className="text-2xl font-bold text-accent mt-1">{formatNumber(filteredReports.length, locale)}</div>
         </Card>
       </div>
 
@@ -270,10 +270,10 @@ export function RescueReviewQueue() {
           className="text-xs px-2.5 py-1.5 rounded border border-stroke-subtle bg-app-card text-content-primary"
         >
           <option value="all">{isBn ? 'সকল জরুরিতা' : 'All Urgency'}</option>
-          <option value="critical">{isBn ? 'সঙ্কটাপন্ন (Critical)' : 'Critical'}</option>
-          <option value="high">{isBn ? 'উচ্চ জরুরি (High)' : 'High'}</option>
-          <option value="medium">{isBn ? 'মাঝারি (Medium)' : 'Medium'}</option>
-          <option value="low">{isBn ? 'সাধারণ (Low)' : 'Low'}</option>
+          <option value="critical">{isBn ? 'সঙ্কটাপন্ন' : 'Critical'}</option>
+          <option value="high">{isBn ? 'উচ্চ জরুরি' : 'High'}</option>
+          <option value="medium">{isBn ? 'মাঝারি' : 'Medium'}</option>
+          <option value="low">{isBn ? 'সাধারণ' : 'Low'}</option>
         </select>
 
         <select aria-label={isBn ? 'প্রজাতি' : 'Species'}
@@ -335,10 +335,10 @@ export function RescueReviewQueue() {
                       <Chip
                         variant="status"
                         statusType={isCritical ? 'emergency' : isHigh ? 'pending' : 'neutral'}
-                        label={report.urgency.toUpperCase()}
+                        label={t(`dash-work:rescuer.urgency.${report.urgency}`)}
                       />
                       <span className="font-bold text-content-primary capitalize text-base">
-                        {report.species} • {report.kind}
+                        {t(`pets:species.${report.species}`)} • {t(`rescue:report.types.${report.kind}`)}
                       </span>
                       <span className="text-xs text-content-secondary bg-app-elevated px-2 py-0.5 rounded">
                         <Clock className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {formatElapsed(report.created_at)}

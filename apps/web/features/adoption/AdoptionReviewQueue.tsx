@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { useLocale, formatDate } from '@pranora/i18n';
+import { formatDate, formatNumber, useLocale } from '@pranora/i18n';
 import { Button, Card, Chip, Modal, Check, AlertTriangle, PawPrint, X } from '@pranora/ui';
 import {
   decideAdoptionApplication,
@@ -145,7 +145,7 @@ export function AdoptionReviewQueue() {
     rejectReasonPlaceholder: isBangla ? 'বাতিল করার কারণ উল্লেখ করুন...' : 'Please provide reason for rejection...',
     confirmApproveTitle: isBangla ? 'দত্তক আবেদন অনুমোদন নিশ্চিতকরণ' : 'Approve Adoption Application',
     confirmApproveDesc: isBangla
-      ? 'অনুমোদনের পর প্রাণীটি সংরক্ষিত (Reserved) হবে এবং হস্তান্তর প্রক্রিয়া (Handover) শুরু হবে।'
+      ? 'অনুমোদনের পর প্রাণীটি সংরক্ষিত হবে এবং হস্তান্তর প্রক্রিয়া শুরু হবে।'
       : 'Approving reserves the pet and initiates two-sided handover workflow.',
     confirmRejectTitle: isBangla ? 'দত্তক আবেদন বাতিল নিশ্চিতকরণ' : 'Reject Adoption Application',
     confirmRejectDesc: isBangla
@@ -270,7 +270,7 @@ export function AdoptionReviewQueue() {
         >
           <span>{t.filterPending}</span>
           <span className="px-2 py-0.5 text-xs bg-warning-soft text-warning rounded-full font-bold">
-            {pendingCount}
+            {formatNumber(pendingCount, locale)}
           </span>
         </button>
 
@@ -282,7 +282,7 @@ export function AdoptionReviewQueue() {
               : 'text-content-secondary hover:bg-app-elevated'
           }`}
         >
-          {t.filterAll} ({applications.length})
+          {t.filterAll} ({formatNumber(applications.length, locale)})
         </button>
 
         <button
@@ -355,7 +355,9 @@ export function AdoptionReviewQueue() {
                       </div>
                       <Chip
                         variant="status"
-                        label={app.status.replace(/_/g, ' ')}
+                        label={tr(
+                          `adoption:application.status.${app.status === 'under_review' ? 'underReview' : app.status}`
+                        )}
                         statusType={chipStatus}
                       />
                     </div>

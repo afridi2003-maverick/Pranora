@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
-import { useLocale } from '@pranora/i18n';
+import { formatNumber, useLocale } from '@pranora/i18n';
 import {
   Button,
   Card,
@@ -477,12 +477,12 @@ export function BookingFlow({
                           </div>
                           {svc.durationMinutes && (
                             <div className="text-xs text-content-secondary mt-1">
-                              <Clock className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {svc.durationMinutes} {isBangla ? 'মিনিট' : 'mins'}
+                              <Clock className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {formatNumber(svc.durationMinutes, locale)} {isBangla ? 'মিনিট' : 'mins'}
                             </div>
                           )}
                         </div>
                         <span className="font-bold text-sm text-accent">
-                          ৳{svc.price}
+                          ৳{formatNumber(svc.price, locale)}
                         </span>
                       </div>
                     </Card>
@@ -619,7 +619,7 @@ export function BookingFlow({
                       <Clock className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {t('booking:selectSlot')}
                     </h3>
                     <span className="text-xs text-content-secondary">
-                      {slots.filter((s) => s.isAvailable).length} {t('booking:slots.available')}
+                      {formatNumber(slots.filter((s) => s.isAvailable).length, locale)} {t('booking:slots.available')}
                     </span>
                   </div>
 
@@ -694,7 +694,7 @@ export function BookingFlow({
                               : 'bg-app-card border-stroke-subtle hover:border-primary text-content-primary'
                           }`}
                         >
-                          #{serial.serialNo}
+                          #{formatNumber(serial.serialNo, locale)}
                         </button>
                       );
                     })}
@@ -755,7 +755,7 @@ export function BookingFlow({
                   {attachments.map((_, i) => (
                     <Chip
                       key={i}
-                      label={isBangla ? `ছবি #${i + 1}` : `Photo #${i + 1}`}
+                      label={isBangla ? `ছবি #${formatNumber(i + 1, 'bn')}` : `Photo #${i + 1}`}
                       onRemove={() => setAttachments(attachments.filter((_, idx) => idx !== i))}
                     />
                   ))}
@@ -819,7 +819,7 @@ export function BookingFlow({
               </div>
               <div className="flex justify-between py-1 text-base font-bold text-accent pt-1">
                 <span>{t('booking:summary.price')}:</span>
-                <span>৳{selectedService?.price || 0}</span>
+                <span>৳{formatNumber(selectedService?.price || 0, locale)}</span>
               </div>
             </Card>
 

@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { useLocale } from '@pranora/i18n';
+import { formatNumber, useLocale } from '@pranora/i18n';
 import {
   Card,
   Button,
@@ -29,18 +29,18 @@ interface AdoptionCardProps {
 export function formatAge(months: number | null, isBangla: boolean): string {
   if (months === null || months === undefined) return isBangla ? 'বয়স অজানা' : 'Age unknown';
   if (months < 12) {
-    return isBangla ? `${months} মাস` : `${months} mo`;
+    return isBangla ? `${formatNumber(months, 'bn')} মাস` : `${months} mo`;
   }
   const years = Math.floor(months / 12);
   const rem = months % 12;
   if (rem === 0) {
-    return isBangla ? `${years} বছর` : `${years} yr`;
+    return isBangla ? `${formatNumber(years, 'bn')} বছর` : `${years} yr`;
   }
-  return isBangla ? `${years} বছর ${rem} মাস` : `${years}y ${rem}m`;
+  return isBangla ? `${formatNumber(years, 'bn')} বছর ${formatNumber(rem, 'bn')} মাস` : `${years}y ${rem}m`;
 }
 
 export function AdoptionCard({ listing, onSelect, onSave, isSaved = false }: AdoptionCardProps) {
-  const { isBangla } = useLocale();
+  const { t, isBangla } = useLocale();
 
   const title = isBangla
     ? listing.title_bn || listing.title_en || 'প্রাণী'
@@ -114,7 +114,7 @@ export function AdoptionCard({ listing, onSelect, onSave, isSaved = false }: Ado
           <div className="flex items-center justify-between text-xs text-content-secondary mb-1">
             <span className="font-semibold text-primary capitalize flex items-center gap-1">
               {listing.species === 'dog' ? <Dog className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> : listing.species === 'cat' ? <Cat className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> : <PawPrint className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" />}{' '}
-              {listing.species}
+              {t(`pets:species.${listing.species}`)}
             </span>
             <span>
               {listing.gender === 'male' ? <Mars className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> : listing.gender === 'female' ? <Venus className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> : ''}

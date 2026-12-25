@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { dhakaDay, useLocale } from '@pranora/i18n';
+import { dhakaDay, formatNumber, useLocale } from '@pranora/i18n';
 import { Button, Modal } from '@pranora/ui';
 import {
   SitterProfile,
@@ -167,7 +167,7 @@ export function BookSittingModal({ sitter, isOpen, onClose, onSuccess }: BookSit
                 -
               </button>
               <span className="font-semibold text-lg text-content-primary min-w-[3rem] text-center">
-                {isBangla ? `${durationHours} ঘণ্টা` : `${durationHours} hrs`}
+                {isBangla ? `${formatNumber(durationHours, 'bn')} ঘণ্টা` : `${durationHours} hrs`}
               </span>
               <button
                 type="button"
@@ -177,17 +177,17 @@ export function BookSittingModal({ sitter, isOpen, onClose, onSuccess }: BookSit
                 +
               </button>
               <span className="text-xs text-content-secondary ml-2">
-                (@ ৳{sitter.hourly_rate}/{isBangla ? 'ঘণ্টা' : 'hr'})
+                (@ ৳{formatNumber(sitter.hourly_rate, isBangla ? 'bn' : 'en')}/{isBangla ? 'ঘণ্টা' : 'hr'})
               </span>
             </div>
           </div>
 
           {/* Address */}
           <div>
-            <label htmlFor="book-sitting-modal-1" className="block text-sm font-medium text-content-primary mb-1">
+            <label htmlFor="book-sitting-modal-3" className="block text-sm font-medium text-content-primary mb-1">
               {t('sitting:modal.address')} *
             </label>
-            <input id="book-sitting-modal-1"
+            <input id="book-sitting-modal-3"
               type="text"
               placeholder={t('sitting:modal.addressPlaceholder')}
               value={address}
@@ -199,10 +199,10 @@ export function BookSittingModal({ sitter, isOpen, onClose, onSuccess }: BookSit
 
           {/* Special Notes */}
           <div>
-            <label htmlFor="book-sitting-modal-2" className="block text-sm font-medium text-content-primary mb-1">
+            <label htmlFor="book-sitting-modal-4" className="block text-sm font-medium text-content-primary mb-1">
               {t('sitting:modal.notes')}
             </label>
-            <textarea id="book-sitting-modal-2"
+            <textarea id="book-sitting-modal-4"
               rows={2}
               placeholder={t('sitting:modal.notesPlaceholder')}
               value={notes}
@@ -240,7 +240,7 @@ export function BookSittingModal({ sitter, isOpen, onClose, onSuccess }: BookSit
               {t('sitting:modal.estimatedPrice')}:
             </span>
             <span className="text-xl font-bold text-accent">
-              ৳ {totalPrice.toLocaleString()}
+              ৳ {formatNumber(totalPrice, isBangla ? 'bn' : 'en')}
             </span>
           </div>
 

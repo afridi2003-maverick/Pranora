@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { useLocale } from '@pranora/i18n';
+import { formatNumber, useLocale } from '@pranora/i18n';
 import { Button, Input, Textarea, Card, Stethoscope, Calendar, Pill, X } from '@pranora/ui';
 import type { AddMedicalRecordPayload, PrescriptionItemInput } from '@pranora/api';
 import { toDhakaDate } from '../../lib/booking';
@@ -27,7 +27,7 @@ export function VisitNoteForm({
   onCancel,
   isSubmitting = false,
 }: VisitNoteFormProps) {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const [diagnosis, setDiagnosis] = useState(initialValues?.diagnosis ?? '');
   const [findings, setFindings] = useState(initialValues?.findings ?? '');
   const [treatment, setTreatment] = useState(initialValues?.treatment ?? '');
@@ -170,7 +170,7 @@ export function VisitNoteForm({
             >
               <div className="flex justify-between items-center">
                 <span className="text-xs font-semibold text-content-primary">
-                  #{idx + 1} {t('health:vetNotes.medicineName')}
+                  #{formatNumber(idx + 1, locale)} {t('health:vetNotes.medicineName')}
                 </span>
                 {prescriptions.length > 1 && (
                   <button

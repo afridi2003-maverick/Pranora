@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { useLocale } from '@pranora/i18n';
+import { formatNumber, useLocale } from '@pranora/i18n';
 import { Button, Card, Input, Textarea, ProgressBar, Check } from '@pranora/ui';
 import { registerShelter } from '@pranora/api';
 import type { ShelterOnboardingInput } from '@pranora/validation';
@@ -139,8 +139,8 @@ export function ShelterOnboarding() {
 
       <div className="space-y-1">
         <div className="flex justify-between text-xs text-content-secondary font-medium">
-          <span>{isBn ? `ধাপ ${step} এর ৪` : `Step ${step} of 4`}</span>
-          <span>{stepProgress}%</span>
+          <span>{isBn ? `ধাপ ${formatNumber(step, 'bn')} এর ৪` : `Step ${step} of 4`}</span>
+          <span>{formatNumber(stepProgress, locale)}%</span>
         </div>
         <ProgressBar value={stepProgress} colorScheme="green" />
       </div>
@@ -337,7 +337,7 @@ export function ShelterOnboarding() {
               </div>
               <div className="flex justify-between">
                 <span className="text-content-secondary">{isBn ? 'ধারণক্ষমতা:' : 'Capacity:'}</span>
-                <span className="font-medium text-content-primary">{capacity} animals</span>
+                <span className="font-medium text-content-primary">{formatNumber(capacity, locale)} {locale === 'bn' ? 'টি প্রাণী' : 'animals'}</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-content-secondary">{isBn ? 'প্রাণীসমূহ:' : 'Species:'}</span>

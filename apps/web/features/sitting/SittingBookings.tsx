@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { useLocale } from '@pranora/i18n';
+import { formatNumber, useLocale } from '@pranora/i18n';
 import { Button, Card, ConfirmModal, Calendar } from '@pranora/ui';
 import {
   SittingBooking,
@@ -139,7 +139,7 @@ export function SittingBookings({ onRefreshTrigger = 0 }: SittingBookingsProps) 
               </p>
             </div>
             <div className="text-left sm:text-right">
-              <span className="text-xl font-bold text-accent">৳ {b.total_price}</span>
+              <span className="text-xl font-bold text-accent">৳ {formatNumber(b.total_price, isBangla ? 'bn' : 'en')}</span>
               <p className="text-xs text-content-secondary">
                 ({t(`sitting:modal.${b.payment_method}` as any)})
               </p>
@@ -160,7 +160,7 @@ export function SittingBookings({ onRefreshTrigger = 0 }: SittingBookingsProps) 
                 {t('sitting:bookings.duration')}:
               </span>
               <span>
-                {isBangla ? `${b.duration_hours} ঘণ্টা` : `${b.duration_hours} hours`}
+                {isBangla ? `${formatNumber(b.duration_hours, 'bn')} ঘণ্টা` : `${b.duration_hours} hours`}
               </span>
             </div>
             <div>

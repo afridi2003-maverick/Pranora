@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { dhakaDay, useLocale } from '@pranora/i18n';
+import { dhakaDay, formatNumber, useLocale } from '@pranora/i18n';
 import { Card, Button, Hotel, Bed, Check, Calendar, PawPrint, CreditCard } from '@pranora/ui';
 import {
   BOARDING_ROOM_TYPES,
@@ -148,7 +148,7 @@ function BoardingPageDemo() {
             <div className="flex justify-between border-b pb-2 border-stroke-subtle">
               <span className="text-content-secondary">{isBangla ? 'তারিখ পরিসীমা:' : 'Date Range:'}</span>
               <span className="font-semibold text-content-primary">
-                {submittedBooking.checkInDate} → {submittedBooking.checkOutDate} ({submittedBooking.nights} {isBangla ? 'রাত' : 'nights'})
+                {submittedBooking.checkInDate} → {submittedBooking.checkOutDate} ({formatNumber(submittedBooking.nights, locale)} {isBangla ? 'রাত' : 'nights'})
               </span>
             </div>
             <div className="flex justify-between border-b pb-2 border-stroke-subtle">
@@ -157,7 +157,7 @@ function BoardingPageDemo() {
             </div>
             <div className="flex justify-between pt-2 text-base font-bold">
               <span className="text-content-primary">{isBangla ? 'মোট প্রদেয় বিল:' : 'Total Bill:'}</span>
-              <span className="text-warning">৳ {submittedBooking.totalAmount}</span>
+              <span className="text-warning">৳ {formatNumber(submittedBooking.totalAmount, locale)}</span>
             </div>
           </div>
 
@@ -229,7 +229,7 @@ function BoardingPageDemo() {
                     </h3>
                   </div>
                   <div className="font-bold text-warning text-sm mb-2">
-                    ৳ {room.nightlyRate} <span className="text-xs text-content-secondary font-normal">{isBangla ? '/ প্রতি রাত' : '/ night'}</span>
+                    ৳ {formatNumber(room.nightlyRate, locale)} <span className="text-xs text-content-secondary font-normal">{isBangla ? '/ প্রতি রাত' : '/ night'}</span>
                   </div>
                   <p className="text-xs text-content-secondary mb-3">
                     {isBangla ? room.descriptionBn : room.descriptionEn}
@@ -286,7 +286,7 @@ function BoardingPageDemo() {
           <div className="bg-app-elevated p-3 rounded-lg text-xs font-semibold text-content-primary flex items-center justify-between">
             <span>{isBangla ? 'মোট অবস্থানের মেয়াদ:' : 'Total Duration:'}</span>
             <span className="text-warning text-sm font-bold">
-              {cost.nights} {isBangla ? 'রাত' : 'Nights'}
+              {formatNumber(cost.nights, locale)} {isBangla ? 'রাত' : 'Nights'}
             </span>
           </div>
         </Card>
@@ -383,10 +383,10 @@ function BoardingPageDemo() {
             </div>
 
             <div>
-              <label htmlFor="boarding-1" className="block text-sm font-medium text-content-secondary mb-1">
+              <label htmlFor="boarding-7" className="block text-sm font-medium text-content-secondary mb-1">
                 {isBangla ? 'জরুরি বিকল্প যোগাযোগ নম্বর *' : 'Emergency Alternative Contact *'}
               </label>
-              <input id="boarding-1"
+              <input id="boarding-7"
                 type="tel"
                 className="w-full border border-stroke-subtle rounded-lg px-3 py-2 text-content-primary focus:outline-none focus:ring-2 focus:ring-stroke-focus"
                 value={emergencyContact}
@@ -400,19 +400,19 @@ function BoardingPageDemo() {
           <div className="bg-warning-soft p-4 rounded-xl border border-warning-line space-y-2 text-sm">
             <div className="flex justify-between">
               <span className="text-content-secondary">
-                {isBangla ? `রুম ভাড়া (${cost.nights} রাত × ৳${cost.nightlyRate}):` : `Room (${cost.nights} nights × ৳${cost.nightlyRate}):`}
+                {isBangla ? `রুম ভাড়া (${formatNumber(cost.nights, 'bn')} রাত × ৳${formatNumber(cost.nightlyRate, 'bn')}):` : `Room (${formatNumber(cost.nights, 'en')} nights × ৳${formatNumber(cost.nightlyRate, 'en')}):`}
               </span>
-              <span className="font-semibold text-content-primary">৳ {cost.subtotal}</span>
+              <span className="font-semibold text-content-primary">৳ {formatNumber(cost.subtotal, locale)}</span>
             </div>
             <div className="flex justify-between">
               <span className="text-content-secondary">
-                {isBangla ? `খাবার ও যত্ন ভাতা (${cost.nights} রাত × ৳১৫০):` : `Food & Care (${cost.nights} nights × ৳150):`}
+                {isBangla ? `খাবার ও যত্ন ভাতা (${formatNumber(cost.nights, 'bn')} রাত × ৳১৫০):` : `Food & Care (${formatNumber(cost.nights, 'en')} nights × ৳150):`}
               </span>
-              <span className="font-semibold text-content-primary">৳ {cost.foodAndCareFee}</span>
+              <span className="font-semibold text-content-primary">৳ {formatNumber(cost.foodAndCareFee, locale)}</span>
             </div>
             <div className="flex justify-between pt-2 border-t border-warning-line font-bold text-base">
               <span className="text-warning">{isBangla ? 'সর্বমোট প্রদেয়:' : 'Total Payable:'}</span>
-              <span className="text-warning">৳ {cost.totalAmount}</span>
+              <span className="text-warning">৳ {formatNumber(cost.totalAmount, locale)}</span>
             </div>
           </div>
         </Card>

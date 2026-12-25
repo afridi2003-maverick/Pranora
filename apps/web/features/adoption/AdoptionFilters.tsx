@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { useLocale } from '@pranora/i18n';
+import { formatNumber, useLocale } from '@pranora/i18n';
 import { Input, Button, PawPrint, Dog, Cat, Bird, Rabbit, Sparkles, X, Heart } from '@pranora/ui';
 import type { SpeciesType, PetGender } from '@pranora/types';
 import { districtOptions } from '../../lib/districts';
@@ -70,6 +70,11 @@ export function AdoptionFilters({
         <div className="relative flex-1">
           <Input
             placeholder={
+              isBangla
+                ? 'নাম, স্বভাব বা বৈশিষ্ট্য দিয়ে খুঁজুন...'
+                : 'Search by name, personality, or trait...'
+            }
+            aria-label={
               isBangla
                 ? 'নাম, স্বভাব বা বৈশিষ্ট্য দিয়ে খুঁজুন...'
                 : 'Search by name, personality, or trait...'
@@ -163,7 +168,7 @@ export function AdoptionFilters({
                 filters.savedOnly ? 'bg-white/20 text-white' : 'bg-app-elevated text-content-primary'
               }`}
             >
-              {savedCount}
+              {formatNumber(savedCount, isBangla ? 'bn' : 'en')}
             </span>
           )}
         </button>
@@ -193,7 +198,7 @@ export function AdoptionFilters({
       <div className="flex items-center justify-between text-xs text-content-secondary pt-1">
         <span>
           {isBangla
-            ? `মোট ${totalCount} টি প্রাণী দত্তকের জন্য প্রস্তুত`
+            ? `মোট ${formatNumber(totalCount, 'bn')} টি প্রাণী দত্তকের জন্য প্রস্তুত`
             : `${totalCount} animals ready for adoption`}
         </span>
       </div>

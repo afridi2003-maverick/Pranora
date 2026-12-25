@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { useLocale } from '@pranora/i18n';
+import { formatNumber, useLocale } from '@pranora/i18n';
 import {
   Card,
   Button,
@@ -147,13 +147,13 @@ export function RescuerProfileCard({
                     : 'bg-app-elevated text-content-primary hover:opacity-90'
                 }`}
               >
-                {km} {isBangla ? 'কিমি' : 'km'}
+                {formatNumber(km, isBangla ? 'bn' : 'en')} {isBangla ? 'কিমি' : 'km'}
               </button>
             ))}
           </div>
           <p className="text-[11px] text-content-secondary">
             {isBangla
-              ? `আপনার বেস পয়েন্ট থেকে ${radiusKm} কিমি দূরত্বের ভেতরের কেসগুলো আপনাকে অফার করা হবে।`
+              ? `আপনার বেস পয়েন্ট থেকে ${formatNumber(radiusKm, 'bn')} কিমি দূরত্বের ভেতরের কেসগুলো আপনাকে অফার করা হবে।`
               : `Dispatches within ${radiusKm} km of your base coordinates will be routed to you.`}
           </p>
         </div>

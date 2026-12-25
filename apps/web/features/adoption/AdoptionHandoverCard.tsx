@@ -19,7 +19,7 @@ export function AdoptionHandoverCard({
   onConfirmHandover,
   onBack,
 }: AdoptionHandoverCardProps) {
-  const { isBangla, locale } = useLocale();
+  const { t, isBangla, locale } = useLocale();
   const [details, setDetails] = useState<HandoverDetails>(initialDetails);
   const [isConfirming, setIsConfirming] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -98,7 +98,7 @@ export function AdoptionHandoverCard({
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2">
             <span className="text-xs px-2 py-0.5 rounded-full font-semibold uppercase bg-app-tinted text-accent">
-              {listing.species}
+              {t(`pets:species.${listing.species}`)}
             </span>
             <span className="text-xs text-content-secondary"><MapPin className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {district}</span>
           </div>
@@ -131,7 +131,7 @@ export function AdoptionHandoverCard({
           </div>
 
           <div className="pt-2 border-t border-stroke-medium text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <span><Calendar className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {isBangla ? 'কল্যাণ যাচাই সূচি (Follow-ups): ৩০, ৯০ ও ১৮০ দিন' : 'Follow-up checks: 30, 90 & 180 days'}</span>
+            <span><Calendar className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {isBangla ? 'কল্যাণ যাচাই সূচি: ৩০, ৯০ ও ১৮০ দিন' : 'Follow-up checks: 30, 90 & 180 days'}</span>
             <div className="flex items-center gap-2">
               <Button
                 variant="secondary"
@@ -238,7 +238,7 @@ export function AdoptionHandoverCard({
             >
               {isConfirming
                 ? isBangla ? 'নিশ্চিত করা হচ্ছে...' : 'Confirming...'
-                : isBangla ? 'হস্তান্তর নিশ্চিত করুন (Confirm Handover)' : 'Confirm Handover'}
+                : isBangla ? 'হস্তান্তর নিশ্চিত করুন' : 'Confirm Handover'}
             </Button>
           </div>
         )}

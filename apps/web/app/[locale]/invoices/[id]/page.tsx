@@ -8,14 +8,14 @@
 
 import React from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { useLocale } from '@pranora/i18n';
+import { formatDate, formatNumber, useLocale } from '@pranora/i18n';
 import { Button, Card, Chip, FileText, Printer, Phone, Smartphone } from '@pranora/ui';
 import { getBookingInvoice, type InvoiceData } from '@pranora/api';
 import { useLiveData } from '../../../../hooks/useLiveData';
 import { LoadGate } from '../../../../components/LoadGate';
 
 export default function InvoicePage() {
-  const { isBangla } = useLocale();
+  const { t, isBangla } = useLocale();
   const params = useParams();
   const router = useRouter();
   const bookingId = (params?.id as string) ?? '';
@@ -66,7 +66,7 @@ export default function InvoicePage() {
         <div className="flex justify-between items-center print:hidden">
           <button
             onClick={() => router.back()}
-            className="text-xs text-content-secondary hover:text-content-primary flex items-center gap-1 cursor-pointer"
+            className="min-h-[48px] text-base text-content-secondary hover:text-content-primary flex items-center gap-1 cursor-pointer"
           >
             ← {isBangla ? 'পেছনে যান' : 'Back'}
           </button>
@@ -85,7 +85,7 @@ export default function InvoicePage() {
               <div className="flex items-center gap-2">
                 <span className="text-2xl font-black text-accent">Pranora</span>
                 <span className="text-xs px-2 py-0.5 rounded bg-app-tinted text-accent font-bold">
-                  Official Receipt
+                  {isBangla ? 'অফিসিয়াল রসিদ' : 'Official Receipt'}
                 </span>
               </div>
               <p className="text-xs text-content-secondary mt-1">
@@ -105,10 +105,10 @@ export default function InvoicePage() {
                   isSelected={isPaid}
                   label={
                     isPaid
-                      ? isBangla ? 'পরিশোধিত (PAID)' : 'PAID'
+                      ? isBangla ? 'পরিশোধিত' : 'PAID'
                       : isRefunded
-                      ? isBangla ? 'রিফান্ডকৃত (REFUNDED)' : 'REFUNDED'
-                      : isBangla ? 'অপরিশোধিত (PENDING)' : 'PENDING'
+                      ? isBangla ? 'রিফান্ডকৃত' : 'REFUNDED'
+                      : isBangla ? 'অপরিশোধিত' : 'PENDING'
                   }
                 />
               </div>
@@ -127,12 +127,12 @@ export default function InvoicePage() {
               {invoice.provider.phone && (
                 <p className="text-content-secondary mt-0.5"><Phone className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {invoice.provider.phone}</p>
               )}
-              <p className="text-content-secondary">Dhaka, Bangladesh</p>
+              <p className="text-content-secondary">{isBangla ? 'ঢাকা, বাংলাদেশ' : 'Dhaka, Bangladesh'}</p>
             </div>
 
             <div className="sm:text-right">
               <p className="font-bold text-content-secondary uppercase tracking-wider mb-2">
-                {isBangla ? 'গ্রাহকের বিবরণ (Billed To):' : 'Billed To (Customer):'}
+                {isBangla ? 'গ্রাহকের বিবরণ:' : 'Billed To (Customer):'}
               </p>
               <p className="font-bold text-sm text-content-primary">{invoice.customer.name}</p>
               {invoice.customer.phone && (
@@ -141,11 +141,7 @@ export default function InvoicePage() {
               <p className="text-content-secondary mt-2">
                 {isBangla ? 'তারিখ:' : 'Date:'}{' '}
                 <span className="font-semibold text-content-primary">
-                  {new Date(invoice.issuedAt).toLocaleDateString([], {
-                    year: 'numeric',
-                    month: 'short',
-                    day: 'numeric',
-                  })}
+                  {formatDate(invoice.issuedAt, isBangla ? 'bn' : 'en')}
                 </span>
               </p>
             </div>
@@ -166,9 +162,9 @@ export default function InvoicePage() {
                 {invoice.items.map((item, idx) => (
                   <tr key={idx}>
                     <td className="py-3 font-medium">{item.description}</td>
-                    <td className="py-3 text-center">{item.quantity}</td>
-                    <td className="py-3 text-right">৳{item.unitPrice}</td>
-                    <td className="py-3 text-right font-bold">৳{item.total}</td>
+                    <td className="py-3 text-center">{formatNumber(item.quantity, isBangla ? 'bn' : 'en')}</td>
+                    <td className="py-3 text-right">৳{formatNumber(item.unitPrice, isBangla ? 'bn' : 'en')}</td>
+                    <td className="py-3 text-right font-bold">৳{formatNumber(item.total, isBangla ? 'bn' : 'en')}</td>
                   </tr>
                 ))}
               </tbody>
@@ -183,7 +179,7 @@ export default function InvoicePage() {
               </p>
               <p>
                 {isBangla ? 'মাধ্যম:' : 'Method:'}{' '}
-                <span className="font-semibold uppercase text-content-primary">{invoice.paymentMethod}</span>
+                <span className="font-semibold uppercase text-content-primary">{t(`common:payMethod.${invoice.paymentMethod.toLowerCase()}`)}</span>
               </p>
               {invoice.transactionId && (
                 <p className="font-mono text-[11px]">
@@ -194,27 +190,27 @@ export default function InvoicePage() {
               <p>
                 {isBangla ? 'অবস্থা:' : 'Status:'}{' '}
                 <span className="font-bold text-accent uppercase">
-                  {invoice.paymentStatus}
+                  {t(`common:payState.${invoice.paymentStatus}`)}
                 </span>
               </p>
             </div>
 
             <div className="space-y-2 text-right">
               <div className="flex justify-between text-content-secondary">
-                <span>{isBangla ? 'উপ-মোট (Subtotal):' : 'Subtotal:'}</span>
-                <span className="font-semibold text-content-primary">৳{invoice.subtotal}</span>
+                <span>{isBangla ? 'উপ-মোট:' : 'Subtotal:'}</span>
+                <span className="font-semibold text-content-primary">৳{formatNumber(invoice.subtotal, isBangla ? 'bn' : 'en')}</span>
               </div>
               <div className="flex justify-between text-content-secondary">
-                <span>{isBangla ? 'ছাড় (Discount):' : 'Discount:'}</span>
-                <span className="font-semibold text-content-primary">৳{invoice.discount}</span>
+                <span>{isBangla ? 'ছাড়:' : 'Discount:'}</span>
+                <span className="font-semibold text-content-primary">৳{formatNumber(invoice.discount, isBangla ? 'bn' : 'en')}</span>
               </div>
               <div className="flex justify-between text-content-secondary">
-                <span>{isBangla ? 'ভ্যাট / ট্যাক্স (VAT 0%):' : 'VAT / Tax (0%):'}</span>
-                <span className="font-semibold text-content-primary">৳{invoice.tax}</span>
+                <span>{isBangla ? 'ভ্যাট / ট্যাক্স (০%):' : 'VAT / Tax (0%):'}</span>
+                <span className="font-semibold text-content-primary">৳{formatNumber(invoice.tax, isBangla ? 'bn' : 'en')}</span>
               </div>
               <div className="flex justify-between text-base font-black text-accent border-t border-stroke-subtle pt-2">
                 <span>{isBangla ? 'সর্বমোট পরিশোধিত:' : 'Grand Total:'}</span>
-                <span>৳{invoice.total} {invoice.currency}</span>
+                <span>৳{formatNumber(invoice.total, isBangla ? 'bn' : 'en')}</span>
               </div>
             </div>
           </div>
@@ -227,7 +223,7 @@ export default function InvoicePage() {
                 : 'Thank you for choosing Pranora. This is a computer generated invoice and requires no physical signature.'}
             </p>
             <p className="text-[10px] mt-0.5 text-content-secondary">
-              Support: support@pranora.com.bd | Helpline: +880 9612-PRANORA
+              {isBangla ? 'সহায়তা:' : 'Support:'} support@pranora.com.bd | {isBangla ? 'হেল্পলাইন:' : 'Helpline:'} +880 9612-PRANORA
             </p>
           </div>
         </Card>

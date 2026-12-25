@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { useLocale } from '@pranora/i18n';
+import { formatNumber, useLocale } from '@pranora/i18n';
 import { Button, Card, Input, Textarea, ProgressBar, Check, Clock } from '@pranora/ui';
 import { listSellableServices, registerProvider, type ServiceOption } from '@pranora/api';
 import {
@@ -245,8 +245,8 @@ export function ProviderOnboarding() {
       {/* Progress */}
       <div className="space-y-1.5">
         <div className="flex justify-between text-xs text-content-secondary font-medium">
-          <span>{isBangla ? `ধাপ ${step} এর ৫` : `Step ${step} of 5`}</span>
-          <span>{stepProgress}%</span>
+          <span>{isBangla ? `ধাপ ${formatNumber(step, 'bn')} এর ৫` : `Step ${step} of 5`}</span>
+          <span>{formatNumber(stepProgress, locale)}%</span>
         </div>
         <ProgressBar value={stepProgress} colorScheme="green" />
       </div>
@@ -347,13 +347,13 @@ export function ProviderOnboarding() {
 
             <div className="grid grid-cols-2 gap-4">
               <Input
-                label={isBangla ? 'অক্ষাংশ (Latitude)' : 'Latitude (GPS)'}
+                label={isBangla ? 'অক্ষাংশ' : 'Latitude (GPS)'}
                 placeholder="23.8103"
                 value={latitude}
                 onChange={(e) => setLatitude(e.target.value)}
               />
               <Input
-                label={isBangla ? 'দ্রাঘিমাংশ (Longitude)' : 'Longitude (GPS)'}
+                label={isBangla ? 'দ্রাঘিমাংশ' : 'Longitude (GPS)'}
                 placeholder="90.4125"
                 value={longitude}
                 onChange={(e) => setLongitude(e.target.value)}
@@ -387,7 +387,7 @@ export function ProviderOnboarding() {
                   className="w-4 h-4 text-accent rounded"
                 />
                 <label htmlFor="hasEmergency" className="text-sm text-content-primary">
-                  {isBangla ? 'জরুরি চিকিৎসা সেবা (Emergency Care) প্রস্তুত' : 'Emergency Critical Care Available'}
+                  {isBangla ? 'জরুরি চিকিৎসা সেবা প্রস্তুত' : 'Emergency Critical Care Available'}
                 </label>
               </div>
 
@@ -524,9 +524,9 @@ export function ProviderOnboarding() {
                 <div key={i} className="flex justify-between items-center p-3 bg-app-elevated rounded-lg text-sm">
                   <div>
                     <div className="font-semibold text-content-primary">{svc.serviceName}</div>
-                    <div className="text-xs text-content-secondary"><Clock className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {svc.durationMinutes} mins</div>
+                    <div className="text-xs text-content-secondary"><Clock className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {formatNumber(svc.durationMinutes, locale)} mins</div>
                   </div>
-                  <div className="font-bold text-accent">৳{svc.price}</div>
+                  <div className="font-bold text-accent">৳{formatNumber(svc.price, locale)}</div>
                 </div>
               ))}
             </div>
@@ -572,11 +572,11 @@ export function ProviderOnboarding() {
             </h2>
 
             <div className="space-y-2">
-              <label htmlFor="provider-onboarding-1" className="text-sm font-medium text-content-primary block">
+              <label htmlFor="provider-onboarding-3" className="text-sm font-medium text-content-primary block">
                 {isBangla ? 'ট্রেড লাইসেন্স বা পেশাগত সার্টিফিকেটের লিংক:' : 'Trade License / BVC Certificate URLs:'}
               </label>
               <div className="flex gap-2">
-                <input id="provider-onboarding-1"
+                <input id="provider-onboarding-3"
                   type="url"
                   placeholder="https://example.com/license.pdf"
                   value={docUrl}
@@ -611,7 +611,7 @@ export function ProviderOnboarding() {
               </div>
               <div className="flex justify-between">
                 <span className="text-content-secondary">{isBangla ? 'কাট-অফ:' : 'Cut-off:'}</span>
-                <span className="font-medium text-content-primary">{cancelCutoffHours}h</span>
+                <span className="font-medium text-content-primary">{formatNumber(cancelCutoffHours, locale)}h</span>
               </div>
             </div>
           </div>

@@ -179,7 +179,7 @@ export default function AdminAuditPage() {
             {selectedLog.old_data && (
               <div>
                 <h4 className="text-sm font-bold uppercase text-danger mb-1">
-                  {isBn ? 'পূর্ববর্তী মান (Old Data):' : 'Previous Value (Old Data):'}
+                  {isBn ? 'পূর্ববর্তী মান:' : 'Previous Value (Old Data):'}
                 </h4>
                 <pre className="text-sm bg-danger-soft p-3 rounded border border-danger-line overflow-x-auto">
                   {JSON.stringify(hidePersonalData(selectedLog.old_data), null, 2)}
@@ -190,7 +190,7 @@ export default function AdminAuditPage() {
             {selectedLog.new_data && (
               <div>
                 <h4 className="text-sm font-bold uppercase text-accent mb-1">
-                  {isBn ? 'নতুন মান (New Data):' : 'New Value (New Data):'}
+                  {isBn ? 'নতুন মান:' : 'New Value (New Data):'}
                 </h4>
                 <pre className="text-sm bg-app-tinted p-3 rounded border border-stroke-medium overflow-x-auto">
                   {JSON.stringify(hidePersonalData(selectedLog.new_data), null, 2)}

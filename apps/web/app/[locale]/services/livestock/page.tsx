@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { useLocale } from '@pranora/i18n';
+import { formatNumber, useLocale } from '@pranora/i18n';
 import { Card, Button, PawPrint, Syringe, Calendar, AlertTriangle, Ban, Siren } from '@pranora/ui';
 import {
   DLS_LIVESTOCK_VACCINES,
@@ -158,7 +158,7 @@ function LivestockServicesPageDemo() {
             <div className="flex justify-between pt-1 border-t border-stroke-subtle">
               <span className="text-content-secondary">{isBangla ? 'স্ট্যাটাস:' : 'Status:'}</span>
               <span className="font-bold text-accent bg-app-tinted px-2 py-0.5 rounded">
-                {isBangla ? 'টিম প্রেরিত (Dispatched)' : 'Dispatched'}
+                {isBangla ? 'টিম প্রেরিত' : 'Dispatched'}
               </span>
             </div>
           </div>
@@ -227,7 +227,7 @@ function LivestockServicesPageDemo() {
                   {isBangla ? v.nameBn : v.nameEn}
                 </h3>
                 <span className="text-xs font-bold text-accent bg-app-tinted px-1.5 py-0.5 rounded">
-                  ৳{v.subsidizedPrice}
+                  ৳{formatNumber(v.subsidizedPrice, locale)}
                 </span>
               </div>
               <p className="text-[11px] text-content-secondary mb-1">
@@ -263,6 +263,7 @@ function LivestockServicesPageDemo() {
             value={drugCheckInput}
             onChange={(e) => handleCheckDrug(e.target.value)}
             placeholder={isBangla ? 'ঔষধের নাম লিখুন (যেমন: Diclofenac, Meloxicam...)' : 'Type drug name to check...'}
+            aria-label={isBangla ? 'ঔষধের নাম লিখুন (যেমন: Diclofenac, Meloxicam...)' : 'Type drug name to check...'}
             className="flex-1 border border-warning-line rounded-lg px-3 py-1.5 text-xs text-content-primary bg-app-card focus:outline-none"
           />
         </div>
@@ -297,45 +298,45 @@ function LivestockServicesPageDemo() {
             </div>
 
             <div>
-              <label htmlFor="livestock-1" className="block text-xs font-semibold text-content-secondary mb-1">
+              <label htmlFor="livestock-2" className="block text-xs font-semibold text-content-secondary mb-1">
                 {isBangla ? 'প্রাণীর প্রজাতি *' : 'Livestock Species *'}
               </label>
-              <select id="livestock-1"
+              <select id="livestock-2"
                 value={species}
                 onChange={(e) => setSpecies(e.target.value as any)}
                 className="w-full border border-stroke-subtle rounded-lg px-3 py-2 text-sm text-content-primary focus:outline-none focus:ring-2 focus:ring-stroke-focus"
               >
-                <option value="cow">{isBangla ? 'গরু (Cattle / Cow)' : 'Cattle / Cow'}</option>
-                <option value="goat">{isBangla ? 'ছাগল (Goat)' : 'Goat'}</option>
-                <option value="sheep">{isBangla ? 'ভেড়া (Sheep)' : 'Sheep'}</option>
-                <option value="buffalo">{isBangla ? 'মহিষ (Buffalo)' : 'Buffalo'}</option>
-                <option value="poultry">{isBangla ? 'হাঁস-মুরগি (Poultry / Duck)' : 'Poultry / Duck'}</option>
+                <option value="cow">{isBangla ? 'গরু' : 'Cattle / Cow'}</option>
+                <option value="goat">{isBangla ? 'ছাগল' : 'Goat'}</option>
+                <option value="sheep">{isBangla ? 'ভেড়া' : 'Sheep'}</option>
+                <option value="buffalo">{isBangla ? 'মহিষ' : 'Buffalo'}</option>
+                <option value="poultry">{isBangla ? 'হাঁস-মুরগি' : 'Poultry / Duck'}</option>
               </select>
             </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label htmlFor="livestock-2" className="block text-xs font-semibold text-content-secondary mb-1">
+              <label htmlFor="livestock-3" className="block text-xs font-semibold text-content-secondary mb-1">
                 {isBangla ? 'সেবার ধরন *' : 'Service Type *'}
               </label>
-              <select id="livestock-2"
+              <select id="livestock-3"
                 value={serviceType}
                 onChange={(e) => setServiceType(e.target.value as any)}
                 className="w-full border border-stroke-subtle rounded-lg px-3 py-2 text-sm text-content-primary focus:outline-none focus:ring-2 focus:ring-stroke-focus"
               >
                 <option value="disease_treatment">{isBangla ? 'রোগের জরুরি চিকিৎসা' : 'Disease Treatment'}</option>
-                <option value="emergency_calving">{isBangla ? 'প্রসবকালীন জটিলতা (Calving Emergency)' : 'Calving Emergency'}</option>
-                <option value="artificial_insemination">{isBangla ? 'কৃত্রিম প্রজনন (AI Breeding)' : 'Artificial Insemination'}</option>
+                <option value="emergency_calving">{isBangla ? 'প্রসবকালীন জটিলতা' : 'Calving Emergency'}</option>
+                <option value="artificial_insemination">{isBangla ? 'কৃত্রিম প্রজনন' : 'Artificial Insemination'}</option>
                 <option value="vaccination_campaign">{isBangla ? 'খামারে গণ-টিকাদান' : 'Vaccination Campaign'}</option>
               </select>
             </div>
 
             <div>
-              <label htmlFor="livestock-3" className="block text-xs font-semibold text-content-secondary mb-1">
+              <label htmlFor="livestock-4" className="block text-xs font-semibold text-content-secondary mb-1">
                 {isBangla ? 'প্রাণীর সংখ্যা *' : 'Number of Animals *'}
               </label>
-              <input id="livestock-3"
+              <input id="livestock-4"
                 type="number"
                 min={1}
                 value={animalCount}
@@ -347,10 +348,10 @@ function LivestockServicesPageDemo() {
           </div>
 
           <div>
-            <label htmlFor="livestock-4" className="block text-xs font-semibold text-content-secondary mb-1">
+            <label htmlFor="livestock-5" className="block text-xs font-semibold text-content-secondary mb-1">
               {isBangla ? 'খামার / বাড়ির পূর্ণাঙ্গ ঠিকানা ও ল্যান্ডমার্ক *' : 'Farm Address & Landmark *'}
             </label>
-            <input id="livestock-4"
+            <input id="livestock-5"
               type="text"
               value={address}
               onChange={(e) => setAddress(e.target.value)}
@@ -361,10 +362,10 @@ function LivestockServicesPageDemo() {
           </div>
 
           <div>
-            <label htmlFor="livestock-5" className="block text-xs font-semibold text-content-secondary mb-1">
+            <label htmlFor="livestock-6" className="block text-xs font-semibold text-content-secondary mb-1">
               {isBangla ? 'যোগাযোগের মোবাইল নম্বর *' : 'Contact Phone *'}
             </label>
-            <input id="livestock-5"
+            <input id="livestock-6"
               type="tel"
               value={phone}
               onChange={(e) => setPhone(e.target.value)}

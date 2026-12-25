@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { dhakaDay, useLocale, formatCurrency } from '@pranora/i18n';
+import { dhakaDay, formatCurrency, formatNumber, useLocale } from '@pranora/i18n';
 import { Button, Modal, House, School } from '@pranora/ui';
 import {
   TrainerProfile,
@@ -130,7 +130,7 @@ export function BookTrainingModal({
             >
               {packages.map((p) => (
                 <option key={p.slug} value={p.slug}>
-                  {isBangla ? p.title_bn : p.title_en} ({p.sessions_count}{' '}
+                  {isBangla ? p.title_bn : p.title_en} ({formatNumber(p.sessions_count, isBangla ? 'bn' : 'en')}{' '}
                   {isBangla ? 'সেশন' : 'sessions'})
                 </option>
               ))}

@@ -38,7 +38,7 @@ export function AdoptionFollowupCard({
   onSubmitFollowup,
   onBack,
 }: AdoptionFollowupCardProps) {
-  const { isBangla, locale } = useLocale();
+  const { t, isBangla, locale } = useLocale();
   const [followups, setFollowups] = useState<FollowupDetails[]>(initialFollowups);
   const [selectedId, setSelectedId] = useState<string>(
     initialSelectedId || followups[0]?.followup.id || ''
@@ -174,7 +174,7 @@ export function AdoptionFollowupCard({
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2">
             <span className="text-xs px-2 py-0.5 rounded-full font-semibold uppercase bg-app-tinted text-accent">
-              {listing.species}
+              {t(`pets:species.${listing.species}`)}
             </span>
             <span className="text-xs text-content-secondary"><MapPin className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {district}</span>
           </div>
@@ -192,7 +192,7 @@ export function AdoptionFollowupCard({
       {/* 2. Milestone Stepper (30, 90, 180 days) */}
       <Card className="p-5 bg-app-card border-stroke-subtle shadow-sm space-y-3">
         <h3 className="text-sm font-bold text-content-primary">
-          {isBangla ? 'ফলো-আপ সময়সীমা (Check-in Milestones)' : 'Check-in Milestones'}
+          {isBangla ? 'ফলো-আপ সময়সীমা' : 'Check-in Milestones'}
         </h3>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -495,7 +495,7 @@ export function AdoptionFollowupCard({
             >
               {isSubmitting
                 ? isBangla ? 'জমা দেওয়া হচ্ছে...' : 'Submitting...'
-                : isBangla ? 'চেক-ইন জমা দিন (Submit Check-in)' : 'Submit Check-in'}
+                : isBangla ? 'চেক-ইন জমা দিন' : 'Submit Check-in'}
             </Button>
           </form>
         ) : (

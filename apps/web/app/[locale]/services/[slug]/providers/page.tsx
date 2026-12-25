@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { useLocale } from '@pranora/i18n';
+import { formatNumber, useLocale } from '@pranora/i18n';
 import {
   Button,
   Card,
@@ -236,7 +236,7 @@ export default function ServiceProvidersPage() {
                 className="flex items-center gap-2.5 text-xs text-content-secondary font-bangla bg-app-elevated p-2.5 rounded-xl border border-stroke-subtle"
               >
                 <span className="w-5 h-5 rounded-full bg-green-700 text-white font-bold flex items-center justify-center text-[10px] shrink-0">
-                  {idx + 1}
+                  {formatNumber(idx + 1, locale)}
                 </span>
                 <span>{step}</span>
               </div>
@@ -288,7 +288,7 @@ export default function ServiceProvidersPage() {
               onSelect={() => setFilterGovt((p) => (p === 'private' ? 'all' : 'private'))}
             />
             <Chip
-              label={maxPrice ? (isBangla ? `ফি ≤ ৳${maxPrice}` : `Max ৳${maxPrice}`) : (isBangla ? 'ফি: যেকোনো' : 'Fee: Any')}
+              label={maxPrice ? (isBangla ? `ফি ≤ ৳${formatNumber(maxPrice, 'bn')}` : `Max ৳${formatNumber(maxPrice, 'en')}`) : (isBangla ? 'ফি: যেকোনো' : 'Fee: Any')}
               isSelected={maxPrice !== null}
               onSelect={() => setMaxPrice((p) => (p ? null : 600))}
             />
@@ -313,7 +313,10 @@ export default function ServiceProvidersPage() {
           /* List View */
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {displayedProviders.map((p) => {
-              const distanceKm = (p.distanceM / 1000).toFixed(1);
+              const distanceKm = formatNumber(p.distanceM / 1000, locale, {
+                minimumFractionDigits: 1,
+                maximumFractionDigits: 1,
+              });
               return (
                 <Card
                   key={p.locationId}
@@ -347,8 +350,8 @@ export default function ServiceProvidersPage() {
                       </div>
                       <div className="flex items-center gap-1 text-xs font-bold text-warning shrink-0">
                         <span><Star className="inline-block h-[1em] w-[1em] align-[-0.125em] fill-current" aria-hidden="true" /></span>
-                        <span>{p.ratingAvg.toFixed(1)}</span>
-                        <span className="text-content-secondary font-normal">({p.ratingCount})</span>
+                        <span>{formatNumber(p.ratingAvg, locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</span>
+                        <span className="text-content-secondary font-normal">({formatNumber(p.ratingCount, locale)})</span>
                       </div>
                     </div>
 
@@ -367,14 +370,14 @@ export default function ServiceProvidersPage() {
                           {isBangla ? p.serviceNameBn : p.serviceNameEn}
                         </div>
                         <div className="text-[11px] text-content-secondary font-bangla">
-                          <Clock className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {isBangla ? `${p.durationMinutes} মিনিট` : `${p.durationMinutes} mins`}
+                          <Clock className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {isBangla ? `${formatNumber(p.durationMinutes, 'bn')} মিনিট` : `${p.durationMinutes} mins`}
                           {p.vetsCount > 0 &&
-                            ` • ${isBangla ? `${p.vetsCount} জন ডাক্তার` : `${p.vetsCount} Doctor(s)`}`}
+                            ` • ${isBangla ? `${formatNumber(p.vetsCount, 'bn')} জন ডাক্তার` : `${p.vetsCount} Doctor(s)`}`}
                         </div>
                       </div>
                       <div className="text-right">
                         <div className="text-lg font-bold text-accent font-bangla">
-                          ৳{p.price}
+                          ৳{formatNumber(p.price, locale)}
                         </div>
                         {p.isGovernment && (
                           <div className="text-[10px] text-content-primary font-bangla">
@@ -462,7 +465,7 @@ export default function ServiceProvidersPage() {
                         p.isGovernment ? 'bg-green-600' : 'bg-green-700'
                       }`}
                     >
-                      <span>৳{p.price}</span>
+                      <span>৳{formatNumber(p.price, locale)}</span>
                     </div>
                     <span className="text-[10px] text-gray-200 bg-black/70 px-1.5 py-0.5 rounded font-bangla mt-1 max-w-[120px] truncate">
                       {isBangla ? p.clinicNameBn : p.clinicNameEn}
@@ -481,7 +484,7 @@ export default function ServiceProvidersPage() {
                       {selectedProvider.isGovernment ? 'সরকারি হাসপাতাল' : 'যাচাইকৃত ক্লিনিক'}
                     </span>
                     <span className="text-xs text-warning font-bold">
-                      <Star className="inline-block h-[1em] w-[1em] align-[-0.125em] fill-current" aria-hidden="true" /> {selectedProvider.ratingAvg.toFixed(1)}
+                      <Star className="inline-block h-[1em] w-[1em] align-[-0.125em] fill-current" aria-hidden="true" /> {formatNumber(selectedProvider.ratingAvg, locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}
                     </span>
                   </div>
                   <h3 className="text-lg font-bold font-bangla text-content-primary">
@@ -491,7 +494,7 @@ export default function ServiceProvidersPage() {
                     <MapPin className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {isBangla ? selectedProvider.addressBn : selectedProvider.addressEn}
                   </p>
                   <p className="text-xs font-bold text-accent font-bangla mt-1">
-                    {(selectedProvider.distanceM / 1000).toFixed(1)} {isBangla ? 'কিমি দূরে' : 'km away'}
+                    {formatNumber((selectedProvider.distanceM / 1000), locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} {isBangla ? 'কিমি দূরে' : 'km away'}
                   </p>
                 </div>
 
@@ -501,12 +504,12 @@ export default function ServiceProvidersPage() {
                       {isBangla ? selectedProvider.serviceNameBn : selectedProvider.serviceNameEn}
                     </div>
                     <div className="text-[11px] text-content-secondary font-bangla">
-                      {selectedProvider.durationMinutes} {isBangla ? 'মিনিট' : 'mins'}
+                      {formatNumber(selectedProvider.durationMinutes, locale)} {isBangla ? 'মিনিট' : 'mins'}
                     </div>
                   </div>
                   <div className="text-right">
                     <div className="text-xl font-bold text-accent font-bangla">
-                      ৳{selectedProvider.price}
+                      ৳{formatNumber(selectedProvider.price, locale)}
                     </div>
                   </div>
                 </div>

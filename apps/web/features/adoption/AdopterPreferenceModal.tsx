@@ -107,7 +107,7 @@ export function AdopterPreferenceModal({
         {/* Species Selection */}
         <div>
           <label className="text-xs font-semibold text-content-primary block mb-1.5">
-            {isBangla ? 'প্রাণীর ধরন (Species)' : 'Species Preference'}
+            {isBangla ? 'প্রাণীর ধরন' : 'Species Preference'}
           </label>
           <div className="grid grid-cols-3 gap-2">
             {[
@@ -135,13 +135,13 @@ export function AdopterPreferenceModal({
         {/* Gender Selection */}
         <div>
           <label className="text-xs font-semibold text-content-primary block mb-1.5">
-            {isBangla ? 'পছন্দের লিঙ্গ (Gender)' : 'Preferred Gender'}
+            {isBangla ? 'পছন্দের লিঙ্গ' : 'Preferred Gender'}
           </label>
           <div className="grid grid-cols-3 gap-2">
             {[
               { id: 'any', labelBn: 'যেকোনো', labelEn: 'Any' },
-              { id: 'male', labelBn: 'পুরুষ (Male)', labelEn: 'Male' },
-              { id: 'female', labelBn: 'স্ত্রী (Female)', labelEn: 'Female' },
+              { id: 'male', labelBn: 'পুরুষ', labelEn: 'Male' },
+              { id: 'female', labelBn: 'স্ত্রী', labelEn: 'Female' },
             ].map((g) => (
               <button
                 key={g.id}
@@ -162,7 +162,7 @@ export function AdopterPreferenceModal({
         {/* Age Group */}
         <div>
           <label className="text-xs font-semibold text-content-primary block mb-1.5">
-            {isBangla ? 'বয়সসীমা (Age Group)' : 'Age Group'}
+            {isBangla ? 'বয়সসীমা' : 'Age Group'}
           </label>
           <div className="grid grid-cols-4 gap-1.5">
             {[
@@ -190,7 +190,7 @@ export function AdopterPreferenceModal({
         {/* District */}
         <div>
           <label htmlFor="adopter-preference-modal-1" className="text-xs font-semibold text-content-primary block mb-1">
-            {isBangla ? 'পছন্দের জেলা (District)' : 'Preferred District'}
+            {isBangla ? 'পছন্দের জেলা' : 'Preferred District'}
           </label>
           <select id="adopter-preference-modal-1"
             value={districtId ?? ''}
@@ -209,7 +209,7 @@ export function AdopterPreferenceModal({
         {/* Home Type */}
         <div>
           <label htmlFor="adopter-preference-modal-2" className="text-xs font-semibold text-content-primary block mb-1">
-            {isBangla ? 'বাসস্থানের ধরন (Housing)' : 'Housing Type'}
+            {isBangla ? 'বাসস্থানের ধরন' : 'Housing Type'}
           </label>
           <select id="adopter-preference-modal-2"
             value={homeType}

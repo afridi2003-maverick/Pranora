@@ -136,5 +136,20 @@
   },
   "labels": {
     "stars": "{{count}} stars"
+  },
+  "payMethod": {
+    "cash": "Cash",
+    "bkash": "bKash",
+    "nagad": "Nagad",
+    "rocket": "Rocket",
+    "card": "Card",
+    "bank_transfer": "Bank",
+    "sslcommerz": "Online payment"
+  },
+  "payState": {
+    "paid": "Paid",
+    "pending": "Pending",
+    "refunded": "Refunded",
+    "failed": "Failed"
   }
 }

@@ -193,6 +193,12 @@ export function getUpazilasByDistrict(districtId: number): UpazilaItem[] {
   return UPAZILAS.filter((u) => u.districtId === districtId);
 }
 
+/** A stored English district name in the language asked for. Unknown names stay as they are. */
+export function getDistrictLabel(nameEn: string, locale: 'bn' | 'en'): string {
+  const district = DISTRICTS.find((d) => d.nameEn.toLowerCase() === nameEn.trim().toLowerCase());
+  return (locale === 'bn' && district?.nameBn) || nameEn;
+}
+
 /**
  * Returns an upazila by its unique ID.
  */

@@ -110,7 +110,7 @@ export default function SuggestClinicPage() {
             <div className="flex justify-between">
               <span className="text-content-secondary">{isBangla ? 'স্ট্যাটাস:' : 'Status:'}</span>
               <span className="font-bold text-warning bg-warning-soft px-2 py-0.5 rounded">
-                {isBangla ? 'যাচাই প্রক্রিয়াধীন (Under Review)' : 'Under Review'}
+                {isBangla ? 'যাচাই প্রক্রিয়াধীন' : 'Under Review'}
               </span>
             </div>
           </div>
@@ -298,10 +298,10 @@ export default function SuggestClinicPage() {
           </div>
 
           <div>
-            <label htmlFor="suggest-1" className="block text-xs font-semibold text-content-secondary mb-1">
+            <label htmlFor="suggest-5" className="block text-xs font-semibold text-content-secondary mb-1">
               {isBangla ? 'অতিরিক্ত মন্তব্য বা রেফারেন্স (ঐচ্ছিক)' : 'Additional Notes (Optional)'}
             </label>
-            <input id="suggest-1"
+            <input id="suggest-5"
               type="text"
               value={notes}
               onChange={(e) => setNotes(e.target.value)}

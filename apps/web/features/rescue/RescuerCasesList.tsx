@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { useLocale } from '@pranora/i18n';
+import { formatNumber, useLocale } from '@pranora/i18n';
 import type { RescueAssignmentWithReport } from '@pranora/api';
 import { Bell, Footprints, ClipboardList, PawPrint } from '@pranora/ui';
 import { RescuerAssignmentCard } from './RescuerAssignmentCard';
@@ -84,7 +84,7 @@ export function RescuerCasesList({
           <span><Bell className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {isBangla ? 'নতুন প্রস্তাবনা' : 'Offered Cases'}</span>
           {offeredCount > 0 && (
             <span className="px-2 py-0.5 text-xs rounded-full bg-warning-solid text-white font-bold">
-              {offeredCount}
+              {formatNumber(offeredCount, isBangla ? 'bn' : 'en')}
             </span>
           )}
         </button>
@@ -101,7 +101,7 @@ export function RescuerCasesList({
           <span><Footprints className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {isBangla ? 'চলমান কেসসমূহ' : 'In Progress'}</span>
           {acceptedCount > 0 && (
             <span className="px-2 py-0.5 text-xs rounded-full bg-green-600 text-white font-bold">
-              {acceptedCount}
+              {formatNumber(acceptedCount, isBangla ? 'bn' : 'en')}
             </span>
           )}
         </button>

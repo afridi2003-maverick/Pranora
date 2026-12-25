@@ -378,9 +378,9 @@ export default function ClinicDetailPage() {
               <div className="flex flex-wrap items-center gap-3 mt-3 text-sm font-bangla">
                 <div className="flex items-center gap-1 bg-warning-soft text-warning font-semibold px-2.5 py-0.5 rounded-md border border-warning-line">
                   <span><Star className="inline-block h-[1em] w-[1em] align-[-0.125em] fill-current" aria-hidden="true" /></span>
-                  <span>{provider.ratingAvg.toFixed(1)}</span>
+                  <span>{formatNumber(provider.ratingAvg, locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</span>
                   <span className="text-xs text-warning font-normal">
-                    ({provider.ratingCount} {isBangla ? 'রিভিউ' : 'reviews'})
+                    ({formatNumber(provider.ratingCount, locale)} {isBangla ? 'রিভিউ' : 'reviews'})
                   </span>
                 </div>
 
@@ -404,7 +404,7 @@ export default function ClinicDetailPage() {
               </span>
               {location.offersHomeVisit && (
                 <span className="text-xs text-accent font-bangla font-medium">
-                  <House className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {isBangla ? `${location.homeVisitRadiusKm ?? 8} কিমি হোম ভিজিট` : `Home visit within ${location.homeVisitRadiusKm ?? 8}km`}
+                  <House className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {isBangla ? `${formatNumber(location.homeVisitRadiusKm ?? 8, 'bn')} কিমি হোম ভিজিট` : `Home visit within ${location.homeVisitRadiusKm ?? 8}km`}
                 </span>
               )}
             </div>
@@ -501,7 +501,7 @@ export default function ClinicDetailPage() {
               </div>
               <div className="flex items-center gap-1.5">
                 <span><Clock className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span>
-                <span>{isBangla ? `${location.cancelCutoffHours} ঘণ্টা পূর্ব বাতিল সুবিধা` : `${location.cancelCutoffHours}h cancellation cutoff`}</span>
+                <span>{isBangla ? `${formatNumber(location.cancelCutoffHours, 'bn')} ঘণ্টা পূর্ব বাতিল সুবিধা` : `${location.cancelCutoffHours}h cancellation cutoff`}</span>
               </div>
               {location.offersHomeVisit && (
                 <div className="flex items-center gap-1.5">
@@ -593,7 +593,7 @@ export default function ClinicDetailPage() {
               <span>{isBangla ? 'কর্মরত রেজিস্টার্ড পশু চিকিৎসকগণ' : 'Attending Registered Veterinarians'}</span>
             </span>
             <span className="text-xs font-normal text-content-secondary">
-              {vets.length} {isBangla ? 'জন চিকিৎসক' : 'doctors'}
+              {formatNumber(vets.length, locale)} {isBangla ? 'জন চিকিৎসক' : 'doctors'}
             </span>
           </h2>
 
@@ -654,7 +654,7 @@ export default function ClinicDetailPage() {
                       <span className="font-semibold text-content-primary">
                         {isBangla ? 'পরামর্শ ফি:' : 'Fee:'}{' '}
                         <span className="text-accent font-bold">
-                          ৳{vet.consultationFee ?? 500}
+                          ৳{formatNumber(vet.consultationFee ?? 500, locale)}
                         </span>
                       </span>
                       <Button
@@ -681,7 +681,7 @@ export default function ClinicDetailPage() {
               <span>{isBangla ? 'সেবা ও মূল্য তালিকা' : 'Services & Pricing'}</span>
             </span>
             <span className="text-xs text-content-secondary font-bangla">
-              {services.length} {isBangla ? 'টি সেবা উপলভ্য' : 'services offered'}
+              {formatNumber(services.length, locale)} {isBangla ? 'টি সেবা উপলভ্য' : 'services offered'}
             </span>
           </h2>
 
@@ -706,14 +706,14 @@ export default function ClinicDetailPage() {
                     </div>
                     {svc.durationMinutes && (
                       <p className="text-xs text-content-secondary font-bangla mt-0.5">
-                        <Clock className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {svc.durationMinutes} {isBangla ? 'মিনিট সেশন' : 'mins session'}
+                        <Clock className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {formatNumber(svc.durationMinutes, locale)} {isBangla ? 'মিনিট সেশন' : 'mins session'}
                       </p>
                     )}
                   </div>
 
                   <div className="flex items-center gap-4 w-full sm:w-auto justify-between sm:justify-end">
                     <span className="text-base font-bold text-accent font-bangla">
-                      ৳{svc.price}
+                      ৳{formatNumber(svc.price, locale)}
                     </span>
                     <Button
                       variant="primary"
@@ -740,7 +740,7 @@ export default function ClinicDetailPage() {
               </h2>
               <p className="text-xs text-content-secondary font-bangla mt-0.5">
                 {isBangla
-                  ? `${reviewSummary.ratingCount} টি যাচাইকৃত অভিজ্ঞতার উপর ভিত্তি করে`
+                  ? `${formatNumber(reviewSummary.ratingCount, 'bn')} টি যাচাইকৃত অভিজ্ঞতার উপর ভিত্তি করে`
                   : `Based on ${reviewSummary.ratingCount} verified patient visits`}
               </p>
             </div>
@@ -759,7 +759,7 @@ export default function ClinicDetailPage() {
           {/* Rating Summary Breakdown */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 mb-6 p-4 bg-app-elevated rounded-2xl border border-stroke-subtle">
             <div className="flex flex-col items-center justify-center sm:border-r border-stroke-subtle sm:pr-4">
-              <span className="text-4xl font-black text-warning">{reviewSummary.ratingAvg.toFixed(1)}</span>
+              <span className="text-4xl font-black text-warning">{formatNumber(reviewSummary.ratingAvg, locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</span>
               <div className="flex text-warning text-lg my-1">
                 {[1, 2, 3, 4, 5].map((n) => (
                   <Star
@@ -770,7 +770,7 @@ export default function ClinicDetailPage() {
                 ))}
               </div>
               <span className="text-xs text-content-secondary font-bangla">
-                {reviewSummary.ratingCount} {isBangla ? 'টি মোট রিভিউ' : 'total reviews'}
+                {formatNumber(reviewSummary.ratingCount, locale)} {isBangla ? 'টি মোট রিভিউ' : 'total reviews'}
               </span>
             </div>
 
@@ -780,7 +780,7 @@ export default function ClinicDetailPage() {
                 const pct = reviewSummary.ratingCount > 0 ? (count / reviewSummary.ratingCount) * 100 : 0;
                 return (
                   <div key={star} className="flex items-center gap-2 text-xs font-bangla">
-                    <span className="w-6 text-content-secondary font-bold">{star} <Star className="inline-block h-[1em] w-[1em] align-[-0.125em] fill-current" aria-hidden="true" /></span>
+                    <span className="w-6 text-content-secondary font-bold">{formatNumber(star, locale)} <Star className="inline-block h-[1em] w-[1em] align-[-0.125em] fill-current" aria-hidden="true" /></span>
                     <div className="flex-1 h-2 bg-app-elevated rounded-full overflow-hidden">
                       <div className="h-full bg-star rounded-full" style={{ width: `${pct}%` }} />
                     </div>
@@ -885,7 +885,7 @@ export default function ClinicDetailPage() {
                 </button>
               ))}
               <span className="text-xs font-bold text-warning ml-2 font-bangla">
-                {reviewRating} / 5
+                {formatNumber(reviewRating, locale)} / 5
               </span>
             </div>
           </div>
@@ -972,7 +972,7 @@ export default function ClinicDetailPage() {
             <p className="text-xs text-content-secondary font-bangla truncate max-w-xs">{clinicName}</p>
             <p className="text-sm font-bold text-accent font-bangla">
               {isBangla ? 'পরামর্শ ফি: ৳' : 'Fee: ৳'}
-              {vets[0]?.consultationFee ?? services[0]?.price ?? 500}
+              {formatNumber(vets[0]?.consultationFee ?? services[0]?.price ?? 500, locale)}
             </p>
           </div>
 

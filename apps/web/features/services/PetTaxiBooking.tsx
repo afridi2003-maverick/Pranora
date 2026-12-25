@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { useLocale } from '@pranora/i18n';
+import { formatNumber, useLocale } from '@pranora/i18n';
 import { Button, Card, Chip, Input } from '@pranora/ui';
 import {
   estimatePetTaxiFare,
@@ -113,8 +113,8 @@ export function PetTaxiBooking() {
         <Card className="p-4 border-stroke-medium bg-app-tinted space-y-2">
           <p className="text-sm font-medium text-accent">
             {isBangla
-              ? `পেট ট্যাক্সি অনুরোধ পাঠানো হয়েছে — আনুমানিক ভাড়া ৳${lastRide.estimatedFareBdt}`
-              : `Pet Taxi requested — Estimated fare ৳${lastRide.estimatedFareBdt}`}
+              ? `পেট ট্যাক্সি অনুরোধ পাঠানো হয়েছে — আনুমানিক ভাড়া ৳${formatNumber(lastRide.estimatedFareBdt, 'bn')}`
+              : `Pet Taxi requested — Estimated fare ৳${formatNumber(lastRide.estimatedFareBdt, 'en')}`}
           </p>
         </Card>
       )}
@@ -182,10 +182,10 @@ export function PetTaxiBooking() {
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-center">
             <div>
-              <label htmlFor="pet-taxi-booking-1" className="block text-xs font-medium text-content-secondary mb-1">
+              <label htmlFor="pet-taxi-booking-3" className="block text-xs font-medium text-content-secondary mb-1">
                 {isBangla ? 'আনুমানিক দূরত্ব (কি.মি.)' : 'Approx. Distance (km)'}
               </label>
-              <Input id="pet-taxi-booking-1"
+              <Input id="pet-taxi-booking-3"
                 type="number"
                 min={1}
                 max={100}
@@ -243,7 +243,7 @@ export function PetTaxiBooking() {
                   {isBangla ? 'আনুমানিক ভাড়া' : 'Estimated Fare'}
                 </p>
                 <p className="text-lg font-bold text-accent">
-                  ৳{estimatedFare}
+                  ৳{formatNumber(estimatedFare, locale)}
                 </p>
               </div>
               <Button type="submit" variant="primary" disabled={isSubmitting}>
@@ -277,7 +277,7 @@ export function PetTaxiBooking() {
                 {ride.pickupAddress} → {ride.dropoffAddress}
               </p>
               <p className="text-xs text-content-secondary">
-                {ride.vehicleType.replace('_', ' ')} • ৳{ride.estimatedFareBdt}
+                {t(`services:petTaxi.vehicle.${ride.vehicleType}`)} • ৳{formatNumber(ride.estimatedFareBdt, locale)}
                 {ride.driverName ? ` • ${ride.driverName}` : ''}
               </p>
             </div>
@@ -288,7 +288,7 @@ export function PetTaxiBooking() {
                   ? 'confirmed'
                   : 'pending'
               }
-              label={ride.status}
+              label={t(`services:petTaxi.status.${ride.status}`)}
             />
           </Card>
         ))}

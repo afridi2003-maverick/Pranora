@@ -37,10 +37,10 @@ Severity: critical, high, medium, low. Status: **fixed**, **blocked** (what is n
 | 25 | `/dashboard/vendor/products` | Type in the product form, then press Escape or click outside | A question before it closes | It asks first and keeps the text | medium | fixed earlier |
 | 26 | `Modal` and `Toast` in `packages/ui` | Tab to the close button in Bangla | Bangla name, 48 px | English name, 32 px | medium | fixed |
 | 27 | Dialogs built by hand on 9 pages | Open one, press Tab and Escape | Focus stays inside, Escape closes | Focus stays on the page behind | medium | fixed. Checked at 360 px: focus goes in, Esc closes, focus returns. The rescue photo pop-up uses the same dialog but was **not tested**, the demo has no photo |
-| 28 | 11 older pages | Use a screen reader on the fields | Every field has a name, ids are unique | Repeated ids and fields without a name | medium | open |
-| 29 | Older pages | Measure buttons and fields | At least 48 px | 16 to 46 px | medium | open |
+| 28 | 11 older pages | Use a screen reader on the fields | Every field has a name, ids are unique | Repeated ids and fields without a name | medium | fixed. Scan finds no repeated id and no field without a name |
+| 29 | Older pages | Measure buttons and fields | At least 48 px | 16 to 46 px | medium | already handled on touch screens: `globals.css` makes buttons and fields 48 px there, which the first scan (mouse) missed. Rescanned with touch, 0 left. With a mouse some stay smaller |
 | 30 | Consumer dashboard | Open in Bangla | Bangla digits | Bangla digits | low | fixed earlier |
-| 31 | Adoption, clinics, map, services, training, sitting, invoice and other older pages | Open in Bangla | Bangla digits | "1 বছর 2 মাস", "মোট 6 টি" and similar | low | open |
+| 31 | Adoption, clinics, map, services, training, sitting, invoice and other older pages | Open in Bangla | Bangla digits | "1 বছর 2 মাস", "মোট 6 টি" and similar | low | fixed. Only codes, phone numbers, emails and text typed by people keep English digits |
 | 32 | About 60 older files | Look at the icons | Icons from `@pranora/ui` | Emoji | low | fixed on the web. All pages scanned at 360 px in Bangla: no emoji left. The mobile app still has some |
-| 33 | Adoption, pet taxi, training, livestock and other older pages | Open in Bangla | Bangla text | "male", "rabbit", "driver_assigned" and similar | low | open |
+| 33 | Adoption, pet taxi, training, livestock and other older pages | Open in Bangla | Bangla text | "male", "rabbit", "driver_assigned" and similar | low | fixed. Names, notes and medicine names stay as people typed them |
 | 34 | Whole web app | Search for `window.confirm` | None | None | low | fixed earlier |

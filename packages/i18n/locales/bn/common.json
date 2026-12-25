@@ -136,5 +136,20 @@
   },
   "labels": {
     "stars": "{{count}} তারা"
+  },
+  "payMethod": {
+    "cash": "নগদ টাকা",
+    "bkash": "বিকাশ",
+    "nagad": "নগদ",
+    "rocket": "রকেট",
+    "card": "কার্ড",
+    "bank_transfer": "ব্যাংক",
+    "sslcommerz": "অনলাইন পেমেন্ট"
+  },
+  "payState": {
+    "paid": "পরিশোধিত",
+    "pending": "অপেক্ষমাণ",
+    "refunded": "রিফান্ড হয়েছে",
+    "failed": "ব্যর্থ"
   }
 }

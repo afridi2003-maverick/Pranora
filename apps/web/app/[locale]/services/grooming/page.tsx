@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { dhakaDay, useLocale } from '@pranora/i18n';
+import { dhakaDay, formatNumber, formatTime, useLocale } from '@pranora/i18n';
 import {
   Card,
   Button,
@@ -165,7 +165,7 @@ function GroomingPageDemo() {
             </div>
             <div className="flex justify-between pt-2 text-base font-bold">
               <span className="text-content-primary">{isBangla ? 'মোট প্রদেয়:' : 'Total Amount:'}</span>
-              <span className="text-accent">৳ {submittedBooking.totalAmount}</span>
+              <span className="text-accent">৳ {formatNumber(submittedBooking.totalAmount, locale)}</span>
             </div>
           </div>
 
@@ -235,10 +235,10 @@ function GroomingPageDemo() {
                     <h3 className="font-bold text-content-primary text-base">
                       {isBangla ? pkg.nameBn : pkg.nameEn}
                     </h3>
-                    <span className="font-bold text-accent text-base">৳ {pkg.basePrice}</span>
+                    <span className="font-bold text-accent text-base">৳ {formatNumber(pkg.basePrice, locale)}</span>
                   </div>
                   <p className="text-xs text-content-secondary mb-3">
-                    {isBangla ? pkg.descriptionBn : pkg.descriptionEn} (<Clock className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {pkg.durationMinutes} min)
+                    {isBangla ? pkg.descriptionBn : pkg.descriptionEn} (<Clock className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {formatNumber(pkg.durationMinutes, locale)} min)
                   </p>
 
                   <div className="space-y-1 pt-2 border-t border-stroke-subtle text-xs text-content-secondary">
@@ -258,7 +258,7 @@ function GroomingPageDemo() {
         {/* Step 2: Pet Size & Addons */}
         <Card className="p-5 border border-stroke-subtle shadow-sm">
           <h2 className="text-lg font-bold text-content-primary mb-3 flex items-center gap-2">
-            <span><Ruler className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span> {isBangla ? '২. প্রাণীর আকার ও অতিরিক্ত সেবা (Addons)' : '2. Pet Size & Add-ons'}
+            <span><Ruler className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span> {isBangla ? '২. প্রাণীর আকার ও অতিরিক্ত সেবা' : '2. Pet Size & Add-ons'}
           </h2>
 
           <div className="mb-4">
@@ -267,9 +267,9 @@ function GroomingPageDemo() {
             </label>
             <div className="grid grid-cols-3 gap-3">
               {[
-                { id: 'small', labelBn: 'ছোট (Small < 5kg)', labelEn: 'Small (<5kg)', surcharge: '+৳0' },
-                { id: 'medium', labelBn: 'মাঝারি (5-15kg)', labelEn: 'Medium (5-15kg)', surcharge: '+৳200' },
-                { id: 'large', labelBn: 'বড় (Large > 15kg)', labelEn: 'Large (>15kg)', surcharge: '+৳400' },
+                { id: 'small', labelBn: 'ছোট (৫ কেজির কম)', labelEn: 'Small (<5kg)', surcharge: 0 },
+                { id: 'medium', labelBn: 'মাঝারি (৫-১৫ কেজি)', labelEn: 'Medium (5-15kg)', surcharge: 200 },
+                { id: 'large', labelBn: 'বড় (১৫ কেজির বেশি)', labelEn: 'Large (>15kg)', surcharge: 400 },
               ].map((s) => (
                 <button
                   type="button"
@@ -282,7 +282,7 @@ function GroomingPageDemo() {
                   }`}
                 >
                   <div className="text-xs font-semibold">{isBangla ? s.labelBn : s.labelEn}</div>
-                  <div className="text-[10px] text-accent font-bold mt-0.5">{s.surcharge}</div>
+                  <div className="text-[10px] text-accent font-bold mt-0.5">+৳{formatNumber(s.surcharge, locale)}</div>
                 </button>
               ))}
             </div>
@@ -290,7 +290,7 @@ function GroomingPageDemo() {
 
           <div>
             <label className="block text-sm font-medium text-content-secondary mb-2">
-              {isBangla ? 'অতিরিক্ত সেবা (Add-ons)' : 'Optional Add-ons'}
+              {isBangla ? 'অতিরিক্ত সেবা' : 'Optional Add-ons'}
             </label>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               {GROOMING_ADDONS.map((addon) => {
@@ -310,7 +310,7 @@ function GroomingPageDemo() {
                     />
                     <div className="text-xs">
                       <div>{isBangla ? addon.nameBn : addon.nameEn}</div>
-                      <div className="text-accent font-bold">+৳ {addon.price}</div>
+                      <div className="text-accent font-bold">+৳ {formatNumber(addon.price, locale)}</div>
                     </div>
                   </label>
                 );
@@ -383,7 +383,7 @@ function GroomingPageDemo() {
               >
                 {['10:00', '11:30', '14:00', '16:00', '18:00'].map((slot) => (
                   <option key={slot} value={slot}>
-                    {slot} ({Number(slot.split(':')[0]) < 12 ? 'AM' : 'PM'})
+                    {formatTime(`${appointmentDate || dhakaDay(1)}T${slot}:00`, locale)}
                   </option>
                 ))}
               </select>
@@ -431,23 +431,23 @@ function GroomingPageDemo() {
           <div className="bg-app-tinted p-4 rounded-xl border border-stroke-medium space-y-2 text-sm">
             <div className="flex justify-between">
               <span className="text-content-secondary">{isBangla ? 'প্যাকেজের মূল মূল্য:' : 'Package Base Price:'}</span>
-              <span className="font-semibold text-content-primary">৳ {priceInfo.basePrice}</span>
+              <span className="font-semibold text-content-primary">৳ {formatNumber(priceInfo.basePrice, locale)}</span>
             </div>
             {priceInfo.sizeSurcharge > 0 && (
               <div className="flex justify-between">
                 <span className="text-content-secondary">{isBangla ? 'আকার অতিরিক্ত চার্জ:' : 'Size Surcharge:'}</span>
-                <span className="font-semibold text-content-primary">৳ {priceInfo.sizeSurcharge}</span>
+                <span className="font-semibold text-content-primary">৳ {formatNumber(priceInfo.sizeSurcharge, locale)}</span>
               </div>
             )}
             {priceInfo.addonsTotal > 0 && (
               <div className="flex justify-between">
-                <span className="text-content-secondary">{isBangla ? 'অতিরিক্ত সেবা (Addons):' : 'Addons Total:'}</span>
-                <span className="font-semibold text-content-primary">৳ {priceInfo.addonsTotal}</span>
+                <span className="text-content-secondary">{isBangla ? 'অতিরিক্ত সেবা:' : 'Addons Total:'}</span>
+                <span className="font-semibold text-content-primary">৳ {formatNumber(priceInfo.addonsTotal, locale)}</span>
               </div>
             )}
             <div className="flex justify-between pt-2 border-t border-stroke-medium font-bold text-base">
               <span className="text-accent">{isBangla ? 'সর্বমোট ফি:' : 'Total Payable:'}</span>
-              <span className="text-accent">৳ {priceInfo.totalAmount}</span>
+              <span className="text-accent">৳ {formatNumber(priceInfo.totalAmount, locale)}</span>
             </div>
           </div>
         </Card>

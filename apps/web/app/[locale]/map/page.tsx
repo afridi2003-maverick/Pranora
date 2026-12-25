@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import dynamic from 'next/dynamic';
-import { useLocale } from '@pranora/i18n';
+import { formatNumber, useLocale } from '@pranora/i18n';
 import {
   Button,
   Chip,
@@ -286,7 +286,7 @@ export default function WebMapPage() {
               setRadiusKm(expansion.nextRadiusKm);
               setAutoExpandNotice(
                 isBangla
-                  ? `${radiusKm} কিমিতে কোনো ক্লিনিক পাওয়া যায়নি, অনুসন্ধান পরিধি বাড়িয়ে ${expansion.nextRadiusKm} কিমি করা হয়েছে`
+                  ? `${formatNumber(radiusKm, 'bn')} কিমিতে কোনো ক্লিনিক পাওয়া যায়নি, অনুসন্ধান পরিধি বাড়িয়ে ${formatNumber(expansion.nextRadiusKm, 'bn')} কিমি করা হয়েছে`
                   : `No clinics found within ${radiusKm} km, automatically expanded search to ${expansion.nextRadiusKm} km`
               );
             }
@@ -458,7 +458,7 @@ export default function WebMapPage() {
 
   // Formats a shop's delivery ETA window (in days) for the current locale.
   const formatEtaDays = (minDays: number, maxDays: number) => {
-    const range = minDays === maxDays ? `${minDays}` : `${minDays}-${maxDays}`;
+    const range = [...new Set([minDays, maxDays])].map((d) => formatNumber(d, locale)).join('-');
     return isBangla ? `${range} দিন` : `${range} day${maxDays > 1 ? 's' : ''}`;
   };
 
@@ -606,7 +606,7 @@ export default function WebMapPage() {
             <span>{isBangla ? 'ফিল্টার' : 'Filters'}</span>
             {activeFilterCount > 0 && (
               <span className="w-5 h-5 bg-app-card text-accent text-[11px] rounded-full flex items-center justify-center font-bold">
-                {activeFilterCount}
+                {formatNumber(activeFilterCount, locale)}
               </span>
             )}
           </button>
@@ -641,7 +641,7 @@ export default function WebMapPage() {
 
           {/* Fee quick filter */}
           <Chip
-            label={maxFee ? (isBangla ? `ফি সর্বোচ্চ ৳${maxFee}` : `Fee ≤ ৳${maxFee}`) : (isBangla ? 'ফি: যেকোনো' : 'Fee: Any')}
+            label={maxFee ? (isBangla ? `ফি সর্বোচ্চ ৳${formatNumber(maxFee, 'bn')}` : `Fee ≤ ৳${formatNumber(maxFee, 'en')}`) : (isBangla ? 'ফি: যেকোনো' : 'Fee: Any')}
             isSelected={maxFee !== null}
             onSelect={() => setMaxFee((prev) => (prev ? null : 500))}
           />
@@ -731,7 +731,7 @@ export default function WebMapPage() {
                 <span>{t('map:responders.layer')}</span>
                 {showResponders && responders.length > 0 && (
                   <span className="ml-0.5 text-[10px] bg-white/25 px-1.5 rounded-full">
-                    {responders.length}
+                    {formatNumber(responders.length, locale)}
                   </span>
                 )}
               </button>
@@ -741,7 +741,7 @@ export default function WebMapPage() {
           {/* MAP-8 Radius Slider Controls */}
           <div className="flex flex-wrap items-center gap-2 bg-app-elevated px-3 py-1 rounded-xl border border-stroke-subtle">
             <span className="text-[11px] font-bangla font-semibold text-content-secondary">
-              <Ruler className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {isBangla ? 'অনুসন্ধান পরিধি:' : 'Search Radius:'} <strong className="text-accent">{radiusKm} km</strong>
+              <Ruler className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {isBangla ? 'অনুসন্ধান পরিধি:' : 'Search Radius:'} <strong className="text-accent">{formatNumber(radiusKm, locale)} km</strong>
             </span>
             <div className="flex flex-wrap items-center gap-1">
               {RADIUS_TIERS_KM.map((tier) => (
@@ -754,7 +754,7 @@ export default function WebMapPage() {
                       : 'bg-app-card text-content-secondary hover:bg-app-elevated'
                   }`}
                 >
-                  {tier}k
+                  {formatNumber(tier, locale)} {isBangla ? 'কিমি' : 'km'}
                 </button>
               ))}
             </div>
@@ -808,11 +808,11 @@ export default function WebMapPage() {
           <div className="px-4 py-3 bg-app-elevated border-b border-stroke-subtle flex items-center justify-between text-xs font-bangla text-content-secondary">
             <span>
               {isBangla
-                ? `কাছাকাছি ${displayedClinics.length}টি ক্লিনিক পাওয়া গেছে (দূরত্ব অনুযায়ী সাজানো)`
+                ? `কাছাকাছি ${formatNumber(displayedClinics.length, 'bn')}টি ক্লিনিক পাওয়া গেছে (দূরত্ব অনুযায়ী সাজানো)`
                 : `Found ${displayedClinics.length} clinics nearby (sorted by distance)`}
             </span>
             <span className="text-[11px] text-accent font-semibold">
-              ● {displayedClinics.filter((c) => c.isOpenNow).length} {isBangla ? 'এখন খোলা' : 'open now'}
+              ● {formatNumber(displayedClinics.filter((c) => c.isOpenNow).length, locale)} {isBangla ? 'এখন খোলা' : 'open now'}
             </span>
           </div>
 
@@ -848,7 +848,10 @@ export default function WebMapPage() {
                 const isSelected = clinic.locationId === selectedClinicId;
                 const name = (isBangla ? clinic.nameBn : clinic.nameEn) || clinic.nameEn;
                 const address = (isBangla ? clinic.addressBn : clinic.addressEn) || clinic.addressEn;
-                const distanceKm = (clinic.distanceM / 1000).toFixed(1);
+                const distanceKm = formatNumber(clinic.distanceM / 1000, locale, {
+                  minimumFractionDigits: 1,
+                  maximumFractionDigits: 1,
+                });
 
                 return (
                   <div
@@ -908,13 +911,13 @@ export default function WebMapPage() {
                     {/* Stats row — delivery info for shops, consultation fee for clinics */}
                     <div className="flex items-center gap-3 text-xs font-bangla text-content-secondary mt-2 pt-2 border-t border-stroke-subtle">
                       <span className="text-warning font-bold flex items-center gap-1">
-                        <Star className="inline-block h-[1em] w-[1em] align-[-0.125em] fill-current" aria-hidden="true" /> {clinic.ratingAvg.toFixed(1)} ({clinic.ratingCount})
+                        <Star className="inline-block h-[1em] w-[1em] align-[-0.125em] fill-current" aria-hidden="true" /> {formatNumber(clinic.ratingAvg, locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} ({formatNumber(clinic.ratingCount, locale)})
                       </span>
                       {clinic.type === 'pet_shop' && clinic.delivery ? (
                         <>
                           <span>•</span>
                           <span className="text-accent font-semibold flex items-center gap-1">
-                            <Truck className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> ৳{clinic.delivery.feeFrom}
+                            <Truck className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> ৳{formatNumber(clinic.delivery.feeFrom, locale)}
                           </span>
                           <span>•</span>
                           <span className="text-content-secondary flex items-center gap-1">
@@ -926,7 +929,7 @@ export default function WebMapPage() {
                           <span>•</span>
                           <span className="text-accent font-semibold">
                             {isBangla ? 'পরামর্শ ফি: ৳' : 'Fee: ৳'}
-                            {clinic.feeFrom ?? 500}
+                            {formatNumber(clinic.feeFrom ?? 500, locale)}
                           </span>
                           {clinic.offersHomeVisit && (
                             <>
@@ -1052,7 +1055,7 @@ export default function WebMapPage() {
                     {isBangla ? selectedClinic.nameBn ?? selectedClinic.nameEn : selectedClinic.nameEn}
                   </h4>
                   <span className="text-xs bg-app-tinted text-accent font-bold px-1.5 py-0.5 rounded font-bangla shrink-0">
-                    {(selectedClinic.distanceM / 1000).toFixed(1)} km
+                    {formatNumber((selectedClinic.distanceM / 1000), locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} {isBangla ? 'কিমি' : 'km'}
                   </span>
                 </div>
                 <p className="text-xs text-content-secondary font-bangla truncate mb-2">
@@ -1062,7 +1065,7 @@ export default function WebMapPage() {
                 {/* Delivery summary for shops (MAP P1.5) */}
                 {selectedClinic.type === 'pet_shop' && selectedClinic.delivery && (
                   <div className="flex items-center gap-2 text-[11px] font-bangla text-content-secondary mb-3">
-                    <span className="text-accent font-semibold"><Truck className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> ৳{selectedClinic.delivery.feeFrom}</span>
+                    <span className="text-accent font-semibold"><Truck className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> ৳{formatNumber(selectedClinic.delivery.feeFrom, locale)}</span>
                     <span>•</span>
                     <span><Clock className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {formatEtaDays(selectedClinic.delivery.etaMinDays, selectedClinic.delivery.etaMaxDays)}</span>
                     <span>•</span>
@@ -1210,7 +1213,7 @@ export default function WebMapPage() {
                     className="rounded text-accent focus:ring-stroke-focus w-4 h-4"
                   />
                   <span className="font-medium text-content-primary">
-                    {isBangla ? 'এখন খোলা (Open Now)' : 'Open Now'}
+                    {isBangla ? 'এখন খোলা' : 'Open Now'}
                   </span>
                 </label>
 
@@ -1246,7 +1249,7 @@ export default function WebMapPage() {
                     className="rounded text-accent focus:ring-stroke-focus w-4 h-4"
                   />
                   <span className="font-medium text-content-primary">
-                    <House className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {isBangla ? 'বাসায় ডাক্তার সেবা (Home Visit)' : 'Home Vet Visit Available'}
+                    <House className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {isBangla ? 'বাসায় ডাক্তার সেবা' : 'Home Vet Visit Available'}
                   </span>
                 </label>
               </div>

@@ -48,7 +48,7 @@ export function AdoptionDetailModal<T extends AdoptionListingPreview = AdoptionL
   isSaved = false,
   onReport,
 }: AdoptionDetailModalProps<T>) {
-  const { isBangla } = useLocale();
+  const { t, isBangla } = useLocale();
   const [activePhotoIdx, setActivePhotoIdx] = useState(0);
   const [isReportOpen, setIsReportOpen] = useState(false);
 
@@ -123,7 +123,7 @@ export function AdoptionDetailModal<T extends AdoptionListingPreview = AdoptionL
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 p-3 rounded-xl bg-app-elevated border border-stroke-subtle text-xs">
           <div>
             <span className="text-content-secondary block">{isBangla ? 'প্রজাতি' : 'Species'}</span>
-            <span className="font-bold text-content-primary capitalize">{listing.species}</span>
+            <span className="font-bold text-content-primary capitalize">{t(`pets:species.${listing.species}`)}</span>
           </div>
           <div>
             <span className="text-content-secondary block">{isBangla ? 'বয়স' : 'Age'}</span>

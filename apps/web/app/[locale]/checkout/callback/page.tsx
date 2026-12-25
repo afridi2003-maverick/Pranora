@@ -11,7 +11,7 @@
 import React, { Suspense, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { useLocale } from '@pranora/i18n';
+import { formatNumber, useLocale } from '@pranora/i18n';
 import { Button, Card, CheckCircle2, Hourglass, Pause, AlertTriangle } from '@pranora/ui';
 import { LoadGate } from '../../../../components/LoadGate';
 import { useLiveData } from '../../../../hooks/useLiveData';
@@ -112,7 +112,7 @@ function PaymentResultContent() {
                   <dt className="text-content-secondary">
                     {t(outcome === 'paid' ? 'booking:online.amountPaid' : 'booking:online.amountDue')}
                   </dt>
-                  <dd className="font-bold text-content-primary">৳{payment.amount}</dd>
+                  <dd className="font-bold text-content-primary">৳{formatNumber(payment.amount, locale)}</dd>
                 </div>
               </dl>
             </>
