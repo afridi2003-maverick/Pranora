@@ -134,5 +134,13 @@
     "holidayNotePlaceholder": "e.g. Eid-ul-Fitr, Shab-e-Barat, Clinic Renovation",
     "delete": "Delete",
     "noExceptions": "No upcoming holidays or closed dates configured."
+  },
+  "documents": {
+    "label": "Trade licence or BVC certificate",
+    "shelterLabel": "Registration or approval document",
+    "help": "PDF or photo, up to 5 MB each, 5 at most. Only you and the admins can see them.",
+    "failed": "{{name}} could not be added. Use a PDF, JPG, PNG or WebP file under 5 MB.",
+    "remove": "Remove {{name}}",
+    "uploadFailed": "The documents were not uploaded, so nothing was sent. Please try again."
   }
 }

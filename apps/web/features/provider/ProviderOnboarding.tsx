@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { formatNumber, useLocale } from '@pranora/i18n';
 import { Button, Card, Input, Textarea, ProgressBar, Check, Clock } from '@pranora/ui';
-import { listSellableServices, registerProvider, type ServiceOption } from '@pranora/api';
+import { listSellableServices, registerProvider, storeDocuments, type ServiceOption } from '@pranora/api';
 import {
   bdPhoneRegex,
   normalizeBdPhoneInput,
@@ -14,6 +14,7 @@ import {
 import { useLiveData } from '../../hooks/useLiveData';
 import { useSession } from '../../hooks/useSession';
 import { getCurrentCoords } from '../../lib/geolocation';
+import { DocumentField } from './DocumentField';
 
 const PROVIDER_TYPES: { id: ProviderType; labelEn: string; labelBn: string }[] = [
   { id: 'vet_clinic', labelEn: 'Veterinary Clinic', labelBn: 'ভেটেরিনারি ক্লিনিক' },
@@ -100,8 +101,7 @@ export function ProviderOnboarding() {
   const [newServicePrice, setNewServicePrice] = useState('');
 
   // Step 5: Documents
-  const [docUrl, setDocUrl] = useState('');
-  const [documents, setDocuments] = useState<string[]>([]);
+  const [files, setFiles] = useState<File[]>([]);
 
   const toggleSpecies = (id: string) => {
     if (speciesTreated.includes(id)) {
@@ -140,13 +140,6 @@ export function ProviderOnboarding() {
     setLongitude(coords.lng.toFixed(6));
   };
 
-  const handleAddDoc = () => {
-    if (docUrl.trim()) {
-      setDocuments([...documents, docUrl.trim()]);
-      setDocUrl('');
-    }
-  };
-
   const handleSubmit = async () => {
     setSubmitting(true);
     setErrorMessage(null);
@@ -175,7 +168,7 @@ export function ProviderOnboarding() {
         isClosed: h.isClosed,
       })),
       services,
-      documents,
+      documents: [],
     };
 
     try {
@@ -184,6 +177,12 @@ export function ProviderOnboarding() {
         return;
       }
       if (isLive) {
+        try {
+          payload.documents = await storeDocuments(supabase, files);
+        } catch {
+          setErrorMessage(t('provider:documents.uploadFailed'));
+          return;
+        }
         await registerProvider(supabase, payload);
       }
       setSubmitted(true);
@@ -571,30 +570,11 @@ export function ProviderOnboarding() {
               {isBangla ? '৫. ডকুমেন্টস ও যাচাইকরণ' : '5. Verification Documents'}
             </h2>
 
-            <div className="space-y-2">
-              <label htmlFor="provider-onboarding-3" className="text-sm font-medium text-content-primary block">
-                {isBangla ? 'ট্রেড লাইসেন্স বা পেশাগত সার্টিফিকেটের লিংক:' : 'Trade License / BVC Certificate URLs:'}
-              </label>
-              <div className="flex gap-2">
-                <input id="provider-onboarding-3"
-                  type="url"
-                  placeholder="https://example.com/license.pdf"
-                  value={docUrl}
-                  onChange={(e) => setDocUrl(e.target.value)}
-                  className="flex-1 text-sm px-3 py-2 border rounded-md"
-                />
-                <Button variant="secondary" onClick={handleAddDoc}>
-                  {isBangla ? 'যোগ' : 'Add'}
-                </Button>
-              </div>
-              {documents.length > 0 && (
-                <ul className="text-xs text-content-secondary list-disc pl-5 space-y-1">
-                  {documents.map((d, i) => (
-                    <li key={i} className="truncate">{d}</li>
-                  ))}
-                </ul>
-              )}
-            </div>
+            <DocumentField
+              label={t('provider:documents.label')}
+              files={files}
+              onChange={setFiles}
+            />
 
             <div className="bg-app-elevated p-4 rounded-lg space-y-2 text-sm mt-4">
               <div className="flex justify-between">

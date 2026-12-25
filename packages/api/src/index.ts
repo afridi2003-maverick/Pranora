@@ -1,6 +1,7 @@
 export * from './client';
 export * from './auth';
 export * from './auth/access';
+export * from './documents';
 export * from './notifications';
 export * from './payments';
 export * from './admin';

@@ -41,6 +41,9 @@ export const emailSchema = z.string().trim().email({
   message: 'Must be a valid email address',
 });
 
+/** Where an uploaded paper is kept in the private `documents` bucket. */
+export const documentPathSchema = z.string().regex(/^[0-9a-f-]{36}\/[^/]+$/);
+
 export const coordinateSchema = z.object({
   lat: z.number().min(-90).max(90),
   lng: z.number().min(-180).max(180),

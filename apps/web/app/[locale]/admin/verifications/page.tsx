@@ -10,6 +10,8 @@ import React, { useState } from 'react';
 import { formatNumber, formatRelativeDate, useLocale, type Locale } from '@pranora/i18n';
 import { Button, Card, Chip, FileText, Modal, Textarea, User } from '@pranora/ui';
 import {
+  getDocumentLink,
+  isStoredDocument,
   listPendingProviders,
   listPendingRoleRequests,
   type VerifiableRole,
@@ -200,6 +202,29 @@ interface ProviderDocCardProps {
 
 function ProviderDocCard({ doc, locale, onAction }: ProviderDocCardProps) {
   const { t } = useLocale();
+  const { supabase, isLive } = useSession();
+  const { showToast } = useToast();
+  const [opening, setOpening] = useState(false);
+  const hasFile = isLive && isStoredDocument(doc.file_path);
+
+  async function openFile() {
+    // Opened before the wait, or the browser would block it as a pop-up.
+    const tab = window.open('', '_blank');
+    if (tab) tab.opener = null;
+    setOpening(true);
+    try {
+      const link = await getDocumentLink(supabase, doc.file_path);
+      if (tab) tab.location.replace(link);
+      else window.location.assign(link);
+    } catch (err) {
+      console.error('Document was not opened', err);
+      tab?.close();
+      showToast({ type: 'warning', message: t('dash-admin:documents.openFailed') });
+    } finally {
+      setOpening(false);
+    }
+  }
+
   const isBn = locale === 'bn';
   const provName = isBn
     ? (doc.provider_name_bn ?? doc.provider_name_en)
@@ -235,18 +260,20 @@ function ProviderDocCard({ doc, locale, onAction }: ProviderDocCardProps) {
             {isBn ? 'জমা দেওয়া হয়েছে:' : 'Submitted:'}{' '}
             {formatRelativeDate(doc.created_at, locale)}
           </p>
-          {/* No storage bucket holds these files yet, so there is nothing a link could open. */}
           <Button
             variant="secondary"
             size="sm"
-            disabled
-            aria-describedby={`doc-${doc.id}-unavailable`}
+            disabled={!hasFile || opening}
+            onClick={() => void openFile()}
+            aria-describedby={hasFile ? undefined : `doc-${doc.id}-unavailable`}
           >
-            {isBn ? 'ডকুমেন্ট দেখুন' : 'View Document'}
+            {t('dash-admin:documents.view')}
           </Button>
-          <p id={`doc-${doc.id}-unavailable`} className="mt-1 text-sm text-warning">
-            {t('dash-admin:documents.unavailable')}
-          </p>
+          {!hasFile && (
+            <p id={`doc-${doc.id}-unavailable`} className="mt-1 text-sm text-warning">
+              {t('dash-admin:documents.unavailable')}
+            </p>
+          )}
         </div>
 
         <div className="flex w-full flex-wrap gap-2 sm:w-auto">

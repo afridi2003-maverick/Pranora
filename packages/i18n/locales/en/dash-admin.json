@@ -184,7 +184,9 @@
     }
   },
   "documents": {
-    "unavailable": "The file cannot be opened here yet. Check the original before you approve."
+    "unavailable": "No file was uploaded here. Check the original before you approve.",
+    "view": "View document",
+    "openFailed": "The document could not be opened. Please try again."
   },
   "verify": {
     "approveRole": "{{name}} will get the requested role on Pranora.",

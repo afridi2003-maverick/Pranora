@@ -4,9 +4,10 @@ import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { formatNumber, useLocale } from '@pranora/i18n';
 import { Button, Card, Input, Textarea, ProgressBar, Check } from '@pranora/ui';
-import { registerShelter } from '@pranora/api';
+import { registerShelter, storeDocuments } from '@pranora/api';
 import type { ShelterOnboardingInput } from '@pranora/validation';
 import { useSession } from '../../hooks/useSession';
+import { DocumentField } from '../provider/DocumentField';
 import { DHAKA_DISTRICT_ID, districtOptions, divisionOfDistrict } from '../../lib/districts';
 
 const ALL_SPECIES = [
@@ -42,15 +43,7 @@ export function ShelterOnboarding() {
   const [capacity, setCapacity] = useState<number>(50);
   const [supportedSpecies, setSupportedSpecies] = useState<string[]>(['dog', 'cat']);
   const [emergencyIntake, setEmergencyIntake] = useState(true);
-  const [docUrl, setDocUrl] = useState('');
-  const [documents, setDocuments] = useState<string[]>([]);
-
-  const handleAddDoc = () => {
-    if (docUrl.trim()) {
-      setDocuments([...documents, docUrl.trim()]);
-      setDocUrl('');
-    }
-  };
+  const [files, setFiles] = useState<File[]>([]);
 
   const toggleSpecies = (speciesId: string) => {
     if (supportedSpecies.includes(speciesId)) {
@@ -82,10 +75,18 @@ export function ShelterOnboarding() {
         capacity: Number(capacity) || 50,
         supportedSpecies: supportedSpecies as any,
         emergencyIntake,
-        documents,
+        documents: [],
       };
 
-      if (isLive) await registerShelter(supabase, payload);
+      if (isLive) {
+        try {
+          payload.documents = await storeDocuments(supabase, files);
+        } catch {
+          setErrorMessage(t('provider:documents.uploadFailed'));
+          return;
+        }
+        await registerShelter(supabase, payload);
+      }
       setSubmitted(true);
     } catch {
       setErrorMessage(t('common:load.actionFailed'));
@@ -286,34 +287,11 @@ export function ShelterOnboarding() {
               </label>
             </div>
 
-            <div className="space-y-2">
-              <label htmlFor="shelter-onboarding-2" className="text-sm font-medium text-content-primary block">
-                {isBn
-                  ? 'নিবন্ধন / অনুমোদন ডকুমেন্টস (লিংক)'
-                  : 'Registration / License Document URLs'}
-              </label>
-              <div className="flex gap-2">
-                <input id="shelter-onboarding-2"
-                  type="url"
-                  placeholder="https://example.com/shelter-license.pdf"
-                  value={docUrl}
-                  onChange={(e) => setDocUrl(e.target.value)}
-                  className="flex-1 px-3 py-2 border rounded-md text-sm"
-                />
-                <Button variant="secondary" onClick={handleAddDoc}>
-                  {isBn ? 'যোগ করুন' : 'Add'}
-                </Button>
-              </div>
-              {documents.length > 0 && (
-                <ul className="text-xs text-content-secondary list-disc pl-5 space-y-1">
-                  {documents.map((d, i) => (
-                    <li key={i} className="truncate">
-                      {d}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
+            <DocumentField
+              label={t('provider:documents.shelterLabel')}
+              files={files}
+              onChange={setFiles}
+            />
           </div>
         )}
 
