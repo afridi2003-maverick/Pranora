@@ -299,6 +299,9 @@ export async function getBookingById(
   return toBookingDetails(data);
 }
 
+/** `max_rows` in supabase/config.toml. */
+const MAX_ROWS = 1000;
+
 /**
  * Lists bookings for the currently authenticated owner
  */
@@ -314,12 +317,23 @@ export async function listUserBookings(
   const userId = auth.session?.user.id;
   if (!userId) throw new Error('Authentication required');
 
+  // The database answers with at most 1,000 rows, so a list without a limit is read in parts
+  if (!params?.limit) {
+    const all: BookingDetails[] = [];
+    for (;;) {
+      const part = await listUserBookings(client, { ...params, limit: MAX_ROWS, offset: all.length });
+      all.push(...part);
+      if (part.length < MAX_ROWS) return all;
+    }
+  }
+
   // Clinic staff can also read their clinic's bookings, so ask only for the person's own
   let query = client
     .from('bookings')
     .select(BOOKING_SELECT)
     .eq('owner_id', userId)
-    .order('starts_at', { ascending: false });
+    .order('starts_at', { ascending: false })
+    .order('id');
 
   if (params?.status) {
     query = query.eq('status', params.status);

@@ -29,7 +29,7 @@ Severity: critical, high, medium, low. Status: **fixed**, **blocked** (what is n
 | 17 | `/admin/users`, `/admin/content`, `/superadmin/audit` | Remove the last item on the last page | The page before it opens | An empty list with "page 3 of 1" | medium | fixed for users and content. Audit entries are never removed, so that list cannot become empty |
 | 18 | `/admin/moderation` | Have more than 20 reports | All can be reached | Pages of 20, counted by the database | medium | fixed earlier |
 | 19 | `/provider/bookings` | Have more than 1000 bookings | All can be reached | Pages of 20 | medium | fixed earlier |
-| 20 | `/bookings` | Have more than 1000 bookings of your own | All are listed | The database stops at 1000 | low | open |
+| 20 | `/bookings` | Have more than 1000 bookings of your own | All are listed | The database stops at 1000 | low | fixed |
 | 21 | Doctor pages | Own two clinics | Choose which one to work with | Always the oldest clinic | medium | open |
 | 22 | `/admin/verifications`, role | Reject a role with a reason | The person can read the reason | It is sent in the notification | medium | fixed earlier |
 | 23 | `/admin/verifications`, document | Reject a document with a reason | The person can read the reason | It is saved, but nobody is told and no page shows it | medium | open |
