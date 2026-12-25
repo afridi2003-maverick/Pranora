@@ -1197,7 +1197,7 @@ Toggles saved/favorite status of an adoption listing for the authenticated user.
 | `adoption_favorites` | Own | Own |
 | `content_reports` | Reporter (own); admins | Any logged-in user inserts; admins update |
 | `articles` | Public | Admins |
-| `ai_conversations`, `ai_messages` | Own | Own (inserts via `ai-chat` Edge Function) |
+| `ai_conversations`, `ai_messages` | Own | Own (not used yet: the chat is not stored) |
 | `call_sessions` | Caller and callee; admins | Only through `join_call` and `leave_call`; recording consent only by each participant for their own flag |
 | `audit_logs` | Admins | Triggers and server only; update/delete revoked for every API role |
 | `app_settings` | Signed-in users | Super admins |

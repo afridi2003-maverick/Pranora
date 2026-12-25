@@ -10,6 +10,7 @@ export * from './adoption.ts';
 export * from './services.ts';
 export * from './health.ts';
 export * from './ai.ts';
+export * from './assistant.ts';
 export * from './moderation.ts';
 export * from './tips.ts';
 export * from './sitting.ts';

@@ -1,5 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { verifyProviderDocument, verifyRoleRequest, type VerifiableRole } from '@pranora/api';
+import {
+  verifyProviderDocument,
+  verifyRoleRequest,
+  type TypedSupabaseClient,
+  type VerifiableRole,
+} from '@pranora/api';
 import {
   badRequest,
   isUuid,
@@ -22,15 +27,17 @@ export async function POST(req: NextRequest) {
   if (action !== 'approve' && action !== 'reject') return badRequest('Invalid action.');
 
   const decision = { action, adminId: ctx.adminUser.id, note: note || undefined } as const;
+  const asAdmin = ctx.asUser as unknown as TypedSupabaseClient;
+  const server = ctx.supabaseAdmin as unknown as TypedSupabaseClient;
   try {
-    // `asUser`: the change itself is still checked by the database as this admin
+    // `asAdmin`: the change itself is still checked by the database as this admin
     if (isUuid(documentId)) {
-      await verifyProviderDocument(ctx.asUser, { ...decision, documentId }, ctx.supabaseAdmin);
+      await verifyProviderDocument(asAdmin, { ...decision, documentId }, server);
     } else if (isUuid(userId) && ROLES.includes(role as VerifiableRole)) {
       await verifyRoleRequest(
-        ctx.asUser,
+        asAdmin,
         { ...decision, userId, role: role as VerifiableRole },
-        ctx.supabaseAdmin
+        server
       );
     } else {
       return badRequest('Invalid request.');

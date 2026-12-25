@@ -14,11 +14,19 @@ import {
   STRAY_ANIMAL,
   type AssistantLink,
 } from './services.ts';
+import type { AIAssessment } from './assessment.ts';
 
 export type { HandoffClinicPreview, HandoffData };
 export * from './voice.ts';
 export * from './kb/faqs.ts';
-export { answerServiceQuestion, listServiceAnswers, type AssistantLink } from './services.ts';
+export { answerServiceQuestion, getServiceLinks, listServiceAnswers, type AssistantLink } from './services.ts';
+export {
+  cleanAssessment,
+  hideContactDetails,
+  removeUnsafeAdvice,
+  type AIAssessment,
+  type AssessmentUrgency,
+} from './assessment.ts';
 export { retrieve, type RetrievalHit } from './kb/retrieve.ts';
 export { isSafeAnswer, findProhibitedContent } from './kb/safety.ts';
 export type { KbPassage, KbLocale, KbIndex } from './kb/types.ts';
@@ -72,7 +80,19 @@ export interface AIMessageRow {
   handoff_data?: HandoffData | null;
   /** Pages of the app that do what the answer describes. */
   links?: AssistantLink[] | null;
+  /** The photo sent with a question. Kept in the open chat only, never stored. */
+  photo?: string | null;
+  assessment?: AIAssessment | null;
   created_at: string;
+}
+
+/** What /api/assistant returns. */
+export interface AssistantAnswer {
+  reply: string;
+  assessment: AIAssessment | null;
+  emergency: boolean;
+  showClinics: boolean;
+  links: AssistantLink[];
 }
 
 export interface PetContextInfo {

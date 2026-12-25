@@ -270,6 +270,12 @@ export function getRescueLink(locale: 'bn' | 'en'): AssistantLink[] {
   return localize([LINK.rescue], locale);
 }
 
+/** Links for the service ids the AI model chose. Unknown ids are ignored. */
+export function getServiceLinks(ids: string[], locale: 'bn' | 'en'): AssistantLink[] {
+  const links = TOPICS.filter((t) => ids.includes(t.id)).flatMap((t) => t.links);
+  return localize([...new Set(links)].slice(0, 3), locale);
+}
+
 /** Answers a question about using Pranora, or null when it is about something else. */
 export function answerServiceQuestion(prompt: string, locale: 'bn' | 'en'): ServiceAnswer | null {
   const text = prompt.normalize('NFC').toLowerCase().trim();

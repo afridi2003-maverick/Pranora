@@ -117,5 +117,6 @@ export {
   Bone,
   Bandage,
   School,
+  Camera,
   type LucideIcon,
 } from 'lucide-react';

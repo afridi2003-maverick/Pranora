@@ -236,15 +236,15 @@ The MVP is cash only (PAY-1, cash at clinic). Online payment — bKash, Nagad, R
 ## 11. AI Assistant & Calls (P1)
 
 ### 11.1 AI assistant (chat & voice)
-- Clients never call the LLM directly. Edge Function `ai-chat` receives the message, adds a system prompt and (only if `share_pet_context`) the pet's species and age — never phone numbers, addresses or owner names.
+- Clients never call the LLM directly. The route `POST /api/assistant` (signed-in people only, with limits per person and per day) sends the message, an optional photo and (only if `share_pet_context`) the pet's species and age to Claude — never phone numbers, addresses or owner names. The browser removes the location from a photo. Pranora stores neither messages nor photos. Without `ANTHROPIC_API_KEY`, in demo mode or when Claude fails, the built-in rules answer instead.
 - Guardrails (system prompt + server-side checks, tested with a fixed bn/en eval set before release):
-  - No diagnosis, no medicine names or doses, no prescriptions — answers general care only.
+  - Possible causes only, never a confirmed diagnosis. No recommended medicines, doses or prescriptions. `removeUnsafeAdvice` in `packages/api/src/ai/assessment.ts` removes such sentences from every model answer.
   - Emergency-sign classifier (breathing trouble, seizures, bleeding, poisoning, trauma …) runs before the LLM; if triggered it returns a fixed bilingual "এখনই ভেটের কাছে যান" message + emergency map link, and sets `emergency_flag`.
   - Always identifies itself as AI; never claims to be human.
   - Never asks for passwords, OTPs or payment details; such input is masked before storage.
   - Tools exposed to the model are read-only (`nearby_clinics`, `available_slots`) plus `propose_booking`, which only returns a draft. The client shows it and calls `create_booking` itself after the user taps **হ্যাঁ / Yes**. The AI never says "booked" until `create_booking` succeeds.
   - Low confidence or user request → hand-off: clinic call button or support (`handoff_flag`).
-- Voice (AI-6): push-to-talk audio → Bangla STT → same `ai-chat` pipeline → TTS reply. Ships only if Bangla STT/TTS quality is acceptable.
+- Voice (AI-6): push-to-talk audio → Bangla STT → same pipeline → TTS reply. Ships only if Bangla STT/TTS quality is acceptable.
 - Every chat shows "এটি চিকিৎসকের পরামর্শের বিকল্প নয় / This is not a substitute for a vet".
 
 ### 11.2 Owner–vet calls
@@ -271,7 +271,6 @@ Most reads/writes go through the Supabase client with RLS. Logic that must be tr
 | `send-sms`, `send-reminders`, `rescue-alert`, `send-followups` | Notifications |
 | `media-process` | Strip EXIF/GPS from uploaded photos, resize |
 | `verify-provider` | Admin approval workflow (vets, shelters, rescuers, listers) |
-| `ai-chat` | AI assistant with guardrails (P1) |
 | `calls-create` | Owner–vet audio/video call rooms (P1) |
 | `generate-health-pdf` | Bilingual health record export |
 
@@ -325,7 +324,7 @@ SUPABASE_SERVICE_ROLE_KEY=        # Edge Functions only
 SSLCOMMERZ_STORE_ID=
 SSLCOMMERZ_STORE_PASSWORD=
 SMS_API_KEY=
-AI_API_KEY=                       # Edge Functions only (P1)
+ANTHROPIC_API_KEY=                # AI assistant; web server only
 TURN_URLS=                        # Relay for calls, optional; web server only
 TURN_USERNAME=
 TURN_CREDENTIAL=
