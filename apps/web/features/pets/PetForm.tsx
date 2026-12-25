@@ -157,10 +157,10 @@ export function PetForm({
           </div>
 
           <div>
-            <label htmlFor="pet-form-1" className="block text-sm font-medium text-content-primary mb-1">
+            <label htmlFor="pet-form-3" className="block text-sm font-medium text-content-primary mb-1">
               {t('pets:fields.breed')}
             </label>
-            <Select id="pet-form-1"
+            <Select id="pet-form-3"
               value={breedId?.toString() ?? ''}
               onChange={(e) => setBreedId(e.target.value ? parseInt(e.target.value, 10) : null)}
               options={[
@@ -176,10 +176,10 @@ export function PetForm({
 
         {!breedId && (
           <div>
-            <label htmlFor="pet-form-2" className="block text-sm font-medium text-content-secondary mb-1">
+            <label htmlFor="pet-form-4" className="block text-sm font-medium text-content-secondary mb-1">
               {locale === 'bn' ? 'জাতের নাম (যদি তালিকায় না থাকে)' : 'Custom Breed (if not in list)'}
             </label>
-            <Input id="pet-form-2"
+            <Input id="pet-form-4"
               value={breedOther}
               onChange={(e) => setBreedOther(e.target.value)}
               placeholder={locale === 'bn' ? 'যেমন: দেশি মিক্স' : 'e.g. Deshi Mix'}
@@ -191,10 +191,10 @@ export function PetForm({
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
-            <label htmlFor="pet-form-3" className="block text-sm font-medium text-content-primary mb-1">
+            <label htmlFor="pet-form-5" className="block text-sm font-medium text-content-primary mb-1">
               {t('pets:fields.gender')}
             </label>
-            <Select id="pet-form-3"
+            <Select id="pet-form-5"
               value={gender}
               onChange={(e) => setGender(e.target.value as PetGender)}
               options={[
@@ -206,10 +206,10 @@ export function PetForm({
           </div>
 
           <div>
-            <label htmlFor="pet-form-4" className="block text-sm font-medium text-content-primary mb-1">
+            <label htmlFor="pet-form-6" className="block text-sm font-medium text-content-primary mb-1">
               {t('pets:fields.weight')}
             </label>
-            <Input id="pet-form-4"
+            <Input id="pet-form-6"
               type="number"
               step="0.1"
               value={weightKg}
@@ -222,10 +222,10 @@ export function PetForm({
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
-            <label htmlFor="pet-form-5" className="block text-sm font-medium text-content-primary mb-1">
+            <label htmlFor="pet-form-7" className="block text-sm font-medium text-content-primary mb-1">
               {t('pets:fields.birthDate')}
             </label>
-            <Input id="pet-form-5"
+            <Input id="pet-form-7"
               type="date"
               value={dob}
               onChange={(e) => setDob(e.target.value)}
@@ -245,10 +245,10 @@ export function PetForm({
           </div>
 
           <div>
-            <label htmlFor="pet-form-6" className="block text-sm font-medium text-content-primary mb-1">
+            <label htmlFor="pet-form-8" className="block text-sm font-medium text-content-primary mb-1">
               {t('pets:fields.color')}
             </label>
-            <Input id="pet-form-6"
+            <Input id="pet-form-8"
               value={color}
               onChange={(e) => setColor(e.target.value)}
               placeholder={locale === 'bn' ? 'যেমন: সাদা-কালো' : 'e.g. White & Black'}
@@ -259,10 +259,10 @@ export function PetForm({
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
-            <label htmlFor="pet-form-7" className="block text-sm font-medium text-content-primary mb-1">
+            <label htmlFor="pet-form-9" className="block text-sm font-medium text-content-primary mb-1">
               {t('pets:fields.microchipId')}
             </label>
-            <Input id="pet-form-7"
+            <Input id="pet-form-9"
               value={microchip}
               onChange={(e) => setMicrochip(e.target.value)}
               placeholder="ID #"
@@ -271,10 +271,10 @@ export function PetForm({
           </div>
 
           <div>
-            <label htmlFor="pet-form-3" className="block text-sm font-medium text-content-primary mb-1">
+            <label htmlFor="pet-form-10" className="block text-sm font-medium text-content-primary mb-1">
               {t('pets:fields.photo')} (URL)
             </label>
-            <Input id="pet-form-3"
+            <Input id="pet-form-10"
               value={photoUrl}
               onChange={(e) => setPhotoUrl(e.target.value)}
               placeholder="https://..."
@@ -319,10 +319,10 @@ export function PetForm({
         </div>
 
         <div>
-          <label htmlFor="pet-form-4" className="block text-sm font-medium text-content-primary mb-1">
+          <label htmlFor="pet-form-11" className="block text-sm font-medium text-content-primary mb-1">
             {locale === 'bn' ? 'অ্যালার্জি' : 'Allergies'}
           </label>
-          <Textarea id="pet-form-4"
+          <Textarea id="pet-form-11"
             value={allergies}
             onChange={(e) => setAllergies(e.target.value)}
             placeholder={locale === 'bn' ? 'কোনো অ্যালার্জি বা ওষুধের সংবেদনশীলতা' : 'Known allergies or sensitivities'}
@@ -331,10 +331,10 @@ export function PetForm({
         </div>
 
         <div>
-          <label htmlFor="pet-form-5" className="block text-sm font-medium text-content-primary mb-1">
+          <label htmlFor="pet-form-12" className="block text-sm font-medium text-content-primary mb-1">
             {t('pets:fields.notes')}
           </label>
-          <Textarea id="pet-form-5"
+          <Textarea id="pet-form-12"
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
             placeholder={locale === 'bn' ? 'বিশেষ যত্ন বা আচরণের নোট' : 'Care instructions or notes'}
