@@ -325,7 +325,11 @@
       "onSale": "Put on sale",
       "save": "Save",
       "saving": "Saving…",
-      "cancel": "Cancel"
+      "cancel": "Cancel",
+      "discardTitle": "Discard your changes?",
+      "discardText": "What you wrote for this product is not saved yet.",
+      "discard": "Discard",
+      "keepEditing": "Keep editing"
     },
     "errors": {
       "name_bn": "Write the name in Bangla, up to 150 letters.",

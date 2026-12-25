@@ -24,6 +24,7 @@ import { LoadGate } from '../../components/LoadGate';
 import { useToast } from '../../components/ToastProvider';
 import { useLiveData } from '../../hooks/useLiveData';
 import { useSession } from '../../hooks/useSession';
+import { useStepBack } from '../../hooks/useStepBack';
 import { bookingErrorKey, formatDay, formatTime } from '../../lib/booking';
 import { changeDemoBooking, demoVisits } from '../../lib/demoWork';
 import { PagerButtons } from '../provider/PagerButtons';
@@ -93,9 +94,7 @@ export function VisitList({
   }, [hasOnline]);
 
   // Answering the last request on a page must not leave the doctor on an empty one.
-  useEffect(() => {
-    if (loadState.status === 'ready' && items.length === 0 && page > 0) setPage(page - 1);
-  }, [loadState.status, items.length, page]);
+  useStepBack(loadState.status, items.length, page, setPage);
 
   async function change(
     visit: DoctorVisit,

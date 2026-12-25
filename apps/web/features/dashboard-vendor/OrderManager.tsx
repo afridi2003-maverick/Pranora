@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { formatCurrency, formatNumber, useLocale } from '@pranora/i18n';
 import { Button, Chip, ConfirmModal, Modal, Package } from '@pranora/ui';
 import {
@@ -20,6 +21,7 @@ import { LoadGate } from '../../components/LoadGate';
 import { useToast } from '../../components/ToastProvider';
 import { useLiveData } from '../../hooks/useLiveData';
 import { useSession } from '../../hooks/useSession';
+import { useStepBack } from '../../hooks/useStepBack';
 import { formatDateTime } from '../../lib/booking';
 import { changeDemoOrder, demoOrders } from '../../lib/demoWork';
 import { PagerButtons } from '../provider/PagerButtons';
@@ -44,7 +46,10 @@ export function OrderManager({ shop, version, onChanged, only }: OrderManagerPro
   const { t, locale, isBangla } = useLocale();
   const { supabase, isLive } = useSession();
   const { showToast } = useToast();
-  const [status, setStatus] = useState<OrderStatus | 'all'>(only ?? 'all');
+  const wantedInLink = OrderStatusSchema.safeParse(useSearchParams()?.get('status'));
+  const [status, setStatus] = useState<OrderStatus | 'all'>(
+    only ?? (wantedInLink.success ? wantedInLink.data : 'all')
+  );
   const [page, setPage] = useState(0);
   const [openId, setOpenId] = useState<string | null>(null);
   const [cancelling, setCancelling] = useState<ShopOrder | null>(null);
@@ -61,6 +66,7 @@ export function OrderManager({ shop, version, onChanged, only }: OrderManagerPro
       deps: [shop.id, status, page, version],
     }
   );
+  useStepBack(loadState.status, items.length, page, setPage);
   const open = items.find((o) => o.id === openId);
 
   async function change(

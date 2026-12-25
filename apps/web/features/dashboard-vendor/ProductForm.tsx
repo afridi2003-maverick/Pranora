@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { formatNumber, toAsciiDigits, useLocale } from '@pranora/i18n';
-import { Button, Input, Modal, Textarea } from '@pranora/ui';
+import { Button, ConfirmModal, Input, Modal, Textarea } from '@pranora/ui';
 import {
   MAX_PRODUCT_PHOTOS,
   ProductCategorySchema,
@@ -30,7 +30,7 @@ const toNumber = (text: string) => (text.trim() ? Number(toAsciiDigits(text.trim
 
 export function ProductForm({ product, canSell, onSave, onClose }: ProductFormProps) {
   const { t, locale } = useLocale();
-  const [values, setValues] = useState({
+  const [initial] = useState({
     name_bn: product?.name_bn ?? '',
     name_en: product?.name_en ?? '',
     description_bn: product?.description_bn ?? '',
@@ -44,6 +44,8 @@ export function ProductForm({ product, canSell, onSave, onClose }: ProductFormPr
     requires_prescription: product?.requires_prescription ?? false,
     is_active: canSell && (product?.is_active ?? true),
   });
+  const [values, setValues] = useState(initial);
+  const [leaving, setLeaving] = useState(false);
   const [invalid, setInvalid] = useState<Set<string>>(new Set());
   const [failed, setFailed] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -51,6 +53,13 @@ export function ProductForm({ product, canSell, onSave, onClose }: ProductFormPr
   const set = (change: Partial<typeof values>) => setValues((prev) => ({ ...prev, ...change }));
   const errorFor = (field: string) =>
     invalid.has(field) ? t(`dash-work:vendor.errors.${field}`) : undefined;
+
+  /** A click outside or Escape must not throw away what was typed. */
+  function requestClose() {
+    if (saving) return;
+    if (JSON.stringify(values) === JSON.stringify(initial)) onClose();
+    else setLeaving(true);
+  }
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
@@ -77,10 +86,24 @@ export function ProductForm({ product, canSell, onSave, onClose }: ProductFormPr
     }
   }
 
+  if (leaving) {
+    return (
+      <ConfirmModal
+        isOpen
+        onClose={() => setLeaving(false)}
+        onConfirm={onClose}
+        title={t('dash-work:vendor.form.discardTitle')}
+        message={t('dash-work:vendor.form.discardText')}
+        confirmLabel={t('dash-work:vendor.form.discard')}
+        cancelLabel={t('dash-work:vendor.form.keepEditing')}
+      />
+    );
+  }
+
   return (
     <Modal
       isOpen
-      onClose={onClose}
+      onClose={requestClose}
       title={t(`dash-work:vendor.form.${product ? 'editTitle' : 'addTitle'}`)}
     >
       <form className="space-y-4" noValidate onSubmit={submit}>
@@ -194,7 +217,7 @@ export function ProductForm({ product, canSell, onSave, onClose }: ProductFormPr
           </p>
         )}
         <div className="flex flex-wrap justify-end gap-2">
-          <Button type="button" variant="ghost" onClick={onClose}>
+          <Button type="button" variant="ghost" onClick={requestClose}>
             {t('dash-work:vendor.form.cancel')}
           </Button>
           <Button type="submit" disabled={saving}>

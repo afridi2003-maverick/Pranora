@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { formatCurrency, formatNumber, useLocale } from '@pranora/i18n';
 import { Button, Chip, Input } from '@pranora/ui';
 import {
@@ -17,6 +18,7 @@ import { LoadGate } from '../../components/LoadGate';
 import { useToast } from '../../components/ToastProvider';
 import { useLiveData } from '../../hooks/useLiveData';
 import { useSession } from '../../hooks/useSession';
+import { useStepBack } from '../../hooks/useStepBack';
 import { demoProducts, saveDemoProduct, setDemoProductOnSale } from '../../lib/demoWork';
 import { PagerButtons } from '../provider/PagerButtons';
 import { ProductForm } from './ProductForm';
@@ -35,7 +37,10 @@ export function ProductManager({ shop, version, onChanged, only }: ProductManage
   const { showToast } = useToast();
   const [typed, setTyped] = useState('');
   const [search, setSearch] = useState('');
-  const [show, setShow] = useState<(typeof FILTERS)[number]>(only ?? 'all');
+  const wantedInLink = useSearchParams()?.get('show');
+  const [show, setShow] = useState<(typeof FILTERS)[number]>(
+    only ?? FILTERS.find((value) => value === wantedInLink) ?? 'all'
+  );
   const [page, setPage] = useState(0);
   const [editing, setEditing] = useState<Product | 'new' | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -48,6 +53,8 @@ export function ProductManager({ shop, version, onChanged, only }: ProductManage
       deps: [shop.id, search, show, page, version],
     }
   );
+
+  useStepBack(loadState.status, items.length, page, setPage);
 
   async function save(input: ProductInput) {
     const current = editing === 'new' ? null : editing;
