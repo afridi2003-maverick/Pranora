@@ -7,8 +7,8 @@ import {
   preflight,
   requestSupabase,
   serviceSupabase,
-  supabaseErrorCode,
 } from '../../../../lib/auth-server';
+import { sendSignupCode } from '../../../../lib/auth-email';
 import { getClientIp } from '../../../../lib/adminAuth';
 import { takeRequestSlot } from '../../../../lib/rateLimit';
 import { startLocalSignup } from '../../../../lib/local-auth-flow';
@@ -62,7 +62,7 @@ function extractFieldErrors(
   return errors;
 }
 
-/** Step 1 of sign up: checks the details and sends an OTP. The account opens in /api/auth/verify-otp. */
+/** Step 1 of sign up: checks the details and emails a code. The account opens in /api/auth/verify-otp. */
 export async function POST(request: Request) {
   return handleAuth(
     request,
@@ -72,39 +72,20 @@ export async function POST(request: Request) {
       if (wait > 0) return fail(request, 'TOO_MANY_ATTEMPTS', locale, { retryAfter: wait });
       if (!(await signupsOpen())) return fail(request, 'SIGNUPS_CLOSED', locale);
 
-      const supabase = requestSupabase();
-
-      if (supabase) {
+      if (requestSupabase()) {
         // Only the service key may ask which details are taken
         const { data: duplicates } =
           (await serviceSupabase()?.rpc('check_signup_duplicates', { p_phone: phone, p_email: email })) ?? {};
         const { phone_exists, email_exists } = (duplicates ?? {}) as { phone_exists?: boolean; email_exists?: boolean };
         if (phone_exists || email_exists) return fail(request, 'DUPLICATE_ACCOUNT', locale);
 
-        const { data, error } = await supabase.auth.signUp({
-          phone,
-          password,
-          options: { data: { full_name: fullName, phone, email, locale } },
-        });
-        if (error) {
-          const code = supabaseErrorCode(error);
-          if (code === 'DUPLICATE_ACCOUNT') return fail(request, code, locale);
-          console.error('[auth] signUp', error.code, error.message);
-          return fail(request, code, locale);
-        }
-        if (data.session) {
-          // Supabase opened the account without a code: "Confirm phone" is switched off in the project
-          console.error('[auth] Turn on phone confirmations in Supabase Auth, or phone numbers are not verified');
-          return fail(request, 'NOT_CONFIGURED', locale);
-        }
-        // For a confirmed phone Supabase returns a stand-in user without identities instead of an error
-        if (data.user && data.user.identities?.length === 0) return fail(request, 'DUPLICATE_ACCOUNT', locale);
-        return otpSent(request, phone, null, {}, 201);
+        const { code, retryAfter } = await sendSignupCode({ email, password, fullName }, locale);
+        return code ? fail(request, code, locale, { retryAfter }) : otpSent(request, phone, null, { email }, 201);
       }
 
       if (!localAuthAllowed()) return fail(request, 'NOT_CONFIGURED', locale);
       try {
-        return otpSent(request, phone, startLocalSignup({ fullName, phone, email, password, locale }), {}, 201);
+        return otpSent(request, phone, startLocalSignup({ fullName, phone, email, password, locale }), { email }, 201);
       } catch (err) {
         if (err instanceof DuplicateUserError) return fail(request, 'DUPLICATE_ACCOUNT', locale);
         throw err;

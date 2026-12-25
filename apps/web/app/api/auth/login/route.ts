@@ -9,14 +9,16 @@ import {
   preflight,
   reply,
   requestSupabase,
+  serviceSupabase,
   supabaseErrorCode,
 } from '../../../../lib/auth-server';
+import { findAuthEmail, sendSignupCode } from '../../../../lib/auth-email';
 import { AuthFlowError, createLocalSession, loginLocalUser, resendLocalOtp } from '../../../../lib/local-auth-flow';
 
 export const runtime = 'nodejs';
 export const OPTIONS = preflight;
 
-/** No code is involved in login, so the general SMS message would confuse here. Only the web form accepts an email. */
+/** No code is involved in login, so the general email message would confuse here. Only the web form accepts an email. */
 const PHONE_LOGIN_OFF = {
   web: {
     bn: 'এই মুহূর্তে মোবাইল নম্বর দিয়ে লগইন চালু নেই। আপনার ইমেইল দিয়ে লগইন করুন।',
@@ -37,23 +39,36 @@ export async function POST(request: Request) {
     const unverified = (extra: Partial<AuthApiResponse>) =>
       fail(request, 'PHONE_NOT_VERIFIED', lang, { otpRequired: true, phone, retryAfter: 60, ...extra });
 
+    const phoneLoginOff = () =>
+      fail(request, 'NOT_CONFIGURED', lang, { error: PHONE_LOGIN_OFF[mobile ? 'mobile' : 'web'][lang] });
+
     const supabase = requestSupabase();
     if (supabase) {
-      const { data, error } = await supabase.auth.signInWithPassword({ phone, password });
+      // Accounts are kept by email in Supabase, so phone login needs no SMS provider
+      const admin = serviceSupabase();
+      if (!admin) return phoneLoginOff();
+      const account = await findAuthEmail(admin, phone);
+      // An unknown phone still goes to Supabase, so it is answered like a wrong password
+      const byEmail = account.found ? account.email : 'no-account@pranora.invalid';
+      const { data, error } = await supabase.auth.signInWithPassword(
+        byEmail ? { email: byEmail, password } : { phone, password }
+      );
       if (error) {
+        if (!account.found) return fail(request, 'INVALID_CREDENTIALS', lang);
         const code = supabaseErrorCode(error);
         if (code === 'NOT_CONFIGURED') {
           console.error('[auth] login', error.code, error.message);
-          return fail(request, code, lang, { error: PHONE_LOGIN_OFF[mobile ? 'mobile' : 'web'][lang] });
+          return phoneLoginOff();
         }
         if (code !== 'PHONE_NOT_VERIFIED') return fail(request, code, lang);
-        const { error: resendError } = await supabase.auth.resend({ type: 'sms', phone });
-        if (resendError) {
-          const resendCode = supabaseErrorCode(resendError);
-          // A code sent a moment ago can still be used. In any other case there is no code to ask for.
-          if (resendCode !== 'OTP_TOO_SOON' && resendCode !== 'TOO_MANY_ATTEMPTS') return fail(request, resendCode, lang);
+        // Older sign ups that only had a phone cannot get a code any more
+        if (!byEmail) return fail(request, 'NO_PENDING_SIGNUP', lang);
+        const sent = await sendSignupCode({ email: byEmail, password }, lang);
+        // A code sent a moment ago can still be used. In any other case there is no code to ask for.
+        if (sent.code && sent.code !== 'OTP_TOO_SOON' && sent.code !== 'TOO_MANY_ATTEMPTS') {
+          return fail(request, sent.code, lang);
         }
-        return unverified({});
+        return unverified({ email: byEmail, retryAfter: sent.retryAfter ?? 60 });
       }
       const { access_token, refresh_token } = data.session;
       return reply(request, { success: true, session: { access_token, refresh_token } });
