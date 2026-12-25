@@ -51,7 +51,7 @@ allowed_mime_types = ["image/png", "image/jpeg", "image/webp", "application/pdf"
 
 [storage.buckets.documents]
 public = false
-file_size_limit = "25MiB"
+file_size_limit = "5MiB"
 allowed_mime_types = ["image/png", "image/jpeg", "image/webp", "application/pdf"]
 
 [storage.buckets.adoption-media]

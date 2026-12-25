@@ -134,6 +134,7 @@ create table user_roles (
   status verification_status not null default 'verified',   -- 'owner' is auto-verified; others start 'pending'
   verified_by uuid references profiles(id),
   verified_at timestamptz,
+  licence_number text check (char_length(licence_number) between 3 and 40),   -- BVC, NID or trade licence
   created_at timestamptz not null default now(),
   primary key (user_id, role)
 );
@@ -980,6 +981,8 @@ Pass a different `p_types` array to reuse it for groomers, pet shops, boarding a
 | `generate_vaccine_schedule(pet_id)` | Trigger after pet insert — creates `vaccinations` + `reminders` from templates |
 | `refresh_provider_rating(provider_id)` | Trigger after review insert/update |
 | `has_role(role)` | `select exists (select 1 from user_roles where user_id = auth.uid() and role = $1 and status = 'verified')` |
+| `reapply_for_role(role, licence_number)` | Sets the caller's own rejected role back to `pending`; never a suspended or admin role |
+| `record_has_medicines(record_id)` | True once a prescription is issued; the policies use it to lock the record |
 | `is_admin()` | True for a verified `admin` or `superadmin` whose account is active |
 | `is_superadmin()` | True for a verified `superadmin` whose account is active |
 | `change_admin_role(user_id, role, action, reason)` | Super admin only: gives or removes `admin` / `superadmin`; never their own, never the last super admin |
@@ -1175,11 +1178,11 @@ Toggles saved/favorite status of an adoption listing for the authenticated user.
 | Table | Select | Insert / Update / Delete |
 |---|---|---|
 | `profiles` | Own row; admins all | Own row |
-| `user_roles` | Own rows; admins | User can request a role (`pending`; `owner` auto-verified); only admins verify; `admin` and `superadmin` change only through `change_admin_role` |
+| `user_roles` | Own rows; admins | User can request a role (`pending`; `owner` auto-verified); a rejected one is sent again with `reapply_for_role`; only admins verify; `admin` and `superadmin` change only through `change_admin_role` |
 | `rescuer_profiles` | Own row; admins (others only via `nearby_rescuers`) | Own row |
 | `pets`, `pet_weights`, `vaccinations`, `reminders` | Owner/custodian; vet with a booking for that pet; staff of the holding shelter | Owner; vet can add vaccinations for booked pets |
 | `pet_ownership_history` | Current owner; admins | Security-definer functions only |
-| `medical_records`, `prescriptions` | Owner of pet (incl. new owner after adoption); vet who created; verified vet treating the pet (`can_treat_pet`); admins | **Vets only** (with a booking for that pet or a rescue case on it) — owners cannot write |
+| `medical_records`, `prescriptions` | Owner of pet (incl. new owner after adoption); vet who created; verified vet treating the pet (`can_treat_pet`); admins | **Vets only** (with a booking for that pet or a rescue case on it) — owners cannot write. Once medicines are issued, the vet can no longer change or delete them or the record |
 | `products` | Everyone, when on sale in a verified shop; the shop's owner sees all of their own; admins | Shop owner; only a verified shop can put a product on sale. An ordered product can be hidden, not deleted |
 | `orders`, `order_items` | Customer; owner of that shop; admins | Placed with `create_shop_order` (verified shops only), cancelled with `cancel_shop_order`. The shop moves the status one step at a time and may mark cash as paid, nothing else |
 | `online_consultations` | Pet owner; the vet it is booked with (own rows only) | Via RPCs |
@@ -1215,7 +1218,7 @@ Toggles saved/favorite status of an adoption listing for the authenticated user.
 | `avatars` | Public | User & pet photos |
 | `provider-media` | Public | Clinic photos, logos, product images |
 | `medical` | Private (signed URLs) | Reports, prescriptions, certificates, owner-uploaded documents |
-| `documents` | Private (admin + owner) | BVC certificates, trade licenses, NID, shelter registration |
+| `documents` | Private (admin + owner; signed URLs; 5 MB; PDF or photo) | BVC certificates, trade licenses, NID, shelter registration |
 | `adoption-media` | Public (EXIF stripped) | Adoption listing photos |
 | `rescue-media` | Private (signed URLs; EXIF stripped) | Animal report and case photos |
 | `call-recordings` | Private (both participants + admins) | Only if both consented (P2) |

@@ -17,8 +17,8 @@ select has_column('public', 'prescriptions', 'dosage',       'prescriptions.dosa
 -- ── 3. RLS Policies ─────────────────────────────────────────────────────────
 
 select policy_exists(
-  'public', 'prescriptions', 'prescriptions: vet manages via record',
-  'Vet manages prescriptions policy exists'
+  'public', 'prescriptions', 'prescriptions: vet issues once',
+  'Vet issues prescriptions policy exists'
 );
 
 select policy_exists(

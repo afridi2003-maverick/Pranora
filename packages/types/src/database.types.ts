@@ -266,6 +266,7 @@ export interface Database {
           status: VerificationStatus;
           verified_by: string | null;
           verified_at: string | null;
+          licence_number: string | null;
           created_at: string;
         };
         Insert: {
@@ -274,6 +275,7 @@ export interface Database {
           status?: VerificationStatus;
           verified_by?: string | null;
           verified_at?: string | null;
+          licence_number?: string | null;
           created_at?: string;
         };
         Update: {
@@ -282,6 +284,7 @@ export interface Database {
           status?: VerificationStatus;
           verified_by?: string | null;
           verified_at?: string | null;
+          licence_number?: string | null;
           created_at?: string;
         };
         Relationships: [];
@@ -1456,6 +1459,13 @@ export interface Database {
     };
     Views: Record<string, never>;
     Functions: {
+      reapply_for_role: {
+        Args: {
+          p_role: UserRole;
+          p_licence_number?: string | null;
+        };
+        Returns: undefined;
+      };
       decide_adoption_application: {
         Args: {
           p_application_id: string;
