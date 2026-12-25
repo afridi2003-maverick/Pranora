@@ -65,5 +65,12 @@
   },
   "validation": {
     "invalid_phone": "Enter a valid Bangladeshi mobile number, such as 01712345678."
-  }
+  },
+  "subtitle": "Updates about your bookings, rescues and vaccine dates",
+  "filter": "Show notifications",
+  "all": "All",
+  "unread": "Unread ({{count}})",
+  "markRead": "Mark as read",
+  "isUnread": "Unread",
+  "emptyText": "New updates will show here."
 }
