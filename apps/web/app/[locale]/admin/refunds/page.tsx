@@ -17,14 +17,15 @@ import { LoadGate } from '../../../../components/LoadGate';
 import { useToast } from '../../../../components/ToastProvider';
 import { demoState, updateDemoRow } from '../../../../lib/demoAdmin';
 
+type RefundAction = 'approved' | 'rejected';
+
 export default function AdminRefundsPage() {
-  const { t, isBangla, locale } = useLocale();
+  const { isBangla, locale } = useLocale();
   const { supabase, isLive } = useSession();
   const { showToast } = useToast();
 
   const [filter, setFilter] = useState<'all' | 'requested' | 'processed' | 'rejected'>('all');
   const [selectedItem, setSelectedItem] = useState<RefundRequestItem | null>(null);
-  const [adminNote, setAdminNote] = useState('');
   const [processing, setProcessing] = useState(false);
 
   const [requests, setRequests, loadState] = useLiveData<RefundRequestItem[]>(
@@ -37,20 +38,20 @@ export default function AdminRefundsPage() {
     }
   );
 
-  const handleAction = async (action: 'approved' | 'rejected') => {
+  const handleAction = async (action: RefundAction, adminNote: string) => {
     if (!selectedItem) return;
     setProcessing(true);
     try {
       const change = {
         refund_status: action === 'approved' ? ('processed' as const) : ('rejected' as const),
-        refund_admin_note: adminNote.trim() || null,
+        refund_admin_note: adminNote || null,
         refunded_at: action === 'approved' ? new Date().toISOString() : null,
       };
       if (isLive) {
         await processPaymentRefund(supabase, {
           paymentId: selectedItem.id,
           action,
-          adminNote: adminNote.trim() || undefined,
+          adminNote: adminNote || undefined,
         });
       } else {
         updateDemoRow(demoState().refunds, selectedItem.id, change);
@@ -72,7 +73,6 @@ export default function AdminRefundsPage() {
       });
 
       setSelectedItem(null);
-      setAdminNote('');
     } catch {
       showToast({
         type: 'warning',
@@ -203,55 +203,78 @@ export default function AdminRefundsPage() {
               {selectedItem.method})
             </p>
 
-            <div>
-              <label
-                htmlFor="refunds-1"
-                className="mb-1 block text-sm font-semibold text-content-primary"
-              >
-                {isBangla ? 'প্রশাসক নোট / bKash রিফান্ড আইডি:' : 'Admin Note / Refund Reference:'}
-              </label>
-              <Textarea
-                id="refunds-1"
-                value={adminNote}
-                onChange={(e) => setAdminNote(e.target.value)}
-                placeholder="e.g. bKash reversal executed manually..."
-                rows={3}
-                className="w-full"
-              />
-            </div>
-
-            <p className="text-sm text-warning bg-warning-soft border border-warning-line rounded-lg p-3">
-              {t('common:refund.sendMoneyFirst')}
-            </p>
-
-            <div className="flex flex-wrap justify-end gap-2 pt-2">
-              <Button variant="ghost" disabled={processing} onClick={() => setSelectedItem(null)}>
-                {isBangla ? 'বাতিল' : 'Cancel'}
-              </Button>
-              <Button
-                variant="danger"
-                disabled={processing}
-                onClick={() => handleAction('rejected')}
-              >
-                {isBangla ? 'প্রত্যাখ্যান' : 'Reject'}
-              </Button>
-              <Button
-                variant="primary"
-                disabled={processing}
-                onClick={() => handleAction('approved')}
-              >
-                {processing
-                  ? isBangla
-                    ? 'প্রসেসিং...'
-                    : 'Processing...'
-                  : isBangla
-                    ? 'রিফান্ড সম্পন্ন করুন'
-                    : 'Approve & Refund'}
-              </Button>
-            </div>
+            <RefundForm
+              key={selectedItem.id}
+              processing={processing}
+              onCancel={() => setSelectedItem(null)}
+              onAction={handleAction}
+            />
           </div>
         </Modal>
       )}
+    </>
+  );
+}
+
+interface RefundFormProps {
+  processing: boolean;
+  onCancel: () => void;
+  onAction: (action: RefundAction, adminNote: string) => void;
+}
+
+/** Starts empty for every refund, so one refund's note is never saved on another. */
+function RefundForm({ processing, onCancel, onAction }: RefundFormProps) {
+  const { t, isBangla } = useLocale();
+  const [adminNote, setAdminNote] = useState('');
+
+  return (
+    <>
+      <div>
+        <label
+          htmlFor="refunds-1"
+          className="mb-1 block text-sm font-semibold text-content-primary"
+        >
+          {isBangla ? 'প্রশাসক নোট / bKash রিফান্ড আইডি:' : 'Admin Note / Refund Reference:'}
+        </label>
+        <Textarea
+          id="refunds-1"
+          value={adminNote}
+          onChange={(e) => setAdminNote(e.target.value)}
+          placeholder="e.g. bKash reversal executed manually..."
+          rows={3}
+          className="w-full"
+        />
+      </div>
+
+      <p className="text-sm text-warning bg-warning-soft border border-warning-line rounded-lg p-3">
+        {t('common:refund.sendMoneyFirst')}
+      </p>
+
+      <div className="flex flex-wrap justify-end gap-2 pt-2">
+        <Button variant="ghost" disabled={processing} onClick={onCancel}>
+          {isBangla ? 'বাতিল' : 'Cancel'}
+        </Button>
+        <Button
+          variant="danger"
+          disabled={processing}
+          onClick={() => onAction('rejected', adminNote.trim())}
+        >
+          {isBangla ? 'প্রত্যাখ্যান' : 'Reject'}
+        </Button>
+        <Button
+          variant="primary"
+          disabled={processing}
+          onClick={() => onAction('approved', adminNote.trim())}
+        >
+          {processing
+            ? isBangla
+              ? 'প্রসেসিং...'
+              : 'Processing...'
+            : isBangla
+              ? 'রিফান্ড সম্পন্ন করুন'
+              : 'Approve & Refund'}
+        </Button>
+      </div>
     </>
   );
 }

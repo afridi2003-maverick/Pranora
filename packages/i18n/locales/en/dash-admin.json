@@ -182,5 +182,8 @@
         "notifications": "Notifications"
       }
     }
+  },
+  "documents": {
+    "unavailable": "The file cannot be opened here yet. Check the original before you approve."
   }
 }

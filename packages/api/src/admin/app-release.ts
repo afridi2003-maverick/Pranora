@@ -31,35 +31,40 @@ export const DEFAULT_APP_RELEASE_CONFIG: AppReleaseConfig = {
   updated_at: '2026-12-21T00:00:00Z',
 };
 
-export async function getAppReleaseConfig(
+/** For the settings form: a failed load throws, so defaults are never saved over real settings. */
+export async function loadAppReleaseConfig(
   client: TypedSupabaseClient | null | undefined
 ): Promise<AppReleaseConfig> {
   if (!client) return DEFAULT_APP_RELEASE_CONFIG;
 
+  const { data, error } = await (client as any)
+    .from('app_release_config')
+    .select('*')
+    .eq('id', 'default')
+    .maybeSingle();
+
+  if (error) throw new Error(`Failed to load app release config: ${error.message}`);
+  if (!data) return DEFAULT_APP_RELEASE_CONFIG;
+
+  return {
+    id: 'default',
+    status: data.status === 'public' ? 'public' : 'in_progress',
+    version_label: data.version_label ?? DEFAULT_APP_RELEASE_CONFIG.version_label,
+    android_url: data.android_url ?? null,
+    ios_url: data.ios_url ?? null,
+    apk_url: data.apk_url ?? null,
+    release_note_en: data.release_note_en ?? DEFAULT_APP_RELEASE_CONFIG.release_note_en,
+    release_note_bn: data.release_note_bn ?? DEFAULT_APP_RELEASE_CONFIG.release_note_bn,
+    updated_at: data.updated_at ?? DEFAULT_APP_RELEASE_CONFIG.updated_at,
+  };
+}
+
+/** For visitors: shows the defaults when the settings cannot be read. */
+export async function getAppReleaseConfig(
+  client: TypedSupabaseClient | null | undefined
+): Promise<AppReleaseConfig> {
   try {
-    const { data, error } = await (client as any)
-      .from('app_release_config')
-      .select('*')
-      .eq('id', 'default')
-      .maybeSingle();
-
-    if (error || !data) {
-      return DEFAULT_APP_RELEASE_CONFIG;
-    }
-
-    return {
-      id: 'default',
-      status: data.status === 'public' ? 'public' : 'in_progress',
-      version_label: data.version_label ?? DEFAULT_APP_RELEASE_CONFIG.version_label,
-      android_url: data.android_url ?? null,
-      ios_url: data.ios_url ?? null,
-      apk_url: data.apk_url ?? null,
-      release_note_en:
-        data.release_note_en ?? DEFAULT_APP_RELEASE_CONFIG.release_note_en,
-      release_note_bn:
-        data.release_note_bn ?? DEFAULT_APP_RELEASE_CONFIG.release_note_bn,
-      updated_at: data.updated_at ?? DEFAULT_APP_RELEASE_CONFIG.updated_at,
-    };
+    return await loadAppReleaseConfig(client);
   } catch {
     return DEFAULT_APP_RELEASE_CONFIG;
   }

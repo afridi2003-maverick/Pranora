@@ -204,6 +204,7 @@ interface ProviderDocCardProps {
 }
 
 function ProviderDocCard({ doc, locale, onAction }: ProviderDocCardProps) {
+  const { t } = useLocale();
   const isBn = locale === 'bn';
   const provName = isBn
     ? (doc.provider_name_bn ?? doc.provider_name_en)
@@ -239,13 +240,18 @@ function ProviderDocCard({ doc, locale, onAction }: ProviderDocCardProps) {
             {isBn ? 'জমা দেওয়া হয়েছে:' : 'Submitted:'}{' '}
             {formatRelativeTime(doc.created_at, locale)}
           </p>
-          <a
-            href={`#doc-${doc.id}`}
-            className="text-sm text-accent hover:underline"
-            onClick={(e) => e.preventDefault()}
+          {/* No storage bucket holds these files yet, so there is nothing a link could open. */}
+          <Button
+            variant="secondary"
+            size="sm"
+            disabled
+            aria-describedby={`doc-${doc.id}-unavailable`}
           >
             {isBn ? 'ডকুমেন্ট দেখুন' : 'View Document'}
-          </a>
+          </Button>
+          <p id={`doc-${doc.id}-unavailable`} className="mt-1 text-sm text-warning">
+            {t('dash-admin:documents.unavailable')}
+          </p>
         </div>
 
         <div className="flex w-full flex-wrap gap-2 sm:w-auto">
