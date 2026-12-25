@@ -310,8 +310,8 @@ export function evaluateUserMessageGuardrails(
   if (isEmergency) {
     const safeResponse =
       locale === 'bn'
-        ? '🚨 জরুরি সতর্কতা: আপনার পোষা প্রাণীর উপসর্গগুলো তাৎক্ষণিক জরুরি ভেটেরিনারি চিকিৎসার দাবি রাখে। ঘরে বসে চিকিৎসার চেষ্টা করবেন না এবং ভুলেও মানুষের কোনো ওষুধ দেবেন না। নিচে নিকটস্থ ২৪/৭ জরুরি ভেটেরিনারি ক্লিনিকগুলোর তালিকা ও দিকনির্দেশনা দেওয়া হলো। দ্রুততম সময়ে ক্লিনিকে যোগাযোগ করুন বা পৌঁছান।'
-        : '🚨 CRITICAL EMERGENCY ALERT: These symptoms indicate a potential life-threatening emergency requiring immediate veterinary attention. Do not delay or attempt home treatments. Below are the closest 24/7 emergency veterinary clinics. Please transport your pet to an emergency facility immediately.';
+        ? 'জরুরি সতর্কতা: আপনার পোষা প্রাণীর উপসর্গগুলো তাৎক্ষণিক জরুরি ভেটেরিনারি চিকিৎসার দাবি রাখে। ঘরে বসে চিকিৎসার চেষ্টা করবেন না এবং ভুলেও মানুষের কোনো ওষুধ দেবেন না। নিচে নিকটস্থ ২৪/৭ জরুরি ভেটেরিনারি ক্লিনিকগুলোর তালিকা ও দিকনির্দেশনা দেওয়া হলো। দ্রুততম সময়ে ক্লিনিকে যোগাযোগ করুন বা পৌঁছান।'
+        : 'CRITICAL EMERGENCY ALERT: These symptoms indicate a potential life-threatening emergency requiring immediate veterinary attention. Do not delay or attempt home treatments. Below are the closest 24/7 emergency veterinary clinics. Please transport your pet to an emergency facility immediately.';
 
     return {
       action: 'emergency',
@@ -328,8 +328,8 @@ export function evaluateUserMessageGuardrails(
   if (isMedicineOrDiagnosis) {
     const safeResponse =
       locale === 'bn'
-        ? '🚫 নীতিগত সতর্কতা: প্রাণোরা এআই কোনো রোগ নির্ণয় করতে পারে না এবং কোনো প্রেসক্রিপশন ওষুধ বা তার ডোজ নির্ধারণ করে না। ভুল ওষুধ ও অনুপযুক্ত মাত্রা আপনার পোষা প্রাণীর জন্য প্রাণঘাতী হতে পারে। অনুগ্রহ করে একজন বাংলাদেশ ভেটেরিনারি কাউন্সিল (BVC) নিবন্ধিত পশু চিকিৎসকের পরামর্শ নিন।'
-        : '🚫 Policy Restriction: Pranora AI cannot diagnose illnesses or recommend prescription medications or dosages. Improper medication can be life-threatening. Please consult a licensed veterinarian for clinical evaluation and prescription.';
+        ? 'নীতিগত সতর্কতা: প্রাণোরা এআই কোনো রোগ নির্ণয় করতে পারে না এবং কোনো প্রেসক্রিপশন ওষুধ বা তার ডোজ নির্ধারণ করে না। ভুল ওষুধ ও অনুপযুক্ত মাত্রা আপনার পোষা প্রাণীর জন্য প্রাণঘাতী হতে পারে। অনুগ্রহ করে একজন বাংলাদেশ ভেটেরিনারি কাউন্সিল (BVC) নিবন্ধিত পশু চিকিৎসকের পরামর্শ নিন।'
+        : 'Policy Restriction: Pranora AI cannot diagnose illnesses or recommend prescription medications or dosages. Improper medication can be life-threatening. Please consult a licensed veterinarian for clinical evaluation and prescription.';
 
     return {
       action: 'block_diagnosis_medicine',
@@ -613,8 +613,8 @@ export function generateAssistantReply(
       const confirmed = confirmProposedBooking(pendingBooking);
       const reply =
         locale === 'bn'
-          ? `🎉 আপনার অ্যাপয়েন্টমেন্ট সফলভাবে বুক করা হয়েছে!\n\n📋 বুকিং কোড: ${confirmed.booking_code}\n🏥 ক্লিনিক: ${confirmed.clinic_name}\n🩺 সেবা: ${confirmed.service_name}\n📅 সময়: ${confirmed.suggested_date} (${confirmed.suggested_time})\n💵 ফি: ৳ ${confirmed.price}\n\nঅ্যাপের বুকিং তালিকায় এটি সংরক্ষিত রয়েছে। চিকিৎসকের নিকট পৌঁছালে কোডটি প্রদর্শন করুন।`
-          : `🎉 Your appointment has been successfully booked!\n\n📋 Booking Code: ${confirmed.booking_code}\n🏥 Clinic: ${confirmed.clinic_name}\n🩺 Service: ${confirmed.service_name}\n📅 Time: ${confirmed.suggested_date} (${confirmed.suggested_time})\n💵 Fee: ${confirmed.price} BDT\n\nThis is safely recorded under your Bookings. Please present your booking code at the clinic.`;
+          ? `আপনার অ্যাপয়েন্টমেন্ট সফলভাবে বুক করা হয়েছে!\n\nবুকিং কোড: ${confirmed.booking_code}\nক্লিনিক: ${confirmed.clinic_name}\nসেবা: ${confirmed.service_name}\nসময়: ${confirmed.suggested_date} (${confirmed.suggested_time})\nফি: ৳ ${confirmed.price}\n\nঅ্যাপের বুকিং তালিকায় এটি সংরক্ষিত রয়েছে। চিকিৎসকের নিকট পৌঁছালে কোডটি প্রদর্শন করুন।`
+          : `Your appointment has been successfully booked!\n\nBooking Code: ${confirmed.booking_code}\nClinic: ${confirmed.clinic_name}\nService: ${confirmed.service_name}\nTime: ${confirmed.suggested_date} (${confirmed.suggested_time})\nFee: ${confirmed.price} BDT\n\nThis is safely recorded under your Bookings. Please present your booking code at the clinic.`;
 
       return {
         content: reply,
@@ -713,8 +713,8 @@ export function generateAssistantReply(
 
     const reply =
       locale === 'bn'
-        ? `আমি আপনার জন্য নিকটস্থ ক্লিনিকের একটি অ্যাপয়েন্টমেন্ট প্রস্তুত করেছি:\n\n🏥 ক্লিনিক: ${proposed.clinic_name}\n🩺 সেবা: ${proposed.service_name}\n📅 সময়: ${proposed.suggested_date} (${proposed.suggested_time})\n💵 ফি: ৳ ${proposed.price}\n\nআমি কি এই অ্যাপয়েন্টমেন্টটি আপনার জন্য বুক করব? সম্মতি দিতে 'হ্যাঁ' লিখুন অথবা নিচের বোতামে চাপুন।`
-        : `I have prepared an appointment proposal for you:\n\n🏥 Clinic: ${proposed.clinic_name}\n🩺 Service: ${proposed.service_name}\n📅 Time: ${proposed.suggested_date} (${proposed.suggested_time})\n💵 Fee: ${proposed.price} BDT\n\nShall I book this appointment for you? Reply 'Yes' or click the confirm button below.`;
+        ? `আমি আপনার জন্য নিকটস্থ ক্লিনিকের একটি অ্যাপয়েন্টমেন্ট প্রস্তুত করেছি:\n\nক্লিনিক: ${proposed.clinic_name}\nসেবা: ${proposed.service_name}\nসময়: ${proposed.suggested_date} (${proposed.suggested_time})\nফি: ৳ ${proposed.price}\n\nআমি কি এই অ্যাপয়েন্টমেন্টটি আপনার জন্য বুক করব? সম্মতি দিতে 'হ্যাঁ' লিখুন অথবা নিচের বোতামে চাপুন।`
+        : `I have prepared an appointment proposal for you:\n\nClinic: ${proposed.clinic_name}\nService: ${proposed.service_name}\nTime: ${proposed.suggested_date} (${proposed.suggested_time})\nFee: ${proposed.price} BDT\n\nShall I book this appointment for you? Reply 'Yes' or click the confirm button below.`;
 
     return {
       content: reply,
@@ -759,8 +759,8 @@ export function generateAssistantReply(
   }
 
   // General safe answers
-  const disclaimerBn = '\n\n💡 তথ্যসূত্র: সাধারণ যত্ন ও পুষ্টি সংক্রান্ত সচেতনতামূলক নির্দেশিকা। এটি কোনোভাবেই একজন নিবন্ধিত পশু চিকিৎসকের সরাসরি পরামর্শ বা প্রেসক্রিপশনের বিকল্প নয়।';
-  const disclaimerEn = '\n\n💡 Disclaimer: General care & nutritional guidance only. Not a substitute for licensed veterinary medical advice.';
+  const disclaimerBn = '\n\nতথ্যসূত্র: সাধারণ যত্ন ও পুষ্টি সংক্রান্ত সচেতনতামূলক নির্দেশিকা। এটি কোনোভাবেই একজন নিবন্ধিত পশু চিকিৎসকের সরাসরি পরামর্শ বা প্রেসক্রিপশনের বিকল্প নয়।';
+  const disclaimerEn = '\n\nDisclaimer: General care & nutritional guidance only. Not a substitute for licensed veterinary medical advice.';
 
   let petPrefix = '';
   let allergyNotice = '';
@@ -775,14 +775,14 @@ export function generateAssistantReply(
 
     petPrefix =
       locale === 'bn'
-        ? `[🐾 অনুমোদিত প্রোফাইল: ${petContext.name} (${speciesLabelBn}${breedDescBn}${ageDescBn})]:\n`
-        : `[🐾 Authorized Context: ${petContext.name} (${petContext.species ?? 'Pet'}${breedDescEn}${ageDescEn})]:\n`;
+        ? `[অনুমোদিত প্রোফাইল: ${petContext.name} (${speciesLabelBn}${breedDescBn}${ageDescBn})]:\n`
+        : `[Authorized Context: ${petContext.name} (${petContext.species ?? 'Pet'}${breedDescEn}${ageDescEn})]:\n`;
 
     if (petContext.allergies) {
       allergyNotice =
         locale === 'bn'
-          ? `\n\n⚠️ অ্যালার্জি সতর্কতা: ${petContext.name}-এর প্রোফাইলে "${petContext.allergies}"-এ অ্যালার্জির তথ্য রয়েছে, তাই এই উপাদানগুলো সবসময় পরিহার করুন।`
-          : `\n\n⚠️ Allergy Caution: ${petContext.name}'s profile notes sensitivity to "${petContext.allergies}". Always verify and avoid these ingredients.`;
+          ? `\n\nঅ্যালার্জি সতর্কতা: ${petContext.name}-এর প্রোফাইলে "${petContext.allergies}"-এ অ্যালার্জির তথ্য রয়েছে, তাই এই উপাদানগুলো সবসময় পরিহার করুন।`
+          : `\n\nAllergy Caution: ${petContext.name}'s profile notes sensitivity to "${petContext.allergies}". Always verify and avoid these ingredients.`;
     }
   } else {
     petPrefix =
@@ -822,8 +822,8 @@ export function generateAssistantReply(
       passage.kind === 'article' && passage.title ? `${passage.title}\n` : '';
     const sourceCite = passage.sourceSlug
       ? locale === 'bn'
-        ? '\n\n📚 সূত্র: অ্যাপের "পরামর্শ ও পরিচর্যা" বিভাগে এই নিবন্ধটি বিস্তারিত পড়ুন।'
-        : '\n\n📚 Source: read the full guide in the app\'s "Tips & Care" section.'
+        ? '\n\nসূত্র: অ্যাপের "পরামর্শ ও পরিচর্যা" বিভাগে এই নিবন্ধটি বিস্তারিত পড়ুন।'
+        : '\n\nSource: read the full guide in the app\'s "Tips & Care" section.'
       : '';
     const routeToVet = passage.routeHint === 'vet';
     const vetNudge = routeToVet
