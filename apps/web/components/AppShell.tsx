@@ -17,6 +17,7 @@ import {
   User,
   UserPlus,
 } from '@pranora/ui';
+import { ChatButton } from './ChatButton';
 import { LanguageHeader } from './LanguageHeader';
 import type { SiteMenu } from './siteMenu';
 import {
@@ -320,6 +321,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           children
         )}
       </div>
+      {(isAdmin || settings.feature_flags.ai_vet) && <ChatButton path={path} />}
       <div className="fixed bottom-0 inset-x-0 z-40 md:hidden">
         <BottomNav
           items={barItems}
