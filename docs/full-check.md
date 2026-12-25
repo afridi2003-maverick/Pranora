@@ -26,7 +26,7 @@ Severity: critical, high, medium, low. Status: **fixed**, **blocked** (what is n
 | 14 | `/admin/app-release` | Load the page while the request fails | An error with "Try again" | It is shown, and the form stays hidden | medium | fixed earlier |
 | 15 | Dialogs that report errors with a toast | Make a save fail while a dialog is open | The error is readable | To be checked in the browser | medium | fixed. Checked with a failing request: the message shows above the dialog, which stays open |
 | 16 | `/admin/users` | Type quickly while an old search is still loading | Only the newest result | Old answers are ignored | medium | fixed earlier |
-| 17 | `/admin/users`, `/admin/content`, `/superadmin/audit` | Remove the last item on the last page | The page before it opens | An empty list with "page 3 of 1" | medium | fixed for users and content. Audit entries are never removed, so that list cannot become empty |
+| 17 | `/admin/users`, `/admin/content`, `/superadmin/audit` | Remove the last item on the last page | The page before it opens | An empty list with "page 3 of 1" | medium | fixed for users and content. Tried on the users list. The content list uses the same code and was **not tested**. Audit entries are never removed |
 | 18 | `/admin/moderation` | Have more than 20 reports | All can be reached | Pages of 20, counted by the database | medium | fixed earlier |
 | 19 | `/provider/bookings` | Have more than 1000 bookings | All can be reached | Pages of 20 | medium | fixed earlier |
 | 20 | `/bookings` | Have more than 1000 bookings of your own | All are listed | The database stops at 1000 | low | fixed |
