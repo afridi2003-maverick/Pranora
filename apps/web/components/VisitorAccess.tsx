@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { FIRST_AID, useLocale } from '@pranora/i18n';
 import { Lock, Siren } from '@pranora/ui';
 import { loginHref, signupHref } from '../lib/auth-redirect';
+import { useSession } from '../hooks/useSession';
 import { BiText } from './BiText';
 
 /** Sign up and log in buttons that return to the chosen service afterwards. */
@@ -41,9 +42,10 @@ export function LockedNote() {
   );
 }
 
-/** First aid for visitors; the clinic map and hotline page need an account. */
+/** First aid for everyone; the clinic map and hotline page need an account. */
 export function EmergencyInfo() {
-  const { locale } = useLocale();
+  const { t, locale } = useLocale();
+  const { isLoading, isAuthenticated } = useSession();
   return (
     <section
       id="emergency-info"
@@ -64,13 +66,20 @@ export function EmergencyInfo() {
         </ul>
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-t border-stroke-subtle pt-5">
           <p className="text-sm text-content-secondary">
-            <BiText
-              block
-              bn="জরুরি ক্লিনিকের ম্যাপ ও উদ্ধার রিপোর্টের জন্য অ্যাকাউন্ট লাগবে।"
-              en="You need an account for the emergency clinic map and rescue reports."
-            />
+            {t(isAuthenticated ? 'common:emergencyInfo.member' : 'common:emergencyInfo.visitor')}
           </p>
-          <JoinButtons next={`/${locale}/emergency`} />
+          <div className={isLoading ? 'invisible' : undefined}>
+            {isAuthenticated ? (
+              <Link
+                href={`/${locale}/emergency`}
+                className="inline-flex min-h-[48px] items-center rounded-full bg-emergency-600 px-5 text-sm font-semibold text-white transition-colors hover:bg-emergency-700"
+              >
+                {t('common:emergencyInfo.open')}
+              </Link>
+            ) : (
+              <JoinButtons next={`/${locale}/emergency`} />
+            )}
+          </div>
         </div>
       </div>
     </section>

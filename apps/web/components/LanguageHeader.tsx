@@ -5,42 +5,29 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useLocale } from '@pranora/i18n';
 import { BiText } from './BiText';
-import {
-  PawPrint,
-  Bell,
-  Sun,
-  Moon,
-  Menu,
-  X,
-  Siren,
-  ArrowUpRight,
-} from '@pranora/ui';
+import { PawPrint, Bell, Sun, Moon, Menu, X, Siren, ArrowUpRight } from '@pranora/ui';
 import { useActiveSection } from '../hooks/useActiveSection';
 import { useSession } from '../hooks/useSession';
+import {
+  LANDING_SECTIONS,
+  landingLinks,
+  serviceLinks,
+  type SiteLink,
+  type SiteMenu,
+} from './siteMenu';
 
-type NavLink = { href: string; bn: string; en: string; exact?: boolean; section?: string };
-
-/** Home page sections that have a menu link */
-const VISITOR_SECTIONS = ['emergency-info', 'all-services', 'faq'] as const;
-const MEMBER_SECTIONS = ['all-services'] as const;
-
-export function LanguageHeader() {
+export function LanguageHeader({ menu }: { menu: SiteMenu }) {
   const { locale, setLocale, isBangla } = useLocale();
   // Compare pages without regard to the language in the address
   const pathname = (usePathname() || '/').replace(/^\/(bn|en)(?=\/|$)/, `/${locale}`);
   const router = useRouter();
-  const { isAuthenticated, isDemo, user, profile, signOut } = useSession();
+  const { isLoading, isAuthenticated, isDemo, user, profile, signOut } = useSession();
   const [theme, setTheme] = useState<'light' | 'dark'>('dark');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
 
-  // Ignore which language the URL names, so the home header stays the same while switching
-  const isHome = /^\/(bn|en)?\/?$/.test(pathname);
-
-  const activeSection = useActiveSection(
-    isAuthenticated ? MEMBER_SECTIONS : VISITOR_SECTIONS,
-    isHome
-  );
+  const isHome = menu === 'landing';
+  const activeSection = useActiveSection(LANDING_SECTIONS, isHome);
 
   useEffect(() => {
     const saved =
@@ -85,36 +72,29 @@ export function LanguageHeader() {
     );
   };
 
-  const dashboardLink: NavLink = {
+  const dashboardLink: SiteLink = {
     href: `/${locale}/dashboard`,
     bn: 'ড্যাশবোর্ড',
     en: 'Dashboard',
   };
   const dashboardActive = /^\/(bn|en)\/(dashboard|admin|superadmin)(\/|$)/.test(pathname);
 
-  const memberLinks: NavLink[] = [
-    { href: `/${locale}`, bn: 'হোম', en: 'Home', exact: true },
-    { href: `/${locale}/clinics`, bn: 'ক্লিনিক', en: 'Clinics' },
-    { href: `/${locale}/services`, bn: 'সেবাসমূহ', en: 'Services', section: 'all-services' },
-    { href: `/${locale}/shop`, bn: 'পেট শপ', en: 'Shop' },
-    { href: `/${locale}/adoption`, bn: 'দত্তক', en: 'Adoption' },
-    { href: `/${locale}/rescue/report`, bn: 'উদ্ধার', en: 'Rescue' },
-    { href: `/${locale}/assistant`, bn: 'AI সহায়ক', en: 'AI Vet' },
-  ];
-
-  // Visitors read about the services on the home page; the services themselves need an account.
-  // Same order as the page, so the highlight moves one way while scrolling
-  const visitorLinks: NavLink[] = [
-    { href: `/${locale}`, bn: 'হোম', en: 'Home', exact: true },
-    { href: `/${locale}#emergency-info`, bn: 'জরুরি তথ্য', en: 'Emergency Info', section: 'emergency-info' },
-    { href: `/${locale}#all-services`, bn: 'সেবাসমূহ', en: 'Services', section: 'all-services' },
-    { href: `/${locale}#faq`, bn: 'প্রশ্নোত্তর', en: 'FAQ', section: 'faq' },
-  ];
-  const navLinks = isAuthenticated ? memberLinks : visitorLinks;
+  const navLinks =
+    menu === 'dashboard'
+      ? []
+      : menu === 'site' && isAuthenticated
+        ? serviceLinks(locale)
+        : landingLinks(locale);
+  // The service links are longer and stand beside more buttons, so they need a wider screen.
+  // A dashboard has no links here; its menu button is only for phones.
+  const showNav = navLinks.length > 5 ? 'xl:flex' : 'lg:flex';
+  const hideDrawer =
+    menu === 'dashboard' ? 'md:hidden' : navLinks.length > 5 ? 'xl:hidden' : 'lg:hidden';
 
   // On the home page the highlight follows the section being read
-  const isActiveLink = (item: NavLink) => {
-    if (isHome) return item.exact ? !activeSection : !!item.section && item.section === activeSection;
+  const isActiveLink = (item: SiteLink) => {
+    if (isHome)
+      return item.exact ? !activeSection : !!item.section && item.section === activeSection;
     return !item.exact && pathname.startsWith(item.href);
   };
   const activeHref = navLinks.find(isActiveLink)?.href;
@@ -134,7 +114,7 @@ export function LanguageHeader() {
     // The links change width as their text turns bold
     nav.querySelectorAll('a').forEach((link) => observer.observe(link));
     return () => observer.disconnect();
-  }, [activeHref, isAuthenticated]);
+  }, [activeHref, navLinks.length]);
 
   const extraDrawerLinks = [
     { href: `/${locale}/bookings`, bn: 'আমার বুকিং', en: 'My Bookings' },
@@ -147,9 +127,9 @@ export function LanguageHeader() {
   const handleSignOut = async () => {
     await signOut();
     if (typeof window !== 'undefined') {
-      window.location.assign('/');
+      window.location.assign(`/${locale}`);
     } else {
-      router.replace('/');
+      router.replace(`/${locale}`);
     }
   };
 
@@ -164,11 +144,71 @@ export function LanguageHeader() {
 
   const headerInnerClass = isHome
     ? `max-w-[1280px] mx-auto px-3 sm:px-4 py-2 rounded-full flex items-center justify-between gap-2 transition-all duration-300 ${
-        scrolled
-          ? 'bg-app-glass backdrop-blur-xl border border-stroke-glass'
-          : 'bg-transparent'
+        scrolled ? 'bg-app-glass backdrop-blur-xl border border-stroke-glass' : 'bg-transparent'
       }`
     : 'max-w-[1280px] mx-auto px-4 py-2.5 flex items-center justify-between gap-3';
+
+  const dashboardButton = (
+    <Link
+      href={dashboardLink.href}
+      aria-current={dashboardActive ? 'page' : undefined}
+      className={`inline-flex items-center px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap border transition-colors ${
+        overHero
+          ? 'border-white/30 bg-black/25 text-white hover:bg-white/15 backdrop-blur-md'
+          : 'border-stroke-medium bg-app-card text-content-primary hover:bg-app-elevated'
+      }`}
+    >
+      <BiText bn={dashboardLink.bn} en={dashboardLink.en} />
+    </Link>
+  );
+  const signOutButton = (
+    <button
+      type="button"
+      onClick={handleSignOut}
+      className={`px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+        overHero
+          ? 'bg-white text-green-ink hover:bg-white/90'
+          : 'bg-app-card border border-stroke-medium text-content-primary hover:bg-app-elevated'
+      }`}
+    >
+      <BiText bn="লগআউট" en="Sign Out" />
+    </button>
+  );
+  const memberButtons = (
+    <>
+      {dashboardButton}
+      {signOutButton}
+    </>
+  );
+  const visitorButtons = (
+    <>
+      <Link
+        href={`/${locale}/login`}
+        className={`inline-flex items-center px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap border transition-colors ${
+          overHero
+            ? 'border-white/30 bg-black/25 text-white hover:bg-white/15 backdrop-blur-md'
+            : 'border-stroke-medium bg-app-card text-content-primary hover:bg-app-elevated'
+        }`}
+      >
+        <BiText bn="লগইন" en="Sign In" />
+      </Link>
+      <Link
+        href={`/${locale}/signup`}
+        className={`inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-colors group ${
+          overHero
+            ? 'bg-white text-green-ink hover:bg-white/90'
+            : 'bg-btn-primary text-btn-primary-text hover:opacity-90'
+        }`}
+      >
+        <span>
+          <BiText bn="সাইন আপ" en="Sign Up" />
+        </span>
+        <ArrowUpRight className="w-3.5 h-3.5 arrow-nudge" aria-hidden="true" />
+      </Link>
+    </>
+  );
+  const pairClass = (shown: boolean) =>
+    `[grid-area:1/1] flex items-center justify-end gap-1.5 ${shown ? '' : 'invisible'}`;
 
   return (
     <header className={headerWrapperClass}>
@@ -179,7 +219,11 @@ export function LanguageHeader() {
           className="flex min-h-[48px] items-center gap-2.5 shrink-0 group focus:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded-full pr-1"
         >
           <span className="w-9 h-9 rounded-full bg-green-600 text-white flex items-center justify-center transition-transform duration-200 group-hover:scale-105">
-            <PawPrint className="w-[18px] h-[18px] text-white fill-white" strokeWidth={1.8} aria-hidden="true" />
+            <PawPrint
+              className="w-[18px] h-[18px] text-white fill-white"
+              strokeWidth={1.8}
+              aria-hidden="true"
+            />
           </span>
           <span
             className={`text-base sm:text-[17px] font-semibold tracking-tight whitespace-nowrap ${
@@ -190,48 +234,48 @@ export function LanguageHeader() {
           </span>
         </Link>
 
-        {/* Center: Glass Pill Navigation. Signed-in visitors have more buttons, so theirs needs a wider screen */}
-        <nav
-          ref={navRef}
-          className={`relative hidden ${isAuthenticated ? 'xl:flex' : 'lg:flex'} items-center gap-0.5 p-1 rounded-full backdrop-blur-md border transition-colors ${
-            overHero
-              ? 'bg-black/30 border-white/15'
-              : 'bg-app-card/80 border-stroke-subtle'
-          }`}
-          aria-label="Main navigation"
-        >
-          {pill && (
-            <span
-              aria-hidden="true"
-              className={`absolute inset-y-1 left-0 rounded-full transition-[transform,width,background-color] duration-300 ease-out motion-reduce:transition-none ${
-                overHero ? 'bg-white' : 'bg-btn-primary'
-              }`}
-              style={{ width: pill.width, transform: `translateX(${pill.left}px)` }}
-            />
-          )}
-          {navLinks.map((item) => {
-            const active = item.href === activeHref;
-
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                aria-current={active ? (isHome && item.section ? 'location' : 'page') : undefined}
-                className={`relative px-2.5 xl:px-3 py-1.5 rounded-full text-[12px] xl:text-[13px] font-medium whitespace-nowrap transition-all ${
-                  active
-                    ? overHero
-                      ? `${pill ? '' : 'bg-white '}text-green-ink font-semibold`
-                      : `${pill ? '' : 'bg-btn-primary '}text-btn-primary-text font-semibold`
-                    : overHero
-                      ? 'text-white/85 hover:text-white hover:bg-white/10'
-                      : 'text-content-secondary hover:text-content-primary hover:bg-app-elevated'
+        {/* Center: Glass Pill Navigation */}
+        {navLinks.length > 0 && (
+          <nav
+            ref={navRef}
+            className={`relative hidden ${showNav} items-center gap-0.5 p-1 rounded-full backdrop-blur-md border transition-colors ${
+              overHero ? 'bg-black/30 border-white/15' : 'bg-app-card/80 border-stroke-subtle'
+            }`}
+            aria-label="Main navigation"
+          >
+            {pill && (
+              <span
+                aria-hidden="true"
+                className={`absolute inset-y-1 left-0 rounded-full transition-[transform,width,background-color] duration-300 ease-out motion-reduce:transition-none ${
+                  overHero ? 'bg-white' : 'bg-btn-primary'
                 }`}
-              >
-                <BiText bn={item.bn} en={item.en} />
-              </Link>
-            );
-          })}
-        </nav>
+                style={{ width: pill.width, transform: `translateX(${pill.left}px)` }}
+              />
+            )}
+            {navLinks.map((item) => {
+              const active = item.href === activeHref;
+
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  aria-current={active ? (isHome && item.section ? 'location' : 'page') : undefined}
+                  className={`relative px-2.5 xl:px-3 py-1.5 rounded-full text-[12px] xl:text-[13px] font-medium whitespace-nowrap transition-all ${
+                    active
+                      ? overHero
+                        ? `${pill ? '' : 'bg-white '}text-green-ink font-semibold`
+                        : `${pill ? '' : 'bg-btn-primary '}text-btn-primary-text font-semibold`
+                      : overHero
+                        ? 'text-white/85 hover:text-white hover:bg-white/10'
+                        : 'text-content-secondary hover:text-content-primary hover:bg-app-elevated'
+                  }`}
+                >
+                  <BiText bn={item.bn} en={item.en} />
+                </Link>
+              );
+            })}
+          </nav>
+        )}
 
         {/* Right: Compact Icon Controls + Emergency + Auth */}
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
@@ -275,7 +319,7 @@ export function LanguageHeader() {
               )}
             </button>
 
-            {isAuthenticated && (
+            {isAuthenticated && !isHome && (
               <Link
                 href={`/${locale}/notifications`}
                 aria-label={isBangla ? 'নোটিফিকেশন' : 'Notifications'}
@@ -295,15 +339,23 @@ export function LanguageHeader() {
 
           {/* Emergency SOS — always visible on mobile and desktop */}
           <Link
-            href={isAuthenticated ? `/${locale}/emergency` : `/${locale}#emergency-info`}
+            href={isAuthenticated && !isHome ? `/${locale}/emergency` : `/${locale}#emergency-info`}
             className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-emergency-600 hover:bg-emergency-700 text-white text-xs font-semibold whitespace-nowrap transition-colors"
           >
             <Siren className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-            <span><BiText bn="জরুরি" en="SOS" /></span>
+            <span>
+              <BiText bn="জরুরি" en="SOS" />
+            </span>
           </Link>
 
           {/* Login / Account */}
-          {isAuthenticated ? (
+          {isHome ? (
+            // Both pairs share one cell, so the menu does not move when the session is known
+            <div className="hidden sm:grid">
+              <div className={pairClass(!isLoading && !isAuthenticated)}>{visitorButtons}</div>
+              <div className={pairClass(!isLoading && isAuthenticated)}>{memberButtons}</div>
+            </div>
+          ) : isAuthenticated ? (
             <div className="hidden sm:flex items-center gap-1.5">
               {isDemo && (
                 <span
@@ -328,60 +380,21 @@ export function LanguageHeader() {
                   ✉️ {isBangla ? 'ইমেইল যাচাই' : 'Verify Email'}
                 </Link>
               )}
-              <Link
-                href={dashboardLink.href}
-                aria-current={dashboardActive ? 'page' : undefined}
-                className={`hidden md:inline-flex items-center px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap border transition-colors ${
-                  overHero
-                    ? 'border-white/30 bg-black/25 text-white hover:bg-white/15 backdrop-blur-md'
-                    : 'border-stroke-medium bg-app-card text-content-primary hover:bg-app-elevated'
-                }`}
-              >
-                <BiText bn={dashboardLink.bn} en={dashboardLink.en} />
-              </Link>
+              <span className="hidden md:block">{dashboardButton}</span>
               <span
                 className={`hidden 2xl:inline-block text-xs font-medium max-w-[96px] truncate ${
                   overHero ? 'text-white/85' : 'text-content-secondary'
                 }`}
               >
-                {profile?.full_name || user?.phone || user?.email || (isBangla ? 'অ্যাকাউন্ট' : 'Account')}
+                {profile?.full_name ||
+                  user?.phone ||
+                  user?.email ||
+                  (isBangla ? 'অ্যাকাউন্ট' : 'Account')}
               </span>
-              <button
-                type="button"
-                onClick={handleSignOut}
-                className={`px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
-                  overHero
-                    ? 'bg-white text-green-ink hover:bg-white/90'
-                    : 'bg-app-card border border-stroke-medium text-content-primary hover:bg-app-elevated'
-                }`}
-              >
-                <BiText bn="লগআউট" en="Sign Out" />
-              </button>
+              {signOutButton}
             </div>
           ) : (
-            <div className="hidden sm:flex items-center gap-1.5">
-              <Link
-                href={`/${locale}/login`}
-                className={`inline-flex items-center px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap border transition-colors ${
-                  overHero
-                    ? 'border-white/30 bg-black/25 text-white hover:bg-white/15 backdrop-blur-md'
-                    : 'border-stroke-medium bg-app-card text-content-primary hover:bg-app-elevated'
-                }`}
-              >
-                <BiText bn="লগইন" en="Sign In" />
-              </Link>
-              <Link
-                href={`/${locale}/signup`}
-                className={`inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-colors group ${
-                  overHero
-                    ? 'bg-white text-green-ink hover:bg-white/90'
-                    : 'bg-btn-primary text-btn-primary-text hover:opacity-90'
-                }`}
-              >
-                <span><BiText bn="সাইন আপ" en="Sign Up" /></span>
-                <ArrowUpRight className="w-3.5 h-3.5 arrow-nudge" aria-hidden="true" />
-              </Link>
-            </div>
+            <div className="hidden sm:flex items-center gap-1.5">{visitorButtons}</div>
           )}
 
           {/* Mobile/Tablet Hamburger Button */}
@@ -390,7 +403,7 @@ export function LanguageHeader() {
             onClick={() => setMobileMenuOpen((prev) => !prev)}
             aria-expanded={mobileMenuOpen}
             aria-label={isBangla ? 'মেনু খুলুন' : 'Toggle menu'}
-            className={`${isAuthenticated ? 'xl:hidden' : 'lg:hidden'} inline-flex items-center justify-center w-12 h-12 rounded-full border backdrop-blur-md transition-colors cursor-pointer ${
+            className={`${hideDrawer} inline-flex items-center justify-center w-12 h-12 rounded-full border backdrop-blur-md transition-colors cursor-pointer ${
               overHero
                 ? 'bg-black/35 border-white/20 text-white hover:bg-black/50'
                 : 'bg-app-card border-stroke-subtle text-content-primary hover:border-stroke-medium'
@@ -408,10 +421,10 @@ export function LanguageHeader() {
       {/* Responsive Mobile/Tablet Drawer */}
       {mobileMenuOpen && (
         <div
-          className={`${isAuthenticated ? 'xl:hidden' : 'lg:hidden'} mt-2 mx-auto max-w-[1280px] rounded-[20px] border border-stroke-medium bg-app-card p-4 space-y-4 shadow-3`}
+          className={`${hideDrawer} mt-2 mx-auto max-w-[1280px] rounded-[20px] border border-stroke-medium bg-app-card p-4 space-y-4 shadow-3`}
         >
           <nav className="grid grid-cols-2 gap-2" aria-label="Mobile navigation">
-            {(isAuthenticated ? [dashboardLink, ...navLinks] : navLinks).map((item) => {
+            {(isAuthenticated && !isHome ? [dashboardLink, ...navLinks] : navLinks).map((item) => {
               const active = item === dashboardLink ? dashboardActive : item.href === activeHref;
               return (
                 <Link
@@ -430,7 +443,7 @@ export function LanguageHeader() {
             })}
           </nav>
 
-          {isAuthenticated && (
+          {isAuthenticated && menu === 'site' && (
             <div className="border-t border-stroke-subtle pt-3 grid grid-cols-2 gap-2">
               {extraDrawerLinks.map((item) => (
                 <Link
@@ -461,7 +474,7 @@ export function LanguageHeader() {
               >
                 {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
               </button>
-              {isAuthenticated && (
+              {isAuthenticated && !isHome && (
                 <Link
                   href={`/${locale}/notifications`}
                   className="w-12 h-12 rounded-full border border-stroke-subtle bg-app-elevated inline-flex items-center justify-center text-content-primary"
@@ -472,9 +485,10 @@ export function LanguageHeader() {
               )}
             </div>
 
-            {isAuthenticated ? (
+            {isLoading ? null : isAuthenticated ? (
               <div className="flex items-center gap-2">
-                {isDemo && (
+                {isHome && dashboardButton}
+                {isDemo && !isHome && (
                   <span className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-warning-soft text-warning border border-warning-line">
                     <BiText bn="ডেমো মোড" en="Demo Mode" />
                   </span>

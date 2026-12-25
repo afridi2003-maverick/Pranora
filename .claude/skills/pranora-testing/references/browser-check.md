@@ -54,8 +54,9 @@ The stand-in checks nothing, so this shows menus and empty states. It proves not
 It is not a dependency of the repository. Install it once with `npm install -g playwright` and use the Chrome that is already on the computer. Keep the script outside the repository.
 
 ```js
-// Windows path; elsewhere use the folder printed by: npm root -g
-const { chromium } = require(process.env.APPDATA + '/npm/node_modules/playwright');
+// Finds the global npm folder on any computer
+const root = require('node:child_process').execSync('npm root -g', { encoding: 'utf8' }).trim();
+const { chromium } = require(root + '/playwright');
 (async () => {
   const browser = await chromium.launch({ channel: 'chrome' });
   const page = await browser.newPage({ viewport: { width: 360, height: 740 } });

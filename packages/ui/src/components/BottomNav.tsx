@@ -27,9 +27,10 @@ export const BottomNav: React.FC<BottomNavProps> = ({
   fabIcon = <Plus className="w-6 h-6 text-white stroke-[2.5]" />,
   className = '',
 }) => {
-  // Split items into left and right pairs to leave room for the center FAB
-  const leftItems = items.slice(0, 2);
-  const rightItems = items.slice(2, 4);
+  // Split items into left and right halves to leave room for the center FAB
+  const half = Math.ceil(items.length / 2);
+  const leftItems = items.slice(0, half);
+  const rightItems = items.slice(half);
 
   return (
     <nav

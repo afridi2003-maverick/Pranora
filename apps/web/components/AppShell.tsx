@@ -6,20 +6,24 @@ import { usePathname, useRouter } from 'next/navigation';
 import { isPublicPath } from '@pranora/api';
 import { useLocale, type Locale } from '@pranora/i18n';
 import {
+  Bell,
   BottomNav,
   House,
   LayoutDashboard,
   LayoutGrid,
+  LogOut,
   Siren,
   Stethoscope,
   User,
   UserPlus,
 } from '@pranora/ui';
 import { LanguageHeader } from './LanguageHeader';
+import type { SiteMenu } from './siteMenu';
 import {
   ConsumerFrame,
   DashboardSwitcher,
   isConsumerPage,
+  isDashboardPage,
   useWorkRoleFor,
   WorkFrame,
   workRolesForPage,
@@ -85,7 +89,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const { t, locale, setLocale, isBangla } = useLocale();
   const pathname = usePathname() || '/';
   const router = useRouter();
-  const { isLoading, isAuthenticated, isAdmin } = useSession();
+  const { isLoading, isAuthenticated, isAdmin, signOut } = useSession();
   const settings = useAppSettings(pathname);
   const path = pathname.replace(/^\/(bn|en)(?=\/|$)/, '').replace(/\/$/, '') || '/';
   const workRole = useWorkRoleFor(path);
@@ -178,7 +182,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     );
   }
 
+  const menu: SiteMenu =
+    path === '/' ? 'landing' : isDashboardPage(path, workRole) ? 'dashboard' : 'site';
+
   const getActiveId = () => {
+    if (path === '/notifications') return 'notifications';
     if (activeSection) return 'services';
     if (workRole || isConsumerPage(path) || /^\/(dashboard|admin|superadmin)(\/|$)/.test(path)) return 'mine';
     if (pathname.includes('/clinics') || pathname.includes('/map')) return 'clinics';
@@ -205,6 +213,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     label: isBangla ? 'সেবা' : 'Services',
     icon: <LayoutGrid className="h-6 w-6" aria-hidden="true" />,
   };
+  const mine = {
+    id: 'mine',
+    label: t('dash-core:openDashboard'),
+    icon: <LayoutDashboard className="h-6 w-6" aria-hidden="true" />,
+  };
   const visitorItems = [
     home,
     services,
@@ -219,13 +232,37 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       icon: <UserPlus className="h-6 w-6" aria-hidden="true" />,
     },
   ];
+  // Empty places, so the bar does not show the wrong buttons before the session is known
+  const waitingItems = [
+    home,
+    services,
+    ...['wait-1', 'wait-2'].map((id) => ({
+      id,
+      label: '\u00a0',
+      icon: <span className="block h-6 w-6" />,
+    })),
+  ];
+  const landingMemberItems = [
+    home,
+    services,
+    mine,
+    {
+      id: 'logout',
+      label: isBangla ? 'লগআউট' : 'Sign Out',
+      icon: <LogOut className="h-6 w-6" aria-hidden="true" />,
+    },
+  ];
+  const dashboardItems = [
+    mine,
+    {
+      id: 'notifications',
+      label: t('dash-consumer:links.notifications'),
+      icon: <Bell className="h-6 w-6" aria-hidden="true" />,
+    },
+  ];
   const memberItems = [
     home,
-    {
-      id: 'mine',
-      label: t('dash-core:openDashboard'),
-      icon: <LayoutDashboard className="h-6 w-6" aria-hidden="true" />,
-    },
+    mine,
     {
       id: 'clinics',
       label: isBangla ? 'ক্লিনিক' : 'Clinics',
@@ -233,16 +270,29 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     },
     services,
   ];
+  const barItems = isLoading
+    ? waitingItems
+    : !isAuthenticated
+      ? visitorItems
+      : menu === 'landing'
+        ? landingMemberItems
+        : menu === 'dashboard'
+          ? dashboardItems
+          : memberItems;
+  // On the landing page these open its own sections, before and after sign-in
+  const opensPages = isAuthenticated && menu !== 'landing';
 
   const standaloneDashboard = workRole
     ? null
     : (STANDALONE_DASHBOARDS[path as keyof typeof STANDALONE_DASHBOARDS] ?? null);
 
   const handleNavChange = (id: string) => {
+    if (id.startsWith('wait-')) return;
     if (id === 'home') router.push(`/${locale}`);
     else if (id === 'mine') router.push(`/${locale}/dashboard`);
     else if (id === 'clinics') router.push(`/${locale}/clinics`);
-    else if (id === 'services') router.push(isAuthenticated ? `/${locale}/services` : `/${locale}#all-services`);
+    else if (id === 'services') router.push(opensPages ? `/${locale}/services` : `/${locale}#all-services`);
+    else if (id === 'logout') void signOut().then(() => window.location.assign(`/${locale}`));
     else router.push(`/${locale}/${id}`);
   };
 
@@ -251,7 +301,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       lang={locale}
       className="min-h-screen w-full overflow-x-clip flex flex-col bg-app-bg text-content-primary"
     >
-      <LanguageHeader />
+      <LanguageHeader menu={menu} />
       <div className="flex-1 min-w-0 w-full pb-24 md:pb-8">
         {standaloneDashboard && (
           <div className="mx-auto max-w-6xl px-4 pt-4 empty:hidden">
@@ -272,10 +322,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </div>
       <div className="fixed bottom-0 inset-x-0 z-40 md:hidden">
         <BottomNav
-          items={isAuthenticated ? memberItems : visitorItems}
+          items={barItems}
           activeId={getActiveId()}
           onChange={handleNavChange}
-          onFabClick={() => router.push(isAuthenticated ? `/${locale}/emergency` : `/${locale}#emergency-info`)}
+          onFabClick={() => router.push(opensPages ? `/${locale}/emergency` : `/${locale}#emergency-info`)}
           fabLabel={isBangla ? 'জরুরি সেবা' : 'Emergency Help'}
           fabIcon={<Siren className="h-7 w-7" aria-hidden="true" />}
         />
