@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, TextInput, ActivityIndicator } from '../theme/primitives';
 import { useRouter } from 'expo-router';
-import { useLocale } from '@pranora/i18n';
+import { dhakaDay, useLocale } from '@pranora/i18n';
 import {
   getClinicFullDetail,
   getAllMockClinics,
@@ -120,8 +120,7 @@ export function BookingFlowScreen({
     if (initialDate && /^\d{4}-\d{2}-\d{2}$/.test(initialDate)) {
       return initialDate;
     }
-    const d = new Date();
-    return d.toISOString().split('T')[0]!;
+    return dhakaDay();
   }, [initialDate]);
 
   const [selectedDate, setSelectedDate] = useState<string>(defaultDateStr);
@@ -252,11 +251,9 @@ export function BookingFlowScreen({
 
   const upcomingDates = useMemo(() => {
     const list: { label: string; date: string; weekday: string }[] = [];
-    const today = new Date();
     for (let i = 0; i < 7; i++) {
-      const d = new Date(today);
-      d.setDate(today.getDate() + i);
-      const dateStr = d.toISOString().split('T')[0]!;
+      const dateStr = dhakaDay(i);
+      const d = new Date(`${dateStr}T12:00:00`);
       const weekday = d.toLocaleDateString(isBangla ? 'bn-BD' : 'en-US', { weekday: 'short' });
       list.push({
         date: dateStr,

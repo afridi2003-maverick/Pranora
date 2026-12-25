@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { View, Alert } from 'react-native';
-import { useLocale } from '@pranora/i18n';
+import { dhakaDay, useLocale } from '@pranora/i18n';
 import type { VaccinationRow } from '@pranora/api';
 import { useTheme } from '../../theme/ThemeProvider';
 import { AppBottomSheet, AppButton, AppTextField } from '../../components/ui';
@@ -24,7 +24,7 @@ export function RecordVaccineModal({
 }: RecordVaccineModalProps) {
   const { t } = useLocale();
   const { spacing } = useTheme();
-  const [givenDate, setGivenDate] = useState(new Date().toISOString().split('T')[0] ?? '');
+  const [givenDate, setGivenDate] = useState(() => dhakaDay());
   const [batchNo, setBatchNo] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 

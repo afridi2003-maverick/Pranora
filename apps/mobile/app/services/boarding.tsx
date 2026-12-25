@@ -9,7 +9,7 @@ import {
   SafeAreaView,
 } from '../../features/theme/primitives';
 import { useRouter } from 'expo-router';
-import { useLocale } from '@pranora/i18n';
+import { dhakaDay, useLocale } from '@pranora/i18n';
 import {
   BOARDING_ROOM_TYPES,
   calculateBoardingCost,
@@ -29,16 +29,8 @@ export default function MobileBoardingScreen() {
 
   const [roomType, setRoomType] = useState<BoardingRoomType>('deluxe_ac');
   const [petName, setPetName] = useState('');
-  const [checkInDate, setCheckInDate] = useState<string>(() => {
-    const d = new Date();
-    d.setDate(d.getDate() + 1);
-    return d.toISOString().split('T')[0]!;
-  });
-  const [checkOutDate, setCheckOutDate] = useState<string>(() => {
-    const d = new Date();
-    d.setDate(d.getDate() + 4);
-    return d.toISOString().split('T')[0]!;
-  });
+  const [checkInDate, setCheckInDate] = useState<string>(() => dhakaDay(1));
+  const [checkOutDate, setCheckOutDate] = useState<string>(() => dhakaDay(4));
 
   const [vaccinationUpToDate, setVaccinationUpToDate] = useState(true);
   const [emergencyContact, setEmergencyContact] = useState('+880 1812345678');

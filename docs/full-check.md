@@ -21,7 +21,7 @@ Severity: critical, high, medium, low. Status: **fixed**, **blocked** (what is n
 | 9 | `/provider/bookings` | Press "Collect cash" | A question with the booking and amount first | It asks first | high | fixed earlier |
 | 10 | `/services/boarding`, `/services/grooming`, `/services/home-visit`, sitting and training booking | Open between midnight and 6 am in Dhaka | Tomorrow's date in Dhaka | Dates are worked out in UTC, so they are one day behind | medium | fixed |
 | 11 | Pet birthday check in `packages/validation/src/pets.ts` | Add a pet born today between midnight and 6 am | Accepted | Refused as a future date | low | fixed |
-| 12 | Mobile app: booking, services and health forms | Same as 10 | Dhaka date | UTC date | medium | open |
+| 12 | Mobile app: booking, services and health forms | Same as 10 | Dhaka date | UTC date | medium | fixed in code, **not tested** on a phone: no emulator here. Typecheck passes |
 | 13 | `/provider/schedule` | Save a day that ends before it starts, or with a capacity of 0 | A message naming the day | It is refused with a message | medium | fixed earlier |
 | 14 | `/admin/app-release` | Load the page while the request fails | An error with "Try again" | It is shown, and the form stays hidden | medium | fixed earlier |
 | 15 | Dialogs that report errors with a toast | Make a save fail while a dialog is open | The error is readable | To be checked in the browser | medium | open |
