@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { formatNumber, useLocale } from '@pranora/i18n';
-import { Button, Chip, ConfirmModal, Modal, Textarea } from '@pranora/ui';
+import { Button, Chip, ConfirmModal, Modal } from '@pranora/ui';
 import {
   canJoinVisitCall,
   completeBooking,
@@ -24,9 +24,11 @@ import { LoadGate } from '../../components/LoadGate';
 import { useToast } from '../../components/ToastProvider';
 import { useLiveData } from '../../hooks/useLiveData';
 import { useSession } from '../../hooks/useSession';
+import { useStepBack } from '../../hooks/useStepBack';
 import { bookingErrorKey, formatDay, formatTime } from '../../lib/booking';
 import { changeDemoBooking, demoVisits } from '../../lib/demoWork';
 import { PagerButtons } from '../provider/PagerButtons';
+import { ReasonForm } from '../provider/ReasonForm';
 
 const STATUS_CHIP: Record<
   BookingStatus,
@@ -71,7 +73,6 @@ export function VisitList({
   const [page, setPage] = useState(0);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [declining, setDeclining] = useState<DoctorVisit | null>(null);
-  const [reason, setReason] = useState('');
   const [absent, setAbsent] = useState<DoctorVisit | null>(null);
   const [now, setNow] = useState(() => Date.now());
 
@@ -93,14 +94,13 @@ export function VisitList({
   }, [hasOnline]);
 
   // Answering the last request on a page must not leave the doctor on an empty one.
-  useEffect(() => {
-    if (loadState.status === 'ready' && items.length === 0 && page > 0) setPage(page - 1);
-  }, [loadState.status, items.length, page]);
+  useStepBack(loadState.status, items.length, page, setPage);
 
   async function change(
     visit: DoctorVisit,
     status: BookingStatus,
-    save: (client: TypedSupabaseClient) => Promise<unknown>
+    save: (client: TypedSupabaseClient) => Promise<unknown>,
+    reason?: string
   ) {
     setBusyId(visit.id);
     try {
@@ -108,7 +108,7 @@ export function VisitList({
       else
         changeDemoBooking(visit.id, {
           status,
-          cancelReason: reason.trim() || null,
+          cancelReason: reason ?? null,
         });
       showToast({
         type: 'success',
@@ -124,7 +124,6 @@ export function VisitList({
     } finally {
       setBusyId(null);
       setDeclining(null);
-      setReason('');
       setAbsent(null);
     }
   }
@@ -305,34 +304,24 @@ export function VisitList({
         onClose={() => setDeclining(null)}
         title={t('dash-work:doctor.decline.title')}
       >
-        <form
-          className="space-y-4"
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (!declining || !reason.trim()) return;
-            change(declining, 'cancelled_by_provider', (c) =>
-              rejectBooking(c, declining.id, reason.trim())
-            );
-          }}
-        >
-          <Textarea
-            id="doctor-decline-reason"
+        {declining && (
+          <ReasonForm
+            key={declining.id}
             label={t('dash-work:doctor.decline.reason')}
-            required
-            maxLength={300}
-            rows={3}
-            value={reason}
-            onChange={(e) => setReason(e.target.value)}
+            confirmLabel={t('dash-work:doctor.actions.decline')}
+            cancelLabel={t('dash-work:doctor.actions.keep')}
+            busy={busyId !== null}
+            onCancel={() => setDeclining(null)}
+            onSubmit={(reason) =>
+              change(
+                declining,
+                'cancelled_by_provider',
+                (c) => rejectBooking(c, declining.id, reason),
+                reason
+              )
+            }
           />
-          <div className="flex flex-wrap justify-end gap-2">
-            <Button type="button" variant="ghost" onClick={() => setDeclining(null)}>
-              {t('dash-work:doctor.actions.keep')}
-            </Button>
-            <Button type="submit" variant="danger" disabled={!reason.trim() || busyId !== null}>
-              {t('dash-work:doctor.actions.decline')}
-            </Button>
-          </div>
-        </form>
+        )}
       </Modal>
 
       <ConfirmModal

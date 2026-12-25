@@ -18,7 +18,9 @@ import { useLiveData } from '../../hooks/useLiveData';
 import { EmptyState, FilterTabs, PageHeading } from '../../components/dashboard';
 import { LoadGate } from '../../components/LoadGate';
 import { useToast } from '../../components/ToastProvider';
+import { toDhakaDate } from '../../lib/booking';
 import { demoWork } from '../../lib/demoWork';
+import { dayProblem } from '../../lib/scheduleRules';
 import { CheckField } from './CheckField';
 import { NoClinicNotice } from './NoClinicNotice';
 import { SelectField } from './SelectField';
@@ -115,8 +117,14 @@ export function VetScheduleManager() {
   function saveWeek() {
     if (!locationId) return;
     const open = rules.filter((r) => r.isActive);
-    if (open.some((r) => r.startTime >= r.endTime)) {
-      setProblem(t('dash-work:doctor.schedule.badTimes'));
+    for (const rule of open) {
+      const wrong = dayProblem(rule);
+      if (!wrong) continue;
+      setProblem(
+        t(`dash-work:doctor.schedule.problems.${wrong}`, {
+          day: t(`dash-work:doctor.schedule.days.${rule.weekday}`),
+        })
+      );
       return;
     }
     void run(async () => {
@@ -128,6 +136,10 @@ export function VetScheduleManager() {
   function addHoliday(event: React.FormEvent) {
     event.preventDefault();
     if (!holidayDate || !locationId) return;
+    if (holidayDate < toDhakaDate(new Date())) {
+      setProblem(t('dash-work:doctor.schedule.pastHoliday'));
+      return;
+    }
     const note = holidayNote.trim();
     void run(async () => {
       const saved = isLive
@@ -176,7 +188,10 @@ export function VetScheduleManager() {
             <FilterTabs
               label={t('dash-work:doctor.schedule.filter')}
               value={tab}
-              onChange={setTab}
+              onChange={(value) => {
+                setProblem(null);
+                setTab(value);
+              }}
               options={(['weekly', 'holidays'] as const).map((value) => ({
                 value,
                 label: t(`dash-work:doctor.schedule.${value}`),
@@ -214,6 +229,8 @@ export function VetScheduleManager() {
                         label={t('dash-work:doctor.schedule.date')}
                         type="date"
                         required
+                        min={toDhakaDate(new Date())}
+                        error={problem ?? undefined}
                         value={holidayDate}
                         onChange={(e) => setHolidayDate(e.target.value)}
                       />
@@ -334,7 +351,7 @@ function DayCard({
                 type="number"
                 min={1}
                 max={10}
-                value={rule.capacity}
+                value={rule.capacity || ''}
                 onChange={(e) => onChange({ capacity: Number(e.target.value) })}
               />
             </>
@@ -344,7 +361,7 @@ function DayCard({
               type="number"
               min={1}
               max={200}
-              value={rule.maxSerials ?? 40}
+              value={rule.maxSerials || ''}
               onChange={(e) => onChange({ maxSerials: Number(e.target.value) })}
             />
           )}

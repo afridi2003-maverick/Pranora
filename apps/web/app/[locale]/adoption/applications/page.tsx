@@ -16,6 +16,7 @@ import {
 import { useSession } from '../../../../hooks/useSession';
 import { useLiveData } from '../../../../hooks/useLiveData';
 import { LoadGate } from '../../../../components/LoadGate';
+import { PageHeading } from '../../../../components/dashboard';
 import { useToast } from '../../../../components/ToastProvider';
 
 export default function MyAdoptionApplicationsPage() {
@@ -52,16 +53,14 @@ export default function MyAdoptionApplicationsPage() {
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold text-content-primary sm:text-3xl">
-            {isBangla ? 'আমার দত্তক আবেদনসমূহ' : 'My Adoption Applications'}
-          </h1>
-          <p className="mt-1 text-base text-content-secondary">
-            {isBangla
-              ? 'আবেদনের বর্তমান স্থিতি ও মানব পর্যালোচনার অগ্রগতি ট্র্যাক করুন।'
-              : 'Track the status and review progress of your adoption requests.'}
-          </p>
-        </div>
+        <PageHeading
+          title={isBangla ? 'আমার দত্তক আবেদনসমূহ' : 'My Adoption Applications'}
+          text={
+            isBangla
+              ? 'আবেদনের বর্তমান অবস্থা ও পর্যালোচনার অগ্রগতি দেখুন।'
+              : 'Track the status and review progress of your adoption requests.'
+          }
+        />
         <Button variant="secondary" onClick={() => router.push(`/${locale}/adoption`)}>
           {t('dash-consumer:adoption.browse')}
         </Button>

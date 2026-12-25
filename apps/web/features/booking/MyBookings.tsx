@@ -2,8 +2,8 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { useLocale } from '@pranora/i18n';
-import { Button, Card, Chip, Modal } from '@pranora/ui';
+import { formatCurrency, formatDuration, formatNumber, useLocale } from '@pranora/i18n';
+import { AlertTriangle, Button, Card, Chip, Clock, Modal } from '@pranora/ui';
 import {
   canJoinVisitCall,
   listUserBookings,
@@ -21,6 +21,7 @@ import { useOnlinePayment } from '../../hooks/useOnlinePayment';
 import { useLiveData } from '../../hooks/useLiveData';
 import { useNow } from '../../hooks/useNow';
 import { LoadGate } from '../../components/LoadGate';
+import { EmptyState, FilterTabs, PageHeading } from '../../components/dashboard';
 import { bookingErrorKey, formatDateTime, formatTime, toDhakaDate } from '../../lib/booking';
 
 const STATUS_TYPE_MAP: Record<string, 'pending' | 'confirmed' | 'completed' | 'emergency' | 'neutral'> = {
@@ -32,6 +33,16 @@ const STATUS_TYPE_MAP: Record<string, 'pending' | 'confirmed' | 'completed' | 'e
   cancelled_by_provider: 'neutral',
   no_show: 'emergency',
   expired: 'neutral',
+};
+
+/** The English value is what gets saved. Only the label is translated. */
+const REASON_LABELS: Record<(typeof CANCELLATION_REASONS)[number], string> = {
+  'Schedule conflict': 'schedule',
+  'Pet health improved / not needed': 'improved',
+  'Found alternative care': 'alternative',
+  'Financial reasons': 'financial',
+  'Emergency arose': 'emergency',
+  Other: 'other',
 };
 
 /** Shown only in demo mode */
@@ -276,47 +287,31 @@ export function MyBookings() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-        <h1 className="text-2xl font-bold text-content-primary sm:text-3xl">
-          {t('booking:myBookings')}
-        </h1>
-        <div className="text-sm text-content-secondary">
-          {isBangla
-            ? 'অ্যাপয়েন্টমেন্টের ২ ঘণ্টা আগে পর্যন্ত বাতিল বা পরিবর্তন সম্ভব'
-            : 'Cancel or reschedule until 2 hours before appointment'}
-        </div>
-      </div>
+      <PageHeading title={t('booking:myBookings')} text={t('booking:cutoff.hint')} />
 
-      {/* Tabs */}
-      <div className="flex gap-2 border-b border-stroke-subtle pb-2">
-        <button
-          className={`min-h-[48px] cursor-pointer px-4 py-2 text-base font-medium rounded-t transition-colors ${
-            tab === 'upcoming'
-              ? 'border-b-2 border-stroke-active font-semibold text-accent'
-              : 'text-content-secondary hover:text-content-primary'
-          }`}
-          onClick={() => setTab('upcoming')}
-        >
-          {t('booking:upcoming')} ({upcoming.length})
-        </button>
-        <button
-          className={`min-h-[48px] cursor-pointer px-4 py-2 text-base font-medium rounded-t transition-colors ${
-            tab === 'past'
-              ? 'border-b-2 border-stroke-active font-semibold text-accent'
-              : 'text-content-secondary hover:text-content-primary'
-          }`}
-          onClick={() => setTab('past')}
-        >
-          {t('booking:past')} ({past.length})
-        </button>
-      </div>
+      <FilterTabs
+        label={t('booking:myBookings')}
+        options={[
+          {
+            value: 'upcoming',
+            label: `${t('booking:upcoming')} (${formatNumber(upcoming.length, locale)})`,
+          },
+          { value: 'past', label: `${t('booking:past')} (${formatNumber(past.length, locale)})` },
+        ]}
+        value={tab}
+        onChange={setTab}
+      />
 
       {/* Error Banner */}
       {actionError && (
-        <div className="p-3 bg-danger-soft border border-danger-line text-danger text-sm rounded-lg flex justify-between items-center">
+        <div role="alert" className="p-3 bg-danger-soft border border-danger-line text-danger text-sm rounded-lg flex justify-between items-center">
           <span>{actionError}</span>
-          <button onClick={() => setActionError(null)} className="text-xs font-bold underline ml-2">
-            Dismiss
+          <button
+            type="button"
+            onClick={() => setActionError(null)}
+            className="ml-2 min-h-[48px] px-2 text-sm font-bold underline"
+          >
+            {t('common:actions.close')}
           </button>
         </div>
       )}
@@ -324,14 +319,13 @@ export function MyBookings() {
       <LoadGate state={loadState}>
       {/* Empty */}
       {displayed.length === 0 && (
-        <div className="py-12 text-center text-content-secondary">
-          {t('booking:noBookings')}
-        </div>
+        <EmptyState title={t('booking:noBookings')} />
       )}
 
       {/* Booking Cards */}
       {displayed.map((booking) => {
-          const cutoff = checkCancellationCutoff(booking.startsAt, booking.cancelCutoffHours ?? 2);
+          const cutoffHours = booking.cancelCutoffHours ?? 2;
+          const cutoff = checkCancellationCutoff(booking.startsAt, cutoffHours);
           const isUpcomingActive = tab === 'upcoming' && ['pending', 'confirmed'].includes(booking.status);
 
           return (
@@ -339,7 +333,7 @@ export function MyBookings() {
               {/* Header row */}
               <div className="flex items-center justify-between gap-2 flex-wrap">
                 <div>
-                  <p className="text-xs text-content-secondary">
+                  <p className="text-sm text-content-secondary">
                     {(isBangla ? booking.clinicNameBn : null) || booking.clinicNameEn || t('booking:summary.clinic')}
                   </p>
                   <p className="font-semibold text-content-primary font-mono text-sm mt-0.5">
@@ -356,7 +350,7 @@ export function MyBookings() {
               </div>
 
               {/* Details */}
-              <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs text-content-secondary">
+              <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm text-content-secondary">
                 <span>
                   <strong>{t('booking:summary.date')}:</strong>{' '}
                   {formatDateTime(booking.startsAt, isBangla)}
@@ -374,7 +368,7 @@ export function MyBookings() {
                 )}
                 {booking.type === 'serial' && booking.serialNo != null && (
                   <span>
-                    <strong>{t('booking:summary.serial')}:</strong> #{booking.serialNo}
+                    <strong>{t('booking:summary.serial')}:</strong> #{formatNumber(booking.serialNo, locale)}
                   </span>
                 )}
                 {booking.paymentMethod && (
@@ -387,13 +381,13 @@ export function MyBookings() {
                 )}
                 {booking.price != null && (
                   <span>
-                    <strong>{t('booking:payment.fee')}:</strong> ৳{booking.price}
+                    <strong>{t('booking:payment.fee')}:</strong> {formatCurrency(booking.price, locale)}
                   </span>
                 )}
               </div>
 
               {booking.problemNote && (
-                <p className="text-xs text-content-secondary italic line-clamp-2">
+                <p className="text-sm text-content-secondary italic line-clamp-2">
                   {booking.problemNote}
                 </p>
               )}
@@ -412,16 +406,19 @@ export function MyBookings() {
               {isUpcomingActive && (
                 <div className="pt-2 border-t flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   {cutoff.canModify ? (
-                    <div className="text-xs text-content-secondary">
-                      ⏱ {isBangla ? 'বাতিল বা পরিবর্তনের সময় বাকি:' : 'Modification window remaining:'}{' '}
-                      <span className="font-semibold text-accent">{cutoff.formattedRemaining}</span>
-                    </div>
+                    <p className="flex items-center gap-2 text-sm text-content-secondary">
+                      <Clock className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      {t('booking:cutoff.remaining', {
+                        time: booking.startsAt
+                          ? formatDuration(cutoff.minutesRemaining - cutoffHours * 60, locale)
+                          : '—',
+                      })}
+                    </p>
                   ) : (
-                    <div className="text-xs text-warning font-medium bg-warning-soft px-2.5 py-1 rounded">
-                      ⚠️ {isBangla
-                        ? 'বাতিলের সময়সীমা পার হয়েছে (অ্যাপয়েন্টমেন্টের ২ ঘণ্টার মধ্যে)'
-                        : 'Cancellation cutoff passed (< 2h before visit)'}
-                    </div>
+                    <p className="flex items-center gap-2 rounded bg-warning-soft px-2.5 py-1 text-sm font-medium text-warning">
+                      <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      {t('booking:cancel.cutoffClosed', { hours: formatNumber(cutoffHours, locale) })}
+                    </p>
                   )}
 
                   <div className="flex flex-wrap items-center gap-2 self-end sm:self-auto">
@@ -440,22 +437,29 @@ export function MyBookings() {
                         <Button
                           variant="secondary"
                           size="sm"
-                          className="text-xs"
-                          onClick={() => setRescheduleTargetBooking(booking)}
+                          className="text-sm"
+                          onClick={() => {
+                            setRescheduleReason('');
+                            setRescheduleTargetBooking(booking);
+                          }}
                         >
                           {t('booking:reschedule.label')}
                         </Button>
                         <Button
                           variant="ghost"
                           size="sm"
-                          className="text-danger hover:text-danger text-xs"
-                          onClick={() => setCancelTargetBooking(booking)}
+                          className="text-danger hover:text-danger text-sm"
+                          onClick={() => {
+                            setCancelReason(CANCELLATION_REASONS[0]);
+                            setCancelCustomNote('');
+                            setCancelTargetBooking(booking);
+                          }}
                         >
                           {t('booking:cancel.label')}
                         </Button>
                       </>
                     ) : (
-                      <span className="text-xs text-content-secondary italic">
+                      <span className="text-sm text-content-secondary italic">
                         {isBangla ? 'ক্লিনিকে যোগাযোগ করুন' : 'Contact clinic to change'}
                       </span>
                     )}
@@ -483,32 +487,32 @@ export function MyBookings() {
             </p>
 
             <div>
-              <label htmlFor="my-bookings-1" className="text-xs font-semibold text-content-primary mb-1 block">
+              <label htmlFor="my-bookings-1" className="text-sm font-semibold text-content-primary mb-1 block">
                 {isBangla ? 'বাতিলের কারণ নির্বাচন করুন:' : 'Select Cancellation Reason:'}
               </label>
               <select id="my-bookings-1"
                 value={cancelReason}
                 onChange={(e) => setCancelReason(e.target.value)}
-                className="w-full text-sm px-3 py-2 border rounded-md bg-app-card text-content-primary"
+                className="w-full min-h-[48px] text-sm px-3 py-2 border rounded-md bg-app-card text-content-primary"
               >
                 {CANCELLATION_REASONS.map((r) => (
                   <option key={r} value={r}>
-                    {r}
+                    {t(`booking:cancelReasons.${REASON_LABELS[r]}`)}
                   </option>
                 ))}
               </select>
             </div>
 
             <div>
-              <label htmlFor="my-bookings-1" className="text-xs font-semibold text-content-primary mb-1 block">
+              <label htmlFor="my-bookings-3" className="text-sm font-semibold text-content-primary mb-1 block">
                 {isBangla ? 'অতিরিক্ত বিবরণ (ঐচ্ছিক):' : 'Additional Note (Optional):'}
               </label>
-              <textarea id="my-bookings-1"
+              <textarea id="my-bookings-3"
                 value={cancelCustomNote}
                 onChange={(e) => setCancelCustomNote(e.target.value)}
                 placeholder={isBangla ? 'বিস্তারিত কারণ লিখুন...' : 'Add details if needed...'}
                 rows={3}
-                className="w-full text-sm px-3 py-2 border rounded-md"
+                className="w-full min-h-[48px] text-sm px-3 py-2 border rounded-md"
               />
             </div>
 
@@ -596,7 +600,7 @@ export function MyBookings() {
             </div>
 
             <div>
-              <label htmlFor="my-bookings-2" className="text-xs font-semibold text-content-primary mb-1 block">
+              <label htmlFor="my-bookings-2" className="text-sm font-semibold text-content-primary mb-1 block">
                 {isBangla ? 'সময় পরিবর্তনের কারণ (ঐচ্ছিক):' : 'Reason for Rescheduling (Optional):'}
               </label>
               <input id="my-bookings-2"
@@ -604,7 +608,7 @@ export function MyBookings() {
                 value={rescheduleReason}
                 onChange={(e) => setRescheduleReason(e.target.value)}
                 placeholder={isBangla ? 'যেমন: অফিসে জরুরি কাজ...' : 'e.g. Schedule conflict...'}
-                className="w-full text-sm px-3 py-2 border rounded-md"
+                className="w-full min-h-[48px] text-sm px-3 py-2 border rounded-md"
               />
             </div>
 

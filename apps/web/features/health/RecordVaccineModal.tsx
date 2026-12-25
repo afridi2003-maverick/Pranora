@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { useLocale } from '@pranora/i18n';
 import { Modal, Button, Input } from '@pranora/ui';
 import type { VaccinationRow } from '@pranora/api';
+import { toDhakaDate } from '../../lib/booking';
 
 export interface RecordVaccineModalProps {
   isOpen: boolean;
@@ -23,7 +24,7 @@ export function RecordVaccineModal({
   onRecord,
 }: RecordVaccineModalProps) {
   const { t } = useLocale();
-  const [givenDate, setGivenDate] = useState(new Date().toISOString().split('T')[0] ?? '');
+  const [givenDate, setGivenDate] = useState(toDhakaDate(new Date()));
   const [batchNo, setBatchNo] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -57,7 +58,7 @@ export function RecordVaccineModal({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={`💉 ${t('health:vaccines.markGiven')} — ${vaccine.name}`}
+      title={`${t('health:vaccines.markGiven')} — ${vaccine.name}`}
       description={t('health:vaccines.schedule')}
     >
       <form onSubmit={handleSubmit} className="space-y-4">

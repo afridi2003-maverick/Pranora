@@ -14,6 +14,7 @@ import { EmptyState } from '../../components/dashboard';
 import { LoadGate } from '../../components/LoadGate';
 import { useLiveData } from '../../hooks/useLiveData';
 import { useNow } from '../../hooks/useNow';
+import { useStepBack } from '../../hooks/useStepBack';
 import { formatDateTime } from '../../lib/booking';
 import { demoWork } from '../../lib/demoWork';
 import { PagerButtons } from '../provider/PagerButtons';
@@ -45,6 +46,7 @@ export function OnlineConsultList({ vetId }: { vetId: string }) {
       deps: [vetId, page],
     }
   );
+  useStepBack(loadState.status, items.length, page, setPage);
 
   return (
     <LoadGate state={loadState}>

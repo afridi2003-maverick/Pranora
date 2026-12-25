@@ -1,24 +1,25 @@
 'use client';
 
 import React, { useState } from 'react';
-import { useLocale } from '@pranora/i18n';
-import { Button, Card, Input } from '@pranora/ui';
+import { formatNumber, useLocale } from '@pranora/i18n';
+import { Button, Card, ConfirmModal, Input } from '@pranora/ui';
 import { PageHeading } from '../../../../components/dashboard';
 import { useSession } from '../../../../hooks/useSession';
 
 export default function AdminAnnouncementsPage() {
-  const { t, isBangla } = useLocale();
+  const { t, locale, isBangla } = useLocale();
   const { authFetch } = useSession();
 
   const [titleBn, setTitleBn] = useState('');
   const [titleEn, setTitleEn] = useState('');
   const [bodyBn, setBodyBn] = useState('');
   const [bodyEn, setBodyEn] = useState('');
+  const [isConfirming, setIsConfirming] = useState(false);
   const [sending, setSending] = useState(false);
   const [resultMsg, setResultMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  const handleBroadcast = async (e: React.FormEvent) => {
+  const askToSend = (e: React.FormEvent) => {
     e.preventDefault();
     setResultMsg(null);
     setErrorMsg(null);
@@ -26,7 +27,10 @@ export default function AdminAnnouncementsPage() {
       setErrorMsg(t('admin:announce.required'));
       return;
     }
-    if (!window.confirm(t('admin:announce.confirm'))) return;
+    setIsConfirming(true);
+  };
+
+  const handleBroadcast = async () => {
     setSending(true);
     try {
       const res = await authFetch('/api/admin/announcements', {
@@ -47,9 +51,7 @@ export default function AdminAnnouncementsPage() {
         return;
       }
       setResultMsg(
-        isBangla
-          ? `সফলভাবে ${data.recipients} জন ব্যবহারকারীর কাছে পাঠানো হয়েছে।`
-          : `Announcement sent to ${data.recipients} users.`
+        t('admin:announce.sent', { count: formatNumber(Number(data.recipients) || 0, locale) })
       );
       setTitleBn('');
       setTitleEn('');
@@ -59,8 +61,15 @@ export default function AdminAnnouncementsPage() {
       setErrorMsg(t('common:load.actionFailed'));
     } finally {
       setSending(false);
+      setIsConfirming(false);
     }
   };
+
+  // The same text the server sends: a missing language falls back to the other one
+  const preview = [
+    `${titleBn.trim() || titleEn.trim()}\n${bodyBn.trim() || bodyEn.trim()}`,
+    `${titleEn.trim() || titleBn.trim()}\n${bodyEn.trim() || bodyBn.trim()}`,
+  ].filter((text, index, all) => all.indexOf(text) === index);
 
   return (
     <>
@@ -74,7 +83,7 @@ export default function AdminAnnouncementsPage() {
       />
 
       <Card className="max-w-2xl p-6 border border-stroke-subtle bg-app-card">
-        <form onSubmit={handleBroadcast} className="space-y-4">
+        <form onSubmit={askToSend} className="space-y-4">
           <Input
             label={t('admin:announce.titleBn')}
             value={titleBn}
@@ -121,12 +130,12 @@ export default function AdminAnnouncementsPage() {
           </div>
 
           {errorMsg && (
-            <div className="rounded-lg bg-danger-soft border border-danger-line p-3 text-base text-danger">
+            <div role="alert" className="rounded-lg bg-danger-soft border border-danger-line p-3 text-base text-danger">
               {errorMsg}
             </div>
           )}
           {resultMsg && (
-            <div className="rounded-lg bg-app-tinted border border-stroke-medium p-3 text-base text-accent">
+            <div role="status" className="rounded-lg bg-app-tinted border border-stroke-medium p-3 text-base text-accent">
               {resultMsg}
             </div>
           )}
@@ -142,6 +151,18 @@ export default function AdminAnnouncementsPage() {
           </Button>
         </form>
       </Card>
+
+      <ConfirmModal
+        isOpen={isConfirming}
+        onClose={() => !sending && setIsConfirming(false)}
+        onConfirm={handleBroadcast}
+        title={t('admin:announce.confirmTitle')}
+        message={[t('admin:announce.confirm'), ...preview].join('\n\n')}
+        confirmLabel={t('admin:announce.send')}
+        cancelLabel={t('common:actions.cancel')}
+        variant="primary"
+        loading={sending}
+      />
     </>
   );
 }

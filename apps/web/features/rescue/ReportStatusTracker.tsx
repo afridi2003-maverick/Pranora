@@ -1,10 +1,12 @@
 'use client';
 
 import React, { useState } from 'react';
-import { useLocale } from '@pranora/i18n';
-import { Button, Input, Card } from '@pranora/ui';
+import { formatDateTime, formatNumber, useLocale } from '@pranora/i18n';
+import { Button, Card, Check, Clock, Input, Lock, MapPin } from '@pranora/ui';
 import type { MyReportStatusResponse } from '@pranora/api';
 import type { RescueStatus } from '@pranora/types';
+import { EmptyState, IconTile } from '../../components/dashboard';
+import { KIND_ICONS } from './kindIcons';
 
 interface ReportStatusTrackerProps {
   initialReport?: MyReportStatusResponse | null;
@@ -82,7 +84,7 @@ export function ReportStatusTracker({
   onSearch,
   onNewReport,
 }: ReportStatusTrackerProps) {
-  const { t, isBangla } = useLocale();
+  const { t, isBangla, locale } = useLocale();
   const [reportIdInput, setReportIdInput] = useState('');
   const [report, setReport] = useState<MyReportStatusResponse | null>(initialReport);
   const [isSearching, setIsSearching] = useState(false);
@@ -124,12 +126,15 @@ export function ReportStatusTracker({
   return (
     <div className="space-y-6">
       {/* Search Bar */}
-      <Card className="p-4 sm:p-5 bg-app-card border-stroke-subtle">
-        <label className="block text-sm font-semibold mb-2 text-content-primary">
+      <Card>
+        <label
+          htmlFor="report-tracking-id"
+          className="block text-sm font-semibold mb-2 text-content-primary">
           {isBangla ? 'রিপোর্ট ট্র্যাকিং আইডি লিখুন' : 'Enter Report Tracking ID'}
         </label>
         <form onSubmit={handleSearch} className="flex gap-2">
           <Input
+            id="report-tracking-id"
             placeholder={isBangla ? 'রিপোর্ট জমার পর পাওয়া আইডি' : 'The ID you got after reporting'}
             value={reportIdInput}
             onChange={(e) => setReportIdInput(e.target.value)}
@@ -141,31 +146,25 @@ export function ReportStatusTracker({
         </form>
 
         {searchError && (
-          <p className="text-xs text-danger mt-2">{searchError}</p>
+          <p role="alert" className="mt-2 text-sm text-danger">
+            {searchError}
+          </p>
         )}
       </Card>
 
       {/* Report Status Content */}
       {report ? (
-        <Card className="p-6 bg-app-card border-stroke-subtle space-y-6">
+        <Card className="space-y-6">
           {/* Header Summary */}
           <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-stroke-subtle">
             <div>
               <div className="flex items-center gap-2">
-                <span className="text-2xl">
-                  {report.kind === 'injured'
-                    ? '🚑'
-                    : report.kind === 'lost'
-                    ? '🔍'
-                    : report.kind === 'found'
-                    ? '🐾'
-                    : '📦'}
-                </span>
+                <IconTile Icon={KIND_ICONS[report.kind]} />
                 <div>
                   <h2 className="text-lg font-bold text-content-primary">
                     {isBangla ? report.statusBn : report.statusEn}
                   </h2>
-                  <p className="text-xs font-mono text-content-secondary">
+                  <p className="text-sm font-mono text-content-secondary">
                     ID: {report.reportId}
                   </p>
                 </div>
@@ -174,7 +173,7 @@ export function ReportStatusTracker({
 
             <div className="flex items-center gap-2">
               <span
-                className={`text-xs px-2.5 py-1 rounded-full font-semibold ${
+                className={`text-sm px-2.5 py-1 rounded-full font-semibold ${
                   URGENCY_LABELS[report.urgency]?.style ?? 'bg-app-elevated'
                 }`}
               >
@@ -182,27 +181,29 @@ export function ReportStatusTracker({
                   ? URGENCY_LABELS[report.urgency]?.bn
                   : URGENCY_LABELS[report.urgency]?.en}
               </span>
-              <span className="text-xs px-2.5 py-1 rounded-full bg-app-tinted text-accent border border-stroke-medium font-medium capitalize">
-                {report.species}
+              <span className="text-sm px-2.5 py-1 rounded-full bg-app-tinted text-accent border border-stroke-medium font-medium">
+                {t(`pets:species.${report.species}`)}
               </span>
             </div>
           </div>
 
           {/* Details Row */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs text-content-secondary">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm text-content-secondary">
             {report.areaText && (
               <div>
-                <span className="font-semibold text-content-primary">
-                  📍 {isBangla ? 'এলাকা: ' : 'Area: '}
-                </span>
+                <span className="inline-flex items-center gap-1 font-semibold text-content-primary">
+                  <MapPin className="h-4 w-4" aria-hidden="true" />
+                  {isBangla ? 'এলাকা:' : 'Area:'}
+                </span>{' '}
                 {report.areaText}
               </div>
             )}
             <div>
-              <span className="font-semibold text-content-primary">
-                🕒 {isBangla ? 'দাখিলের সময়: ' : 'Reported At: '}
-              </span>
-              {new Date(report.createdAt).toLocaleString(isBangla ? 'bn-BD' : 'en-US')}
+              <span className="inline-flex items-center gap-1 font-semibold text-content-primary">
+                <Clock className="h-4 w-4" aria-hidden="true" />
+                {isBangla ? 'দাখিলের সময়: ' : 'Reported At:'}
+              </span>{' '}
+              {formatDateTime(report.createdAt, locale)}
             </div>
           </div>
 
@@ -233,7 +234,7 @@ export function ReportStatusTracker({
                     <div key={step.key} className="relative flex items-start gap-3">
                       {/* Step Circle */}
                       <div
-                        className={`absolute -left-6 sm:-left-8 w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold transition-all ${
+                        className={`absolute -left-6 sm:-left-8 w-6 h-6 rounded-full flex items-center justify-center text-sm font-bold transition-all ${
                           isCompleted
                             ? 'bg-green-600 text-white ring-4 ring-stroke-focus'
                             : isCurrent
@@ -241,11 +242,15 @@ export function ReportStatusTracker({
                             : 'bg-app-elevated text-content-secondary'
                         }`}
                       >
-                        {isCompleted ? '✓' : idx + 1}
+                        {isCompleted ? (
+                          <Check className="h-4 w-4" aria-hidden="true" />
+                        ) : (
+                          formatNumber(idx + 1, locale)
+                        )}
                       </div>
 
                       {/* Step Details */}
-                      <div>
+                      <div className="pl-2">
                         <h4
                           className={`text-sm font-semibold ${
                             isCompleted || isCurrent
@@ -255,7 +260,7 @@ export function ReportStatusTracker({
                         >
                           {isBangla ? step.bnTitle : step.enTitle}
                         </h4>
-                        <p className="text-xs text-content-secondary mt-0.5">
+                        <p className="text-sm text-content-secondary mt-0.5">
                           {isBangla ? step.bnDesc : step.enDesc}
                         </p>
                       </div>
@@ -268,8 +273,8 @@ export function ReportStatusTracker({
 
           {/* Privacy Budget Disclaimer */}
           <div className="p-3.5 rounded-xl bg-app-elevated border border-stroke-subtle flex items-start gap-2.5">
-            <span className="text-base flex-shrink-0">🔒</span>
-            <p className="text-xs text-content-secondary leading-relaxed">
+            <Lock className="h-5 w-5 shrink-0 text-content-secondary" aria-hidden="true" />
+            <p className="text-sm text-content-secondary leading-relaxed">
               {isBangla
                 ? 'নিরাপত্তা ও গোপনীয়তা বিধিমালার কারণে উদ্ধারকারীর ব্যক্তিগত যোগাযোগ বা অভ্যন্তরীণ নোট রিপোর্টারের কাছে প্রদর্শন করা হয় না।'
                 : 'To protect responder safety and privacy, direct rescuer contact details and internal operational logs are kept confidential.'}
@@ -277,7 +282,7 @@ export function ReportStatusTracker({
           </div>
 
           {/* Actions */}
-          <div className="flex items-center justify-end gap-3 pt-2">
+          <div className="flex flex-wrap items-center justify-end gap-3 pt-2">
             {onNewReport && (
               <Button variant="secondary" onClick={onNewReport}>
                 {isBangla ? 'নতুন রিপোর্ট করুন' : 'Submit Another Report'}
@@ -290,22 +295,21 @@ export function ReportStatusTracker({
         </Card>
       ) : (
         /* Empty Prompt */
-        <div className="text-center py-12 px-4 border border-dashed border-stroke-subtle rounded-2xl bg-app-card">
-          <span className="text-4xl block mb-3">📋</span>
-          <h3 className="text-base font-semibold text-content-primary mb-1">
-            {isBangla ? 'রিপোর্টের বর্তমান অগ্রগতি ট্র্যাক করুন' : 'Track Your Rescue Report Live'}
-          </h3>
-          <p className="text-xs text-content-secondary max-w-md mx-auto mb-4">
-            {isBangla
-              ? 'প্রাণী রিপোর্ট করার পর প্রাপ্ত ট্র্যাকিং আইডি উপরের ঘরে লিখে Search চাপুন।'
-              : 'Enter the tracking ID received upon submitting an animal report to view real-time stage updates.'}
-          </p>
-          {onNewReport && (
-            <Button variant="secondary" size="sm" onClick={onNewReport}>
-              {isBangla ? 'নতুন প্রাণী রিপোর্ট করতে চান?' : 'Need to report an animal?'}
-            </Button>
-          )}
-        </div>
+        <EmptyState
+          title={isBangla ? 'রিপোর্টের অগ্রগতি দেখুন' : 'Track your rescue report'}
+          text={
+            isBangla
+              ? 'রিপোর্ট করার পর পাওয়া ট্র্যাকিং আইডি উপরের ঘরে লিখে "খুঁজুন" চাপুন।'
+              : 'Enter the tracking ID you got after reporting, then press Track.'
+          }
+          action={
+            onNewReport && (
+              <Button variant="secondary" size="sm" onClick={onNewReport}>
+                {isBangla ? 'নতুন প্রাণী রিপোর্ট করতে চান?' : 'Need to report an animal?'}
+              </Button>
+            )
+          }
+        />
       )}
     </div>
   );

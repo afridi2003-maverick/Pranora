@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { useLocale } from '@pranora/i18n';
-import { Card, Button } from '@pranora/ui';
+import { Button, Card, PawPrint } from '@pranora/ui';
 import type { PetRow } from '@pranora/api';
 
 export interface PetPickerProps {
@@ -27,19 +27,6 @@ export function PetPicker({
   className = '',
 }: PetPickerProps) {
   const { t, locale } = useLocale();
-
-  const getSpeciesEmoji = (species: string) => {
-    switch (species) {
-      case 'dog': return '🐕';
-      case 'cat': return '🐈';
-      case 'bird': return '🐦';
-      case 'rabbit': return '🐰';
-      case 'fish': return '🐟';
-      case 'cow': return '🐄';
-      case 'goat': return '🐐';
-      default: return '🐾';
-    }
-  };
 
   return (
     <div className={`w-full ${className}`}>
@@ -72,20 +59,21 @@ export function PetPicker({
               <button
                 type="button"
                 key={pet.id}
+                aria-pressed={isSelected}
                 onClick={() => onSelectPet(pet)}
-                className={`flex items-center gap-3 px-4 py-2.5 rounded-xl border text-left transition-all cursor-pointer ${
+                className={`flex min-h-[48px] items-center gap-3 px-4 py-2.5 rounded-xl border text-left transition-all cursor-pointer ${
                   isSelected
                     ? 'bg-app-tinted border-primary ring-2 ring-primary shadow-sm'
                     : 'bg-app-card border-stroke-subtle hover:border-stroke-medium'
                 }`}
               >
-                <span className="text-2xl select-none">{getSpeciesEmoji(pet.species)}</span>
+                <PawPrint className="h-6 w-6 shrink-0 text-accent" aria-hidden="true" />
                 <div>
                   <div className={`text-sm font-bold ${isSelected ? 'text-primary' : 'text-content-primary'}`}>
                     {pet.name}
                   </div>
                   {breedName ? (
-                    <div className="text-xs text-content-secondary">{breedName}</div>
+                    <div className="text-sm text-content-secondary">{breedName}</div>
                   ) : null}
                 </div>
               </button>

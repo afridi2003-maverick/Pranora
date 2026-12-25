@@ -187,9 +187,9 @@ export async function listProviderPayouts(
  */
 export async function listAdminPayoutQueue(
   client: TypedSupabaseClient | null,
-  options: { status?: PayoutStatus | 'all'; limit?: number } = {}
+  options: { status?: PayoutStatus | 'all'; limit?: number; offset?: number } = {}
 ): Promise<ProviderPayoutItem[]> {
-  const { status = 'all', limit = 50 } = options;
+  const { status = 'all', limit = 50, offset = 0 } = options;
 
   if (client) {
     let query = (client as any)
@@ -199,7 +199,8 @@ export async function listAdminPayoutQueue(
         providers:provider_id ( name_en, name_bn )
       `)
       .order('created_at', { ascending: false })
-      .limit(limit);
+      .order('id')
+      .range(offset, offset + limit - 1);
 
     if (status !== 'all') {
       query = query.eq('status', status);

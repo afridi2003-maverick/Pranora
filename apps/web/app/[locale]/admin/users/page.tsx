@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { formatDateTime, formatNumber, useLocale } from '@pranora/i18n';
 import { Button, Card, Input, Modal } from '@pranora/ui';
 import { EmptyState, PageHeading } from '../../../../components/dashboard';
@@ -29,6 +29,8 @@ export default function AdminUsersPage() {
   const pageSize = 15;
 
   const [search, setSearch] = useState('');
+  /** What is searched for: `search`, once typing has stopped. */
+  const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [roleFilter, setRoleFilter] = useState('all');
 
@@ -37,30 +39,52 @@ export default function AdminUsersPage() {
   const [selectedUser, setSelectedUser] = useState<AdminUserRow | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<AdminUserRow | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [restricting, setRestricting] = useState<'suspended' | 'blocked' | null>(null);
+  const [dialogError, setDialogError] = useState<string | null>(null);
+  const latestLoad = useRef(0);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setPage(1);
+      setQuery(search);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [search]);
+
+  const openUser = (user: AdminUserRow | null) => {
+    setSelectedUser(user);
+    setRestricting(null);
+    setDialogError(null);
+  };
 
   const loadUsers = useCallback(async () => {
+    // A slow answer to an older search must not replace a newer one
+    const load = ++latestLoad.current;
+    const isOld = () => load !== latestLoad.current;
     setLoading(true);
     setError(null);
     try {
       const qs = new URLSearchParams({
         page: String(page),
         pageSize: String(pageSize),
-        search,
+        search: query,
         status: statusFilter,
         role: roleFilter,
       });
       const res = await authFetch(`/api/admin/users?${qs.toString()}`);
       const data = await res.json();
+      if (isOld()) return;
       if (!res.ok) throw new Error();
       setUsers(data.users || []);
       setTotal(data.total || 0);
     } catch {
+      if (isOld()) return;
       setUsers([]);
       setError(t('common:load.failed'));
     } finally {
-      setLoading(false);
+      if (!isOld()) setLoading(false);
     }
-  }, [authFetch, page, search, statusFilter, roleFilter, t]);
+  }, [authFetch, page, query, statusFilter, roleFilter, t]);
 
   useEffect(() => {
     void loadUsers();
@@ -68,7 +92,7 @@ export default function AdminUsersPage() {
 
   const updateUser = async (id: string, payload: Record<string, unknown>) => {
     setBusyId(id);
-    setError(null);
+    setDialogError(null);
     try {
       const res = await authFetch(`/api/admin/users/${id}`, {
         method: 'PATCH',
@@ -76,9 +100,9 @@ export default function AdminUsersPage() {
       });
       if (!res.ok) throw new Error();
       await loadUsers();
-      setSelectedUser(null);
+      openUser(null);
     } catch {
-      setError(t('common:load.actionFailed'));
+      setDialogError(t('common:load.actionFailed'));
     } finally {
       setBusyId(null);
     }
@@ -126,10 +150,7 @@ export default function AdminUsersPage() {
               isBangla ? 'নাম, ইমেইল বা ফোন দিয়ে খুঁজুন...' : 'Search name, email, or phone...'
             }
             value={search}
-            onChange={(e: any) => {
-              setPage(1);
-              setSearch(e.target.value);
-            }}
+            onChange={(e) => setSearch(e.target.value)}
           />
         </div>
         <select
@@ -240,7 +261,7 @@ export default function AdminUsersPage() {
                     </td>
                     <td className="px-4 py-3">
                       <div className="flex items-center justify-end gap-2">
-                        <Button variant="secondary" onClick={() => setSelectedUser(u)}>
+                        <Button variant="secondary" onClick={() => openUser(u)}>
                           {isBangla ? 'বিস্তারিত' : 'Details'}
                         </Button>
                       </div>
@@ -260,7 +281,7 @@ export default function AdminUsersPage() {
       {selectedUser && (
         <Modal
           isOpen
-          onClose={() => setSelectedUser(null)}
+          onClose={() => openUser(null)}
           title={selectedUser.full_name || (isBangla ? 'নাম নেই' : 'Unnamed')}
         >
           <div className="space-y-4">
@@ -278,7 +299,49 @@ export default function AdminUsersPage() {
               </p>
             </div>
 
-            {selectedUser.roles.some((r) => isAdminRole(r.role)) ? (
+            {dialogError && (
+              <p
+                role="alert"
+                className="rounded-xl border border-danger-line bg-danger-soft p-3 text-base text-danger"
+              >
+                {dialogError}
+              </p>
+            )}
+
+            {restricting ? (
+              <div className="space-y-3 border-t border-stroke-subtle pt-3">
+                <p className="text-base text-content-primary">
+                  {t(
+                    restricting === 'suspended'
+                      ? 'admin:users.confirmSuspend'
+                      : 'admin:users.confirmBlock',
+                    {
+                      name:
+                        selectedUser.full_name || selectedUser.email || selectedUser.phone || '—',
+                    }
+                  )}
+                </p>
+                <div className="flex flex-wrap justify-end gap-2">
+                  <Button
+                    variant="ghost"
+                    disabled={busyId === selectedUser.id}
+                    onClick={() => {
+                      setRestricting(null);
+                      setDialogError(null);
+                    }}
+                  >
+                    {t('admin:users.back')}
+                  </Button>
+                  <Button
+                    variant="danger"
+                    disabled={busyId === selectedUser.id}
+                    onClick={() => updateUser(selectedUser.id, { account_status: restricting })}
+                  >
+                    {t(restricting === 'suspended' ? 'admin:users.suspend' : 'admin:users.block')}
+                  </Button>
+                </div>
+              </div>
+            ) : selectedUser.roles.some((r) => isAdminRole(r.role)) ? (
               <p className="border-t border-stroke-subtle pt-3 text-sm text-content-secondary">
                 {t('dash-admin:adminTargetNote')}
               </p>
@@ -294,14 +357,14 @@ export default function AdminUsersPage() {
                 <Button
                   variant="secondary"
                   disabled={busyId === selectedUser.id}
-                  onClick={() => updateUser(selectedUser.id, { account_status: 'suspended' })}
+                  onClick={() => setRestricting('suspended')}
                 >
                   {t('admin:users.suspend')}
                 </Button>
                 <Button
                   variant="secondary"
                   disabled={busyId === selectedUser.id}
-                  onClick={() => updateUser(selectedUser.id, { account_status: 'blocked' })}
+                  onClick={() => setRestricting('blocked')}
                 >
                   {t('admin:users.block')}
                 </Button>

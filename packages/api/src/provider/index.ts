@@ -1,3 +1,4 @@
+import { pickBusiness } from './doctorRules';
 import type { TypedSupabaseClient } from '../client';
 import type {
   ProviderOnboardingInput,
@@ -162,9 +163,33 @@ export interface MyClinic {
   location: ProviderLocationRow;
 }
 
+/** Every business the signed-in person owns, oldest first. */
+async function listMyBusinesses(client: TypedSupabaseClient): Promise<ProviderRow[]> {
+  const { data: user } = await client.auth.getUser();
+  if (!user.user) return [];
+
+  const { data, error } = await client
+    .from('providers' as any)
+    .select('*')
+    .eq('owner_user_id', user.user.id)
+    .order('created_at', { ascending: true });
+
+  if (error) throw error;
+  return (data ?? []) as unknown as ProviderRow[];
+}
+
+/** The business whose earnings to show. It needs no location. */
+export async function getMyBusiness(
+  client: TypedSupabaseClient,
+  kind: 'clinic' | 'shop'
+): Promise<ProviderRow | null> {
+  const businesses = await listMyBusinesses(client);
+  return pickBusiness(businesses, kind) ?? businesses[0] ?? null;
+}
+
 /** The signed-in person's clinic and its first branch, or null when they have none. */
 export async function getMyClinic(client: TypedSupabaseClient): Promise<MyClinic | null> {
-  const provider = await getMyProviderProfile(client);
+  const provider = pickBusiness(await listMyBusinesses(client), 'clinic');
   if (!provider) return null;
   const [location] = await getMyProviderLocations(client, provider.id);
   return location ? { provider, location } : null;

@@ -215,5 +215,17 @@
     "toBookings": "View my bookings",
     "toShop": "Back to the shop",
     "toConsults": "View my consultations"
+  },
+  "cutoff": {
+    "hint": "Each clinic sets how long before the visit you can still cancel or change it.",
+    "remaining": "Time left to cancel or change: {{time}}"
+  },
+  "cancelReasons": {
+    "schedule": "Schedule conflict",
+    "improved": "Pet is better, or the visit is not needed",
+    "alternative": "Found care somewhere else",
+    "financial": "Cost",
+    "emergency": "Something urgent came up",
+    "other": "Other"
   }
 }

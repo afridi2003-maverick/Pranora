@@ -1,7 +1,9 @@
 'use client';
 
 import React, { useState } from 'react';
-import { useLocale } from '@pranora/i18n';
+import { formatCurrency, formatNumber, useLocale } from '@pranora/i18n';
+import { Search, ShoppingBag } from '@pranora/ui';
+import { EmptyState, FilterTabs } from '../../components/dashboard';
 import type { Product } from '@pranora/validation';
 import { ProductCard } from './ProductCard';
 import { CartDrawer } from './CartDrawer';
@@ -65,13 +67,13 @@ export function ProductList({ products, onPlaceOrder, focusProviderId, focusShop
     return true;
   });
 
-  const categories: { id: string; labelBn: string; labelEn: string; icon: string }[] = [
-    { id: 'all', labelBn: 'সকল পণ্য', labelEn: 'All Products', icon: '🐾' },
-    { id: 'food', labelBn: 'খাবার', labelEn: 'Food', icon: '🍖' },
-    { id: 'medicine', labelBn: 'ওষুধ', labelEn: 'Medicine', icon: '💊' },
-    { id: 'accessories', labelBn: 'এক্সেসরিজ', labelEn: 'Accessories', icon: '🦮' },
-    { id: 'toys', labelBn: 'খেলনা', labelEn: 'Toys', icon: '🎾' },
-    { id: 'hygiene', labelBn: 'পরিচ্ছন্নতা', labelEn: 'Hygiene', icon: '🧴' },
+  const categories: { id: string; labelBn: string; labelEn: string }[] = [
+    { id: 'all', labelBn: 'সকল পণ্য', labelEn: 'All Products' },
+    { id: 'food', labelBn: 'খাবার', labelEn: 'Food' },
+    { id: 'medicine', labelBn: 'ওষুধ', labelEn: 'Medicine' },
+    { id: 'accessories', labelBn: 'এক্সেসরিজ', labelEn: 'Accessories' },
+    { id: 'toys', labelBn: 'খেলনা', labelEn: 'Toys' },
+    { id: 'hygiene', labelBn: 'পরিচ্ছন্নতা', labelEn: 'Hygiene' },
   ];
 
   const handleAddToCart = (product: Product) => {
@@ -154,86 +156,52 @@ export function ProductList({ products, onPlaceOrder, focusProviderId, focusShop
       <div className="bg-app-card border border-stroke-subtle rounded-2xl p-4 shadow-sm flex flex-col md:flex-row gap-3 items-center justify-between">
         {/* Search input */}
         <div className="relative w-full md:w-80">
-          <span className="absolute left-3 top-1/2 -translate-y-1/2 text-content-secondary">🔍</span>
+          <span className="absolute left-3 top-1/2 -translate-y-1/2 text-content-secondary">
+            <Search className="h-4 w-4" aria-hidden="true" />
+          </span>
           <input
-            type="text"
+            type="search"
+            aria-label={isBangla ? 'পণ্য খুঁজুন' : 'Search products'}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder={isBangla ? 'খাবার, ওষুধ বা খেলনা খুঁজুন...' : 'Search pet food, toys, supplies...'}
-            className="w-full pl-9 pr-3 py-2 text-sm bg-app-elevated border border-stroke-subtle rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary text-content-primary"
+            className="w-full min-h-[48px] pl-9 pr-3 py-2 text-base bg-app-elevated border border-stroke-subtle rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary text-content-primary"
           />
         </div>
 
         {/* Species selector buttons */}
-        <div className="flex items-center gap-1.5 self-start md:self-auto">
-          <button
-            type="button"
-            onClick={() => setSelectedSpecies('all')}
-            className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors ${
-              selectedSpecies === 'all'
-                ? 'bg-green-600 text-white'
-                : 'bg-app-elevated text-content-secondary hover:opacity-90'
-            }`}
-          >
-            {isBangla ? 'সকল প্রাণী' : 'All Pets'}
-          </button>
-          <button
-            type="button"
-            onClick={() => setSelectedSpecies('dog')}
-            className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors flex items-center gap-1 ${
-              selectedSpecies === 'dog'
-                ? 'bg-green-600 text-white'
-                : 'bg-app-elevated text-content-secondary hover:opacity-90'
-            }`}
-          >
-            🐶 {isBangla ? 'কুকুর' : 'Dog'}
-          </button>
-          <button
-            type="button"
-            onClick={() => setSelectedSpecies('cat')}
-            className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors flex items-center gap-1 ${
-              selectedSpecies === 'cat'
-                ? 'bg-green-600 text-white'
-                : 'bg-app-elevated text-content-secondary hover:opacity-90'
-            }`}
-          >
-            🐱 {isBangla ? 'বিড়াল' : 'Cat'}
-          </button>
-        </div>
+        <FilterTabs
+          label={isBangla ? 'প্রাণী' : 'Pet'}
+          options={[
+            { value: 'all', label: isBangla ? 'সকল প্রাণী' : 'All Pets' },
+            { value: 'dog', label: t('pets:species.dog') },
+            { value: 'cat', label: t('pets:species.cat') },
+          ]}
+          value={selectedSpecies}
+          onChange={setSelectedSpecies}
+        />
       </div>
 
-      {/* Category Pills Slider */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none">
-        {categories.map((cat) => (
-          <button
-            key={cat.id}
-            type="button"
-            onClick={() => setSelectedCategory(cat.id)}
-            className={`px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all flex items-center gap-1.5 ${
-              selectedCategory === cat.id
-                ? 'bg-green-600 text-white shadow-sm'
-                : 'bg-app-card border border-stroke-subtle text-content-primary hover:border-primary/50'
-            }`}
-          >
-            <span>{cat.icon}</span>
-            <span>{isBangla ? cat.labelBn : cat.labelEn}</span>
-          </button>
-        ))}
-      </div>
+      <FilterTabs
+        label={isBangla ? 'পণ্যের ধরন' : 'Category'}
+        options={categories.map((cat) => ({
+          value: cat.id,
+          label: isBangla ? cat.labelBn : cat.labelEn,
+        }))}
+        value={selectedCategory}
+        onChange={setSelectedCategory}
+      />
 
       {/* Products Grid */}
       {filteredProducts.length === 0 ? (
-        <div className="py-16 text-center border border-dashed border-stroke-subtle rounded-2xl p-8">
-          <div className="text-3xl mb-2">🔍</div>
-          <h3 className="font-bold text-base text-content-primary mb-1">
-            {isBangla ? 'কোনো পণ্য খুঁজে পাওয়া যায়নি' : 'No products found'}
-          </h3>
-          <p className="text-xs text-content-secondary max-w-sm mx-auto">
-            {isBangla
-              ? 'আপনার অনুসন্ধান শব্দ বা ফিল্টার পরিবর্তন করে পুনরায় চেষ্টা করুন।'
-              : 'Try adjusting your search query or selected category.'}
-          </p>
-        </div>
+        <EmptyState
+          title={isBangla ? 'কোনো পণ্য খুঁজে পাওয়া যায়নি' : 'No products found'}
+          text={
+            isBangla
+              ? 'অন্য শব্দ বা ফিল্টার দিয়ে আবার চেষ্টা করুন।'
+              : 'Try adjusting your search query or selected category.'
+          }
+        />
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
           {filteredProducts.map((prod) => {
@@ -259,17 +227,17 @@ export function ProductList({ products, onPlaceOrder, focusProviderId, focusShop
             className="flex items-center gap-3 bg-green-600 text-white px-5 py-3 rounded-full shadow-lg hover:shadow-xl hover:bg-primary/95 transition-all"
           >
             <div className="relative">
-              <span>🛍️</span>
-              <span className="absolute -top-2 -right-2 bg-emergency-600 text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center">
-                {totalCartCount}
+              <ShoppingBag className="h-6 w-6" aria-hidden="true" />
+              <span className="absolute -top-2 -right-2 bg-app-card text-accent text-sm font-bold h-5 min-w-[20px] px-1 rounded-full flex items-center justify-center">
+                {formatNumber(totalCartCount, locale)}
               </span>
             </div>
             <div className="text-left">
-              <div className="text-xs font-medium opacity-90">
+              <div className="text-sm font-medium opacity-90">
                 {isBangla ? 'কার্ট দেখুন' : 'View Cart'}
               </div>
               <div className="text-sm font-bold">
-                ৳{totalCartPrice.toLocaleString(isBangla ? 'bn-BD' : 'en-US')}
+                {formatCurrency(totalCartPrice, locale)}
               </div>
             </div>
           </button>

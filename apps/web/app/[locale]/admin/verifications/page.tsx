@@ -7,7 +7,7 @@
  */
 
 import React, { useState } from 'react';
-import { formatNumber, useLocale } from '@pranora/i18n';
+import { formatNumber, formatRelativeDate, useLocale, type Locale } from '@pranora/i18n';
 import { Button, Card, Chip, FileText, Modal, Textarea, User } from '@pranora/ui';
 import {
   listPendingProviders,
@@ -35,30 +35,16 @@ const DOC_TYPE_LABEL: Record<string, { bn: string; en: string }> = {
   nid: { bn: 'জাতীয় পরিচয়পত্র', en: 'National ID' },
 };
 
-function formatRelativeTime(isoString: string, locale: string): string {
-  const diff = Date.now() - new Date(isoString).getTime();
-  const mins = Math.floor(diff / 60000);
-  const hours = Math.floor(mins / 60);
-  const days = Math.floor(hours / 24);
-  if (locale === 'bn') {
-    if (days > 0) return `${days} দিন আগে`;
-    if (hours > 0) return `${hours} ঘণ্টা আগে`;
-    return `${mins} মিনিট আগে`;
-  }
-  if (days > 0) return `${days}d ago`;
-  if (hours > 0) return `${hours}h ago`;
-  return `${mins}m ago`;
-}
-
 // ─────────────────────────────────────────────
 // Confirm Modal
 // ─────────────────────────────────────────────
 
 interface ConfirmModalProps {
   isOpen: boolean;
+  type: 'role' | 'provider';
   action: 'approve' | 'reject' | null;
   targetName: string;
-  locale: string;
+  locale: Locale;
   onConfirm: (note: string) => void;
   onClose: () => void;
   loading: boolean;
@@ -66,6 +52,7 @@ interface ConfirmModalProps {
 
 function ConfirmModal({
   isOpen,
+  type,
   action,
   targetName,
   locale,
@@ -73,14 +60,13 @@ function ConfirmModal({
   onClose,
   loading,
 }: ConfirmModalProps) {
+  const { t: translate } = useLocale();
   const [note, setNote] = useState('');
   const isApprove = action === 'approve';
 
   const bn = {
     approveTitle: 'যাচাই অনুমোদন করবেন?',
     rejectTitle: 'যাচাই প্রত্যাখ্যান করবেন?',
-    approveDesc: `"${targetName}" এর আবেদন অনুমোদন করলে তারা সংশ্লিষ্ট সকল সুবিধা পাবেন।`,
-    rejectDesc: 'প্রত্যাখ্যানের কারণ (ঐচ্ছিক):',
     notePlaceholder: 'প্রত্যাখ্যানের কারণ লিখুন...',
     confirm: 'নিশ্চিত করুন',
     cancel: 'বাতিল',
@@ -88,8 +74,6 @@ function ConfirmModal({
   const en = {
     approveTitle: 'Approve Verification?',
     rejectTitle: 'Reject Verification?',
-    approveDesc: `Approving will grant "${targetName}" full privileges on Pranora.`,
-    rejectDesc: 'Reason for rejection (optional):',
     notePlaceholder: 'Enter rejection reason...',
     confirm: 'Confirm',
     cancel: 'Cancel',
@@ -99,10 +83,17 @@ function ConfirmModal({
   return (
     <Modal isOpen={isOpen} onClose={onClose} title={isApprove ? t.approveTitle : t.rejectTitle}>
       <div className="space-y-4">
-        <p className="text-sm text-content-secondary">{isApprove ? t.approveDesc : t.rejectDesc}</p>
+        <p id="verify-text" className="text-base text-content-secondary">
+          {translate(
+            `dash-admin:verify.${action ?? 'approve'}${type === 'role' ? 'Role' : 'Document'}`,
+            { name: targetName }
+          )}
+        </p>
         {!isApprove && (
           <Textarea
+            aria-labelledby="verify-text"
             placeholder={t.notePlaceholder}
+            maxLength={300}
             value={note}
             onChange={(e) => setNote(e.target.value)}
             rows={3}
@@ -131,7 +122,7 @@ function ConfirmModal({
 
 interface RoleCardProps {
   req: PendingRoleRequest;
-  locale: string;
+  locale: Locale;
   onAction: (req: PendingRoleRequest, action: 'approve' | 'reject') => void;
 }
 
@@ -176,7 +167,7 @@ function RoleRequestCard({ req, locale, onAction }: RoleCardProps) {
           </div>
           {req.phone && <p className="text-sm text-content-secondary mb-1">{req.phone}</p>}
           <p className="text-sm text-content-secondary">
-            {isBn ? 'আবেদন:' : 'Requested:'} {formatRelativeTime(req.created_at, locale)}
+            {isBn ? 'আবেদন:' : 'Requested:'} {formatRelativeDate(req.created_at, locale)}
           </p>
         </div>
 
@@ -199,11 +190,12 @@ function RoleRequestCard({ req, locale, onAction }: RoleCardProps) {
 
 interface ProviderDocCardProps {
   doc: ProviderPendingDoc;
-  locale: string;
+  locale: Locale;
   onAction: (doc: ProviderPendingDoc, action: 'approve' | 'reject') => void;
 }
 
 function ProviderDocCard({ doc, locale, onAction }: ProviderDocCardProps) {
+  const { t } = useLocale();
   const isBn = locale === 'bn';
   const provName = isBn
     ? (doc.provider_name_bn ?? doc.provider_name_en)
@@ -237,15 +229,20 @@ function ProviderDocCard({ doc, locale, onAction }: ProviderDocCardProps) {
           </div>
           <p className="text-sm text-content-secondary mb-2">
             {isBn ? 'জমা দেওয়া হয়েছে:' : 'Submitted:'}{' '}
-            {formatRelativeTime(doc.created_at, locale)}
+            {formatRelativeDate(doc.created_at, locale)}
           </p>
-          <a
-            href={`#doc-${doc.id}`}
-            className="text-sm text-accent hover:underline"
-            onClick={(e) => e.preventDefault()}
+          {/* No storage bucket holds these files yet, so there is nothing a link could open. */}
+          <Button
+            variant="secondary"
+            size="sm"
+            disabled
+            aria-describedby={`doc-${doc.id}-unavailable`}
           >
             {isBn ? 'ডকুমেন্ট দেখুন' : 'View Document'}
-          </a>
+          </Button>
+          <p id={`doc-${doc.id}-unavailable`} className="mt-1 text-sm text-warning">
+            {t('dash-admin:documents.unavailable')}
+          </p>
         </div>
 
         <div className="flex w-full flex-wrap gap-2 sm:w-auto">
@@ -333,6 +330,7 @@ export default function AdminVerificationsPage() {
             role: req.role,
             action: pendingAction.action,
             adminId: user.id,
+            note: note || undefined,
           });
         const others = roleRequests.filter(
           (r) => !(r.user_id === req.user_id && r.role === req.role)
@@ -467,18 +465,21 @@ export default function AdminVerificationsPage() {
       </div>
 
       {/* Confirm Modal */}
-      <ConfirmModal
-        isOpen={modalOpen}
-        action={pendingAction?.action ?? null}
-        targetName={getTargetName()}
-        locale={locale}
-        onConfirm={handleConfirm}
-        onClose={() => {
-          setModalOpen(false);
-          setPendingAction(null);
-        }}
-        loading={actionLoading}
-      />
+      {pendingAction && (
+        <ConfirmModal
+          isOpen={modalOpen}
+          type={pendingAction.type}
+          action={pendingAction.action}
+          targetName={getTargetName()}
+          locale={locale}
+          onConfirm={handleConfirm}
+          onClose={() => {
+            setModalOpen(false);
+            setPendingAction(null);
+          }}
+          loading={actionLoading}
+        />
+      )}
     </>
   );
 }

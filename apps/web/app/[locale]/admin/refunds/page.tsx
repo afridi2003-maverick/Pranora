@@ -9,55 +9,80 @@
 import React, { useState } from 'react';
 import { formatCurrency, formatDate, useLocale } from '@pranora/i18n';
 import { Button, Card, Chip, Modal, Textarea } from '@pranora/ui';
-import { listRefundRequests, processPaymentRefund, type RefundRequestItem } from '@pranora/api';
+import {
+  listRefundRequests,
+  processPaymentRefund,
+  toPage,
+  type Page,
+  type RefundRequestItem,
+} from '@pranora/api';
 import { useSession } from '../../../../hooks/useSession';
 import { useLiveData } from '../../../../hooks/useLiveData';
+import { useStepBack } from '../../../../hooks/useStepBack';
 import { EmptyState, FilterTabs, PageHeading } from '../../../../components/dashboard';
+import { PagerButtons } from '../../../../features/provider/PagerButtons';
 import { LoadGate } from '../../../../components/LoadGate';
 import { useToast } from '../../../../components/ToastProvider';
 import { demoState, updateDemoRow } from '../../../../lib/demoAdmin';
 
+type RefundAction = 'approved' | 'rejected';
+
+const PAGE_SIZE = 20;
+
 export default function AdminRefundsPage() {
-  const { t, isBangla, locale } = useLocale();
+  const { isBangla, locale } = useLocale();
   const { supabase, isLive } = useSession();
   const { showToast } = useToast();
 
   const [filter, setFilter] = useState<'all' | 'requested' | 'processed' | 'rejected'>('all');
   const [selectedItem, setSelectedItem] = useState<RefundRequestItem | null>(null);
-  const [adminNote, setAdminNote] = useState('');
   const [processing, setProcessing] = useState(false);
 
-  const [requests, setRequests, loadState] = useLiveData<RefundRequestItem[]>(
-    (client) => listRefundRequests(client, { status: filter }),
+  const [page, setPage] = useState(0);
+  const [{ items: requests, hasMore }, , loadState] = useLiveData<Page<RefundRequestItem>>(
+    async (client) =>
+      // One more than a page, to know whether another follows
+      toPage(
+        await listRefundRequests(client, {
+          status: filter,
+          limit: PAGE_SIZE + 1,
+          offset: page * PAGE_SIZE,
+        }),
+        PAGE_SIZE
+      ),
     {
-      empty: [],
+      empty: { items: [], hasMore: false },
       sample: () =>
-        demoState().refunds.filter((row) => filter === 'all' || row.refund_status === filter),
-      deps: [filter],
+        toPage(
+          demoState()
+            .refunds.filter((row) => filter === 'all' || row.refund_status === filter)
+            .slice(page * PAGE_SIZE),
+          PAGE_SIZE
+        ),
+      deps: [filter, page],
     }
   );
+  useStepBack(loadState.status, requests.length, page, setPage);
 
-  const handleAction = async (action: 'approved' | 'rejected') => {
+  const handleAction = async (action: RefundAction, adminNote: string) => {
     if (!selectedItem) return;
     setProcessing(true);
     try {
       const change = {
         refund_status: action === 'approved' ? ('processed' as const) : ('rejected' as const),
-        refund_admin_note: adminNote.trim() || null,
+        refund_admin_note: adminNote || null,
         refunded_at: action === 'approved' ? new Date().toISOString() : null,
       };
       if (isLive) {
         await processPaymentRefund(supabase, {
           paymentId: selectedItem.id,
           action,
-          adminNote: adminNote.trim() || undefined,
+          adminNote: adminNote || undefined,
         });
       } else {
         updateDemoRow(demoState().refunds, selectedItem.id, change);
       }
-      setRequests((prev) =>
-        prev.map((item) => (item.id === selectedItem.id ? { ...item, ...change } : item))
-      );
+      loadState.reload();
 
       showToast({
         type: 'success',
@@ -72,7 +97,6 @@ export default function AdminRefundsPage() {
       });
 
       setSelectedItem(null);
-      setAdminNote('');
     } catch {
       showToast({
         type: 'warning',
@@ -104,7 +128,10 @@ export default function AdminRefundsPage() {
       <FilterTabs
         label={isBangla ? 'অবস্থা' : 'Status'}
         value={filter}
-        onChange={setFilter}
+        onChange={(value) => {
+          setPage(0);
+          setFilter(value);
+        }}
         options={(['all', 'requested', 'processed', 'rejected'] as const).map((value) => ({
           value,
           label: statusLabel(value),
@@ -188,6 +215,7 @@ export default function AdminRefundsPage() {
             })}
           </div>
         )}
+        <PagerButtons page={page} hasMore={hasMore} onChange={setPage} />
       </LoadGate>
 
       {/* Action Modal */}
@@ -203,55 +231,78 @@ export default function AdminRefundsPage() {
               {selectedItem.method})
             </p>
 
-            <div>
-              <label
-                htmlFor="refunds-1"
-                className="mb-1 block text-sm font-semibold text-content-primary"
-              >
-                {isBangla ? 'প্রশাসক নোট / bKash রিফান্ড আইডি:' : 'Admin Note / Refund Reference:'}
-              </label>
-              <Textarea
-                id="refunds-1"
-                value={adminNote}
-                onChange={(e) => setAdminNote(e.target.value)}
-                placeholder="e.g. bKash reversal executed manually..."
-                rows={3}
-                className="w-full"
-              />
-            </div>
-
-            <p className="text-sm text-warning bg-warning-soft border border-warning-line rounded-lg p-3">
-              {t('common:refund.sendMoneyFirst')}
-            </p>
-
-            <div className="flex flex-wrap justify-end gap-2 pt-2">
-              <Button variant="ghost" disabled={processing} onClick={() => setSelectedItem(null)}>
-                {isBangla ? 'বাতিল' : 'Cancel'}
-              </Button>
-              <Button
-                variant="danger"
-                disabled={processing}
-                onClick={() => handleAction('rejected')}
-              >
-                {isBangla ? 'প্রত্যাখ্যান' : 'Reject'}
-              </Button>
-              <Button
-                variant="primary"
-                disabled={processing}
-                onClick={() => handleAction('approved')}
-              >
-                {processing
-                  ? isBangla
-                    ? 'প্রসেসিং...'
-                    : 'Processing...'
-                  : isBangla
-                    ? 'রিফান্ড সম্পন্ন করুন'
-                    : 'Approve & Refund'}
-              </Button>
-            </div>
+            <RefundForm
+              key={selectedItem.id}
+              processing={processing}
+              onCancel={() => setSelectedItem(null)}
+              onAction={handleAction}
+            />
           </div>
         </Modal>
       )}
+    </>
+  );
+}
+
+interface RefundFormProps {
+  processing: boolean;
+  onCancel: () => void;
+  onAction: (action: RefundAction, adminNote: string) => void;
+}
+
+/** Starts empty for every refund, so one refund's note is never saved on another. */
+function RefundForm({ processing, onCancel, onAction }: RefundFormProps) {
+  const { t, isBangla } = useLocale();
+  const [adminNote, setAdminNote] = useState('');
+
+  return (
+    <>
+      <div>
+        <label
+          htmlFor="refunds-1"
+          className="mb-1 block text-sm font-semibold text-content-primary"
+        >
+          {isBangla ? 'প্রশাসক নোট / bKash রিফান্ড আইডি:' : 'Admin Note / Refund Reference:'}
+        </label>
+        <Textarea
+          id="refunds-1"
+          value={adminNote}
+          onChange={(e) => setAdminNote(e.target.value)}
+          placeholder="e.g. bKash reversal executed manually..."
+          rows={3}
+          className="w-full"
+        />
+      </div>
+
+      <p className="text-sm text-warning bg-warning-soft border border-warning-line rounded-lg p-3">
+        {t('common:refund.sendMoneyFirst')}
+      </p>
+
+      <div className="flex flex-wrap justify-end gap-2 pt-2">
+        <Button variant="ghost" disabled={processing} onClick={onCancel}>
+          {isBangla ? 'বাতিল' : 'Cancel'}
+        </Button>
+        <Button
+          variant="danger"
+          disabled={processing}
+          onClick={() => onAction('rejected', adminNote.trim())}
+        >
+          {isBangla ? 'প্রত্যাখ্যান' : 'Reject'}
+        </Button>
+        <Button
+          variant="primary"
+          disabled={processing}
+          onClick={() => onAction('approved', adminNote.trim())}
+        >
+          {processing
+            ? isBangla
+              ? 'প্রসেসিং...'
+              : 'Processing...'
+            : isBangla
+              ? 'রিফান্ড সম্পন্ন করুন'
+              : 'Approve & Refund'}
+        </Button>
+      </div>
     </>
   );
 }

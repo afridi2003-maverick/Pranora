@@ -9,6 +9,7 @@ import { EmptyState } from '../../components/dashboard';
 import { LoadGate } from '../../components/LoadGate';
 import { useLiveData } from '../../hooks/useLiveData';
 import { useSession } from '../../hooks/useSession';
+import { useStepBack } from '../../hooks/useStepBack';
 import { demoFinishedCases } from '../../lib/demoWork';
 import { PagerButtons } from '../provider/PagerButtons';
 import { CaseSummary } from './CaseSummary';
@@ -25,6 +26,7 @@ export function CaseHistory() {
       deps: [page],
     }
   );
+  useStepBack(loadState.status, items.length, page, setPage);
 
   return (
     <LoadGate state={loadState}>
