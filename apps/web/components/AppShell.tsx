@@ -292,7 +292,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     else if (id === 'mine') router.push(`/${locale}/dashboard`);
     else if (id === 'clinics') router.push(`/${locale}/clinics`);
     else if (id === 'services') router.push(opensPages ? `/${locale}/services` : `/${locale}#all-services`);
-    else if (id === 'logout') void signOut().then(() => window.location.assign('/'));
+    else if (id === 'logout') void signOut().then(() => window.location.assign(`/${locale}`));
     else router.push(`/${locale}/${id}`);
   };
 

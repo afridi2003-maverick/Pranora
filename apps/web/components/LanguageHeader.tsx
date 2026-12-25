@@ -127,9 +127,9 @@ export function LanguageHeader({ menu }: { menu: SiteMenu }) {
   const handleSignOut = async () => {
     await signOut();
     if (typeof window !== 'undefined') {
-      window.location.assign('/');
+      window.location.assign(`/${locale}`);
     } else {
-      router.replace('/');
+      router.replace(`/${locale}`);
     }
   };
 
