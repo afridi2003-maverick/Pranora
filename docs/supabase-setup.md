@@ -121,6 +121,13 @@ Configure in `supabase/config.toml` and Supabase Dashboard Auth settings:
    - Supabase Auth supports a Custom SMS Hook via an Edge Function (`send-sms`).
    - In production and staging, `send-sms` communicates with local Bangladeshi SMS gateways (e.g., SSL Wireless, BulkSMS BD) to deliver OTP messages reliably in Bangla/English.
    - In local development, SMS confirmation can be verified directly via Supabase Studio or Docker logs without consuming gateway credits.
+3. **Turning it on for the hosted project** (until all of this is done, phone sign up and login answer `NOT_CONFIGURED`):
+   1. Get an account, API token and sender ID from an SMS gateway. `send-sms` posts `api_token`, `sid`, `msisdn`, `sms` and `csms_id` as JSON (the SSL Wireless format). Another gateway needs a change there.
+   2. Set the function secrets `BD_SMS_GATEWAY_URL`, `BD_SMS_GATEWAY_API_KEY` and `BD_SMS_GATEWAY_SENDER_ID`.
+   3. Deploy: `supabase functions deploy send-sms`. `verify_jwt = false` in `config.toml` is needed, because Supabase Auth calls it without a JWT.
+   4. Dashboard > Authentication > Hooks: add a "Send SMS" HTTPS hook to the `send-sms` URL. Save its generated secret (`v1,whsec_...`) as the function secret `SEND_SMS_HOOK_SECRET`.
+   5. Dashboard > Authentication > Sign In / Providers > Phone: enable Phone and "Confirm phone", with a 6-digit code that lasts 300 seconds.
+   6. Sign up with a team member's own number to check it.
 
 ---
 
