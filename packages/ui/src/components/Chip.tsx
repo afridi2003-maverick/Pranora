@@ -35,7 +35,7 @@ export const Chip: React.FC<ChipProps> = ({
 
     return (
       <span
-        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-pill text-xs font-semibold border ${statusStyles} ${className}`}
+        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-pill text-sm font-semibold border ${statusStyles} ${className}`}
       >
         {icon && <span className="w-3.5 h-3.5 inline-flex">{icon}</span>}
         {label}
