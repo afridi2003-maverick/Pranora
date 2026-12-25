@@ -112,7 +112,26 @@ Configure in `supabase/config.toml` and Supabase Dashboard Auth settings:
 
 ---
 
-## 5. Auth & SMS Gateway Setup (Phone OTP)
+## 5. Auth: Phone Login, Email Codes
+
+People log in with **phone + password**. Codes and password links go by **email**, so no SMS service is needed:
+
+- Sign up emails a 6-digit code. The account opens when the code is entered.
+- "Forgot your password or number?" emails a one-time link and the login phone number.
+- Phone numbers are checked for format and uniqueness, but not that the person owns them.
+
+Supabase makes the codes and links; `apps/web/lib/auth-email.ts` sends them. The hosted web app (Vercel) needs:
+
+| Variable | Value |
+|---|---|
+| `SUPABASE_SERVICE_ROLE_KEY` | Finds the account of a phone number and creates codes |
+| `SMTP_USER`, `SMTP_PASS` | The Gmail address and a Google **app password** (not the normal password) |
+| `EMAIL_FROM` | Optional, for example `Pranora <address>` |
+| `NEXT_PUBLIC_APP_URL` | Address of the site, used in the emailed link |
+
+Without the SMTP values, sign up and password reset answer `NOT_CONFIGURED`. In Supabase the Email provider must be on, with a 6-digit email OTP length.
+
+### SMS (optional, for reminders and alerts)
 
 1. **Bangla Phone Numbers**:
    - Normalized format: `+8801XXXXXXXXX` (13 digits starting with `+8801[3-9]`).
@@ -121,6 +140,7 @@ Configure in `supabase/config.toml` and Supabase Dashboard Auth settings:
    - Supabase Auth supports a Custom SMS Hook via an Edge Function (`send-sms`).
    - In production and staging, `send-sms` communicates with local Bangladeshi SMS gateways (e.g., SSL Wireless, BulkSMS BD) to deliver OTP messages reliably in Bangla/English.
    - In local development, SMS confirmation can be verified directly via Supabase Studio or Docker logs without consuming gateway credits.
+3. **Turning it on:** set the function secrets `BD_SMS_GATEWAY_URL`, `BD_SMS_GATEWAY_API_KEY` and `BD_SMS_GATEWAY_SENDER_ID`, then run `supabase functions deploy send-sms`. It posts `api_token`, `sid`, `msisdn`, `sms` and `csms_id` as JSON (the SSL Wireless format). It also accepts Supabase's signed "Send SMS" hook, with the hook secret in `SEND_SMS_HOOK_SECRET`.
 
 ---
 

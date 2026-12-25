@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { createAuthApi, type AuthApiResponse } from '@pranora/api';
-import { useLocale } from '@pranora/i18n';
+import { formatNumber, useLocale } from '@pranora/i18n';
 import { Button, Input } from '@pranora/ui';
 import { useToast } from '../../components/ToastProvider';
 import { useSession } from '../../hooks/useSession';
@@ -19,7 +19,7 @@ interface OtpStepProps {
   onBack: () => void;
 }
 
-/** Verifies the phone number. A correct code opens the account and signs the user in. */
+/** Asks for the emailed code. A correct code opens the account and signs the user in. */
 export function OtpStep({ sent, password, fullName, email, onBack }: OtpStepProps) {
   const router = useRouter();
   const { locale, t } = useLocale();
@@ -31,6 +31,7 @@ export function OtpStep({ sent, password, fullName, email, onBack }: OtpStepProp
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const phone = sent.phone ?? '';
+  const address = sent.email ?? email;
 
   useEffect(() => {
     if (seconds <= 0) return;
@@ -57,7 +58,7 @@ export function OtpStep({ sent, password, fullName, email, onBack }: OtpStepProp
       return;
     }
     void run(async () => {
-      const res = await createAuthApi().verifyOtp({ phone, code, password, fullName, email }, locale);
+      const res = await createAuthApi().verifyOtp({ phone, code, password, fullName, email: address }, locale);
       if (!res.success) {
         setError(res.error ?? t('auth:networkError'));
         return;
@@ -70,7 +71,7 @@ export function OtpStep({ sent, password, fullName, email, onBack }: OtpStepProp
 
   const handleResend = () =>
     run(async () => {
-      const res = await createAuthApi().resendOtp(phone, locale);
+      const res = await createAuthApi().resendOtp({ phone, email: address, password }, locale);
       if (res.retryAfter) setSeconds(res.retryAfter);
       if (!res.success) {
         setError(res.error ?? t('auth:networkError'));
@@ -82,7 +83,7 @@ export function OtpStep({ sent, password, fullName, email, onBack }: OtpStepProp
     });
 
   return (
-    <AuthCard title={t('auth:otp.title')} subtitle={t('auth:otp.subtitle', { phone })} error={error}>
+    <AuthCard title={t('auth:otp.title')} subtitle={t('auth:otp.subtitle', { address: address ?? phone })} error={error}>
       {devOtp && (
         <p className="p-3 mb-4 rounded-lg border border-warning-line bg-warning-soft text-warning text-xs">
           {t('auth:otp.devHint', { code: devOtp })}
@@ -113,7 +114,7 @@ export function OtpStep({ sent, password, fullName, email, onBack }: OtpStepProp
 
       <div className="mt-5 flex flex-col items-center gap-3 text-xs">
         {seconds > 0 ? (
-          <span className="text-content-secondary">{t('auth:otp.resendIn', { seconds })}</span>
+          <span className="text-content-secondary">{t('auth:otp.resendIn', { seconds: formatNumber(seconds, locale) })}</span>
         ) : (
           <button
             type="button"

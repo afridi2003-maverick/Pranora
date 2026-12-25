@@ -48,12 +48,20 @@ export const verifySignUpOtpSchema = z.object({
   code: z.string().regex(/^\d{6}$/, { message: 'OTP must be 6 digits' }),
   password: z.string().min(1).max(128),
   fullName: z.string().trim().max(100).optional(),
-  email: emailSchema.optional(),
+  email: emailSchema.transform((val) => val.toLowerCase()).optional(),
   locale: z.enum(['bn', 'en']).default('bn'),
 });
 
 export const resendSignUpOtpSchema = z.object({
   phone: bdPhoneInputSchema,
+  email: emailSchema.transform((val) => val.toLowerCase()).optional(),
+  password: z.string().min(1).max(128),
+  locale: z.enum(['bn', 'en']).default('bn'),
+});
+
+/** The phone or the email of the account. */
+export const forgotPasswordSchema = z.object({
+  identifier: z.union([z.string().trim().pipe(emailSchema).transform((val) => val.toLowerCase()), bdPhoneInputSchema]),
   locale: z.enum(['bn', 'en']).default('bn'),
 });
 

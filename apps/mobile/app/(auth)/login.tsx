@@ -97,6 +97,7 @@ export default function MobileLoginScreen() {
         loading={isLoading}
         onPress={handleSubmit}
       />
+      <AuthFooterLink text="" link={t('auth:login.forgot')} onPress={() => router.push('/forgot-password' as never)} />
       <AuthFooterLink
         text={t('auth:signup.noAccount')}
         link={t('auth:signup.goToSignup')}

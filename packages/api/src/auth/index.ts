@@ -83,9 +83,11 @@ export interface AuthApiResponse {
   /** An OTP was sent: ask for it next. */
   otpRequired?: boolean;
   phone?: string;
+  /** Where the code was sent. */
+  email?: string;
   /** Seconds until another code can be requested. */
   retryAfter?: number;
-  /** Local development only, where no SMS is sent. */
+  /** Local development only, where no email is sent. */
   devOtp?: string;
   /** Local development session. */
   user?: AuthAccount | null;
@@ -104,7 +106,7 @@ export interface AuthApiOptions {
 
 /**
  * Sign up, OTP and login calls shared by web and mobile, so both follow the same server rules:
- * an account needs a verified phone, and login needs the phone and password chosen at sign up.
+ * an account needs a verified email, and login needs the phone and password chosen at sign up.
  */
 export function createAuthApi({ baseUrl = '', client = 'web', token }: AuthApiOptions = {}) {
   const call = async (path: string, method: string, body?: Record<string, unknown>): Promise<AuthApiResponse> => {
@@ -126,7 +128,11 @@ export function createAuthApi({ baseUrl = '', client = 'web', token }: AuthApiOp
       input: { phone: string; code: string; password: string; fullName?: string; email?: string },
       locale: 'bn' | 'en'
     ) => call('verify-otp', 'POST', { ...input, locale }),
-    resendOtp: (phone: string, locale: 'bn' | 'en') => call('resend-otp', 'POST', { phone, locale }),
+    resendOtp: (input: { phone: string; email?: string; password: string }, locale: 'bn' | 'en') =>
+      call('resend-otp', 'POST', { ...input, locale }),
+    /** Emails a password link and the login phone number to the account with this phone or email. */
+    forgotPassword: (identifier: string, locale: 'bn' | 'en') =>
+      call('forgot-password', 'POST', { identifier, locale }),
     login: (input: { phone: string; password: string }, locale: 'bn' | 'en') =>
       call('login', 'POST', { ...input, locale }),
     getSession: () => call('session', 'GET'),

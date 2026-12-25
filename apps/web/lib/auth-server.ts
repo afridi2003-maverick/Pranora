@@ -33,8 +33,8 @@ const MESSAGES: Record<AuthApiCode, Record<Lang, string>> = {
     en: 'Phone number or password is incorrect. If you have no account, sign up first.',
   },
   PHONE_NOT_VERIFIED: {
-    bn: 'আপনার মোবাইল নম্বর এখনো যাচাই হয়নি। OTP কোড দিয়ে যাচাই করুন।',
-    en: 'Your phone number is not verified yet. Enter the OTP code to verify it.',
+    bn: 'আপনার অ্যাকাউন্ট এখনো যাচাই হয়নি। ইমেইলে পাঠানো কোডটি দিন।',
+    en: 'Your account is not verified yet. Enter the code we emailed you.',
   },
   OTP_INVALID: { bn: 'OTP কোড সঠিক নয়।', en: 'That OTP code is not correct.' },
   OTP_EXPIRED: { bn: 'OTP কোডের মেয়াদ শেষ। নতুন কোড নিন।', en: 'This OTP code has expired. Request a new one.' },
@@ -45,8 +45,8 @@ const MESSAGES: Record<AuthApiCode, Record<Lang, string>> = {
   },
   NO_PENDING_SIGNUP: { bn: 'সাইন আপের তথ্য পাওয়া যায়নি। আবার সাইন আপ করুন।', en: 'Sign up not found. Please sign up again.' },
   NOT_CONFIGURED: {
-    bn: 'এই মুহূর্তে SMS যাচাইকরণ চালু নেই। পরে আবার চেষ্টা করুন।',
-    en: 'SMS verification is not available right now. Please try again later.',
+    bn: 'এই মুহূর্তে ইমেইল পাঠানো যাচ্ছে না। পরে আবার চেষ্টা করুন।',
+    en: 'We cannot send email right now. Please try again later.',
   },
   SERVER_ERROR: { bn: 'সার্ভারে সমস্যা হয়েছে। আবার চেষ্টা করুন।', en: 'Something went wrong. Please try again.' },
 };
@@ -141,10 +141,10 @@ export function requestSupabase(): TypedSupabaseClient | null {
   return isConfigured ? createSupabaseClient(url, key, { persistSession: false, autoRefreshToken: false }) : null;
 }
 
-/** The local store has no SMS gateway, so it must never serve real users. */
+/** The local store sends no codes, so it must never serve real users. */
 export const localAuthAllowed = () => process.env.NODE_ENV !== 'production';
 
-/** No SMS gateway in local mode: show the code to the developer instead of sending it. */
+/** No email in local mode: show the code to the developer instead of sending it. */
 export function otpSent(request: Request, phone: string, localCode?: string | null, extra: Partial<AuthApiResponse> = {}, status = 200) {
   if (localCode) console.info(`[auth] Local OTP for ${phone}: ${localCode}`);
   return reply(
@@ -180,6 +180,7 @@ export function supabaseErrorCode(error: { code?: string; status?: number; messa
     case 'invalid_credentials':
       return 'INVALID_CREDENTIALS';
     case 'phone_not_confirmed':
+    case 'email_not_confirmed':
       return 'PHONE_NOT_VERIFIED';
     case 'user_already_exists':
     case 'phone_exists':
@@ -197,6 +198,10 @@ export function supabaseErrorCode(error: { code?: string; status?: number; messa
     case 'phone_provider_disabled':
     case 'sms_send_failed':
     case 'signup_disabled':
+    // The send-sms hook did not answer in time or answered wrongly
+    case 'hook_timeout':
+    case 'hook_timeout_after_retry':
+    case 'hook_payload_invalid_content_type':
       return 'NOT_CONFIGURED';
     default:
       return error.status === 429 ? 'TOO_MANY_ATTEMPTS' : 'SERVER_ERROR';
