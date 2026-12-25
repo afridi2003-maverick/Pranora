@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text, TouchableOpacity, ActivityIndicator } from '../../features/theme/primitives';
-import { useRouter } from 'expo-router';
+import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useLocale } from '@pranora/i18n';
 import { ProductList } from '../../features/shop';
 import { getProducts, createShopOrder } from '@pranora/api';
@@ -9,6 +9,11 @@ import type { Product, CreateShopOrderInput } from '@pranora/validation';
 export default function MobileShopScreen() {
   const router = useRouter();
   const { isBangla } = useLocale();
+  // MAP P1.5: a shop card on the map deep-links here with ?provider=&shop=.
+  const { provider: focusProviderId, shop: focusShopName } = useLocalSearchParams<{
+    provider?: string;
+    shop?: string;
+  }>();
   const [products, setProducts] = useState<Product[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -66,7 +71,12 @@ export default function MobileShopScreen() {
             </Text>
           </View>
         ) : (
-          <ProductList products={products} onPlaceOrder={handlePlaceOrder} />
+          <ProductList
+            products={products}
+            onPlaceOrder={handlePlaceOrder}
+            focusProviderId={focusProviderId ?? null}
+            focusShopName={focusShopName ?? null}
+          />
         )}
       </View>
     </View>

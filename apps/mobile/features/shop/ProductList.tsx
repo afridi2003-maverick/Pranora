@@ -14,14 +14,29 @@ interface ProductListProps {
     total: number;
     payment_method: string;
   }>;
+  /** MAP P1.5: provider to focus the catalog on when arriving from a map shop card. */
+  focusProviderId?: string | null;
+  /** Display name of the focused shop, for the banner. */
+  focusShopName?: string | null;
 }
 
-export function ProductList({ products, onPlaceOrder }: ProductListProps) {
+export function ProductList({ products, onPlaceOrder, focusProviderId, focusShopName }: ProductListProps) {
   const { isBangla, locale } = useLocale();
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [selectedSpecies, _setSelectedSpecies] = useState<'all' | 'dog' | 'cat'>('all');
+
+  // MAP P1.5: focus the catalog on the shop deep-linked from the map, so the
+  // cart + checkout target the right provider. The user can clear it.
+  const [focusCleared, setFocusCleared] = useState(false);
+  const activeFocusProvider = !focusCleared && focusProviderId ? focusProviderId : null;
+  const focusHasProducts = activeFocusProvider
+    ? products.some((p) => p.provider_id === activeFocusProvider)
+    : false;
+  const sourceProducts = focusHasProducts
+    ? products.filter((p) => p.provider_id === activeFocusProvider)
+    : products;
 
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
   const [isCartOpen, setIsCartOpen] = useState(false);
@@ -36,7 +51,7 @@ export function ProductList({ products, onPlaceOrder }: ProductListProps) {
     { id: 'hygiene', labelBn: 'পরিচ্ছন্নতা', labelEn: 'Hygiene' },
   ];
 
-  const filteredProducts = products.filter((p) => {
+  const filteredProducts = sourceProducts.filter((p) => {
     if (selectedCategory !== 'all' && p.category !== selectedCategory) return false;
     if (selectedSpecies !== 'all' && !p.species.includes(selectedSpecies)) return false;
     if (searchQuery.trim()) {
@@ -98,6 +113,26 @@ export function ProductList({ products, onPlaceOrder }: ProductListProps) {
 
   return (
     <View className="flex-1">
+      {/* MAP P1.5: shop focus banner when deep-linked from the map */}
+      {activeFocusProvider && (
+        <View className="flex-row items-center justify-between bg-emerald-50 border border-emerald-300 rounded-2xl px-3 py-2.5 mb-3">
+          <Text className="flex-1 text-[11px] text-emerald-900 font-bold mr-2">
+            {focusHasProducts
+              ? isBangla
+                ? `🛍️ ${focusShopName || 'নির্বাচিত দোকান'} থেকে অর্ডার করছেন`
+                : `🛍️ Ordering from ${focusShopName || 'the selected shop'}`
+              : isBangla
+                ? `🛍️ ${focusShopName || 'নির্বাচিত দোকানের'} পণ্য শীঘ্রই আসছে — সম্পূর্ণ ক্যাটালগ দেখানো হচ্ছে`
+                : `🛍️ ${focusShopName || 'This shop'}'s items are coming soon — showing the full catalog`}
+          </Text>
+          <TouchableOpacity onPress={() => setFocusCleared(true)} className="px-2 py-1 bg-emerald-200 rounded-lg">
+            <Text className="text-[10px] font-bold text-emerald-900">
+              {isBangla ? 'সব দোকান' : 'All shops'}
+            </Text>
+          </TouchableOpacity>
+        </View>
+      )}
+
       {/* Search Bar */}
       <View className="bg-white p-3 rounded-2xl border border-gray-200 mb-3">
         <TextInput
@@ -184,7 +219,7 @@ export function ProductList({ products, onPlaceOrder }: ProductListProps) {
         isOpen={isCheckoutOpen}
         onClose={() => setIsCheckoutOpen(false)}
         items={cartItems}
-        providerId={products[0]?.provider_id || 'c0000000-0000-0000-0000-000000000001'}
+        providerId={sourceProducts[0]?.provider_id || products[0]?.provider_id || 'c0000000-0000-0000-0000-000000000001'}
         onConfirmOrder={handleConfirmOrder}
         onOrderSuccess={() => {
           setCartItems([]);

@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useLocale } from '@pranora/i18n';
 import { Button, Package, ShieldCheck, ShoppingBag, Truck, Wallet } from '@pranora/ui';
@@ -38,9 +38,26 @@ export default function ShopCatalogPage() {
     return createShopOrder(isLive ? supabase : null, orderInput);
   };
 
+  // MAP P1.5: a shop card on the map deep-links here with ?provider=&shop= so the
+  // catalog can focus on that shop. Read from the URL (not useSearchParams) to
+  // match the map page and avoid a Suspense boundary during static rendering.
+  const [focusProviderId, setFocusProviderId] = useState<string | null>(null);
+  const [focusShopName, setFocusShopName] = useState<string | null>(null);
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const sp = new URLSearchParams(window.location.search);
+    setFocusProviderId(sp.get('provider'));
+    setFocusShopName(sp.get('shop'));
+  }, []);
+
   const catalog = (
     <LoadGate state={loadState}>
-      <ProductList products={products} onPlaceOrder={handlePlaceOrder} />
+      <ProductList
+        products={products}
+        onPlaceOrder={handlePlaceOrder}
+        focusProviderId={focusProviderId}
+        focusShopName={focusShopName}
+      />
     </LoadGate>
   );
 

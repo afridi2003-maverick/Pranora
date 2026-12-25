@@ -104,6 +104,24 @@ export type NearbyClinicsQueryInput = z.input<typeof nearbyClinicsQuerySchema>;
 export type NearbyClinicsQueryOutput = z.output<typeof nearbyClinicsQuerySchema>;
 
 /**
+ * Shop delivery summary shown on the map shop layer (MAP P1.5).
+ * Derived from the area-based delivery model used at checkout (apps/web
+ * features/shop/CheckoutModal.tsx): ৳60 / 1-2 days inside Dhaka metro,
+ * ৳120 / 2-4 days elsewhere. Not stored per-shop in the database.
+ */
+export const shopDeliverySchema = z.object({
+  /** Delivery fee in BDT (currently 60 inside Dhaka, 120 outside). */
+  feeFrom: z.number().min(0),
+  /** Lower bound of the estimated delivery window, in days. */
+  etaMinDays: z.number().int().min(0),
+  /** Upper bound of the estimated delivery window, in days. */
+  etaMaxDays: z.number().int().min(0),
+  /** Whether the shop falls inside the Dhaka metro delivery tier. */
+  insideDhaka: z.boolean(),
+});
+export type ShopDelivery = z.infer<typeof shopDeliverySchema>;
+
+/**
  * Integration Contract 5.2 / MAP-1: Result row returned by nearby_clinics RPC
  * schema.md §5.2
  */
@@ -127,6 +145,8 @@ export const nearbyClinicResultSchema = z.object({
   lat: z.number().min(-90).max(90),
   lng: z.number().min(-180).max(180),
   distanceM: z.number().min(0),
+  /** Populated only for shop-layer results (pet_shop); undefined for clinics. */
+  delivery: shopDeliverySchema.optional(),
 });
 export type NearbyClinicResult = z.infer<typeof nearbyClinicResultSchema>;
 

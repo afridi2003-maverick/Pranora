@@ -52,6 +52,7 @@ serve(async (req) => {
 
     const token = authHeader.slice('Bearer '.length).trim();
     const isServiceRole = Boolean(supabaseServiceKey && token === supabaseServiceKey);
+    let callerId: string | null = null;
     if (!isServiceRole) {
       const { data: userData, error: authErr } = await supabase.auth.getUser(token);
       if (authErr || !userData?.user) {
@@ -60,6 +61,7 @@ serve(async (req) => {
           { status: 401, headers: { ...reqCorsHeaders, 'Content-Type': 'application/json' } }
         );
       }
+      callerId = userData.user.id;
     }
 
     const payload: RescueAlertRequest = await req.json();
@@ -91,6 +93,45 @@ serve(async (req) => {
         }),
         { status: 200, headers: { ...reqCorsHeaders, 'Content-Type': 'application/json' } }
       );
+    }
+
+    // FIND-32: lock the urgent_report path down per report. Without this, any
+    // authenticated user could fire push + SMS alerts for any reportId (a spam /
+    // abuse vector). Only the service role, the report's own reporter, or a
+    // verified reviewer (admin / superadmin / shelter — same authority as
+    // review_animal_report) may alert on a given report.
+    if (!isServiceRole) {
+      const { data: report, error: reportErr } = await supabase
+        .from('animal_reports')
+        .select('reporter_id')
+        .eq('id', reportId)
+        .maybeSingle();
+      if (reportErr) throw reportErr;
+      if (!report) {
+        return new Response(
+          JSON.stringify({ error: 'Report not found' }),
+          { status: 404, headers: { ...reqCorsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+
+      let authorized = report.reporter_id === callerId;
+      if (!authorized) {
+        const { data: roles, error: rolesErr } = await supabase
+          .from('user_roles')
+          .select('role')
+          .eq('user_id', callerId)
+          .eq('status', 'verified')
+          .in('role', ['admin', 'superadmin', 'shelter']);
+        if (rolesErr) throw rolesErr;
+        authorized = (roles?.length ?? 0) > 0;
+      }
+
+      if (!authorized) {
+        return new Response(
+          JSON.stringify({ error: 'Forbidden: not allowed to alert for this report' }),
+          { status: 403, headers: { ...reqCorsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
     }
 
     // Urgent report immediate alert dispatch
