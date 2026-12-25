@@ -65,7 +65,11 @@ export default function LoginPage() {
     try {
       const failed = await signInWithEmail(supabase, t, identifier, password);
       if (failed) {
-        setErrorMsg(failed.message ?? authErrorMessage(t, failed.code));
+        setErrorMsg(
+          failed.code === 'email_not_confirmed'
+            ? t('auth:login.notVerified')
+            : failed.message ?? authErrorMessage(t, failed.code)
+        );
         return;
       }
       await refreshSession();

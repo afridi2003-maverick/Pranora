@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity } from 'react-native';
 import type { AuthApiResponse } from '@pranora/api';
-import { useLocale } from '@pranora/i18n';
+import { formatNumber, useLocale } from '@pranora/i18n';
 import { useSession } from '../../hooks/useSession';
 import { authApi } from '../../lib/auth-api';
 import { useTheme } from '../theme/theme';
@@ -16,7 +16,7 @@ interface OtpStepProps {
   onBack: () => void;
 }
 
-/** Verifies the phone number. A correct code opens the account and signs the user in. */
+/** Asks for the emailed code. A correct code opens the account and signs the user in. */
 export function OtpStep({ sent, password, fullName, email, onBack }: OtpStepProps) {
   const { locale, t } = useLocale();
   const { colors } = useTheme();
@@ -27,6 +27,7 @@ export function OtpStep({ sent, password, fullName, email, onBack }: OtpStepProp
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const phone = sent.phone ?? '';
+  const address = sent.email ?? email;
 
   useEffect(() => {
     if (seconds <= 0) return;
@@ -52,7 +53,7 @@ export function OtpStep({ sent, password, fullName, email, onBack }: OtpStepProp
       return;
     }
     void run(async () => {
-      const res = await authApi().verifyOtp({ phone, code, password, fullName, email }, locale);
+      const res = await authApi().verifyOtp({ phone, code, password, fullName, email: address }, locale);
       if (!res.success) {
         setError(res.error ?? t('auth:networkError'));
         return;
@@ -64,7 +65,7 @@ export function OtpStep({ sent, password, fullName, email, onBack }: OtpStepProp
 
   const handleResend = () =>
     run(async () => {
-      const res = await authApi().resendOtp(phone, locale);
+      const res = await authApi().resendOtp({ phone, email: address, password }, locale);
       if (res.retryAfter) setSeconds(res.retryAfter);
       if (!res.success) {
         setError(res.error ?? t('auth:networkError'));
@@ -75,7 +76,7 @@ export function OtpStep({ sent, password, fullName, email, onBack }: OtpStepProp
     });
 
   return (
-    <AuthScreen title={t('auth:otp.title')} subtitle={t('auth:otp.subtitle', { phone })} error={error}>
+    <AuthScreen title={t('auth:otp.title')} subtitle={t('auth:otp.subtitle', { address: address ?? phone })} error={error}>
       {devOtp && (
         <Text style={[styles.notice, { color: colors.noticeText, backgroundColor: colors.noticeSoft }]}>
           {t('auth:otp.devHint', { code: devOtp })}
@@ -91,7 +92,7 @@ export function OtpStep({ sent, password, fullName, email, onBack }: OtpStepProp
         }}
         keyboardType="number-pad"
         textContentType="oneTimeCode"
-        autoComplete="sms-otp"
+        autoComplete="one-time-code"
         maxLength={6}
         autoFocus
         onSubmitEditing={handleVerify}
@@ -104,7 +105,7 @@ export function OtpStep({ sent, password, fullName, email, onBack }: OtpStepProp
         onPress={handleVerify}
       />
       {seconds > 0 ? (
-        <Text style={[styles.small, { color: colors.textSecondary }]}>{t('auth:otp.resendIn', { seconds })}</Text>
+        <Text style={[styles.small, { color: colors.textSecondary }]}>{t('auth:otp.resendIn', { seconds: formatNumber(seconds, locale) })}</Text>
       ) : (
         <TouchableOpacity onPress={handleResend} disabled={isLoading} accessibilityRole="button" hitSlop={8}>
           <Text style={[styles.small, styles.bold, { color: colors.accent }]}>{t('auth:otp.resend')}</Text>
