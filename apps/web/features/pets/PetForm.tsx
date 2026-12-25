@@ -6,6 +6,7 @@ import { Button, Input, Select, Textarea, Card } from '@pranora/ui';
 import { AddPetSchema, EditPetSchema, type AddPetInput } from '@pranora/validation';
 import type { PetRow, BreedRow, AddPetPayload } from '@pranora/api';
 import type { SpeciesType, PetGender } from '@pranora/types';
+import { useFocusFirstError } from '../../hooks/useFocusFirstError';
 
 interface WebPetFormProps {
   breeds: BreedRow[];
@@ -45,6 +46,7 @@ export function PetForm({
   const [notes, setNotes] = useState(initialValues?.notes ?? '');
 
   const [errors, setErrors] = useState<Partial<Record<keyof AddPetInput | 'root', string>>>({});
+  const formRef = useFocusFirstError<HTMLFormElement>(errors);
 
   const filteredBreeds = breeds.filter((b) => b.species === species);
 
@@ -125,7 +127,7 @@ export function PetForm({
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form ref={formRef} onSubmit={handleSubmit} className="space-y-4">
         <div>
           <label htmlFor="pet-form-1" className="block text-sm font-medium text-content-primary mb-1">
             {t('pets:fields.name')} *

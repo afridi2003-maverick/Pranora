@@ -13,6 +13,7 @@ import {
   type ProductInput,
   type Species,
 } from '@pranora/validation';
+import { useFocusFirstError } from '../../hooks/useFocusFirstError';
 import { CheckField } from '../provider/CheckField';
 import { PhotoField } from '../provider/PhotoField';
 import { SelectField } from '../provider/SelectField';
@@ -47,6 +48,7 @@ export function ProductForm({ product, canSell, onSave, onClose }: ProductFormPr
   const [values, setValues] = useState(initial);
   const [leaving, setLeaving] = useState(false);
   const [invalid, setInvalid] = useState<Set<string>>(new Set());
+  const formRef = useFocusFirstError<HTMLFormElement>(invalid);
   const [failed, setFailed] = useState(false);
   const [saving, setSaving] = useState(false);
 
@@ -106,7 +108,7 @@ export function ProductForm({ product, canSell, onSave, onClose }: ProductFormPr
       onClose={requestClose}
       title={t(`dash-work:vendor.form.${product ? 'editTitle' : 'addTitle'}`)}
     >
-      <form className="space-y-4" noValidate onSubmit={submit}>
+      <form ref={formRef} className="space-y-4" noValidate onSubmit={submit}>
         <Input
           label={t('dash-work:vendor.form.nameBn')}
           value={values.name_bn}
@@ -151,7 +153,11 @@ export function ProductForm({ product, canSell, onSave, onClose }: ProductFormPr
             label: t(`dash-work:vendor.category.${value}`),
           }))}
         />
-        <fieldset>
+        <fieldset
+          tabIndex={-1}
+          data-invalid={invalid.has('species')}
+          aria-describedby={invalid.has('species') ? 'product-species-error' : undefined}
+        >
           <legend className="text-sm font-medium text-content-primary">
             {t('dash-work:vendor.form.species')}
           </legend>
@@ -171,7 +177,11 @@ export function ProductForm({ product, canSell, onSave, onClose }: ProductFormPr
               />
             ))}
           </div>
-          {invalid.has('species') && <p className="text-base text-danger">{errorFor('species')}</p>}
+          {invalid.has('species') && (
+            <p id="product-species-error" className="text-base text-danger">
+              {errorFor('species')}
+            </p>
+          )}
         </fieldset>
         <Textarea
           label={t('dash-work:vendor.form.descriptionBn')}

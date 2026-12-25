@@ -13,6 +13,7 @@ import {
   type PrescriptionVisit,
 } from '@pranora/api';
 import { useSession } from '../../hooks/useSession';
+import { useFocusFirstError } from '../../hooks/useFocusFirstError';
 import { useLiveData } from '../../hooks/useLiveData';
 import { EmptyState, FilterTabs, PageHeading } from '../../components/dashboard';
 import { LoadGate } from '../../components/LoadGate';
@@ -109,7 +110,9 @@ function PrescriptionEditor({ patient, vet, isBangla }: PrescriptionEditorProps)
   const [isSubmitting, setIsSubmitting] = useState(false);
   /** The saved prescription. Once it is set, only this is shown and printed. */
   const [issued, setIssued] = useState<DigitalPrescriptionInput | null>(null);
-  const [showMissing, setShowMissing] = useState(false);
+  /** Goes up on every try with an unfinished medicine row; 0 marks no rows yet. */
+  const [showMissing, setShowMissing] = useState(0);
+  const formRef = useFocusFirstError<HTMLDivElement>(showMissing);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<'edit' | 'preview'>('edit');
 
@@ -195,7 +198,7 @@ function PrescriptionEditor({ patient, vet, isBangla }: PrescriptionEditorProps)
         return missing.medicine || missing.dosage;
       })
     ) {
-      setShowMissing(true);
+      setShowMissing((n) => n + 1);
       setErrorMsg(translate('health:prescription.fixRows'));
       return;
     }
@@ -232,7 +235,7 @@ function PrescriptionEditor({ patient, vet, isBangla }: PrescriptionEditorProps)
   }
 
   return (
-    <div className="space-y-6">
+    <div ref={formRef} className="space-y-6">
       <div className="print:hidden">
         {issued ? (
           <p role="status" className="p-4 rounded-xl bg-app-tinted text-base text-content-primary">
@@ -373,7 +376,7 @@ function PrescriptionEditor({ patient, vet, isBangla }: PrescriptionEditorProps)
                         placeholder="e.g. Cefpet 50mg"
                         required
                         error={
-                          showMissing && missingFromMedicine(m).medicine
+                          showMissing > 0 && missingFromMedicine(m).medicine
                             ? translate('health:prescription.medicineMissing')
                             : undefined
                         }
@@ -387,7 +390,7 @@ function PrescriptionEditor({ patient, vet, isBangla }: PrescriptionEditorProps)
                         placeholder="e.g. 1 tab / 2.5ml"
                         required
                         error={
-                          showMissing && missingFromMedicine(m).dosage
+                          showMissing > 0 && missingFromMedicine(m).dosage
                             ? translate('health:prescription.dosageMissing')
                             : undefined
                         }

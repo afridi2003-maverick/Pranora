@@ -500,10 +500,10 @@ export function MyBookings() {
             </div>
 
             <div>
-              <label htmlFor="my-bookings-1" className="text-xs font-semibold text-content-primary mb-1 block">
+              <label htmlFor="my-bookings-3" className="text-xs font-semibold text-content-primary mb-1 block">
                 {isBangla ? 'অতিরিক্ত বিবরণ (ঐচ্ছিক):' : 'Additional Note (Optional):'}
               </label>
-              <textarea id="my-bookings-1"
+              <textarea id="my-bookings-3"
                 value={cancelCustomNote}
                 onChange={(e) => setCancelCustomNote(e.target.value)}
                 placeholder={isBangla ? 'বিস্তারিত কারণ লিখুন...' : 'Add details if needed...'}
