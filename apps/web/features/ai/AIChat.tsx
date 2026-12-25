@@ -21,6 +21,7 @@ import {
 import type { PetRow, AIMessageRow, AIConversationRow } from '@pranora/api';
 import { generateAssistantReply, getNearbyClinics, buildPetContextInfo, formatVoiceDuration } from '@pranora/api';
 import { AssistantAvatar, ChatMessage, splitReply } from './ChatMessage';
+import { useSpeaker } from './useSpeaker';
 import { useSession } from '../../hooks/useSession';
 import { useToast } from '../../components/ToastProvider';
 import { getCurrentCoords, DHAKA_CENTER } from '../../lib/geolocation';
@@ -73,7 +74,6 @@ export function AIChat({
   const [isTyping, setIsTyping] = useState(false);
   const [isRecording, setIsRecording] = useState(false);
   const [recordingSeconds, setRecordingSeconds] = useState(0);
-  const [playingMessageId, setPlayingMessageId] = useState<string | null>(null);
   const recognitionRef = useRef<any>(null);
   const voiceTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const receivedTranscriptRef = useRef<boolean>(false);
@@ -119,31 +119,13 @@ export function AIChat({
     if (propOnSelectPet) propOnSelectPet(pet);
   };
 
-  // AI-6: Web Speech Synthesis (TTS)
+  // AI-6: reads an answer aloud
+  const speaker = useSpeaker((lang) =>
+    showToast({ type: 'emergency', message: t(lang === 'bn' ? 'ai:voiceNoBangla' : 'ai:voiceNoSound') })
+  );
   const speakText = (text: string, msgId: string) => {
-    if (typeof window === 'undefined' || !window.speechSynthesis) return;
-
-    window.speechSynthesis.cancel();
-    if (playingMessageId === msgId) {
-      setPlayingMessageId(null);
-      return;
-    }
-
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = isBangla ? 'bn-BD' : 'en-US';
-    utterance.rate = 0.95;
-
-    const voices = window.speechSynthesis.getVoices();
-    const matchVoice = voices.find((v) => v.lang.startsWith(isBangla ? 'bn' : 'en'));
-    if (matchVoice) {
-      utterance.voice = matchVoice;
-    }
-
-    utterance.onstart = () => setPlayingMessageId(msgId);
-    utterance.onend = () => setPlayingMessageId(null);
-    utterance.onerror = () => setPlayingMessageId(null);
-
-    window.speechSynthesis.speak(utterance);
+    if (speaker.playingId === msgId) speaker.stop();
+    else void speaker.speak(text, msgId);
   };
 
   // AI-6: Voice Recognition (STT) with reliable click/tap toggle & fallback
@@ -164,6 +146,7 @@ export function AIChat({
       showToast({ type: 'emergency', message: t('ai:voiceNotSupported') });
       return;
     }
+    speaker.stop(); // or the microphone hears the answer
     setIsRecording(true);
     setRecordingSeconds(0);
     receivedTranscriptRef.current = false;
@@ -189,20 +172,25 @@ export function AIChat({
         }
       };
 
-      recognition.onerror = () => {
-        setIsRecording(false);
-        clearVoiceTimer();
-        recognitionRef.current = null;
-        if (!receivedTranscriptRef.current) {
-          receivedTranscriptRef.current = true;
+      recognition.onerror = (event: any) => {
+        if (receivedTranscriptRef.current) return;
+        receivedTranscriptRef.current = true; // onend follows, and must not report again
+        const reason = event?.error;
+        if (reason === 'not-allowed') {
+          showToast({ type: 'emergency', message: t('ai:voiceMicBlocked') });
+        } else if (reason === 'network' || reason === 'service-not-allowed' || reason === 'language-not-supported') {
+          showToast({ type: 'emergency', message: t('ai:voiceNotSupported') });
+        } else {
           reportVoiceNotHeard();
         }
       };
 
+      // Runs last, after the words have arrived or failed to
       recognition.onend = () => {
         setIsRecording(false);
         clearVoiceTimer();
         recognitionRef.current = null;
+        if (!receivedTranscriptRef.current) reportVoiceNotHeard();
       };
 
       recognition.start();
@@ -215,27 +203,13 @@ export function AIChat({
     }
   };
 
+  /** Stops listening. The words can still take a moment to arrive, so onresult or onend finishes. */
   const stopVoiceRecording = () => {
-    if (!isRecording) return;
     setIsRecording(false);
     clearVoiceTimer();
-
-    if (recognitionRef.current) {
-      try {
-        recognitionRef.current.stop();
-      } catch {}
-      recognitionRef.current = null;
-      // If browser STT didn't yield a transcript shortly after stop, say so
-      setTimeout(() => {
-        if (!receivedTranscriptRef.current) {
-          receivedTranscriptRef.current = true;
-          reportVoiceNotHeard();
-        }
-      }, 350);
-    } else if (!receivedTranscriptRef.current) {
-      receivedTranscriptRef.current = true;
-      reportVoiceNotHeard();
-    }
+    try {
+      recognitionRef.current?.stop();
+    } catch {}
   };
 
   /** Real clinics near the user. Distance is only shown when we know where they are. */
@@ -372,8 +346,7 @@ export function AIChat({
   };
 
   const startNewChat = () => {
-    window.speechSynthesis?.cancel();
-    setPlayingMessageId(null);
+    speaker.stop();
     setMessages((prev) => [
       {
         ...prev[0]!,
@@ -514,7 +487,7 @@ export function AIChat({
                   <ChatMessage
                     message={m}
                     isLive={isLive}
-                    isPlaying={playingMessageId === m.id}
+                    isPlaying={speaker.playingId === m.id}
                     onSpeak={speakText}
                     onAnswer={(text) => handleSendMessage(text)}
                   />
@@ -545,14 +518,14 @@ export function AIChat({
           <div className="flex items-center gap-3 rounded-[28px] bg-danger-soft pl-5">
             <span className="h-3 w-3 shrink-0 rounded-full bg-emergency-600 motion-safe:animate-pulse" />
             <p className="min-w-0 flex-1 text-sm font-medium text-danger" role="status">
-              {t('ai:voiceRecording')}
+              {t('ai:voiceListening')}
             </p>
             <span className="text-sm tabular-nums text-danger">{formatVoiceDuration(recordingSeconds)}</span>
             <button
               type="button"
               onClick={stopVoiceRecording}
-              aria-label={t('ai:voiceReleaseToSend')}
-              title={t('ai:voiceReleaseToSend')}
+              aria-label={t('ai:voiceStopListening')}
+              title={t('ai:voiceStopListening')}
               className={`${ROUND_BUTTON} bg-emergency-600 text-white hover:bg-emergency-700`}
             >
               <Square className="h-5 w-5" aria-hidden="true" />
