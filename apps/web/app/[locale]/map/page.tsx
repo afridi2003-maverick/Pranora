@@ -4,7 +4,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import { useLocale } from '@pranora/i18n';
-import { Button, Chip, SearchBar, EmptyState } from '@pranora/ui';
+import { Button, Chip, SearchBar, EmptyState, Modal } from '@pranora/ui';
 import {
   getNearbyClinicsWithFallback,
   getNearbyShopsWithFallback,
@@ -1124,305 +1124,285 @@ export default function WebMapPage() {
       </div>
 
       {/* Advanced Filter Modal (MAP-3) */}
-      {filterModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
-          <div className="bg-app-card rounded-2xl max-w-md w-full p-6 shadow-2xl font-bangla max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between pb-3 border-b border-stroke-subtle">
-              <h2 className="text-lg font-bold text-content-primary flex items-center gap-2">
-                <span>⚙️</span>
-                <span>{isBangla ? 'উন্নত ফিল্টার' : 'Advanced Filters'}</span>
-              </h2>
-              <button
-                onClick={() => setFilterModalOpen(false)}
-                className="w-12 h-12 rounded-full bg-app-elevated flex items-center justify-center text-content-secondary hover:opacity-90"
-              >
-                ✕
-              </button>
-            </div>
+      <Modal
+        isOpen={filterModalOpen}
+        onClose={() => setFilterModalOpen(false)}
+        title={isBangla ? 'উন্নত ফিল্টার' : 'Advanced Filters'}
+      >
+        <div>
 
-            <div className="py-4 space-y-4 text-sm">
-              {/* Ownership */}
-              <div>
-                <label className="block text-xs font-bold text-content-secondary uppercase tracking-wider mb-2">
-                  {isBangla ? 'ক্লিনিকের ধরন' : 'Ownership & Type'}
-                </label>
-                <div className="grid grid-cols-3 gap-2">
-                  {[
-                    { id: 'all', label: isBangla ? 'সকল' : 'All' },
-                    { id: 'govt', label: isBangla ? '🏛️ সরকারি' : '🏛️ Govt' },
-                    { id: 'private', label: isBangla ? '🏥 বেসরকারি' : '🏥 Private' },
-                  ].map((opt) => (
-                    <button
-                      key={opt.id}
-                      onClick={() => setFilterGovt(opt.id as any)}
-                      className={`p-2 rounded-lg text-xs font-semibold border transition ${
-                        filterGovt === opt.id
-                          ? 'bg-app-tinted border-stroke-active text-accent'
-                          : 'border-stroke-subtle text-content-primary'
-                      }`}
-                    >
-                      {opt.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Operating Features */}
-              <div>
-                <label className="block text-xs font-bold text-content-secondary uppercase tracking-wider mb-2">
-                  {isBangla ? 'সেবা ও সময়' : 'Operating Facilities'}
-                </label>
-                <div className="space-y-2">
-                  <label className="flex items-center gap-2.5 p-2 rounded-lg bg-app-elevated cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={filterOpenNow}
-                      onChange={(e) => setFilterOpenNow(e.target.checked)}
-                      className="rounded text-accent focus:ring-stroke-focus w-4 h-4"
-                    />
-                    <span className="font-medium text-content-primary">
-                      {isBangla ? 'এখন খোলা (Open Now)' : 'Open Now'}
-                    </span>
-                  </label>
-
-                  <label className="flex items-center gap-2.5 p-2 rounded-lg bg-app-elevated cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={filter24h}
-                      onChange={(e) => setFilter24h(e.target.checked)}
-                      className="rounded text-accent focus:ring-stroke-focus w-4 h-4"
-                    />
-                    <span className="font-medium text-content-primary">
-                      {isBangla ? 'সার্বক্ষণিক ২৪/৭ খোলা' : '24/7 Always Open'}
-                    </span>
-                  </label>
-
-                  <label className="flex items-center gap-2.5 p-2 rounded-lg bg-app-elevated cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={filterEmergency}
-                      onChange={(e) => setFilterEmergency(e.target.checked)}
-                      className="rounded text-danger focus:ring-emergency-600 w-4 h-4"
-                    />
-                    <span className="font-medium text-content-primary">
-                      🚨 {isBangla ? 'জরুরি সেবা উপলব্ধ' : 'Emergency Facilities'}
-                    </span>
-                  </label>
-
-                  <label className="flex items-center gap-2.5 p-2 rounded-lg bg-app-elevated cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={filterHomeVisit}
-                      onChange={(e) => setFilterHomeVisit(e.target.checked)}
-                      className="rounded text-accent focus:ring-stroke-focus w-4 h-4"
-                    />
-                    <span className="font-medium text-content-primary">
-                      🏠 {isBangla ? 'বাসায় ডাক্তার সেবা (Home Visit)' : 'Home Vet Visit Available'}
-                    </span>
-                  </label>
-                </div>
-              </div>
-
-              {/* Consultation Fee Slider / Filter */}
-              <div>
-                <label className="block text-xs font-bold text-content-secondary uppercase tracking-wider mb-2">
-                  {isBangla ? 'পরামর্শ ফি সীমা (টাকা)' : 'Max Consultation Fee (BDT)'}
-                </label>
-                <div className="grid grid-cols-4 gap-2 mb-2">
-                  {[
-                    { val: null, label: isBangla ? 'যেকোনো' : 'Any' },
-                    { val: 100, label: isBangla ? '≤ ৳১০০' : '≤ ৳100' },
-                    { val: 500, label: isBangla ? '≤ ৳৫০০' : '≤ ৳500' },
-                    { val: 1000, label: isBangla ? '≤ ৳১০০০' : '≤ ৳1000' },
-                  ].map((fee) => (
-                    <button
-                      key={fee.label}
-                      onClick={() => setMaxFee(fee.val)}
-                      className={`p-2 rounded-lg text-xs font-semibold border transition ${
-                        maxFee === fee.val
-                          ? 'bg-app-tinted border-stroke-active text-accent'
-                          : 'border-stroke-subtle text-content-primary'
-                      }`}
-                    >
-                      {fee.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Species Treated */}
-              <div>
-                <label className="block text-xs font-bold text-content-secondary uppercase tracking-wider mb-2">
-                  {isBangla ? 'চিকিৎসা করা প্রজাতি' : 'Species Treated'}
-                </label>
-                <div className="flex flex-wrap gap-2">
-                  {[
-                    { id: 'all', label: isBangla ? 'সকল' : 'All' },
-                    { id: 'dog', label: isBangla ? '🐕 কুকুর' : '🐕 Dog' },
-                    { id: 'cat', label: isBangla ? '🐈 বিড়াল' : '🐈 Cat' },
-                    { id: 'bird', label: isBangla ? '🦜 পাখি' : '🦜 Bird' },
-                    { id: 'rabbit', label: isBangla ? '🐇 খরগোশ' : '🐇 Rabbit' },
-                  ].map((s) => (
-                    <button
-                      key={s.id}
-                      onClick={() => setSelectedSpecies(s.id as any)}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition ${
-                        selectedSpecies === s.id
-                          ? 'bg-green-600 text-white border-stroke-active'
-                          : 'border-stroke-subtle text-content-primary'
-                      }`}
-                    >
-                      {s.label}
-                    </button>
-                  ))}
-                </div>
+          <div className="py-4 space-y-4 text-sm">
+            {/* Ownership */}
+            <div>
+              <label className="block text-xs font-bold text-content-secondary uppercase tracking-wider mb-2">
+                {isBangla ? 'ক্লিনিকের ধরন' : 'Ownership & Type'}
+              </label>
+              <div className="grid grid-cols-3 gap-2">
+                {[
+                  { id: 'all', label: isBangla ? 'সকল' : 'All' },
+                  { id: 'govt', label: isBangla ? '🏛️ সরকারি' : '🏛️ Govt' },
+                  { id: 'private', label: isBangla ? '🏥 বেসরকারি' : '🏥 Private' },
+                ].map((opt) => (
+                  <button
+                    key={opt.id}
+                    onClick={() => setFilterGovt(opt.id as any)}
+                    className={`p-2 rounded-lg text-xs font-semibold border transition ${
+                      filterGovt === opt.id
+                        ? 'bg-app-tinted border-stroke-active text-accent'
+                        : 'border-stroke-subtle text-content-primary'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
               </div>
             </div>
 
-            {/* Modal Actions */}
-            <div className="pt-4 border-t border-stroke-subtle flex justify-between items-center">
-              <button
-                onClick={handleResetFilters}
-                className="text-xs text-danger hover:text-danger font-semibold"
-              >
-                ✕ {isBangla ? 'সব মুছুন' : 'Reset All'}
-              </button>
-              <Button
-                variant="primary"
-                size="sm"
-                onClick={() => setFilterModalOpen(false)}
-                className="px-6 font-bangla"
-              >
-                {isBangla ? 'ফিল্টার প্রয়োগ করুন' : 'Apply Filters'}
-              </Button>
+            {/* Operating Features */}
+            <div>
+              <label className="block text-xs font-bold text-content-secondary uppercase tracking-wider mb-2">
+                {isBangla ? 'সেবা ও সময়' : 'Operating Facilities'}
+              </label>
+              <div className="space-y-2">
+                <label className="flex items-center gap-2.5 p-2 rounded-lg bg-app-elevated cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={filterOpenNow}
+                    onChange={(e) => setFilterOpenNow(e.target.checked)}
+                    className="rounded text-accent focus:ring-stroke-focus w-4 h-4"
+                  />
+                  <span className="font-medium text-content-primary">
+                    {isBangla ? 'এখন খোলা (Open Now)' : 'Open Now'}
+                  </span>
+                </label>
+
+                <label className="flex items-center gap-2.5 p-2 rounded-lg bg-app-elevated cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={filter24h}
+                    onChange={(e) => setFilter24h(e.target.checked)}
+                    className="rounded text-accent focus:ring-stroke-focus w-4 h-4"
+                  />
+                  <span className="font-medium text-content-primary">
+                    {isBangla ? 'সার্বক্ষণিক ২৪/৭ খোলা' : '24/7 Always Open'}
+                  </span>
+                </label>
+
+                <label className="flex items-center gap-2.5 p-2 rounded-lg bg-app-elevated cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={filterEmergency}
+                    onChange={(e) => setFilterEmergency(e.target.checked)}
+                    className="rounded text-danger focus:ring-emergency-600 w-4 h-4"
+                  />
+                  <span className="font-medium text-content-primary">
+                    🚨 {isBangla ? 'জরুরি সেবা উপলব্ধ' : 'Emergency Facilities'}
+                  </span>
+                </label>
+
+                <label className="flex items-center gap-2.5 p-2 rounded-lg bg-app-elevated cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={filterHomeVisit}
+                    onChange={(e) => setFilterHomeVisit(e.target.checked)}
+                    className="rounded text-accent focus:ring-stroke-focus w-4 h-4"
+                  />
+                  <span className="font-medium text-content-primary">
+                    🏠 {isBangla ? 'বাসায় ডাক্তার সেবা (Home Visit)' : 'Home Vet Visit Available'}
+                  </span>
+                </label>
+              </div>
+            </div>
+
+            {/* Consultation Fee Slider / Filter */}
+            <div>
+              <label className="block text-xs font-bold text-content-secondary uppercase tracking-wider mb-2">
+                {isBangla ? 'পরামর্শ ফি সীমা (টাকা)' : 'Max Consultation Fee (BDT)'}
+              </label>
+              <div className="grid grid-cols-4 gap-2 mb-2">
+                {[
+                  { val: null, label: isBangla ? 'যেকোনো' : 'Any' },
+                  { val: 100, label: isBangla ? '≤ ৳১০০' : '≤ ৳100' },
+                  { val: 500, label: isBangla ? '≤ ৳৫০০' : '≤ ৳500' },
+                  { val: 1000, label: isBangla ? '≤ ৳১০০০' : '≤ ৳1000' },
+                ].map((fee) => (
+                  <button
+                    key={fee.label}
+                    onClick={() => setMaxFee(fee.val)}
+                    className={`p-2 rounded-lg text-xs font-semibold border transition ${
+                      maxFee === fee.val
+                        ? 'bg-app-tinted border-stroke-active text-accent'
+                        : 'border-stroke-subtle text-content-primary'
+                    }`}
+                  >
+                    {fee.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Species Treated */}
+            <div>
+              <label className="block text-xs font-bold text-content-secondary uppercase tracking-wider mb-2">
+                {isBangla ? 'চিকিৎসা করা প্রজাতি' : 'Species Treated'}
+              </label>
+              <div className="flex flex-wrap gap-2">
+                {[
+                  { id: 'all', label: isBangla ? 'সকল' : 'All' },
+                  { id: 'dog', label: isBangla ? '🐕 কুকুর' : '🐕 Dog' },
+                  { id: 'cat', label: isBangla ? '🐈 বিড়াল' : '🐈 Cat' },
+                  { id: 'bird', label: isBangla ? '🦜 পাখি' : '🦜 Bird' },
+                  { id: 'rabbit', label: isBangla ? '🐇 খরগোশ' : '🐇 Rabbit' },
+                ].map((s) => (
+                  <button
+                    key={s.id}
+                    onClick={() => setSelectedSpecies(s.id as any)}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition ${
+                      selectedSpecies === s.id
+                        ? 'bg-green-600 text-white border-stroke-active'
+                        : 'border-stroke-subtle text-content-primary'
+                    }`}
+                  >
+                    {s.label}
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
+
+          {/* Modal Actions */}
+          <div className="pt-4 border-t border-stroke-subtle flex justify-between items-center">
+            <button
+              onClick={handleResetFilters}
+              className="text-xs text-danger hover:text-danger font-semibold"
+            >
+              ✕ {isBangla ? 'সব মুছুন' : 'Reset All'}
+            </button>
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={() => setFilterModalOpen(false)}
+              className="px-6 font-bangla"
+            >
+              {isBangla ? 'ফিল্টার প্রয়োগ করুন' : 'Apply Filters'}
+            </Button>
+          </div>
         </div>
-      )}
+      </Modal>
       {/* Cascading Area Picker Modal (MAP-4) */}
-      {areaModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-in fade-in">
-          <div className="bg-app-card rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-stroke-subtle space-y-4 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between pb-3 border-b border-stroke-subtle">
-              <h3 className="text-lg font-bold font-bangla text-content-primary flex items-center gap-2">
-                <span>📍</span>
-                <span>{isBangla ? 'বিভাগ, জেলা ও এলাকা নির্বাচন করুন' : 'Select Division, District & Area'}</span>
-              </h3>
-              <button
-                onClick={() => setAreaModalOpen(false)}
-                className="w-12 h-12 rounded-full hover:bg-app-elevated text-content-secondary flex items-center justify-center"
-              >
-                ✕
-              </button>
-            </div>
+      <Modal
+        isOpen={areaModalOpen}
+        onClose={() => setAreaModalOpen(false)}
+        title={isBangla ? 'বিভাগ, জেলা ও এলাকা নির্বাচন করুন' : 'Select Division, District & Area'}
+      >
+        <div className="space-y-4">
 
-            <p className="text-xs text-content-secondary font-bangla">
-              {isBangla
-                ? 'আপনার কাঙ্ক্ষিত এলাকা বেছে নিলে ম্যাপটি স্বয়ংক্রিয়ভাবে সেখানে স্থানান্তরিত হবে।'
-                : 'Selecting an area will automatically center the map and show nearby clinics there.'}
-            </p>
+          <p className="text-xs text-content-secondary font-bangla">
+            {isBangla
+              ? 'আপনার কাঙ্ক্ষিত এলাকা বেছে নিলে ম্যাপটি স্বয়ংক্রিয়ভাবে সেখানে স্থানান্তরিত হবে।'
+              : 'Selecting an area will automatically center the map and show nearby clinics there.'}
+          </p>
 
-            <div className="space-y-4">
-              {/* Step 1: Division */}
-              <div>
-                <label className="block text-xs font-bold text-content-secondary font-bangla mb-1.5">
-                  {isBangla ? '১' : '1'}. {isBangla ? 'বিভাগ বেছে নিন' : 'Select Division'}
-                </label>
-                <div className="grid grid-cols-4 gap-1.5">
-                  {availableDivisions.map((div) => (
-                    <button
-                      key={div.id}
-                      onClick={() => {
-                        setSelectedDivisionId(div.id);
-                        const districts = getDistrictsByDivision(div.id);
-                        const firstDistrict = districts[0];
-                        if (firstDistrict) {
-                          setSelectedDistrictId(firstDistrict.id);
-                          const upazilas = getUpazilasByDistrict(firstDistrict.id);
-                          const firstUpazila = upazilas[0];
-                          if (firstUpazila) setSelectedUpazilaId(firstUpazila.id);
-                        }
-                      }}
-                      className={`p-2 rounded-lg text-xs font-bangla text-center border transition cursor-pointer ${
-                        selectedDivisionId === div.id
-                          ? 'bg-green-700 text-white border-stroke-active font-bold shadow-sm'
-                          : 'border-stroke-subtle text-content-primary hover:bg-app-elevated'
-                      }`}
-                    >
-                      {isBangla ? div.nameBn : div.nameEn}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Step 2: District */}
-              <div>
-                <label className="block text-xs font-bold text-content-secondary font-bangla mb-1.5">
-                  {isBangla ? '২' : '2'}. {isBangla ? 'জেলা বেছে নিন' : 'Select District'}
-                </label>
-                <div className="grid grid-cols-3 sm:grid-cols-4 gap-1.5 max-h-40 overflow-y-auto p-1 border border-stroke-subtle rounded-lg">
-                  {availableDistricts.map((dist) => (
-                    <button
-                      key={dist.id}
-                      onClick={() => {
-                        setSelectedDistrictId(dist.id);
-                        const upazilas = getUpazilasByDistrict(dist.id);
+          <div className="space-y-4">
+            {/* Step 1: Division */}
+            <div>
+              <label className="block text-xs font-bold text-content-secondary font-bangla mb-1.5">
+                {isBangla ? '১' : '1'}. {isBangla ? 'বিভাগ বেছে নিন' : 'Select Division'}
+              </label>
+              <div className="grid grid-cols-4 gap-1.5">
+                {availableDivisions.map((div) => (
+                  <button
+                    key={div.id}
+                    onClick={() => {
+                      setSelectedDivisionId(div.id);
+                      const districts = getDistrictsByDivision(div.id);
+                      const firstDistrict = districts[0];
+                      if (firstDistrict) {
+                        setSelectedDistrictId(firstDistrict.id);
+                        const upazilas = getUpazilasByDistrict(firstDistrict.id);
                         const firstUpazila = upazilas[0];
                         if (firstUpazila) setSelectedUpazilaId(firstUpazila.id);
-                      }}
-                      className={`p-1.5 rounded-md text-xs font-bangla text-center border transition cursor-pointer ${
-                        selectedDistrictId === dist.id
-                          ? 'bg-green-600 text-white border-stroke-active font-bold shadow-sm'
+                      }
+                    }}
+                    className={`p-2 rounded-lg text-xs font-bangla text-center border transition cursor-pointer ${
+                      selectedDivisionId === div.id
+                        ? 'bg-green-700 text-white border-stroke-active font-bold shadow-sm'
+                        : 'border-stroke-subtle text-content-primary hover:bg-app-elevated'
+                    }`}
+                  >
+                    {isBangla ? div.nameBn : div.nameEn}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Step 2: District */}
+            <div>
+              <label className="block text-xs font-bold text-content-secondary font-bangla mb-1.5">
+                {isBangla ? '২' : '2'}. {isBangla ? 'জেলা বেছে নিন' : 'Select District'}
+              </label>
+              <div className="grid grid-cols-3 sm:grid-cols-4 gap-1.5 max-h-40 overflow-y-auto p-1 border border-stroke-subtle rounded-lg">
+                {availableDistricts.map((dist) => (
+                  <button
+                    key={dist.id}
+                    onClick={() => {
+                      setSelectedDistrictId(dist.id);
+                      const upazilas = getUpazilasByDistrict(dist.id);
+                      const firstUpazila = upazilas[0];
+                      if (firstUpazila) setSelectedUpazilaId(firstUpazila.id);
+                    }}
+                    className={`p-1.5 rounded-md text-xs font-bangla text-center border transition cursor-pointer ${
+                      selectedDistrictId === dist.id
+                        ? 'bg-green-600 text-white border-stroke-active font-bold shadow-sm'
+                        : 'border-stroke-subtle text-content-primary hover:bg-app-elevated'
+                    }`}
+                  >
+                    {isBangla ? dist.nameBn : dist.nameEn}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Step 3: Upazila / Thana */}
+            <div>
+              <label className="block text-xs font-bold text-content-secondary font-bangla mb-1.5">
+                {isBangla ? '৩' : '3'}. {isBangla ? 'উপজেলা বা থানা বেছে নিন' : 'Select Upazila / Thana'}
+              </label>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5 max-h-44 overflow-y-auto p-1 border border-stroke-subtle rounded-lg">
+                {availableUpazilas.length > 0 ? (
+                  availableUpazilas.map((u) => (
+                    <button
+                      key={u.id}
+                      onClick={() => setSelectedUpazilaId(u.id)}
+                      className={`p-2 rounded-md text-xs font-bangla text-left border transition flex items-center justify-between cursor-pointer ${
+                        selectedUpazilaId === u.id
+                          ? 'bg-app-tinted border-stroke-active text-accent font-bold'
                           : 'border-stroke-subtle text-content-primary hover:bg-app-elevated'
                       }`}
                     >
-                      {isBangla ? dist.nameBn : dist.nameEn}
+                      <span>{isBangla ? u.nameBn : u.nameEn}</span>
+                      {selectedUpazilaId === u.id && <span className="text-accent">✓</span>}
                     </button>
-                  ))}
-                </div>
+                  ))
+                ) : (
+                  <div className="col-span-full py-4 text-center text-xs text-content-secondary font-bangla">
+                    {isBangla ? 'কোনো নির্দিষ্ট থানা পাওয়া যায়নি, জেলা সদর প্রযোজ্য' : 'District Sadar applies'}
+                  </div>
+                )}
               </div>
-
-              {/* Step 3: Upazila / Thana */}
-              <div>
-                <label className="block text-xs font-bold text-content-secondary font-bangla mb-1.5">
-                  {isBangla ? '৩' : '3'}. {isBangla ? 'উপজেলা বা থানা বেছে নিন' : 'Select Upazila / Thana'}
-                </label>
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5 max-h-44 overflow-y-auto p-1 border border-stroke-subtle rounded-lg">
-                  {availableUpazilas.length > 0 ? (
-                    availableUpazilas.map((u) => (
-                      <button
-                        key={u.id}
-                        onClick={() => setSelectedUpazilaId(u.id)}
-                        className={`p-2 rounded-md text-xs font-bangla text-left border transition flex items-center justify-between cursor-pointer ${
-                          selectedUpazilaId === u.id
-                            ? 'bg-app-tinted border-stroke-active text-accent font-bold'
-                            : 'border-stroke-subtle text-content-primary hover:bg-app-elevated'
-                        }`}
-                      >
-                        <span>{isBangla ? u.nameBn : u.nameEn}</span>
-                        {selectedUpazilaId === u.id && <span className="text-accent">✓</span>}
-                      </button>
-                    ))
-                  ) : (
-                    <div className="col-span-full py-4 text-center text-xs text-content-secondary font-bangla">
-                      {isBangla ? 'কোনো নির্দিষ্ট থানা পাওয়া যায়নি, জেলা সদর প্রযোজ্য' : 'District Sadar applies'}
-                    </div>
-                  )}
-                </div>
-              </div>
-            </div>
-
-            <div className="pt-4 border-t border-stroke-subtle flex justify-end gap-2">
-              <Button variant="secondary" size="sm" onClick={() => setAreaModalOpen(false)}>
-                {isBangla ? 'বাতিল' : 'Cancel'}
-              </Button>
-              <Button variant="primary" size="sm" onClick={handleConfirmAreaPicker} className="px-6 font-bangla">
-                ✓ {isBangla ? 'অবস্থান নিশ্চিত করুন' : 'Confirm Location'}
-              </Button>
             </div>
           </div>
+
+          <div className="pt-4 border-t border-stroke-subtle flex justify-end gap-2">
+            <Button variant="secondary" size="sm" onClick={() => setAreaModalOpen(false)}>
+              {isBangla ? 'বাতিল' : 'Cancel'}
+            </Button>
+            <Button variant="primary" size="sm" onClick={handleConfirmAreaPicker} className="px-6 font-bangla">
+              ✓ {isBangla ? 'অবস্থান নিশ্চিত করুন' : 'Confirm Location'}
+            </Button>
+          </div>
         </div>
-      )}
+      </Modal>
     </main>
   );
 }

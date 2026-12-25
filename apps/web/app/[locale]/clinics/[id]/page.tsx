@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useLocale } from '@pranora/i18n';
-import { Button, Card, Chip, EmptyState } from '@pranora/ui';
+import { Button, Card, Chip, EmptyState, Modal } from '@pranora/ui';
 import {
   getClinicFullDetail,
   type ClinicFullDetail,
@@ -817,103 +817,93 @@ export default function ClinicDetailPage() {
       </main>
 
       {/* Write Review Modal (REV-1) */}
-      {writeReviewModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-in fade-in">
-          <div className="bg-app-card rounded-2xl max-w-md w-full p-6 shadow-2xl border border-stroke-subtle space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-stroke-subtle">
-              <h3 className="text-base font-bold font-bangla text-content-primary flex items-center gap-1.5">
-                <span>✍️</span>
-                <span>{isBangla ? 'ক্লিনিকের অভিজ্ঞতা জানান' : 'Write a Review'}</span>
-              </h3>
-              <button
-                onClick={() => setWriteReviewModalOpen(false)}
-                className="w-12 h-12 rounded-full hover:bg-app-elevated text-content-secondary flex items-center justify-center cursor-pointer"
-              >
-                ✕
-              </button>
-            </div>
+      <Modal
+        isOpen={writeReviewModalOpen}
+        onClose={() => setWriteReviewModalOpen(false)}
+        title={isBangla ? 'ক্লিনিকের অভিজ্ঞতা জানান' : 'Write a Review'}
+      >
+        <div className="space-y-4">
 
-            {/* Star Picker */}
-            <div>
-              <label className="block text-xs font-bold text-content-secondary font-bangla mb-2">
-                {isBangla ? 'আপনার রেটিং নির্ধারণ করুন' : 'Your Rating'}
-              </label>
-              <div className="flex items-center gap-2">
-                {[1, 2, 3, 4, 5].map((star) => (
-                  <button
-                    key={star}
-                    type="button"
-                    onClick={() => setReviewRating(star)}
-                    className="text-3xl transition hover:scale-110 cursor-pointer focus:outline-none"
-                  >
-                    {star <= reviewRating ? '⭐' : '☆'}
-                  </button>
-                ))}
-                <span className="text-xs font-bold text-warning ml-2 font-bangla">
-                  {reviewRating} / 5
-                </span>
-              </div>
-            </div>
-
-            {/* Doctor Picker */}
-            {vets.length > 0 && (
-              <div>
-                <label htmlFor="id-1" className="block text-xs font-bold text-content-secondary font-bangla mb-1">
-                  {isBangla ? 'চিকিৎসক (ঐচ্ছিক)' : 'Doctor / Vet (Optional)'}
-                </label>
-                <select id="id-1"
-                  value={reviewVetId}
-                  onChange={(e) => setReviewVetId(e.target.value)}
-                  className="w-full p-2.5 rounded-lg border border-stroke-subtle bg-app-card text-xs font-bangla"
+          {/* Star Picker */}
+          <div>
+            <label className="block text-xs font-bold text-content-secondary font-bangla mb-2">
+              {isBangla ? 'আপনার রেটিং নির্ধারণ করুন' : 'Your Rating'}
+            </label>
+            <div className="flex items-center gap-2">
+              {[1, 2, 3, 4, 5].map((star) => (
+                <button
+                  key={star}
+                  type="button"
+                  onClick={() => setReviewRating(star)}
+                  className="text-3xl transition hover:scale-110 cursor-pointer focus:outline-none"
                 >
-                  <option value="">{isBangla ? 'সাধারণ পরিদর্শন / যেকোনো ডাক্তার' : 'General Visit'}</option>
-                  {vets.map((v) => (
-                    <option key={v.id} value={v.id}>
-                      {isBangla ? v.fullNameBn || v.fullNameEn : v.fullNameEn}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            )}
-
-            {/* Comment Area */}
-            <div>
-              <label htmlFor="id-2" className="block text-xs font-bold text-content-secondary font-bangla mb-1">
-                {isBangla ? 'আপনার মূল্যায়ন ও মন্তব্য' : 'Your Review & Feedback'}
-              </label>
-              <textarea id="id-2"
-                value={reviewComment}
-                onChange={(e) => setReviewComment(e.target.value)}
-                placeholder={
-                  isBangla
-                    ? 'ক্লিনিকের সেবা, পরিষ্কার-পরিচ্ছন্নতা ও ডাক্তারের আচরণ কেমন ছিল?'
-                    : 'How was the treatment, doctor care, and clinic hygiene?'
-                }
-                rows={4}
-                className="w-full p-3 rounded-lg border border-stroke-subtle bg-app-card text-xs font-bangla focus:ring-2 focus:ring-stroke-focus outline-none"
-              />
-            </div>
-
-            {/* Actions */}
-            <div className="pt-3 border-t border-stroke-subtle flex justify-end gap-2">
-              <Button variant="secondary" size="sm" onClick={() => setWriteReviewModalOpen(false)}>
-                {isBangla ? 'বাতিল' : 'Cancel'}
-              </Button>
-              <Button
-                variant="primary"
-                size="sm"
-                onClick={handleSubmitReview}
-                disabled={submittingReview}
-                className="bg-green-700 text-white font-bangla"
-              >
-                {submittingReview
-                  ? (isBangla ? 'জমা দেওয়া হচ্ছে...' : 'Submitting...')
-                  : (isBangla ? 'রিভিউ জমা দিন' : 'Submit Review')}
-              </Button>
+                  {star <= reviewRating ? '⭐' : '☆'}
+                </button>
+              ))}
+              <span className="text-xs font-bold text-warning ml-2 font-bangla">
+                {reviewRating} / 5
+              </span>
             </div>
           </div>
+
+          {/* Doctor Picker */}
+          {vets.length > 0 && (
+            <div>
+              <label htmlFor="id-1" className="block text-xs font-bold text-content-secondary font-bangla mb-1">
+                {isBangla ? 'চিকিৎসক (ঐচ্ছিক)' : 'Doctor / Vet (Optional)'}
+              </label>
+              <select id="id-1"
+                value={reviewVetId}
+                onChange={(e) => setReviewVetId(e.target.value)}
+                className="w-full p-2.5 rounded-lg border border-stroke-subtle bg-app-card text-xs font-bangla"
+              >
+                <option value="">{isBangla ? 'সাধারণ পরিদর্শন / যেকোনো ডাক্তার' : 'General Visit'}</option>
+                {vets.map((v) => (
+                  <option key={v.id} value={v.id}>
+                    {isBangla ? v.fullNameBn || v.fullNameEn : v.fullNameEn}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+
+          {/* Comment Area */}
+          <div>
+            <label htmlFor="id-2" className="block text-xs font-bold text-content-secondary font-bangla mb-1">
+              {isBangla ? 'আপনার মূল্যায়ন ও মন্তব্য' : 'Your Review & Feedback'}
+            </label>
+            <textarea id="id-2"
+              value={reviewComment}
+              onChange={(e) => setReviewComment(e.target.value)}
+              placeholder={
+                isBangla
+                  ? 'ক্লিনিকের সেবা, পরিষ্কার-পরিচ্ছন্নতা ও ডাক্তারের আচরণ কেমন ছিল?'
+                  : 'How was the treatment, doctor care, and clinic hygiene?'
+              }
+              rows={4}
+              className="w-full p-3 rounded-lg border border-stroke-subtle bg-app-card text-xs font-bangla focus:ring-2 focus:ring-stroke-focus outline-none"
+            />
+          </div>
+
+          {/* Actions */}
+          <div className="pt-3 border-t border-stroke-subtle flex justify-end gap-2">
+            <Button variant="secondary" size="sm" onClick={() => setWriteReviewModalOpen(false)}>
+              {isBangla ? 'বাতিল' : 'Cancel'}
+            </Button>
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={handleSubmitReview}
+              disabled={submittingReview}
+              className="bg-green-700 text-white font-bangla"
+            >
+              {submittingReview
+                ? (isBangla ? 'জমা দেওয়া হচ্ছে...' : 'Submitting...')
+                : (isBangla ? 'রিভিউ জমা দিন' : 'Submit Review')}
+            </Button>
+          </div>
         </div>
-      )}
+      </Modal>
 
       {/* REV-2: Report Modal — reason selection + submitContentReport RPC */}
       <ReportModal

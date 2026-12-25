@@ -36,7 +36,7 @@ Severity: critical, high, medium, low. Status: **fixed**, **blocked** (what is n
 | 24 | `/onboarding/roles` | Apply again after a rejection | Possible | The database allows one row for each role and only admins may change it | medium | open |
 | 25 | `/dashboard/vendor/products` | Type in the product form, then press Escape or click outside | A question before it closes | It asks first and keeps the text | medium | fixed earlier |
 | 26 | `Modal` and `Toast` in `packages/ui` | Tab to the close button in Bangla | Bangla name, 48 px | English name, 32 px | medium | fixed |
-| 27 | Dialogs built by hand on 9 pages | Open one, press Tab and Escape | Focus stays inside, Escape closes | Focus stays on the page behind | medium | open |
+| 27 | Dialogs built by hand on 9 pages | Open one, press Tab and Escape | Focus stays inside, Escape closes | Focus stays on the page behind | medium | fixed. Checked at 360 px: focus goes in, Esc closes, focus returns. The rescue photo pop-up uses the same dialog but was **not tested**, the demo has no photo |
 | 28 | 11 older pages | Use a screen reader on the fields | Every field has a name, ids are unique | Repeated ids and fields without a name | medium | open |
 | 29 | Older pages | Measure buttons and fields | At least 48 px | 16 to 46 px | medium | open |
 | 30 | Consumer dashboard | Open in Bangla | Bangla digits | Bangla digits | low | fixed earlier |

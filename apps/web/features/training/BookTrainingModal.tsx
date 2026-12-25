@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { dhakaDay, useLocale, formatCurrency } from '@pranora/i18n';
-import { Button, Card } from '@pranora/ui';
+import { Button, Modal } from '@pranora/ui';
 import {
   TrainerProfile,
   TrainingPackage,
@@ -107,29 +107,15 @@ export function BookTrainingModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 overflow-y-auto">
-      <Card className="w-full max-w-lg bg-app-card rounded-2xl p-6 shadow-2xl max-h-[92vh] overflow-y-auto">
-        <div className="flex items-center justify-between border-b border-stroke-subtle pb-4 mb-5">
-          <div>
-            <h2 className="text-xl font-bold text-content-primary">
-              🎓 {isBangla ? 'পেট ট্রেনিং বুকিং' : 'Book Pet Training'}
-            </h2>
-            <p className="text-xs text-content-secondary mt-0.5">
-              {isBangla ? 'নির্বাচিত ট্রেইনার:' : 'Trainer:'}{' '}
-              <span className="font-semibold text-accent">
-                {isBangla ? trainer.full_name_bn : trainer.full_name_en}
-              </span>
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="text-content-secondary hover:text-content-primary text-xl font-bold px-2"
-            aria-label="Close"
-          >
-            ✕
-          </button>
-        </div>
+    <Modal
+      isOpen
+      onClose={onClose}
+      title={isBangla ? 'পেট ট্রেনিং বুকিং' : 'Book Pet Training'}
+      description={`${isBangla ? 'নির্বাচিত ট্রেইনার:' : 'Trainer:'} ${
+        isBangla ? trainer.full_name_bn : trainer.full_name_en
+      }`}
+    >
+      <div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           {/* Package Type */}
@@ -342,7 +328,7 @@ export function BookTrainingModal({
             </div>
           </div>
         </form>
-      </Card>
-    </div>
+      </div>
+    </Modal>
   );
 }

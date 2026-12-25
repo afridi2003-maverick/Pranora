@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { useLocale, formatDate } from '@pranora/i18n';
-import { Button, Card, Chip } from '@pranora/ui';
+import { Button, Card, Chip, Modal } from '@pranora/ui';
 import {
   decideAdoptionApplication,
   getReviewableAdoptionApplications,
@@ -435,11 +435,12 @@ export function AdoptionReviewQueue() {
 
       {/* Decision Confirmation Modal */}
       {decisionModalType && selectedApp && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
-          <div className="bg-app-card rounded-2xl max-w-md w-full p-6 space-y-4 shadow-xl border">
-            <h3 className="text-lg font-bold text-content-primary">
-              {decisionModalType === 'approve' ? t.confirmApproveTitle : t.confirmRejectTitle}
-            </h3>
+        <Modal
+          isOpen
+          onClose={closeDecisionModal}
+          title={decisionModalType === 'approve' ? t.confirmApproveTitle : t.confirmRejectTitle}
+        >
+          <div className="space-y-4">
 
             <p className="text-sm text-content-secondary">
               {decisionModalType === 'approve' ? t.confirmApproveDesc : t.confirmRejectDesc}
@@ -488,7 +489,7 @@ export function AdoptionReviewQueue() {
               </Button>
             </div>
           </div>
-        </div>
+        </Modal>
       )}
     </div>
   );

@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useLocale } from '@pranora/i18n';
-import { Button, Card, Chip, SearchBar, EmptyState } from '@pranora/ui';
+import { Button, Card, Chip, SearchBar, EmptyState, Modal } from '@pranora/ui';
 import {
   getServiceBySlug,
   getServiceName,
@@ -512,95 +512,91 @@ export default function ServiceProvidersPage() {
       </main>
 
       {/* Cascading Area Picker Modal */}
-      {areaModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
-          <div className="bg-app-card rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-stroke-subtle">
-              <h3 className="text-base font-bold font-bangla text-content-primary">
-                📍 {isBangla ? 'এলাকা নির্বাচন করুন' : 'Select Location'}
-              </h3>
-              <button onClick={() => setAreaModalOpen(false)} className="text-content-secondary hover:text-content-secondary">✕</button>
-            </div>
+      <Modal
+        isOpen={areaModalOpen}
+        onClose={() => setAreaModalOpen(false)}
+        title={isBangla ? 'এলাকা নির্বাচন করুন' : 'Select Location'}
+      >
+        <div className="space-y-4">
 
-            <div className="space-y-3">
-              <div>
-                <label className="block text-xs font-bold text-content-secondary mb-1">{isBangla ? '১. বিভাগ' : '1. Division'}</label>
-                <div className="grid grid-cols-4 gap-1">
-                  {availableDivisions.map((div) => (
-                    <button
-                      key={div.id}
-                      onClick={() => {
-                        setSelectedDivisionId(div.id);
-                        const districts = getDistrictsByDivision(div.id);
-                        const firstDistrict = districts[0];
-                        if (firstDistrict) {
-                          setSelectedDistrictId(firstDistrict.id);
-                          const upazilas = getUpazilasByDistrict(firstDistrict.id);
-                          const firstUpazila = upazilas[0];
-                          if (firstUpazila) setSelectedUpazilaId(firstUpazila.id);
-                        }
-                      }}
-                      className={`p-1.5 rounded-lg text-xs font-bangla border ${
-                        selectedDivisionId === div.id ? 'bg-green-700 text-white font-bold' : 'bg-app-elevated'
-                      }`}
-                    >
-                      {isBangla ? div.nameBn : div.nameEn}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-content-secondary mb-1">{isBangla ? '২. জেলা' : '2. District'}</label>
-                <div className="grid grid-cols-3 gap-1 max-h-36 overflow-y-auto p-1 border rounded-lg">
-                  {availableDistricts.map((dist) => (
-                    <button
-                      key={dist.id}
-                      onClick={() => {
-                        setSelectedDistrictId(dist.id);
-                        const upazilas = getUpazilasByDistrict(dist.id);
+          <div className="space-y-3">
+            <div>
+              <label className="block text-xs font-bold text-content-secondary mb-1">{isBangla ? '১. বিভাগ' : '1. Division'}</label>
+              <div className="grid grid-cols-4 gap-1">
+                {availableDivisions.map((div) => (
+                  <button
+                    key={div.id}
+                    onClick={() => {
+                      setSelectedDivisionId(div.id);
+                      const districts = getDistrictsByDivision(div.id);
+                      const firstDistrict = districts[0];
+                      if (firstDistrict) {
+                        setSelectedDistrictId(firstDistrict.id);
+                        const upazilas = getUpazilasByDistrict(firstDistrict.id);
                         const firstUpazila = upazilas[0];
                         if (firstUpazila) setSelectedUpazilaId(firstUpazila.id);
-                      }}
-                      className={`p-1.5 rounded-md text-xs font-bangla border ${
-                        selectedDistrictId === dist.id ? 'bg-green-600 text-white font-bold' : 'bg-app-elevated'
-                      }`}
-                    >
-                      {isBangla ? dist.nameBn : dist.nameEn}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-content-secondary mb-1">{isBangla ? '৩. উপজেলা/থানা' : '3. Upazila/Thana'}</label>
-                <div className="grid grid-cols-2 gap-1 max-h-36 overflow-y-auto p-1 border rounded-lg">
-                  {availableUpazilas.map((u) => (
-                    <button
-                      key={u.id}
-                      onClick={() => setSelectedUpazilaId(u.id)}
-                      className={`p-1.5 rounded-md text-xs font-bangla border text-left ${
-                        selectedUpazilaId === u.id ? 'bg-app-tinted border-stroke-active font-bold' : 'bg-app-elevated'
-                      }`}
-                    >
-                      {isBangla ? u.nameBn : u.nameEn}
-                    </button>
-                  ))}
-                </div>
+                      }
+                    }}
+                    className={`p-1.5 rounded-lg text-xs font-bangla border ${
+                      selectedDivisionId === div.id ? 'bg-green-700 text-white font-bold' : 'bg-app-elevated'
+                    }`}
+                  >
+                    {isBangla ? div.nameBn : div.nameEn}
+                  </button>
+                ))}
               </div>
             </div>
 
-            <div className="pt-3 border-t flex justify-end gap-2">
-              <Button variant="secondary" size="sm" onClick={() => setAreaModalOpen(false)}>
-                {isBangla ? 'বাতিল' : 'Cancel'}
-              </Button>
-              <Button variant="primary" size="sm" onClick={handleConfirmAreaPicker}>
-                ✓ {isBangla ? 'নিশ্চিত করুন' : 'Confirm'}
-              </Button>
+            <div>
+              <label className="block text-xs font-bold text-content-secondary mb-1">{isBangla ? '২. জেলা' : '2. District'}</label>
+              <div className="grid grid-cols-3 gap-1 max-h-36 overflow-y-auto p-1 border rounded-lg">
+                {availableDistricts.map((dist) => (
+                  <button
+                    key={dist.id}
+                    onClick={() => {
+                      setSelectedDistrictId(dist.id);
+                      const upazilas = getUpazilasByDistrict(dist.id);
+                      const firstUpazila = upazilas[0];
+                      if (firstUpazila) setSelectedUpazilaId(firstUpazila.id);
+                    }}
+                    className={`p-1.5 rounded-md text-xs font-bangla border ${
+                      selectedDistrictId === dist.id ? 'bg-green-600 text-white font-bold' : 'bg-app-elevated'
+                    }`}
+                  >
+                    {isBangla ? dist.nameBn : dist.nameEn}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-content-secondary mb-1">{isBangla ? '৩. উপজেলা/থানা' : '3. Upazila/Thana'}</label>
+              <div className="grid grid-cols-2 gap-1 max-h-36 overflow-y-auto p-1 border rounded-lg">
+                {availableUpazilas.map((u) => (
+                  <button
+                    key={u.id}
+                    onClick={() => setSelectedUpazilaId(u.id)}
+                    className={`p-1.5 rounded-md text-xs font-bangla border text-left ${
+                      selectedUpazilaId === u.id ? 'bg-app-tinted border-stroke-active font-bold' : 'bg-app-elevated'
+                    }`}
+                  >
+                    {isBangla ? u.nameBn : u.nameEn}
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
+
+          <div className="pt-3 border-t flex justify-end gap-2">
+            <Button variant="secondary" size="sm" onClick={() => setAreaModalOpen(false)}>
+              {isBangla ? 'বাতিল' : 'Cancel'}
+            </Button>
+            <Button variant="primary" size="sm" onClick={handleConfirmAreaPicker}>
+              ✓ {isBangla ? 'নিশ্চিত করুন' : 'Confirm'}
+            </Button>
+          </div>
         </div>
-      )}
+      </Modal>
     </div>
   );
 }

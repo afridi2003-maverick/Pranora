@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { dhakaDay, useLocale } from '@pranora/i18n';
-import { Button } from '@pranora/ui';
+import { Button, Modal } from '@pranora/ui';
 import {
   SitterProfile,
   SittingServiceType,
@@ -80,27 +80,13 @@ export function BookSittingModal({ sitter, isOpen, onClose, onSuccess }: BookSit
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="bg-app-card rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-stroke-subtle p-6">
-        <div className="flex items-center justify-between pb-4 border-b border-stroke-subtle">
-          <div>
-            <h3 className="text-xl font-bold text-content-primary">
-              {t('sitting:modal.title')}
-            </h3>
-            <p className="text-sm text-content-secondary mt-0.5">
-              {t('sitting:modal.sitterLabel')}{' '}
-              <span className="font-semibold text-accent">
-                {isBangla ? sitter.full_name_bn : sitter.full_name_en}
-              </span>
-            </p>
-          </div>
-          <button
-            onClick={onClose}
-            className="text-content-secondary hover:text-content-secondary p-2 rounded-full hover:bg-app-elevated transition-colors"
-          >
-            ✕
-          </button>
-        </div>
+    <Modal
+      isOpen
+      onClose={onClose}
+      title={t('sitting:modal.title')}
+      description={`${t('sitting:modal.sitterLabel')} ${isBangla ? sitter.full_name_bn : sitter.full_name_en}`}
+    >
+      <div>
 
         {errorMessage && (
           <div className="mt-4 p-3 bg-danger-soft text-danger rounded-lg text-sm border border-danger-line">
@@ -269,6 +255,6 @@ export function BookSittingModal({ sitter, isOpen, onClose, onSuccess }: BookSit
           </div>
         </form>
       </div>
-    </div>
+    </Modal>
   );
 }
