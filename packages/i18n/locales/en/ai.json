@@ -78,5 +78,18 @@
   "voiceNotSupported": "Speech recognition is not supported on your browser or device",
   "voiceNotHeard": "I could not hear that. Please try again or type your question.",
   "noClinicsFound": "We could not load clinics near you. See the full clinic list below.",
-  "bookHere": "See times"
+  "bookHere": "See times",
+  "aiLabel": "AI",
+  "newChat": "New chat",
+  "startTitle": "How can I help?",
+  "startHint": "Ask about vets, the shop, adoption, rescue or caring for your pet.",
+  "petShare": "Use my pet's details in answers",
+  "open247": "Open 24/7",
+  "emergencyHelp": "Emergency help",
+  "bookingConfirmed": "Booking confirmed",
+  "bookingCode": "Booking code",
+  "bookingYes": "Yes, please",
+  "bookingNo": "No thanks",
+  "voiceTapToSpeak": "Ask by voice",
+  "errorReply": "Sorry, I could not answer just now. Please try again. In an emergency, contact a vet clinic directly."
 }
