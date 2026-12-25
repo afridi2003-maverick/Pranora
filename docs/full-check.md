@@ -30,7 +30,7 @@ Severity: critical, high, medium, low. Status: **fixed**, **blocked** (what is n
 | 18 | `/admin/moderation` | Have more than 20 reports | All can be reached | Pages of 20, counted by the database | medium | fixed earlier |
 | 19 | `/provider/bookings` | Have more than 1000 bookings | All can be reached | Pages of 20 | medium | fixed earlier |
 | 20 | `/bookings` | Have more than 1000 bookings of your own | All are listed | The database stops at 1000 | low | fixed |
-| 21 | Doctor pages | Own two clinics | Choose which one to work with | Always the oldest clinic | medium | open |
+| 21 | Doctor pages | Own two clinics | Choose which one to work with | Always the oldest clinic | medium | fixed |
 | 22 | `/admin/verifications`, role | Reject a role with a reason | The person can read the reason | It is sent in the notification | medium | fixed earlier |
 | 23 | `/admin/verifications`, document | Reject a document with a reason | The person can read the reason | It is saved, but nobody is told and no page shows it | medium | open |
 | 24 | `/onboarding/roles` | Apply again after a rejection | Possible | The database allows one row for each role and only admins may change it | medium | open |

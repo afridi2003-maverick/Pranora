@@ -19,6 +19,7 @@ import { EmptyState, FilterTabs, PageHeading } from '../../components/dashboard'
 import { LoadGate } from '../../components/LoadGate';
 import { useToast } from '../../components/ToastProvider';
 import { toDhakaDate } from '../../lib/booking';
+import { readBusinessChoice } from '../../lib/businessChoice';
 import { demoWork } from '../../lib/demoWork';
 import { dayProblem } from '../../lib/scheduleRules';
 import { CheckField } from './CheckField';
@@ -56,7 +57,7 @@ export function VetScheduleManager() {
   const [tab, setTab] = useState<'weekly' | 'holidays'>('weekly');
   const [{ locationId, vetId, rules, exceptions }, setData, loadState] = useLiveData<ScheduleData>(
     async (client) => {
-      const clinic = await getMyClinic(client);
+      const clinic = await getMyClinic(client, readBusinessChoice('clinic'));
       const employed = clinic ? null : await getDoctorWorkplace(client, user!.id);
       const locationId = clinic?.location.id ?? employed?.locationId;
       if (!locationId) return { locationId: null, rules: [], exceptions: [] };

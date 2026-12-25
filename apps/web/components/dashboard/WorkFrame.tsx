@@ -11,6 +11,7 @@ import {
   saveDashboardChoice,
   type WorkRole,
 } from '../../lib/dashboardRoles';
+import { BusinessPicker } from './BusinessPicker';
 import { DashboardShell } from './DashboardShell';
 import { useWorkMenu, workRolesForPage } from './menus';
 import { DashboardLoading, RoleGate } from './RoleGate';
@@ -81,7 +82,13 @@ function FramedPage({ role, children }: { role: WorkRole; children: React.ReactN
   return (
     <WorkRoleContext.Provider value={role}>
       <DashboardShell role={role} title={t(`dash-work:${role}.title`)} hideTitle navItems={menu}>
-        {children}
+        {role === 'rescuer' ? (
+          children
+        ) : (
+          <BusinessPicker key={role} kind={role === 'vendor' ? 'shop' : 'clinic'}>
+            {children}
+          </BusinessPicker>
+        )}
       </DashboardShell>
     </WorkRoleContext.Provider>
   );

@@ -25,6 +25,7 @@ import { EmptyState, FilterTabs, PageHeading, StatCard } from '../../components/
 import { LoadGate } from '../../components/LoadGate';
 import { useToast } from '../../components/ToastProvider';
 import { bookingErrorKey, formatTime, toDhakaDate } from '../../lib/booking';
+import { readBusinessChoice } from '../../lib/businessChoice';
 import { changeDemoBooking, demoClinicDay } from '../../lib/demoWork';
 import { NoClinicNotice } from './NoClinicNotice';
 
@@ -68,7 +69,7 @@ export function ProviderDashboard() {
 
   const [data, , loadState] = useLiveData<ClinicDay | null>(
     async (client) => {
-      const clinic = await getMyClinic(client);
+      const clinic = await getMyClinic(client, readBusinessChoice('clinic'));
       if (!clinic) return null;
       const locationId = clinic.location.id;
       const [stats, serials, bookings] = await Promise.all([

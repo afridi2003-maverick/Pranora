@@ -30,6 +30,16 @@ test('Someone with a clinic and a shop: each page uses its own business', () => 
   assert.strictEqual(pickBusiness([clinic], 'shop'), null);
 });
 
+test('Someone with several businesses gets the one they chose, but never of the wrong kind', () => {
+  const first = { id: 'first', type: 'vet_clinic' };
+  const second = { id: 'second', type: 'vet_clinic' };
+  const shop = { id: 'shop', type: 'pet_shop' };
+
+  assert.strictEqual(pickBusiness([first, shop, second], 'clinic', 'second')?.id, 'second');
+  assert.strictEqual(pickBusiness([first, shop, second], 'clinic', 'shop')?.id, 'first');
+  assert.strictEqual(pickBusiness([first, shop, second], 'clinic', 'gone')?.id, 'first');
+});
+
 test('Doctor: a call opens 10 minutes before the visit and closes an hour after', () => {
   const start = Date.parse('2026-12-24T10:00:00Z');
   const visit = { type: 'online', status: 'confirmed', startsAt: new Date(start).toISOString() } as const;

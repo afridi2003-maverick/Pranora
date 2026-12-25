@@ -1,7 +1,7 @@
 import type { OrderStatus, Product, ProductInput, ShopOrder } from '@pranora/validation';
 import type { TypedSupabaseClient } from '../client';
 import { storePhotos } from '../photos.ts';
-import { toPage, type Page } from '../provider/doctorRules.ts';
+import { pickBusiness, toPage, type Page } from '../provider/doctorRules.ts';
 import { LOW_STOCK_AT, productSearchFilter } from './vendorRules.ts';
 
 // What a shop owner does on the vendor dashboard. Row security and the guards in the
@@ -15,17 +15,20 @@ export interface MyShop {
   isVerified: boolean;
 }
 
-/** The signed-in person's pet shop, or null when they have none. */
-export async function getMyShop(client: TypedSupabaseClient, userId: string): Promise<MyShop | null> {
-  const { data, error } = await (client as any)
+/** The pet shop the person chose (or their first), or null when they have none. */
+export async function getMyShop(
+  client: TypedSupabaseClient,
+  userId: string,
+  chosenId?: string | null
+): Promise<MyShop | null> {
+  const { data: shops, error } = await (client as any)
     .from('providers')
-    .select('id, name_en, name_bn, verification')
+    .select('id, type, name_en, name_bn, verification')
     .eq('owner_user_id', userId)
     .eq('type', 'pet_shop')
-    .order('created_at', { ascending: true })
-    .limit(1)
-    .maybeSingle();
+    .order('created_at', { ascending: true });
   if (error) throw error;
+  const data = pickBusiness<any>(shops ?? [], 'shop', chosenId);
   return (
     data && {
       id: data.id,

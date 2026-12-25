@@ -1,4 +1,4 @@
-import { pickBusiness } from './doctorRules';
+import { businessesFor, pickBusiness } from './doctorRules';
 import type { TypedSupabaseClient } from '../client';
 import type {
   ProviderOnboardingInput,
@@ -178,18 +178,30 @@ async function listMyBusinesses(client: TypedSupabaseClient): Promise<ProviderRo
   return (data ?? []) as unknown as ProviderRow[];
 }
 
+/** The businesses the signed-in person can choose between on the doctor or the shop pages. */
+export async function listBusinessesFor(
+  client: TypedSupabaseClient,
+  kind: 'clinic' | 'shop'
+): Promise<ProviderRow[]> {
+  return businessesFor(await listMyBusinesses(client), kind);
+}
+
 /** The business whose earnings to show. It needs no location. */
 export async function getMyBusiness(
   client: TypedSupabaseClient,
-  kind: 'clinic' | 'shop'
+  kind: 'clinic' | 'shop',
+  chosenId?: string | null
 ): Promise<ProviderRow | null> {
   const businesses = await listMyBusinesses(client);
-  return pickBusiness(businesses, kind) ?? businesses[0] ?? null;
+  return pickBusiness(businesses, kind, chosenId) ?? businesses[0] ?? null;
 }
 
-/** The signed-in person's clinic and its first branch, or null when they have none. */
-export async function getMyClinic(client: TypedSupabaseClient): Promise<MyClinic | null> {
-  const provider = pickBusiness(await listMyBusinesses(client), 'clinic');
+/** The clinic the person chose (or their first) and its first branch, or null without one. */
+export async function getMyClinic(
+  client: TypedSupabaseClient,
+  chosenId?: string | null
+): Promise<MyClinic | null> {
+  const provider = pickBusiness(await listMyBusinesses(client), 'clinic', chosenId);
   if (!provider) return null;
   const [location] = await getMyProviderLocations(client, provider.id);
   return location ? { provider, location } : null;
