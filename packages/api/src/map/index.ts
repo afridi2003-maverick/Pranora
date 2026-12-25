@@ -3,6 +3,7 @@ import type {
   NearbyClinicResult,
   ProviderType,
 } from '@pranora/validation';
+import { SHOP_PROVIDER_TYPES } from '@pranora/validation';
 export type { NearbyClinicResult };
 import type { TypedSupabaseClient } from '../client';
 import { getAllMockClinics } from '../clinics/mock.ts';
@@ -160,6 +161,103 @@ export async function getNearbyClinicsWithFallback(
   }
 
   // Sort by distance ascending
+  results.sort((a, b) => a.distanceM - b.distanceM);
+  return results.slice(0, params.limit ?? 50);
+}
+
+/**
+ * Sample pet shops for demo mode (no Supabase client). Real shops come from the
+ * same nearby_clinics RPC filtered to pet_shop providers (MAP P1).
+ */
+const SAMPLE_SHOPS: Omit<NearbyClinicResult, 'distanceM'>[] = [
+  {
+    locationId: 'shop-sample-1',
+    providerId: 'shop-prov-1',
+    nameBn: 'পও মার্ট পেট শপ',
+    nameEn: 'PawMart Pet Shop',
+    addressBn: 'ধানমন্ডি ২৭, ঢাকা',
+    addressEn: 'Dhanmondi 27, Dhaka',
+    phone: '+8801711000001',
+    type: 'pet_shop',
+    isGovernment: false,
+    is24h: false,
+    hasEmergency: false,
+    offersHomeVisit: false,
+    isOpenNow: true,
+    ratingAvg: 4.6,
+    ratingCount: 58,
+    feeFrom: null,
+    lat: 23.7508,
+    lng: 90.3738,
+  },
+  {
+    locationId: 'shop-sample-2',
+    providerId: 'shop-prov-2',
+    nameBn: 'পেট বাজার',
+    nameEn: 'Pet Bazaar',
+    addressBn: 'মোহাম্মদপুর, ঢাকা',
+    addressEn: 'Mohammadpur, Dhaka',
+    phone: '+8801711000002',
+    type: 'pet_shop',
+    isGovernment: false,
+    is24h: false,
+    hasEmergency: false,
+    offersHomeVisit: false,
+    isOpenNow: true,
+    ratingAvg: 4.3,
+    ratingCount: 31,
+    feeFrom: null,
+    lat: 23.7649,
+    lng: 90.3589,
+  },
+  {
+    locationId: 'shop-sample-3',
+    providerId: 'shop-prov-3',
+    nameBn: 'ক্যাট অ্যান্ড ডগ স্টোর',
+    nameEn: 'Cat & Dog Store',
+    addressBn: 'গুলশান ১, ঢাকা',
+    addressEn: 'Gulshan 1, Dhaka',
+    phone: '+8801711000003',
+    type: 'pet_shop',
+    isGovernment: false,
+    is24h: false,
+    hasEmergency: false,
+    offersHomeVisit: false,
+    isOpenNow: false,
+    ratingAvg: 4.8,
+    ratingCount: 72,
+    feeFrom: null,
+    lat: 23.7806,
+    lng: 90.4152,
+  },
+];
+
+/**
+ * Resolves nearby pet shops. Live mode reuses the type-generalized
+ * nearby_clinics RPC with pet_shop provider types; demo mode computes
+ * distance over SAMPLE_SHOPS. (MAP P1)
+ */
+export async function getNearbyShopsWithFallback(
+  params: NearbyClinicsQueryInput,
+  client?: TypedSupabaseClient | null
+): Promise<NearbyClinicResult[]> {
+  if (client) {
+    return getNearbyClinics(client, {
+      ...params,
+      types: SHOP_PROVIDER_TYPES,
+      emergency: false,
+      homeVisit: false,
+      species: undefined,
+    });
+  }
+
+  const results: NearbyClinicResult[] = [];
+  for (const shop of SAMPLE_SHOPS) {
+    const dist = calculateDistanceMeters(params.lat, params.lng, shop.lat, shop.lng);
+    if (params.radiusM && dist > params.radiusM) continue;
+    if (params.openNow && !shop.isOpenNow) continue;
+    results.push({ ...shop, distanceM: dist });
+  }
   results.sort((a, b) => a.distanceM - b.distanceM);
   return results.slice(0, params.limit ?? 50);
 }

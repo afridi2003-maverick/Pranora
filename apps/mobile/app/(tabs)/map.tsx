@@ -1,5 +1,7 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Linking, Alert, Dimensions } from 'react-native';
+import MapView, { Marker, PROVIDER_DEFAULT } from 'react-native-maps';
+import * as Location from 'expo-location';
 import {
   View,
   Text,
@@ -12,6 +14,7 @@ import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useLocale } from '@pranora/i18n';
 import {
   getNearbyClinicsWithFallback,
+  getNearbyShopsWithFallback,
   type NearbyClinicResult,
   buildBookingUrl,
   buildDirectionsUrl,
@@ -22,7 +25,6 @@ import {
   getUpazilasByDistrict,
   getUpazilaById,
   type AreaSearchResult,
-  clusterMarkers,
   autoExpandRadius,
   RADIUS_TIERS_KM,
   saveNearbyCache,
@@ -33,10 +35,26 @@ import { Modal } from 'react-native';
 const { height: SCREEN_HEIGHT } = Dimensions.get('window');
 const DEFAULT_DHAKA_COORDS = { lat: 23.7465, lng: 90.3752 }; // Dhanmondi
 
+/** Map region (center + zoom span) for a point and search radius. */
+function regionFor(coords: { lat: number; lng: number }, radiusKm: number) {
+  const latitudeDelta = Math.max(0.02, (radiusKm / 111) * 2.5);
+  const longitudeDelta = latitudeDelta / Math.max(0.2, Math.cos((coords.lat * Math.PI) / 180));
+  return { latitude: coords.lat, longitude: coords.lng, latitudeDelta, longitudeDelta };
+}
+
+/** Marker colour by clinic type (react-native-maps pinColor). */
+function markerColor(c: NearbyClinicResult): string {
+  if (c.type === 'pet_shop') return '#7c3aed';
+  if (c.hasEmergency) return '#e23b3b';
+  if (c.isGovernment) return '#2563a8';
+  return '#2f7b53';
+}
+
 export default function MobileMapScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ emergency?: string }>();
   const { isBangla } = useLocale();
+  const mapRef = useRef<MapView | null>(null);
 
   // Location & Filter state
   const [userCoords, setUserCoords] = useState(DEFAULT_DHAKA_COORDS);
@@ -50,7 +68,7 @@ export default function MobileMapScreen() {
   // MAP-8 & MAP-10
   const [radiusKm, setRadiusKm] = useState<number>(10);
   const [autoExpandNotice, setAutoExpandNotice] = useState<string | null>(null);
-  const [activeLayer, setActiveLayer] = useState<'all' | 'vet' | 'grooming' | 'boarding' | 'home_visit' | 'emergency'>('all');
+  const [activeLayer, setActiveLayer] = useState<'all' | 'vet' | 'grooming' | 'boarding' | 'home_visit' | 'emergency' | 'shop'>('all');
 
   // Area Picker state (MAP-4)
   const [area, setArea] = useState({ nameBn: 'ধানমন্ডি, ঢাকা', nameEn: 'Dhanmondi, Dhaka' });
@@ -98,15 +116,26 @@ export default function MobileMapScreen() {
     async function loadClinics() {
       setLoading(true);
       try {
-        const results = await getNearbyClinicsWithFallback({
+        const wantsVet = activeLayer !== 'shop';
+        const wantsShop = activeLayer === 'shop' || activeLayer === 'all';
+        const baseParams = {
           lat: userCoords.lat,
           lng: userCoords.lng,
           radiusM: radiusKm * 1000,
           openNow: filterOpenNow,
-          emergency: filterEmergency || activeLayer === 'emergency',
-          species: selectedSpecies !== 'all' ? selectedSpecies : undefined,
           limit: 50,
-        });
+        };
+        const [vetResults, shopResults] = await Promise.all([
+          wantsVet
+            ? getNearbyClinicsWithFallback({
+                ...baseParams,
+                emergency: filterEmergency || activeLayer === 'emergency',
+                species: selectedSpecies !== 'all' ? selectedSpecies : undefined,
+              })
+            : Promise.resolve([]),
+          wantsShop ? getNearbyShopsWithFallback(baseParams) : Promise.resolve([]),
+        ]);
+        const results = [...vetResults, ...shopResults].sort((a, b) => a.distanceM - b.distanceM);
         if (active) {
           // MAP-12: Cache results locally
           saveNearbyCache(results, userCoords, radiusKm * 1000);
@@ -172,9 +201,52 @@ export default function MobileMapScreen() {
     });
   }, [clinics, search, filter24h, filterGovt, activeLayer, isBangla]);
 
-  const mobileClusters = useMemo(() => {
-    return clusterMarkers(filteredClinics, 12, 50);
-  }, [filteredClinics]);
+  // Ask for real GPS once on mount; keep the Dhaka default if denied.
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const { status } = await Location.requestForegroundPermissionsAsync();
+        if (status !== 'granted') return;
+        const pos = await Location.getCurrentPositionAsync({});
+        if (!active) return;
+        setUserCoords({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+        setArea({
+          nameBn: 'আমার বর্তমান অবস্থান',
+          nameEn: 'My Current Location',
+        });
+      } catch {
+        /* keep default location */
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Keep the map centred on the active location / radius.
+  useEffect(() => {
+    mapRef.current?.animateToRegion(regionFor(userCoords, radiusKm), 400);
+  }, [userCoords, radiusKm]);
+
+  const recenterToGps = async () => {
+    try {
+      const { status } = await Location.requestForegroundPermissionsAsync();
+      if (status !== 'granted') {
+        Alert.alert(
+          isBangla ? 'অবস্থান বন্ধ' : 'Location off',
+          isBangla
+            ? 'অবস্থান অনুমতি দিন অথবা এলাকা হাতে বেছে নিন।'
+            : 'Allow location permission or pick an area manually.'
+        );
+        return;
+      }
+      const pos = await Location.getCurrentPositionAsync({});
+      setUserCoords({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+    } catch {
+      setUserCoords(DEFAULT_DHAKA_COORDS);
+    }
+  };
 
   const handleCall = (phone: string | null) => {
     if (phone) {
@@ -272,6 +344,7 @@ export default function MobileMapScreen() {
           {[
             { id: 'all', icon: '🌐', labelBn: 'সকল', labelEn: 'All' },
             { id: 'vet', icon: '🩺', labelBn: 'চিকিৎসা', labelEn: 'Vet' },
+            { id: 'shop', icon: '🛍️', labelBn: 'শপ', labelEn: 'Shop' },
             { id: 'grooming', icon: '✂️', labelBn: 'গ্রুমিং', labelEn: 'Grooming' },
             { id: 'boarding', icon: '🏨', labelBn: 'বোর্ডিং', labelEn: 'Boarding' },
             { id: 'home_visit', icon: '🏡', labelBn: 'হোম ভিজিট', labelEn: 'Home Visit' },
@@ -364,104 +437,35 @@ export default function MobileMapScreen() {
         )}
       </View>
 
-      {/* Interactive Map Visualizer (Center User Pin & Markers) */}
-      <View className="flex-1 items-center justify-center relative overflow-hidden">
-        {/* Radar Rings */}
-        <View className="absolute w-72 h-72 rounded-full border border-green-500/20" />
-        <View className="absolute w-96 h-96 rounded-full border border-green-500/10" />
-
-        {/* User Current Location Pin */}
-        <View className="items-center z-10">
-          <View className="w-5 h-5 rounded-full bg-blue-500 border-2 border-white shadow-md" />
-          <Text className="text-[10px] text-blue-200 bg-black/60 px-1.5 py-0.5 rounded mt-1 font-bold">
-            {isBangla ? 'আমার অবস্থান' : 'You'}
-          </Text>
-        </View>
-
-        {/* Clustered Map Markers (MAP-9) */}
-        {mobileClusters.map((cluster) => {
-          const dx = (cluster.lng - userCoords.lng) * 2500;
-          const dy = (userCoords.lat - cluster.lat) * 2500;
-
-          if (cluster.isCluster) {
+      {/* Real interactive map (react-native-maps) — MAP P0 */}
+      <View className="flex-1 relative overflow-hidden">
+        <MapView
+          ref={mapRef}
+          provider={PROVIDER_DEFAULT}
+          style={{ flex: 1 }}
+          initialRegion={regionFor(userCoords, radiusKm)}
+          showsUserLocation
+          showsMyLocationButton={false}
+        >
+          {filteredClinics.map((c) => {
+            if (typeof c.lat !== 'number' || typeof c.lng !== 'number') return null;
             return (
-              <TouchableOpacity
-                key={cluster.id}
-                onPress={() => {
-                  if (cluster.items[0]?.locationId) {
-                    setSelectedClinicId(cluster.items[0].locationId);
-                  }
-                }}
-                style={{
-                  position: 'absolute',
-                  transform: [{ translateX: dx }, { translateY: dy }],
-                }}
-                className="items-center z-25"
-              >
-                <View className="w-10 h-10 rounded-full bg-emerald-700 items-center justify-center border-2 border-white shadow-xl">
-                  <Text className="text-xs font-bold text-white">+{cluster.count}</Text>
-                </View>
-                <View className="bg-black/80 px-1.5 py-0.5 rounded mt-0.5">
-                  <Text className="text-[9px] text-emerald-300 font-bold">
-                    {cluster.count} {isBangla ? 'ক্লিনিক' : 'clinics'}
-                  </Text>
-                </View>
-              </TouchableOpacity>
+              <Marker
+                key={c.locationId}
+                coordinate={{ latitude: c.lat, longitude: c.lng }}
+                pinColor={markerColor(c)}
+                title={(isBangla ? c.nameBn ?? c.nameEn : c.nameEn) ?? undefined}
+                description={`${(c.distanceM / 1000).toFixed(1)} ${isBangla ? 'কিমি' : 'km'}`}
+                onPress={() => setSelectedClinicId(c.locationId)}
+              />
             );
-          }
-
-          const c = cluster.items[0];
-          if (!c) return null;
-          const isSelected = c.locationId === selectedClinicId;
-
-          return (
-            <TouchableOpacity
-              key={c.locationId}
-              onPress={() => setSelectedClinicId(c.locationId)}
-              style={{
-                position: 'absolute',
-                transform: [{ translateX: dx }, { translateY: dy }],
-              }}
-              className={`items-center z-20 ${isSelected ? 'scale-125 z-30' : ''}`}
-            >
-              <View
-                className={`w-9 h-9 rounded-full items-center justify-center border-2 border-white shadow-lg ${
-                  c.hasEmergency
-                    ? 'bg-red-600'
-                    : c.isGovernment
-                      ? 'bg-blue-600'
-                      : activeLayer === 'grooming'
-                        ? 'bg-purple-600'
-                        : activeLayer === 'boarding'
-                          ? 'bg-amber-600'
-                          : 'bg-green-700'
-                }`}
-              >
-                <Text className="text-sm">
-                  {c.hasEmergency
-                    ? '🚨'
-                    : c.isGovernment
-                      ? '🏛️'
-                      : activeLayer === 'grooming'
-                        ? '✂️'
-                        : activeLayer === 'boarding'
-                          ? '🏨'
-                          : '🏥'}
-                </Text>
-              </View>
-              <View className="bg-black/80 px-2 py-0.5 rounded mt-0.5">
-                <Text className="text-[10px] text-white font-bold truncate max-w-[100px]">
-                  {isBangla ? c.nameBn ?? c.nameEn : c.nameEn}
-                </Text>
-              </View>
-            </TouchableOpacity>
-          );
-        })}
+          })}
+        </MapView>
 
         {/* GPS Re-center FAB */}
         <TouchableOpacity
-          onPress={() => setUserCoords(DEFAULT_DHAKA_COORDS)}
-          className="absolute right-4 bottom-56 z-20 w-11 h-11 bg-white rounded-full items-center justify-center shadow-lg border border-gray-200"
+          onPress={recenterToGps}
+          className="absolute right-4 bottom-4 z-20 w-11 h-11 bg-white rounded-full items-center justify-center shadow-lg border border-gray-200"
         >
           <Text className="text-lg">🎯</Text>
         </TouchableOpacity>
@@ -560,11 +564,23 @@ export default function MobileMapScreen() {
                     </TouchableOpacity>
 
                     <TouchableOpacity
-                      onPress={() => handleBook(clinic.locationId)}
+                      onPress={() =>
+                        clinic.type === 'pet_shop'
+                          ? router.push('/shop' as any)
+                          : handleBook(clinic.locationId)
+                      }
                       className="flex-1 py-1.5 bg-green-700 rounded-lg items-center justify-center flex-row gap-1"
                     >
-                      <Text className="text-xs">📅</Text>
-                      <Text className="text-[11px] text-white font-bold">{isBangla ? 'বুক' : 'Book'}</Text>
+                      <Text className="text-xs">{clinic.type === 'pet_shop' ? '🛍️' : '📅'}</Text>
+                      <Text className="text-[11px] text-white font-bold">
+                        {clinic.type === 'pet_shop'
+                          ? isBangla
+                            ? 'দোকান'
+                            : 'Shop'
+                          : isBangla
+                            ? 'বুক'
+                            : 'Book'}
+                      </Text>
                     </TouchableOpacity>
 
                     <TouchableOpacity
