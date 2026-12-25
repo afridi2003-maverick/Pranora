@@ -29,6 +29,7 @@ const TEST_FILES = [
   'audit-guards.e2e.test.ts',
   'work-dashboards.e2e.test.ts',
   'form-rules.e2e.test.ts',
+  'send-sms.e2e.test.ts',
 ];
 
 console.log('============================================================');

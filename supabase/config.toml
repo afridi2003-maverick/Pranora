@@ -105,6 +105,10 @@ enable_signup = true
 enable_confirmations = true
 template = "Your Pranora verification code is {{ .Code }}"
 
+# Supabase Auth calls this without a JWT. The function checks the signature or key itself.
+[functions.send-sms]
+verify_jwt = false
+
 [edge_runtime]
 enabled = true
 port = 54328
