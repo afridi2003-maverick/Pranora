@@ -15,6 +15,7 @@ import { DEMO_ROLE_LIST, useSession, type DemoRole } from '../../../../hooks/use
 import { afterSignInPath, signupHref } from '../../../../lib/auth-redirect';
 import { authErrorMessage } from '../../../../lib/authErrors';
 import { signInWithEmail } from '../../../../lib/emailSignIn';
+import { useFocusFirstError } from '../../../../hooks/useFocusFirstError';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -26,6 +27,9 @@ export default function LoginPage() {
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [fieldErrors, setFieldErrors] = useState<{ identifier?: string; password?: string }>({});
+  /** Goes up on each refused submit. The errors themselves also change while typing. */
+  const [failedTries, setFailedTries] = useState(0);
+  const formRef = useFocusFirstError<HTMLFormElement>(failedTries);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [otpSent, setOtpSent] = useState<AuthApiResponse | null>(null);
@@ -52,6 +56,7 @@ export default function LoginPage() {
         identifier: emailOk ? undefined : t('auth:login.identifierInvalid'),
         password: password ? undefined : t('auth:login.passwordRequired'),
       });
+      setFailedTries((n) => n + 1);
       return;
     }
 
@@ -89,6 +94,7 @@ export default function LoginPage() {
         identifier: invalid.has('phone') ? t('auth:login.identifierInvalid') : undefined,
         password: invalid.has('password') ? t('auth:login.passwordRequired') : undefined,
       });
+      setFailedTries((n) => n + 1);
       return;
     }
 
@@ -118,7 +124,7 @@ export default function LoginPage() {
 
   return (
     <AuthCard title={t('auth:login.title')} subtitle={t('auth:login.eitherSubtitle')} error={errorMsg} notice={next ? t('auth:login.needed') : undefined}>
-      <form onSubmit={handleSubmit} noValidate className="space-y-4">
+      <form ref={formRef} onSubmit={handleSubmit} noValidate className="space-y-4">
         <Input
           id="login-identifier"
           name="username"

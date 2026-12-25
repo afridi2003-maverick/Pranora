@@ -1,11 +1,12 @@
 'use client';
 
 import React, { useState, useMemo } from 'react';
-import { useLocale } from '@pranora/i18n';
+import { formatNumber, useLocale } from '@pranora/i18n';
 import { Input, Button } from '@pranora/ui';
 import type { LostFoundBoardItem } from '@pranora/api';
 import type { SpeciesType } from '@pranora/types';
 import { LostFoundCard } from './LostFoundCard';
+import { EmptyState, FilterTabs } from '../../components/dashboard';
 import { ReportSightingModal } from './ReportSightingModal';
 
 interface LostFoundBoardProps {
@@ -22,7 +23,7 @@ export function LostFoundBoard({
   initialItems,
   onSubmitSighting,
 }: LostFoundBoardProps) {
-  const { isBangla } = useLocale();
+  const { isBangla, locale } = useLocale();
 
   const [items] = useState<LostFoundBoardItem[]>(initialItems);
   const [kindFilter, setKindFilter] = useState<'all' | 'lost' | 'found'>('all');
@@ -50,86 +51,55 @@ export function LostFoundBoard({
     setIsSightingModalOpen(true);
   };
 
-  const SPECIES_OPTIONS: { id: SpeciesType | 'all'; bn: string; en: string; icon: string }[] = [
-    { id: 'all', bn: 'সকল প্রাণী', en: 'All', icon: '🐾' },
-    { id: 'dog', bn: 'কুকুর', en: 'Dogs', icon: '🐕' },
-    { id: 'cat', bn: 'বিড়াল', en: 'Cats', icon: '🐈' },
-    { id: 'rabbit', bn: 'খরগোশ', en: 'Rabbits', icon: '🐇' },
-    { id: 'other', bn: 'অন্যান্য', en: 'Other', icon: '✨' },
+  const SPECIES_OPTIONS: { id: SpeciesType | 'all'; bn: string; en: string }[] = [
+    { id: 'all', bn: 'সকল প্রাণী', en: 'All' },
+    { id: 'dog', bn: 'কুকুর', en: 'Dogs' },
+    { id: 'cat', bn: 'বিড়াল', en: 'Cats' },
+    { id: 'rabbit', bn: 'খরগোশ', en: 'Rabbits' },
+    { id: 'other', bn: 'অন্যান্য', en: 'Other' },
   ];
 
   return (
     <div className="space-y-6">
       {/* Controls & Filter Bar */}
       <div className="bg-app-card border border-stroke-subtle p-4 rounded-2xl shadow-sm space-y-4">
-        {/* Kind Toggle Pills */}
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex gap-1.5 p-1 bg-app-elevated rounded-xl">
-            <button
-              type="button"
-              onClick={() => setKindFilter('all')}
-              className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all ${
-                kindFilter === 'all'
-                  ? 'bg-app-card text-content-primary shadow-sm'
-                  : 'text-content-secondary hover:text-content-primary'
-              }`}
-            >
-              {isBangla ? 'সকল রিপোর্ট' : 'All Reports'} ({items.length})
-            </button>
-            <button
-              type="button"
-              onClick={() => setKindFilter('lost')}
-              className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1 ${
-                kindFilter === 'lost'
-                  ? 'bg-emergency-600 text-white shadow-sm'
-                  : 'text-content-secondary hover:text-content-primary'
-              }`}
-            >
-              <span>⚠️</span>
-              <span>{isBangla ? 'হারানো প্রাণী' : 'Lost'}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setKindFilter('found')}
-              className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1 ${
-                kindFilter === 'found'
-                  ? 'bg-green-600 text-white shadow-sm'
-                  : 'text-content-secondary hover:text-content-primary'
-              }`}
-            >
-              <span>🐾</span>
-              <span>{isBangla ? 'পাওয়া গেছে' : 'Found'}</span>
-            </button>
-          </div>
-
-          <div className="text-xs text-content-secondary">
+          <FilterTabs
+            label={isBangla ? 'রিপোর্টের ধরন' : 'Report type'}
+            options={[
+              {
+                value: 'all',
+                label: `${isBangla ? 'সকল রিপোর্ট' : 'All Reports'} (${formatNumber(items.length, locale)})`,
+              },
+              { value: 'lost', label: isBangla ? 'হারানো প্রাণী' : 'Lost' },
+              { value: 'found', label: isBangla ? 'পাওয়া গেছে' : 'Found' },
+            ]}
+            value={kindFilter}
+            onChange={setKindFilter}
+          />
+          <p className="text-sm text-content-secondary">
             {isBangla ? 'মোট ফলাফল: ' : 'Showing: '}
-            <span className="font-bold text-content-primary">{filteredItems.length}</span>
-          </div>
+            <span className="font-bold text-content-primary">
+              {formatNumber(filteredItems.length, locale)}
+            </span>
+          </p>
         </div>
 
         {/* Species & Search */}
-        <div className="flex flex-col sm:flex-row items-center gap-3">
-          <div className="flex flex-wrap gap-1.5 flex-1 w-full">
-            {SPECIES_OPTIONS.map((sp) => (
-              <button
-                key={sp.id}
-                type="button"
-                onClick={() => setSpeciesFilter(sp.id)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center gap-1 ${
-                  speciesFilter === sp.id
-                    ? 'bg-green-600 text-white shadow-sm'
-                    : 'bg-app-elevated text-content-secondary hover:opacity-90'
-                }`}
-              >
-                <span>{sp.icon}</span>
-                <span>{isBangla ? sp.bn : sp.en}</span>
-              </button>
-            ))}
-          </div>
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <FilterTabs
+            label={isBangla ? 'প্রাণী' : 'Species'}
+            options={SPECIES_OPTIONS.map((sp) => ({
+              value: sp.id,
+              label: isBangla ? sp.bn : sp.en,
+            }))}
+            value={speciesFilter}
+            onChange={setSpeciesFilter}
+          />
 
           <div className="w-full sm:w-64">
             <Input
+              aria-label={isBangla ? 'এলাকা বা বিবরণ দিয়ে খুঁজুন' : 'Search by area or description'}
               placeholder={isBangla ? 'এলাকা বা বিবরণ দিয়ে খুঁজুন...' : 'Search by area or description...'}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
@@ -150,28 +120,27 @@ export function LostFoundBoard({
           ))}
         </div>
       ) : (
-        <div className="p-12 text-center bg-app-card border border-stroke-subtle rounded-2xl">
-          <span className="text-4xl block mb-2">🔍</span>
-          <h3 className="text-base font-bold text-content-primary mb-1">
-            {isBangla ? 'কোনো রিপোর্ট পাওয়া যায়নি' : 'No Reports Found'}
-          </h3>
-          <p className="text-xs text-content-secondary max-w-sm mx-auto mb-4">
-            {isBangla
-              ? 'আপনার অনুসন্ধান বা ফিল্টারের সাথে মিলে এমন কোনো উন্মুক্ত হারানো/পাওয়া প্রাণীর তথ্য এই মুহূর্তে নেই।'
-              : 'No matching lost or found animal reports found for the selected filters.'}
-          </p>
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={() => {
-              setKindFilter('all');
-              setSpeciesFilter('all');
-              setSearch('');
-            }}
-          >
-            {isBangla ? 'সব ফিল্টার সাফ করুন' : 'Clear Filters'}
-          </Button>
-        </div>
+        <EmptyState
+          title={isBangla ? 'কোনো রিপোর্ট পাওয়া যায়নি' : 'No Reports Found'}
+          text={
+            isBangla
+              ? 'এই ফিল্টারে কোনো হারানো বা পাওয়া প্রাণীর তথ্য এখন নেই।'
+              : 'No matching lost or found animal reports found for the selected filters.'
+          }
+          action={
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => {
+                setKindFilter('all');
+                setSpeciesFilter('all');
+                setSearch('');
+              }}
+            >
+              {isBangla ? 'সব ফিল্টার সাফ করুন' : 'Clear Filters'}
+            </Button>
+          }
+        />
       )}
 
       {/* Sighting Modal */}

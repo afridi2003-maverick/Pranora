@@ -1,10 +1,11 @@
 'use client';
 
 import React, { useState } from 'react';
-import { useLocale, formatPetAge } from '@pranora/i18n';
-import { Button, Card, EmptyState, Avatar, Chip } from '@pranora/ui';
+import { formatNumber, formatPetAge, useLocale } from '@pranora/i18n';
+import { Avatar, Button, Card, Chip, Pencil, Plus, RotateCcw, Trash2 } from '@pranora/ui';
 import type { PetRow, PetOwnershipHistoryRow, OwnershipReason } from '@pranora/api';
 import { OwnershipTransferModal } from './OwnershipTransferModal';
+import { EmptyState, PageHeading } from '../../components/dashboard';
 
 interface PetListProps {
   pets: PetRow[];
@@ -57,24 +58,27 @@ export function PetList({
 
   if (pets.length === 0) {
     return (
-      <EmptyState
-        icon={<span className="text-2xl">🐾</span>}
-        title={t('pets:noPets')}
-        description={t('pets:noPetsDesc')}
-        actionText={t('pets:add')}
-        onAction={onAddPet}
-      />
+      <>
+        <PageHeading title={t('pets:myPets')} />
+        <EmptyState
+          title={t('pets:noPets')}
+          text={t('pets:noPetsDesc')}
+          action={<Button onClick={onAddPet}>{t('pets:add')}</Button>}
+        />
+      </>
     );
   }
 
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl sm:text-3xl font-bold text-content-primary">
-          {t('pets:myPets')} ({pets.length})
-        </h1>
-        <Button variant="primary" onClick={onAddPet}>
-          + {t('pets:add')}
+        <PageHeading title={`${t('pets:myPets')} (${formatNumber(pets.length, locale)})`} />
+        <Button
+          variant="primary"
+          onClick={onAddPet}
+          leftIcon={<Plus className="h-5 w-5" aria-hidden="true" />}
+        >
+          {t('pets:add')}
         </Button>
       </div>
 
@@ -99,15 +103,14 @@ export function PetList({
                   />
                   <div>
                     <div className="flex items-center gap-2">
-                      <h3 className="font-bold text-lg text-content-primary leading-tight">
+                      <h2 className="font-bold text-lg text-content-primary leading-tight">
                         {pet.name}
-                      </h3>
+                      </h2>
                       {pet.rescue_case_id ? (
                         <Chip
                           variant="status"
                           statusType="completed"
-                          label={`🛟 ${t('pets:ownership.rescuedBadge')}`}
-                          className="text-[11px]"
+                          label={t('pets:ownership.rescuedBadge')}
                         />
                       ) : null}
                     </div>
@@ -134,7 +137,7 @@ export function PetList({
                   {pet.weight_kg != null && (
                     <div className="flex justify-between">
                       <span>{t('pets:fields.weight')}:</span>
-                      <span className="font-medium text-content-primary">{pet.weight_kg} kg</span>
+                      <span className="font-medium text-content-primary">{t('pets:weightKg', { weight: formatNumber(pet.weight_kg, locale) })}</span>
                     </div>
                   )}
                   {pet.color && (
@@ -150,28 +153,31 @@ export function PetList({
                 <Button
                   variant="secondary"
                   size="sm"
-                  className="flex-1 !rounded-xl text-xs whitespace-nowrap"
+                  className="flex-1 whitespace-nowrap"
+                  leftIcon={<Pencil className="h-4 w-4" aria-hidden="true" />}
                   onClick={() => onEditPet(pet)}
                 >
-                  ✏️ {locale === 'bn' ? 'সম্পাদনা' : 'Edit'}
+                  {t('common:actions.edit')}
                 </Button>
                 {onTransferPet && (
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="flex-1 !rounded-xl text-xs whitespace-nowrap border border-stroke-subtle text-primary hover:bg-app-tinted"
+                    className="flex-1 whitespace-nowrap"
+                    leftIcon={<RotateCcw className="h-4 w-4" aria-hidden="true" />}
                     onClick={() => handleOpenTransfer(pet)}
                   >
-                    🔄 {locale === 'bn' ? 'হস্তান্তর' : 'Transfer'}
+                    {t('pets:ownership.transferShort')}
                   </Button>
                 )}
                 <Button
-                  variant="danger"
+                  variant="ghost"
                   size="sm"
-                  className="!rounded-xl text-xs whitespace-nowrap px-3"
+                  className="whitespace-nowrap !text-danger hover:!bg-danger-soft"
+                  leftIcon={<Trash2 className="h-4 w-4" aria-hidden="true" />}
                   onClick={() => onDeletePet(pet)}
                 >
-                  🗑️ {locale === 'bn' ? 'মুছুন' : 'Delete'}
+                  {t('common:actions.delete')}
                 </Button>
               </div>
             </Card>

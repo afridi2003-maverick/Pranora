@@ -12,6 +12,7 @@ import { OtpStep } from '../../../../features/auth/OtpStep';
 import { PasswordField } from '../../../../features/auth/PasswordField';
 import { useSession } from '../../../../hooks/useSession';
 import { afterSignInPath, loginHref } from '../../../../lib/auth-redirect';
+import { useFocusFirstError } from '../../../../hooks/useFocusFirstError';
 
 type FieldErrors = Partial<Record<'fullName' | 'phone' | 'email' | 'password' | 'confirmPassword', string>>;
 
@@ -28,6 +29,9 @@ export default function SignUpPage() {
 
   const [isLoading, setIsLoading] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
+  /** Goes up on each refused submit. The errors themselves also change while typing. */
+  const [failedTries, setFailedTries] = useState(0);
+  const formRef = useFocusFirstError<HTMLFormElement>(failedTries);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [otpSent, setOtpSent] = useState<AuthApiResponse | null>(null);
   const [next, setNext] = useState<string>();
@@ -99,6 +103,7 @@ export default function SignUpPage() {
     if (!parsed.success) {
       const nextErrors = mapZodErrors(parsed.error.issues);
       setFieldErrors(nextErrors);
+      setFailedTries((n) => n + 1);
       setErrorMsg(Object.values(nextErrors)[0] || t('auth:signup.errors.serverError'));
       return;
     }
@@ -110,6 +115,7 @@ export default function SignUpPage() {
       const res = await createAuthApi().signUp(parsed.data, locale);
       if (!res.success) {
         setFieldErrors((res.fieldErrors ?? {}) as FieldErrors);
+        setFailedTries((n) => n + 1);
         setErrorMsg(res.error ?? t('auth:signup.errors.serverError'));
         return;
       }
@@ -135,7 +141,7 @@ export default function SignUpPage() {
 
   return (
     <AuthCard title={t('auth:signup.title')} subtitle={t('auth:signup.subtitle')} error={errorMsg} notice={next ? t('auth:login.needed') : undefined}>
-      <form onSubmit={handleSubmit} noValidate className="space-y-4">
+      <form ref={formRef} onSubmit={handleSubmit} noValidate className="space-y-4">
         {/* Full Name */}
         <Input
           id="signup-fullname"

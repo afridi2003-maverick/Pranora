@@ -2,9 +2,20 @@
 
 import React, { useState } from 'react';
 import { useLocale, formatDate } from '@pranora/i18n';
-import { Card, Button, Chip, ConfirmModal } from '@pranora/ui';
+import {
+  Button,
+  Card,
+  Chip,
+  ConfirmModal,
+  FileText,
+  Pill,
+  Plus,
+  ShieldCheck,
+  Trash2,
+} from '@pranora/ui';
 import type { PetRow, MedicalRecordRow, PetDocumentRow, AddMedicalRecordPayload } from '@pranora/api';
 import { PetPicker } from '../pets';
+import { EmptyState, FilterTabs, PageHeading } from '../../components/dashboard';
 import { UploadDocumentModal } from './UploadDocumentModal';
 import { AddMedicalRecordModal } from './AddMedicalRecordModal';
 
@@ -62,44 +73,22 @@ export function MedicalHistory({
 
   return (
     <div className="w-full space-y-6">
-      {/* Header & Pet Selection */}
-      <div className="bg-app-card border border-stroke-subtle rounded-2xl p-5 shadow-sm">
-        <h1 className="mb-3 text-2xl font-bold text-content-primary sm:text-3xl">
-          {t('health:medicalHistory.label')}
-        </h1>
-        <PetPicker
-          pets={pets}
-          selectedPetId={selectedPet?.id ?? null}
-          onSelectPet={onSelectPet}
-          placeholder={t('health:vaccines.selectPet')}
-        />
-
-        {/* Tab Toggle */}
-        <div className="flex gap-2 border-b border-stroke-subtle pt-4">
-          <button
-            type="button"
-            onClick={() => setActiveTab('clinical')}
-            className={`pb-2.5 px-4 text-xs font-bold border-b-2 transition-all cursor-pointer ${
-              activeTab === 'clinical'
-                ? 'border-primary text-primary'
-                : 'border-transparent text-content-secondary hover:text-content-primary'
-            }`}
-          >
-            🩺 {t('health:medicalHistory.label')}
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab('documents')}
-            className={`pb-2.5 px-4 text-xs font-bold border-b-2 transition-all cursor-pointer ${
-              activeTab === 'documents'
-                ? 'border-primary text-primary'
-                : 'border-transparent text-content-secondary hover:text-content-primary'
-            }`}
-          >
-            📁 {t('health:medicalHistory.ownerUploads')}
-          </button>
-        </div>
-      </div>
+      <PageHeading title={t('health:medicalHistory.label')} />
+      <PetPicker
+        pets={pets}
+        selectedPetId={selectedPet?.id ?? null}
+        onSelectPet={onSelectPet}
+        placeholder={t('health:vaccines.selectPet')}
+      />
+      <FilterTabs
+        label={t('health:medicalHistory.tabs')}
+        options={[
+          { value: 'clinical', label: t('health:medicalHistory.label') },
+          { value: 'documents', label: t('health:medicalHistory.ownerUploads') },
+        ]}
+        value={activeTab}
+        onChange={setActiveTab}
+      />
 
       {/* Content */}
       {loading ? (
@@ -109,20 +98,16 @@ export function MedicalHistory({
           ))}
         </div>
       ) : !selectedPet ? (
-        <Card className="p-12 text-center border-dashed">
-          <span className="text-4xl mb-3 block">🐾</span>
-          <p className="text-content-secondary text-sm">
-            {t('health:vaccines.selectPet')}
-          </p>
-        </Card>
+        <EmptyState title={t('health:vaccines.selectPet')} />
       ) : activeTab === 'clinical' ? (
         <div className="space-y-4">
-          <div className="flex justify-between items-center bg-warning-soft border border-warning-line rounded-xl p-3.5">
-            <div>
-              <span className="text-xs font-bold text-warning block">
-                🛡️ {t('health:medicalHistory.vetWritten')}
+          <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-warning-line bg-warning-soft p-4">
+            <ShieldCheck className="h-5 w-5 shrink-0 text-warning" aria-hidden="true" />
+            <div className="min-w-0 flex-1">
+              <span className="text-sm font-bold text-warning block">
+                {t('health:medicalHistory.vetWritten')}
               </span>
-              <span className="text-[11px] text-warning">
+              <span className="text-sm text-warning">
                 {t('health:medicalHistory.ownerReadOnly')}
               </span>
             </div>
@@ -131,22 +116,18 @@ export function MedicalHistory({
                 variant="primary"
                 size="sm"
                 onClick={() => setShowAddRecordModal(true)}
+                leftIcon={<Plus className="h-4 w-4" aria-hidden="true" />}
               >
-                + {t('health:medicalHistory.addRecord')}
+                {t('health:medicalHistory.addRecord')}
               </Button>
             )}
           </div>
 
           {medicalRecords.length === 0 ? (
-            <Card className="p-10 text-center border-dashed">
-              <span className="text-3xl block mb-2">🩺</span>
-              <h4 className="font-bold text-content-primary mb-1">
-                {t('health:medicalHistory.noRecords')}
-              </h4>
-              <p className="text-content-secondary text-xs">
-                {t('health:medicalHistory.ownerReadOnly')}
-              </p>
-            </Card>
+            <EmptyState
+              title={t('health:medicalHistory.noRecords')}
+              text={t('health:medicalHistory.ownerReadOnly')}
+            />
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {medicalRecords.map((item) => (
@@ -154,22 +135,22 @@ export function MedicalHistory({
                   <div>
                     <div className="flex justify-between items-start mb-2">
                       <div>
-                        <h4 className="font-bold text-base text-content-primary">
-                          {item.diagnosis || 'Clinical Examination'}
-                        </h4>
-                        <span className="text-xs text-content-secondary">
-                          📅 {formatDate(item.visit_date, locale)}
+                        <h2 className="font-bold text-base text-content-primary">
+                          {item.diagnosis || t('health:medicalHistory.visit')}
+                        </h2>
+                        <span className="text-sm text-content-secondary">
+                          {formatDate(item.visit_date, locale)}
                         </span>
                       </div>
                       <Chip
                         variant="status"
                         statusType="completed"
-                        label={`✓ ${t('health:medicalHistory.vetBadge')}`}
+                        label={t('health:medicalHistory.vetBadge')}
                       />
                     </div>
 
                     {item.findings && (
-                      <div className="text-xs my-2">
+                      <div className="text-sm my-2">
                         <span className="font-semibold text-content-primary">
                           {t('health:medicalHistory.findings')}:{' '}
                         </span>
@@ -178,7 +159,7 @@ export function MedicalHistory({
                     )}
 
                     {item.treatment && (
-                      <div className="text-xs mb-2">
+                      <div className="text-sm mb-2">
                         <span className="font-semibold text-content-primary">
                           {t('health:medicalHistory.treatment')}:{' '}
                         </span>
@@ -188,11 +169,12 @@ export function MedicalHistory({
 
                     {item.prescriptions && item.prescriptions.length > 0 && (
                       <div className="mt-3 bg-app-elevated p-3 rounded-xl border border-stroke-subtle">
-                        <span className="text-xs font-bold text-content-primary block mb-1">
-                          💊 {t('health:medicalHistory.prescription')}
+                        <span className="mb-1 flex items-center gap-1.5 text-sm font-bold text-content-primary">
+                          <Pill className="h-4 w-4" aria-hidden="true" />
+                          {t('health:medicalHistory.prescription')}
                         </span>
                         {item.prescriptions.map((p) => (
-                          <div key={p.id} className="text-xs text-content-secondary">
+                          <div key={p.id} className="text-sm text-content-secondary">
                             • <span className="font-semibold text-content-primary">{p.medicine}</span>
                             {p.dosage ? ` (${p.dosage})` : ''}
                           </div>
@@ -207,12 +189,13 @@ export function MedicalHistory({
         </div>
       ) : (
         <div className="space-y-4">
-          <div className="flex justify-between items-center bg-app-elevated border border-stroke-subtle rounded-xl p-3.5">
-            <div>
-              <span className="text-xs font-bold text-content-primary block">
-                📁 {t('health:medicalHistory.ownerUploads')}
+          <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-stroke-subtle bg-app-elevated p-4">
+            <FileText className="h-5 w-5 shrink-0 text-accent" aria-hidden="true" />
+            <div className="min-w-0 flex-1">
+              <span className="text-sm font-bold text-content-primary block">
+                {t('health:medicalHistory.ownerUploads')}
               </span>
-              <span className="text-[11px] text-content-secondary">
+              <span className="text-sm text-content-secondary">
                 {t('health:medicalHistory.ownerUploadsDesc')}
               </span>
             </div>
@@ -220,64 +203,50 @@ export function MedicalHistory({
               variant="primary"
               size="sm"
               onClick={() => setShowUploadModal(true)}
+              leftIcon={<Plus className="h-4 w-4" aria-hidden="true" />}
             >
-              + {t('health:medicalHistory.uploadDoc')}
+              {t('health:medicalHistory.uploadDoc')}
             </Button>
           </div>
 
           {documents.length === 0 ? (
-            <Card className="p-10 text-center border-dashed">
-              <span className="text-3xl block mb-2">📁</span>
-              <h4 className="font-bold text-content-primary mb-1">
-                {t('health:medicalHistory.noDocuments')}
-              </h4>
-              <p className="text-content-secondary text-xs mb-4">
-                {t('health:medicalHistory.ownerUploadsDesc')}
-              </p>
-              <Button
-                variant="primary"
-                size="sm"
-                onClick={() => setShowUploadModal(true)}
-              >
-                + {t('health:medicalHistory.uploadDoc')}
-              </Button>
-            </Card>
+            <EmptyState title={t('health:medicalHistory.noDocuments')} />
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {documents.map((item) => (
                 <Card
                   key={item.id}
-                  className="p-4 flex justify-between items-center hover:shadow-sm transition"
+                  className="flex justify-between items-center hover:shadow-sm transition"
                 >
-                  <div className="flex-1 mr-3">
-                    <div className="flex items-center gap-2 mb-1">
-                      <h4 className="font-bold text-sm text-content-primary">
+                  <div className="mr-3 min-w-0 flex-1">
+                    <div className="mb-1 flex flex-wrap items-center gap-2">
+                      <h2 className="font-bold text-sm text-content-primary">
                         {item.title}
-                      </h4>
+                      </h2>
                       <Chip
                         variant="status"
                         statusType="neutral"
                         label={t('health:medicalHistory.ownerBadge')}
-                        className="text-[10px]"
                       />
                     </div>
                     {item.document_date && (
-                      <span className="text-xs text-content-secondary block">
-                        📅 {formatDate(item.document_date, locale)}
+                      <span className="text-sm text-content-secondary block">
+                        {formatDate(item.document_date, locale)}
                       </span>
                     )}
-                    <span className="text-[11px] text-content-secondary block truncate">
-                      📎 {item.file_path}
+                    <span className="text-sm text-content-secondary block truncate">
+                      {item.file_path}
                     </span>
                   </div>
 
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="text-danger hover:bg-danger-soft"
+                    className="shrink-0 !text-danger hover:!bg-danger-soft"
+                    aria-label={`${t('common:actions.delete')}: ${item.title}`}
                     onClick={() => handleDeleteDoc(item.id)}
                   >
-                    ✕
+                    <Trash2 className="h-5 w-5" aria-hidden="true" />
                   </Button>
                 </Card>
               ))}

@@ -3,7 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { useLocale } from '@pranora/i18n';
-import { Button } from '@pranora/ui';
+import { Button, Package, ShieldCheck, ShoppingBag, Truck, Wallet } from '@pranora/ui';
 import { ProductList } from '../../../features/shop';
 import { useSession } from '../../../hooks/useSession';
 import { useLiveData } from '../../../hooks/useLiveData';
@@ -61,8 +61,8 @@ export default function ShopCatalogPage() {
       {/* Hero Section */}
       <div className="bg-gradient-to-r from-green-600 to-green-700 rounded-3xl p-6 sm:p-10 text-white shadow-md relative overflow-hidden">
         <div className="relative z-10 max-w-xl space-y-3">
-          <div className="inline-flex items-center gap-1.5 bg-white/20 backdrop-blur-md px-3 py-1 rounded-full text-xs font-semibold">
-            <span>🛍️</span>
+          <div className="inline-flex items-center gap-1.5 bg-white/20 backdrop-blur-md px-3 py-1 rounded-full text-sm font-semibold">
+            <ShoppingBag className="h-5 w-5 shrink-0" aria-hidden="true" />
             <span>{isBangla ? 'প্রাণোরা পেট শপ' : 'Pranora Pet Shop'}</span>
           </div>
           <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight">
@@ -83,7 +83,7 @@ export default function ShopCatalogPage() {
                 size="sm"
                 className="bg-white/10 text-white border-white/40 hover:bg-white/20"
               >
-                <span className="mr-1.5">📦</span>
+                <Package className="h-4 w-4" aria-hidden="true" />
                 {isBangla ? 'আমার অর্ডারসমূহ' : 'My Orders'}
               </Button>
             </Link>
@@ -91,19 +91,19 @@ export default function ShopCatalogPage() {
         </div>
 
         {/* Value props badges */}
-        <div className="mt-8 pt-6 border-t border-white/20 grid grid-cols-2 sm:grid-cols-3 gap-4 text-xs">
+        <div className="mt-8 pt-6 border-t border-white/20 grid grid-cols-2 sm:grid-cols-3 gap-4 text-sm">
           <div className="flex items-center gap-2">
-            <span>🚚</span>
+            <Truck className="h-5 w-5 shrink-0" aria-hidden="true" />
             <span>
               {isBangla ? 'দ্রুত হোম ডেলিভারি (১-২ দিন)' : 'Fast Home Delivery (1-2 days)'}
             </span>
           </div>
           <div className="flex items-center gap-2">
-            <span>✅</span>
+            <ShieldCheck className="h-5 w-5 shrink-0" aria-hidden="true" />
             <span>{isBangla ? '১০০% অরিজিনাল পণ্য' : '100% Genuine Products'}</span>
           </div>
           <div className="flex items-center gap-2 col-span-2 sm:col-span-1">
-            <span>❤️</span>
+            <Wallet className="h-5 w-5 shrink-0" aria-hidden="true" />
             <span>{isBangla ? 'ক্যাশ অন ডেলিভারি ও বিকাশ' : 'Cash on Delivery & bKash'}</span>
           </div>
         </div>

@@ -90,6 +90,7 @@ export async function listContentReports(
       { count: 'exact' }
     )
     .order('created_at', { ascending: false })
+    .order('id')
     .range(offset, offset + limit - 1);
 
   if (status !== 'all') {
@@ -132,25 +133,24 @@ export async function listContentReports(
 export async function getModerationQueueCount(
   client: TypedSupabaseClient
 ): Promise<{ open: number; actioned: number; dismissed: number; total: number }> {
-  const { data, error } = await (client as any)
-    .from('content_reports')
-    .select('status');
+  // Counted by the database: reading the rows would stop at 1,000
+  const count = async (status?: ModerationStatus): Promise<number> => {
+    let query = (client as any)
+      .from('content_reports')
+      .select('id', { count: 'exact', head: true });
+    if (status) query = query.eq('status', status);
+    const { count: rows, error } = await query;
+    if (error) throw new Error(`Failed to count content reports: ${error.message}`);
+    return rows ?? 0;
+  };
 
-  if (error) {
-    return { open: 0, actioned: 0, dismissed: 0, total: 0 };
-  }
-
-  let open = 0;
-  let actioned = 0;
-  let dismissed = 0;
-
-  for (const row of (data as any[]) || []) {
-    if (row.status === 'open') open++;
-    else if (row.status === 'actioned') actioned++;
-    else if (row.status === 'dismissed') dismissed++;
-  }
-
-  return { open, actioned, dismissed, total: open + actioned + dismissed };
+  const [open, actioned, dismissed, total] = await Promise.all([
+    count('open'),
+    count('actioned'),
+    count('dismissed'),
+    count(),
+  ]);
+  return { open, actioned, dismissed, total };
 }
 
 /**

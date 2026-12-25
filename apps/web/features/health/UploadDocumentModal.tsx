@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { useLocale } from '@pranora/i18n';
 import { Modal, Button, Input } from '@pranora/ui';
+import { toDhakaDate } from '../../lib/booking';
 
 export interface UploadDocumentModalProps {
   isOpen: boolean;
@@ -26,7 +27,7 @@ export function UploadDocumentModal({
   const [title, setTitle] = useState('');
   const [filePath, setFilePath] = useState('');
   const [documentDate, setDocumentDate] = useState(
-    new Date().toISOString().split('T')[0] ?? ''
+    toDhakaDate(new Date())
   );
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -67,7 +68,7 @@ export function UploadDocumentModal({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={`📄 ${t('health:medicalHistory.uploadDoc')}`}
+      title={`${t('health:medicalHistory.uploadDoc')}`}
       description={t('health:medicalHistory.ownerBadge')}
     >
       <form onSubmit={handleSubmit} className="space-y-4">

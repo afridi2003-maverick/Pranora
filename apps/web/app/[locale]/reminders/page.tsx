@@ -9,8 +9,25 @@
  */
 
 import React, { useState } from 'react';
-import { useLocale } from '@pranora/i18n';
-import { Button, Card, ConfirmModal, EmptyState } from '@pranora/ui';
+import { formatDateTime, formatNumber, useLocale, type Locale } from '@pranora/i18n';
+import {
+  Bell,
+  Bug,
+  Button,
+  Card,
+  Check,
+  ConfirmModal,
+  Modal,
+  PawPrint,
+  Pill,
+  Plus,
+  Scissors,
+  Smartphone,
+  Stethoscope,
+  Syringe,
+  Trash2,
+  type LucideIcon,
+} from '@pranora/ui';
 import {
   createReminder,
   deleteReminder,
@@ -24,6 +41,7 @@ import {
 import { useSession } from '../../../hooks/useSession';
 import { useLiveData } from '../../../hooks/useLiveData';
 import { LoadGate } from '../../../components/LoadGate';
+import { EmptyState, IconTile, PageHeading } from '../../../components/dashboard';
 import { NoPetsNotice } from '../../../components/NoPetsNotice';
 
 // ── Mock Data ─────────────────────────────────────────────────────────────────
@@ -85,28 +103,17 @@ const REMINDER_TYPES: ReminderType[] = [
   'custom',
 ];
 
-type ReminderTypeIconMap = Record<ReminderType, string>;
-const TYPE_ICONS: ReminderTypeIconMap = {
-  vaccine: '💉',
-  deworming: '🐛',
-  flea_tick: '🦟',
-  medicine: '💊',
-  grooming: '✂️',
-  checkup: '🩺',
-  custom: '🔔',
+const TYPE_ICONS: Record<ReminderType, LucideIcon> = {
+  vaccine: Syringe,
+  deworming: Bug,
+  flea_tick: Bug,
+  medicine: Pill,
+  grooming: Scissors,
+  checkup: Stethoscope,
+  custom: Bell,
 };
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
-
-function formatRemindAt(iso: string, locale: string): string {
-  return new Date(iso).toLocaleString(locale === 'bn' ? 'bn-BD' : 'en-GB', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
-}
 
 function daysUntil(iso: string): number {
   return Math.ceil((new Date(iso).getTime() - Date.now()) / (1000 * 60 * 60 * 24));
@@ -119,7 +126,6 @@ interface AddReminderModalProps {
   onClose: () => void;
   onAdd: (params: CreateReminderParams) => void;
   t: (key: string, params?: Record<string, string | number>) => string;
-  locale: string;
 }
 
 function AddReminderModal({ pets, onClose, onAdd, t }: AddReminderModalProps) {
@@ -151,20 +157,7 @@ function AddReminderModal({ pets, onClose, onAdd, t }: AddReminderModalProps) {
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4">
-      <Card className="w-full max-w-md bg-app-card p-6 shadow-xl rounded-2xl">
-        <div className="flex items-center justify-between mb-5">
-          <h2 className="text-lg font-bold text-content-primary">
-            {t('health:reminders.add_reminder')}
-          </h2>
-          <button
-            onClick={onClose}
-            className="text-content-secondary hover:text-content-primary text-xl"
-          >
-            ✕
-          </button>
-        </div>
-
+    <Modal isOpen onClose={onClose} title={t('health:reminders.add_reminder')}>
         <form onSubmit={handleSubmit} className="space-y-4">
           {/* Pet selector */}
           <div>
@@ -172,13 +165,13 @@ function AddReminderModal({ pets, onClose, onAdd, t }: AddReminderModalProps) {
               htmlFor="reminders-1"
               className="block text-sm font-medium text-content-secondary mb-1"
             >
-              Pet
+              {t('health:reminders.form.pet')}
             </label>
             <select
               id="reminders-1"
               value={petId}
               onChange={(e) => setPetId(e.target.value)}
-              className="w-full border border-stroke-subtle rounded-lg px-3 py-2 text-sm text-content-primary focus:outline-none focus:ring-2 focus:ring-stroke-focus"
+              className="w-full min-h-[48px] border border-stroke-subtle rounded-lg bg-app-card px-3 py-2 text-base text-content-primary focus:outline-none focus:ring-2 focus:ring-stroke-focus"
             >
               {pets.map((p) => (
                 <option key={p.id} value={p.id}>
@@ -200,11 +193,11 @@ function AddReminderModal({ pets, onClose, onAdd, t }: AddReminderModalProps) {
               id="reminders-2"
               value={type}
               onChange={(e) => setType(e.target.value as ReminderType)}
-              className="w-full border border-stroke-subtle rounded-lg px-3 py-2 text-sm text-content-primary focus:outline-none focus:ring-2 focus:ring-stroke-focus"
+              className="w-full min-h-[48px] border border-stroke-subtle rounded-lg bg-app-card px-3 py-2 text-base text-content-primary focus:outline-none focus:ring-2 focus:ring-stroke-focus"
             >
               {REMINDER_TYPES.map((rt) => (
                 <option key={rt} value={rt}>
-                  {TYPE_ICONS[rt]} {t(`health:reminders.types.${rt}`)}
+                  {t(`health:reminders.types.${rt}`)}
                 </option>
               ))}
             </select>
@@ -224,7 +217,7 @@ function AddReminderModal({ pets, onClose, onAdd, t }: AddReminderModalProps) {
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder={t('health:reminders.form.title_placeholder')}
-              className="w-full border border-stroke-subtle rounded-lg px-3 py-2 text-sm text-content-primary focus:outline-none focus:ring-2 focus:ring-stroke-focus"
+              className="w-full min-h-[48px] border border-stroke-subtle rounded-lg bg-app-card px-3 py-2 text-base text-content-primary focus:outline-none focus:ring-2 focus:ring-stroke-focus"
             />
           </div>
 
@@ -241,18 +234,18 @@ function AddReminderModal({ pets, onClose, onAdd, t }: AddReminderModalProps) {
               type="datetime-local"
               value={remindAt}
               onChange={(e) => setRemindAt(e.target.value)}
-              className="w-full border border-stroke-subtle rounded-lg px-3 py-2 text-sm text-content-primary focus:outline-none focus:ring-2 focus:ring-stroke-focus"
+              className="w-full min-h-[48px] border border-stroke-subtle rounded-lg bg-app-card px-3 py-2 text-base text-content-primary focus:outline-none focus:ring-2 focus:ring-stroke-focus"
             />
           </div>
 
           {/* Repeat toggle */}
-          <div className="flex items-center gap-3">
+          <div className="flex min-h-[48px] items-center gap-3">
             <input
               id="repeat-toggle"
               type="checkbox"
               checked={repeat}
               onChange={(e) => setRepeat(e.target.checked)}
-              className="w-4 h-4 accent-primary"
+              className="h-5 w-5 accent-green-600"
             />
             <label htmlFor="repeat-toggle" className="text-sm text-content-primary">
               {t('health:reminders.form.repeat_toggle')}
@@ -275,24 +268,27 @@ function AddReminderModal({ pets, onClose, onAdd, t }: AddReminderModalProps) {
                 value={repeatDays}
                 onChange={(e) => setRepeatDays(e.target.value)}
                 placeholder={t('health:reminders.form.repeat_placeholder')}
-                className="w-full border border-stroke-subtle rounded-lg px-3 py-2 text-sm text-content-primary focus:outline-none focus:ring-2 focus:ring-stroke-focus"
+                className="w-full min-h-[48px] border border-stroke-subtle rounded-lg bg-app-card px-3 py-2 text-base text-content-primary focus:outline-none focus:ring-2 focus:ring-stroke-focus"
               />
             </div>
           )}
 
-          {error && <p className="text-sm text-danger">{error}</p>}
+          {error && (
+            <p role="alert" className="text-sm text-danger">
+              {error}
+            </p>
+          )}
 
           <div className="flex gap-3 pt-2">
             <Button type="button" variant="secondary" className="flex-1" onClick={onClose}>
-              Cancel
+              {t('common:actions.cancel')}
             </Button>
             <Button type="submit" variant="primary" className="flex-1">
               {t('health:reminders.add_reminder')}
             </Button>
           </div>
         </form>
-      </Card>
-    </div>
+    </Modal>
   );
 }
 
@@ -301,7 +297,7 @@ function AddReminderModal({ pets, onClose, onAdd, t }: AddReminderModalProps) {
 interface ReminderCardProps {
   reminder: ReminderItem;
   petName: string;
-  locale: string;
+  locale: Locale;
   t: (key: string, params?: Record<string, string | number>) => string;
   onDone: (id: string) => void;
   onDelete: (id: string) => void;
@@ -310,52 +306,68 @@ interface ReminderCardProps {
 function ReminderCard({ reminder, petName, locale, t, onDone, onDelete }: ReminderCardProps) {
   const days = daysUntil(reminder.remindAt);
   const urgent = days <= 1;
+  const when =
+    days === 0
+      ? t('health:reminders.today')
+      : days === 1
+        ? t('health:reminders.tomorrow')
+        : days > 1
+          ? t('health:reminders.inDays', { days: formatNumber(days, locale) })
+          : null;
 
   return (
     <Card
-      className={`p-4 flex items-start gap-4 border ${urgent ? 'border-danger-line bg-danger-soft' : 'border-stroke-subtle bg-app-card'} rounded-xl`}
+      className={`flex flex-col gap-4 sm:flex-row sm:items-center ${urgent ? '!border-warning-line' : ''}`}
     >
-      <div className="text-2xl mt-0.5">{TYPE_ICONS[reminder.type]}</div>
-      <div className="flex-1 min-w-0">
-        <div className="flex items-center gap-2 flex-wrap">
-          <span className="text-xs font-semibold text-accent bg-app-tinted px-2 py-0.5 rounded-full">
-            {t(`health:reminders.types.${reminder.type}`)}
-          </span>
-          <span className="text-xs text-content-secondary">{petName}</span>
-          {(reminder.type === 'vaccine' || reminder.type === 'checkup') && (
-            <span className="text-xs font-medium text-accent bg-app-tinted border border-stroke-medium px-2 py-0.5 rounded-full flex items-center gap-1">
-              <span>📱</span> {t('health:reminders.sms_badge')}
+      <div className="flex min-w-0 flex-1 items-start gap-4">
+        <IconTile Icon={TYPE_ICONS[reminder.type]} tone={urgent ? 'warning' : 'default'} />
+        <div className="min-w-0 flex-1">
+          <p className="break-words text-base font-semibold text-content-primary">
+            {reminder.title}
+          </p>
+          <p
+            className={`mt-0.5 text-sm ${urgent ? 'font-semibold text-warning' : 'text-content-secondary'}`}
+          >
+            {formatDateTime(reminder.remindAt, locale)}
+            {when && ` — ${when}`}
+          </p>
+          <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-content-secondary">
+            <span className="rounded-full bg-app-tinted px-2 py-0.5 font-semibold text-accent">
+              {t(`health:reminders.types.${reminder.type}`)}
             </span>
-          )}
-          {reminder.repeatDays && (
-            <span className="text-xs text-content-secondary italic">
-              {t('health:reminders.repeat', { days: reminder.repeatDays })}
-            </span>
-          )}
+            <span>{petName}</span>
+            {(reminder.type === 'vaccine' || reminder.type === 'checkup') && (
+              <span className="flex items-center gap-1">
+                <Smartphone className="h-4 w-4" aria-hidden="true" />
+                {t('health:reminders.sms_badge')}
+              </span>
+            )}
+            {reminder.repeatDays && (
+              <span>
+                {t('health:reminders.repeat', { days: formatNumber(reminder.repeatDays, locale) })}
+              </span>
+            )}
+          </div>
         </div>
-        <p className="mt-1 font-semibold text-content-primary truncate">{reminder.title}</p>
-        <p
-          className={`text-xs mt-0.5 ${urgent ? 'text-danger font-semibold' : 'text-content-secondary'}`}
-        >
-          {formatRemindAt(reminder.remindAt, locale)}
-          {days === 0 && ' — Today!'}
-          {days === 1 && ' — Tomorrow'}
-          {days > 1 && ` — ${days} days`}
-        </p>
       </div>
-      <div className="flex flex-col gap-1 shrink-0">
-        <button
+      <div className="flex flex-wrap gap-2">
+        <Button
+          variant="secondary"
+          size="sm"
+          leftIcon={<Check className="h-4 w-4" aria-hidden="true" />}
           onClick={() => onDone(reminder.id)}
-          className="text-xs text-accent hover:text-accent font-medium"
         >
-          ✓ {t('health:reminders.mark_done')}
-        </button>
-        <button
+          {t('health:reminders.mark_done')}
+        </Button>
+        <Button
+          variant="ghost"
+          size="sm"
+          className="!text-danger hover:!bg-danger-soft"
+          leftIcon={<Trash2 className="h-4 w-4" aria-hidden="true" />}
           onClick={() => onDelete(reminder.id)}
-          className="text-xs text-danger hover:text-danger font-medium"
         >
-          🗑 {t('health:reminders.delete')}
-        </button>
+          {t('health:reminders.delete')}
+        </Button>
       </div>
     </Card>
   );
@@ -493,35 +505,36 @@ export default function RemindersPage() {
           onClose={() => setShowModal(false)}
           onAdd={handleAdd}
           t={t}
-          locale={locale}
         />
       )}
 
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold text-content-primary sm:text-3xl">
-            {t('health:reminders.title')}
-          </h1>
-          <p className="mt-1 text-base text-content-secondary">{t('health:reminders.subtitle')}</p>
-        </div>
+        <PageHeading
+          title={t('health:reminders.title')}
+          text={t('health:reminders.subtitle')}
+        />
         {pets.length > 0 && (
-          <Button variant="primary" onClick={() => setShowModal(true)}>
-            + {t('health:reminders.add_reminder')}
+          <Button
+            variant="primary"
+            leftIcon={<Plus className="h-5 w-5" aria-hidden="true" />}
+            onClick={() => setShowModal(true)}
+          >
+            {t('health:reminders.add_reminder')}
           </Button>
         )}
       </div>
 
       {/* SMS Reminder Active Notice Banner (HLT-6) */}
       {(!isLive || profile?.sms_opt_in) && (
-        <div className="p-3.5 bg-app-tinted border border-stroke-medium rounded-xl flex items-center justify-between">
+        <div className="p-4 bg-app-tinted border border-stroke-medium rounded-2xl flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <span className="text-xl">📱</span>
+            <Smartphone className="h-5 w-5 shrink-0 text-accent" aria-hidden="true" />
             <span className="text-sm font-medium text-accent">
               {t('health:reminders.sms_opt_in_notice')}
             </span>
           </div>
-          <span className="text-xs font-semibold text-accent bg-app-tinted border border-stroke-medium px-2.5 py-0.5 rounded-full">
+          <span className="shrink-0 text-sm font-semibold text-accent bg-app-tinted border border-stroke-medium px-2.5 py-0.5 rounded-full">
             {t('health:reminders.sms_active')}
           </span>
         </div>
@@ -533,21 +546,25 @@ export default function RemindersPage() {
           <NoPetsNotice />
         ) : reminders.length === 0 ? (
           <EmptyState
-            icon={<span className="text-2xl">🔔</span>}
             title={t('health:reminders.empty')}
-            description={t('health:reminders.empty_desc')}
-            actionText={t('health:reminders.add_reminder')}
-            onAction={() => setShowModal(true)}
+            text={t('health:reminders.empty_desc')}
+            action={
+              <Button onClick={() => setShowModal(true)}>{t('health:reminders.add_reminder')}</Button>
+            }
           />
         ) : (
           <div className="space-y-8">
             {byPet.map(({ pet, items }) => (
               <section key={pet.id}>
                 <h2 className="text-base font-semibold text-content-primary mb-3 flex items-center gap-2">
-                  <span>{pet.species === 'dog' ? '🐕' : '🐈'}</span>
+                  <PawPrint className="h-5 w-5 text-accent" aria-hidden="true" />
                   <span>{pet.name}</span>
-                  <span className="text-xs text-content-secondary font-normal">
-                    ({items.length} {items.length === 1 ? 'reminder' : 'reminders'})
+                  <span className="text-sm font-normal text-content-secondary">
+                    (
+                    {items.length === 1
+                      ? t('health:reminders.countOne')
+                      : t('health:reminders.count', { count: formatNumber(items.length, locale) })}
+                    )
                   </span>
                 </h2>
                 <div className="space-y-3">
@@ -576,7 +593,7 @@ export default function RemindersPage() {
         title={t('health:reminders.delete')}
         message={t('health:reminders.delete_confirm')}
         confirmLabel={t('health:reminders.delete')}
-        cancelLabel={locale === 'bn' ? 'বাতিল' : 'Cancel'}
+        cancelLabel={t('common:actions.cancel')}
         variant="danger"
         loading={isDeleting}
       />

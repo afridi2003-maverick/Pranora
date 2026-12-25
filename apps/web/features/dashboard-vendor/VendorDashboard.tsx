@@ -25,7 +25,7 @@ export function VendorDashboard() {
             title={t('dash-work:vendor.overview.newOrders')}
             action={
               <SeeAllLink
-                href={`${home}/orders`}
+                href={`${home}/orders?status=placed`}
                 section={t('dash-work:vendor.overview.newOrders')}
               />
             }
@@ -36,7 +36,7 @@ export function VendorDashboard() {
             title={t('dash-work:vendor.overview.lowStock')}
             action={
               <SeeAllLink
-                href={`${home}/products`}
+                href={`${home}/products?show=lowStock`}
                 section={t('dash-work:vendor.overview.lowStock')}
               />
             }
@@ -67,14 +67,14 @@ function Totals({ shop, version }: VendorPageContext) {
                 label={t('dash-work:vendor.overview.newOrders')}
                 value={overview.newOrders}
                 icon={ClipboardList}
-                href={`${home}/orders`}
+                href={`${home}/orders?status=placed`}
                 tone={overview.newOrders > 0 ? 'warning' : 'default'}
               />
               <StatCard
                 label={t('dash-work:vendor.overview.lowStock')}
                 value={overview.lowStock}
                 icon={Package}
-                href={`${home}/products`}
+                href={`${home}/products?show=lowStock`}
                 tone={overview.lowStock > 0 ? 'warning' : 'default'}
               />
               <div className="col-span-2 md:col-span-1">

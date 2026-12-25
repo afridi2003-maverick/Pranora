@@ -28,7 +28,7 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
   return (
     <Modal isOpen={isOpen} onClose={onClose} title={title}>
       <div className="space-y-4">
-        <p className="text-sm text-content-secondary leading-relaxed">{message}</p>
+        <p className="whitespace-pre-line break-words text-sm text-content-secondary leading-relaxed">{message}</p>
         <div className="flex items-center justify-end gap-2 pt-2">
           <Button variant="ghost" size="sm" onClick={onClose} disabled={loading}>
             {cancelLabel}

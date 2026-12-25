@@ -171,7 +171,9 @@
       "suspended": "Suspended",
       "hidden": "Hidden",
       "visible": "Visible"
-    }
+    },
+    "deleteTitle": "Delete this record?",
+    "deleteText": "It will be deleted permanently. This cannot be undone."
   },
   "users": {
     "you": "you",
@@ -196,7 +198,10 @@
       "provider": "Provider",
       "admin": "Admin",
       "superadmin": "Super admin"
-    }
+    },
+    "confirmSuspend": "Suspend {{name}}? They cannot sign in until you activate the account again.",
+    "confirmBlock": "Block {{name}}? They cannot sign in until you activate the account again.",
+    "back": "Go back"
   },
   "announce": {
     "required": "Write a title and a message.",
@@ -204,7 +209,10 @@
     "titleBn": "Title (Bangla)",
     "titleEn": "Title (English)",
     "bodyBn": "Message (Bangla)",
-    "bodyEn": "Message (English)"
+    "bodyEn": "Message (English)",
+    "confirmTitle": "Send to every user?",
+    "send": "Send to all",
+    "sent": "Announcement sent to {{count}} users."
   },
   "settings": {
     "feature": {

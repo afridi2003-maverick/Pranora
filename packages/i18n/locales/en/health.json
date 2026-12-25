@@ -66,7 +66,10 @@
     "fileUrl": "File Path / URL",
     "fileUrlPlaceholder": "medical/pet-reports/cbc.pdf",
     "noDocuments": "No owner-uploaded documents yet",
-    "deleteDocConfirm": "Are you sure you want to remove this document?"
+    "deleteDocConfirm": "Are you sure you want to remove this document?",
+    "visit": "Clinic visit",
+    "saved": "Medical record saved",
+    "tabs": "Choose what to see"
   },
   "vetNotes": {
     "label": "Vet Visit Notes",
@@ -117,7 +120,8 @@
       "remind_at": "Date & Time",
       "repeat_toggle": "Repeat",
       "repeat_days": "Repeat every (days)",
-      "repeat_placeholder": "e.g. 30"
+      "repeat_placeholder": "e.g. 30",
+      "pet": "Pet"
     },
     "success": {
       "created": "Reminder set!",
@@ -130,7 +134,12 @@
     "checkup": "Check-up Reminder",
     "medicine": "Medicine Reminder",
     "fleaTick": "Flea & Tick Reminder",
-    "sms_active": "On"
+    "sms_active": "On",
+    "today": "today",
+    "tomorrow": "tomorrow",
+    "inDays": "in {{days}} days",
+    "countOne": "1 reminder",
+    "count": "{{count}} reminders"
   },
   "disclaimer": "This is not a substitute for a vet's advice",
   "weightLog": {
@@ -188,7 +197,11 @@
     "chooseVisitHint": "Choose a visit",
     "write": "Write prescription",
     "issued": "Issued through Pranora",
-    "draft": "Draft, not issued"
+    "draft": "Draft, not issued",
+    "medicineMissing": "Enter the medicine name.",
+    "dosageMissing": "Enter the dosage.",
+    "fixRows": "Complete the marked medicine rows, or remove them.",
+    "locked": "This prescription is issued and can no longer be changed."
   },
   "validation": {
     "date_required": "Choose a date.",

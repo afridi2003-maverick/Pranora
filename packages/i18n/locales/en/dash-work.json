@@ -109,7 +109,9 @@
       "cashDone": "Cash recorded",
       "close": "Done",
       "status": "Status",
-      "number": "Booking number"
+      "number": "Booking number",
+      "cashTitle": "Record this cash payment?",
+      "cashText": "{{amount}} received in cash for booking {{code}}. This cannot be undone."
     },
     "clinic": {
       "title": "Clinic today",
@@ -169,7 +171,6 @@
       "maxSerials": "Most serials",
       "save": "Save schedule",
       "saving": "Saving…",
-      "badTimes": "On every open day, the start must be before the end.",
       "addHoliday": "Add a day off",
       "date": "Date",
       "reason": "Reason (optional)",
@@ -184,7 +185,15 @@
         "4": "Thursday",
         "5": "Friday",
         "6": "Saturday"
-      }
+      },
+      "problems": {
+        "noTimes": "{{day}}: set both the start and the end time.",
+        "badTimes": "{{day}}: the start must be before the end.",
+        "tooShort": "{{day}}: the hours are too short for one visit.",
+        "badCapacity": "{{day}}: patients at the same time must be a whole number from 1 to 10.",
+        "badSerials": "{{day}}: most serials must be a whole number from 1 to 200."
+      },
+      "pastHoliday": "Choose today or a later date."
     },
     "prescription": {
       "title": "Prescription",
@@ -253,7 +262,9 @@
       "cancelText": "The stock goes back to your products and the customer is told.",
       "cancelReason": "Reason (the customer will see this)",
       "text": "Confirm, send and track every order.",
-      "updated": "Order updated"
+      "updated": "Order updated",
+      "cashTitle": "Record this cash payment?",
+      "cashText": "{{amount}} received in cash for order {{code}}. This cannot be undone."
     },
     "status": {
       "placed": "New",
@@ -314,7 +325,11 @@
       "onSale": "Put on sale",
       "save": "Save",
       "saving": "Saving…",
-      "cancel": "Cancel"
+      "cancel": "Cancel",
+      "discardTitle": "Discard your changes?",
+      "discardText": "What you wrote for this product is not saved yet.",
+      "discard": "Discard",
+      "keepEditing": "Keep editing"
     },
     "errors": {
       "name_bn": "Write the name in Bangla, up to 150 letters.",
