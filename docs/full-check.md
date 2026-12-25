@@ -11,7 +11,7 @@ Severity: critical, high, medium, low. Status: **fixed**, **blocked** (what is n
 | # | Page or file | Steps | Expected | Actual | Severity | Status |
 |---|---|---|---|---|---|---|
 | 1 | `/onboarding/roles` | Sign in, press Apply on Rescuer or Veterinarian, send the form, reload | The application is saved and an admin sees it | A timer says "submitted". Nothing is saved, and the page never reads the person's real roles | critical | fixed |
-| 2 | Signup, menu, `/onboarding/roles` | Create an account | The person learns that rescuers, vets, shelters and shops can apply | Nothing mentions it. The page is only linked from a "no access" message | medium | open |
+| 2 | Signup, menu, `/onboarding/roles` | Create an account | The person learns that rescuers, vets, shelters and shops can apply | Nothing mentions it. The page is only linked from a "no access" message | medium | fixed |
 | 3 | `/onboarding/roles` | Type a BVC or ID number in the form | The number reaches the admin | The number is thrown away. No table column a member may write holds it | medium | open |
 | 4 | `/provider/onboarding`, `/shelter/onboarding`, `/admin/verifications` | Register a clinic, then open its document as an admin | Upload a private file that an admin can open | Only a typed link is accepted. No private file storage exists, so "View document" stays disabled | high | open |
 | 5 | `/provider/prescription` | Issue a prescription, then change it | It is locked after it is issued | The page locks it. | high | fixed earlier |

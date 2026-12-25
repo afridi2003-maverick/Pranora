@@ -3,7 +3,17 @@
 import React from 'react';
 import Link from 'next/link';
 import { formatCurrency, formatDate, formatDateTime, formatPetAge, useLocale } from '@pranora/i18n';
-import { Avatar, Bell, Heart, Package, Plus, Syringe, type ChipProps } from '@pranora/ui';
+import {
+  ArrowRight,
+  Avatar,
+  Bell,
+  Heart,
+  Package,
+  Plus,
+  Syringe,
+  UserPlus,
+  type ChipProps,
+} from '@pranora/ui';
 import { listReminders, type ReminderItem } from '@pranora/api';
 import { DashboardSection, IconTile, SeeAllLink } from '../../components/dashboard';
 import { LoadGate } from '../../components/LoadGate';
@@ -67,7 +77,7 @@ const noon = (day: string) => `${day}T12:00:00`;
 
 export function ConsumerDashboard() {
   const { t, locale, isBangla } = useLocale();
-  const { user } = useSession();
+  const { user, roles, rolesStatus } = useSession();
   const payment = useOnlinePayment();
   const text = (key: string, params?: Record<string, string>) => t(`dash-consumer:${key}`, params);
   const to = (page: string) => `/${locale}/${page}`;
@@ -104,6 +114,7 @@ export function ConsumerDashboard() {
   );
 
   const isNew = petsState.status === 'ready' && pets.length === 0;
+  const hasOnlyPets = rolesStatus === 'ready' && roles.every((r) => r.role === 'owner');
   const petNames = new Map(pets.map((pet) => [pet.id, pet.name]));
 
   return (
@@ -312,6 +323,24 @@ export function ConsumerDashboard() {
           {(report) => <ReportRow key={report.id} report={report} />}
         </ListSection>
       </div>
+
+      {hasOnlyPets && (
+        <Link
+          href={to('onboarding/roles')}
+          className="flex min-h-[64px] items-center gap-3 rounded-2xl border border-stroke-subtle bg-app-card p-4 shadow-1 transition-colors hover:border-stroke-active"
+        >
+          <IconTile Icon={UserPlus} />
+          <span className="min-w-0 flex-1">
+            <span className="block text-base font-semibold text-content-primary">
+              {t('dash-core:apply.hintTitle')}
+            </span>
+            <span className="block text-base text-content-secondary">
+              {t('dash-core:apply.hintText')}
+            </span>
+          </span>
+          <ArrowRight className="h-5 w-5 shrink-0 text-accent" aria-hidden="true" />
+        </Link>
+      )}
     </>
   );
 }
