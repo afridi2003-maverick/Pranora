@@ -196,7 +196,10 @@
       "provider": "Provider",
       "admin": "Admin",
       "superadmin": "Super admin"
-    }
+    },
+    "confirmSuspend": "Suspend {{name}}? They cannot sign in until you activate the account again.",
+    "confirmBlock": "Block {{name}}? They cannot sign in until you activate the account again.",
+    "back": "Go back"
   },
   "announce": {
     "required": "Write a title and a message.",

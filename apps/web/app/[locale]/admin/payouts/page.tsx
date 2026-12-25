@@ -9,15 +9,25 @@
 import React, { useState } from 'react';
 import { formatCurrency, formatDate, useLocale } from '@pranora/i18n';
 import { Button, Card, Chip, Input, Modal, Textarea } from '@pranora/ui';
-import { listAdminPayoutQueue, processProviderPayout, type ProviderPayoutItem } from '@pranora/api';
+import {
+  listAdminPayoutQueue,
+  processProviderPayout,
+  toPage,
+  type Page,
+  type ProviderPayoutItem,
+} from '@pranora/api';
 import { useSession } from '../../../../hooks/useSession';
 import { useLiveData } from '../../../../hooks/useLiveData';
+import { useStepBack } from '../../../../hooks/useStepBack';
 import { EmptyState, FilterTabs, PageHeading } from '../../../../components/dashboard';
+import { PagerButtons } from '../../../../features/provider/PagerButtons';
 import { LoadGate } from '../../../../components/LoadGate';
 import { useToast } from '../../../../components/ToastProvider';
 import { demoState, updateDemoRow } from '../../../../lib/demoAdmin';
 
 type PayoutAction = 'completed' | 'rejected' | 'processing';
+
+const PAGE_SIZE = 20;
 
 export default function AdminPayoutsPage() {
   const { isBangla, locale } = useLocale();
@@ -30,14 +40,31 @@ export default function AdminPayoutsPage() {
   const [selectedItem, setSelectedItem] = useState<ProviderPayoutItem | null>(null);
   const [processing, setProcessing] = useState(false);
 
-  const [queue, setQueue, loadState] = useLiveData<ProviderPayoutItem[]>(
-    (client) => listAdminPayoutQueue(client, { status: filter }),
+  const [page, setPage] = useState(0);
+  const [{ items: queue, hasMore }, , loadState] = useLiveData<Page<ProviderPayoutItem>>(
+    async (client) =>
+      // One more than a page, to know whether another follows
+      toPage(
+        await listAdminPayoutQueue(client, {
+          status: filter,
+          limit: PAGE_SIZE + 1,
+          offset: page * PAGE_SIZE,
+        }),
+        PAGE_SIZE
+      ),
     {
-      empty: [],
-      sample: () => demoState().payouts.filter((row) => filter === 'all' || row.status === filter),
-      deps: [filter],
+      empty: { items: [], hasMore: false },
+      sample: () =>
+        toPage(
+          demoState()
+            .payouts.filter((row) => filter === 'all' || row.status === filter)
+            .slice(page * PAGE_SIZE),
+          PAGE_SIZE
+        ),
+      deps: [filter, page],
     }
   );
+  useStepBack(loadState.status, queue.length, page, setPage);
 
   const handleAction = async (action: PayoutAction, reference: string, adminNote: string) => {
     if (!selectedItem) return;
@@ -58,9 +85,7 @@ export default function AdminPayoutsPage() {
       } else {
         updateDemoRow(demoState().payouts, selectedItem.id, change);
       }
-      setQueue((prev) =>
-        prev.map((item) => (item.id === selectedItem.id ? { ...item, ...change } : item))
-      );
+      loadState.reload();
 
       showToast({
         type: 'success',
@@ -111,7 +136,10 @@ export default function AdminPayoutsPage() {
       <FilterTabs
         label={isBangla ? 'অবস্থা' : 'Status'}
         value={filter}
-        onChange={setFilter}
+        onChange={(value) => {
+          setPage(0);
+          setFilter(value);
+        }}
         options={(['all', 'pending', 'processing', 'completed', 'rejected'] as const).map(
           (value) => ({
             value,
@@ -204,6 +232,7 @@ export default function AdminPayoutsPage() {
             })}
           </div>
         )}
+        <PagerButtons page={page} hasMore={hasMore} onChange={setPage} />
       </LoadGate>
 
       {/* Action Modal */}

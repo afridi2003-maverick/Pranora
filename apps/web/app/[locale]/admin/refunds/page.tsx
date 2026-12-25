@@ -9,15 +9,25 @@
 import React, { useState } from 'react';
 import { formatCurrency, formatDate, useLocale } from '@pranora/i18n';
 import { Button, Card, Chip, Modal, Textarea } from '@pranora/ui';
-import { listRefundRequests, processPaymentRefund, type RefundRequestItem } from '@pranora/api';
+import {
+  listRefundRequests,
+  processPaymentRefund,
+  toPage,
+  type Page,
+  type RefundRequestItem,
+} from '@pranora/api';
 import { useSession } from '../../../../hooks/useSession';
 import { useLiveData } from '../../../../hooks/useLiveData';
+import { useStepBack } from '../../../../hooks/useStepBack';
 import { EmptyState, FilterTabs, PageHeading } from '../../../../components/dashboard';
+import { PagerButtons } from '../../../../features/provider/PagerButtons';
 import { LoadGate } from '../../../../components/LoadGate';
 import { useToast } from '../../../../components/ToastProvider';
 import { demoState, updateDemoRow } from '../../../../lib/demoAdmin';
 
 type RefundAction = 'approved' | 'rejected';
+
+const PAGE_SIZE = 20;
 
 export default function AdminRefundsPage() {
   const { isBangla, locale } = useLocale();
@@ -28,15 +38,31 @@ export default function AdminRefundsPage() {
   const [selectedItem, setSelectedItem] = useState<RefundRequestItem | null>(null);
   const [processing, setProcessing] = useState(false);
 
-  const [requests, setRequests, loadState] = useLiveData<RefundRequestItem[]>(
-    (client) => listRefundRequests(client, { status: filter }),
+  const [page, setPage] = useState(0);
+  const [{ items: requests, hasMore }, , loadState] = useLiveData<Page<RefundRequestItem>>(
+    async (client) =>
+      // One more than a page, to know whether another follows
+      toPage(
+        await listRefundRequests(client, {
+          status: filter,
+          limit: PAGE_SIZE + 1,
+          offset: page * PAGE_SIZE,
+        }),
+        PAGE_SIZE
+      ),
     {
-      empty: [],
+      empty: { items: [], hasMore: false },
       sample: () =>
-        demoState().refunds.filter((row) => filter === 'all' || row.refund_status === filter),
-      deps: [filter],
+        toPage(
+          demoState()
+            .refunds.filter((row) => filter === 'all' || row.refund_status === filter)
+            .slice(page * PAGE_SIZE),
+          PAGE_SIZE
+        ),
+      deps: [filter, page],
     }
   );
+  useStepBack(loadState.status, requests.length, page, setPage);
 
   const handleAction = async (action: RefundAction, adminNote: string) => {
     if (!selectedItem) return;
@@ -56,9 +82,7 @@ export default function AdminRefundsPage() {
       } else {
         updateDemoRow(demoState().refunds, selectedItem.id, change);
       }
-      setRequests((prev) =>
-        prev.map((item) => (item.id === selectedItem.id ? { ...item, ...change } : item))
-      );
+      loadState.reload();
 
       showToast({
         type: 'success',
@@ -104,7 +128,10 @@ export default function AdminRefundsPage() {
       <FilterTabs
         label={isBangla ? 'অবস্থা' : 'Status'}
         value={filter}
-        onChange={setFilter}
+        onChange={(value) => {
+          setPage(0);
+          setFilter(value);
+        }}
         options={(['all', 'requested', 'processed', 'rejected'] as const).map((value) => ({
           value,
           label: statusLabel(value),
@@ -188,6 +215,7 @@ export default function AdminRefundsPage() {
             })}
           </div>
         )}
+        <PagerButtons page={page} hasMore={hasMore} onChange={setPage} />
       </LoadGate>
 
       {/* Action Modal */}

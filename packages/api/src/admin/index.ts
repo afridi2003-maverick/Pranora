@@ -265,6 +265,7 @@ export async function verifyRoleRequest(
   params: VerifyRoleParams
 ): Promise<void> {
   const { userId, role, action, adminId } = params;
+  const reason = params.note?.trim();
   const newStatus: VerificationStatus = action === 'approve' ? 'verified' : 'rejected';
 
   const { error } = await client
@@ -298,10 +299,14 @@ export async function verifyRoleRequest(
         : `❌ ${roleEn} Verification Rejected`,
       body_bn: isApproved
         ? `অভিনন্দন! আপনার ${roleBn} ভূমিকা প্রশাসক কর্তৃক যাচাই করা হয়েছে।`
-        : `আপনার ${roleBn} ভেরিফিকেশন অনুরোধ প্রত্যাখ্যাত হয়েছে। আরও তথ্যের জন্য যোগাযোগ করুন।`,
+        : reason
+          ? `আপনার ${roleBn} ভেরিফিকেশন অনুরোধ প্রত্যাখ্যাত হয়েছে। কারণ: ${reason}`
+          : `আপনার ${roleBn} ভেরিফিকেশন অনুরোধ প্রত্যাখ্যাত হয়েছে। আরও তথ্যের জন্য যোগাযোগ করুন।`,
       body_en: isApproved
         ? `Congratulations! Your ${roleEn} role has been verified by an admin.`
-        : `Your ${roleEn} verification request was rejected. Please contact support for more info.`,
+        : reason
+          ? `Your ${roleEn} verification request was rejected. Reason: ${reason}`
+          : `Your ${roleEn} verification request was rejected. Please contact support for more info.`,
     },
     channels: ['in_app'],
   }).catch((err) => console.error('Verification notice was not sent', err));

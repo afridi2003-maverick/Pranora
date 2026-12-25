@@ -10,6 +10,7 @@ import React, { useState } from 'react';
 import { formatDateTime, formatNumber, useLocale } from '@pranora/i18n';
 import { Button, Card, Chip, Modal } from '@pranora/ui';
 import {
+  getModerationQueueCount,
   listContentReports,
   moderateContent,
   type ContentReportItem,
@@ -18,7 +19,9 @@ import {
 import type { ModerationStatus, ReportTarget } from '@pranora/types';
 import { useSession } from '../../../../hooks/useSession';
 import { useLiveData } from '../../../../hooks/useLiveData';
+import { useStepBack } from '../../../../hooks/useStepBack';
 import { EmptyState, FilterTabs, PageHeading } from '../../../../components/dashboard';
+import { PagerButtons } from '../../../../features/provider/PagerButtons';
 import { LoadGate } from '../../../../components/LoadGate';
 import { useToast } from '../../../../components/ToastProvider';
 import { demoState, updateDemoRow } from '../../../../lib/demoAdmin';
@@ -45,17 +48,69 @@ const REASON_LABELS: Record<
   other: { bn: 'অন্যান্য', en: 'Other', type: 'neutral' },
 };
 
+const PAGE_SIZE = 20;
+
+interface ModerationData {
+  reports: ContentReportItem[];
+  hasMore: boolean;
+  /** Every report by status, whatever the filters show. */
+  counts: Awaited<ReturnType<typeof getModerationQueueCount>>;
+}
+
 export default function AdminModerationPage() {
   const { locale } = useLocale();
   const isBn = locale === 'bn';
   const { supabase, isLive } = useSession();
 
-  const [reports, setReports, loadState] = useLiveData<ContentReportItem[]>(
-    async (client) => (await listContentReports(client)).reports,
-    { empty: [], sample: () => [...demoState().reports] }
-  );
   const [statusTab, setStatusTab] = useState<ModerationStatus | 'all'>('open');
   const [targetFilter, setTargetFilter] = useState<ReportTarget | 'all'>('all');
+  const [page, setPage] = useState(0);
+  const [{ reports, hasMore, counts }, , loadState] = useLiveData<ModerationData>(
+    async (client) => {
+      const [found, counts] = await Promise.all([
+        listContentReports(client, {
+          status: statusTab,
+          targetType: targetFilter,
+          limit: PAGE_SIZE,
+          offset: page * PAGE_SIZE,
+        }),
+        getModerationQueueCount(client),
+      ]);
+      return {
+        reports: found.reports,
+        hasMore: found.count > (page + 1) * PAGE_SIZE,
+        counts,
+      };
+    },
+    {
+      empty: {
+        reports: [],
+        hasMore: false,
+        counts: { open: 0, actioned: 0, dismissed: 0, total: 0 },
+      },
+      sample: () => {
+        const all = demoState().reports;
+        const matching = all.filter(
+          (r) =>
+            (statusTab === 'all' || r.status === statusTab) &&
+            (targetFilter === 'all' || r.target_type === targetFilter)
+        );
+        const having = (status: ModerationStatus) => all.filter((r) => r.status === status).length;
+        return {
+          reports: matching.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE),
+          hasMore: matching.length > (page + 1) * PAGE_SIZE,
+          counts: {
+            open: having('open'),
+            actioned: having('actioned'),
+            dismissed: having('dismissed'),
+            total: all.length,
+          },
+        };
+      },
+      deps: [statusTab, targetFilter, page],
+    }
+  );
+  useStepBack(loadState.status, reports.length, page, setPage);
   const [selectedReport, setSelectedReport] = useState<ContentReportItem | null>(null);
   const [actionType, setActionType] = useState<ModerationAction>('removed');
   const [moderatorNotes, setModeratorNotes] = useState('');
@@ -67,15 +122,6 @@ export default function AdminModerationPage() {
     addToast({ type: kind === 'error' ? 'warning' : kind, message });
 
   const count = (value: number) => formatNumber(value, locale);
-  const openCount = reports.filter((r) => r.status === 'open').length;
-  const actionedCount = reports.filter((r) => r.status === 'actioned').length;
-  const dismissedCount = reports.filter((r) => r.status === 'dismissed').length;
-
-  const filteredReports = reports.filter((r) => {
-    if (statusTab !== 'all' && r.status !== statusTab) return false;
-    if (targetFilter !== 'all' && r.target_type !== targetFilter) return false;
-    return true;
-  });
 
   function openActionModal(report: ContentReportItem, action: ModerationAction) {
     setSelectedReport(report);
@@ -107,9 +153,7 @@ export default function AdminModerationPage() {
         resolved_at: new Date().toISOString(),
       };
       if (!isLive) updateDemoRow(demoState().reports, selectedReport.id, change);
-      setReports((prev) =>
-        prev.map((report) => (report.id === selectedReport.id ? { ...report, ...change } : report))
-      );
+      loadState.reload();
 
       showToast(
         actionType === 'dismissed'
@@ -143,25 +187,31 @@ export default function AdminModerationPage() {
         <FilterTabs
           label={isBn ? 'অবস্থা' : 'Status'}
           value={statusTab}
-          onChange={setStatusTab}
+          onChange={(value) => {
+            setPage(0);
+            setStatusTab(value);
+          }}
           options={[
-            { value: 'open', label: `${isBn ? 'অপেক্ষমাণ' : 'Open'} (${count(openCount)})` },
+            { value: 'open', label: `${isBn ? 'অপেক্ষমাণ' : 'Open'} (${count(counts.open)})` },
             {
               value: 'actioned',
-              label: `${isBn ? 'ব্যবস্থা নেওয়া' : 'Action taken'} (${count(actionedCount)})`,
+              label: `${isBn ? 'ব্যবস্থা নেওয়া' : 'Action taken'} (${count(counts.actioned)})`,
             },
             {
               value: 'dismissed',
-              label: `${isBn ? 'বাতিল' : 'Dismissed'} (${count(dismissedCount)})`,
+              label: `${isBn ? 'বাতিল' : 'Dismissed'} (${count(counts.dismissed)})`,
             },
-            { value: 'all', label: `${isBn ? 'সব' : 'All'} (${count(reports.length)})` },
+            { value: 'all', label: `${isBn ? 'সব' : 'All'} (${count(counts.total)})` },
           ]}
         />
         <label className="flex max-w-xs flex-col gap-1 text-sm font-medium text-content-secondary">
           {isBn ? 'কী নিয়ে রিপোর্ট' : 'What was reported'}
           <select
             value={targetFilter}
-            onChange={(e) => setTargetFilter(e.target.value as ReportTarget | 'all')}
+            onChange={(e) => {
+              setPage(0);
+              setTargetFilter(e.target.value as ReportTarget | 'all');
+            }}
             className="min-h-[48px] rounded-xl border border-stroke-medium bg-app-card px-3 text-base text-content-primary"
           >
             <option value="all">{isBn ? 'সবকিছু' : 'Everything'}</option>
@@ -176,11 +226,11 @@ export default function AdminModerationPage() {
 
       {/* Content Reports List */}
       <LoadGate state={loadState}>
-        {filteredReports.length === 0 ? (
+        {reports.length === 0 ? (
           <EmptyState title={isBn ? 'এখানে কোনো রিপোর্ট নেই' : 'No reports here'} />
         ) : (
           <div className="space-y-4">
-            {filteredReports.map((report) => {
+            {reports.map((report) => {
               const reasonMeta = REASON_LABELS[report.reason] || REASON_LABELS.other;
 
               return (
@@ -275,6 +325,7 @@ export default function AdminModerationPage() {
             })}
           </div>
         )}
+        <PagerButtons page={page} hasMore={hasMore} onChange={setPage} />
       </LoadGate>
 
       {/* Moderation Confirmation Modal */}
