@@ -311,7 +311,7 @@ flowchart TD
   UNS -- Yes --> HUMAN[Call the clinic / contact support]
 ```
 
-Never shows a diagnosis, medicine name or dose; never asks for password, OTP or payment info.
+Shows possible causes only, never a confirmed diagnosis, a recommended medicine or a dose; never asks for password, OTP or payment info.
 
 ---
 

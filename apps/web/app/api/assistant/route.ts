@@ -1,0 +1,62 @@
+import { NextRequest, NextResponse } from 'next/server';
+import {
+  cleanAssessment,
+  evaluateUserMessageGuardrails,
+  getServiceLinks,
+  removeUnsafeAdvice,
+  type AssistantAnswer,
+} from '@pranora/api';
+import { AssistantRequestSchema } from '@pranora/validation';
+import { badRequest, readJsonObject, requireAuth } from '../../../lib/adminAuth';
+import { askAssistant, isAssistantReady } from '../../../lib/assistantModel';
+import { takeRequestSlot } from '../../../lib/rateLimit';
+
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
+export const maxDuration = 60;
+
+const DAY = 86_400;
+
+/** Tells the chat whether photos and AI answers are switched on. */
+export async function GET() {
+  return NextResponse.json({ ready: isAssistantReady() }, { headers: { 'Cache-Control': 'no-store' } });
+}
+
+export async function POST(req: NextRequest) {
+  const auth = await requireAuth(req);
+  if (auth instanceof NextResponse) return auth;
+  if (!isAssistantReady()) return badRequest('The AI service is not set up yet.', 503);
+  if (Number(req.headers.get('content-length') ?? 0) > 4_000_000) return badRequest('The photo is too large.', 413);
+
+  const parsed = AssistantRequestSchema.safeParse(await readJsonObject(req));
+  if (!parsed.success) return badRequest('Invalid message.');
+  const request = parsed.data;
+
+  // Every answer costs money, so there is a limit per person and one for the whole site
+  const user = auth.user.id;
+  const wait =
+    (await takeRequestSlot('assistant', user, 15, 600)) ||
+    (await takeRequestSlot('assistant-day', user, 60, DAY)) ||
+    (request.photo ? await takeRequestSlot('assistant-photo', user, 30, DAY) : 0) ||
+    (await takeRequestSlot('assistant-all', 'site', 500, DAY));
+  if (wait > 0) return badRequest('Too many questions. Please try again later.', 429);
+
+  const answer = await askAssistant(request);
+  const reply = removeUnsafeAdvice(answer?.reply ?? '');
+  if (!answer || !reply) return badRequest('The AI service did not answer.', 502);
+
+  const assessment = answer.assessment && cleanAssessment(answer.assessment);
+  // Written emergency signs count even if the model saw it more mildly
+  const emergency =
+    assessment?.urgency === 'emergency' || evaluateUserMessageGuardrails(request.text, request.locale).emergency;
+  if (assessment && emergency) assessment.urgency = 'emergency';
+
+  const body: AssistantAnswer = {
+    reply,
+    assessment,
+    emergency,
+    showClinics: answer.showClinics || assessment?.urgency === 'vet_soon',
+    links: getServiceLinks(answer.topics, request.locale),
+  };
+  return NextResponse.json(body, { headers: { 'Cache-Control': 'no-store' } });
+}

@@ -4,6 +4,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { useLocale } from '@pranora/i18n';
 import {
   CalendarCheck,
+  Camera,
   Check,
   LayoutGrid,
   Mic,
@@ -16,12 +17,14 @@ import {
   Stethoscope,
   Switch,
   Syringe,
+  X,
   type LucideIcon,
 } from '@pranora/ui';
-import type { PetRow, AIMessageRow, AIConversationRow } from '@pranora/api';
+import type { PetRow, AIMessageRow, AIConversationRow, AssistantAnswer } from '@pranora/api';
 import { generateAssistantReply, getNearbyClinics, buildPetContextInfo, formatVoiceDuration } from '@pranora/api';
 import { AssistantAvatar, ChatMessage, splitReply } from './ChatMessage';
 import { useSpeaker } from './useSpeaker';
+import { readPhoto } from '../provider/readPhoto';
 import { useSession } from '../../hooks/useSession';
 import { useToast } from '../../components/ToastProvider';
 import { getCurrentCoords, DHAKA_CENTER } from '../../lib/geolocation';
@@ -46,7 +49,7 @@ export function AIChat({
   initialMessages = [],
 }: AIChatProps) {
   const { t, locale, isBangla } = useLocale();
-  const { supabase, isLive } = useSession();
+  const { supabase, isLive, authFetch } = useSession();
   const { showToast } = useToast();
 
   const [selectedPet, setSelectedPet] = useState<PetRow | null>(initialSelectedPet ?? pets[0] ?? null);
@@ -72,6 +75,13 @@ export function AIChat({
 
   const [inputContent, setInputContent] = useState('');
   const [isTyping, setIsTyping] = useState(false);
+  // Photos and AI answers need a signed-in person and an API key on the server
+  const [aiReady, setAiReady] = useState(false);
+  const [photo, setPhoto] = useState<string | null>(null);
+  const lastPhotoRef = useRef<string | null>(null);
+  const photoInputRef = useRef<HTMLInputElement>(null);
+  // Goes up with every new chat, so that a late answer does not land in the wrong one
+  const chatNumberRef = useRef(0);
   const [isRecording, setIsRecording] = useState(false);
   const [recordingSeconds, setRecordingSeconds] = useState(0);
   const recognitionRef = useRef<any>(null);
@@ -84,6 +94,18 @@ export function AIChat({
   useEffect(() => {
     messagesRef.current = messages;
   }, [messages]);
+
+  useEffect(() => {
+    if (!isLive) return;
+    let current = true;
+    fetch('/api/assistant')
+      .then((res) => res.json())
+      .then((body) => current && setAiReady(body.ready === true))
+      .catch(() => {}); // the built-in answers still work
+    return () => {
+      current = false;
+    };
+  }, [isLive]);
 
   // Scrolls only the message list, never the page. A new answer starts with the question above it.
   useEffect(() => {
@@ -168,7 +190,7 @@ export function AIChat({
           receivedTranscriptRef.current = true;
           setIsRecording(false);
           clearVoiceTimer();
-          handleSendMessage(transcript, true);
+          void sendRef.current(transcript, true);
         }
       };
 
@@ -254,99 +276,144 @@ export function AIChat({
     }
   };
 
-  const handleSendMessage = (textToSend?: string, isVoice: boolean = false) => {
-    const rawText = (textToSend ?? inputContent).trim();
+  const pickPhoto = async (file: File | undefined) => {
+    if (!file) return;
+    try {
+      setPhoto(await readPhoto(file));
+      inputRef.current?.focus();
+    } catch {
+      showToast({ type: 'emergency', message: t('ai:photoUnreadable') });
+    }
+  };
+
+  const newMessage = (message: Pick<AIMessageRow, 'role' | 'content'> & Partial<AIMessageRow>): AIMessageRow => ({
+    id: `${message.role}-${crypto.randomUUID()}`,
+    conversation_id: 'conv-active',
+    is_voice: false,
+    emergency_flag: false,
+    handoff_flag: false,
+    proposed_booking: null,
+    created_at: new Date().toISOString(),
+    ...message,
+  });
+
+  const addAnswer = (message: AIMessageRow) => {
+    setMessages((prev) => [...prev, message]);
+    if (isLive) void addClinics(message);
+    if (message.is_voice) speakText(splitReply(message.content).body, message.id);
+  };
+
+  /** Asks the AI on our server. Null means it could not answer. */
+  const askServer = async (text: string, newPhoto: string | null): Promise<AssistantAnswer | null> => {
+    if (newPhoto) lastPhotoRef.current = newPhoto;
+    const pet = sharePetContext && selectedPet ? buildPetContextInfo(selectedPet) : null;
+    const history = messagesRef.current
+      .filter((m) => !/^(msg-)?welcome/.test(m.id))
+      .slice(-8)
+      .map((m) => ({
+        role: m.role === 'user' ? 'user' : 'assistant',
+        text: [m.content, ...(m.assessment?.observations ?? []), ...(m.assessment?.causes.map((c) => c.name) ?? [])]
+          .join('\n')
+          .slice(0, 1500),
+      }));
+    while (history[0]?.role === 'assistant') history.shift();
+    try {
+      const res = await authFetch('/api/assistant', {
+        method: 'POST',
+        body: JSON.stringify({
+          text,
+          locale: locale === 'en' ? 'en' : 'bn',
+          photo: lastPhotoRef.current?.split(',')[1] ?? null,
+          photoIsNew: newPhoto !== null,
+          pet: pet?.species ? { species: pet.species, ageMonths: pet.age_months ?? null } : null,
+          history,
+        }),
+      });
+      return res.ok ? ((await res.json()) as AssistantAnswer) : null;
+    } catch {
+      return null;
+    }
+  };
+
+  const handleSendMessage = async (textToSend?: string, isVoice: boolean = false) => {
+    const sentPhoto = photo;
+    const rawText = (textToSend ?? inputContent).trim() || (sentPhoto ? t('ai:photoQuestion') : '');
     if (!rawText || isTyping) return;
     const text = rawText.slice(0, 1500);
 
-    const userMessage: AIMessageRow = {
-      id: `user-${Date.now()}`,
-      conversation_id: 'conv-active',
-      role: 'user',
-      content: text,
-      is_voice: isVoice,
-      emergency_flag: false,
-      handoff_flag: false,
-      emergency_clinics: null,
-      proposed_booking: null,
-      handoff_data: null,
-      created_at: new Date().toISOString(),
-    };
-
-    setMessages((prev) => [...prev, userMessage]);
-    if (!textToSend) {
-      setInputContent('');
-    }
+    const chatNumber = chatNumberRef.current;
+    const isCurrentChat = () => chatNumberRef.current === chatNumber;
+    setMessages((prev) => [...prev, newMessage({ role: 'user', content: text, is_voice: isVoice, photo: sentPhoto })]);
+    if (!textToSend) setInputContent('');
+    setPhoto(null);
     setIsTyping(true);
 
-    // Generate AI response with guardrail checks, consent-based pet context & booking logic
-    setTimeout(() => {
-      try {
-        const petContext =
-          sharePetContext && selectedPet ? buildPetContextInfo(selectedPet) : null;
+    try {
+      // The built-in answer finds emergencies at once and is the backup when the AI cannot answer
+      const pendingBooking =
+        [...messagesRef.current].reverse().find((m) => m.proposed_booking?.status === 'pending_confirmation')
+          ?.proposed_booking ?? null;
+      const builtIn = generateAssistantReply(
+        text,
+        locale === 'en' ? 'en' : 'bn',
+        sharePetContext && selectedPet ? buildPetContextInfo(selectedPet) : null,
+        pendingBooking,
+        isLive
+      );
+      const builtInMessage = newMessage({ role: 'assistant', is_voice: isVoice, ...builtIn });
 
-        const lastPendingBooking =
-          messagesRef.current
-            .slice()
-            .reverse()
-            .find(
-              (m) =>
-                m.proposed_booking &&
-                m.proposed_booking.status === 'pending_confirmation'
-            )?.proposed_booking ?? null;
-
-        const reply = generateAssistantReply(
-          text,
-          locale === 'en' ? 'en' : 'bn',
-          petContext,
-          lastPendingBooking,
-          isLive
-        );
-
-        const assistantMessage: AIMessageRow = {
-          id: `ai-${Date.now()}`,
-          conversation_id: 'conv-active',
-          role: 'assistant',
-          content: reply.content,
-          is_voice: isVoice,
-          emergency_flag: reply.emergency_flag,
-          handoff_flag: reply.handoff_flag,
-          emergency_clinics: reply.emergency_clinics ?? null,
-          proposed_booking: reply.proposed_booking ?? null,
-          handoff_data: reply.handoff_data ?? null,
-          links: reply.links ?? null,
-          created_at: new Date().toISOString(),
-        };
-
-        setMessages((prev) => [...prev, assistantMessage]);
-        if (isLive) void addClinics(assistantMessage);
-
-        if (isVoice) {
-          speakText(splitReply(reply.content).body, assistantMessage.id);
-        }
-      } catch {
-        const fallbackMsg: AIMessageRow = {
-          id: `ai-err-${Date.now()}`,
-          conversation_id: 'conv-active',
-          role: 'assistant',
-          content: t('ai:errorReply'),
-          is_voice: false,
-          emergency_flag: false,
-          handoff_flag: true,
-          emergency_clinics: null,
-          proposed_booking: null,
-          handoff_data: null,
-          created_at: new Date().toISOString(),
-        };
-        setMessages((prev) => [...prev, fallbackMsg]);
-      } finally {
-        setIsTyping(false);
+      const wantsVet = text === t('ai:promptHandoff');
+      if (!aiReady || wantsVet || (builtIn.emergency_flag && !sentPhoto)) {
+        await new Promise((resolve) => setTimeout(resolve, 450));
+        if (!isCurrentChat()) return;
+        addAnswer(builtInMessage);
+        return;
       }
-    }, 450);
+
+      // With a photo, the emergency steps come first and what the photo shows follows
+      if (builtIn.emergency_flag) addAnswer(builtInMessage);
+
+      const answer = await askServer(text, sentPhoto);
+      if (!isCurrentChat()) return;
+      if (answer) {
+        const alreadyWarned = builtIn.emergency_flag;
+        addAnswer(
+          newMessage({
+            role: 'assistant',
+            content: answer.reply,
+            is_voice: isVoice && !alreadyWarned,
+            assessment: answer.assessment,
+            links: answer.links,
+            emergency_flag: answer.emergency && !alreadyWarned,
+            handoff_flag: answer.showClinics && !answer.emergency,
+            handoff_data: answer.showClinics && !answer.emergency ? { reason: 'uncertain', clinics: [] } : null,
+          })
+        );
+      } else if (sentPhoto) {
+        addAnswer(newMessage({ role: 'assistant', content: t('ai:photoFailed') }));
+      } else {
+        addAnswer(builtInMessage);
+      }
+    } catch {
+      if (!isCurrentChat()) return;
+      addAnswer(newMessage({ role: 'assistant', content: t('ai:errorReply'), handoff_flag: true }));
+    } finally {
+      if (isCurrentChat()) setIsTyping(false);
+    }
   };
+
+  // Speech ends after later renders, so it needs the newest version of the function
+  const sendRef = useRef(handleSendMessage);
+  useEffect(() => {
+    sendRef.current = handleSendMessage;
+  });
 
   const startNewChat = () => {
     speaker.stop();
+    chatNumberRef.current += 1;
+    setIsTyping(false);
+    setPhoto(null);
+    lastPhotoRef.current = null;
     setMessages((prev) => [
       {
         ...prev[0]!,
@@ -388,7 +455,7 @@ export function AIChat({
         </div>
         <button
           type="button"
-          onClick={() => handleSendMessage(t('ai:promptHandoff'))}
+          onClick={() => void handleSendMessage(t('ai:promptHandoff'))}
           disabled={isTyping}
           aria-label={t('ai:quickHandoffBtn')}
           title={t('ai:quickHandoffBtn')}
@@ -401,7 +468,6 @@ export function AIChat({
           <button
             type="button"
             onClick={startNewChat}
-            disabled={isTyping}
             aria-label={t('ai:newChat')}
             title={t('ai:newChat')}
             className={HEADER_BUTTON}
@@ -460,12 +526,25 @@ export function AIChat({
           <div className="mx-auto flex min-h-full max-w-2xl flex-col justify-center">
             <h2 className="text-2xl font-bold text-content-primary">{t('ai:startTitle')}</h2>
             <p className="mt-1 text-base text-content-secondary">{t('ai:startHint')}</p>
+            {aiReady && <p className="mt-1 text-sm text-content-secondary">{t('ai:aiNotice')}</p>}
             <ul className="mt-5 grid gap-2 sm:grid-cols-2">
+              {aiReady && (
+                <li className="sm:col-span-2">
+                  <button
+                    type="button"
+                    onClick={() => photoInputRef.current?.click()}
+                    className="flex min-h-[56px] w-full items-center gap-3 rounded-2xl border border-stroke-active bg-app-tinted px-4 py-3 text-left text-base font-semibold text-content-primary transition-colors hover:bg-app-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+                  >
+                    <Camera className="h-5 w-5 shrink-0 text-accent" aria-hidden="true" />
+                    {t('ai:photoStart')}
+                  </button>
+                </li>
+              )}
               {suggestions.map(({ icon: Icon, text }) => (
                 <li key={text}>
                   <button
                     type="button"
-                    onClick={() => handleSendMessage(text)}
+                    onClick={() => void handleSendMessage(text)}
                     className="flex min-h-[56px] w-full items-center gap-3 rounded-2xl border border-stroke-subtle bg-app-elevated px-4 py-3 text-left text-base font-medium text-content-primary transition-colors hover:border-stroke-active focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus sm:h-full"
                   >
                     <Icon
@@ -489,7 +568,7 @@ export function AIChat({
                     isLive={isLive}
                     isPlaying={speaker.playingId === m.id}
                     onSpeak={speakText}
-                    onAnswer={(text) => handleSendMessage(text)}
+                    onAnswer={(text) => void handleSendMessage(text)}
                   />
                 </div>
               ))}
@@ -514,6 +593,31 @@ export function AIChat({
 
       {/* Input. The round button sends when there is text, and listens when there is none. */}
       <div className="border-t border-stroke-subtle p-3 sm:px-6 sm:py-4">
+        <input
+          ref={photoInputRef}
+          type="file"
+          accept="image/*"
+          hidden
+          onChange={(e) => {
+            void pickPhoto(e.target.files?.[0]);
+            e.target.value = ''; // so the same photo can be picked again
+          }}
+        />
+        {photo && (
+          <div className="mb-3 flex items-center gap-3">
+            <img src={photo} alt={t('ai:photoChosen')} className="h-16 w-16 shrink-0 rounded-xl object-cover" />
+            <p className="min-w-0 flex-1 text-sm text-content-secondary">{t('ai:photoNotice')}</p>
+            <button
+              type="button"
+              onClick={() => setPhoto(null)}
+              aria-label={t('ai:photoRemove')}
+              title={t('ai:photoRemove')}
+              className={HEADER_BUTTON}
+            >
+              <X className="h-5 w-5" aria-hidden="true" />
+            </button>
+          </div>
+        )}
         {isRecording ? (
           <div className="flex items-center gap-3 rounded-[28px] bg-danger-soft pl-5">
             <span className="h-3 w-3 shrink-0 rounded-full bg-emergency-600 motion-safe:animate-pulse" />
@@ -535,10 +639,22 @@ export function AIChat({
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              handleSendMessage();
+              void handleSendMessage();
             }}
             className="flex items-end gap-2"
           >
+            {aiReady && (
+              <button
+                type="button"
+                onClick={() => photoInputRef.current?.click()}
+                disabled={isTyping}
+                aria-label={t('ai:photoAdd')}
+                title={t('ai:photoAdd')}
+                className={`${ROUND_BUTTON} -mr-1 -ml-1 text-accent hover:bg-app-elevated`}
+              >
+                <Camera className="h-6 w-6" aria-hidden="true" />
+              </button>
+            )}
             <label htmlFor="ai-question" className="sr-only">
               {t('ai:placeholder')}
             </label>
@@ -553,13 +669,13 @@ export function AIChat({
                 // Shift+Enter adds a line. Enter that picks a word in a Bangla keyboard does not send.
                 if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
                   e.preventDefault();
-                  handleSendMessage();
+                  void handleSendMessage();
                 }
               }}
               placeholder={t('ai:placeholder')}
               className="max-h-36 min-h-[56px] min-w-0 flex-1 resize-none rounded-[28px] border border-stroke-medium bg-app-bg px-5 py-3.5 text-base text-content-primary placeholder:text-content-secondary focus:border-stroke-active focus:outline-none focus:ring-2 focus:ring-stroke-focus"
             />
-            {hasText ? (
+            {hasText || photo ? (
               <button
                 type="submit"
                 disabled={isTyping}

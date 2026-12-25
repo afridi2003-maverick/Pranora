@@ -46,7 +46,7 @@ The same feature usually has a folder with the same name in `apps/web/features`,
 
 - The emergency button is always reachable on Home and Map.
 - Only verified providers are public. Map results are also shown as a list.
-- AI never diagnoses, names a medicine or dose, or decides an adoption.
+- AI may list possible causes. It never confirms a diagnosis, recommends a medicine, gives a dose or decides an adoption.
 - People decide adoptions; only vets write medical records.
 
 ## Third-party skills

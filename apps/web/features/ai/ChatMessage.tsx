@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useLocale } from '@pranora/i18n';
 import { ArrowRight, MapPin, Mic, PawPrint, Siren, Square, Volume2 } from '@pranora/ui';
 import type { AIMessageRow } from '@pranora/api';
+import { AssessmentCard } from './AssessmentCard';
 import { BookingCard, EmergencyClinics, HandoffCard } from './ChatCards';
 
 /** Replies are shared with the mobile app and carry emoji. The web shows icons instead. */
@@ -58,6 +59,9 @@ export function ChatMessage({ message, isLive, isPlaying, onSpeak, onAnswer }: C
               {t('ai:voiceBadge')}
             </span>
           )}
+          {message.photo && (
+            <img src={message.photo} alt={t('ai:photoSent')} className="mb-2 max-h-64 w-full rounded-2xl object-cover" />
+          )}
           <p className="whitespace-pre-wrap break-words">{message.content}</p>
         </div>
       </div>
@@ -91,6 +95,8 @@ export function ChatMessage({ message, isLive, isPlaying, onSpeak, onAnswer }: C
         )}
 
         {text && <p className="whitespace-pre-wrap break-words text-base text-content-primary">{text}</p>}
+
+        {message.assessment && <AssessmentCard assessment={message.assessment} />}
 
         {urgent && (
           <>

@@ -18,7 +18,7 @@
       },
       "sharing": {
         "title": "4. Data Sharing & Third Parties",
-        "content": "We share your information with licensed clinics and verified rescuers only as necessary to fulfill appointments and rescue responses. We do not sell your personal data. Secure payment processing is handled through certified gateways (such as SSLCommerz)."
+        "content": "We share your information with licensed clinics and verified rescuers only as necessary to fulfill appointments and rescue responses. We do not sell your personal data. Secure payment processing is handled through certified gateways (such as SSLCommerz). Questions and photos you send to the AI assistant are processed by Anthropic, an AI company outside Bangladesh, which may keep them for a limited time. We remove phone numbers, email addresses and photo locations first."
       },
       "security": {
         "title": "5. Data Security & Your Rights",
