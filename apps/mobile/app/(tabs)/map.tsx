@@ -30,8 +30,11 @@ import {
   RADIUS_TIERS_KM,
   saveNearbyCache,
   getNearbyCache,
+  getNearbyRespondersWithFallback,
+  type NearbyResponder,
 } from '@pranora/api';
 import { Modal } from 'react-native';
+import { useSession } from '../../hooks/useSession';
 
 const { height: SCREEN_HEIGHT } = Dimensions.get('window');
 const DEFAULT_DHAKA_COORDS = { lat: 23.7465, lng: 90.3752 }; // Dhanmondi
@@ -55,6 +58,7 @@ export default function MobileMapScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ emergency?: string }>();
   const { isBangla } = useLocale();
+  const { supabase, isAuthenticated } = useSession();
   const mapRef = useRef<MapView | null>(null);
 
   // Location & Filter state
@@ -111,6 +115,10 @@ export default function MobileMapScreen() {
   const [selectedClinicId, setSelectedClinicId] = useState<string | null>(null);
   const [bottomSheetExpanded, setBottomSheetExpanded] = useState(false);
   const [isOffline, setIsOffline] = useState(false);
+
+  // Rescue responder overlay (MAP P3) — authenticated only
+  const [showResponders, setShowResponders] = useState(false);
+  const [responders, setResponders] = useState<NearbyResponder[]>([]);
 
   useEffect(() => {
     let active = true;
@@ -224,6 +232,30 @@ export default function MobileMapScreen() {
       active = false;
     };
   }, []);
+
+  // MAP P3: load opt-in rescue responders when the overlay is on (signed-in only).
+  useEffect(() => {
+    if (!showResponders || !isAuthenticated) {
+      setResponders([]);
+      return;
+    }
+    let active = true;
+    (async () => {
+      try {
+        const result = await getNearbyRespondersWithFallback(
+          { lat: userCoords.lat, lng: userCoords.lng, radiusM: radiusKm * 1000 },
+          supabase ?? null
+        );
+        if (active) setResponders(result);
+      } catch (err) {
+        console.error('Failed to load responders:', err);
+        if (active) setResponders([]);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [showResponders, isAuthenticated, userCoords, radiusKm, supabase]);
 
   // Keep the map centred on the active location / radius.
   useEffect(() => {
@@ -378,6 +410,22 @@ export default function MobileMapScreen() {
             </TouchableOpacity>
           ))}
 
+          {/* MAP P3: Rescue responder overlay toggle (authenticated only) */}
+          {isAuthenticated && (
+            <TouchableOpacity
+              onPress={() => setShowResponders((p) => !p)}
+              className={`px-2.5 py-1 rounded-full border flex-row items-center gap-1 ${
+                showResponders ? 'bg-teal-600 border-teal-600' : 'bg-gray-100 border-gray-200'
+              }`}
+            >
+              <Text className="text-[10px]">🚑</Text>
+              <Text className={`text-[11px] ${showResponders ? 'text-white font-bold' : 'text-gray-700'}`}>
+                {isBangla ? 'উদ্ধারকারী' : 'Responders'}
+                {showResponders && responders.length > 0 ? ` (${responders.length})` : ''}
+              </Text>
+            </TouchableOpacity>
+          )}
+
           <TouchableOpacity
             onPress={() => setFilterOpenNow((p) => !p)}
             className={`px-2.5 py-1 rounded-full border ${
@@ -474,6 +522,18 @@ export default function MobileMapScreen() {
               />
             );
           })}
+
+          {/* MAP P3: responder markers — approximate (~1 km) area, no address/phone */}
+          {showResponders &&
+            responders.map((r) => (
+              <Marker
+                key={r.rescuer_id}
+                coordinate={{ latitude: r.lat, longitude: r.lng }}
+                pinColor="#0d9488"
+                title={r.display_name ?? (isBangla ? 'উদ্ধারকারী' : 'Responder')}
+                description={`${(r.distance_meters / 1000).toFixed(1)} ${isBangla ? 'কিমি (আনুমানিক)' : 'km (approx)'}`}
+              />
+            ))}
         </MapView>
 
         {/* GPS Re-center FAB */}
