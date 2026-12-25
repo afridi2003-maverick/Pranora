@@ -10,8 +10,8 @@ These rules apply to every contributor (human or AI). A short version lives in [
 2. **Emergency is always reachable** — never remove or hide the emergency button on Home and Map.
 3. **Map results must also be available as a list** (accessibility + low-end devices).
 4. Only **verified** providers appear on the public map and in search.
-5. Never present the AI assistant or tips as a diagnosis — always show "এটি চিকিৎসকের পরামর্শের বিকল্প নয় / This is not a substitute for a vet".
-6. **AI never**: diagnoses, names a medicine or dose, writes prescriptions, pretends to be human, says something is done before the system confirms it, or asks for passwords, OTPs or payment details. AI must never call adoption-decision RPCs.
+5. Never present the AI assistant or tips as a confirmed diagnosis — always show "এটি চিকিৎসকের পরামর্শের বিকল্প নয় / This is not a substitute for a vet".
+6. **AI never**: confirms a diagnosis (it may list possible causes, marked as such), recommends a medicine or gives a dose, writes prescriptions, pretends to be human, says something is done before the system confirms it, or asks for passwords, OTPs or payment details. AI must never call adoption-decision RPCs.
 7. **Humans decide adoptions** — approve/reject is always a human action. Diagnoses and prescriptions only by a qualified vet; medical records are written only by vets.
 8. **Location & phone privacy** — an animal's exact location and personal phone numbers are never shown publicly. Rescue locations are visible only to the reviewer, assigned rescuer and admins; adoption shows district/upazila only; lost & found (a rescue report type) is public only through the `lost_found_board` view (~1 km area, no phone). Strip EXIF/GPS from uploaded photos.
 9. **Call recording is off by default** and needs both participants' consent.
@@ -81,7 +81,7 @@ These rules apply to every contributor (human or AI). A short version lives in [
 
 - New logic needs unit tests; new RPC/RLS needs pgTAP tests.
 - Critical flows (OTP login, nearest vet, booking, rescue report → close, adoption apply → handover, payment) need E2E tests (Playwright web, Maestro app).
-- AI changes must pass the bn/en guardrail eval set (no diagnosis/dose, emergency detection, no fake confirmations).
+- AI changes must pass the bn/en guardrail eval set (no confirmed diagnosis, no medicine or dose, emergency detection, no fake confirmations).
 - Test on a low-end Android device (2–3 GB RAM) before release.
 
 ## 9. Performance Budgets

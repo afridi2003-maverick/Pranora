@@ -76,5 +76,6 @@ export {
   Send,
   Square,
   Volume2,
+  Camera,
   type LucideIcon,
 } from 'lucide-react';
