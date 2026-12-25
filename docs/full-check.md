@@ -1,0 +1,46 @@
+# Full check: known problems
+
+Checked on 25 December 2026, on branch `tain`. This covers the list of known problems only, not the whole software.
+
+How it was checked: by reading the code, by opening every page in demo mode in Chrome (Bangla, 360 px wide), and by running the migrations in an in-memory copy of the database with dummy users. The real database was never used.
+
+Severity: critical, high, medium, low. Status: **fixed**, **blocked** (what is needed is written below the table) or **not tested**. "Fixed earlier" means the problem was real once, but the code on `main` already solves it.
+
+## Results
+
+| # | Page or file | Steps | Expected | Actual | Severity | Status |
+|---|---|---|---|---|---|---|
+| 1 | `/onboarding/roles` | Sign in, press Apply on Rescuer or Veterinarian, send the form, reload | The application is saved and an admin sees it | A timer says "submitted". Nothing is saved, and the page never reads the person's real roles | critical | open |
+| 2 | Signup, menu, `/onboarding/roles` | Create an account | The person learns that rescuers, vets, shelters and shops can apply | Nothing mentions it. The page is only linked from a "no access" message | medium | open |
+| 3 | `/onboarding/roles` | Type a BVC or ID number in the form | The number reaches the admin | The number is thrown away. No table column a member may write holds it | medium | open |
+| 4 | `/provider/onboarding`, `/shelter/onboarding`, `/admin/verifications` | Register a clinic, then open its document as an admin | Upload a private file that an admin can open | Only a typed link is accepted. No private file storage exists, so "View document" stays disabled | high | open |
+| 5 | `/provider/prescription` | Issue a prescription, then change it | It is locked after it is issued | The page locks it. | high | fixed earlier |
+| 6 | Tables `medical_records`, `prescriptions` | As the vet who wrote it, update or delete an issued prescription through the API | Refused | The database allows it, so the lock is only on the page | high | open |
+| 7 | `/provider/prescription` | Add a medicine without a dosage and issue | A message on that row | The row is marked and nothing is sent | high | fixed earlier |
+| 8 | `/admin/payouts`, `/admin/refunds`, `/provider/bookings`, `/dashboard/doctor`, `/bookings` | Type a reference or reason, close, open the next item | An empty form | The form starts empty for each item | high | fixed earlier |
+| 9 | `/provider/bookings` | Press "Collect cash" | A question with the booking and amount first | It asks first | high | fixed earlier |
+| 10 | `/services/boarding`, `/services/grooming`, `/services/home-visit`, sitting and training booking | Open between midnight and 6 am in Dhaka | Tomorrow's date in Dhaka | Dates are worked out in UTC, so they are one day behind | medium | open |
+| 11 | Pet birthday check in `packages/validation/src/pets.ts` | Add a pet born today between midnight and 6 am | Accepted | Refused as a future date | low | open |
+| 12 | Mobile app: booking, services and health forms | Same as 10 | Dhaka date | UTC date | medium | open |
+| 13 | `/provider/schedule` | Save a day that ends before it starts, or with a capacity of 0 | A message naming the day | It is refused with a message | medium | fixed earlier |
+| 14 | `/admin/app-release` | Load the page while the request fails | An error with "Try again" | It is shown, and the form stays hidden | medium | fixed earlier |
+| 15 | Dialogs that report errors with a toast | Make a save fail while a dialog is open | The error is readable | To be checked in the browser | medium | open |
+| 16 | `/admin/users` | Type quickly while an old search is still loading | Only the newest result | Old answers are ignored | medium | fixed earlier |
+| 17 | `/admin/users`, `/admin/content`, `/superadmin/audit` | Remove the last item on the last page | The page before it opens | An empty list with "page 3 of 1" | medium | open |
+| 18 | `/admin/moderation` | Have more than 20 reports | All can be reached | Pages of 20, counted by the database | medium | fixed earlier |
+| 19 | `/provider/bookings` | Have more than 1000 bookings | All can be reached | Pages of 20 | medium | fixed earlier |
+| 20 | `/bookings` | Have more than 1000 bookings of your own | All are listed | The database stops at 1000 | low | open |
+| 21 | Doctor pages | Own two clinics | Choose which one to work with | Always the oldest clinic | medium | open |
+| 22 | `/admin/verifications`, role | Reject a role with a reason | The person can read the reason | It is sent in the notification | medium | fixed earlier |
+| 23 | `/admin/verifications`, document | Reject a document with a reason | The person can read the reason | It is saved, but nobody is told and no page shows it | medium | open |
+| 24 | `/onboarding/roles` | Apply again after a rejection | Possible | The database allows one row for each role and only admins may change it | medium | open |
+| 25 | `/dashboard/vendor/products` | Type in the product form, then press Escape or click outside | A question before it closes | It asks first and keeps the text | medium | fixed earlier |
+| 26 | `Modal` and `Toast` in `packages/ui` | Tab to the close button in Bangla | Bangla name, 48 px | English name, 32 px | medium | open |
+| 27 | Dialogs built by hand on 9 pages | Open one, press Tab and Escape | Focus stays inside, Escape closes | Focus stays on the page behind | medium | open |
+| 28 | 11 older pages | Use a screen reader on the fields | Every field has a name, ids are unique | Repeated ids and fields without a name | medium | open |
+| 29 | Older pages | Measure buttons and fields | At least 48 px | 16 to 46 px | medium | open |
+| 30 | Consumer dashboard | Open in Bangla | Bangla digits | Bangla digits | low | fixed earlier |
+| 31 | Adoption, clinics, map, services, training, sitting, invoice and other older pages | Open in Bangla | Bangla digits | "1 বছর 2 মাস", "মোট 6 টি" and similar | low | open |
+| 32 | About 60 older files | Look at the icons | Icons from `@pranora/ui` | Emoji | low | open |
+| 33 | Adoption, pet taxi, training, livestock and other older pages | Open in Bangla | Bangla text | "male", "rabbit", "driver_assigned" and similar | low | open |
+| 34 | Whole web app | Search for `window.confirm` | None | None | low | fixed earlier |
