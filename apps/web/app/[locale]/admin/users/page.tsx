@@ -6,6 +6,7 @@ import { Button, Card, Input, Modal } from '@pranora/ui';
 import { EmptyState, PageHeading } from '../../../../components/dashboard';
 import { AdminPager } from '../../../../components/AdminPager';
 import { useSession } from '../../../../hooks/useSession';
+import { useStepBack } from '../../../../hooks/useStepBack';
 import { isAdminRole, USER_ROLES } from '../../../../lib/adminRoles';
 
 interface AdminUserRow {
@@ -44,12 +45,13 @@ export default function AdminUsersPage() {
   const latestLoad = useRef(0);
 
   useEffect(() => {
+    if (search === query) return;
     const timer = setTimeout(() => {
       setPage(1);
       setQuery(search);
     }, 300);
     return () => clearTimeout(timer);
-  }, [search]);
+  }, [search, query]);
 
   const openUser = (user: AdminUserRow | null) => {
     setSelectedUser(user);
@@ -89,6 +91,10 @@ export default function AdminUsersPage() {
   useEffect(() => {
     void loadUsers();
   }, [loadUsers]);
+
+  // Pages start at 1 here and at 0 in useStepBack
+  const stepTo = useCallback((index: number) => setPage(index + 1), []);
+  useStepBack(loading ? 'loading' : error ? 'error' : 'ready', users.length, page - 1, stepTo);
 
   const updateUser = async (id: string, payload: Record<string, unknown>) => {
     setBusyId(id);

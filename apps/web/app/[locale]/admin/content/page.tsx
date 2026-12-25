@@ -1,11 +1,12 @@
 'use client';
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { formatNumber, useLocale } from '@pranora/i18n';
 import { Button, Card, ConfirmModal } from '@pranora/ui';
 import { EmptyState, FilterTabs, PageHeading } from '../../../../components/dashboard';
 import { AdminPager } from '../../../../components/AdminPager';
 import { useSession } from '../../../../hooks/useSession';
+import { useStepBack } from '../../../../hooks/useStepBack';
 
 type ContentTab = 'adoption' | 'rescue' | 'reviews' | 'providers';
 type ContentAction = 'approve' | 'reject' | 'hide' | 'unhide';
@@ -47,27 +48,37 @@ export default function AdminContentPage() {
   const [error, setError] = useState<string | null>(null);
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const latestLoad = useRef(0);
 
   const loadContent = useCallback(async () => {
+    // A slow answer for another tab or page must not replace a newer one
+    const load = ++latestLoad.current;
+    const isOld = () => load !== latestLoad.current;
     setLoading(true);
     setError(null);
     try {
       const res = await authFetch(`/api/admin/content?type=${tab}&page=${page}&pageSize=15`);
       const data = await res.json();
+      if (isOld()) return;
       if (!res.ok) throw new Error();
       setItems(data.items || []);
       setTotal(data.total || 0);
     } catch {
+      if (isOld()) return;
       setItems([]);
       setError(t('common:load.failed'));
     } finally {
-      setLoading(false);
+      if (!isOld()) setLoading(false);
     }
   }, [authFetch, tab, page, t]);
 
   useEffect(() => {
     void loadContent();
   }, [loadContent]);
+
+  // Pages start at 1 here and at 0 in useStepBack
+  const stepTo = useCallback((index: number) => setPage(index + 1), []);
+  useStepBack(loading ? 'loading' : error ? 'error' : 'ready', items.length, page - 1, stepTo);
 
   const handleAction = async (id: string, action: ContentAction) => {
     setBusyId(id);
