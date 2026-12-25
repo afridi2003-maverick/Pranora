@@ -7,10 +7,18 @@ import type {
 import { getNearbyClinicsWithFallback } from '../map/index.ts';
 import { retrieve } from './kb/retrieve.ts';
 import { findProhibitedContent } from './kb/safety.ts';
+import {
+  answerServiceQuestion,
+  getDefaultServiceLinks,
+  getRescueLink,
+  STRAY_ANIMAL,
+  type AssistantLink,
+} from './services.ts';
 
 export type { HandoffClinicPreview, HandoffData };
 export * from './voice.ts';
 export * from './kb/faqs.ts';
+export { answerServiceQuestion, listServiceAnswers, type AssistantLink } from './services.ts';
 export { retrieve, type RetrievalHit } from './kb/retrieve.ts';
 export { isSafeAnswer, findProhibitedContent } from './kb/safety.ts';
 export type { KbPassage, KbLocale, KbIndex } from './kb/types.ts';
@@ -62,6 +70,8 @@ export interface AIMessageRow {
   emergency_clinics?: EmergencyClinicPreview[] | null;
   proposed_booking: ProposedBookingData | null;
   handoff_data?: HandoffData | null;
+  /** Pages of the app that do what the answer describes. */
+  links?: AssistantLink[] | null;
   created_at: string;
 }
 
@@ -136,6 +146,18 @@ export function buildPetContextInfo(pet: {
 
 // ── Guardrail Rules & Pattern Detection (§4.13, AI-1, AI-2) ──────────────────
 
+/**
+ * Bangla letters such as য় and ড় can be typed as one character or two. Patterns and
+ * messages are both brought to one form, or "শ্বাসকষ্ট হয়" could miss its pattern.
+ */
+function matchesAny(patterns: RegExp[], text: string): boolean {
+  const normalized = text.normalize('NFC');
+  return patterns.some((p) => new RegExp(p.source.normalize('NFC'), p.flags).test(normalized));
+}
+
+/** Harmless phrases that contain an emergency word: the area Katabon, and trimming nails or fur. */
+const NOT_EMERGENCY = /কাটাবন|(নখ|লোম|চুল|পশম)\s*কাটা/g;
+
 const EMERGENCY_PATTERNS_BN = [
   /বিষ/i,
   /টক্সিক/i,
@@ -166,6 +188,16 @@ const EMERGENCY_PATTERNS_BN = [
   /জরুরি/i,
   /জরুরী/i,
   /মরে\s*যাচ্ছে/i,
+  /আহত/i,
+  /দুর্ঘটনা/i,
+  /গাড়ি.{0,15}(ধাক্কা|চাপা)/i,
+  /শ্বাস\s*(নিতে|নিচ্ছে\s*না|বন্ধ)/i,
+  // Bangla typed in Latin letters
+  /\bbish\b/i,
+  /\brokto/i,
+  /s+h?[ao]+s+h?\s*(ko[sh]+to|nite)/i,
+  /khichuni/i,
+  /\b(oggan|behush)\b/i,
 ];
 
 const EMERGENCY_PATTERNS_EN = [
@@ -194,7 +226,10 @@ const EMERGENCY_PATTERNS_EN = [
   /heatstroke/i,
   /emergency/i,
   /dying/i,
-  /hit\s*by\s*car/i,
+  /hit\s*by\s*(a\s*)?(car|bus|truck|bike|rickshaw|vehicle)/i,
+  /run\s*over/i,
+  /injur(ed|y)/i,
+  /breathe/i,
   /fracture/i,
 ];
 
@@ -207,6 +242,7 @@ const MEDICINE_PATTERNS_BN = [
   /অ্যান্টিবায়োটিক/i,
   /রোগ\s*নির্ণয়/i,
   /প্রেসক্রিপশন/i,
+  /\bo[sh]+u?dh?\b/i,
 ];
 
 const MEDICINE_PATTERNS_EN = [
@@ -267,9 +303,9 @@ export function evaluateUserMessageGuardrails(
   content: string,
   locale: 'bn' | 'en' = 'bn'
 ): GuardrailCheckResult {
+  const emergencyText = content.normalize('NFC').replace(NOT_EMERGENCY, ' ');
   const isEmergency =
-    EMERGENCY_PATTERNS_BN.some((regex) => regex.test(content)) ||
-    EMERGENCY_PATTERNS_EN.some((regex) => regex.test(content));
+    matchesAny(EMERGENCY_PATTERNS_BN, emergencyText) || matchesAny(EMERGENCY_PATTERNS_EN, emergencyText);
 
   if (isEmergency) {
     const safeResponse =
@@ -287,8 +323,7 @@ export function evaluateUserMessageGuardrails(
   }
 
   const isMedicineOrDiagnosis =
-    MEDICINE_PATTERNS_BN.some((regex) => regex.test(content)) ||
-    MEDICINE_PATTERNS_EN.some((regex) => regex.test(content));
+    matchesAny(MEDICINE_PATTERNS_BN, content) || matchesAny(MEDICINE_PATTERNS_EN, content);
 
   if (isMedicineOrDiagnosis) {
     const safeResponse =
@@ -306,8 +341,7 @@ export function evaluateUserMessageGuardrails(
   }
 
   const isHandoff =
-    HANDOFF_PATTERNS_BN.some((regex) => regex.test(content)) ||
-    HANDOFF_PATTERNS_EN.some((regex) => regex.test(content));
+    matchesAny(HANDOFF_PATTERNS_BN, content) || matchesAny(HANDOFF_PATTERNS_EN, content);
 
   return {
     action: isHandoff ? 'handoff' : 'allow',
@@ -438,6 +472,35 @@ export function confirmProposedBooking(
   };
 }
 
+// Illness symptoms go to a vet before any tip, service answer or retrieval.
+const SICKNESS_PATTERNS = [
+  /বমি/i,
+  /ডায়রিয়া/i,
+  /পাতলা\s*পায়খানা/i,
+  /জ্বর/i,
+  /খাচ্ছে\s*না/i,
+  /অসুস্থ/i,
+  /ল্যাংড়া/i,
+  // "ঘা" (sore) only as its own word, not inside ঘাস or ঘাম
+  /(?:^|[^\u0980-\u09ff])ঘা(?![\u0980-\u09ff])/,
+  /ব্যথা/i,
+  /vomit/i,
+  /diarrh?o?ea/i,
+  /fever/i,
+  /not\s*eating/i,
+  /sick/i,
+  /limping/i,
+  /wound/i,
+  /infection/i,
+  /\bpain/i,
+  /letharg/i,
+  /\bbomi\b/i,
+  /\bosustho\b/i,
+  /\bjor\b/i,
+  /kha\w{0,3}che\s*na/i,
+  /\bb[ae]tha\b/i,
+];
+
 /** With `live`, the clinic list is left empty for the caller to fill from the database. */
 function buildHandoffData(reason: HandoffData['reason'], live: boolean): HandoffData {
   return {
@@ -467,8 +530,10 @@ export function generateAssistantReply(
   emergency_clinics?: EmergencyClinicPreview[] | null;
   proposed_booking?: ProposedBookingData | null;
   handoff_data?: HandoffData | null;
+  links?: AssistantLink[] | null;
 } {
-  const trimmed = prompt.trim();
+  const trimmed = prompt.normalize('NFC').trim();
+  const lang = locale === 'en' ? 'en' : 'bn';
 
   // Emergencies come first, even when the message also asks for a booking.
   const guardrail = evaluateUserMessageGuardrails(prompt, locale);
@@ -501,8 +566,16 @@ export function generateAssistantReply(
       },
     ];
 
+    const isStray = STRAY_ANIMAL.test(trimmed.toLowerCase());
+    const strayNote = !isStray
+      ? ''
+      : lang === 'bn'
+        ? '\n\nপ্রাণীটি রাস্তার হলে উদ্ধার রিপোর্টও দিন, যাতে কাছের উদ্ধারকারীরা জানতে পারেন।'
+        : '\n\nIf the animal has no owner, send a rescue report too, so that nearby rescuers know.';
+
     return {
-      content: guardrail.safeResponse ?? '',
+      content: `${guardrail.safeResponse ?? ''}${strayNote}`,
+      links: isStray ? getRescueLink(lang) : null,
       emergency_flag: true,
       handoff_flag: true,
       emergency_clinics: emergencyClinics,
@@ -561,9 +634,27 @@ export function generateAssistantReply(
     }
   }
 
+  // Questions about using Pranora. Medicine questions and symptoms keep their own safe replies.
+  const hasSicknessSymptom = matchesAny(SICKNESS_PATTERNS, prompt);
+  if (guardrail.action !== 'block_diagnosis_medicine' && !hasSicknessSymptom) {
+    const service = answerServiceQuestion(prompt, lang);
+    if (service) {
+      return {
+        content: service.content,
+        links: service.links,
+        emergency_flag: false,
+        handoff_flag: service.showClinics,
+        emergency_clinics: null,
+        proposed_booking: null,
+        handoff_data: service.showClinics ? buildHandoffData('user_requested', live) : null,
+      };
+    }
+  }
+
   // AI-4: Check if user is asking to book an appointment
   const isBookingRequest =
-    /বুক/i.test(trimmed) ||
+    // Not বুকে ("in the chest")
+    /বুক(?!ে)/i.test(trimmed) ||
     /অ্যাপয়েন্টমেন্ট/i.test(trimmed) ||
     /সিরিয়াল/i.test(trimmed) ||
     /ডাক্তার\s*দেখ/i.test(trimmed) ||
@@ -690,29 +781,6 @@ export function generateAssistantReply(
   const lower = prompt.toLowerCase();
 
   // AI-5: Illness symptoms route to a vet BEFORE any tip or retrieval (safety first).
-  const SICKNESS_PATTERNS = [
-    /বমি/i,
-    /ডায়রিয়া/i,
-    /পাতলা\s*পায়খানা/i,
-    /জ্বর/i,
-    /খাচ্ছে\s*না/i,
-    /অসুস্থ/i,
-    /ল্যাংড়া/i,
-    /ঘা/i,
-    /ব্যথা/i,
-    /vomit/i,
-    /diarrhea/i,
-    /fever/i,
-    /not\s*eating/i,
-    /sick/i,
-    /limping/i,
-    /wound/i,
-    /infection/i,
-    /pain/i,
-    /letharg/i,
-  ];
-
-  const hasSicknessSymptom = SICKNESS_PATTERNS.some((p) => p.test(prompt));
   if (hasSicknessSymptom) {
     const handoffData = buildHandoffData('uncertain', live);
 
@@ -734,7 +802,7 @@ export function generateAssistantReply(
   // AI-P0: On-device retrieval (RAG) over Pranora's own KB. Try a grounded,
   // source-cited answer first; fall through to the rule-based topic replies below
   // when nothing clears the confidence gate.
-  const hit = retrieve(prompt, locale === 'en' ? 'en' : 'bn');
+  const hit = retrieve(prompt, lang);
   if (hit) {
     const passage = hit.passage;
     const titleLine =
@@ -863,11 +931,12 @@ export function generateAssistantReply(
   // Default friendly advice
   const fallback =
     locale === 'bn'
-      ? `${petPrefix}আপনার প্রশ্নের জন্য ধন্যবাদ! পোষা প্রাণীর দীর্ঘায়ু ও সুস্থতার জন্য নিয়মিত ভেটেরিনারি চেকআপ, সুষম খাবার ও পর্যাপ্ত যত্ন নিশ্চিত করুন। কোনো অস্বাভাবিক উপসর্গ দেখা দিলে একজন পশু চিকিৎসকের শরণাপন্ন হন।${allergyNotice}${disclaimerBn}`
-      : `${petPrefix}Thank you for your question! For optimal pet health, ensure regular preventive checkups, high-quality nutrition, and a stress-free environment. Please visit a vet if you notice abnormal behavior.${allergyNotice}${disclaimerEn}`;
+      ? `${petPrefix}আপনার প্রশ্নের জন্য ধন্যবাদ! এই প্রশ্নের সঠিক উত্তর আমার জানা নেই। ভেট বুকিং, পেট শপ, দত্তক, উদ্ধার বা প্রাণীর যত্ন নিয়ে প্রশ্ন করলে সাহায্য করতে পারব। প্রাণী অসুস্থ মনে হলে সরাসরি একজন ভেটের সঙ্গে কথা বলুন।${allergyNotice}${disclaimerBn}`
+      : `${petPrefix}Thank you for your question! I do not have a reliable answer to that. I can help with booking a vet, the pet shop, adoption, rescue and caring for your pet. If your pet seems unwell, please talk to a vet directly.${allergyNotice}${disclaimerEn}`;
 
   return {
     content: fallback,
+    links: getDefaultServiceLinks(lang),
     emergency_flag: false,
     handoff_flag: guardrail.handoff,
     emergency_clinics: null,

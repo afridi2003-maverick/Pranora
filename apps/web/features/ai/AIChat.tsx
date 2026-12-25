@@ -313,6 +313,7 @@ export function AIChat({
           emergency_clinics: reply.emergency_clinics ?? null,
           proposed_booking: reply.proposed_booking ?? null,
           handoff_data: reply.handoff_data ?? null,
+          links: reply.links ?? null,
           created_at: new Date().toISOString(),
         };
 
@@ -346,6 +347,7 @@ export function AIChat({
   };
 
   const quickPrompts = [
+    { label: t('ai:promptServices'), query: t('ai:promptServices') },
     { label: t('ai:quickHandoffBtn'), query: isBangla ? 'আমি একজন বিশেষজ্ঞ পশু চিকিৎসক বা সাপোর্টের সাথে সরাসরি কথা বলতে চাই' : 'I want to speak with a veterinary specialist or support agent directly' },
     { label: t('ai:bookingHelp'), query: isBangla ? 'একজন পশু চিকিৎসকের অ্যাপয়েন্টমেন্ট বুক করতে সাহায্য করুন' : 'Help me book an appointment with a vet' },
     { label: t('ai:promptFood'), query: isBangla ? 'আমার পোষা প্রাণীর জন্য কোন খাবার নিরাপদ ও পুষ্টিকর?' : 'What food is safe and healthy for my pet?' },
@@ -753,6 +755,20 @@ export function AIChat({
                   {/^(msg-)?welcome/.test(item.id) ? t('ai:greeting') : item.content}
                 </div>
 
+                {item.links && item.links.length > 0 && (
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {item.links.map((link) => (
+                      <Link
+                        key={link.path}
+                        href={`/${localeParam}${link.path}`}
+                        className="inline-flex items-center min-h-[44px] px-4 py-2 bg-app-elevated border border-stroke-medium text-content-primary text-sm font-semibold rounded-xl hover:opacity-90 transition"
+                      >
+                        {link.label}
+                      </Link>
+                    ))}
+                  </div>
+                )}
+
                 {/* AI-2: Emergency First-Aid Tips */}
                 {item.emergency_flag && (
                   <div className="mt-3 pt-2 border-t border-danger-line bg-danger-soft rounded-lg p-3">
@@ -829,13 +845,13 @@ export function AIChat({
         <div className="text-xs font-semibold text-content-secondary mb-2 flex items-center gap-1">
           <span>💡</span> {t('ai:quickPrompts')}:
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
           {quickPrompts.map((item, index) => (
             <button
               key={index}
               type="button"
               onClick={() => handleSendMessage(item.query)}
-              className="text-xs font-medium px-3 py-1.5 rounded-full bg-app-elevated hover:opacity-90 text-content-primary transition border border-stroke-subtle"
+              className="shrink-0 text-xs font-medium px-3 py-1.5 rounded-full bg-app-elevated hover:opacity-90 text-content-primary transition border border-stroke-subtle"
             >
               {item.label}
             </button>

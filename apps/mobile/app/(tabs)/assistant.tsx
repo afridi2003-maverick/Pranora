@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { View } from '../../features/theme/primitives';
 import { AIChatScreen } from '../../features/ai';
+import { supabase } from '../../lib/supabase';
 import type { PetRow, BreedRow } from '@pranora/api';
 
 const MOCK_BREEDS: BreedRow[] = [
@@ -63,9 +64,12 @@ const INITIAL_MOCK_PETS: PetRow[] = [
   },
 ];
 
+/** Sample pets are for demo mode. This screen does not load the user's real pets yet. */
+const PETS = supabase ? [] : INITIAL_MOCK_PETS;
+
 export default function AssistantScreen() {
-  const [pets] = useState<PetRow[]>(INITIAL_MOCK_PETS);
-  const [selectedPet, setSelectedPet] = useState<PetRow | null>(INITIAL_MOCK_PETS[0] ?? null);
+  const [pets] = useState<PetRow[]>(PETS);
+  const [selectedPet, setSelectedPet] = useState<PetRow | null>(PETS[0] ?? null);
 
   return (
     <View className="flex-1 bg-white">
