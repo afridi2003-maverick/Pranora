@@ -61,6 +61,7 @@ export {
   House,
   Plus,
   LayoutGrid,
+  LogOut,
   TrendingUp,
   UserPlus,
   AlertTriangle,
