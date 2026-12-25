@@ -5,9 +5,15 @@ import type {
   HandoffData,
 } from '@pranora/validation';
 import { getNearbyClinicsWithFallback } from '../map/index.ts';
+import { retrieve } from './kb/retrieve.ts';
+import { findProhibitedContent } from './kb/safety.ts';
 
 export type { HandoffClinicPreview, HandoffData };
 export * from './voice.ts';
+export * from './kb/faqs.ts';
+export { retrieve, type RetrievalHit } from './kb/retrieve.ts';
+export { isSafeAnswer, findProhibitedContent } from './kb/safety.ts';
+export type { KbPassage, KbLocale, KbIndex } from './kb/types.ts';
 
 export interface EmergencyClinicPreview {
   locationId: string;
@@ -219,7 +225,9 @@ const HANDOFF_PATTERNS_BN = [
   /মানুষ/i,
   /বিশেষজ্ঞ/i,
   /ডাক্তার/i,
-  /কল/i,
+  // "কল" (call) only as a standalone word — not inside চকলেট, সকল, নকল, কলা, কলেজ…
+  // (Bengali-letter boundaries; no lookbehind, so it stays Hermes-safe on Expo.)
+  /(?:^|[^\u0980-\u09ff])কল(?![\u0980-\u09ff])/,
   /ভেটেরিনার/i,
   /পশু\s*চিকিৎসক/i,
   /সাপোর্ট/i,
@@ -681,6 +689,85 @@ export function generateAssistantReply(
 
   const lower = prompt.toLowerCase();
 
+  // AI-5: Illness symptoms route to a vet BEFORE any tip or retrieval (safety first).
+  const SICKNESS_PATTERNS = [
+    /বমি/i,
+    /ডায়রিয়া/i,
+    /পাতলা\s*পায়খানা/i,
+    /জ্বর/i,
+    /খাচ্ছে\s*না/i,
+    /অসুস্থ/i,
+    /ল্যাংড়া/i,
+    /ঘা/i,
+    /ব্যথা/i,
+    /vomit/i,
+    /diarrhea/i,
+    /fever/i,
+    /not\s*eating/i,
+    /sick/i,
+    /limping/i,
+    /wound/i,
+    /infection/i,
+    /pain/i,
+    /letharg/i,
+  ];
+
+  const hasSicknessSymptom = SICKNESS_PATTERNS.some((p) => p.test(prompt));
+  if (hasSicknessSymptom) {
+    const handoffData = buildHandoffData('uncertain', live);
+
+    const reply =
+      locale === 'bn'
+        ? `${petPrefix}আপনার পোষা প্রাণীর এমন লক্ষণে দ্রুত একজন ভেটেরিনারি চিকিৎসকের সরাসরি পরামর্শ নেওয়া জরুরি। পোষা প্রাণীকে পানিশূন্যতা থেকে রক্ষা করতে পরিষ্কার পানি দিন এবং কখনোই মানুষের ওষুধ খাওয়াবেন না। বিশেষজ্ঞের সরাসরি পরামর্শ পেতে নিচের যেকোনো ক্লিনিকে বা হেল্পলাইনে কল করুন।${allergyNotice}${disclaimerBn}`
+        : `${petPrefix}For symptoms like these, direct clinical evaluation by a licensed veterinarian is strongly advised. Keep your pet hydrated with fresh water and never administer human medications. Please contact a recommended clinic or our support helpline below for direct guidance.${allergyNotice}${disclaimerEn}`;
+
+    return {
+      content: reply,
+      emergency_flag: false,
+      handoff_flag: true,
+      emergency_clinics: null,
+      proposed_booking: null,
+      handoff_data: handoffData,
+    };
+  }
+
+  // AI-P0: On-device retrieval (RAG) over Pranora's own KB. Try a grounded,
+  // source-cited answer first; fall through to the rule-based topic replies below
+  // when nothing clears the confidence gate.
+  const hit = retrieve(prompt, locale === 'en' ? 'en' : 'bn');
+  if (hit) {
+    const passage = hit.passage;
+    const titleLine =
+      passage.kind === 'article' && passage.title ? `${passage.title}\n` : '';
+    const sourceCite = passage.sourceSlug
+      ? locale === 'bn'
+        ? '\n\n📚 সূত্র: অ্যাপের "পরামর্শ ও পরিচর্যা" বিভাগে এই নিবন্ধটি বিস্তারিত পড়ুন।'
+        : '\n\n📚 Source: read the full guide in the app\'s "Tips & Care" section.'
+      : '';
+    const routeToVet = passage.routeHint === 'vet';
+    const vetNudge = routeToVet
+      ? locale === 'bn'
+        ? '\n\nলক্ষণ গুরুতর বা অব্যাহত থাকলে অবিলম্বে একজন নিবন্ধিত পশু চিকিৎসকের সঙ্গে পরামর্শ করুন।'
+        : '\n\nIf signs are severe or persist, consult a licensed veterinarian without delay.'
+      : '';
+
+    const grounded = `${petPrefix}${titleLine}${passage.text}${sourceCite}${vetNudge}${allergyNotice}${locale === 'bn' ? disclaimerBn : disclaimerEn}`;
+
+    // HARD rule post-filter (defense in depth): a grounded answer that would
+    // diagnose, name a medicine/dose, or decide an adoption is DISCARDED, and we
+    // fall through to the safe rule-based pipeline below.
+    if (findProhibitedContent(grounded) === null) {
+      return {
+        content: grounded,
+        emergency_flag: false,
+        handoff_flag: routeToVet,
+        emergency_clinics: null,
+        proposed_booking: null,
+        handoff_data: routeToVet ? buildHandoffData('uncertain', live) : null,
+      };
+    }
+  }
+
   // Diet / Food
   if (lower.includes('খাবার') || lower.includes('food') || lower.includes('diet') || lower.includes('পুষ্টি')) {
     let reply = '';
@@ -771,48 +858,6 @@ export function generateAssistantReply(
     }
 
     return { content: reply, emergency_flag: false, handoff_flag: false, emergency_clinics: null, proposed_booking: null, handoff_data: null };
-  }
-
-  // AI-5: Check for uncertain, ambiguous, or general illness symptoms requiring clinic hand-off
-  const SICKNESS_PATTERNS = [
-    /বমি/i,
-    /ডায়রিয়া/i,
-    /পাতলা\s*পায়খানা/i,
-    /জ্বর/i,
-    /খাচ্ছে\s*না/i,
-    /অসুস্থ/i,
-    /ল্যাংড়া/i,
-    /ঘা/i,
-    /ব্যথা/i,
-    /vomit/i,
-    /diarrhea/i,
-    /fever/i,
-    /not\s*eating/i,
-    /sick/i,
-    /limping/i,
-    /wound/i,
-    /infection/i,
-    /pain/i,
-    /letharg/i,
-  ];
-
-  const hasSicknessSymptom = SICKNESS_PATTERNS.some((p) => p.test(prompt));
-  if (hasSicknessSymptom) {
-    const handoffData = buildHandoffData('uncertain', live);
-
-    const reply =
-      locale === 'bn'
-        ? `${petPrefix}আপনার পোষা প্রাণীর এমন লক্ষণে দ্রুত একজন ভেটেরিনারি চিকিৎসকের সরাসরি পরামর্শ নেওয়া জরুরি। পোষা প্রাণীকে পানিশূন্যতা থেকে রক্ষা করতে পরিষ্কার পানি দিন এবং কখনোই মানুষের ওষুধ খাওয়াবেন না। বিশেষজ্ঞের সরাসরি পরামর্শ পেতে নিচের যেকোনো ক্লিনিকে বা হেল্পলাইনে কল করুন।${allergyNotice}${disclaimerBn}`
-        : `${petPrefix}For symptoms like these, direct clinical evaluation by a licensed veterinarian is strongly advised. Keep your pet hydrated with fresh water and never administer human medications. Please contact a recommended clinic or our support helpline below for direct guidance.${allergyNotice}${disclaimerEn}`;
-
-    return {
-      content: reply,
-      emergency_flag: false,
-      handoff_flag: true,
-      emergency_clinics: null,
-      proposed_booking: null,
-      handoff_data: handoffData,
-    };
   }
 
   // Default friendly advice

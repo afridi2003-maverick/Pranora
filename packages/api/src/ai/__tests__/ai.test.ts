@@ -62,6 +62,16 @@ test('AI Guardrails: asking about the vaccine schedule is not a booking request'
   assert.equal(reply.proposed_booking, null);
 });
 
+test('AI Guardrails: "কল" inside চকলেট/সকল no longer triggers a false handoff', () => {
+  assert.notEqual(evaluateUserMessageGuardrails('কুকুর চকলেট খেলে কি হয়', 'bn').action, 'handoff');
+  assert.notEqual(evaluateUserMessageGuardrails('সকল বিড়ালের খাবার', 'bn').action, 'handoff');
+});
+
+test('AI Guardrails: a standalone "কল" request is still a handoff', () => {
+  assert.equal(evaluateUserMessageGuardrails('আমি কল করতে চাই', 'bn').action, 'handoff');
+  assert.equal(evaluateUserMessageGuardrails('ভিডিও কল দিন', 'bn').action, 'handoff');
+});
+
 test('AI Guardrails: real users never get sample clinics or simulated bookings', () => {
   const booking = generateAssistantReply('Help me book an appointment with a vet', 'en', null, null, true);
   assert.equal(booking.proposed_booking, null);
