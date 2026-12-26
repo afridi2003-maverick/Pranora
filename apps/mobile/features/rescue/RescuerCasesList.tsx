@@ -1,76 +1,46 @@
 import React, { useState } from 'react';
-import { View, Text, TouchableOpacity, ScrollView } from '../theme/primitives';
+import { View, Text, TouchableOpacity } from '../theme/primitives';
 import { useLocale } from '@pranora/i18n';
-import {
-  MOCK_ASSIGNMENTS,
-  type AssignmentWithReport,
-} from './assignmentMockData';
+import { isOpenCase, type RescueAssignmentWithReport } from '@pranora/api';
 import { RescuerAssignmentCard } from './RescuerAssignmentCard';
 
 interface RescuerCasesListProps {
-  initialAssignments?: AssignmentWithReport[];
-  onRespond?: (assignmentId: string, accept: boolean, declineReason?: string) => Promise<void>;
-  onViewCase?: (caseId: string) => void;
+  items: RescueAssignmentWithReport[];
+  onRespond: (assignmentId: string, accept: boolean, declineReason?: string) => Promise<{ error?: string }>;
+  onViewCase: (caseId: string) => void;
 }
 
-export function RescuerCasesList({
-  initialAssignments = MOCK_ASSIGNMENTS,
-  onRespond,
-  onViewCase,
-}: RescuerCasesListProps) {
+export function RescuerCasesList({ items, onRespond, onViewCase }: RescuerCasesListProps) {
   const { isBangla } = useLocale();
-  const [items, setItems] = useState<AssignmentWithReport[]>(initialAssignments);
   const [activeTab, setActiveTab] = useState<'offered' | 'accepted' | 'all'>('offered');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [error, setError] = useState<string>();
 
-  const offeredCount = items.filter((i) => i.assignment.status === 'offered').length;
-  const acceptedCount = items.filter((i) => i.assignment.status === 'accepted').length;
+  const isOffered = (i: RescueAssignmentWithReport) => i.assignment.status === 'offered';
+  const isActive = (i: RescueAssignmentWithReport) =>
+    i.assignment.status === 'accepted' && isOpenCase(i.rescueCase.status);
+  const offeredCount = items.filter(isOffered).length;
+  const acceptedCount = items.filter(isActive).length;
 
   const handleRespond = async (assignmentId: string, accept: boolean, declineReason?: string) => {
     setIsSubmitting(true);
-    try {
-      if (onRespond) {
-        await onRespond(assignmentId, accept, declineReason);
-      }
-
-      setItems((prev) =>
-        prev.map((i) => {
-          if (i.assignment.id === assignmentId) {
-            return {
-              ...i,
-              assignment: {
-                ...i.assignment,
-                status: accept ? 'accepted' : 'declined',
-                decline_reason: declineReason || null,
-                responded_at: new Date().toISOString(),
-              },
-              rescueCase: {
-                ...i.rescueCase,
-                status: accept ? 'rescue_in_progress' : 'under_review',
-              },
-            };
-          }
-          return i;
-        })
-      );
-    } finally {
-      setIsSubmitting(false);
-    }
+    setError(undefined);
+    const result = await onRespond(assignmentId, accept, declineReason);
+    setIsSubmitting(false);
+    setError(result.error);
+    if (accept && !result.error) setActiveTab('accepted');
   };
 
-  const filteredItems = items.filter((i) => {
-    if (activeTab === 'offered') return i.assignment.status === 'offered';
-    if (activeTab === 'accepted') return i.assignment.status === 'accepted';
-    return true;
-  });
+  const filteredItems =
+    activeTab === 'offered' ? items.filter(isOffered) : activeTab === 'accepted' ? items.filter(isActive) : items;
 
   return (
-    <ScrollView className="flex-1 bg-white p-4" showsVerticalScrollIndicator={false}>
+    <View className="bg-white">
       {/* Tabs */}
       <View className="flex-row border-b border-gray-200 mb-4 gap-2">
         <TouchableOpacity
           onPress={() => setActiveTab('offered')}
-          className={`pb-2.5 px-3 border-b-2 flex-row items-center gap-1.5 ${
+          className={`py-3.5 px-3 border-b-2 flex-row items-center gap-1.5 ${
             activeTab === 'offered' ? 'border-primary' : 'border-transparent'
           }`}
         >
@@ -90,7 +60,7 @@ export function RescuerCasesList({
 
         <TouchableOpacity
           onPress={() => setActiveTab('accepted')}
-          className={`pb-2.5 px-3 border-b-2 flex-row items-center gap-1.5 ${
+          className={`py-3.5 px-3 border-b-2 flex-row items-center gap-1.5 ${
             activeTab === 'accepted' ? 'border-primary' : 'border-transparent'
           }`}
         >
@@ -110,7 +80,7 @@ export function RescuerCasesList({
 
         <TouchableOpacity
           onPress={() => setActiveTab('all')}
-          className={`pb-2.5 px-3 border-b-2 ${
+          className={`py-3.5 px-3 border-b-2 ${
             activeTab === 'all' ? 'border-primary' : 'border-transparent'
           }`}
         >
@@ -123,6 +93,12 @@ export function RescuerCasesList({
           </Text>
         </TouchableOpacity>
       </View>
+
+      {!!error && (
+        <View className="p-3 rounded-xl bg-red-50 border border-red-200 mb-3">
+          <Text accessibilityRole="alert" className="text-sm text-red-700">{error}</Text>
+        </View>
+      )}
 
       {/* Cards List */}
       {filteredItems.length > 0 ? (
@@ -152,6 +128,6 @@ export function RescuerCasesList({
           </Text>
         </View>
       )}
-    </ScrollView>
+    </View>
   );
 }

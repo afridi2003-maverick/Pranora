@@ -1,11 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Modal } from 'react-native';
 import { View, Text, TextInput, TouchableOpacity, ScrollView, ActivityIndicator } from '../theme/primitives';
 import { useLocale } from '@pranora/i18n';
-import {
-  MOCK_VERIFIED_RESCUERS,
-  type RescuerProfileBrief,
-} from './assignmentMockData';
+import type { NearbyRescuer } from '@pranora/api';
+import { AppButton } from '../../components/ui';
 
 interface AssignRescuerModalProps {
   visible: boolean;
@@ -16,8 +14,7 @@ interface AssignRescuerModalProps {
   lat?: number;
   lng?: number;
   onAssign: (caseId: string, rescuerId: string) => Promise<{ success: boolean; error?: string }>;
-  onFindNearby?: (params: { lat: number; lng: number; radius_m?: number }) => Promise<RescuerProfileBrief[]>;
-  rescuers?: RescuerProfileBrief[];
+  onFindNearby: (params: { lat: number; lng: number; radius_m?: number }) => Promise<NearbyRescuer[]>;
 }
 
 export function AssignRescuerModal({
@@ -30,52 +27,50 @@ export function AssignRescuerModal({
   lng,
   onAssign,
   onFindNearby,
-  rescuers = MOCK_VERIFIED_RESCUERS,
 }: AssignRescuerModalProps) {
-  const { isBangla } = useLocale();
+  const { t, isBangla } = useLocale();
   const [search, setSearch] = useState('');
   const [radiusFilterKm, setRadiusFilterKm] = useState<number | 'all'>('all');
-  const [activeList, setActiveList] = useState<RescuerProfileBrief[]>(rescuers);
+  const [activeList, setActiveList] = useState<NearbyRescuer[]>([]);
+  const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [attempt, setAttempt] = useState(0);
+  // The caller makes a new function on every render
+  const findNearby = useRef(onFindNearby);
+  findNearby.current = onFindNearby;
   const [isSubmittingId, setIsSubmittingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
-    if (lat != null && lng != null && onFindNearby) {
-      const radiusM = radiusFilterKm === 'all' ? undefined : radiusFilterKm * 1000;
-      onFindNearby({ lat, lng, radius_m: radiusM })
-        .then((items) => {
-          if (active && items.length > 0) setActiveList(items);
-        })
-        .catch(() => {});
-    } else {
-      setActiveList(rescuers);
+    if (!visible) return;
+    setActiveList([]);
+    if (lat == null || lng == null) {
+      setStatus('ready');
+      return;
     }
+    setStatus('loading');
+    findNearby
+      .current({ lat, lng, radius_m: radiusFilterKm === 'all' ? undefined : radiusFilterKm * 1000 })
+      .then((found) => {
+        if (!active) return;
+        setActiveList(found);
+        setStatus('ready');
+      })
+      .catch(() => {
+        if (active) setStatus('error');
+      });
     return () => {
       active = false;
     };
-  }, [lat, lng, onFindNearby, radiusFilterKm, rescuers]);
+  }, [visible, lat, lng, radiusFilterKm, attempt]);
 
   const filteredRescuers = activeList
     .filter((r) => {
-      if (radiusFilterKm !== 'all' && r.distance_meters != null) {
-        if (r.distance_meters > radiusFilterKm * 1000) return false;
-      }
       if (!search.trim()) return true;
       const q = search.toLowerCase();
-      return (
-        r.name.toLowerCase().includes(q) ||
-        r.name_bn.includes(q) ||
-        r.district_name_en.toLowerCase().includes(q) ||
-        r.district_name_bn.includes(q)
-      );
+      return (r.display_name ?? '').toLowerCase().includes(q);
     })
-    .sort((a, b) => {
-      if (a.distance_meters != null && b.distance_meters != null) {
-        return a.distance_meters - b.distance_meters;
-      }
-      return 0;
-    });
+    .sort((a, b) => a.distance_meters - b.distance_meters);
 
   const handleAssignClick = async (rescuerId: string) => {
     setIsSubmittingId(rescuerId);
@@ -87,9 +82,8 @@ export function AssignRescuerModal({
       } else if (res.error) {
         setError(res.error);
       }
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Failed to assign rescuer';
-      setError(msg);
+    } catch {
+      setError(t('common:load.actionFailed'));
     } finally {
       setIsSubmittingId(null);
     }
@@ -103,7 +97,7 @@ export function AssignRescuerModal({
         {/* Header */}
         <View className="flex-row items-center justify-between p-4 border-b border-gray-200 bg-gray-50">
           <Text className="text-base font-bold text-gray-900">
-            {isBangla ? 'উদ্ধারকারী নিয়োগ (RSC-9)' : 'Assign Rescuer (RSC-9)'}
+            {isBangla ? 'উদ্ধারকারী নিয়োগ' : 'Assign Rescuer'}
           </Text>
           <TouchableOpacity
             onPress={onClose}
@@ -122,7 +116,7 @@ export function AssignRescuerModal({
             <View className="flex-row items-center gap-2 flex-wrap">
               {reportSpecies && (
                 <Text className="text-xs font-bold text-gray-900 capitalize">
-                  🐾 {reportSpecies}
+                  🐾 {t(`pets:species.${reportSpecies}`)}
                 </Text>
               )}
               {reportArea && (
@@ -178,8 +172,8 @@ export function AssignRescuerModal({
           <TextInput
             placeholder={
               isBangla
-                ? 'উদ্ধারকারীর নাম বা এলাকা...'
-                : 'Search rescuer by name or area...'
+                ? 'উদ্ধারকারীর নাম...'
+                : 'Search rescuer by name...'
             }
             value={search}
             onChangeText={setSearch}
@@ -190,20 +184,20 @@ export function AssignRescuerModal({
           <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
             {filteredRescuers.map((rescuer) => {
               const isBusy = rescuer.active_cases_count >= 2 || !rescuer.is_available;
-              const isThisSubmitting = isSubmittingId === rescuer.id;
+              const isThisSubmitting = isSubmittingId === rescuer.rescuer_id;
               const coversSpecies =
                 reportSpecies &&
-                rescuer.species?.some((s) => reportSpecies.toLowerCase().includes(s.toLowerCase()));
+                rescuer.species?.some((s) => s === reportSpecies);
 
               return (
                 <View
-                  key={rescuer.id}
+                  key={rescuer.rescuer_id}
                   className="p-3 rounded-xl border border-gray-200 mb-3 flex-row items-center justify-between"
                 >
                   <View className="flex-1 mr-2">
                     <View className="flex-row items-center gap-1 flex-wrap">
                       <Text className="font-bold text-sm text-gray-900">
-                        {isBangla ? rescuer.name_bn : rescuer.name}
+                        {rescuer.display_name || (isBangla ? 'উদ্ধারকারী' : 'Rescuer')}
                       </Text>
                       <Text className="text-xs">☑️</Text>
 
@@ -223,10 +217,6 @@ export function AssignRescuerModal({
                         </View>
                       )}
                     </View>
-
-                    <Text className="text-xs text-gray-500 mt-0.5">
-                      📍 {isBangla ? rescuer.district_name_bn : rescuer.district_name_en}
-                    </Text>
 
                     <View className="flex-row items-center gap-1.5 mt-1 flex-wrap">
                       <View
@@ -262,7 +252,7 @@ export function AssignRescuerModal({
                   </View>
 
                   <TouchableOpacity
-                    onPress={() => handleAssignClick(rescuer.id)}
+                    onPress={() => handleAssignClick(rescuer.rescuer_id)}
                     disabled={isThisSubmitting || Boolean(isSubmittingId)}
                     className="px-3.5 py-2 rounded-xl bg-primary items-center justify-center"
                   >
@@ -280,7 +270,15 @@ export function AssignRescuerModal({
               );
             })}
 
-            {filteredRescuers.length === 0 && (
+            {status === 'loading' && <ActivityIndicator size="small" />}
+            {status === 'error' && (
+              <AppButton
+                title={`${t('common:load.failed')} ${t('common:load.retry')}`}
+                variant="outline"
+                onPress={() => setAttempt((n) => n + 1)}
+              />
+            )}
+            {status === 'ready' && filteredRescuers.length === 0 && (
               <Text className="text-xs text-gray-400 text-center py-6">
                 {isBangla
                   ? 'কোনো উদ্ধারকারী খুঁজে পাওয়া যায়নি।'

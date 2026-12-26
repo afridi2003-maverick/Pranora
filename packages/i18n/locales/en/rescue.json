@@ -1,6 +1,12 @@
 {
   "pageTitle": "Rescue",
   "report": {
+    "checkFields": "Some answers need another look. Check the ones marked in red.",
+    "lastSeenHint": "Write it like 2026-12-25 18:30. Leave it empty if you do not know.",
+    "lastSeenInvalid": "Write the date and time like 2026-12-25 18:30. It cannot be in the future.",
+    "noPhotos": "Photos cannot be added in the app yet, so describe what you see as clearly as you can.",
+    "sentText": "Your report is saved and will be reviewed. You can follow its progress any time.",
+    "notFound": "We could not find this report among yours.",
     "title": "Report an Animal",
     "subtitle": "For injured, lost, found or abandoned animals",
     "pinLabel": "Where is the animal?",
