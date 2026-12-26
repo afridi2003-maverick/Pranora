@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { SCREEN_TITLES } from './screen-titles';
 import { usePathname, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLocale } from '@pranora/i18n';
@@ -32,6 +33,19 @@ const EXTRA_LINKS = [
   { route: '/vaccination', bn: 'টিকা ও স্বাস্থ্য', en: 'Vaccines & Health' },
   { route: '/provider/dashboard', bn: 'প্রোভাইডার পোর্টাল', en: 'Provider Portal' },
 ];
+
+/** Work screens, by role. This only keeps the menu short: the database decides who may see the data. */
+const ROLE_LINKS: Record<'shelter' | 'admin', string[]> = {
+  shelter: ['shelter/dashboard', 'shelter/rescue-queue'],
+  admin: [
+    'admin/verifications',
+    'admin/moderation',
+    'admin/rescue-queue',
+    'admin/payouts',
+    'admin/refunds',
+    'admin/audit',
+  ],
+};
 
 interface SiteHeaderProps {
   /** Page title shown in place of the brand on inner screens. */
@@ -125,7 +139,15 @@ export function SiteHeader({ title, onBack, overHero = false }: SiteHeaderProps)
 function Drawer({ top, onClose }: { top: number; onClose: () => void }) {
   const { isBangla, toggleLocale } = useLocale();
   const { theme, colors, toggleTheme } = useTheme();
-  const { isAuthenticated, profile, user, signOut } = useSession();
+  const { isAuthenticated, profile, user, signOut, roles } = useSession();
+  const hasRole = (...names: string[]) => roles.some((r) => r.status === 'verified' && names.includes(r.role));
+  const extraLinks = [
+    ...EXTRA_LINKS,
+    ...[
+      ...(hasRole('shelter') ? ROLE_LINKS.shelter : []),
+      ...(hasRole('admin', 'superadmin') ? ROLE_LINKS.admin : []),
+    ].map((name) => ({ route: `/${name}`, ...SCREEN_TITLES[name]! })),
+  ];
   const pathname = usePathname() || '/';
   const router = useRouter();
 
@@ -196,7 +218,7 @@ function Drawer({ top, onClose }: { top: number; onClose: () => void }) {
 
         {isAuthenticated && (
           <View style={[styles.grid, styles.divided, divider]}>
-            {EXTRA_LINKS.map((item) => (
+            {extraLinks.map((item) => (
               <TouchableOpacity
                 key={item.route}
                 onPress={() => go(item.route)}

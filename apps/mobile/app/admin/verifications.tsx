@@ -5,7 +5,7 @@
  */
 
 import React, { useState, useCallback } from 'react';
-import { Modal, StyleSheet } from 'react-native';
+import { Alert, Linking, Modal, StyleSheet } from 'react-native';
 import {
   View,
   Text,
@@ -16,11 +16,23 @@ import {
   ScrollView,
   ActivityIndicator,
 } from '../../features/theme/primitives';
-import { useLocale } from '@pranora/i18n';
-import type { VerifiableRole, PendingRoleRequest, ProviderPendingDoc } from '@pranora/api';
+import { formatNumber, formatRelativeDate, useLocale } from '@pranora/i18n';
+import {
+  getDocumentLink,
+  isStoredDocument,
+  listPendingProviders,
+  listPendingRoleRequests,
+  type PendingRoleRequest,
+  type ProviderPendingDoc,
+  type VerifiableRole,
+} from '@pranora/api';
+import { useSession } from '../../hooks/useSession';
+import { decideVerification } from '../../lib/auth-api';
+import { LoadGate } from '../../components/LoadGate';
+import { useLiveData } from '../../hooks/useLiveData';
 
 // ─────────────────────────────────────────────
-// Mock data (replace with real Supabase calls)
+// Samples, shown only when no Supabase project is set up
 // ─────────────────────────────────────────────
 
 const MOCK_ROLE_REQUESTS: PendingRoleRequest[] = [
@@ -124,27 +136,14 @@ const DOC_TYPE_LABEL: Record<string, { bn: string; en: string }> = {
   nid: { bn: 'জাতীয় পরিচয়পত্র', en: 'National ID' },
 };
 
-function relativeTime(isoString: string, isBn: boolean): string {
-  const diff = Date.now() - new Date(isoString).getTime();
-  const mins = Math.floor(diff / 60000);
-  const hours = Math.floor(mins / 60);
-  const days = Math.floor(hours / 24);
-  if (isBn) {
-    if (days > 0) return `${days} দিন আগে`;
-    if (hours > 0) return `${hours} ঘণ্টা আগে`;
-    return `${mins} মিনিট আগে`;
-  }
-  if (days > 0) return `${days}d ago`;
-  if (hours > 0) return `${hours}h ago`;
-  return `${mins}m ago`;
-}
-
 // ─────────────────────────────────────────────
 // Confirm Bottom Sheet Modal
 // ─────────────────────────────────────────────
 
 interface ConfirmModalProps {
   visible: boolean;
+  type: 'role' | 'provider';
+  error: string | null;
   action: 'approve' | 'reject' | null;
   targetName: string;
   isBn: boolean;
@@ -153,7 +152,8 @@ interface ConfirmModalProps {
   loading: boolean;
 }
 
-function ConfirmBottomSheet({ visible, action, targetName, isBn, onConfirm, onClose, loading }: ConfirmModalProps) {
+function ConfirmBottomSheet({ visible, type, action, targetName, isBn, onConfirm, onClose, loading, error }: ConfirmModalProps) {
+  const { t } = useLocale();
   const [note, setNote] = useState('');
   const isApprove = action === 'approve';
 
@@ -168,13 +168,7 @@ function ConfirmBottomSheet({ visible, action, targetName, isBn, onConfirm, onCl
               : (isBn ? '❌ যাচাই প্রত্যাখ্যান করবেন?' : '❌ Reject Verification?')}
           </Text>
           <Text style={styles.sheetDesc}>
-            {isApprove
-              ? (isBn
-                  ? `"${targetName}" এর আবেদন অনুমোদন করলে তারা সংশ্লিষ্ট সকল সুবিধা পাবেন।`
-                  : `Approving will grant "${targetName}" full privileges on Pranora.`)
-              : (isBn
-                  ? 'প্রত্যাখ্যানের কারণ (ঐচ্ছিক):'
-                  : 'Reason for rejection (optional):')}
+            {t(`dash-admin:verify.${action ?? 'approve'}${type === 'role' ? 'Role' : 'Document'}`, { name: targetName })}
           </Text>
           {!isApprove && (
             <TextInput
@@ -184,16 +178,18 @@ function ConfirmBottomSheet({ visible, action, targetName, isBn, onConfirm, onCl
               onChangeText={setNote}
               multiline
               numberOfLines={3}
+              maxLength={300}
               textAlignVertical="top"
             />
           )}
+          {error && <Text style={[styles.sheetDesc, { color: '#DC2626' }]}>{error}</Text>}
           <View style={styles.sheetActions}>
             <TouchableOpacity style={styles.cancelBtn} onPress={onClose} disabled={loading}>
               <Text style={styles.cancelBtnText}>{isBn ? 'বাতিল' : 'Cancel'}</Text>
             </TouchableOpacity>
             <TouchableOpacity
               style={[styles.confirmBtn, isApprove ? styles.approveBtn : styles.rejectBtn]}
-              onPress={() => { onConfirm(note); setNote(''); }}
+              onPress={() => onConfirm(note)}
               disabled={loading}
             >
               {loading
@@ -220,14 +216,29 @@ const ROLE_FILTER_TABS: Array<{ key: VerifiableRole | 'all'; bn: string; en: str
   { key: 'adoption_lister', bn: 'দত্তক', en: 'Adoption' },
 ];
 
+interface VerificationQueue {
+  roleRequests: PendingRoleRequest[];
+  providerDocs: ProviderPendingDoc[];
+}
+
 export default function AdminVerificationsScreen() {
-  const { locale } = useLocale();
+  const { t, locale } = useLocale();
+  const { supabase } = useSession();
   const isBn = locale === 'bn';
 
   const [activeTab, setActiveTab] = useState<'roles' | 'providers'>('roles');
   const [roleFilter, setRoleFilter] = useState<VerifiableRole | 'all'>('all');
-  const [roleRequests, setRoleRequests] = useState<PendingRoleRequest[]>(MOCK_ROLE_REQUESTS);
-  const [providerDocs, setProviderDocs] = useState<ProviderPendingDoc[]>(MOCK_PROVIDER_DOCS);
+  const [{ roleRequests, providerDocs }, state] = useLiveData<VerificationQueue>(
+    async (client) => {
+      const [roles, docs] = await Promise.all([listPendingRoleRequests(client), listPendingProviders(client)]);
+      return { roleRequests: roles, providerDocs: docs };
+    },
+    {
+      empty: { roleRequests: [], providerDocs: [] },
+      sample: { roleRequests: MOCK_ROLE_REQUESTS, providerDocs: MOCK_PROVIDER_DOCS },
+    }
+  );
+  const [actionError, setActionError] = useState<string | null>(null);
   const [actionLoading, setActionLoading] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 
@@ -257,31 +268,43 @@ export default function AdminVerificationsScreen() {
     setModalVisible(true);
   }
 
-  async function handleConfirm(_note: string) {
+  async function handleConfirm(note: string) {
     if (!pendingAction) return;
+    const { type, action, target } = pendingAction;
     setActionLoading(true);
+    // Through the web server, which also tells the person why they were rejected
+    const { error } = await state.save((client) =>
+      decideVerification(client, {
+        action,
+        note: note.trim() || undefined,
+        ...(type === 'role'
+          ? { userId: (target as PendingRoleRequest).user_id, role: (target as PendingRoleRequest).role }
+          : { documentId: (target as ProviderPendingDoc).id }),
+      })
+    );
+    setActionLoading(false);
+    setActionError(error ?? null);
+    if (error) return;
+    showToast(
+      action === 'approve'
+        ? (isBn ? 'সফলভাবে অনুমোদিত হয়েছে ✅' : 'Successfully approved ✅')
+        : (isBn ? 'প্রত্যাখ্যাত হয়েছে ❌' : 'Request rejected ❌')
+    );
+    closeModal();
+  }
+
+  function closeModal() {
+    setModalVisible(false);
+    setPendingAction(null);
+    setActionError(null);
+  }
+
+  async function openDocument(path: string) {
     try {
-      await new Promise((r) => setTimeout(r, 600)); // simulate network
-      if (pendingAction.type === 'role') {
-        const req = pendingAction.target as PendingRoleRequest;
-        setRoleRequests((prev) =>
-          prev.filter((r) => !(r.user_id === req.user_id && r.role === req.role))
-        );
-      } else {
-        const doc = pendingAction.target as ProviderPendingDoc;
-        setProviderDocs((prev) => prev.filter((d) => d.id !== doc.id));
-      }
-      showToast(
-        pendingAction.action === 'approve'
-          ? (isBn ? 'সফলভাবে অনুমোদিত হয়েছে ✅' : 'Successfully approved ✅')
-          : (isBn ? 'প্রত্যাখ্যাত হয়েছে ❌' : 'Request rejected ❌')
-      );
-      setModalVisible(false);
-      setPendingAction(null);
+      if (!supabase) throw new Error('No Supabase project');
+      await Linking.openURL(await getDocumentLink(supabase, path));
     } catch {
-      showToast(isBn ? 'কার্যক্রম সম্পন্ন হয়নি' : 'Action failed');
-    } finally {
-      setActionLoading(false);
+      Alert.alert(t('dash-admin:documents.openFailed'));
     }
   }
 
@@ -317,8 +340,13 @@ export default function AdminVerificationsScreen() {
             {item.phone && (
               <Text style={styles.cardSub}>📞 {item.phone}</Text>
             )}
+            <Text style={styles.cardSub}>
+              {item.licence_number
+                ? t('dash-admin:verify.number', { number: item.licence_number })
+                : t('dash-admin:verify.noNumber')}
+            </Text>
             <Text style={styles.cardTime}>
-              {isBn ? 'আবেদন:' : 'Requested:'} {relativeTime(item.created_at, isBn)}
+              {isBn ? 'আবেদন:' : 'Requested:'} {formatRelativeDate(item.created_at, locale)}
             </Text>
           </View>
         </View>
@@ -367,10 +395,21 @@ export default function AdminVerificationsScreen() {
               </View>
             </View>
             <Text style={styles.cardTime}>
-              {isBn ? 'জমা দেওয়া হয়েছে:' : 'Submitted:'} {relativeTime(item.created_at, isBn)}
+              {isBn ? 'জমা দেওয়া হয়েছে:' : 'Submitted:'} {formatRelativeDate(item.created_at, locale)}
             </Text>
           </View>
         </View>
+        {isStoredDocument(item.file_path) ? (
+          <TouchableOpacity
+            style={[styles.cancelBtn, { marginBottom: 8 }]}
+            accessibilityRole="button"
+            onPress={() => void openDocument(item.file_path)}
+          >
+            <Text style={styles.cancelBtnText}>{t('dash-admin:documents.view')}</Text>
+          </TouchableOpacity>
+        ) : (
+          <Text style={styles.cardSub}>{t('dash-admin:documents.unavailable')}</Text>
+        )}
         <View style={styles.cardActions}>
           <TouchableOpacity
             style={[styles.actionBtn, styles.approveActionBtn]}
@@ -401,7 +440,7 @@ export default function AdminVerificationsScreen() {
           </Text>
           {totalPending > 0 && (
             <View style={styles.badge}>
-              <Text style={styles.badgeText}>{totalPending}</Text>
+              <Text style={styles.badgeText}>{formatNumber(totalPending, locale)}</Text>
             </View>
           )}
         </View>
@@ -418,7 +457,7 @@ export default function AdminVerificationsScreen() {
         >
           <Text style={[styles.tabText, activeTab === 'roles' && styles.tabTextActive]}>
             {isBn ? 'ভূমিকা অনুরোধ' : 'Role Requests'}
-            {roleRequests.length > 0 ? ` (${roleRequests.length})` : ''}
+            {roleRequests.length > 0 ? ` (${formatNumber(roleRequests.length, locale)})` : ''}
           </Text>
         </TouchableOpacity>
         <TouchableOpacity
@@ -427,7 +466,7 @@ export default function AdminVerificationsScreen() {
         >
           <Text style={[styles.tabText, activeTab === 'providers' && styles.tabTextActive]}>
             {isBn ? 'ডকুমেন্ট' : 'Documents'}
-            {providerDocs.length > 0 ? ` (${providerDocs.length})` : ''}
+            {providerDocs.length > 0 ? ` (${formatNumber(providerDocs.length, locale)})` : ''}
           </Text>
         </TouchableOpacity>
       </View>
@@ -455,9 +494,12 @@ export default function AdminVerificationsScreen() {
       )}
 
       {/* List */}
+      <LoadGate state={state}>
       {activeTab === 'roles' ? (
         <FlatList
           data={filteredRoles}
+          refreshing={state.refreshing}
+          onRefresh={state.refresh}
           keyExtractor={(r) => `${r.user_id}-${r.role}`}
           renderItem={renderRoleCard}
           contentContainerStyle={styles.list}
@@ -478,6 +520,8 @@ export default function AdminVerificationsScreen() {
       ) : (
         <FlatList
           data={providerDocs}
+          refreshing={state.refreshing}
+          onRefresh={state.refresh}
           keyExtractor={(d) => d.id}
           renderItem={renderDocCard}
           contentContainerStyle={styles.list}
@@ -496,17 +540,22 @@ export default function AdminVerificationsScreen() {
           }
         />
       )}
+      </LoadGate>
 
       {/* Confirm Modal */}
-      <ConfirmBottomSheet
-        visible={modalVisible}
-        action={pendingAction?.action ?? null}
-        targetName={getTargetName()}
-        isBn={isBn}
-        onConfirm={handleConfirm}
-        onClose={() => { setModalVisible(false); setPendingAction(null); }}
-        loading={actionLoading}
-      />
+      {modalVisible && pendingAction && (
+        <ConfirmBottomSheet
+          visible
+          type={pendingAction.type}
+          action={pendingAction.action}
+          targetName={getTargetName()}
+          isBn={isBn}
+          onConfirm={(note) => void handleConfirm(note)}
+          onClose={closeModal}
+          loading={actionLoading}
+          error={actionError}
+        />
+      )}
 
       {/* Toast */}
       {toast && (

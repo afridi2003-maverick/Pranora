@@ -1,10 +1,13 @@
 import React, { useState } from 'react';
-import { Alert } from 'react-native';
 import { View, Text, ScrollView, TextInput, TouchableOpacity, ActivityIndicator } from '../theme/primitives';
 import { useRouter } from 'expo-router';
-import { useLocale } from '@pranora/i18n';
-import { registerShelter } from '@pranora/api';
-import type { ShelterOnboardingInput } from '@pranora/validation';
+import { toAsciiDigits, useLocale } from '@pranora/i18n';
+import { DISTRICTS, registerShelter, storeDocumentPhotos } from '@pranora/api';
+import { shelterOnboardingSchema } from '@pranora/validation';
+import { PhotoField } from '../../components/PhotoField';
+import { useSession } from '../../hooks/useSession';
+import { photosToSend } from '../../lib/photos';
+import { DistrictPicker } from '../adoption/common';
 
 const SPECIES_LIST = [
   { id: 'dog', labelEn: 'Dogs', labelBn: 'কুকুর' },
@@ -19,7 +22,8 @@ const SPECIES_LIST = [
 
 export function ShelterOnboardingScreen() {
   const router = useRouter();
-  const { locale } = useLocale();
+  const { t, locale } = useLocale();
+  const { supabase, reloadRoles } = useSession();
   const isBn = locale === 'bn';
 
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
@@ -29,12 +33,17 @@ export function ShelterOnboardingScreen() {
   // Form State
   const [name, setName] = useState('');
   const [nameBn, setNameBn] = useState('');
-  const [phone, setPhone] = useState('+8801700000000');
+  const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [address, setAddress] = useState('');
+  const [districtId, setDistrictId] = useState<number | null>(null);
   const [capacity, setCapacity] = useState('50');
   const [supportedSpecies, setSupportedSpecies] = useState<string[]>(['dog', 'cat']);
   const [emergencyIntake, setEmergencyIntake] = useState(true);
+
+  const [photos, setPhotos] = useState<string[]>([]);
+  const [photosBusy, setPhotosBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const toggleSpecies = (id: string) => {
     if (supportedSpecies.includes(id)) {
@@ -46,26 +55,61 @@ export function ShelterOnboardingScreen() {
     }
   };
 
-  const handleSubmit = async () => {
-    setSubmitting(true);
-    try {
-      const payload: ShelterOnboardingInput = {
-        name: name.trim(),
-        nameBn: nameBn.trim() || undefined,
-        phone: phone.trim(),
-        email: email.trim() || undefined,
-        address: address.trim(),
-        capacity: Number(capacity) || 50,
-        supportedSpecies: supportedSpecies as any,
-        emergencyIntake,
-        documents: [],
-      };
+  /** Checks the fields of a step, or all of them, and says what is missing. */
+  const readForm = () =>
+    shelterOnboardingSchema.safeParse({
+      name,
+      nameBn: nameBn.trim() || undefined,
+      phone: toAsciiDigits(phone),
+      email: email.trim() || undefined,
+      address,
+      divisionId: DISTRICTS.find((d) => d.id === districtId)?.divisionId,
+      districtId: districtId ?? undefined,
+      capacity: Number(toAsciiDigits(capacity.trim())),
+      supportedSpecies,
+      emergencyIntake,
+      documents: [],
+    });
 
-      await registerShelter(null as any, payload);
+  const next = () => {
+    const result = readForm();
+    const wrong = new Set(result.success ? [] : result.error.issues.map((issue) => issue.path[0]));
+    let problem: string | null = null;
+    if (step === 1) {
+      if (wrong.has('name')) problem = isBn ? 'শেল্টারের নাম কমপক্ষে ৩ অক্ষরে লিখুন।' : 'Enter a shelter name of at least 3 letters.';
+      else if (wrong.has('phone')) problem = isBn ? 'সঠিক মোবাইল নম্বর লিখুন।' : 'Enter a valid mobile number.';
+      else if (wrong.has('email')) problem = isBn ? 'সঠিক ইমেইল লিখুন।' : 'Enter a valid email address.';
+    } else if (step === 2) {
+      if (wrong.has('address')) problem = isBn ? 'পূর্ণ ঠিকানা লিখুন।' : 'Enter the full address.';
+      else if (!districtId) problem = isBn ? 'জেলা বেছে নিন।' : 'Choose a district.';
+    } else if (wrong.has('capacity')) {
+      problem = isBn ? 'ধারণক্ষমতা একটি পূর্ণ সংখ্যা হতে হবে।' : 'Capacity must be a whole number above zero.';
+    }
+    setError(problem);
+    if (!problem) setStep((s) => (s + 1) as typeof step);
+  };
+
+  const handleSubmit = async () => {
+    const result = readForm();
+    if (!supabase || !result.success) {
+      setError(t('common:load.actionFailed'));
+      return;
+    }
+    setSubmitting(true);
+    setError(null);
+    try {
+      let documents: string[];
+      try {
+        documents = await storeDocumentPhotos(supabase, photosToSend(photos));
+      } catch {
+        setError(t('provider:documents.uploadFailed'));
+        return;
+      }
+      await registerShelter(supabase, { ...result.data, documents });
       setSubmitted(true);
+      void reloadRoles();
     } catch {
-      // Optimistic / mock fallback
-      setSubmitted(true);
+      setError(t('common:load.actionFailed'));
     } finally {
       setSubmitting(false);
     }
@@ -190,8 +234,12 @@ export function ShelterOnboardingScreen() {
             multiline
             numberOfLines={3}
             placeholder="House, Road, Area, District"
-            style={{ borderWidth: 1, borderColor: '#d1d5db', borderRadius: 8, padding: 10, fontSize: 14, minHeight: 70 }}
+            style={{ borderWidth: 1, borderColor: '#d1d5db', borderRadius: 8, padding: 10, fontSize: 14, minHeight: 70, marginBottom: 12 }}
           />
+          <Text style={{ fontSize: 13, fontWeight: '600', color: '#374151', marginBottom: 4 }}>
+            {isBn ? 'জেলা *' : 'District *'}
+          </Text>
+          <DistrictPicker value={districtId} onChange={setDistrictId} />
         </View>
       )}
 
@@ -278,17 +326,37 @@ export function ShelterOnboardingScreen() {
             </View>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
               <Text style={{ color: '#6b7280', fontSize: 13 }}>{isBn ? 'প্রাণী:' : 'Species:'}</Text>
-              <Text style={{ fontWeight: '600', color: '#111827', fontSize: 13 }}>{supportedSpecies.join(', ')}</Text>
+              <Text style={{ fontWeight: '600', color: '#111827', fontSize: 13 }}>{SPECIES_LIST.filter((x) => supportedSpecies.includes(x.id)).map((x) => (isBn ? x.labelBn : x.labelEn)).join(', ')}</Text>
             </View>
           </View>
+          <Text style={{ fontSize: 13, fontWeight: '600', color: '#374151', marginTop: 16, marginBottom: 8 }}>
+            {t('provider:documents.shelterLabel')}
+          </Text>
+          <PhotoField
+            photos={photos}
+            setPhotos={setPhotos}
+            onBusy={setPhotosBusy}
+            disabled={submitting}
+            max={5}
+            hint={t('provider:documents.photoHelp')}
+          />
         </View>
+      )}
+
+      {!!error && (
+        <Text accessibilityRole="alert" style={{ color: '#dc2626', fontSize: 14, marginTop: 16 }}>
+          {error}
+        </Text>
       )}
 
       {/* Navigation Buttons */}
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 24 }}>
         {step > 1 ? (
           <TouchableOpacity
-            onPress={() => setStep((s) => (s - 1) as any)}
+            onPress={() => {
+              setError(null);
+              setStep((s) => (s - 1) as typeof step);
+            }}
             style={{ paddingVertical: 12, paddingHorizontal: 20, borderRadius: 8, borderWidth: 1, borderColor: '#d1d5db' }}
           >
             <Text style={{ color: '#374151', fontWeight: '600' }}>
@@ -301,17 +369,7 @@ export function ShelterOnboardingScreen() {
 
         {step < 4 ? (
           <TouchableOpacity
-            onPress={() => {
-              if (step === 1 && !name.trim()) {
-                Alert.alert('Required', isBn ? 'শেল্টারের নাম দিন' : 'Please provide shelter name');
-                return;
-              }
-              if (step === 2 && !address.trim()) {
-                Alert.alert('Required', isBn ? 'ঠিকানা দিন' : 'Please provide address');
-                return;
-              }
-              setStep((s) => (s + 1) as any);
-            }}
+            onPress={next}
             style={{ backgroundColor: '#10b981', paddingVertical: 12, paddingHorizontal: 24, borderRadius: 8 }}
           >
             <Text style={{ color: '#ffffff', fontWeight: 'bold' }}>
@@ -321,7 +379,7 @@ export function ShelterOnboardingScreen() {
         ) : (
           <TouchableOpacity
             onPress={handleSubmit}
-            disabled={submitting}
+            disabled={submitting || photosBusy}
             style={{ backgroundColor: '#10b981', paddingVertical: 12, paddingHorizontal: 24, borderRadius: 8, opacity: submitting ? 0.7 : 1 }}
           >
             {submitting ? (

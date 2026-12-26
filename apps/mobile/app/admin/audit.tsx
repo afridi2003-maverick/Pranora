@@ -14,8 +14,10 @@ import {
   SafeAreaView,
   ScrollView,
 } from '../../features/theme/primitives';
-import { useLocale } from '@pranora/i18n';
-import type { AuditLogEntry } from '@pranora/api';
+import { formatDateTime, useLocale } from '@pranora/i18n';
+import { listAuditLogs, type AuditLogEntry } from '@pranora/api';
+import { LoadGate } from '../../components/LoadGate';
+import { useLiveData } from '../../hooks/useLiveData';
 
 const MOCK_AUDIT_LOGS: AuditLogEntry[] = [
   {
@@ -67,15 +69,26 @@ const TABLE_FILTERS = [
 ];
 
 export default function AdminAuditScreen() {
-  const { locale } = useLocale();
+  const { t, locale } = useLocale();
   const isBn = locale === 'bn';
 
   const [tableFilter, setTableFilter] = useState('all');
   const [selectedLog, setSelectedLog] = useState<AuditLogEntry | null>(null);
 
-  const filteredLogs = tableFilter === 'all'
-    ? MOCK_AUDIT_LOGS
-    : MOCK_AUDIT_LOGS.filter((l) => l.table_name === tableFilter);
+  const [logs, state] = useLiveData<AuditLogEntry[]>(
+    (client) => listAuditLogs(client, { tableName: tableFilter === 'all' ? undefined : tableFilter }),
+    {
+      empty: [],
+      sample: MOCK_AUDIT_LOGS.filter((log) => tableFilter === 'all' || log.table_name === tableFilter),
+      deps: [tableFilter],
+    }
+  );
+  const nameOf = (group: 'actions' | 'tables', value: string) => {
+    const key = `dash-admin:super.audit.${group}.${value}`;
+    const name = t(key);
+    // Without a translation the key itself comes back
+    return name.endsWith(value) ? value : name;
+  };
 
   return (
     <SafeAreaView style={styles.safe}>
@@ -85,9 +98,6 @@ export default function AdminAuditScreen() {
           <Text style={styles.headerTitle}>
             📋 {isBn ? 'অডিট লগ ও হিস্টোরি' : 'Audit Logs'}
           </Text>
-          <View style={styles.badge}>
-            <Text style={styles.badgeText}>ADM-4</Text>
-          </View>
         </View>
         <Text style={styles.headerSub}>
           {isBn
@@ -117,8 +127,12 @@ export default function AdminAuditScreen() {
       </ScrollView>
 
       {/* List */}
+      <LoadGate state={state}>
       <FlatList
-        data={filteredLogs}
+        data={logs}
+        refreshing={state.refreshing}
+        onRefresh={state.refresh}
+        ListEmptyComponent={<Text style={styles.actorName}>{t('dash-admin:super.audit.empty')}</Text>}
         keyExtractor={(item) => item.id.toString()}
         contentContainerStyle={styles.list}
         renderItem={({ item }) => {
@@ -136,16 +150,16 @@ export default function AdminAuditScreen() {
                     isInsert ? styles.badgeInsert : styles.badgeUpdate,
                   ]}
                 >
-                  <Text style={styles.actionBadgeText}>{item.action}</Text>
+                  <Text style={styles.actionBadgeText}>{nameOf('actions', item.action)}</Text>
                 </View>
-                <Text style={styles.tableName}>{item.table_name}</Text>
+                <Text style={styles.tableName}>{nameOf('tables', item.table_name)}</Text>
                 <Text style={styles.timeText}>
-                  {new Date(item.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                  {formatDateTime(item.created_at, locale)}
                 </Text>
               </View>
 
               <Text style={styles.actorName}>
-                {isBn ? 'কর্তা:' : 'By:'} {item.actor_name ?? item.actor_id ?? 'System'}
+                {isBn ? 'কর্তা:' : 'By:'} {item.actor_name ?? item.actor_id ?? t('dash-admin:super.audit.system')}
               </Text>
               {item.record_id && (
                 <Text style={styles.recordId}>ID: {item.record_id}</Text>
@@ -154,23 +168,24 @@ export default function AdminAuditScreen() {
           );
         }}
       />
+      </LoadGate>
 
       {/* Detail Modal */}
       {selectedLog && (
-        <Modal visible={true} transparent animationType="slide">
+        <Modal visible={true} transparent animationType="slide" onRequestClose={() => setSelectedLog(null)}>
           <View style={styles.modalOverlay}>
             <View style={styles.modalContent}>
               <Text style={styles.modalTitle}>
                 {isBn ? 'অডিট পরিবর্তনের বিবরণ' : 'Audit Change Details'}
               </Text>
               <ScrollView style={styles.modalScroll}>
-                <Text style={styles.detailMeta}>Table: {selectedLog.table_name}</Text>
-                <Text style={styles.detailMeta}>Action: {selectedLog.action}</Text>
-                <Text style={styles.detailMeta}>Time: {selectedLog.created_at}</Text>
+                <Text style={styles.detailMeta}>{t('dash-admin:super.audit.where')}: {nameOf('tables', selectedLog.table_name)}</Text>
+                <Text style={styles.detailMeta}>{t('dash-admin:super.audit.what')}: {nameOf('actions', selectedLog.action)}</Text>
+                <Text style={styles.detailMeta}>{formatDateTime(selectedLog.created_at, locale)}</Text>
 
                 {selectedLog.old_data && (
                   <View style={styles.diffBox}>
-                    <Text style={styles.diffTitleOld}>Old Data:</Text>
+                    <Text style={styles.diffTitleOld}>{t('dash-admin:super.audit.before')}</Text>
                     <Text style={styles.diffCode}>
                       {JSON.stringify(selectedLog.old_data, null, 2)}
                     </Text>
@@ -179,7 +194,7 @@ export default function AdminAuditScreen() {
 
                 {selectedLog.new_data && (
                   <View style={styles.diffBox}>
-                    <Text style={styles.diffTitleNew}>New Data:</Text>
+                    <Text style={styles.diffTitleNew}>{t('dash-admin:super.audit.after')}</Text>
                     <Text style={styles.diffCode}>
                       {JSON.stringify(selectedLog.new_data, null, 2)}
                     </Text>
@@ -214,13 +229,6 @@ const styles = StyleSheet.create({
   headerRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 4 },
   headerTitle: { fontSize: 18, fontWeight: '700', color: '#111827', flex: 1 },
   headerSub: { fontSize: 13, color: '#6B7280' },
-  badge: {
-    backgroundColor: '#DCFCE7',
-    borderRadius: 10,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-  },
-  badgeText: { color: '#16A34A', fontSize: 11, fontWeight: '700' },
 
   filterScroll: { backgroundColor: '#fff', maxHeight: 48 },
   filterContent: { paddingHorizontal: 12, paddingVertical: 8, gap: 8, flexDirection: 'row' },

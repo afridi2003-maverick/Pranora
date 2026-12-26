@@ -206,13 +206,13 @@ const STATUS_BN: Record<string, string> = {
   refunded: 'রিফান্ডকৃত',
 };
 
-export function StatusTag({ status }: { status: string }) {
+export function StatusTag({ status, label }: { status: string; label?: string }) {
   const { isBangla } = useLocale();
   const { colors } = useTheme();
   return (
     <View style={[styles.status, { backgroundColor: status === 'rejected' ? colors.dangerSoft : colors.tinted }]}>
       <Txt size={11} bold tone={status === 'rejected' ? 'dangerText' : 'accent'}>
-        {isBangla ? STATUS_BN[status] ?? status : status.toUpperCase()}
+        {label ?? (isBangla ? STATUS_BN[status] ?? status : status.toUpperCase())}
       </Txt>
     </View>
   );

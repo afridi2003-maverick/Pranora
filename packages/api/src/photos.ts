@@ -21,6 +21,12 @@ function readBase64(content: string): Uint8Array {
   return bytes;
 }
 
+/** The kind and the content of a photo that was picked on this device. */
+export function readDataUrl(photo: string): { type: string; bytes: Uint8Array } {
+  const [head = '', content = ''] = photo.split(',', 2);
+  return { type: head.slice(5).split(';')[0] || 'image/jpeg', bytes: readBase64(content) };
+}
+
 function newFileName(): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') return crypto.randomUUID();
   const part = () => Math.random().toString(36).slice(2, 12);
@@ -44,9 +50,7 @@ export async function storePhotos(
   return Promise.all(
     photos.map(async (photo) => {
       if (!photo.startsWith('data:')) return photo;
-      const [head = '', content = ''] = photo.split(',', 2);
-      const type = head.slice(5).split(';')[0] || 'image/jpeg';
-      const bytes = readBase64(content);
+      const { type, bytes } = readDataUrl(photo);
       const path = `${folder}/${newFileName()}.${type.split('/')[1]}`;
 
       const bucket = client.storage.from('photos');

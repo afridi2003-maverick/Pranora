@@ -1,6 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
+import { Alert } from 'react-native';
+import { useRouter } from 'expo-router';
 import { View, Text, ScrollView, TouchableOpacity } from '../theme/primitives';
-import { useLocale, formatDate } from '@pranora/i18n';
+import { formatDate, formatNumber, useLocale } from '@pranora/i18n';
 import {
   getMyShelterProfile,
   getShelterRescueQueue,
@@ -15,7 +17,12 @@ import {
   type RescueCaseRow,
   type AdoptionListingRow,
   type AdoptionApplicationRow,
+  type TypedSupabaseClient,
 } from '@pranora/api';
+import { LoadGate } from '../../components/LoadGate';
+import { AppStateView } from '../../components/ui';
+import { useLiveData } from '../../hooks/useLiveData';
+import { CloseCaseOutcomeModal } from '../rescue/CloseCaseOutcomeModal';
 
 const MOCK_SHELTER: ShelterProviderRow = {
   id: 'sh-dhaka-01',
@@ -113,93 +120,89 @@ const MOCK_APPLICATIONS: AdoptionApplicationRow[] = [
   },
 ];
 
+interface ShelterData {
+  shelter: ShelterProviderRow;
+  queue: AnimalReportRow[];
+  cases: RescueCaseRow[];
+  listings: AdoptionListingRow[];
+  applications: AdoptionApplicationRow[];
+}
+
+const camel = (status: string) => status.replace(/_([a-z])/g, (_, letter: string) => letter.toUpperCase());
+
 export function ShelterDashboardScreen() {
-  const { locale } = useLocale();
+  const { t, locale } = useLocale();
+  const router = useRouter();
   const isBn = locale === 'bn';
-
-  const [shelter, setShelter] = useState<ShelterProviderRow>(MOCK_SHELTER);
   const [activeTab, setActiveTab] = useState<'queue' | 'cases' | 'listings' | 'applications'>('queue');
+  const [busy, setBusy] = useState(false);
+  const [closingCaseId, setClosingCaseId] = useState<string | null>(null);
 
-  const [queue, setQueue] = useState<AnimalReportRow[]>(MOCK_QUEUE);
-  const [cases, setCases] = useState<RescueCaseRow[]>(MOCK_CASES);
-  const [listings, setListings] = useState<AdoptionListingRow[]>(MOCK_LISTINGS);
-  const [applications, setApplications] = useState<AdoptionApplicationRow[]>(MOCK_APPLICATIONS);
-
-  useEffect(() => {
-    async function loadData() {
-      try {
-        const profile = await getMyShelterProfile(null as any);
-        if (profile) {
-          setShelter(profile);
-          const [qData, cData, lData, aData] = await Promise.all([
-            getShelterRescueQueue(null as any, profile.id).catch(() => MOCK_QUEUE),
-            getShelterActiveCases(null as any, profile.id).catch(() => MOCK_CASES),
-            getShelterAdoptionListings(null as any, profile.id).catch(() => MOCK_LISTINGS),
-            getShelterPendingApplications(null as any, profile.id).catch(() => MOCK_APPLICATIONS),
-          ]);
-          if (qData.length > 0) setQueue(qData);
-          if (cData.length > 0) setCases(cData);
-          if (lData.length > 0) setListings(lData);
-          if (aData.length > 0) setApplications(aData);
-        }
-      } catch (err) {
-        console.warn('Shelter mobile dashboard warning:', err);
-      }
-    }
-    loadData();
-  }, []);
-
-  const handleAdmitReport = async (reportId: string) => {
-    try {
-      await reviewAnimalReport(null as any, reportId, true, shelter.id);
-    } catch {
-      // optimistic
-    }
-    setQueue((prev) => prev.filter((r) => r.id !== reportId));
-    setCases((prev) => [
-      {
-        id: `case-new-${Date.now()}`,
-        report_id: reportId,
-        status: 'rescue_in_progress',
-        shelter_id: shelter.id,
-        assigned_rescuer_id: null,
-        pet_id: null,
-        outcome: null,
-        outcome_note: null,
-        closed_at: null,
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
+  const [data, state] = useLiveData<ShelterData | null>(
+    async (client) => {
+      const shelter = await getMyShelterProfile(client);
+      if (!shelter) return null;
+      const [queue, cases, listings, applications] = await Promise.all([
+        getShelterRescueQueue(client, shelter.id),
+        getShelterActiveCases(client, shelter.id),
+        getShelterAdoptionListings(client, shelter.id),
+        getShelterPendingApplications(client, shelter.id),
+      ]);
+      return { shelter, queue, cases, listings, applications };
+    },
+    {
+      empty: null,
+      sample: {
+        shelter: MOCK_SHELTER,
+        queue: MOCK_QUEUE,
+        cases: MOCK_CASES,
+        listings: MOCK_LISTINGS,
+        applications: MOCK_APPLICATIONS,
       },
-      ...prev,
+    }
+  );
+
+  if (state.status !== 'ready' || !data) {
+    return (
+      <LoadGate state={state}>
+        <AppStateView
+          title={t('rescue:shelter.none')}
+          actionTitle={t('rescue:shelter.register')}
+          onAction={() => router.navigate('/shelter/onboarding' as never)}
+        />
+      </LoadGate>
+    );
+  }
+  const { shelter, queue, cases, listings, applications } = data;
+
+  /** Saves a change and loads everything again. */
+  const run = async (change: (client: TypedSupabaseClient) => Promise<unknown>) => {
+    setBusy(true);
+    const result = await state.save(async (client) => void (await change(client)));
+    setBusy(false);
+    return result;
+  };
+  const runOrAlert = async (change: (client: TypedSupabaseClient) => Promise<unknown>) => {
+    const { error } = await run(change);
+    if (error) Alert.alert(error);
+  };
+  const confirmThen = (title: string, action: string, change: (client: TypedSupabaseClient) => Promise<unknown>) =>
+    Alert.alert(title, undefined, [
+      { text: t('dash-work:common.cancel'), style: 'cancel' },
+      { text: action, style: 'destructive', onPress: () => void runOrAlert(change) },
     ]);
-  };
 
-  const handleDeclineReport = async (reportId: string) => {
-    try {
-      await reviewAnimalReport(null as any, reportId, false);
-    } catch {
-      // optimistic
-    }
-    setQueue((prev) => prev.filter((r) => r.id !== reportId));
-  };
-
-  const handleCloseCase = async (caseId: string) => {
-    try {
-      await closeRescueCase(null as any, caseId, 'adopted', 'Ready for adoption');
-    } catch {
-      // optimistic
-    }
-    setCases((prev) => prev.filter((c) => c.id !== caseId));
-  };
-
-  const handleDecideApplication = async (appId: string, approve: boolean) => {
-    try {
-      await decideAdoptionApplication(null as any, appId, approve);
-    } catch {
-      // optimistic
-    }
-    setApplications((prev) => prev.filter((a) => a.id !== appId));
-  };
+  const handleAdmitReport = (id: string) => runOrAlert((c) => reviewAnimalReport(c, id, true, shelter.id));
+  const handleDeclineReport = (id: string) =>
+    confirmThen(isBn ? 'রিপোর্টটি বাতিল করবেন?' : 'Decline this report?', isBn ? 'বাতিল' : 'Decline', (c) =>
+      reviewAnimalReport(c, id, false)
+    );
+  const handleDecideApplication = (id: string, approve: boolean) =>
+    approve
+      ? runOrAlert((c) => decideAdoptionApplication(c, id, true))
+      : confirmThen(isBn ? 'আবেদনটি বাতিল করবেন?' : 'Reject this application?', isBn ? 'বাতিল' : 'Reject', (c) =>
+          decideAdoptionApplication(c, id, false)
+        );
 
   return (
     <ScrollView style={{ flex: 1, backgroundColor: '#f9fafb' }} contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
@@ -211,7 +214,7 @@ export function ShelterDashboardScreen() {
               {isBn && shelter.name_bn ? shelter.name_bn : shelter.name_en}
             </Text>
             <Text style={{ fontSize: 12, color: '#6b7280', marginTop: 2 }}>
-              {shelter.phone} • {shelter.email || 'shelter@pranora.com'}
+              {[shelter.phone, shelter.email].filter(Boolean).join(' • ')}
             </Text>
           </View>
           <View style={{ backgroundColor: '#dcfce7', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6 }}>
@@ -224,52 +227,48 @@ export function ShelterDashboardScreen() {
         {/* Stats Grid */}
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 16, paddingTop: 12, borderTopWidth: 1, borderTopColor: '#f3f4f6' }}>
           <View style={{ alignItems: 'center' }}>
-            <Text style={{ fontSize: 11, color: '#6b7280' }}>{isBn ? 'প্রাণী' : 'Occ.'}</Text>
-            <Text style={{ fontSize: 16, fontWeight: 'bold', color: '#10b981', marginTop: 2 }}>{cases.length}</Text>
-          </View>
-          <View style={{ alignItems: 'center' }}>
             <Text style={{ fontSize: 11, color: '#6b7280' }}>{isBn ? 'রিপোর্ট' : 'Queue'}</Text>
-            <Text style={{ fontSize: 16, fontWeight: 'bold', color: '#ef4444', marginTop: 2 }}>{queue.length}</Text>
+            <Text style={{ fontSize: 16, fontWeight: 'bold', color: '#ef4444', marginTop: 2 }}>{formatNumber(queue.length, locale)}</Text>
           </View>
           <View style={{ alignItems: 'center' }}>
             <Text style={{ fontSize: 11, color: '#6b7280' }}>{isBn ? 'কেস' : 'Cases'}</Text>
-            <Text style={{ fontSize: 16, fontWeight: 'bold', color: '#111827', marginTop: 2 }}>{cases.length}</Text>
+            <Text style={{ fontSize: 16, fontWeight: 'bold', color: '#111827', marginTop: 2 }}>{formatNumber(cases.length, locale)}</Text>
           </View>
           <View style={{ alignItems: 'center' }}>
             <Text style={{ fontSize: 11, color: '#6b7280' }}>{isBn ? 'লিস্টিং' : 'Listings'}</Text>
-            <Text style={{ fontSize: 16, fontWeight: 'bold', color: '#111827', marginTop: 2 }}>{listings.length}</Text>
+            <Text style={{ fontSize: 16, fontWeight: 'bold', color: '#111827', marginTop: 2 }}>{formatNumber(listings.length, locale)}</Text>
           </View>
           <View style={{ alignItems: 'center' }}>
             <Text style={{ fontSize: 11, color: '#6b7280' }}>{isBn ? 'আবেদন' : 'Apps'}</Text>
-            <Text style={{ fontSize: 16, fontWeight: 'bold', color: '#3b82f6', marginTop: 2 }}>{applications.length}</Text>
+            <Text style={{ fontSize: 16, fontWeight: 'bold', color: '#3b82f6', marginTop: 2 }}>{formatNumber(applications.length, locale)}</Text>
           </View>
         </View>
       </View>
 
       {/* Tabs */}
       <View style={{ flexDirection: 'row', backgroundColor: '#ffffff', borderRadius: 8, padding: 4, borderWidth: 1, borderColor: '#e5e7eb', marginBottom: 16 }}>
-        {(['queue', 'cases', 'listings', 'applications'] as const).map((t) => (
+        {(['queue', 'cases', 'listings', 'applications'] as const).map((tab) => (
           <TouchableOpacity
-            key={t}
-            onPress={() => setActiveTab(t)}
+            key={tab}
+            onPress={() => setActiveTab(tab)}
             style={{
               flex: 1,
               paddingVertical: 8,
               borderRadius: 6,
               alignItems: 'center',
-              backgroundColor: activeTab === t ? '#10b981' : 'transparent',
+              backgroundColor: activeTab === tab ? '#10b981' : 'transparent',
             }}
           >
             <Text
               style={{
                 fontSize: 12,
-                fontWeight: activeTab === t ? 'bold' : '500',
-                color: activeTab === t ? '#ffffff' : '#4b5563',
+                fontWeight: activeTab === tab ? 'bold' : '500',
+                color: activeTab === tab ? '#ffffff' : '#4b5563',
               }}
             >
-              {t === 'queue' ? (isBn ? 'রিপোর্ট' : 'Queue') :
-               t === 'cases' ? (isBn ? 'কেস' : 'Cases') :
-               t === 'listings' ? (isBn ? 'লিস্টিং' : 'Listings') :
+              {tab === 'queue' ? (isBn ? 'রিপোর্ট' : 'Queue') :
+               tab === 'cases' ? (isBn ? 'কেস' : 'Cases') :
+               tab === 'listings' ? (isBn ? 'লিস্টিং' : 'Listings') :
                (isBn ? 'আবেদন' : 'Apps')}
             </Text>
           </TouchableOpacity>
@@ -304,13 +303,15 @@ export function ShelterDashboardScreen() {
                 </Text>
                 <View style={{ flexDirection: 'row', gap: 8, justifyContent: 'flex-end' }}>
                   <TouchableOpacity
+                    disabled={busy}
                     onPress={() => handleDeclineReport(rep.id)}
                     style={{ paddingVertical: 8, paddingHorizontal: 12, borderRadius: 6, borderWidth: 1, borderColor: '#d1d5db' }}
                   >
                     <Text style={{ fontSize: 12, color: '#374151' }}>{isBn ? 'বাতিল' : 'Decline'}</Text>
                   </TouchableOpacity>
                   <TouchableOpacity
-                    onPress={() => handleAdmitReport(rep.id)}
+                    disabled={busy}
+                    onPress={() => void handleAdmitReport(rep.id)}
                     style={{ backgroundColor: '#10b981', paddingVertical: 8, paddingHorizontal: 14, borderRadius: 6 }}
                   >
                     <Text style={{ fontSize: 12, color: '#ffffff', fontWeight: 'bold' }}>
@@ -338,13 +339,14 @@ export function ShelterDashboardScreen() {
               <View key={c.id} style={{ backgroundColor: '#ffffff', padding: 16, borderRadius: 12, borderWidth: 1, borderColor: '#e5e7eb' }}>
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 }}>
                   <Text style={{ fontWeight: 'bold', color: '#111827' }}>{locale === 'bn' ? 'কেস' : 'Case'} #{c.id.slice(0, 8)}</Text>
-                  <Text style={{ fontSize: 11, color: '#10b981', fontWeight: '600' }}>{c.status.toUpperCase()}</Text>
+                  <Text style={{ fontSize: 11, color: '#10b981', fontWeight: '600' }}>{t(`rescue:caseStatus.${camel(c.status)}`)}</Text>
                 </View>
                 <Text style={{ fontSize: 12, color: '#6b7280', marginBottom: 12 }}>
-                  {locale === 'bn' ? 'রিপোর্ট:' : 'Report:'} {c.report_id} • {locale === 'bn' ? 'শুরু:' : 'Started:'} {formatDate(c.created_at, locale)}
+                  {locale === 'bn' ? 'শুরু:' : 'Started:'} {formatDate(c.created_at, locale)}
                 </Text>
                 <TouchableOpacity
-                  onPress={() => handleCloseCase(c.id)}
+                  disabled={busy}
+                  onPress={() => setClosingCaseId(c.id)}
                   style={{ alignSelf: 'flex-end', backgroundColor: '#10b981', paddingVertical: 8, paddingHorizontal: 14, borderRadius: 6 }}
                 >
                   <Text style={{ fontSize: 12, color: '#ffffff', fontWeight: 'bold' }}>
@@ -373,7 +375,7 @@ export function ShelterDashboardScreen() {
                   <Text style={{ fontWeight: 'bold', color: '#111827' }}>
                     {isBn && item.title_bn ? item.title_bn : item.title_en}
                   </Text>
-                  <Text style={{ fontSize: 11, color: '#10b981', fontWeight: '600' }}>{item.status.toUpperCase()}</Text>
+                  <Text style={{ fontSize: 11, color: '#10b981', fontWeight: '600' }}>{t(`adoption:listing.status.${item.status}`)}</Text>
                 </View>
                 <Text style={{ fontSize: 12, color: '#6b7280', marginBottom: 6 }}>
                   {item.species} • {item.gender} • {item.age_months ? `${item.age_months}m` : ''}
@@ -400,22 +402,24 @@ export function ShelterDashboardScreen() {
             applications.map((app) => (
               <View key={app.id} style={{ backgroundColor: '#ffffff', padding: 16, borderRadius: 12, borderWidth: 1, borderColor: '#e5e7eb' }}>
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 }}>
-                  <Text style={{ fontWeight: 'bold', color: '#111827' }}>Applicant: {app.applicant_id.slice(0, 8)}</Text>
-                  <Text style={{ fontSize: 11, color: '#f59e0b', fontWeight: 'bold' }}>{app.status.toUpperCase()}</Text>
+                  <Text style={{ fontWeight: 'bold', color: '#111827' }}>{isBn ? 'আবেদন' : 'Application'} #{app.id.slice(0, 8)}</Text>
+                  <Text style={{ fontSize: 11, color: '#f59e0b', fontWeight: 'bold' }}>{t(`adoption:application.status.${camel(app.status)}`)}</Text>
                 </View>
                 <Text style={{ fontSize: 13, color: '#374151', marginVertical: 6 }}>{app.reason}</Text>
                 <Text style={{ fontSize: 11, color: '#6b7280', marginBottom: 12 }}>
-                  Home: {app.home_type} • Other pets: {app.has_other_pets ? 'Yes' : 'No'}
+                  {t(`adoption:application.homeType.${app.home_type}`)} • {isBn ? 'অন্য পোষা প্রাণী:' : 'Other pets:'} {app.has_other_pets ? (isBn ? 'আছে' : 'Yes') : (isBn ? 'নেই' : 'No')}
                 </Text>
                 <View style={{ flexDirection: 'row', gap: 8, justifyContent: 'flex-end' }}>
                   <TouchableOpacity
-                    onPress={() => handleDecideApplication(app.id, false)}
+                    disabled={busy}
+                    onPress={() => void handleDecideApplication(app.id, false)}
                     style={{ paddingVertical: 8, paddingHorizontal: 12, borderRadius: 6, borderWidth: 1, borderColor: '#d1d5db' }}
                   >
                     <Text style={{ fontSize: 12, color: '#374151' }}>{isBn ? 'বাতিল' : 'Reject'}</Text>
                   </TouchableOpacity>
                   <TouchableOpacity
-                    onPress={() => handleDecideApplication(app.id, true)}
+                    disabled={busy}
+                    onPress={() => void handleDecideApplication(app.id, true)}
                     style={{ backgroundColor: '#10b981', paddingVertical: 8, paddingHorizontal: 14, borderRadius: 6 }}
                   >
                     <Text style={{ fontSize: 12, color: '#ffffff', fontWeight: 'bold' }}>
@@ -427,6 +431,16 @@ export function ShelterDashboardScreen() {
             ))
           )}
         </View>
+      )}
+
+      {closingCaseId && (
+        <CloseCaseOutcomeModal
+          visible
+          caseId={closingCaseId}
+          isSubmitting={busy}
+          onClose={() => setClosingCaseId(null)}
+          onSubmit={({ case_id, outcome, note }) => run((client) => closeRescueCase(client, case_id, outcome, note))}
+        />
       )}
     </ScrollView>
   );
