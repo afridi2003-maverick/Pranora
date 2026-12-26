@@ -27,12 +27,12 @@ Never use an unrestricted API key. Create two separate keys in **APIs & Services
 - **Name:** `pranora-mobile-maps-key`
 - **Application restrictions:**
   - Select **Android apps**:
-    - Package name: `com.pranora.app`
+    - Package name: `bd.com.pranora.app`
     - SHA-1 certificate fingerprints:
       - Development keystore SHA-1 (Expo Go / local debug build)
       - Production Google Play App Signing key SHA-1
   - Select **iOS apps**:
-    - Bundle ID: `com.pranora.app`
+    - Bundle ID: `bd.com.pranora.app`
 - **API restrictions:**
   - Restrict key to:
     - *Maps SDK for Android*
@@ -78,5 +78,7 @@ NEXT_PUBLIC_GOOGLE_MAPS_API_KEY=AIzaSy...
 # Mobile Google Maps Key (Android Package & iOS Bundle restricted)
 EXPO_PUBLIC_GOOGLE_MAPS_API_KEY=AIzaSy...
 ```
+
+*Without the mobile key:* preview builds still work. On Android the app then shows a list and a message instead of the map. Production builds stop until the key is set.
 
 *Note:* Both keys are verified by `@pranora/validation` via `googleMapsConfigSchema`.

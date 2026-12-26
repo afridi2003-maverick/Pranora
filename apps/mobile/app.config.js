@@ -14,14 +14,16 @@ const REQUIRED = [
   'EXPO_PUBLIC_SUPABASE_URL',
   'EXPO_PUBLIC_SUPABASE_ANON_KEY',
   'EXPO_PUBLIC_API_URL',
-  'EXPO_PUBLIC_GOOGLE_MAPS_API_KEY',
 ];
+/** Preview builds work without it: the app then shows lists instead of maps (lib/maps.ts). */
+const REQUIRED_IN_PRODUCTION = ['EXPO_PUBLIC_GOOGLE_MAPS_API_KEY'];
 
 /** On the EAS build server .env does not exist. Without these the app would show samples, so stop there. */
 function checkBuildSettings() {
   if (process.env.EAS_BUILD !== 'true') return;
   if (!['preview', 'production'].includes(process.env.EAS_BUILD_PROFILE)) return;
-  const missing = REQUIRED.filter((name) => {
+  const isProduction = process.env.EAS_BUILD_PROFILE === 'production';
+  const missing = [...REQUIRED, ...(isProduction ? REQUIRED_IN_PRODUCTION : [])].filter((name) => {
     const value = process.env[name];
     return !value || value.includes('placeholder');
   });
