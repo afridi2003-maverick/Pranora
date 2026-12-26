@@ -71,11 +71,17 @@ test('send-reminders: a deleted pet gets no reminder, other pets still do', asyn
   const functionPath = '../../supabase/functions/send-reminders/index.ts';
   await import(functionPath);
 
-  const res = await handler(
-    new Request('http://localhost', { method: 'POST', headers: { Authorization: 'Bearer test-key' } })
-  );
+  const call = (token?: string) =>
+    handler(new Request('http://localhost', { method: 'POST', headers: token ? { Authorization: `Bearer ${token}` } : {} }));
+  const keyFor = (claims: unknown) => `e30.${Buffer.from(JSON.stringify(claims)).toString('base64url')}.signature`;
 
-  assert.equal(res.status, 200);
+  for (const token of [undefined, 'wrong', 'a.b.c', keyFor(null), keyFor({ role: 'anon' }), keyFor({ role: 'authenticated' })]) {
+    assert.equal((await call(token)).status, 401, `refused: ${token}`);
+  }
+  assert.equal(notices.length, 0, 'a refused call sends nothing');
+
+  assert.equal((await call(keyFor({ role: 'service_role' }))).status, 200);
+  assert.equal((await call('test-key')).status, 200, 'the key given to functions still works');
   assert.deepEqual(notices.map((n) => [n.p_data.reminder_id, n.p_data.pet_name]), [['r-milo', 'Milo']]);
   assert.deepEqual(reminders.map((r) => r.is_done), [true, false, false], 'only the sent one is done');
   assert.equal(reminders[2]!.remind_at, hourAgo, 'the reminder of a deleted pet is left alone');

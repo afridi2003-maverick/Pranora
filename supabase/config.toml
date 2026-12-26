@@ -113,6 +113,10 @@ verify_jwt = false
 [functions.send-push]
 verify_jwt = false
 
+# Supabase checks the key's signature before the function reads its role. Keep this on.
+[functions.send-reminders]
+verify_jwt = true
+
 [edge_runtime]
 enabled = true
 port = 54328
