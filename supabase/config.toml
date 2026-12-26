@@ -90,14 +90,14 @@ enable_signup = true
 double_confirm_changes = true
 enable_confirmations = false
 
-# Production Gmail SMTP settings for pranora160@gmail.com (enable once SMTP_PASS is set):
+# Production Gmail SMTP settings (enable once SMTP_USER and SMTP_PASS are set):
 # [auth.email.smtp]
 # enabled = true
 # host = "smtp.gmail.com"
 # port = 465
-# user = "pranora160@gmail.com"
+# user = "env(SMTP_USER)"
 # pass = "env(SMTP_PASS)"
-# admin_email = "pranora160@gmail.com"
+# admin_email = "env(SMTP_USER)"
 # sender_name = "Pranora"
 
 [auth.sms]
