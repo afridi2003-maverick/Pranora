@@ -22,10 +22,10 @@
     "subject": "Pranora OTP Verification Code"
   },
   "urgentRescue": {
-    "title": "🚨 Urgent Rescue Alert",
+    "title": "Urgent Rescue Alert",
     "body": "Endangered {{species}} in {{area}} — immediate action required.",
     "sms": "Pranora Urgent: Endangered {{species}} in {{area}}. Please open the app immediately to respond.",
-    "escalatedTitle": "🚨 Urgent Rescue Escalation (15 min pending)",
+    "escalatedTitle": "Urgent Rescue Escalation (15 min pending)",
     "escalated": "Case escalated to administrators — no response within {{minutes}} minutes.",
     "escalatedSms": "Pranora Urgent: Rescue case #{{caseId}} unassigned for {{minutes}} min. Immediate review needed."
   },

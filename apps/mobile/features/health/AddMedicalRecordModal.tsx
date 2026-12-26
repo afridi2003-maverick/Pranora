@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { View, Text, Alert } from 'react-native';
-import { useLocale } from '@pranora/i18n';
+import { dhakaDay, useLocale } from '@pranora/i18n';
 import type { AddMedicalRecordPayload } from '@pranora/api';
 import { useTheme } from '../../theme/ThemeProvider';
 import { AppBottomSheet, AppButton, AppTextField } from '../../components/ui';
@@ -52,7 +52,7 @@ export function AddMedicalRecordModal({
     const res = await onSubmit({
       pet_id: petId,
       vet_id: 'vet-current-user',
-      visit_date: new Date().toISOString().split('T')[0] ?? '',
+      visit_date: dhakaDay(),
       diagnosis: diagnosis.trim(),
       findings: findings.trim() || null,
       treatment: treatment.trim() || null,

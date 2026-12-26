@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useLocale } from '@pranora/i18n';
 import { BiText } from './BiText';
-import { PawPrint, Bell, Sun, Moon, Menu, X, Siren, ArrowUpRight } from '@pranora/ui';
+import { PawPrint, Bell, Sun, Moon, Menu, X, Siren, ArrowUpRight, Mail } from '@pranora/ui';
 import { useActiveSection } from '../hooks/useActiveSection';
 import { useSession } from '../hooks/useSession';
 import {
@@ -377,7 +377,7 @@ export function LanguageHeader({ menu }: { menu: SiteMenu }) {
                       : 'bg-warning-soft text-warning hover:opacity-90'
                   }`}
                 >
-                  ✉️ {isBangla ? 'ইমেইল যাচাই' : 'Verify Email'}
+                  <Mail className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {isBangla ? 'ইমেইল যাচাই' : 'Verify Email'}
                 </Link>
               )}
               <span className="hidden md:block">{dashboardButton}</span>

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Alert } from 'react-native';
 import { View, Text, FlatList, TouchableOpacity, SafeAreaView, ActivityIndicator } from '../theme/primitives';
-import { useLocale, formatDate } from '@pranora/i18n';
+import { dhakaDay, useLocale, formatDate } from '@pranora/i18n';
 import type { PetRow, VaccinationRow } from '@pranora/api';
 import { PetPicker } from '../pets';
 import { RecordVaccineModal } from './RecordVaccineModal';
@@ -30,7 +30,7 @@ export function VaccineListScreen({
   const [recordingVaccine, setRecordingVaccine] = useState<VaccinationRow | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
 
-  const todayStr = new Date().toISOString().split('T')[0] ?? '';
+  const todayStr = dhakaDay();
 
   const filteredVaccines = vaccinations.filter((v) => {
     if (filter === 'upcoming') return !v.given_date;

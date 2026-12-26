@@ -122,7 +122,7 @@ export function AdminAppReleaseCard() {
                 ? 'পাবলিক (লাইভ)'
                 : 'Public (Live)'
               : isBangla
-                ? 'নির্মাণাধীন (In Progress)'
+                ? 'নির্মাণাধীন'
                 : 'On Process (In Progress)'}
           </span>
         )}
@@ -150,7 +150,7 @@ export function AdminAppReleaseCard() {
                 size="sm"
                 onClick={() => setStatus('in_progress')}
               >
-                {isBangla ? 'নির্মাণাধীন (In Progress)' : 'On Process (In Progress)'}
+                {isBangla ? 'নির্মাণাধীন' : 'On Process (In Progress)'}
               </Button>
               <Button
                 type="button"
@@ -158,7 +158,7 @@ export function AdminAppReleaseCard() {
                 size="sm"
                 onClick={() => setStatus('public')}
               >
-                {isBangla ? 'পাবলিক (Public)' : 'Public (Live Download)'}
+                {isBangla ? 'পাবলিক' : 'Public (Live Download)'}
               </Button>
             </div>
           </div>

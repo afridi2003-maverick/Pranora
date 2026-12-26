@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { typedPhoneSchema } from './common.ts';
+import { documentPathSchema, typedPhoneSchema } from './common.ts';
 import { providerTypeSchema, speciesTypeSchema } from './map.ts';
 
 /**
@@ -57,7 +57,7 @@ export const providerOnboardingSchema = z.object({
   speciesTreated: z.array(speciesTypeSchema).min(1, 'Select at least one treated species'),
   hours: z.array(locationHourSchema).default([]),
   services: z.array(providerServiceItemSchema).default([]),
-  documents: z.array(z.string().url('Document URL must be valid')).default([]),
+  documents: z.array(documentPathSchema).max(5).default([]),
 });
 export type ProviderOnboardingInput = z.infer<typeof providerOnboardingSchema>;
 

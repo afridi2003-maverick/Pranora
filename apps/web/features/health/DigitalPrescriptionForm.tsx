@@ -118,7 +118,7 @@ function PrescriptionEditor({ patient, vet, isBangla }: PrescriptionEditorProps)
 
   const t = {
     clinicalSection: isBangla ? 'ক্লিনিক্যাল ডায়াগনোসিস ও লক্ষণ' : 'Clinical Diagnosis & Vitals',
-    rxSection: isBangla ? 'নির্ধারিত ওষুধসমূহ (Rx)' : 'Prescribed Medicines (Rx)',
+    rxSection: isBangla ? 'নির্ধারিত ওষুধসমূহ' : 'Prescribed Medicines (Rx)',
     adviceSection: isBangla ? 'পরামর্শ ও পরবর্তী ভিজিট' : 'Advice & Follow-up',
     diagnosis: isBangla ? 'রোগ নির্ণয় / ডায়াগনোসিস' : 'Diagnosis',
     findings: isBangla ? 'শারীরিক লক্ষণ ও পরীক্ষা' : 'Clinical Findings',
@@ -186,7 +186,7 @@ function PrescriptionEditor({ patient, vet, isBangla }: PrescriptionEditorProps)
 
     if (!diagnosis.trim()) {
       setErrorMsg(
-        isBangla ? 'অনুগ্রহ করে রোগ নির্ণয় (Diagnosis) লিখুন।' : 'Please enter a clinical diagnosis.'
+        isBangla ? 'অনুগ্রহ করে রোগ নির্ণয় লিখুন।' : 'Please enter a clinical diagnosis.'
       );
       return;
     }
@@ -357,7 +357,7 @@ function PrescriptionEditor({ patient, vet, isBangla }: PrescriptionEditorProps)
                   className="p-4 bg-app-elevated rounded-xl border border-stroke-subtle space-y-3"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-bold text-sm text-content-primary font-mono">#{idx + 1}</span>
+                    <span className="font-bold text-sm text-content-primary font-mono">#{formatNumber(idx + 1, isBangla ? 'bn' : 'en')}</span>
                     <button
                       type="button"
                       onClick={() => handleRemoveMedicine(idx)}
@@ -541,7 +541,7 @@ function PrescriptionEditor({ patient, vet, isBangla }: PrescriptionEditorProps)
 
               {shown.medicines.map((m, i) => (
                 <div key={i} className="px-4 py-3 text-sm grid grid-cols-12 gap-2 items-center hover:bg-app-elevated">
-                  <div className="col-span-1 font-bold text-content-secondary">{i + 1}</div>
+                  <div className="col-span-1 font-bold text-content-secondary">{formatNumber(i + 1, isBangla ? 'bn' : 'en')}</div>
                   <div className="col-span-5">
                     <span className="font-bold text-content-primary text-sm block">{m.medicine}</span>
                     {m.instructions && (

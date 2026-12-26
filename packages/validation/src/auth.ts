@@ -137,6 +137,9 @@ export const userRoleEnum = z.enum([
   'superadmin',
 ]);
 
+/** A BVC, NID, registration or trade licence number. */
+export const licenceNumberSchema = z.string().trim().min(3).max(40);
+
 export const requestRoleSchema = z.object({
   role: userRoleEnum.refine((r) => r !== 'owner' && r !== 'admin' && r !== 'superadmin', {
     message: 'Cannot request owner or admin role directly',

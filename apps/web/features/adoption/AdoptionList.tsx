@@ -16,6 +16,7 @@ import { AdoptionDetailModal } from './AdoptionDetailModal';
 import { MOCK_ADOPTION_LISTINGS, MOCK_SAVED_LISTING_IDS } from './mockData';
 import { useSession } from '../../hooks/useSession';
 import { useLiveData } from '../../hooks/useLiveData';
+import { PawPrint } from '@pranora/ui';
 import { LoadGate } from '../../components/LoadGate';
 
 interface AdoptionListProps {
@@ -150,7 +151,7 @@ export function AdoptionList({
         </div>
       ) : (
         <div className="text-center py-16 px-4 rounded-2xl border border-dashed border-stroke-subtle bg-app-card">
-          <span className="text-4xl block mb-2">🐾</span>
+          <span className="text-4xl block mb-2"><PawPrint className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span>
           <h3 className="text-base font-semibold text-content-primary mb-1">
             {isBangla ? 'কোনো প্রাণী খুঁজে পাওয়া যায়নি' : 'No animals match your filters'}
           </h3>

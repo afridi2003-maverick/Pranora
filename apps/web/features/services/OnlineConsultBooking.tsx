@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { useLocale } from '@pranora/i18n';
+import { formatNumber, useLocale } from '@pranora/i18n';
 import { Button, Card, Chip, Input } from '@pranora/ui';
 import {
   listOnlineConsultVets,
@@ -177,7 +177,7 @@ export function OnlineConsultBooking() {
                     {isBangla ? vet.specialtyBn : vet.specialtyEn}
                   </p>
                   <p className="text-sm font-bold text-accent mt-2">
-                    ৳{vet.feeBdt}
+                    ৳{formatNumber(vet.feeBdt, locale)}
                   </p>
                 </button>
               );
@@ -254,7 +254,7 @@ export function OnlineConsultBooking() {
             <p className="text-sm font-semibold text-content-primary">
               {isBangla ? 'পরামর্শ ফি:' : 'Consultation Fee:'}{' '}
               <span className="text-accent">
-                {selectedVet ? `৳${selectedVet.feeBdt}` : '—'}
+                {selectedVet ? `৳${formatNumber(selectedVet.feeBdt, locale)}` : '—'}
               </span>
             </p>
             <Button

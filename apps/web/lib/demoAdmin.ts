@@ -104,6 +104,7 @@ function createState(bn: boolean) {
     created_at: ago(hours),
     verified_at: null,
     verified_by: null,
+    licence_number: role === 'vet' ? 'BVC-0000' : null,
     full_name: users[n - 1]!.full_name,
     phone: users[n - 1]!.phone,
     avatar_url: null,

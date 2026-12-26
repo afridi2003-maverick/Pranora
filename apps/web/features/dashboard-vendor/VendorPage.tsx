@@ -8,6 +8,7 @@ import { EmptyState, PageHeading } from '../../components/dashboard';
 import { LoadGate } from '../../components/LoadGate';
 import { useLiveData } from '../../hooks/useLiveData';
 import { useSession } from '../../hooks/useSession';
+import { readBusinessChoice } from '../../lib/businessChoice';
 import { demoWork } from '../../lib/demoWork';
 
 export interface VendorPageContext {
@@ -29,10 +30,10 @@ export function VendorPage({ title, text, children }: VendorPageProps) {
   const { user } = useSession();
   const [version, setVersion] = useState(0);
   const handleChanged = useCallback(() => setVersion((n) => n + 1), []);
-  const [shop, , loadState] = useLiveData<MyShop | null>((client) => getMyShop(client, user!.id), {
-    empty: null,
-    sample: () => demoWork().shop,
-  });
+  const [shop, , loadState] = useLiveData<MyShop | null>(
+    (client) => getMyShop(client, user!.id, readBusinessChoice('shop')),
+    { empty: null, sample: () => demoWork().shop }
+  );
 
   return (
     <>

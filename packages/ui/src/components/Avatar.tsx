@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { PawPrint } from 'lucide-react';
 
 export interface AvatarProps {
   src?: string;
@@ -29,7 +30,7 @@ export const Avatar: React.FC<AvatarProps> = ({
   }[size];
 
   const getInitials = (str?: string) => {
-    if (!str) return '🐾';
+    if (!str) return <PawPrint className="h-1/2 w-1/2" aria-hidden="true" />;
     const parts = str.trim().split(' ');
     if (parts.length >= 2) {
       return `${parts[0]?.[0] ?? ''}${parts[1]?.[0] ?? ''}`.toUpperCase();

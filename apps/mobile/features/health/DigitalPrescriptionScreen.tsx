@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { StyleSheet } from 'react-native';
 import { View, Text, ScrollView, TouchableOpacity, TextInput } from '../theme/primitives';
-import { useLocale } from '@pranora/i18n';
+import { dhakaDay, useLocale } from '@pranora/i18n';
 import {
   createDigitalPrescription,
   type DigitalPrescriptionInput,
@@ -42,14 +42,14 @@ export function DigitalPrescriptionScreen() {
 
   const [patient] = useState<PatientData>(DEFAULT_PATIENT);
   const [vet] = useState(DEFAULT_VET);
-  const [visitDate] = useState(new Date().toISOString().slice(0, 10));
+  const [visitDate] = useState(() => dhakaDay());
   const [diagnosis, setDiagnosis] = useState('Acute Bacterial Gastritis');
   const [findings, setFindings] = useState('Mild fever (39.2°C), abdominal palpation discomfort.');
   const [weightKg, setWeightKg] = useState('4.2');
   const [temperatureC, setTemperatureC] = useState('39.2');
   const [advice, setAdvice] = useState('Soft bland diet (chicken broth & rice) for 3 days. Clean drinking water.');
   const [followUpDate, setFollowUpDate] = useState(
-    new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10)
+    () => dhakaDay(7)
   );
 
   const [medicines, setMedicines] = useState<PrescriptionItemInput[]>([

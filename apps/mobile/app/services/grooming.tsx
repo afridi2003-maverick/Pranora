@@ -9,7 +9,7 @@ import {
   SafeAreaView,
 } from '../../features/theme/primitives';
 import { useRouter } from 'expo-router';
-import { useLocale } from '@pranora/i18n';
+import { dhakaDay, useLocale } from '@pranora/i18n';
 import {
   GROOMING_PACKAGES,
   calculateGroomingPrice,
@@ -32,11 +32,7 @@ export default function MobileGroomingScreen() {
   const [petSize, setPetSize] = useState<PetSize>('small');
   const [selectedAddons] = useState<string[]>([]);
   const [petName, setPetName] = useState('');
-  const [appointmentDate] = useState<string>(() => {
-    const d = new Date();
-    d.setDate(d.getDate() + 1);
-    return d.toISOString().split('T')[0]!;
-  });
+  const [appointmentDate] = useState<string>(() => dhakaDay(1));
   const [appointmentTime, setAppointmentTime] = useState('11:30');
   const [phone, setPhone] = useState('+880 1711223344');
   const [submitting, setSubmitting] = useState(false);

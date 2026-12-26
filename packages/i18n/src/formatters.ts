@@ -89,6 +89,14 @@ export function formatNumber(
 // ─── Dates ───────────────────────────────────────────────────────────────────
 
 /**
+ * Today in Dhaka as YYYY-MM-DD, or a day after it. The device clock and UTC can both be on another
+ * day. Dhaka is always 6 hours ahead of UTC.
+ */
+export function dhakaDay(daysAhead = 0, now: Date = new Date()): string {
+  return new Date(now.getTime() + 6 * 3_600_000 + daysAhead * 86_400_000).toISOString().slice(0, 10);
+}
+
+/**
  * Format a date in medium style: "১৬ নভেম্বর ২০২৬" / "Nov 16, 2026".
  */
 export function formatDate(date: Date | string, locale: Locale = 'bn'): string {

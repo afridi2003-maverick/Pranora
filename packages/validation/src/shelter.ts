@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { typedPhoneSchema } from './common.ts';
+import { documentPathSchema, typedPhoneSchema } from './common.ts';
 import { speciesTypeSchema } from './map.ts';
 
 /**
@@ -30,7 +30,7 @@ export const shelterOnboardingSchema = z.object({
     .default(50),
   supportedSpecies: z.array(speciesTypeSchema).min(1, 'Select at least one species supported'),
   emergencyIntake: z.boolean().default(true),
-  documents: z.array(z.string().url('Document must be a valid URL')).default([]),
+  documents: z.array(documentPathSchema).max(5).default([]),
 });
 export type ShelterOnboardingInput = z.infer<typeof shelterOnboardingSchema>;
 

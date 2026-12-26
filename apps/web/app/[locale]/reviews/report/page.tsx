@@ -11,8 +11,8 @@
 
 import React, { useState, Suspense } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
-import { useLocale } from '@pranora/i18n';
-import { Button, Card } from '@pranora/ui';
+import { formatNumber, useLocale } from '@pranora/i18n';
+import { Button, Card, AlertTriangle, Search, CheckCircle2 } from '@pranora/ui';
 import type { ReportTarget } from '@pranora/types';
 
 type ReviewReportReason =
@@ -120,7 +120,7 @@ function ReportPageContent() {
         <Card className="p-6">
           {/* Header */}
           <div className="flex items-center gap-3 mb-6">
-            <span className="text-3xl">⚠️</span>
+            <span className="text-3xl"><AlertTriangle className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span>
             <div>
               <h1 className="text-xl font-bold text-content-primary">{pageTitle}</h1>
               {targetTitle && (
@@ -133,13 +133,13 @@ function ReportPageContent() {
 
           {!targetId ? (
             <div className="text-center py-8 text-content-secondary">
-              <p className="text-4xl mb-3">🔍</p>
+              <p className="text-4xl mb-3"><Search className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></p>
               <p>{isBangla ? 'অবৈধ রিপোর্ট লিঙ্ক।' : 'Invalid report link.'}</p>
             </div>
           ) : submitted ? (
             /* Success */
             <div className="text-center py-8">
-              <div className="text-5xl mb-4">✅</div>
+              <div className="text-5xl mb-4"><CheckCircle2 className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></div>
               <h2 className="text-lg font-semibold text-accent mb-2">
                 {isBangla ? 'রিপোর্ট জমা হয়েছে!' : 'Report Submitted!'}
               </h2>
@@ -206,14 +206,14 @@ function ReportPageContent() {
                   }
                   className="w-full border border-stroke-medium rounded-xl px-3 py-2.5 text-sm bg-app-card text-content-primary placeholder-content-secondary focus:outline-none focus:ring-2 focus:ring-stroke-focus resize-none"
                 />
-                <p className="text-xs text-content-secondary mt-1 text-right">{details.length}/1000</p>
+                <p className="text-xs text-content-secondary mt-1 text-right">{formatNumber(details.length, isBangla ? 'bn' : 'en')}/1000</p>
               </div>
 
               {/* Disclaimer */}
               <p className="text-xs text-content-secondary mb-5 bg-app-elevated rounded-lg p-3">
                 {isBangla
-                  ? '📋 মিথ্যা রিপোর্ট করা প্রণোরার নীতি লঙ্ঘন এবং আপনার অ্যাকাউন্ট স্থগিত হতে পারে।'
-                  : '📋 False reports violate Pranora\'s community guidelines and may result in account suspension.'}
+                  ? 'মিথ্যা রিপোর্ট করা প্রণোরার নীতি লঙ্ঘন এবং আপনার অ্যাকাউন্ট স্থগিত হতে পারে।'
+                  : 'False reports violate Pranora\'s community guidelines and may result in account suspension.'}
               </p>
 
               {error && (

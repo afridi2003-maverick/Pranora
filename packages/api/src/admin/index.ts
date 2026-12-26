@@ -15,6 +15,7 @@ import type {
   UserRole,
   VerificationStatus,
 } from '@pranora/types';
+import { notify } from '../notifications';
 
 // ─────────────────────────────────────────────
 // Types
@@ -89,6 +90,7 @@ export interface PendingRoleRequest {
   created_at: string;
   verified_at: string | null;
   verified_by: string | null;
+  licence_number?: string | null;
   // joined from profiles
   full_name: string | null;
   phone: string | null;
@@ -148,7 +150,7 @@ export async function listPendingRoleRequests(
   let query = client
     .from('user_roles')
     .select(
-      `user_id, role, status, created_at, verified_at, verified_by,
+      `user_id, role, status, created_at, verified_at, verified_by, licence_number,
        profiles!user_roles_user_id_fkey (
          full_name, phone, avatar_url
        )`
@@ -172,6 +174,7 @@ export async function listPendingRoleRequests(
     created_at: row.created_at,
     verified_at: row.verified_at,
     verified_by: row.verified_by,
+    licence_number: row.licence_number,
     full_name: row.profiles?.full_name ?? null,
     phone: row.profiles?.phone ?? null,
     avatar_url: row.profiles?.avatar_url ?? null,
@@ -295,25 +298,46 @@ export async function verifyProvider(
 }
 
 /**
- * Update status of a single provider document (admin only).
+ * Update status of a single provider document (admin only). A rejection tells the owner why. The
+ * database lets only the service role send a notice, so the server passes it as `noticeClient`.
  */
 export async function verifyProviderDocument(
   client: TypedSupabaseClient,
-  params: VerifyDocumentParams
+  params: VerifyDocumentParams,
+  noticeClient: TypedSupabaseClient = client
 ): Promise<void> {
   const { documentId, action, adminId, note } = params;
   const newStatus: VerificationStatus = action === 'approve' ? 'verified' : 'rejected';
 
-  const { error } = await client
+  const { data, error } = await client
     .from('provider_documents')
     .update({
       status: newStatus,
       reviewed_by: adminId,
       review_note: note ?? null,
     })
-    .eq('id', documentId);
+    .eq('id', documentId)
+    .select('providers!provider_documents_provider_id_fkey(owner_user_id, name_en, name_bn)')
+    .single();
 
   if (error) throw error;
+
+  const provider = (data as any)?.providers;
+  if (action !== 'reject' || !provider?.owner_user_id) return;
+  const nameBn = provider.name_bn ?? provider.name_en;
+  const nameEn = provider.name_en ?? provider.name_bn;
+  const reason = note?.trim();
+  await notify(noticeClient, {
+    userId: provider.owner_user_id,
+    templateKey: 'role_verified',
+    data: {
+      title_bn: `${nameBn}: একটি কাগজ অনুমোদিত হয়নি`,
+      title_en: `${nameEn}: a document was not approved`,
+      body_bn: reason ? `কারণ: ${reason}` : 'বিস্তারিত জানতে আমাদের সাথে যোগাযোগ করুন।',
+      body_en: reason ? `Reason: ${reason}` : 'Contact us for details.',
+    },
+    channels: ['in_app'],
+  }).catch((err) => console.error('Document notice was not sent', err));
 }
 
 // ─────────────────────────────────────────────
