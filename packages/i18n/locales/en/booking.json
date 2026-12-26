@@ -227,5 +227,15 @@
     "financial": "Cost",
     "emergency": "Something urgent came up",
     "other": "Other"
+  },
+  "details": {
+    "open": "Open booking {{code}}",
+    "notFound": "We could not find this booking.",
+    "payment": "Payment",
+    "call": "Call the clinic",
+    "note": "Anything to add? (Optional)",
+    "keep": "Keep the booking",
+    "rescheduleNote": "The clinic has to confirm the new time.",
+    "remindersNote": "Sent once the clinic has confirmed the booking."
   }
 }

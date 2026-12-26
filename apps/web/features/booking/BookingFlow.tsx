@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useLocale } from '@pranora/i18n';
 import { Button, Card, Chip, Input, Textarea, ProgressBar } from '@pranora/ui';
 import {
+  bookingErrorKey,
   getClinicFullDetail,
   getAllMockClinics,
   type ClinicFullDetail,
@@ -19,7 +20,7 @@ import {
 import { PetPicker } from '../pets/PetPicker';
 import { useSession } from '../../hooks/useSession';
 import { useOnlinePayment, type OnlineMethod } from '../../hooks/useOnlinePayment';
-import { bookingErrorKey, formatTime, toDhakaDate } from '../../lib/booking';
+import { formatTime, toDhakaDate } from '../../lib/booking';
 import { SignInNotice } from '../../components/SignInNotice';
 
 export interface BookingFlowProps {

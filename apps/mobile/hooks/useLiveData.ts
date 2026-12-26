@@ -12,8 +12,14 @@ export interface LiveState {
   /** Starts again with the loading state, for the button after an error. */
   retry: () => void;
   refresh: () => void;
-  /** Sends a change and loads the new data. Gives a message to show when it failed. */
-  save: (change: (client: TypedSupabaseClient) => Promise<{ error?: string } | void>) => Promise<{ error?: string }>;
+  /**
+   * Sends a change and loads the new data. Gives a message to show when it failed;
+   * `explain` can turn what the change threw into a clearer one.
+   */
+  save: (
+    change: (client: TypedSupabaseClient) => Promise<{ error?: string } | void>,
+    explain?: (error: unknown) => string
+  ) => Promise<{ error?: string }>;
 }
 
 interface LiveDataOptions<T> {
@@ -94,17 +100,17 @@ export function useLiveData<T>(
     if (!worked) Alert.alert(t('common:load.failed'));
   };
 
-  const save: LiveState['save'] = async (change) => {
-    let failed = !supabase; // samples cannot be changed
-    if (supabase) {
-      try {
-        failed = Boolean((await change(supabase))?.error);
-      } catch {
-        failed = true;
-      }
-      await runRef.current(true);
+  const save: LiveState['save'] = async (change, explain) => {
+    const failed = { error: t('common:load.actionFailed') };
+    if (!supabase) return failed; // samples cannot be changed
+    let result: { error?: string } = {};
+    try {
+      if ((await change(supabase))?.error) result = failed;
+    } catch (error) {
+      result = explain ? { error: explain(error) } : failed;
     }
-    return failed ? { error: t('common:load.actionFailed') } : {};
+    await runRef.current(true);
+    return result;
   };
 
   return [data, { status, refreshing, retry, refresh: () => void refresh(), save }];

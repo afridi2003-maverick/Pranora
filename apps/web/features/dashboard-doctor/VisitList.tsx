@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { formatNumber, useLocale } from '@pranora/i18n';
 import { Button, Chip, ConfirmModal, Modal } from '@pranora/ui';
 import {
+  bookingErrorKey,
   canJoinVisitCall,
   completeBooking,
   confirmBooking,
@@ -25,7 +26,7 @@ import { useToast } from '../../components/ToastProvider';
 import { useLiveData } from '../../hooks/useLiveData';
 import { useSession } from '../../hooks/useSession';
 import { useStepBack } from '../../hooks/useStepBack';
-import { bookingErrorKey, formatDay, formatTime } from '../../lib/booking';
+import { formatDay, formatTime } from '../../lib/booking';
 import { changeDemoBooking, demoVisits } from '../../lib/demoWork';
 import { PagerButtons } from '../provider/PagerButtons';
 import { ReasonForm } from '../provider/ReasonForm';

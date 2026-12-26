@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { formatCurrency, formatNumber, useLocale } from '@pranora/i18n';
 import { Button, Card, Chip, ConfirmModal, Modal } from '@pranora/ui';
 import {
+  bookingErrorKey,
   getMyClinic,
   listProviderBookings,
   confirmBooking,
@@ -26,7 +27,7 @@ import { useStepBack } from '../../hooks/useStepBack';
 import { EmptyState, FilterTabs, PageHeading } from '../../components/dashboard';
 import { LoadGate } from '../../components/LoadGate';
 import { useToast } from '../../components/ToastProvider';
-import { bookingErrorKey, formatDateTime } from '../../lib/booking';
+import { formatDateTime } from '../../lib/booking';
 import { changeDemoBooking, demoWork } from '../../lib/demoWork';
 import { NoClinicNotice } from './NoClinicNotice';
 import { PagerButtons } from './PagerButtons';

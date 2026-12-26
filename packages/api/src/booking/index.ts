@@ -99,6 +99,9 @@ export interface BookingDetails {
   /** Names from the linked clinic, service, pet and vet, when the viewer may see them. */
   clinicNameEn?: string | null;
   clinicNameBn?: string | null;
+  clinicAddressEn?: string | null;
+  clinicAddressBn?: string | null;
+  clinicPhone?: string | null;
   cancelCutoffHours?: number | null;
   serviceNameEn?: string | null;
   serviceNameBn?: string | null;
@@ -108,7 +111,7 @@ export interface BookingDetails {
 
 const BOOKING_SELECT = `
   *,
-  location:provider_locations(name_en, name_bn, cancel_cutoff_hours),
+  location:provider_locations(name_en, name_bn, address_en, address_bn, phone, cancel_cutoff_hours),
   provider_service:provider_services(service:services(name_en, name_bn)),
   pet:pets(name),
   owner:people(full_name)
@@ -139,6 +142,9 @@ function toBookingDetails(row: any): BookingDetails {
     updatedAt: row.updated_at,
     clinicNameEn: row.location?.name_en,
     clinicNameBn: row.location?.name_bn,
+    clinicAddressEn: row.location?.address_en,
+    clinicAddressBn: row.location?.address_bn,
+    clinicPhone: row.location?.phone,
     cancelCutoffHours: row.location?.cancel_cutoff_hours,
     serviceNameEn: row.provider_service?.service?.name_en,
     serviceNameBn: row.provider_service?.service?.name_bn,
@@ -158,6 +164,18 @@ export interface CreateBookingResult {
 export interface BookingActionResponse {
   success: boolean;
   message?: string;
+}
+
+/** Turns a database error into a key under `booking:errors`. */
+export function bookingErrorKey(err: unknown, fallback = 'bookingFailed'): string {
+  const message = err instanceof Error ? err.message : '';
+  if (/not available|no longer available|already booked|serials for this session/i.test(message)) return 'slotTaken';
+  if (/closed on the selected date/i.test(message)) return 'closed';
+  if (/not accepting bookings/i.test(message)) return 'notAccepting';
+  if (/suspended or blocked/i.test(message)) return 'blocked';
+  if (/cut-?off/i.test(message)) return 'cutoffPassed';
+  if (/authentication required|permission denied|jwt/i.test(message)) return 'signIn';
+  return fallback;
 }
 
 /**
@@ -673,8 +691,9 @@ async function getBookingAuthUserId(
 ): Promise<string | null> {
   if (!client) return null;
   try {
-    const { data } = await client.auth.getUser();
-    return data?.user?.id ?? null;
+    // Not getUser(): it needs the network, and without it a signed-in person would see samples
+    const { data } = await client.auth.getSession();
+    return data?.session?.user.id ?? null;
   } catch {
     return null;
   }
