@@ -29,7 +29,10 @@ export function landingLinks(locale: string): SiteLink[] {
   ];
 }
 
-/** The services need an account, so only signed-in people get links to them. */
+/**
+ * The services need an account, so only signed-in people get links to them.
+ * The AI chat is not here: its floating button is on these pages already.
+ */
 export function serviceLinks(locale: string): SiteLink[] {
   return [
     { href: `/${locale}`, bn: 'হোম', en: 'Home', exact: true },
@@ -38,6 +41,5 @@ export function serviceLinks(locale: string): SiteLink[] {
     { href: `/${locale}/shop`, bn: 'পেট শপ', en: 'Shop' },
     { href: `/${locale}/adoption`, bn: 'দত্তক', en: 'Adoption' },
     { href: `/${locale}/rescue/report`, bn: 'উদ্ধার', en: 'Rescue' },
-    { href: `/${locale}/assistant`, bn: 'AI সহায়ক', en: 'AI Vet' },
   ];
 }

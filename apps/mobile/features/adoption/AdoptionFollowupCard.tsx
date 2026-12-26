@@ -3,6 +3,7 @@ import { Image, StyleSheet } from 'react-native';
 import { View, Text, TouchableOpacity, TextInput, ScrollView, ActivityIndicator } from '../theme/primitives';
 import { useLocale, formatDate } from '@pranora/i18n';
 import type { FollowupDetails } from '@pranora/api';
+import { PhotoField } from '../../components/PhotoField';
 import { ListingPhoto, useListingText } from './common';
 
 interface AdoptionFollowupCardProps {
@@ -15,6 +16,7 @@ interface AdoptionFollowupCardProps {
     payload: {
       wellbeing: 'good' | 'okay' | 'needs_help';
       note?: string | null;
+      photos: string[];
     }
   ) => Promise<{ error?: string }>;
   onBack?: () => void;
@@ -36,6 +38,8 @@ export function AdoptionFollowupCard({
 
   const [wellbeing, setWellbeing] = useState<'good' | 'okay' | 'needs_help' | null>(null);
   const [note, setNote] = useState('');
+  const [photos, setPhotos] = useState<string[]>([]);
+  const [isPhotoBusy, setIsPhotoBusy] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
@@ -63,7 +67,11 @@ export function AdoptionFollowupCard({
       return;
     }
     setIsSubmitting(true);
-    const { error } = await onSubmitFollowup(followup.id, { wellbeing, note: note.trim() || null });
+    const { error } = await onSubmitFollowup(followup.id, {
+      wellbeing,
+      note: note.trim() || null,
+      photos,
+    });
     setIsSubmitting(false);
     if (error) {
       setErrorMessage(error);
@@ -71,6 +79,7 @@ export function AdoptionFollowupCard({
     }
     setWellbeing(null);
     setNote('');
+    setPhotos([]);
     setSuccessMessage(
       isBangla
         ? 'ধন্যবাদ! আপনার চেক-ইন সফলভাবে সংরক্ষিত হয়েছে।'
@@ -331,6 +340,11 @@ export function AdoptionFollowupCard({
               />
             </View>
 
+            <View style={styles.inputGroup}>
+              <Text style={styles.inputLabel}>{t('common:photo.title')}</Text>
+              <PhotoField photos={photos} setPhotos={setPhotos} onBusy={setIsPhotoBusy} disabled={isSubmitting} />
+            </View>
+
             {errorMessage && (
               <View style={styles.errorBanner}>
                 <Text style={styles.errorText}>{errorMessage}</Text>
@@ -340,7 +354,7 @@ export function AdoptionFollowupCard({
             {/* Submit Button */}
             <TouchableOpacity
               onPress={handleSubmit}
-              disabled={isSubmitting}
+              disabled={isSubmitting || isPhotoBusy}
               style={[styles.submitButton, isSubmitting && styles.btnDisabled]}
             >
               {isSubmitting ? (

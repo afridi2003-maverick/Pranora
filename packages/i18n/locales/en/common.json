@@ -132,6 +132,17 @@
     "member": "Nearby emergency clinics and hotlines are on the emergency page.",
     "open": "Open the emergency page"
   },
+  "photo": {
+    "title": "Photos",
+    "hint": "Up to {{max}} photos. The place where a photo was taken is removed before it is sent.",
+    "take": "Take a photo",
+    "choose": "Choose photos",
+    "one": "Photo {{number}}",
+    "remove": "Remove photo {{number}}",
+    "denied": "Pranora may not use the camera. Allow it in your phone settings, or choose a photo instead.",
+    "failed": "A photo could not be opened. Please try again or choose another one.",
+    "notSent": "The photos could not be sent, so nothing was saved. Try again, or remove the photos and send without them."
+  },
   "getApp": {
     "link": "Get the mobile app",
     "title": "Pranora on your phone",
