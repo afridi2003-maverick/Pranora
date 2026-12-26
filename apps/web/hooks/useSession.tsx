@@ -22,6 +22,7 @@ import {
 } from '@pranora/api';
 import { isAdminRole } from '../lib/adminRoles';
 import { saveDashboardChoice } from '../lib/dashboardRoles';
+import { forgetPushOnSignOut } from '../lib/push';
 import { getSupabaseBrowserClient, isSupabaseConfigured } from '../lib/supabase';
 
 export interface SessionUser {
@@ -287,8 +288,10 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
 
   const handleSignOut = useCallback(async () => {
     try {
-      if (configured) await apiSignOut(supabase);
-      else await createAuthApi().endSession();
+      if (configured) {
+        if (!savedDemo()) await forgetPushOnSignOut(supabase);
+        await apiSignOut(supabase);
+      } else await createAuthApi().endSession();
     } finally {
       clearLocalSessionState();
     }

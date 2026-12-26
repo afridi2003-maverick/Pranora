@@ -72,5 +72,17 @@
   "unread": "Unread ({{count}})",
   "markRead": "Mark as read",
   "isUnread": "Unread",
-  "emptyText": "New updates will show here."
+  "emptyText": "New updates will show here.",
+  "push": {
+    "title": "Push notifications",
+    "text": "Get told even when Pranora is closed.",
+    "thisDevice": "Notify me on this device",
+    "blocked": "Your browser is blocking notifications from Pranora. Allow them in the browser's site settings, then open this page again.",
+    "unsupported": "This browser cannot show push notifications. Try a recent version of Chrome, Edge or Firefox.",
+    "installFirst": "On an iPhone or iPad, first add Pranora to your home screen: tap Share, then Add to Home Screen. Open it from there and come back to this page.",
+    "always": "Bookings, calls and urgent rescues always arrive. Choose what else you want:",
+    "reminders": "Vaccine and medicine reminders",
+    "nearby": "Lost and found pets near me",
+    "announcements": "Announcements from Pranora"
+  }
 }

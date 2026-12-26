@@ -1,5 +1,5 @@
 /*
- * Pranora map tile cache (MAP P3)
+ * Pranora service worker: map tile cache (MAP P3) and push notifications
  * ------------------------------------------------------------------
  * A small, self-contained service worker that caches MapLibre raster map tiles
  * so the nearby map still renders over areas the user has already panned when
@@ -93,6 +93,40 @@ self.addEventListener('fetch', (event) => {
 
       // Fully offline and never cached: let the map handle the missing tile.
       return Response.error();
+    })()
+  );
+});
+
+// ------------------------------------------------------------------
+// Push notifications, sent by supabase/functions/send-push
+// ------------------------------------------------------------------
+self.addEventListener('push', (event) => {
+  let message = {};
+  try {
+    message = event.data ? event.data.json() : {};
+  } catch {
+    // Shown below without its text: browsers take the permission away from a silent push
+  }
+  event.waitUntil(
+    self.registration.showNotification(message.title || 'Pranora', {
+      lang: message.lang,
+      tag: message.tag,
+      icon: '/icons/icon-192.png',
+      data: { url: message.url },
+    })
+  );
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const url = new URL((event.notification.data && event.notification.data.url) || '/', self.location.origin);
+  if (url.origin !== self.location.origin) return;
+
+  event.waitUntil(
+    (async () => {
+      const pages = await self.clients.matchAll({ type: 'window' });
+      const open = pages.find((page) => new URL(page.url).pathname === url.pathname);
+      return open ? open.focus() : self.clients.openWindow(url.href);
     })()
   );
 });
