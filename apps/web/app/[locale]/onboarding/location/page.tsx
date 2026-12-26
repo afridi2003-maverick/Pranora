@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useLocale } from '@pranora/i18n';
 import { Button, Card, Select } from '@pranora/ui';
+import { dashboardPath } from '../../../../lib/auth-redirect';
 
 // 8 Divisions of Bangladesh
 const BANGLADESH_DIVISIONS = [
@@ -42,7 +43,7 @@ export default function LocationPermissionPage() {
               : `Location detected! (${latitude.toFixed(3)}, ${longitude.toFixed(3)})`
           );
           setTimeout(() => {
-            router.push(`/${locale}`);
+            router.push(dashboardPath(locale));
           }, 800);
         },
         (error) => {
@@ -66,12 +67,12 @@ export default function LocationPermissionPage() {
         : `Selected region: ${div?.nameEn}`
     );
     setTimeout(() => {
-      router.push(`/${locale}`);
+      router.push(dashboardPath(locale));
     }, 600);
   };
 
   const handleSkip = () => {
-    router.push(`/${locale}`);
+    router.push(dashboardPath(locale));
   };
 
   return (

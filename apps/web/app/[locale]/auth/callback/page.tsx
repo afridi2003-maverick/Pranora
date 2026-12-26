@@ -6,12 +6,12 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useLocale } from '@pranora/i18n';
 import { Button, Card } from '@pranora/ui';
 import { useSession } from '../../../../hooks/useSession';
-import { safeNextPath } from '../../../../lib/auth-redirect';
+import { dashboardPath, safeNextPath } from '../../../../lib/auth-redirect';
 
 function AuthCallbackContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { locale, isBangla } = useLocale();
+  const { t, locale, isBangla } = useLocale();
   const { supabase, isConfigured, refreshSession } = useSession();
 
   const [status, setStatus] = useState<'verifying' | 'success' | 'error'>('verifying');
@@ -42,7 +42,7 @@ function AuthCallbackContent() {
       const otpType = allowedOtpTypes.find((t) => t === rawType) ?? null;
       const nextPath = safeNextPath(
         searchParams.get('next'),
-        otpType === 'recovery' ? `/${locale}/reset-password` : `/${locale}`
+        otpType === 'recovery' ? `/${locale}/reset-password` : dashboardPath(locale)
       );
 
       if (!isConfigured) {
@@ -114,9 +114,9 @@ function AuthCallbackContent() {
                 ? 'আপনাকে ড্যাশবোর্ডে নিয়ে যাওয়া হচ্ছে...'
                 : 'Redirecting you to your account...'}
             </p>
-            <Link href={`/${locale}`}>
+            <Link href={dashboardPath(locale)}>
               <Button variant="primary" size="md" className="w-full mt-2">
-                {isBangla ? 'হোমে যান' : 'Go to Home'}
+                {t('dash-core:openDashboard')}
               </Button>
             </Link>
           </>

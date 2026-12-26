@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useLocale } from '@pranora/i18n';
 import { Button, Card, Chip, Input } from '@pranora/ui';
 import type { UserRole, VerificationStatus } from '@pranora/types';
+import { dashboardPath } from '../../../../lib/auth-redirect';
 
 interface RoleOption {
   role: UserRole;
@@ -368,7 +369,7 @@ export default function RolesOnboardingPage() {
           <Button
             variant="primary"
             size="lg"
-            onClick={() => router.push(`/${locale}`)}
+            onClick={() => router.push(dashboardPath(locale))}
             className="w-full sm:w-auto px-8 font-bangla"
           >
             {isBangla ? 'সম্পন্ন করুন →' : 'Done & Proceed →'}

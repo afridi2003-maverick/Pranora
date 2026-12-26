@@ -7,6 +7,7 @@ import { useLocale } from '@pranora/i18n';
 import { confirmEmailVerification } from '@pranora/api';
 import { Button, Card } from '@pranora/ui';
 import { useSession } from '../../../hooks/useSession';
+import { dashboardPath } from '../../../lib/auth-redirect';
 import { authErrorMessage } from '../../../lib/authErrors';
 import { EmailVerificationCard } from '../../../features/auth/EmailVerificationCard';
 
@@ -95,9 +96,9 @@ function VerifyEmailContent() {
                   : 'Your email address has been confirmed and linked safely.'}
               </p>
               <div className="pt-2 flex flex-col gap-2">
-                <Link href={`/${locale}`}>
+                <Link href={dashboardPath(locale)}>
                   <Button variant="primary" size="md" className="w-full">
-                    {isBangla ? 'হোমে ফিরে যান' : 'Back to Home'}
+                    {t('dash-core:openDashboard')}
                   </Button>
                 </Link>
               </div>

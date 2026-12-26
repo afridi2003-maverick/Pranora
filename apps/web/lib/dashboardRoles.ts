@@ -80,6 +80,29 @@ export function canOpenDashboard(access: DashboardAccess, role: DashboardKey): b
   return access.allowed.includes(role);
 }
 
+const PROVIDER_PAGE: DashboardKey[] = ['provider', 'doctor'];
+
+/** Work pages outside /dashboard, and whose dashboards they belong to. */
+const WORK_PAGES: Record<string, DashboardKey[]> = {
+  '/provider/dashboard': PROVIDER_PAGE,
+  '/provider/bookings': PROVIDER_PAGE,
+  '/provider/schedule': PROVIDER_PAGE,
+  '/provider/prescription': PROVIDER_PAGE,
+  '/provider/payouts': [...PROVIDER_PAGE, 'vendor'],
+  '/shelter/dashboard': ['shelter'],
+  '/shelter/rescue-queue': ['shelter'],
+};
+
+/** The dashboards that lead to this work page, or null when the page has no such limit. */
+export function rolesForWorkPage(path: string): DashboardKey[] | null {
+  return WORK_PAGES[path] ?? null;
+}
+
+/** New clinics and shelters may look around and set things up while their papers are checked. */
+export function canOpenWorkPage(access: DashboardAccess, roles: readonly DashboardKey[]): boolean {
+  return roles.some((key) => access.allowed.includes(key) || access.pending.includes(key));
+}
+
 /** The dashboard to open: the last one chosen while it is still allowed, otherwise the first. */
 export function pickDashboard(access: DashboardAccess, lastChoice: string | null): DashboardKey {
   return access.allowed.find((key) => key === lastChoice) ?? access.allowed[0] ?? 'consumer';
