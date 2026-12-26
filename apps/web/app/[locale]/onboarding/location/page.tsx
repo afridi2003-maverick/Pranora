@@ -40,7 +40,7 @@ export default function LocationPermissionPage() {
           setFeedback(
             isBangla
               ? `অবস্থান শনাক্ত হয়েছে! (${formatNumber(latitude, 'bn', { minimumFractionDigits: 3, maximumFractionDigits: 3 })}, ${formatNumber(longitude, 'bn', { minimumFractionDigits: 3, maximumFractionDigits: 3 })})`
-              : `Location detected! (${formatNumber(latitude, 'bn', { minimumFractionDigits: 3, maximumFractionDigits: 3 })}, ${longitude.toFixed(3)})`
+              : `Location detected! (${latitude.toFixed(3)}, ${longitude.toFixed(3)})`
           );
           setTimeout(() => {
             router.push(dashboardPath(locale));
