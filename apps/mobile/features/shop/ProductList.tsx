@@ -104,10 +104,14 @@ export function ProductList({
       add(current);
       return;
     }
+    const startNewCart = () => {
+      orderRef.current = null; // another shop means another order
+      add({});
+    };
     // An order goes to one shop
     Alert.alert(t('services:shop.otherShopTitle'), t('services:shop.otherShopText'), [
       { text: t('services:shop.keepCart'), style: 'cancel' },
-      { text: t('services:shop.newCart'), style: 'destructive', onPress: () => add({}) },
+      { text: t('services:shop.newCart'), style: 'destructive', onPress: startNewCart },
     ]);
   };
 
