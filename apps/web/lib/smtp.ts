@@ -162,12 +162,17 @@ class SmtpSocketSession {
     });
   }
 
-  async command(cmd: string, expectedCodes: number[]): Promise<{ code: number; lines: string[] }> {
+  /** `label` names the step in errors. Give one when `cmd` is a secret, because errors are logged. */
+  async command(
+    cmd: string,
+    expectedCodes: number[],
+    label = cmd.split(' ')[0]
+  ): Promise<{ code: number; lines: string[] }> {
     const replyPromise = this.nextReply();
     this.socket.write(`${cmd}\r\n`);
     const reply = await replyPromise;
     if (!expectedCodes.includes(reply.code)) {
-      throw new Error(`SMTP error for "${cmd.split(' ')[0]}": ${reply.lines.join(' | ')}`);
+      throw new Error(`SMTP error for "${label}": ${reply.lines.join(' | ')}`);
     }
     return reply;
   }
@@ -247,8 +252,8 @@ export async function sendMailViaSmtp(
     }
 
     await session.command('AUTH LOGIN', [334]);
-    await session.command(Buffer.from(config.user, 'utf8').toString('base64'), [334]);
-    await session.command(Buffer.from(config.pass, 'utf8').toString('base64'), [235]);
+    await session.command(Buffer.from(config.user, 'utf8').toString('base64'), [334], 'AUTH user');
+    await session.command(Buffer.from(config.pass, 'utf8').toString('base64'), [235], 'AUTH password');
 
     const fromAddr = extractEmailAddress(config.from);
     const toAddr = extractEmailAddress(params.to);
