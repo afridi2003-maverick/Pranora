@@ -6,6 +6,7 @@ import { AnimalReportForm } from '../../features/rescue';
 import { createAnimalReport, type CreateReportPayload } from '@pranora/api';
 import { useMyPets } from '../../hooks/useMyPets';
 import { useSession } from '../../hooks/useSession';
+import { isPhotoError, photosToSend } from '../../lib/photos';
 
 export default function RescueReportScreen() {
   const router = useRouter();
@@ -21,12 +22,20 @@ export default function RescueReportScreen() {
     if (!user) return { error: t('rescue:report.signIn') };
     setIsSubmitting(true);
     let reportId: string | null = null;
-    await petsState.save(async (client) => {
-      reportId = (await createAnimalReport(client, user.id, payload)).id;
-    });
+    let problem = 'rescue:report.failed';
+    await petsState.save(
+      async (client) => {
+        const photos = photosToSend(payload.photos);
+        reportId = (await createAnimalReport(client, user.id, { ...payload, photos })).id;
+      },
+      (cause) => {
+        if (isPhotoError(cause)) problem = 'common:photo.notSent';
+        return problem;
+      }
+    );
     setIsSubmitting(false);
     // Never claim a report was sent when nobody received it
-    if (!reportId) return { error: t('rescue:report.failed') };
+    if (!reportId) return { error: t(problem) };
     setSubmittedReportId(reportId);
     return {};
   };

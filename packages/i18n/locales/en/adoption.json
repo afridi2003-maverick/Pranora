@@ -132,8 +132,7 @@
       "shelter": "Verified shelter",
       "adoption_lister": "Approved person",
       "admin": "Admin"
-    },
-    "photoNote": "The photo from the pet profile is used. The app cannot add new photos yet."
+    }
   },
   "validation": {
     "district_required": "Choose a district.",

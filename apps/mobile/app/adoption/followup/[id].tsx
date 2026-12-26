@@ -13,6 +13,7 @@ import {
 } from '../../../features/adoption';
 import { useLiveData } from '../../../hooks/useLiveData';
 import { useSession } from '../../../hooks/useSession';
+import { isPhotoError, photosToSend } from '../../../lib/photos';
 import { useTheme } from '../../../theme/ThemeProvider';
 
 export default function AdoptionFollowupScreen() {
@@ -42,10 +43,13 @@ export default function AdoptionFollowupScreen() {
           currentUserId={user?.id}
           initialSelectedId={followups.some((f) => f.followup.id === id) ? id : undefined}
           onOpenMap={() => router.navigate('/map' as never)}
-          onSubmitFollowup={(followupId, { wellbeing, note }) =>
-            state.save(async (client) => {
-              await submitAdoptionFollowup(client, followupId, wellbeing, note);
-            })
+          onSubmitFollowup={(followupId, { wellbeing, note, photos }) =>
+            state.save(
+              async (client) => {
+                await submitAdoptionFollowup(client, followupId, wellbeing, note, photosToSend(photos));
+              },
+              (error) => t(isPhotoError(error) ? 'common:photo.notSent' : 'common:load.actionFailed')
+            )
           }
           onBack={() => router.back()}
         />

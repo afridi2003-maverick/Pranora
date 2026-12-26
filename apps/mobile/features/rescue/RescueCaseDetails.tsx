@@ -16,7 +16,7 @@ interface RescueCaseDetailsProps {
   /** Shelters and admins send rescuers and merge reports; rescuers only work on their case. */
   canDispatch: boolean;
   duplicates: PotentialDuplicateReport[];
-  onAddUpdate: (note: string) => Promise<{ error?: string }>;
+  onAddUpdate: (note: string, photos: string[]) => Promise<{ error?: string }>;
   onCloseCase: (outcome: RescueOutcome, note: string | null) => Promise<{ error?: string }>;
   onMergeDuplicate: (duplicateId: string, targetId: string) => Promise<{ success: boolean; error?: string }>;
 }

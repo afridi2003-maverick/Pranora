@@ -24,6 +24,7 @@ import {
 } from '../../../features/rescue';
 import { useLiveData } from '../../../hooks/useLiveData';
 import { useSession } from '../../../hooks/useSession';
+import { isPhotoError, photosToSend } from '../../../lib/photos';
 import { useTheme } from '../../../theme/ThemeProvider';
 
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
@@ -60,9 +61,12 @@ export default function RescueCaseScreen() {
   );
 
   const save = async (change: (client: TypedSupabaseClient) => Promise<unknown>) => {
-    const { error } = await state.save(async (client) => {
-      await change(client);
-    });
+    const { error } = await state.save(
+      async (client) => {
+        await change(client);
+      },
+      (cause) => t(isPhotoError(cause) ? 'common:photo.notSent' : 'common:load.actionFailed')
+    );
     return { success: !error, error };
   };
 
@@ -87,7 +91,11 @@ export default function RescueCaseScreen() {
         details={data.details}
         canDispatch={canDispatch}
         duplicates={data.duplicates}
-        onAddUpdate={(note) => save((client) => addRescueCaseUpdate(client, user!.id, { case_id: id, note }))}
+        onAddUpdate={(note, photos) =>
+          save((client) =>
+            addRescueCaseUpdate(client, user!.id, { case_id: id, note, photos: photosToSend(photos) })
+          )
+        }
         onCloseCase={(outcome, note) => save((client) => closeRescueCase(client, id, outcome, note))}
         onMergeDuplicate={(duplicateId, targetId) =>
           save((client) => mergeAnimalReports(client, duplicateId, targetId))

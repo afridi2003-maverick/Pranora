@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import { Image } from 'react-native';
 import { View, Text, TextInput, TouchableOpacity, ScrollView, ActivityIndicator } from '../theme/primitives';
 import { useLocale } from '@pranora/i18n';
 import {
@@ -17,6 +16,7 @@ import {
 } from '@pranora/api';
 import type { SpeciesType } from '@pranora/types';
 import type { Place } from '../../lib/location';
+import { PhotoField } from '../../components/PhotoField';
 import { PlacePicker } from '../map/PlacePicker';
 
 interface AnimalReportFormProps {
@@ -90,6 +90,7 @@ export function AnimalReportForm({
   // Empty until the person sets it: a made-up place would send rescuers the wrong way
   const [place, setPlace] = useState<Place | null>(null);
   const [photos, setPhotos] = useState<string[]>([]);
+  const [isPhotoBusy, setIsPhotoBusy] = useState(false);
   const [errors, setErrors] = useState<Partial<Record<keyof CreateAnimalReportInput | 'root', string>>>({});
 
   // When user selects their own registered pet for lost animal report
@@ -102,10 +103,6 @@ export function AnimalReportForm({
         setPhotos((prev) => [chosenPet.photo_url!, ...prev]);
       }
     }
-  };
-
-  const handleRemovePhoto = (index: number) => {
-    setPhotos((prev) => prev.filter((_, i) => i !== index));
   };
 
   const handlePlace = (next: Place) => {
@@ -389,25 +386,10 @@ export function AnimalReportForm({
         />
       </View>
 
-      {/* 7. Photos: only the chosen pet's own photo for now */}
+      {/* 7. Photos */}
       <View className="mb-5">
-        <Text className="text-xs text-gray-500 mb-2">{t('rescue:report.noPhotos')}</Text>
-
-        {photos.length > 0 && (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} className="flex-row gap-2">
-            {photos.map((src, index) => (
-              <View key={index} className="relative w-20 h-20 rounded-lg overflow-hidden border border-gray-200">
-                <Image source={{ uri: src }} className="w-full h-full" resizeMode="cover" />
-                <TouchableOpacity
-                  onPress={() => handleRemovePhoto(index)}
-                  className="absolute top-1 right-1 bg-black/60 rounded-full w-5 h-5 items-center justify-center"
-                >
-                  <Text className="text-white text-xs font-bold">✕</Text>
-                </TouchableOpacity>
-              </View>
-            ))}
-          </ScrollView>
-        )}
+        <Text className="text-sm font-semibold text-gray-800 mb-1">{t('common:photo.title')}</Text>
+        <PhotoField photos={photos} setPhotos={setPhotos} onBusy={setIsPhotoBusy} disabled={isSubmitting} />
       </View>
 
       {/* 8. Emergency Contact Phone */}
@@ -478,7 +460,7 @@ export function AnimalReportForm({
         )}
         <TouchableOpacity
           onPress={handleSubmit}
-          disabled={isSubmitting}
+          disabled={isSubmitting || isPhotoBusy}
           className="flex-1 py-3 rounded-xl bg-primary items-center justify-center"
           activeOpacity={0.8}
         >

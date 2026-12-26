@@ -4,6 +4,7 @@ export { default as ArrowUpRight } from 'lucide-react-native/dist/esm/icons/arro
 export { default as Bell } from 'lucide-react-native/dist/esm/icons/bell.mjs';
 export { default as BookOpen } from 'lucide-react-native/dist/esm/icons/book-open.mjs';
 export { default as CalendarCheck } from 'lucide-react-native/dist/esm/icons/calendar-check.mjs';
+export { default as Camera } from 'lucide-react-native/dist/esm/icons/camera.mjs';
 export { default as CircleAlert } from 'lucide-react-native/dist/esm/icons/circle-alert.mjs';
 export { default as Eye } from 'lucide-react-native/dist/esm/icons/eye.mjs';
 export { default as EyeOff } from 'lucide-react-native/dist/esm/icons/eye-off.mjs';
@@ -11,6 +12,7 @@ export { default as FileText } from 'lucide-react-native/dist/esm/icons/file-tex
 export { default as Footprints } from 'lucide-react-native/dist/esm/icons/footprints.mjs';
 export { default as GraduationCap } from 'lucide-react-native/dist/esm/icons/graduation-cap.mjs';
 export { default as HeartHandshake } from 'lucide-react-native/dist/esm/icons/heart-handshake.mjs';
+export { default as Images } from 'lucide-react-native/dist/esm/icons/images.mjs';
 export { default as Leaf } from 'lucide-react-native/dist/esm/icons/leaf.mjs';
 export { default as Lock } from 'lucide-react-native/dist/esm/icons/lock.mjs';
 export { default as Mail } from 'lucide-react-native/dist/esm/icons/mail.mjs';

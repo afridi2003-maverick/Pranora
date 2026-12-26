@@ -14,6 +14,7 @@ import { AppStateView } from '../../components/ui';
 import { CreateAdoptionListingForm, MOCK_ELIGIBLE_PETS } from '../../features/adoption';
 import { useLiveData } from '../../hooks/useLiveData';
 import { useSession } from '../../hooks/useSession';
+import { isPhotoError, photosToSend } from '../../lib/photos';
 import { useTheme } from '../../theme/ThemeProvider';
 
 interface CreateData {
@@ -68,9 +69,12 @@ export default function CreateAdoptionListingScreen() {
         shelterId={lister.shelterId}
         pets={pets}
         onSubmitListing={async (payload) => {
-          const { error } = await state.save(async (client) => {
-            await createAdoptionListing(client, user!.id, payload);
-          });
+          const { error } = await state.save(
+            async (client) => {
+              await createAdoptionListing(client, user!.id, { ...payload, photos: photosToSend(payload.photos) });
+            },
+            (cause) => t(isPhotoError(cause) ? 'common:photo.notSent' : 'common:load.actionFailed')
+          );
           return { success: !error, error };
         }}
         onCancel={() => router.back()}

@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
 import { View, Text, TextInput, TouchableOpacity, ActivityIndicator } from '../theme/primitives';
 import { useLocale } from '@pranora/i18n';
+import { PhotoField } from '../../components/PhotoField';
 
 interface AddCaseUpdateFormProps {
-  onSubmit: (note: string) => Promise<{ error?: string }>;
+  onSubmit: (note: string, photos: string[]) => Promise<{ error?: string }>;
 }
 
 /** A note from the field. Closing the case is a separate step. */
@@ -11,6 +12,8 @@ export function AddCaseUpdateForm({ onSubmit }: AddCaseUpdateFormProps) {
   const { t, isBangla } = useLocale();
 
   const [note, setNote] = useState('');
+  const [photos, setPhotos] = useState<string[]>([]);
+  const [isPhotoBusy, setIsPhotoBusy] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
@@ -19,10 +22,11 @@ export function AddCaseUpdateForm({ onSubmit }: AddCaseUpdateFormProps) {
     setErrorMsg(null);
     setSuccessMsg(null);
     setIsSubmitting(true);
-    const { error } = await onSubmit(note.trim());
+    const { error } = await onSubmit(note.trim(), photos);
     setIsSubmitting(false);
     if (error) return setErrorMsg(error);
     setNote('');
+    setPhotos([]);
     setSuccessMsg(isBangla ? 'আপডেট যোগ হয়েছে' : 'Update added');
   };
 
@@ -66,10 +70,14 @@ export function AddCaseUpdateForm({ onSubmit }: AddCaseUpdateFormProps) {
         className="border border-gray-300 rounded-xl p-3 text-xs text-gray-900 bg-gray-50 h-20 mb-3"
       />
 
+      <View className="mb-3">
+        <PhotoField photos={photos} setPhotos={setPhotos} onBusy={setIsPhotoBusy} disabled={isSubmitting} />
+      </View>
+
       {/* Submit Button */}
       <TouchableOpacity
         onPress={handleSubmit}
-        disabled={isSubmitting || !note.trim()}
+        disabled={isSubmitting || isPhotoBusy || !note.trim()}
         className="w-full py-3.5 rounded-xl bg-primary items-center justify-center"
       >
         {isSubmitting ? (

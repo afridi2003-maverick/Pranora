@@ -4,6 +4,7 @@ import { View, Text, TextInput, TouchableOpacity, ScrollView, ActivityIndicator 
 import { useLocale } from '@pranora/i18n';
 import type { CreateListingPayload, EligiblePetItem } from '@pranora/api';
 import type { SpeciesType, PetGender } from '@pranora/types';
+import { PhotoField } from '../../components/PhotoField';
 import { DistrictPicker, useListingText } from './common';
 
 interface CreateAdoptionListingFormProps {
@@ -36,6 +37,7 @@ export function CreateAdoptionListingForm({
   const [isVaccinated, setIsVaccinated] = useState(false);
   const [isNeutered, setIsNeutered] = useState(false);
   const [photos, setPhotos] = useState<string[]>([]);
+  const [isPhotoBusy, setIsPhotoBusy] = useState(false);
   /** The title filled in for the last animal, so choosing another one can replace it. */
   const [suggested, setSuggested] = useState({ bn: '', en: '' });
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -61,10 +63,6 @@ export function CreateAdoptionListingForm({
     if (!titleBn || titleBn === suggested.bn) setTitleBn(next.bn);
     if (!titleEn || titleEn === suggested.en) setTitleEn(next.en);
     setSuggested(next);
-  };
-
-  const handleRemovePhoto = (index: number) => {
-    setPhotos((prev) => prev.filter((_, i) => i !== index));
   };
 
   const handleSubmit = async () => {
@@ -274,21 +272,7 @@ export function CreateAdoptionListingForm({
           {isBangla ? '৪. ছবি' : '4. Photos'}
         </Text>
 
-        <Text style={styles.sectionSubtitle}>{t('adoption:create.photoNote')}</Text>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.photosScroll}>
-          {photos.map((uri, idx) => (
-            <View key={idx} style={styles.photoContainer}>
-              <Image source={{ uri }} style={styles.photoThumb} />
-              <TouchableOpacity
-                style={styles.removePhotoButton}
-                onPress={() => handleRemovePhoto(idx)}
-              >
-                <Text style={styles.removePhotoText}>✕</Text>
-              </TouchableOpacity>
-            </View>
-          ))}
-
-        </ScrollView>
+        <PhotoField photos={photos} setPhotos={setPhotos} onBusy={setIsPhotoBusy} disabled={isSubmitting} />
       </View>
 
       {/* Status Feedback */}
@@ -323,7 +307,7 @@ export function CreateAdoptionListingForm({
         <TouchableOpacity
           style={[styles.publishButton, isSubmitting && styles.disabledButton]}
           onPress={() => void handleSubmit()}
-          disabled={isSubmitting}
+          disabled={isSubmitting || isPhotoBusy}
         >
           {isSubmitting ? (
             <ActivityIndicator size="small" color="#ffffff" />
@@ -476,35 +460,6 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '500',
     color: '#1f2937',
-  },
-  photosScroll: {
-    flexDirection: 'row',
-    marginTop: 6,
-  },
-  photoContainer: {
-    position: 'relative',
-    marginRight: 10,
-  },
-  photoThumb: {
-    width: 75,
-    height: 75,
-    borderRadius: 8,
-  },
-  removePhotoButton: {
-    position: 'absolute',
-    top: -4,
-    right: -4,
-    backgroundColor: '#1f2937',
-    borderRadius: 12,
-    width: 20,
-    height: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  removePhotoText: {
-    color: '#ffffff',
-    fontSize: 10,
-    fontWeight: '700',
   },
   feedback: {
     padding: 10,
