@@ -266,6 +266,7 @@ export interface Database {
           status: VerificationStatus;
           verified_by: string | null;
           verified_at: string | null;
+          review_note: string | null;
           created_at: string;
         };
         Insert: {
@@ -274,6 +275,7 @@ export interface Database {
           status?: VerificationStatus;
           verified_by?: string | null;
           verified_at?: string | null;
+          review_note?: string | null;
           created_at?: string;
         };
         Update: {
@@ -282,6 +284,7 @@ export interface Database {
           status?: VerificationStatus;
           verified_by?: string | null;
           verified_at?: string | null;
+          review_note?: string | null;
           created_at?: string;
         };
         Relationships: [];
@@ -538,6 +541,54 @@ export interface Database {
           channel?: string;
           read_at?: string | null;
           created_at?: string;
+        };
+        Relationships: [];
+      };
+      push_devices: {
+        Row: {
+          id: string;
+          user_id: string;
+          endpoint: string;
+          p256dh: string;
+          auth_key: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          endpoint: string;
+          p256dh: string;
+          auth_key: string;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          endpoint?: string;
+          p256dh?: string;
+          auth_key?: string;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      push_settings: {
+        Row: {
+          user_id: string;
+          reminders: boolean;
+          nearby: boolean;
+          announcements: boolean;
+        };
+        Insert: {
+          user_id: string;
+          reminders?: boolean;
+          nearby?: boolean;
+          announcements?: boolean;
+        };
+        Update: {
+          user_id?: string;
+          reminders?: boolean;
+          nearby?: boolean;
+          announcements?: boolean;
         };
         Relationships: [];
       };
@@ -1456,6 +1507,14 @@ export interface Database {
     };
     Views: Record<string, never>;
     Functions: {
+      save_push_device: {
+        Args: {
+          p_endpoint: string;
+          p_p256dh: string;
+          p_auth_key: string;
+        };
+        Returns: undefined;
+      };
       decide_adoption_application: {
         Args: {
           p_application_id: string;

@@ -134,6 +134,7 @@ create table user_roles (
   status verification_status not null default 'verified',   -- 'owner' is auto-verified; others start 'pending'
   verified_by uuid references profiles(id),
   verified_at timestamptz,
+  review_note text,                  -- reason given by the admin, shown in the notice
   created_at timestamptz not null default now(),
   primary key (user_id, role)
 );
@@ -771,6 +772,35 @@ create table notifications (
   channel text not null default 'push',
   read_at timestamptz,
   created_at timestamptz not null default now()
+);
+
+-- Written by triggers: role and provider reviews, booking confirmed, booking cancelled by the provider.
+-- send_booking_reminders() adds the 24 h and 1 h appointment reminders (service role only).
+
+-- Browser push. A trigger on notifications fills push_queue; the send-push function empties it.
+create table push_devices (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references profiles(id) on delete cascade,
+  endpoint text not null unique,     -- only the browsers' own push services
+  p256dh text not null,
+  auth_key text not null,
+  created_at timestamptz not null default now()
+);
+
+create table push_settings (         -- no row means everything is on
+  user_id uuid primary key references profiles(id) on delete cascade,
+  reminders boolean not null default true,
+  nearby boolean not null default true,
+  announcements boolean not null default true
+);
+
+create table push_queue (            -- server only
+  notification_id uuid references notifications(id) on delete cascade,
+  device_id uuid references push_devices(id) on delete cascade,
+  attempts smallint not null default 0,
+  next_try_at timestamptz not null default now(),
+  expires_at timestamptz not null,
+  primary key (notification_id, device_id)
 );
 
 create table app_config (
