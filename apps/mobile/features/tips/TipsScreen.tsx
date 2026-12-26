@@ -9,19 +9,24 @@ import {
   ScrollView,
 } from '../theme/primitives';
 import { useRouter } from 'expo-router';
-import { useLocale } from '@pranora/i18n';
+import { formatNumber, useLocale } from '@pranora/i18n';
 import type { Article, ArticleCategory } from '@pranora/api';
-import { MOCK_ARTICLES } from '@pranora/api';
+import { listArticles, MOCK_ARTICLES } from '@pranora/api';
+import { LoadGate } from '../../components/LoadGate';
+import { useLiveData } from '../../hooks/useLiveData';
 
-export interface TipsScreenProps {
-  initialArticles?: Article[];
-}
-
-export function TipsScreen({ initialArticles }: TipsScreenProps) {
+export function TipsScreen() {
   const router = useRouter();
-  const { t, isBangla } = useLocale();
+  const { t, isBangla, locale } = useLocale();
 
-  const [articles] = useState<Article[]>(() => initialArticles ?? MOCK_ARTICLES);
+  const [articles, state] = useLiveData<Article[]>(
+    async (client) => {
+      const { data, error } = await listArticles(client);
+      if (error) throw new Error(error);
+      return data;
+    },
+    { empty: [], sample: MOCK_ARTICLES }
+  );
   const [selectedCategory, setSelectedCategory] = useState<ArticleCategory>('all');
   const [selectedSpecies, setSelectedSpecies] = useState<'all' | 'cat' | 'dog'>('all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -53,7 +58,8 @@ export function TipsScreen({ initialArticles }: TipsScreenProps) {
         const excerpt = (
           isBangla ? a.excerpt_bn ?? '' : a.excerpt_en ?? ''
         ).toLowerCase();
-        return title.includes(query) || excerpt.includes(query);
+        const body = (isBangla ? a.body_bn : a.body_en).toLowerCase();
+        return title.includes(query) || excerpt.includes(query) || body.includes(query);
       }
       return true;
     });
@@ -183,8 +189,11 @@ export function TipsScreen({ initialArticles }: TipsScreenProps) {
       </View>
 
       {/* Main List */}
+      <LoadGate state={state}>
       <FlatList
         data={filteredArticles}
+        refreshing={state.refreshing}
+        onRefresh={state.refresh}
         keyExtractor={(item) => item.id}
         contentContainerStyle={{ padding: 16, paddingBottom: 32 }}
         ListHeaderComponent={
@@ -221,7 +230,7 @@ export function TipsScreen({ initialArticles }: TipsScreenProps) {
 
               <View className="flex-row items-center justify-between pt-2 border-t border-white/20">
                 <Text className="text-white/70 text-[11px]">
-                  ⏱️ {featuredArticle.read_time_minutes} {t('tips:readTimeMinutes')}
+                  ⏱️ {formatNumber(featuredArticle.read_time_minutes, locale)} {t('tips:readTimeMinutes')}
                 </Text>
                 <Text className="text-white font-bold text-xs">
                   {isBangla ? 'পড়ুন →' : 'Read →'}
@@ -251,7 +260,7 @@ export function TipsScreen({ initialArticles }: TipsScreenProps) {
                   {getCategoryLabel(item.category)}
                 </Text>
                 <Text className="text-gray-400 text-[11px]">
-                  ⏱️ {item.read_time_minutes} {t('tips:readTimeMinutes')}
+                  ⏱️ {formatNumber(item.read_time_minutes, locale)} {t('tips:readTimeMinutes')}
                 </Text>
               </View>
 
@@ -283,11 +292,16 @@ export function TipsScreen({ initialArticles }: TipsScreenProps) {
           <View className="items-center justify-center py-12">
             <Text className="text-3xl mb-2">🔍</Text>
             <Text className="text-sm font-bold text-gray-700">
-              {t('tips:emptySearch')}
+              {articles.length === 0
+                ? isBangla
+                  ? 'এখনো কোনো লেখা নেই।'
+                  : 'No articles yet.'
+                : t('tips:emptySearch')}
             </Text>
           </View>
         }
       />
+      </LoadGate>
     </SafeAreaView>
   );
 }

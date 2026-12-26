@@ -4,8 +4,8 @@ import test from 'node:test';
 import assert from 'node:assert';
 import { toDhakaDate } from '../../apps/web/lib/booking.ts';
 import { dhakaDay } from '../../packages/i18n/src/formatters.ts';
-import { isEmptyMedicine, missingFromMedicine } from '../../apps/web/lib/prescription.ts';
-import { dayProblem } from '../../apps/web/lib/scheduleRules.ts';
+import { isEmptyMedicine, missingFromMedicine } from '../../packages/api/src/health/prescriptionRules.ts';
+import { dayProblem } from '../../packages/api/src/booking/scheduleRules.ts';
 
 test('Prescription: a started row needs a medicine and a dosage, an unused row nothing', () => {
   const empty = { medicine: ' ', dosage: '', frequency: '', duration_days: null, instructions: '' };

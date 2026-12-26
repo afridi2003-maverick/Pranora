@@ -12,16 +12,19 @@ interface PhotoFieldProps {
   /** True while photos are being prepared. The form must not be sent then. */
   onBusy: (busy: boolean) => void;
   disabled?: boolean;
+  max?: number;
+  /** Shown above the buttons in place of the usual text. */
+  hint?: string;
 }
 
 /** Buttons for the camera and the gallery, and the photos chosen so far. */
-export function PhotoField({ photos, setPhotos, onBusy, disabled = false }: PhotoFieldProps) {
+export function PhotoField({ photos, setPhotos, onBusy, disabled = false, max = MAX_PHOTOS, hint }: PhotoFieldProps) {
   const { t, locale } = useLocale();
   const { colors, radius, spacing } = useTheme();
   const [busy, setBusy] = useState<PhotoSource | null>(null);
   const [problem, setProblem] = useState<'denied' | 'failed' | null>(null);
 
-  const room = MAX_PHOTOS - photos.length;
+  const room = max - photos.length;
   const isLocked = disabled || busy !== null;
 
   const add = async (source: PhotoSource) => {
@@ -29,7 +32,7 @@ export function PhotoField({ photos, setPhotos, onBusy, disabled = false }: Phot
     setBusy(source);
     onBusy(true);
     const result = await pickPhotos(source, room);
-    setPhotos((current) => [...current, ...result.photos].slice(0, MAX_PHOTOS));
+    setPhotos((current) => [...current, ...result.photos].slice(0, max));
     setProblem(result.problem ?? null);
     setBusy(null);
     onBusy(false);
@@ -38,7 +41,7 @@ export function PhotoField({ photos, setPhotos, onBusy, disabled = false }: Phot
   return (
     <View style={{ gap: spacing.md }}>
       <Text style={{ color: colors.textMuted, fontSize: 14, lineHeight: 20 }}>
-        {t('common:photo.hint', { max: formatNumber(MAX_PHOTOS, locale) })}
+        {hint ?? t('common:photo.hint', { max: formatNumber(max, locale) })}
       </Text>
 
       {photos.length > 0 && (

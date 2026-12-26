@@ -7,6 +7,8 @@ import { Button, Card, Chip, Input } from '@pranora/ui';
 import {
   createDigitalPrescription,
   getPrescribingContext,
+  isEmptyMedicine,
+  missingFromMedicine,
   type DigitalPrescriptionInput,
   type PrescribingVet,
   type PrescriptionItemInput,
@@ -20,7 +22,6 @@ import { LoadGate } from '../../components/LoadGate';
 import { useToast } from '../../components/ToastProvider';
 import { toDhakaDate } from '../../lib/booking';
 import { addDemoPrescription, demoPrescribing } from '../../lib/demoWork';
-import { isEmptyMedicine, missingFromMedicine } from '../../lib/prescription';
 
 const EMPTY_MEDICINE: PrescriptionItemInput = {
   medicine: '',

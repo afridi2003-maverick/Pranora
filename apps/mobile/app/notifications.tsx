@@ -13,6 +13,7 @@ import { LoadGate } from '../components/LoadGate';
 import { useLiveData, type LiveState } from '../hooks/useLiveData';
 import { useSession } from '../hooks/useSession';
 import { SAMPLE_NOTIFICATIONS } from '../lib/samples';
+import { PushSettingsCard } from '../features/notifications/PushSettingsCard';
 import { AppCard, AppStateView } from '../components/ui';
 
 export default function NotificationsScreen() {
@@ -95,6 +96,7 @@ export default function NotificationsScreen() {
           />
         }
         contentContainerStyle={{ padding: spacing.lg, gap: spacing.md }}
+        ListHeaderComponent={<PushSettingsCard />}
         ListEmptyComponent={
           <AppStateView
             icon="bell"

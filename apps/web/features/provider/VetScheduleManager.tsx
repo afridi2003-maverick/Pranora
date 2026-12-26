@@ -21,7 +21,7 @@ import { useToast } from '../../components/ToastProvider';
 import { toDhakaDate } from '../../lib/booking';
 import { readBusinessChoice } from '../../lib/businessChoice';
 import { demoWork } from '../../lib/demoWork';
-import { dayProblem } from '../../lib/scheduleRules';
+import { dayProblem } from '@pranora/api';
 import { CheckField } from './CheckField';
 import { NoClinicNotice } from './NoClinicNotice';
 import { SelectField } from './SelectField';

@@ -778,13 +778,13 @@ create table notifications (
 -- Written by triggers: role and provider reviews, booking confirmed, booking cancelled by the provider.
 -- send_booking_reminders() adds the 24 h and 1 h appointment reminders (service role only).
 
--- Browser push. A trigger on notifications fills push_queue; the send-push function empties it.
+-- Push to browsers and phones. A trigger on notifications fills push_queue; the send-push function empties it.
 create table push_devices (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references profiles(id) on delete cascade,
-  endpoint text not null unique,     -- only the browsers' own push services
-  p256dh text not null,
-  auth_key text not null,
+  endpoint text not null unique,     -- a browser's push service, or an Expo token for a phone
+  p256dh text,                       -- browsers only; null for a phone
+  auth_key text,                     -- the same
   created_at timestamptz not null default now()
 );
 

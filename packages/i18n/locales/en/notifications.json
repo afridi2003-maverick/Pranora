@@ -78,6 +78,8 @@
     "text": "Get told even when Pranora is closed.",
     "thisDevice": "Notify me on this device",
     "blocked": "Your browser is blocking notifications from Pranora. Allow them in the browser's site settings, then open this page again.",
+    "phoneBlocked": "Notifications from Pranora are switched off in your phone's settings.",
+    "openSettings": "Open phone settings",
     "unsupported": "This browser cannot show push notifications. Try a recent version of Chrome, Edge or Firefox.",
     "installFirst": "On an iPhone or iPad, first add Pranora to your home screen: tap Share, then Add to Home Screen. Open it from there and come back to this page.",
     "always": "Bookings, calls and urgent rescues always arrive. Choose what else you want:",

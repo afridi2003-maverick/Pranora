@@ -1,4 +1,5 @@
 import type { TypedSupabaseClient } from './client';
+import { readDataUrl } from './photos';
 
 /** Matches the limits of the private `documents` bucket. */
 export const DOCUMENT_MAX_BYTES = 5 * 1024 * 1024;
@@ -35,6 +36,35 @@ export async function storeDocuments(
         .upload(path, file, { contentType: file.type });
       if (error) throw new Error(`Document upload failed: ${error.message}`);
       stored.set(file, path);
+      return path;
+    })
+  );
+}
+
+/** The app may run without crypto.randomUUID. The name only has to be free: access is checked by folder. */
+function newDocumentName(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') return crypto.randomUUID();
+  return 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, () =>
+    Math.floor(Math.random() * 16).toString(16)
+  );
+}
+
+/** Uploads papers photographed with the app, given as data URLs, and returns their paths. */
+export async function storeDocumentPhotos(
+  client: TypedSupabaseClient,
+  photos: string[]
+): Promise<string[]> {
+  if (!photos.length) return [];
+  const { data: auth } = await client.auth.getUser();
+  if (!auth.user) throw new Error('Sign in to add documents');
+  const folder = auth.user.id;
+
+  return Promise.all(
+    photos.map(async (photo) => {
+      const { type, bytes } = readDataUrl(photo);
+      const path = `${folder}/${newDocumentName()}.${DOCUMENT_TYPES[type]}`;
+      const { error } = await client.storage.from('documents').upload(path, bytes, { contentType: type });
+      if (error) throw new Error(`Document upload failed: ${error.message}`);
       return path;
     })
   );

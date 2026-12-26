@@ -1,16 +1,20 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { View } from '../../features/theme/primitives';
 import {
+  getMyBusiness,
   getProviderEarnings,
   listProviderPayouts,
   requestProviderPayout,
   type ProviderEarningsSummary,
   type ProviderPayoutItem,
 } from '@pranora/api';
-import { useLocale } from '@pranora/i18n';
+import { formatCurrency, formatDate, formatNumber, toAsciiDigits, useLocale } from '@pranora/i18n';
+import { requestPayoutSchema } from '@pranora/validation';
+import { LoadGate } from '../../components/LoadGate';
 import { AuthField } from '../../features/auth/AuthForm';
-import { Btn, Card, Choices, Dialog, Loading, Notice, Page, Row, StatusTag, Txt } from '../../features/payments/kit';
-import { useSession } from '../../hooks/useSession';
+import { Btn, Card, Choices, Dialog, Notice, Page, Row, StatusTag, Txt } from '../../features/payments/kit';
+import { NoClinicNotice } from '../../features/provider';
+import { useLiveData } from '../../hooks/useLiveData';
 
 const MIN_AMOUNT = 500;
 const METHODS = [
@@ -20,41 +24,34 @@ const METHODS = [
 ] as const;
 type Method = (typeof METHODS)[number]['id'];
 
-const EMPTY = { amount: '5000', accountNumber: '', bankName: '', branchName: '', notes: '' };
+interface PayoutData {
+  summary: ProviderEarningsSummary | null;
+  payouts: ProviderPayoutItem[];
+}
+const NO_DATA: PayoutData = { summary: null, payouts: [] };
+
+const EMPTY = { amount: '', accountNumber: '', bankName: '', branchName: '', notes: '' };
 
 export default function ProviderPayoutsScreen() {
-  const { isBangla } = useLocale();
-  const { supabase } = useSession();
-  // Same sample provider as the web page until providers are linked to accounts
-  const providerId = 'demo-provider-1';
-
-  const [summary, setSummary] = useState<ProviderEarningsSummary | null>(null);
-  const [payouts, setPayouts] = useState<ProviderPayoutItem[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { t, isBangla, locale } = useLocale();
+  const [{ summary, payouts }, state] = useLiveData<PayoutData>(
+    async (client) => {
+      const business = await getMyBusiness(client, 'clinic');
+      if (!business) return NO_DATA;
+      const [earnings, list] = await Promise.all([
+        getProviderEarnings(client, business.id),
+        listProviderPayouts(client, business.id),
+      ]);
+      return { summary: { ...earnings, providerId: business.id }, payouts: list };
+    },
+    { empty: NO_DATA, sample: NO_DATA }
+  );
   const [open, setOpen] = useState(false);
   const [method, setMethod] = useState<Method>('bkash');
   const [form, setForm] = useState(EMPTY);
   const [submitting, setSubmitting] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
-
-  useEffect(() => {
-    let mounted = true;
-    Promise.all([
-      getProviderEarnings(supabase as never, providerId),
-      listProviderPayouts(supabase as never, providerId),
-    ])
-      .then(([earnings, list]) => {
-        if (!mounted) return;
-        setSummary(earnings);
-        setPayouts(list);
-      })
-      .catch(() => undefined)
-      .finally(() => mounted && setLoading(false));
-    return () => {
-      mounted = false;
-    };
-  }, [supabase]);
 
   const field = (name: keyof typeof EMPTY) => ({
     value: form[name],
@@ -64,68 +61,47 @@ export default function ProviderPayoutsScreen() {
     },
   });
 
+  const money = (value: number) => formatCurrency(value, locale);
+
   const submit = async () => {
-    const amount = Number(form.amount);
-    const accountNumber = form.accountNumber.trim();
-    if (!(amount >= MIN_AMOUNT)) {
-      setFormError(isBangla ? 'সর্বনিম্ন উইথড্র ৫০০ টাকা' : 'Minimum withdrawal is 500 BDT');
+    if (!summary) return;
+    const isBank = method === 'bank_transfer';
+    const request = requestPayoutSchema.safeParse({
+      providerId: summary.providerId,
+      amount: Number(toAsciiDigits(form.amount.trim())),
+      method,
+      accountDetails: {
+        accountNumber: toAsciiDigits(form.accountNumber.trim()),
+        bankName: isBank ? form.bankName.trim() : undefined,
+        branchName: isBank ? form.branchName.trim() || undefined : undefined,
+      },
+      notes: form.notes.trim() || undefined,
+    });
+    if (!request.success || request.data.amount > summary.availableBalance) {
+      const badAmount = request.success || request.error.issues.some((issue) => issue.path[0] === 'amount');
+      setFormError(
+        badAmount
+          ? t('dash-work:payouts.badAmount', { min: money(MIN_AMOUNT), max: money(summary.availableBalance) })
+          : t('dash-work:payouts.needAccount')
+      );
       return;
     }
-    if (summary && amount > summary.availableBalance) {
-      setFormError(isBangla ? 'ব্যালেন্সের চেয়ে বেশি তোলা যাবে না' : 'Amount is more than the available balance');
-      return;
-    }
-    if (!accountNumber || (method === 'bank_transfer' && !form.bankName.trim())) {
-      setFormError(isBangla ? 'অ্যাকাউন্টের তথ্য পূরণ করুন' : 'Fill in the account details');
+    if (isBank && !form.bankName.trim()) {
+      setFormError(t('dash-work:payouts.needBank'));
       return;
     }
 
     setSubmitting(true);
-    try {
-      await requestProviderPayout(supabase as never, {
-        providerId,
-        amount,
-        method,
-        accountDetails: {
-          accountNumber,
-          ...(method === 'bank_transfer' && { bankName: form.bankName.trim(), branchName: form.branchName.trim() }),
-        },
-        notes: form.notes.trim() || undefined,
-      });
-      setPayouts((prev) => [
-        {
-          id: `po-${Date.now()}`,
-          provider_id: providerId,
-          amount,
-          commission_deducted: 0,
-          net_amount: amount,
-          currency: 'BDT',
-          status: 'pending',
-          payout_method: method,
-          account_details: { accountNumber },
-          transaction_reference: null,
-          processed_at: null,
-          notes: form.notes.trim() || null,
-          created_at: new Date().toISOString(),
-        },
-        ...prev,
-      ]);
-      setSummary(
-        (prev) =>
-          prev && {
-            ...prev,
-            availableBalance: prev.availableBalance - amount,
-            pendingPayout: prev.pendingPayout + amount,
-          }
-      );
-      setForm(EMPTY);
-      setOpen(false);
-      setNotice(isBangla ? 'উইথড্র অনুরোধ পাঠানো হয়েছে!' : 'Withdrawal request submitted!');
-    } catch {
-      setFormError(isBangla ? 'অনুরোধ ব্যর্থ হয়েছে' : 'Failed to submit withdrawal request');
-    } finally {
-      setSubmitting(false);
+    // The database checks the balance again
+    const { error } = await state.save(async (client) => void (await requestProviderPayout(client, request.data)));
+    setSubmitting(false);
+    if (error) {
+      setFormError(error);
+      return;
     }
+    setForm(EMPTY);
+    setOpen(false);
+    setNotice(t('dash-work:payouts.sent'));
   };
 
   return (
@@ -138,15 +114,17 @@ export default function ProviderPayoutsScreen() {
       }
     >
       <Notice text={notice} />
+      <LoadGate state={state}>
+      {!summary && <NoClinicNotice />}
       {summary && (
         <Card>
-          <Row label={isBangla ? 'মোট আয়' : 'Gross Revenue'} value={`৳${summary.grossEarnings}`} />
-          <Row label={isBangla ? 'প্ল্যাটফর্ম ফি (১০%)' : 'Platform Fee (10%)'} value={`৳${summary.platformCommission}`} />
-          <Row label={isBangla ? 'উইথড্র সম্পন্ন' : 'Total Paid Out'} value={`৳${summary.paidOut}`} />
+          <Row label={isBangla ? 'মোট আয়' : 'Gross Revenue'} value={money(summary.grossEarnings)} />
+          <Row label={t('dash-work:payouts.fee', { rate: formatNumber(Math.round(summary.commissionRate * 1000) / 10, locale) })} value={money(summary.platformCommission)} />
+          <Row label={isBangla ? 'উইথড্র সম্পন্ন' : 'Total Paid Out'} value={money(summary.paidOut)} />
           <Row
             strong
             label={isBangla ? 'উত্তোলনযোগ্য ব্যালেন্স' : 'Available Balance'}
-            value={`৳${summary.availableBalance}`}
+            value={money(summary.availableBalance)}
           />
           <Btn
             label={isBangla ? 'উইথড্র অনুরোধ করুন' : 'Request Payout'}
@@ -160,21 +138,20 @@ export default function ProviderPayoutsScreen() {
       )}
 
       <Txt bold>{isBangla ? 'উইথড্র হিস্ট্রি' : 'Payout History'}</Txt>
-      {loading && <Loading />}
-      {!loading && payouts.length === 0 && (
+      {payouts.length === 0 && (
         <Txt tone="textSecondary">{isBangla ? 'এখনো কোনো পে-আউট হিস্ট্রি নেই' : 'No payout history yet.'}</Txt>
       )}
       {payouts.map((payout) => (
         <Card key={payout.id}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-            <Txt size={16} bold>{`৳${payout.net_amount}`}</Txt>
-            <StatusTag status={payout.status} />
+            <Txt size={16} bold>{money(payout.net_amount)}</Txt>
+            <StatusTag status={payout.status} label={t(`dash-work:payouts.status.${payout.status}`)} />
           </View>
           <Txt size={12} tone="textSecondary">
             {[
-              payout.payout_method,
+              t(`dash-work:payouts.methods.${payout.payout_method}`),
               payout.account_details?.accountNumber,
-              new Date(payout.created_at).toLocaleDateString(isBangla ? 'bn-BD' : 'en-GB'),
+              formatDate(payout.created_at, locale),
               payout.transaction_reference,
             ]
               .filter(Boolean)
@@ -182,6 +159,7 @@ export default function ProviderPayoutsScreen() {
           </Txt>
         </Card>
       ))}
+      </LoadGate>
 
       {open && (
         <Dialog title={isBangla ? 'নতুন উইথড্র অনুরোধ' : 'Request Withdrawal'} onClose={() => setOpen(false)}>

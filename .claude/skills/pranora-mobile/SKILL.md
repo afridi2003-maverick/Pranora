@@ -22,8 +22,8 @@ Text, formatters, API calls and Zod schemas come from the same `@pranora/*` pack
 
 ## Different from the web
 
-- Many screens still run on `MOCK_*` data and fake delays, for example `app/rescue/` and `app/admin/`. Check a screen before assuming it saves anything, and say so in your report.
-- `useLiveData`, `useSession`, `LoadGate` and the demo accounts exist only in `apps/web`.
+- Screens load with the mobile `useLiveData` and `LoadGate`, and change data with `state.save`. `MOCK_*` and `lib/samples.ts` show only when no Supabase project is set up. A few screens still use fake delays, for example `app/clinics/report.tsx`. Check a screen before assuming it saves anything, and say so in your report.
+- The demo accounts exist only in `apps/web`.
 - Public variables start with `EXPO_PUBLIC_`, not `NEXT_PUBLIC_`.
 - Known interface problems are listed in `PROBLEMS.md`.
 

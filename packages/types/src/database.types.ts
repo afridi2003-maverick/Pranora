@@ -552,24 +552,24 @@ export interface Database {
           id: string;
           user_id: string;
           endpoint: string;
-          p256dh: string;
-          auth_key: string;
+          p256dh: string | null;
+          auth_key: string | null;
           created_at: string;
         };
         Insert: {
           id?: string;
           user_id: string;
           endpoint: string;
-          p256dh: string;
-          auth_key: string;
+          p256dh?: string | null;
+          auth_key?: string | null;
           created_at?: string;
         };
         Update: {
           id?: string;
           user_id?: string;
           endpoint?: string;
-          p256dh?: string;
-          auth_key?: string;
+          p256dh?: string | null;
+          auth_key?: string | null;
           created_at?: string;
         };
         Relationships: [];

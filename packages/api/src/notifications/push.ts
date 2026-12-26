@@ -32,7 +32,18 @@ export async function savePushDevice(
   if (error) throw error;
 }
 
-/** Whether this browser gets the signed-in person's notifications. */
+/** The same for a phone. Its Expo token is the whole address: Expo encrypts the message, so there are no keys. */
+export async function savePushPhone(client: TypedSupabaseClient, token: string): Promise<void> {
+  const { error } = await client.rpc('save_push_device', {
+    p_endpoint: token,
+    // The function takes null here, which the generated types cannot say
+    p_p256dh: null as unknown as string,
+    p_auth_key: null as unknown as string,
+  });
+  if (error) throw error;
+}
+
+/** Whether this browser or phone gets the signed-in person's notifications. */
 export async function hasPushDevice(
   client: TypedSupabaseClient,
   endpoint: string

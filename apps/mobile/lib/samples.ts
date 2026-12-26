@@ -2,11 +2,18 @@ import type {
   BookingDetails,
   BreedRow,
   MedicalRecordRow,
+  MyClinic,
   NotificationItem,
   PetDocumentRow,
   PetOwnershipHistoryRow,
   PetRow,
+  PrescribingVet,
+  PrescriptionVisit,
+  ProviderDashboardStats,
+  ProviderPayoutItem,
+  RefundRequestItem,
   ReminderItem,
+  SerialQueueItem,
   VaccinationRow,
 } from '@pranora/api';
 
@@ -359,3 +366,92 @@ export const SAMPLE_BOOKINGS: BookingDetails[] = [
     updatedAt: new Date().toISOString(),
   },
 ];
+
+export const SAMPLE_CLINIC_DAY: {
+  clinic: MyClinic;
+  stats: ProviderDashboardStats;
+  serials: SerialQueueItem[];
+  bookings: BookingDetails[];
+} = {
+  clinic: {
+    provider: {
+      id: 'prov-001',
+      owner_user_id: 'user-1',
+      type: 'vet_clinic',
+      name_en: 'Sample Vet Clinic',
+      name_bn: 'নমুনা পশু ক্লিনিক',
+      description_en: null,
+      description_bn: null,
+      logo_url: null,
+      phone: '+8801700000000',
+      whatsapp: null,
+      email: null,
+      website: null,
+      trade_license_no: null,
+      is_government: false,
+      verification: 'verified',
+      rating_avg: 0,
+      rating_count: 0,
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    },
+    location: {
+      id: 'loc-dhaka-mirpur',
+      provider_id: 'prov-001',
+      name_en: 'Sample Vet Clinic, Mirpur',
+      name_bn: 'নমুনা পশু ক্লিনিক, মিরপুর',
+      address_en: 'Mirpur 10, Dhaka',
+      address_bn: 'মিরপুর ১০, ঢাকা',
+      upazila_id: null,
+      phone: '+8801700000000',
+      is_24h: false,
+      has_emergency: true,
+      offers_home_visit: false,
+      home_visit_radius_km: null,
+      species_treated: ['cat', 'dog'],
+      photos: [],
+      cancel_cutoff_hours: 2,
+      is_active: true,
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    },
+  },
+  stats: {
+    todayAppointmentsCount: 2,
+    activeSerialsCount: 2,
+    currentServingSerial: 1,
+    todayRevenue: 0,
+    pendingRequestsCount: 1,
+    completedTodayCount: 0,
+  },
+  serials: [
+    { serialNo: 1, bookingId: 'mock-s1', code: 'PRN-S00001', patientName: 'Milo', species: 'dog', status: 'serving' },
+    { serialNo: 2, bookingId: 'mock-s2', code: 'PRN-S00002', patientName: 'Luna', species: 'cat', status: 'waiting' },
+  ],
+  bookings: SAMPLE_BOOKINGS,
+};
+
+export const SAMPLE_PRESCRIBING: { vet: PrescribingVet; visits: PrescriptionVisit[] } = {
+  vet: {
+    vetId: 'vet-001',
+    nameEn: 'Dr. Sample Vet',
+    nameBn: 'ডা. নমুনা চিকিৎসক',
+    degrees: 'DVM',
+    bvcRegNo: 'BVC-0000',
+  },
+  visits: [
+    {
+      bookingId: 'booking-001',
+      bookingCode: 'PB-SAMPLE-001',
+      petId: 'pet-001',
+      petName: 'Moti',
+      species: 'cat',
+      ownerName: 'Sample Owner',
+      clinicName: 'Sample Vet Clinic',
+      clinicPhone: '',
+    },
+  ],
+};
+
+export const SAMPLE_PAYOUTS: ProviderPayoutItem[] = [];
+export const SAMPLE_REFUNDS: RefundRequestItem[] = [];

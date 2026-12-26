@@ -37,6 +37,10 @@ select lives_ok($$ select pg_temp.save('https://fcm.googleapis.com/fcm/send/shar
 select lives_ok($$ select pg_temp.save('https://updates.push.services.mozilla.com/wpush/v2/a') $$, 'Firefox is accepted');
 select lives_ok($$ select pg_temp.save('https://web.push.apple.com/a') $$, 'Safari is accepted');
 select lives_ok($$ select pg_temp.save('https://wns2-sg2p.notify.windows.com/w/?token=a') $$, 'Edge is accepted');
+select lives_ok($$ select public.save_push_device('ExponentPushToken[aaaaaaaaaaaaaaaaaaaaaa]', null, null) $$, 'a phone is accepted without keys');
+select throws_ok($$ select pg_temp.save('ExponentPushToken[bbbbbbbbbbbbbbbbbbbbbb]') $$, '23514', null, 'but not with keys');
+select throws_ok($$ select public.save_push_device('ExponentPushToken[bbbbbbbbbbbbbbbbbbbbbb]x', null, null) $$, '23514', null, 'nor with anything after the token');
+select throws_ok($$ select public.save_push_device('https://web.push.apple.com/a2', null, null) $$, '23514', null, 'a browser still needs its keys');
 select throws_ok($$ insert into public.push_devices (user_id, endpoint, p256dh, auth_key) values
   ('bd000000-0000-0000-0000-000000000002', 'https://web.push.apple.com/b', repeat('A', 87), repeat('B', 22)) $$,
   '42501', null, 'nobody can add a device for someone else');
@@ -60,6 +64,20 @@ select pg_temp.as_server();
 select is((select count(*)::int from public.push_queue), 0, 'the next person does not get what was waiting');
 select pg_temp.notice(1);
 select is((select count(*)::int from public.push_queue), 0, 'nor later notices');
+
+-- A phone moves between people and gets its notices in the same way
+select pg_temp.act_as('bd000000-0000-0000-0000-000000000001');
+select public.save_push_device('ExponentPushToken[aaaaaaaaaaaaaaaaaaaaaa]', null, null);
+select pg_temp.as_server();
+select pg_temp.notice(1);
+select results_eq($$ select endpoint, p256dh, auth_key from public.claim_push_jobs() $$,
+  $$ values ('ExponentPushToken[aaaaaaaaaaaaaaaaaaaaaa]', null::text, null::text) $$, 'a notice for a phone is handed out');
+select pg_temp.act_as('bd000000-0000-0000-0000-000000000002');
+select is_empty($$ delete from public.push_devices where endpoint like 'Expo%' returning id $$, 'the phone of someone else cannot be removed');
+select pg_temp.act_as('bd000000-0000-0000-0000-000000000001');
+select isnt_empty($$ delete from public.push_devices where endpoint like 'Expo%' returning id $$, 'signing out removes the own phone');
+select pg_temp.as_server();
+select is((select count(*)::int from public.push_queue), 0, 'and what was waiting for it');
 
 -- Settings
 insert into public.push_settings values ('bd000000-0000-0000-0000-000000000002', false, false, false);

@@ -4,7 +4,7 @@
  * Owner: Afridi | Sprint: S5
  */
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Modal, StyleSheet, Switch } from 'react-native';
 import {
   View,
@@ -15,8 +15,17 @@ import {
   ScrollView,
   TextInput,
 } from '../../features/theme/primitives';
-import { useLocale } from '@pranora/i18n';
-import type { ContentReportItem, ModerationAction } from '@pranora/api';
+import { formatDateTime, formatNumber, useLocale } from '@pranora/i18n';
+import {
+  getModerationQueueCount,
+  listContentReports,
+  moderateContent,
+  type ContentReportItem,
+  type ModerationAction,
+} from '@pranora/api';
+import { Btn } from '../../features/payments/kit';
+import { LoadGate } from '../../components/LoadGate';
+import { useLiveData } from '../../hooks/useLiveData';
 import type { ModerationStatus, ReportTarget } from '@pranora/types';
 
 const MOCK_REPORTS: ContentReportItem[] = [
@@ -95,11 +104,30 @@ const TARGET_NAMES: Record<ReportTarget, { bn: string; en: string }> = {
   review: { bn: 'রিভিউ', en: 'Review' },
 };
 
+const REASON_NAMES: Record<string, { bn: string; en: string }> = {
+  fake: { bn: 'ভুয়া লিস্টিং', en: 'Fake listing' },
+  scam: { bn: 'আর্থিক জালিয়াতি', en: 'Fraud / scam' },
+  animal_cruelty: { bn: 'প্রাণী নির্যাতন', en: 'Animal cruelty' },
+  abusive: { bn: 'হয়রানিমূলক আচরণ', en: 'Abusive behaviour' },
+  inaccurate_info: { bn: 'ভুল তথ্য', en: 'Inaccurate info' },
+  spam: { bn: 'স্প্যাম / বিজ্ঞাপন', en: 'Spam' },
+  duplicate: { bn: 'প্রতিলিপি', en: 'Duplicate' },
+  other: { bn: 'অন্যান্য', en: 'Other' },
+};
+
+const PAGE_SIZE = 20;
+
+interface ModerationData {
+  reports: ContentReportItem[];
+  hasMore: boolean;
+  /** Open reports, whatever the filters show. */
+  open: number;
+}
+
 export default function AdminModerationScreen() {
-  const { locale } = useLocale();
+  const { t: translate, locale } = useLocale();
   const isBn = locale === 'bn';
 
-  const [reports, setReports] = useState<ContentReportItem[]>(MOCK_REPORTS);
   const [statusTab, setStatusTab] = useState<ModerationStatus | 'all'>('open');
   const [targetFilter, setTargetFilter] = useState<ReportTarget | 'all'>('all');
   const [selectedReport, setSelectedReport] = useState<ContentReportItem | null>(null);
@@ -107,44 +135,65 @@ export default function AdminModerationScreen() {
   const [moderatorNotes, setModeratorNotes] = useState('');
   const [blockUserChecked, setBlockUserChecked] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [page, setPage] = useState(0);
 
-  const openCount = reports.filter((r) => r.status === 'open').length;
+  const [{ reports, hasMore, open }, state] = useLiveData<ModerationData>(
+    async (client) => {
+      const [found, counts] = await Promise.all([
+        listContentReports(client, {
+          status: statusTab,
+          targetType: targetFilter,
+          limit: PAGE_SIZE,
+          offset: page * PAGE_SIZE,
+        }),
+        getModerationQueueCount(client),
+      ]);
+      return { reports: found.reports, hasMore: found.count > (page + 1) * PAGE_SIZE, open: counts.open };
+    },
+    {
+      empty: { reports: [], hasMore: false, open: 0 },
+      sample: {
+        reports: MOCK_REPORTS.filter(
+          (r) =>
+            (statusTab === 'all' || r.status === statusTab) &&
+            (targetFilter === 'all' || r.target_type === targetFilter)
+        ),
+        hasMore: false,
+        open: MOCK_REPORTS.length,
+      },
+      deps: [statusTab, targetFilter, page],
+    }
+  );
 
-  const filteredReports = reports.filter((r) => {
-    if (statusTab !== 'all' && r.status !== statusTab) return false;
-    if (targetFilter !== 'all' && r.target_type !== targetFilter) return false;
-    return true;
-  });
+  // The last report of a page was dealt with: show the page before it
+  useEffect(() => {
+    if (state.status === 'ready' && reports.length === 0 && page > 0) setPage(page - 1);
+  }, [state.status, reports.length, page]);
 
   function openModal(report: ContentReportItem, action: ModerationAction) {
     setSelectedReport(report);
     setActionType(action);
     setModeratorNotes('');
+    setActionError(null);
     setBlockUserChecked(action === 'user_blocked');
   }
 
-  function handleConfirmAction() {
+  async function handleConfirmAction() {
     if (!selectedReport) return;
+    const reportId = selectedReport.id;
     setActionLoading(true);
-
-    setTimeout(() => {
-      const newStatus: ModerationStatus = actionType === 'dismissed' ? 'dismissed' : 'actioned';
-      setReports((prev) =>
-        prev.map((r) =>
-          r.id === selectedReport.id
-            ? {
-                ...r,
-                status: newStatus,
-                action_taken: actionType,
-                moderator_notes: moderatorNotes || null,
-                resolved_at: new Date().toISOString(),
-              }
-            : r
-        )
-      );
-      setActionLoading(false);
-      setSelectedReport(null);
-    }, 400);
+    const { error } = await state.save(async (client) => {
+      await moderateContent(client, {
+        reportId,
+        action: actionType,
+        notes: moderatorNotes.trim() || undefined,
+        blockUser: blockUserChecked,
+      });
+    });
+    setActionLoading(false);
+    if (error) setActionError(error);
+    else setSelectedReport(null);
   }
 
   return (
@@ -168,11 +217,14 @@ export default function AdminModerationScreen() {
             <TouchableOpacity
               key={tab}
               style={[styles.tabButton, statusTab === tab && styles.tabButtonActive]}
-              onPress={() => setStatusTab(tab)}
+              onPress={() => {
+                setPage(0);
+                setStatusTab(tab);
+              }}
             >
               <Text style={[styles.tabText, statusTab === tab && styles.tabTextActive]}>
                 {tab === 'open'
-                  ? `${isBn ? 'অপেক্ষামান' : 'Pending'} (${openCount})`
+                  ? `${isBn ? 'অপেক্ষামান' : 'Pending'} (${formatNumber(open, locale)})`
                   : tab === 'actioned'
                   ? isBn
                     ? 'পদক্ষেপ সম্পন্ন'
@@ -192,11 +244,14 @@ export default function AdminModerationScreen() {
         {/* Target Filter Scroll */}
         <View style={styles.filterScrollWrapper}>
           <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-            {(['all', 'adoption_listing', 'animal_report', 'provider', 'user'] as const).map((t) => (
+            {(['all', 'adoption_listing', 'animal_report', 'provider', 'user', 'review'] as const).map((t) => (
               <TouchableOpacity
                 key={t}
                 style={[styles.chip, targetFilter === t && styles.chipActive]}
-                onPress={() => setTargetFilter(t)}
+                onPress={() => {
+                  setPage(0);
+                  setTargetFilter(t);
+                }}
               >
                 <Text style={[styles.chipText, targetFilter === t && styles.chipTextActive]}>
                   {t === 'all'
@@ -211,8 +266,31 @@ export default function AdminModerationScreen() {
         </View>
 
         {/* Report Cards */}
+        <LoadGate state={state}>
         <FlatList
-          data={filteredReports}
+          data={reports}
+          refreshing={state.refreshing}
+          onRefresh={state.refresh}
+          ListFooterComponent={
+            page > 0 || hasMore ? (
+              <View style={styles.actionRow}>
+                <Btn
+                  flex
+                  kind="secondary"
+                  disabled={page === 0}
+                  label={translate('dash-work:common.previous')}
+                  onPress={() => setPage(page - 1)}
+                />
+                <Btn
+                  flex
+                  kind="secondary"
+                  disabled={!hasMore}
+                  label={translate('dash-work:common.next')}
+                  onPress={() => setPage(page + 1)}
+                />
+              </View>
+            ) : null
+          }
           keyExtractor={(item) => item.id}
           contentContainerStyle={styles.listContent}
           renderItem={({ item }) => (
@@ -226,17 +304,17 @@ export default function AdminModerationScreen() {
                 </View>
                 <View style={styles.reasonBadge}>
                   <Text style={styles.reasonBadgeText}>
-                    {item.reason.toUpperCase()}
+                    {REASON_NAMES[item.reason]?.[isBn ? 'bn' : 'en'] ?? item.reason}
                   </Text>
                 </View>
               </View>
 
               <Text style={styles.targetTitle}>{item.target_title || item.target_id}</Text>
-              <Text style={styles.detailsText}>{item.details}</Text>
+              <Text style={styles.detailsText}>{item.details || (isBn ? 'কোনো বিবরণ দেওয়া হয়নি।' : 'No details provided.')}</Text>
 
               <View style={styles.metaRow}>
                 <Text style={styles.reporterText}>
-                  👤 {item.reporter_name} ({item.reporter_phone})
+                  👤 {[item.reporter_name ?? '—', item.reporter_phone, formatDateTime(item.created_at, locale)].filter(Boolean).join(' • ')}
                 </Text>
               </View>
 
@@ -278,6 +356,7 @@ export default function AdminModerationScreen() {
             </View>
           }
         />
+        </LoadGate>
 
         {/* Moderation Confirmation Modal */}
         <Modal
@@ -330,6 +409,8 @@ export default function AdminModerationScreen() {
                 </View>
               )}
 
+              {actionError && <Text style={styles.reasonBadgeText}>{actionError}</Text>}
+
               <View style={styles.modalBtnRow}>
                 <TouchableOpacity
                   style={[styles.btn, styles.btnGhost, { flex: 1 }]}
@@ -343,7 +424,7 @@ export default function AdminModerationScreen() {
                     actionType === 'dismissed' ? styles.btnOutline : styles.btnDanger,
                     { flex: 1 },
                   ]}
-                  onPress={handleConfirmAction}
+                  onPress={() => void handleConfirmAction()}
                   disabled={actionLoading}
                 >
                   <Text
