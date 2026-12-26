@@ -1,230 +1,256 @@
-import React, { useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, ScrollView } from '../theme/primitives';
-import { useLocale } from '@pranora/i18n';
-import type { Product, CartItem, CreateShopOrderInput } from '@pranora/validation';
+import React, { useRef, useState } from 'react';
+import { Alert, FlatList, RefreshControl, ScrollView, Text, View } from 'react-native';
+import type { ShopName } from '@pranora/api';
+import { formatCurrency, formatNumber, pickLocale, useLocale } from '@pranora/i18n';
+import {
+  ProductCategorySchema,
+  type CartItem,
+  type CreateShopOrderInput,
+  type Product,
+  type ProductCategory,
+} from '@pranora/validation';
+import { AppBottomSheet, AppButton, AppStateView, AppTextField } from '../../components/ui';
+import { useTheme } from '../../theme/ThemeProvider';
+import { ChoiceChip } from '../booking/ChoiceChip';
+import { CartView } from './CartView';
+import { CheckoutForm, type CheckoutDetails, type OrderDetails } from './CheckoutForm';
+import { AmountRow, cartSubtotal } from './common';
 import { ProductCard } from './ProductCard';
-import { CartModal } from './CartModal';
-import { CheckoutModal } from './CheckoutModal';
+
+export interface PlacedOrder {
+  order_code: string;
+  total: number;
+}
 
 interface ProductListProps {
   products: Product[];
-  onPlaceOrder?: (orderInput: CreateShopOrderInput) => Promise<{
-    order_id: string;
-    order_code: string;
-    total: number;
-    payment_method: string;
-  }>;
-  /** MAP P1.5: provider to focus the catalog on when arriving from a map shop card. */
-  focusProviderId?: string | null;
-  /** Display name of the focused shop, for the banner. */
-  focusShopName?: string | null;
+  shops: ShopName[];
+  /** The person's own number, to start the form with. */
+  phone: string;
+  onPlaceOrder: (order: CreateShopOrderInput) => Promise<{ order?: PlacedOrder; error?: string }>;
+  onOpenOrders: () => void;
+  isRefreshing: boolean;
+  onRefresh: () => void;
+  /** The shop to show when the screen was opened from that shop. */
+  focusProviderId?: string;
+  focusShopName?: string;
 }
 
-export function ProductList({ products, onPlaceOrder, focusProviderId, focusShopName }: ProductListProps) {
-  const { isBangla, locale } = useLocale();
+/** Only has to differ between one person's orders, so this does not need secure random numbers. */
+function newOrderRef(): string {
+  return 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, () => Math.floor(Math.random() * 16).toString(16));
+}
 
-  const [searchQuery, setSearchQuery] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState<string>('all');
-  const [selectedSpecies, _setSelectedSpecies] = useState<'all' | 'dog' | 'cat'>('all');
+export function ProductList({
+  products,
+  shops,
+  phone,
+  onPlaceOrder,
+  onOpenOrders,
+  isRefreshing,
+  onRefresh,
+  focusProviderId,
+  focusShopName,
+}: ProductListProps) {
+  const { t, locale } = useLocale();
+  const { colors, radius, spacing, typography } = useTheme();
 
-  // MAP P1.5: focus the catalog on the shop deep-linked from the map, so the
-  // cart + checkout target the right provider. The user can clear it.
-  const [focusCleared, setFocusCleared] = useState(false);
-  const activeFocusProvider = !focusCleared && focusProviderId ? focusProviderId : null;
-  const focusHasProducts = activeFocusProvider
-    ? products.some((p) => p.provider_id === activeFocusProvider)
-    : false;
-  const sourceProducts = focusHasProducts
-    ? products.filter((p) => p.provider_id === activeFocusProvider)
-    : products;
+  const [search, setSearch] = useState('');
+  const [category, setCategory] = useState<ProductCategory | null>(null);
+  const [isFocused, setIsFocused] = useState(true);
 
-  const [cartItems, setCartItems] = useState<CartItem[]>([]);
-  const [isCartOpen, setIsCartOpen] = useState(false);
-  const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
+  const [quantities, setQuantities] = useState<Record<string, number>>({});
+  const [step, setStep] = useState<'cart' | 'checkout' | 'done' | null>(null);
+  const [typed, setTyped] = useState<CheckoutDetails | null>(null);
+  const [placed, setPlaced] = useState<PlacedOrder | null>(null);
+  const [isSending, setIsSending] = useState(false);
+  const [error, setError] = useState<string>();
+  // Sent again unchanged on a retry, so the same order is never placed twice
+  const orderRef = useRef<string | null>(null);
 
-  const categories = [
-    { id: 'all', labelBn: 'সকল', labelEn: 'All' },
-    { id: 'food', labelBn: 'খাবার', labelEn: 'Food' },
-    { id: 'medicine', labelBn: 'ওষুধ', labelEn: 'Medicine' },
-    { id: 'accessories', labelBn: 'এক্সেসরিজ', labelEn: 'Accessories' },
-    { id: 'toys', labelBn: 'খেলনা', labelEn: 'Toys' },
-    { id: 'hygiene', labelBn: 'পরিচ্ছন্নতা', labelEn: 'Hygiene' },
-  ];
+  const details = typed ?? { phone, address: '', notes: '', area: null };
 
-  const filteredProducts = sourceProducts.filter((p) => {
-    if (selectedCategory !== 'all' && p.category !== selectedCategory) return false;
-    if (selectedSpecies !== 'all' && !p.species.includes(selectedSpecies)) return false;
-    if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase();
-      const matchBn = p.name_bn.toLowerCase().includes(q);
-      const matchEn = p.name_en.toLowerCase().includes(q);
-      if (!matchBn && !matchEn) return false;
-    }
-    return true;
+  // Worked out from the products, so it always has the current price and stock
+  const cart: CartItem[] = products.flatMap((product) => {
+    const quantity = Math.min(quantities[product.id] ?? 0, product.stock);
+    return quantity > 0 ? [{ product, quantity }] : [];
   });
+  const cartCount = cart.reduce((sum, item) => sum + item.quantity, 0);
 
-  const handleAddToCart = (product: Product) => {
-    setCartItems((prev) => {
-      const existing = prev.find((item) => item.product.id === product.id);
-      if (existing) {
-        return prev.map((item) =>
-          item.product.id === product.id
-            ? { ...item, quantity: item.quantity + 1 }
-            : item
-        );
-      }
-      return [...prev, { product, quantity: 1 }];
-    });
+  const shopName = (id: string) => {
+    const shop = shops.find((row) => row.id === id);
+    return shop ? pickLocale(shop as unknown as Record<string, unknown>, 'name', locale) : '';
   };
 
-  const handleUpdateQuantity = (productId: string, quantity: number) => {
-    if (quantity <= 0) {
-      setCartItems((prev) => prev.filter((it) => it.product.id !== productId));
+  const focusId = isFocused ? focusProviderId : undefined;
+  const focusHasProducts = products.some((product) => product.provider_id === focusId);
+  const query = search.trim().toLowerCase();
+  const visible = products.filter(
+    (product) =>
+      (!focusHasProducts || product.provider_id === focusId) &&
+      (!category || product.category === category) &&
+      [product.name_bn, product.name_en, product.description_bn, product.description_en].some((text) =>
+        (text ?? '').toLowerCase().includes(query)
+      )
+  );
+
+  const addToCart = (product: Product) => {
+    const add = (rest: Record<string, number>) =>
+      setQuantities({ ...rest, [product.id]: (rest[product.id] ?? 0) + 1 });
+    const other = cart.find((item) => item.product.provider_id !== product.provider_id);
+    // What is really in the cart, without products that sold out meanwhile
+    const current = Object.fromEntries(cart.map((item) => [item.product.id, item.quantity]));
+    if (!other) {
+      add(current);
       return;
     }
-    setCartItems((prev) =>
-      prev.map((it) =>
-        it.product.id === productId ? { ...it, quantity } : it
-      )
-    );
+    // An order goes to one shop
+    Alert.alert(t('services:shop.otherShopTitle'), t('services:shop.otherShopText'), [
+      { text: t('services:shop.keepCart'), style: 'cancel' },
+      { text: t('services:shop.newCart'), style: 'destructive', onPress: () => add({}) },
+    ]);
   };
 
-  const handleRemoveItem = (productId: string) => {
-    setCartItems((prev) => prev.filter((it) => it.product.id !== productId));
-  };
-
-  const totalCartCount = cartItems.reduce((acc, it) => acc + it.quantity, 0);
-  const totalCartPrice = cartItems.reduce((acc, it) => {
-    const price = it.product.sale_price ?? it.product.price;
-    return acc + price * it.quantity;
-  }, 0);
-
-  const handleConfirmOrder = async (orderInput: CreateShopOrderInput) => {
-    if (onPlaceOrder) {
-      return await onPlaceOrder(orderInput);
+  const placeOrder = async (order: OrderDetails) => {
+    setError(undefined);
+    setIsSending(true);
+    const result = await onPlaceOrder({ ...order, client_ref: (orderRef.current ??= newOrderRef()) });
+    setIsSending(false);
+    if (!result.order) {
+      setError(result.error ?? t('services:shop.orderFailed'));
+      return;
     }
-    return {
-      order_id: 'mock-ord-mobile',
-      order_code: `PR-ORD-261127-${Math.floor(1000 + Math.random() * 9000)}`,
-      total: orderInput.delivery_fee + totalCartPrice,
-      payment_method: orderInput.payment_method,
-    };
+    orderRef.current = null;
+    setPlaced(result.order);
+    setQuantities({});
+    setStep('done');
+  };
+
+  const closeSheet = () => {
+    if (isSending) return;
+    setError(undefined);
+    setStep(null);
   };
 
   return (
-    <View className="flex-1">
-      {/* MAP P1.5: shop focus banner when deep-linked from the map */}
-      {activeFocusProvider && (
-        <View className="flex-row items-center justify-between bg-emerald-50 border border-emerald-300 rounded-2xl px-3 py-2.5 mb-3">
-          <Text className="flex-1 text-[11px] text-emerald-900 font-bold mr-2">
-            {focusHasProducts
-              ? isBangla
-                ? `🛍️ ${focusShopName || 'নির্বাচিত দোকান'} থেকে অর্ডার করছেন`
-                : `🛍️ Ordering from ${focusShopName || 'the selected shop'}`
-              : isBangla
-                ? `🛍️ ${focusShopName || 'নির্বাচিত দোকানের'} পণ্য শীঘ্রই আসছে — সম্পূর্ণ ক্যাটালগ দেখানো হচ্ছে`
-                : `🛍️ ${focusShopName || 'This shop'}'s items are coming soon — showing the full catalog`}
-          </Text>
-          <TouchableOpacity onPress={() => setFocusCleared(true)} className="px-2 py-1 bg-emerald-200 rounded-lg">
-            <Text className="text-[10px] font-bold text-emerald-900">
-              {isBangla ? 'সব দোকান' : 'All shops'}
-            </Text>
-          </TouchableOpacity>
-        </View>
-      )}
-
-      {/* Search Bar */}
-      <View className="bg-white p-3 rounded-2xl border border-gray-200 mb-3">
-        <TextInput
-          value={searchQuery}
-          onChangeText={setSearchQuery}
-          placeholder={isBangla ? 'খাবার, ওষুধ বা খেলনা খুঁজুন...' : 'Search pet food, supplies...'}
-          className="text-sm text-gray-900"
-        />
-      </View>
-
-      {/* Category Horizontal Filter */}
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} className="mb-3" style={{ flexGrow: 0 }}>
-        <View className="flex-row gap-2">
-          {categories.map((cat) => (
-            <TouchableOpacity
-              key={cat.id}
-              onPress={() => setSelectedCategory(cat.id)}
-              className={`px-3 py-1.5 rounded-xl border ${
-                selectedCategory === cat.id
-                  ? 'bg-green-600 border-green-600'
-                  : 'bg-white border-gray-200'
-              }`}
-            >
-              <Text
-                className={`text-xs font-bold ${
-                  selectedCategory === cat.id ? 'text-white' : 'text-gray-700'
-                }`}
+    <View style={{ flex: 1, backgroundColor: colors.bg }}>
+      <FlatList
+        data={visible}
+        keyExtractor={(product) => product.id}
+        initialNumToRender={6}
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{ padding: spacing.lg, gap: spacing.md }}
+        refreshControl={<RefreshControl refreshing={isRefreshing} onRefresh={onRefresh} tintColor={colors.accent} />}
+        ListHeaderComponent={
+          <View style={{ gap: spacing.md }}>
+            <AppButton title={t('services:shop.myOrders')} variant="outline" onPress={onOpenOrders} fullWidth />
+            {!!focusId && (
+              <View
+                style={{
+                  gap: spacing.sm,
+                  padding: spacing.md,
+                  borderRadius: radius.md,
+                  backgroundColor: colors.accentSoft,
+                }}
               >
-                {isBangla ? cat.labelBn : cat.labelEn}
-              </Text>
-            </TouchableOpacity>
-          ))}
-        </View>
-      </ScrollView>
+                <Text style={{ ...typography.body, color: colors.text }}>
+                  {t(focusHasProducts ? 'services:shop.focusOn' : 'services:shop.focusEmpty', {
+                    shop: shopName(focusId) || focusShopName || t('services:shop.thisShop'),
+                  })}
+                </Text>
+                {focusHasProducts && (
+                  <AppButton title={t('services:shop.allShops')} variant="ghost" onPress={() => setIsFocused(false)} />
+                )}
+              </View>
+            )}
+            <AppTextField label={t('services:shop.search')} value={search} onChangeText={setSearch} />
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing.sm }}>
+              <ChoiceChip label={t('services:shop.category.all')} isSelected={!category} onPress={() => setCategory(null)} />
+              {ProductCategorySchema.options.map((key) => (
+                <ChoiceChip
+                  key={key}
+                  label={t(`services:shop.category.${key}`)}
+                  isSelected={category === key}
+                  onPress={() => setCategory(key)}
+                />
+              ))}
+            </ScrollView>
+          </View>
+        }
+        ListEmptyComponent={
+          <AppStateView
+            icon="shop"
+            title={t(products.length ? 'services:shop.noMatch' : 'services:shop.noProducts')}
+            description={t(products.length ? 'services:shop.noMatchDesc' : 'services:shop.noProductsDesc')}
+          />
+        }
+        renderItem={({ item }) => (
+          <ProductCard
+            product={item}
+            shopName={shopName(item.provider_id)}
+            cartQuantity={cart.find((row) => row.product.id === item.id)?.quantity ?? 0}
+            onAddToCart={addToCart}
+          />
+        )}
+      />
 
-      {/* Products list */}
-      <ScrollView className="flex-1">
-        {filteredProducts.map((prod) => {
-          const inCart = cartItems.find((it) => it.product.id === prod.id)?.quantity ?? 0;
-          return (
-            <ProductCard
-              key={prod.id}
-              product={prod}
-              onAddToCart={handleAddToCart}
-              cartQuantity={inCart}
-            />
-          );
-        })}
-      </ScrollView>
-
-      {/* Cart button footer */}
-      {totalCartCount > 0 && (
-        <View className="pt-2">
-          <TouchableOpacity
-            onPress={() => setIsCartOpen(true)}
-            className="bg-green-600 py-3.5 px-4 rounded-2xl flex-row items-center justify-between shadow-md"
-            activeOpacity={0.85}
-          >
-            <View className="flex-row items-center gap-2">
-              <Text className="text-white font-bold text-sm">🛒 {totalCartCount} Items</Text>
-            </View>
-            <Text className="text-white font-extrabold text-sm">
-              ৳{totalCartPrice.toLocaleString(locale === 'bn' ? 'bn-BD' : 'en-US')} →
-            </Text>
-          </TouchableOpacity>
+      {cartCount > 0 && (
+        <View style={{ padding: spacing.md, borderTopWidth: 1, borderTopColor: colors.border }}>
+          <AppButton
+            title={t('services:shop.openCart', {
+              count: formatNumber(cartCount, locale),
+              total: formatCurrency(cartSubtotal(cart), locale),
+            })}
+            onPress={() => setStep('cart')}
+            fullWidth
+          />
         </View>
       )}
 
-      {/* Cart Modal */}
-      <CartModal
-        isOpen={isCartOpen}
-        onClose={() => setIsCartOpen(false)}
-        items={cartItems}
-        onUpdateQuantity={handleUpdateQuantity}
-        onRemoveItem={handleRemoveItem}
-        onProceedToCheckout={() => {
-          setIsCartOpen(false);
-          setIsCheckoutOpen(true);
-        }}
-      />
-
-      {/* Checkout Modal */}
-      <CheckoutModal
-        isOpen={isCheckoutOpen}
-        onClose={() => setIsCheckoutOpen(false)}
-        items={cartItems}
-        providerId={sourceProducts[0]?.provider_id || products[0]?.provider_id || 'c0000000-0000-0000-0000-000000000001'}
-        onConfirmOrder={handleConfirmOrder}
-        onOrderSuccess={() => {
-          setCartItems([]);
-        }}
-      />
+      <AppBottomSheet
+        visible={step !== null}
+        onClose={closeSheet}
+        title={t(`services:shop.steps.${step ?? 'cart'}`)}
+      >
+        {step === 'cart' && (
+          <CartView
+            items={cart}
+            onChangeQuantity={(id, quantity) => setQuantities({ ...quantities, [id]: quantity })}
+            onCheckout={() => setStep('checkout')}
+          />
+        )}
+        {step === 'checkout' && (
+          <CheckoutForm
+            items={cart}
+            details={details}
+            onChange={setTyped}
+            onSubmit={(order) => void placeOrder(order)}
+            onBack={() => {
+              setError(undefined);
+              setStep('cart');
+            }}
+            isSending={isSending}
+            error={error}
+          />
+        )}
+        {step === 'done' && !!placed && (
+          <View style={{ gap: spacing.md }}>
+            <Text style={{ ...typography.body, color: colors.text }}>
+              {t('services:shop.placedText', { code: placed.order_code })}
+            </Text>
+            <AmountRow label={t('services:shop.toPay')} amount={Number(placed.total)} isTotal />
+            <AppButton
+              title={t('services:shop.myOrders')}
+              onPress={() => {
+                closeSheet();
+                onOpenOrders();
+              }}
+              fullWidth
+            />
+            <AppButton title={t('services:shop.keepShopping')} onPress={closeSheet} variant="ghost" fullWidth />
+          </View>
+        )}
+      </AppBottomSheet>
     </View>
   );
 }
