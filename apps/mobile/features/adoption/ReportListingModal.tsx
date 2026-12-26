@@ -9,6 +9,7 @@ interface ReportListingModalProps {
   listing: AdoptionListingRow | null;
   visible: boolean;
   onClose: () => void;
+  /** Without this nothing can be sent, so the button that opens this is hidden. */
   onReport?: (payload: {
     listingId: string;
     reason: ListingReportReason;
@@ -100,20 +101,18 @@ export function ReportListingModal({
     setErrorMessage(null);
 
     try {
-      if (onReport) {
-        const res = await onReport({
-          listingId: listing.id,
-          reason,
-          details: details.trim() || undefined,
-        });
+      if (!onReport) return;
+      const res = await onReport({
+        listingId: listing.id,
+        reason,
+        details: details.trim() || undefined,
+      });
 
-        if (!res.success) {
-          setErrorMessage(
-            res.error || (isBangla ? 'রিপোর্ট জমা দেওয়া সম্ভব হয়নি।' : 'Failed to submit report.')
-          );
-          setIsSubmitting(false);
-          return;
-        }
+      if (!res.success) {
+        setErrorMessage(
+          res.error || (isBangla ? 'রিপোর্ট জমা দেওয়া সম্ভব হয়নি।' : 'Failed to submit report.')
+        );
+        return;
       }
 
       setIsSuccess(true);
@@ -215,6 +214,7 @@ export function ReportListingModal({
                 </Text>
                 <TextInput
                   value={details}
+                  maxLength={1000}
                   onChangeText={setDetails}
                   placeholder={
                     isBangla

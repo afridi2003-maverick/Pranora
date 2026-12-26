@@ -1,17 +1,14 @@
 import React, { useState } from 'react';
-import { Image, StyleSheet } from 'react-native';
+import { Alert, StyleSheet } from 'react-native';
 import { View, Text, TouchableOpacity, ScrollView, ActivityIndicator } from '../theme/primitives';
 import { useLocale, formatDate } from '@pranora/i18n';
 import type { AdoptionApplicationWithListing } from '@pranora/api';
 import type { AdoptionApplicationStatus } from '@pranora/types';
-import {
-  MOCK_MY_APPLICATIONS,
-  DISTRICT_MAP,
-} from './mockData';
+import { ListingPhoto, useListingText } from './common';
 
 interface AdoptionApplicationStatusTrackerProps {
-  initialApplications?: AdoptionApplicationWithListing[];
-  onWithdrawApplication?: (applicationId: string) => Promise<{ success: boolean; error?: string }>;
+  applications: AdoptionApplicationWithListing[];
+  onWithdrawApplication: (applicationId: string) => Promise<{ error?: string }>;
   onViewListing?: (listingId: string) => void;
   onGoToHandover?: (listingId: string) => void;
 }
@@ -27,39 +24,32 @@ const STATUS_STEPS: {
 ];
 
 export function AdoptionApplicationStatusTracker({
-  initialApplications = MOCK_MY_APPLICATIONS,
+  applications,
   onWithdrawApplication,
   onViewListing,
   onGoToHandover,
 }: AdoptionApplicationStatusTrackerProps) {
-  const { isBangla, locale } = useLocale();
-  const [applications, setApplications] = useState<AdoptionApplicationWithListing[]>(initialApplications);
+  const { t, isBangla, locale } = useLocale();
+  const text = useListingText();
   const [withdrawingId, setWithdrawingId] = useState<string | null>(null);
   const [expandedAppId, setExpandedAppId] = useState<string | null>(null);
 
-  const handleWithdraw = async (applicationId: string) => {
+  const withdraw = async (applicationId: string) => {
     setWithdrawingId(applicationId);
-    try {
-      if (onWithdrawApplication) {
-        await onWithdrawApplication(applicationId);
-      }
-      setApplications((prev) =>
-        prev.map((item) =>
-          item.application.id === applicationId
-            ? {
-                ...item,
-                application: {
-                  ...item.application,
-                  status: 'withdrawn' as AdoptionApplicationStatus,
-                },
-              }
-            : item
-        )
-      );
-    } finally {
-      setWithdrawingId(null);
-    }
+    const { error } = await onWithdrawApplication(applicationId);
+    setWithdrawingId(null);
+    if (error) Alert.alert(error);
   };
+
+  const handleWithdraw = (applicationId: string) =>
+    Alert.alert(t('adoption:application.withdrawTitle'), t('adoption:application.withdrawText'), [
+      { text: t('common:actions.cancel'), style: 'cancel' },
+      {
+        text: t('adoption:application.withdraw'),
+        style: 'destructive',
+        onPress: () => void withdraw(applicationId),
+      },
+    ]);
 
   const getStepState = (
     currentStatus: AdoptionApplicationStatus,
@@ -114,37 +104,29 @@ export function AdoptionApplicationStatusTracker({
         const isRejected = application.status === 'rejected';
         const isWithdrawn = application.status === 'withdrawn';
         const isUnderReview = application.status === 'under_review';
-        const isPendingDecision = !isApproved && !isRejected && !isWithdrawn;
+        // The database lets people take back only what nobody has opened yet
+        const canWithdraw = application.status === 'submitted';
+        const isListingOpen = ['available', 'reserved'].includes(listing.status);
         const isExpanded = expandedAppId === application.id;
-
-        const title = isBangla
-          ? listing.title_bn || listing.title_en || 'প্রাণী'
-          : listing.title_en || listing.title_bn || 'Pet';
-
-        const district = DISTRICT_MAP[listing.district_id]
-          ? isBangla
-            ? DISTRICT_MAP[listing.district_id]?.bn
-            : DISTRICT_MAP[listing.district_id]?.en
-          : isBangla
-          ? 'বাংলাদেশ'
-          : 'Bangladesh';
-
-        const photo = listing.photos?.[0] || 'https://images.unsplash.com/photo-1543466835-00a7907e9de1?w=800';
 
         return (
           <View key={application.id} style={styles.card}>
             {/* Header: Pet Summary & Status */}
             <View style={styles.headerRow}>
-              <Image source={{ uri: photo }} style={styles.petThumb} />
+              <ListingPhoto photos={listing.photos} style={styles.petThumb} />
               <View style={styles.headerInfo}>
                 <View style={styles.tagsRow}>
-                  <View style={styles.speciesTag}>
-                    <Text style={styles.speciesTagText}>{listing.species}</Text>
-                  </View>
-                  <Text style={styles.districtText}>📍 {district}</Text>
+                  {!!listing.species && (
+                    <>
+                      <View style={styles.speciesTag}>
+                        <Text style={styles.speciesTagText}>{text.species(listing.species)}</Text>
+                      </View>
+                      <Text style={styles.districtText}>{text.district(listing.district_id)}</Text>
+                    </>
+                  )}
                 </View>
                 <Text style={styles.petTitle} numberOfLines={1}>
-                  {title}
+                  {listing.species ? text.title(listing) : t('adoption:listing.closed')}
                 </Text>
                 <Text style={styles.dateText}>
                   {isBangla ? 'আবেদন: ' : 'Applied: '}
@@ -242,7 +224,7 @@ export function AdoptionApplicationStatusTracker({
                     ? 'আশ্রয়কেন্দ্র আবেদন অনুমোদন করেছে। পরবর্তী ধাপে দুই-পক্ষীয় হস্তান্তরের মাধ্যমে মালিকানা নিশ্চিত করা হবে।'
                     : 'Your application has been approved. Proceed to two-sided handover.'}
                 </Text>
-                {application.decision_note && (
+                {!!application.decision_note && (
                   <Text style={styles.noteText}>
                     💬 {application.decision_note}
                   </Text>
@@ -261,7 +243,7 @@ export function AdoptionApplicationStatusTracker({
             )}
 
             {/* Rejection Note */}
-            {isRejected && application.decision_note && (
+            {isRejected && !!application.decision_note && (
               <View style={styles.rejectedBox}>
                 <Text style={styles.rejectedBoxTitle}>
                   ❌ {isBangla ? 'পর্যালোচকের মন্তব্য:' : 'Reviewer Note:'}
@@ -286,13 +268,13 @@ export function AdoptionApplicationStatusTracker({
               <View style={styles.detailsContent}>
                 <Text style={styles.detailItem}>
                   🏠 {isBangla ? 'বাসার ধরন: ' : 'Home: '}
-                  {application.home_type}
+                  {text.home(application.home_type)}
                 </Text>
                 <Text style={styles.detailItem}>
                   🐾 {isBangla ? 'অন্যান্য প্রাণী: ' : 'Other pets: '}
                   {application.has_other_pets ? (isBangla ? 'হ্যাঁ' : 'Yes') : (isBangla ? 'না' : 'No')}
                 </Text>
-                {application.experience && (
+                {!!application.experience && (
                   <Text style={styles.detailItem}>
                     📖 {isBangla ? 'অভিজ্ঞতা: ' : 'Experience: '}
                     {application.experience}
@@ -312,7 +294,7 @@ export function AdoptionApplicationStatusTracker({
               </Text>
 
               <View style={styles.footerActions}>
-                {onViewListing && (
+                {onViewListing && isListingOpen && (
                   <TouchableOpacity
                     style={styles.secondaryButton}
                     onPress={() => onViewListing(listing.id)}
@@ -323,7 +305,7 @@ export function AdoptionApplicationStatusTracker({
                   </TouchableOpacity>
                 )}
 
-                {isPendingDecision && onWithdrawApplication && (
+                {canWithdraw && (
                   <TouchableOpacity
                     style={styles.withdrawButton}
                     onPress={() => handleWithdraw(application.id)}

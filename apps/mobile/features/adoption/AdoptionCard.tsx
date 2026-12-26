@@ -1,9 +1,8 @@
 import React from 'react';
-import { Image } from 'react-native';
 import { View, Text, TouchableOpacity } from '../theme/primitives';
 import { useLocale } from '@pranora/i18n';
 import type { AdoptionListingRow } from '@pranora/api';
-import { DISTRICT_MAP } from './mockData';
+import { ListingPhoto, useListingText } from './common';
 
 interface AdoptionCardProps {
   listing: AdoptionListingRow;
@@ -12,35 +11,10 @@ interface AdoptionCardProps {
   isSaved?: boolean;
 }
 
-export function formatAge(months: number | null, isBangla: boolean): string {
-  if (months === null || months === undefined) return isBangla ? 'বয়স অজানা' : 'Age unknown';
-  if (months < 12) {
-    return isBangla ? `${months} মাস` : `${months} mo`;
-  }
-  const years = Math.floor(months / 12);
-  const rem = months % 12;
-  if (rem === 0) {
-    return isBangla ? `${years} বছর` : `${years} yr`;
-  }
-  return isBangla ? `${years} বছর ${rem} মাস` : `${years}y ${rem}m`;
-}
-
 export function AdoptionCard({ listing, onPress, onSave, isSaved = false }: AdoptionCardProps) {
   const { isBangla } = useLocale();
 
-  const title = isBangla
-    ? listing.title_bn || listing.title_en || 'প্রাণী'
-    : listing.title_en || listing.title_bn || 'Animal';
-
-  const district = DISTRICT_MAP[listing.district_id]
-    ? isBangla
-      ? DISTRICT_MAP[listing.district_id]?.bn
-      : DISTRICT_MAP[listing.district_id]?.en
-    : isBangla
-    ? 'বাংলাদেশ'
-    : 'Bangladesh';
-
-  const photo = listing.photos[0] || 'https://images.unsplash.com/photo-1543466835-00a7907e9de1?w=600';
+  const text = useListingText();
 
   return (
     <TouchableOpacity
@@ -50,7 +24,7 @@ export function AdoptionCard({ listing, onPress, onSave, isSaved = false }: Adop
     >
       {/* Photo */}
       <View className="relative w-full h-44 bg-gray-100">
-        <Image source={{ uri: photo }} className="w-full h-full" resizeMode="cover" />
+        <ListingPhoto photos={listing.photos} style={{ width: '100%', height: '100%' }} />
 
         <View className="absolute top-2.5 left-2.5 flex-row gap-1.5">
           {listing.status === 'available' ? (
@@ -79,7 +53,10 @@ export function AdoptionCard({ listing, onPress, onSave, isSaved = false }: Adop
         {onSave && (
           <TouchableOpacity
             onPress={() => onSave(listing.id)}
-            className={`absolute top-2.5 right-2.5 w-8 h-8 rounded-full items-center justify-center ${
+            accessibilityRole="button"
+            accessibilityLabel={isBangla ? 'সংরক্ষণ' : 'Save'}
+            accessibilityState={{ selected: isSaved }}
+            className={`absolute top-1 right-1 w-12 h-12 rounded-full items-center justify-center ${
               isSaved ? 'bg-rose-500' : 'bg-white/90'
             }`}
           >
@@ -94,21 +71,20 @@ export function AdoptionCard({ listing, onPress, onSave, isSaved = false }: Adop
       <View className="p-3.5">
         <View className="flex-row items-center justify-between mb-1">
           <Text className="text-xs font-semibold text-primary capitalize">
-            {listing.species === 'dog' ? '🐕 ' : listing.species === 'cat' ? '🐈 ' : '🐾 '}
-            {listing.species}
+            {text.species(listing.species)}
           </Text>
           <Text className="text-xs text-gray-500">
             {listing.gender === 'male' ? '♂ ' : listing.gender === 'female' ? '♀ ' : ''}
-            {formatAge(listing.age_months, isBangla)}
+            {text.age(listing.age_months)}
           </Text>
         </View>
 
         <Text className="text-base font-bold text-gray-900 mb-1" numberOfLines={1}>
-          {title}
+          {text.title(listing)}
         </Text>
 
         <Text className="text-xs text-gray-500 mb-2.5">
-          📍 {district}
+          {text.district(listing.district_id)}
         </Text>
 
         {/* Badges */}

@@ -1,69 +1,49 @@
 import React from 'react';
-import { View, Text, TouchableOpacity } from '../../../features/theme/primitives';
+import { View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useLocale } from '@pranora/i18n';
-import {
-  AdoptionHandoverCard,
-  findHandoverByIdOrListing,
-  MOCK_HANDOVERS,
-} from '../../../features/adoption';
+import { confirmHandover, getHandoverDetails, type HandoverDetails } from '@pranora/api';
+import { LoadGate } from '../../../components/LoadGate';
+import { AppStateView } from '../../../components/ui';
+import { AdoptionHandoverCard, findHandoverByIdOrListing, isRecordId } from '../../../features/adoption';
+import { useLiveData } from '../../../hooks/useLiveData';
+import { useSession } from '../../../hooks/useSession';
+import { useTheme } from '../../../theme/ThemeProvider';
 
 export default function AdoptionHandoverScreen() {
   const router = useRouter();
-  const { isBangla } = useLocale();
-  const params = useLocalSearchParams<{ id?: string }>();
-  const idOrListingId = params.id || 'hnd-001';
+  const { t } = useLocale();
+  const { colors, spacing } = useTheme();
+  const { user } = useSession();
+  // The link can carry a handover id or a listing id
+  const { id = '' } = useLocalSearchParams<{ id?: string }>();
 
-  const handoverDetails =
-    findHandoverByIdOrListing(idOrListingId) ||
-    MOCK_HANDOVERS['hnd-001']!;
+  const [details, state] = useLiveData<HandoverDetails | null>(
+    async (client) => (isRecordId(id) ? getHandoverDetails(client, id) : null),
+    { empty: null, sample: findHandoverByIdOrListing(id) ?? null, deps: [id] }
+  );
 
-  const handleConfirmHandover = async (_handoverId: string) => {
-    // In production, calls confirm_handover RPC
-    return { success: true };
-  };
-
-  const handleGoToFollowup = (handoverId: string) => {
-    router.push({
-      pathname: '/adoption/followup/[id]',
-      params: { id: handoverId },
-    });
-  };
+  if (state.status !== 'ready') return <LoadGate state={state}>{null}</LoadGate>;
 
   return (
-    <View style={{ flex: 1, backgroundColor: '#ffffff' }}>
-      {/* Header Bar */}
-      <View
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          paddingHorizontal: 16,
-          paddingVertical: 12,
-          borderBottomWidth: 1,
-          borderBottomColor: '#e5e7eb',
-        }}
-      >
-        <TouchableOpacity onPress={() => router.back()}>
-          <Text style={{ fontSize: 14, color: '#059669', fontWeight: '600' }}>
-            ← {isBangla ? 'পেছনে' : 'Back'}
-          </Text>
-        </TouchableOpacity>
-
-        <Text style={{ fontSize: 16, fontWeight: '700', color: '#111827' }}>
-          {isBangla ? 'মালিকানা হস্তান্তর' : 'Adoption Handover'}
-        </Text>
-
-        <View style={{ width: 40 }} />
-      </View>
-
-      <AdoptionHandoverCard
-        initialDetails={handoverDetails}
-        currentUserId="user-current"
-        onConfirmHandover={handleConfirmHandover}
-        onGoToFollowup={handleGoToFollowup}
-        onBack={() => router.back()}
-      />
+    <View style={{ flex: 1, backgroundColor: colors.bg }}>
+      {details ? (
+        <AdoptionHandoverCard
+          details={details}
+          currentUserId={user?.id}
+          onConfirmHandover={(handoverId) =>
+            state.save(async (client) => {
+              await confirmHandover(client, handoverId);
+            })
+          }
+          onGoToFollowup={(handoverId) => router.push(`/adoption/followup/${handoverId}` as never)}
+          onBack={() => router.back()}
+        />
+      ) : (
+        <View style={{ padding: spacing.lg }}>
+          <AppStateView title={t('adoption:handover.none')} />
+        </View>
+      )}
     </View>
   );
 }
