@@ -1172,7 +1172,8 @@ Human reviewer approves or rejects an adoption application (critical path).
   - On approve:
     - Sets application status to `'approved'`.
     - Sets listing status to `'reserved'`.
-    - Automatically creates/updates the single handover record in `adoption_handovers`.
+    - Creates the single handover record in `adoption_handovers`.
+    - Refused when the listing already has a handover, or is not `available` or `reserved`.
   - On reject: sets application status to `'rejected'`.
 
 #### 2. `confirm_handover(p_handover_id uuid)`
