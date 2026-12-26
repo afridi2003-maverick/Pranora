@@ -233,6 +233,21 @@ export async function getProductById(
   return found ? withMockStock(found) : null;
 }
 
+export interface ShopName {
+  id: string;
+  name_bn: string | null;
+  name_en: string | null;
+}
+
+/** The names of the shops that sell these products. */
+export async function getShopNames(client: TypedSupabaseClient, providerIds: string[]): Promise<ShopName[]> {
+  const ids = [...new Set(providerIds)];
+  if (ids.length === 0) return [];
+  const { data, error } = await client.from('providers').select('id, name_bn, name_en').in('id', ids);
+  if (error) throw new Error(`Failed to load the shops: ${error.message}`);
+  return (data ?? []) as ShopName[];
+}
+
 /**
  * Creates a new shop order via RPC or fallback mock.
  */
