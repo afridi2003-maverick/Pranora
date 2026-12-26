@@ -27,12 +27,14 @@ import {
   isDashboardPage,
   useWorkRoleFor,
   WorkFrame,
+  WorkPageGate,
   workRolesForPage,
 } from './dashboard';
 import { useActiveSection } from '../hooks/useActiveSection';
 import { useSession } from '../hooks/useSession';
 import { featureForPath, useAppSettings } from '../hooks/useAppSettings';
 import { loginHref } from '../lib/auth-redirect';
+import { rolesForWorkPage } from '../lib/dashboardRoles';
 
 /** Home page sections with a button in the phone bottom bar */
 const BAR_SECTIONS = ['all-services'] as const;
@@ -287,6 +289,28 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     ? null
     : (STANDALONE_DASHBOARDS[path as keyof typeof STANDALONE_DASHBOARDS] ?? null);
 
+  const page = (
+    <>
+      {standaloneDashboard && (
+        <div className="mx-auto max-w-6xl px-4 pt-4 empty:hidden">
+          <div className="empty:hidden sm:max-w-xs">
+            <DashboardSwitcher current={standaloneDashboard} />
+          </div>
+        </div>
+      )}
+      {isConsumerPage(path) ? (
+        <ConsumerFrame>{children}</ConsumerFrame>
+      ) : workRolesForPage(path).length ? (
+        <WorkFrame path={path} role={workRole}>
+          {children}
+        </WorkFrame>
+      ) : (
+        children
+      )}
+    </>
+  );
+  const pageRoles = rolesForWorkPage(path);
+
   const handleNavChange = (id: string) => {
     if (id.startsWith('wait-')) return;
     if (id === 'home') router.push(`/${locale}`);
@@ -304,22 +328,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     >
       <LanguageHeader menu={menu} />
       <div className="flex-1 min-w-0 w-full pb-24 md:pb-8">
-        {standaloneDashboard && (
-          <div className="mx-auto max-w-6xl px-4 pt-4 empty:hidden">
-            <div className="empty:hidden sm:max-w-xs">
-              <DashboardSwitcher current={standaloneDashboard} />
-            </div>
-          </div>
-        )}
-        {isConsumerPage(path) ? (
-          <ConsumerFrame>{children}</ConsumerFrame>
-        ) : workRolesForPage(path).length ? (
-          <WorkFrame path={path} role={workRole}>
-            {children}
-          </WorkFrame>
-        ) : (
-          children
-        )}
+        {pageRoles ? <WorkPageGate roles={pageRoles}>{page}</WorkPageGate> : page}
       </div>
       {(isAdmin || settings.feature_flags.ai_vet) && <ChatButton path={path} />}
       <div className="fixed bottom-0 inset-x-0 z-40 md:hidden">

@@ -8,6 +8,7 @@ import { Button, Card, Input } from '@pranora/ui';
 import { passwordSchema } from '@pranora/validation';
 import { useSession } from '../../../../hooks/useSession';
 import { useToast } from '../../../../components/ToastProvider';
+import { dashboardPath } from '../../../../lib/auth-redirect';
 import { authErrorMessage } from '../../../../lib/authErrors';
 
 /** Opened from the reset email, which signs the person in through the link. */
@@ -41,7 +42,7 @@ export default function ResetPasswordPage() {
         return;
       }
       showToast({ type: 'success', message: t('auth:reset.saved') });
-      router.replace(`/${locale}`);
+      router.replace(dashboardPath(locale));
     } catch (err) {
       console.error('Saving the new password failed', err);
       setError(authErrorMessage(t));

@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useState } from 'react';
-import { useRouter } from 'next/navigation';
 import { useLocale } from '@pranora/i18n';
 import { Button, Card, Input, Textarea, ProgressBar } from '@pranora/ui';
 import { listSellableServices, registerProvider, type ServiceOption } from '@pranora/api';
@@ -52,7 +51,6 @@ const SAMPLE_SERVICES: ServiceOption[] = [
 ];
 
 export function ProviderOnboarding() {
-  const router = useRouter();
   const { t, locale, isBangla } = useLocale();
   const { supabase, isLive, needsSignIn } = useSession();
 
@@ -202,9 +200,14 @@ export function ProviderOnboarding() {
           <div className="pt-4 flex justify-center gap-4">
             <Button
               variant="primary"
-              onClick={() => router.push(`/${locale}/provider/bookings`)}
+              // Loads the page anew, so the role that registering just added is known
+              onClick={() =>
+                window.location.assign(
+                  `/${locale}/${type === 'pet_shop' ? 'dashboard/vendor' : 'provider/bookings'}`
+                )
+              }
             >
-              {isBangla ? 'বুকিং ম্যানেজারে যান' : 'Go to Bookings Dashboard'}
+              {t('dash-core:openDashboard')}
             </Button>
           </div>
         </Card>
