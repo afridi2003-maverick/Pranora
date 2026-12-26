@@ -9,7 +9,7 @@
  * 3. Dispatches notifications: in-app, push, and SMS (when user has phone & opt-in).
  * 4. Advances repeating reminders or marks one-shot done.
  * Reminders more than a day late are not sent: repeating ones move to their next time,
- * one-shot ones stay open in the owner's list.
+ * one-shot ones stay open in the owner's list. Reminders of a deleted pet are not sent.
  */
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
@@ -31,6 +31,7 @@ interface ReminderRow {
   vaccination_id: string | null;
   is_done: boolean;
   last_sent_at: string | null;
+  pets: { name: string };
 }
 
 interface ProfileRow {
@@ -38,11 +39,6 @@ interface ProfileRow {
   phone: string | null;
   locale: string | null;
   sms_opt_in: boolean | null;
-}
-
-interface PetRow {
-  id: string;
-  name: string;
 }
 
 interface SentBookingReminder {
@@ -121,11 +117,12 @@ Deno.serve(async (req: Request) => {
 
   const tooLate = tooLateSince(now);
 
-  // 1. Fetch pending, due reminders
+  // 1. Fetch pending, due reminders of pets that are not deleted
   const { data: reminders, error: fetchError } = await supabase
     .from('reminders')
-    .select('id, pet_id, owner_id, type, title, remind_at, repeat_days, vaccination_id, is_done, last_sent_at')
+    .select('id, pet_id, owner_id, type, title, remind_at, repeat_days, vaccination_id, is_done, last_sent_at, pets!inner(name)')
     .eq('is_done', false)
+    .is('pets.deleted_at', null)
     .lte('remind_at', cutoff)
     .or(`remind_at.gte.${tooLate.toISOString()},repeat_days.gt.0`)
     .returns<ReminderRow[]>();
@@ -164,14 +161,7 @@ Deno.serve(async (req: Request) => {
           .eq('id', reminder.owner_id)
           .single<ProfileRow>();
 
-        // Fetch pet name
-        const { data: pet } = await supabase
-          .from('pets')
-          .select('id, name')
-          .eq('id', reminder.pet_id)
-          .single<PetRow>();
-
-        const petName = pet?.name ?? 'Pet';
+        const petName = reminder.pets.name;
         const userLocale = profile?.locale ?? 'bn';
 
         // Base channels: in-app + push
