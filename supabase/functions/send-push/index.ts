@@ -2,7 +2,8 @@
  * send-push: empties push_queue.
  *
  * The database calls it after a notice is written and every minute for retries, with the
- * secret in x-push-secret. It never logs a title, an address of a device or a key.
+ * secret in x-push-secret. Browsers are called directly, phones through Expo. It never logs a
+ * title, an address of a device or a key.
  */
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
@@ -12,17 +13,19 @@ import {
   PushMessageError,
   Urgency,
 } from 'jsr:@negrel/webpush@0.5.0';
-import { buildPushMessage, type PushText } from './message.ts';
+import { EXPO_BATCH, isPhone, sendToPhones, type PhoneResult } from './expo.ts';
+import { buildPhoneMessage, buildPushMessage, type PushText } from './message.ts';
 
-const BATCH = 100;
+const BATCH = EXPO_BATCH;
 const MAX_ROUNDS = 5;
 const SEND_TIMEOUT_MS = 10_000;
 
 interface PushJob extends PushText {
   device_id: string;
   endpoint: string;
-  p256dh: string;
-  auth_key: string;
+  /** Null for a phone. */
+  p256dh: string | null;
+  auth_key: string | null;
   ttl: number;
 }
 
@@ -51,15 +54,17 @@ Deno.serve(async (req: Request) => {
 
   const vapidKeys = Deno.env.get('VAPID_KEYS');
   const contact = Deno.env.get('PUSH_CONTACT');
+  // Phones do not need these keys, so they still get theirs
   if (!vapidKeys || !contact) {
-    console.error('[send-push] VAPID_KEYS or PUSH_CONTACT is not set');
-    return json({ error: 'Not configured' }, 503);
+    console.error('[send-push] VAPID_KEYS or PUSH_CONTACT is not set, browsers are skipped');
   }
-
-  const server = await ApplicationServer.new({
-    contactInformation: contact,
-    vapidKeys: await importVapidKeys(JSON.parse(vapidKeys)),
-  });
+  const server =
+    vapidKeys && contact
+      ? await ApplicationServer.new({
+          contactInformation: contact,
+          vapidKeys: await importVapidKeys(JSON.parse(vapidKeys)),
+        })
+      : null;
   const supabase = createClient(
     Deno.env.get('SUPABASE_URL')!,
     Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
@@ -70,11 +75,46 @@ Deno.serve(async (req: Request) => {
   let gone = 0;
   let failed = 0;
 
-  async function send(job: PushJob) {
+  async function finish(job: PushJob, result: PhoneResult) {
+    if (result === 'gone') {
+      // The person removed the permission, the browser or the app. Its queue goes with it.
+      await supabase.from('push_devices').delete().eq('id', job.device_id);
+      gone++;
+    } else if (result === 'failed') {
+      // Stays in the queue; claim_push_jobs has already booked the next try
+      failed++;
+    } else {
+      await supabase
+        .from('push_queue')
+        .delete()
+        .eq('notification_id', job.notification_id)
+        .eq('device_id', job.device_id);
+      sent++;
+    }
+  }
+
+  async function sendPhones(jobs: PushJob[]) {
+    if (jobs.length === 0) return;
+    let results: PhoneResult[];
+    try {
+      results = await sendToPhones(
+        jobs.map(buildPhoneMessage),
+        Deno.env.get('EXPO_ACCESS_TOKEN'),
+        SEND_TIMEOUT_MS
+      );
+    } catch (err) {
+      console.warn('[send-push] phones not sent:', (err as Error).name);
+      results = jobs.map(() => 'failed');
+    }
+    await Promise.all(jobs.map((job, i) => finish(job, results[i])));
+  }
+
+  async function sendBrowser(job: PushJob) {
+    if (!server) return finish(job, 'failed');
     try {
       await withTimeout(
         server
-          .subscribe({ endpoint: job.endpoint, keys: { p256dh: job.p256dh, auth: job.auth_key } })
+          .subscribe({ endpoint: job.endpoint, keys: { p256dh: job.p256dh!, auth: job.auth_key! } })
           .pushTextMessage(buildPushMessage(job), {
             ttl: job.ttl,
             urgency: job.topic === 'call_waiting' ? Urgency.High : Urgency.Normal,
@@ -82,23 +122,15 @@ Deno.serve(async (req: Request) => {
       );
     } catch (err) {
       if (err instanceof PushMessageError && [404, 410].includes(err.response.status)) {
-        // The person removed the permission or the browser. Its queue goes with it.
-        await supabase.from('push_devices').delete().eq('id', job.device_id);
-        gone++;
+        await finish(job, 'gone');
         return;
       }
-      // Stays in the queue; claim_push_jobs has already booked the next try
       const reason = err instanceof PushMessageError ? err.response.status : (err as Error).name;
       console.warn('[send-push] not sent:', reason);
-      failed++;
+      await finish(job, 'failed');
       return;
     }
-    await supabase
-      .from('push_queue')
-      .delete()
-      .eq('notification_id', job.notification_id)
-      .eq('device_id', job.device_id);
-    sent++;
+    await finish(job, 'sent');
   }
 
   for (let round = 0; round < MAX_ROUNDS; round++) {
@@ -108,8 +140,10 @@ Deno.serve(async (req: Request) => {
       return json({ error: 'Queue unavailable', sent, gone, failed }, 500);
     }
     const jobs = (data ?? []) as PushJob[];
-    for (let i = 0; i < jobs.length; i += 20) {
-      await Promise.all(jobs.slice(i, i + 20).map(send));
+    await sendPhones(jobs.filter((job) => isPhone(job.endpoint)));
+    const browsers = jobs.filter((job) => !isPhone(job.endpoint));
+    for (let i = 0; i < browsers.length; i += 20) {
+      await Promise.all(browsers.slice(i, i + 20).map(sendBrowser));
     }
     if (jobs.length < BATCH) break;
   }

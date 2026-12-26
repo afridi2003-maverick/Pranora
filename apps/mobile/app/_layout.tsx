@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Platform, StyleSheet, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Stack, usePathname, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -9,6 +9,7 @@ import { KeyValueStorageAdapter, LocaleProvider, useLocale } from '@pranora/i18n
 import { BottomBar } from '../features/layout/BottomBar';
 import { SCREEN_TITLES } from '../features/layout/screen-titles';
 import { SiteHeader } from '../features/layout/SiteHeader';
+import { PushTaps } from '../features/notifications/PushTaps';
 import { ThemeProvider, useTheme } from '../features/theme/theme';
 import { SessionProvider, useSession } from '../hooks/useSession';
 
@@ -66,6 +67,7 @@ function AppShell() {
         )}
       </View>
       <BottomBar />
+      {Platform.OS !== 'web' && <PushTaps />}
     </View>
   );
 }

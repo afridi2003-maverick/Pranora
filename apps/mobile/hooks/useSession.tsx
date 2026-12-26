@@ -12,6 +12,7 @@ import {
   type UserRoleRecord,
 } from '@pranora/api';
 import { authApi } from '../lib/auth-api';
+import { forgetPushOnSignOut, refreshPush } from '../lib/push';
 import { supabase } from '../lib/supabase';
 
 interface SessionUser {
@@ -31,6 +32,8 @@ interface SessionContextValue {
   /** Opens the session returned by a successful login or OTP check. */
   startSession: (response: AuthApiResponse) => Promise<void>;
   signOut: () => Promise<void>;
+  /** Call after a registration that gives the person a new role. */
+  reloadRoles: () => Promise<void>;
 }
 
 /** Local development session token. Supabase keeps its own tokens. */
@@ -100,6 +103,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   const signOut = useCallback(async () => {
     try {
       if (supabase) {
+        await forgetPushOnSignOut(supabase);
         await apiSignOut(supabase);
       } else {
         const token = await AsyncStorage.getItem(TOKEN_KEY);
@@ -113,9 +117,19 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     }
   }, [loadLocalAccount]);
 
+  const userId = user?.id;
+  useEffect(() => {
+    if (supabase && userId) void refreshPush(supabase).catch(() => undefined);
+  }, [userId]);
+  const reloadRoles = useCallback(async () => {
+    if (!supabase || !userId) return;
+    // Keeps the roles that are known when this fails
+    await getUserRoles(supabase, userId).then(setRoles).catch(() => undefined);
+  }, [userId]);
+
   const value = useMemo(
-    () => ({ supabase, user, profile, roles, isLoading, isAuthenticated: Boolean(user), startSession, signOut }),
-    [user, profile, roles, isLoading, startSession, signOut]
+    () => ({ supabase, user, profile, roles, isLoading, isAuthenticated: Boolean(user), startSession, signOut, reloadRoles }),
+    [user, profile, roles, isLoading, startSession, signOut, reloadRoles]
   );
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
