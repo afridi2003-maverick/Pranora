@@ -1,4 +1,4 @@
-export * from './scheduleRules';
+export * from './scheduleRules.ts';
 export {
   checkCancellationCutoff,
   CANCELLATION_REASONS,

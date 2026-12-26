@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { canOpenDashboard, getDashboardAccess, pickDashboard } from '../dashboardRoles.ts';
+import { canOpenDashboard, getDashboardAccess, pickDashboard } from '../dashboards.ts';
 
 const role = (name: string, status = 'verified') => ({ role: name, status });
 

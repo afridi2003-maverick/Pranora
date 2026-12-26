@@ -3,7 +3,7 @@ import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { usePathname, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLocale } from '@pranora/i18n';
-import { useOpenHomeSection } from '../../hooks/useOpenRoute';
+import { useOpenEmergency } from '../../hooks/useOpenRoute';
 import { useSession } from '../../hooks/useSession';
 import { BiText } from '../home/BiText';
 import { useTheme } from '../theme/theme';
@@ -15,24 +15,16 @@ const TABS = [
   { id: 'services', route: '/services', icon: '✨', bn: 'সেবা', en: 'Services' },
 ];
 
-const VISITOR_TABS = [
-  TABS[0]!,
-  { id: 'info', route: '', icon: '✨', bn: 'সেবা', en: 'Services' },
-  { id: 'login', route: '/login', icon: '🔑', bn: 'লগইন', en: 'Sign In' },
-  { id: 'signup', route: '/signup', icon: '📝', bn: 'সাইন আপ', en: 'Sign Up' },
-];
-
 const SERVICE_PATHS = ['/services', '/bookings', '/shop', '/training', '/sitting', '/online-consult', '/pet-taxi'];
 
 function activeTab(pathname: string) {
-  if (pathname === '/login' || pathname === '/signup') return pathname.slice(1);
   if (pathname.startsWith('/pets')) return 'pets';
   if (pathname.startsWith('/clinics') || pathname.startsWith('/map')) return 'clinics';
   if (SERVICE_PATHS.some((path) => pathname.startsWith(path))) return 'services';
   return 'home';
 }
 
-/** Same as the web BottomNav. */
+/** Same as the web BottomNav. Visitors have no menu: they sign in first. */
 export function BottomBar() {
   const { isBangla } = useLocale();
   const { colors } = useTheme();
@@ -41,13 +33,14 @@ export function BottomBar() {
   const router = useRouter();
   const active = activeTab(pathname);
   const { isAuthenticated } = useSession();
-  const openHomeSection = useOpenHomeSection();
-  const tabs = isAuthenticated ? TABS : VISITOR_TABS;
+  const openEmergency = useOpenEmergency();
+
+  if (!isAuthenticated) return null;
 
   const renderTab = (tab: (typeof TABS)[number]) => (
     <TouchableOpacity
       key={tab.id}
-      onPress={() => (tab.id === 'info' ? openHomeSection('services') : router.navigate(tab.route as never))}
+      onPress={() => router.navigate(tab.route as never)}
       accessibilityRole="tab"
       accessibilityState={{ selected: active === tab.id }}
       style={styles.tab}
@@ -73,9 +66,9 @@ export function BottomBar() {
         { backgroundColor: colors.card, borderTopColor: colors.borderSubtle, paddingBottom: Math.max(insets.bottom, 8) },
       ]}
     >
-      {tabs.slice(0, 2).map(renderTab)}
+      {TABS.slice(0, 2).map(renderTab)}
       <TouchableOpacity
-        onPress={() => (isAuthenticated ? router.push('/emergency' as never) : openHomeSection('emergency'))}
+        onPress={openEmergency}
         accessibilityRole="button"
         accessibilityLabel={isBangla ? 'জরুরি সেবা' : 'Emergency Help'}
         style={[styles.fab, { borderColor: colors.bg }]}
@@ -83,7 +76,7 @@ export function BottomBar() {
       >
         <Text style={styles.fabIcon}>🚨</Text>
       </TouchableOpacity>
-      {tabs.slice(2).map(renderTab)}
+      {TABS.slice(2).map(renderTab)}
     </View>
   );
 }

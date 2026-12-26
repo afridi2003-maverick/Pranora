@@ -22,6 +22,12 @@ A red **জরুরি / Emergency** floating button is visible on Home and Map
 
 The adoption listings page (`/adoption` on web, Services → দত্তক in the app) can be browsed **without logging in**; login is asked only when applying.
 
+### Opening the app **(app)**
+Visitors see a welcome screen with sign up, log in, language and first aid steps, not the website's landing page. At sign up they choose a role. After the email code, pet owners go to their dashboard; the other roles send their work details, and that dashboard opens once an admin approves them. People with several roles switch at the top of the Home tab.
+
+### Offline AI **(app)**
+Menu → Offline AI: download one of two models (about 2.5 GB or 4.5 GB). The assistant uses it when the online AI cannot be reached. Emergency, medicine and booking answers never come from it.
+
 ### Role switcher
 A user with several roles (e.g. pet owner + rescuer) sees a role switcher at the top of Profile. Rescuer and shelter modes add their own tabs; pet-owner tabs stay the same.
 

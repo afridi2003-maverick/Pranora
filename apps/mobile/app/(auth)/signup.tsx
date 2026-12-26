@@ -5,10 +5,23 @@ import { useLocale } from '@pranora/i18n';
 import { signUpSchema } from '@pranora/validation';
 import { AuthButton, AuthField, AuthFooterLink, AuthScreen } from '../../features/auth/AuthForm';
 import { OtpStep } from '../../features/auth/OtpStep';
+import { Choices, Txt } from '../../features/payments/kit';
 import { safeNext } from '../../hooks/useOpenRoute';
 import { useSession } from '../../hooks/useSession';
 import { authApi } from '../../lib/auth-api';
 import { Lock, Mail, Phone, User } from '../../lib/icons';
+
+/** What the person wants to do on Pranora, and where that continues once the email is confirmed. */
+const STARTS = {
+  consumer: null,
+  rescuer: '/onboarding/roles?apply=rescuer',
+  doctor: '/onboarding/roles?apply=doctor',
+  vendor: '/provider/onboarding',
+  provider: '/provider/onboarding',
+  shelter: '/shelter/onboarding',
+} as const;
+type Start = keyof typeof STARTS;
+const START_KEYS = Object.keys(STARTS) as Start[];
 
 const EMPTY = { fullName: '', phone: '', email: '', password: '', confirmPassword: '' };
 type Field = keyof typeof EMPTY;
@@ -27,6 +40,7 @@ export default function MobileSignUpScreen() {
   const { locale, t } = useLocale();
   const { isAuthenticated } = useSession();
 
+  const [start, setStart] = useState<Start>('consumer');
   const [form, setForm] = useState(EMPTY);
   const [fieldErrors, setFieldErrors] = useState<Partial<Record<Field, string>>>({});
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -34,8 +48,8 @@ export default function MobileSignUpScreen() {
   const [otpSent, setOtpSent] = useState<AuthApiResponse | null>(null);
 
   useEffect(() => {
-    if (isAuthenticated) router.replace(safeNext(next) as never);
-  }, [isAuthenticated, next, router]);
+    if (isAuthenticated) router.replace((STARTS[start] ?? safeNext(next)) as never);
+  }, [isAuthenticated, start, next, router]);
 
   const bind = (field: Field) => ({
     value: form[field],
@@ -97,6 +111,17 @@ export default function MobileSignUpScreen() {
       error={errorMsg}
       notice={next ? t('auth:login.needed') : undefined}
     >
+      <Txt bold>{t('auth:signup.startLabel')}</Txt>
+      <Choices
+        options={START_KEYS.map((id) => ({ id, label: t(`dash-core:roles.${id}`) }))}
+        value={start}
+        onChange={setStart}
+      />
+      {start !== 'consumer' && (
+        <Txt size={13} tone="textSecondary">
+          {t('auth:signup.startNote')}
+        </Txt>
+      )}
       <AuthField
         label={`${t('auth:signup.fullNameLabel')} *`}
         icon={User}

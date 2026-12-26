@@ -122,5 +122,38 @@
   "assessmentNote": "These are possibilities. Only a vet can confirm the illness and choose a medicine.",
   "likelyMore": "More likely",
   "likelyPossible": "Possible",
-  "likelyLess": "Less likely"
+  "likelyLess": "Less likely",
+  "offline": {
+    "title": "Offline AI",
+    "text": "Download one AI model to your phone. Then the assistant answers without internet, and what you ask stays on this phone.",
+    "small": "Light model",
+    "smallText": "Gemma 3 4B by Google. Best for most phones.",
+    "large": "Strong model",
+    "largeText": "Gemma 3n E4B by Google. Better answers, but slower and for newer phones.",
+    "size": "Download: {{size}} GB",
+    "ram": "Needs a phone with {{ram}} GB memory",
+    "download": "Download",
+    "pause": "Pause",
+    "resume": "Continue download",
+    "cancel": "Delete download",
+    "delete": "Delete from phone",
+    "use": "Use this model",
+    "inUse": "In use",
+    "progress": "{{done}} of {{total}} GB ({{percent}}%)",
+    "wifi": "Use Wi-Fi: this is a very large file. Keep the app open while it downloads. You can pause and continue later.",
+    "tooLittleMemory": "Your phone has too little memory for this model.",
+    "unsupported": "This phone or browser cannot run the offline AI. It needs the installed Pranora app on a 64-bit phone.",
+    "askDelete": "Delete this model? You would have to download it again to use it offline.",
+    "open": "Ask the offline AI",
+    "notice": "The offline AI only reads text, and makes more mistakes than the online one. In an emergency go to a vet.",
+    "terms": "Use of these models follows Google's Gemma terms.",
+    "errors": {
+      "network": "The download stopped. Check your internet and press Continue.",
+      "space": "There is not enough free space on your phone. You need about {{size}} GB.",
+      "damaged": "The file was not complete, so it was removed. Please download it again.",
+      "failed": "That did not work. Please try again."
+    }
+  },
+  "offlineLabel": "Answered by the offline AI",
+  "thinkingOffline": "The offline AI is thinking. This can take a minute or more…"
 }

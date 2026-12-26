@@ -17,7 +17,7 @@ There is no Next.js middleware, so page HTML is never protected. Never put priva
 
 - Table `user_roles` (`user_id`, `role`, `status`). A person can hold several. Only `verified` counts.
 - Values: `owner`, `rescuer`, `shelter`, `adoption_lister`, `vet`, `provider`, `admin`, `superadmin`.
-- A provider's dashboard depends on `providers.type`: `apps/web/lib/dashboardRoles.ts`.
+- A provider's dashboard depends on `providers.type`: `packages/api/src/auth/dashboards.ts`.
 - Blocked or suspended accounts lose admin rights even with a verified role.
 - Only a super admin changes admins. Nobody changes their own rights and one super admin always stays: `docs/superadmin-setup.md`.
 

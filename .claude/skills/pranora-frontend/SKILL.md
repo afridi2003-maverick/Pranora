@@ -38,7 +38,7 @@ Next.js 15 App Router, React 18, Tailwind 3, `@pranora/ui`. Nearly every page is
 - Order: `PageHeading`, `FilterTabs`, then the list. On an overview: urgent work, today, then `StatCard` totals.
 - Menu entries are in `components/dashboard/menus.tsx`. `workRolesForPage()` reads them, so adding a link there also gives the page its menu.
 - `/shop`, `/rescue/lost-found` and `/rescue/report` are public. Visitors must see them without a menu; use `useWorkRole()` to tell the two apart.
-- Which role opens which dashboard: `lib/dashboardRoles.ts`.
+- Which role opens which dashboard: `packages/api/src/auth/dashboards.ts`, shared with the app.
 
 ## Style
 

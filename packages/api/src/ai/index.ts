@@ -27,6 +27,7 @@ export {
   type AIAssessment,
   type AssessmentUrgency,
 } from './assessment.ts';
+export { buildOfflineMessages, cleanOfflineReply, type OfflineQuestion } from './offline.ts';
 export { retrieve, type RetrievalHit } from './kb/retrieve.ts';
 export { isSafeAnswer, findProhibitedContent } from './kb/safety.ts';
 export type { KbPassage, KbLocale, KbIndex } from './kb/types.ts';
