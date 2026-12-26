@@ -114,10 +114,10 @@ export function Footer() {
                 <span><BiText bn="ইমেইল" en="Email" /></span>
               </p>
               <a
-                href="mailto:pranora160@gmail.com"
+                href="mailto:pranora9@gmail.com"
                 className="block text-sm font-medium text-content-primary hover:text-accent transition-colors"
               >
-                pranora160@gmail.com
+                pranora9@gmail.com
               </a>
             </div>
           </div>
