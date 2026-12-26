@@ -6,7 +6,6 @@ export default function BookScreen() {
     locationId?: string;
     vetId?: string;
     serviceId?: string;
-    bookingType?: string;
     date?: string;
   }>();
 
@@ -15,7 +14,6 @@ export default function BookScreen() {
       initialLocationId={params.locationId}
       initialVetId={params.vetId}
       initialServiceId={params.serviceId}
-      initialBookingType={params.bookingType === 'serial' ? 'serial' : 'slot'}
       initialDate={params.date}
     />
   );

@@ -684,7 +684,7 @@ export default function ClinicDetailPage() {
                     <Button
                       variant="primary"
                       size="sm"
-                      onClick={() => handleBook(svc.serviceId)}
+                      onClick={() => handleBook(svc.id)}
                       className="font-bangla shrink-0"
                     >
                       {isBangla ? 'বুক করুন' : 'Book'}

@@ -6,6 +6,7 @@ import { useLocale } from '@pranora/i18n';
 import {
   getServiceBySlug,
   getProvidersByServiceSlug,
+  listServiceOfferings,
   type ProviderServiceOffering,
   buildBookingUrl,
   buildDirectionsUrl,
@@ -15,6 +16,8 @@ import {
   getUpazilasByDistrict,
   getUpazilaById,
 } from '@pranora/api';
+import { LoadGate } from '../../components/LoadGate';
+import { useLiveData } from '../../hooks/useLiveData';
 
 const DEFAULT_DHAKA_COORDS = { lat: 23.7465, lng: 90.3752 };
 
@@ -54,14 +57,15 @@ export default function ServiceProvidersScreen() {
     setAreaModalVisible(false);
   };
 
-  const providers = useMemo(() => {
-    return getProvidersByServiceSlug(serviceSlug, {
-      lat: userCoords.lat,
-      lng: userCoords.lng,
-      openNow: filterOpenNow,
-      govt: filterGovt,
-    });
-  }, [serviceSlug, userCoords, filterOpenNow, filterGovt]);
+  const searchOptions = { ...userCoords, openNow: filterOpenNow, govt: filterGovt };
+  const [providers, state] = useLiveData<ProviderServiceOffering[]>(
+    (client) => listServiceOfferings(client, serviceSlug, searchOptions),
+    {
+      empty: [],
+      sample: getProvidersByServiceSlug(serviceSlug, searchOptions),
+      deps: [serviceSlug, userCoords.lat, userCoords.lng, filterOpenNow, filterGovt],
+    }
+  );
 
   const selectedProvider = useMemo(() => {
     return providers.find((p) => p.locationId === selectedLocationId) || providers[0];
@@ -168,6 +172,7 @@ export default function ServiceProvidersScreen() {
       </View>
 
       {/* Main Content */}
+      <LoadGate state={state}>
       {viewMode === 'list' ? (
         /* List View */
         <ScrollView className="flex-1 p-3 space-y-3">
@@ -311,6 +316,7 @@ export default function ServiceProvidersScreen() {
           )}
         </View>
       )}
+      </LoadGate>
 
       {/* Area Picker Modal */}
       <Modal

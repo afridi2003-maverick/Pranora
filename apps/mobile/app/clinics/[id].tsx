@@ -1,16 +1,17 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { Image, Linking, Share, Alert, Modal } from 'react-native';
 import {
   View,
   Text,
   ScrollView,
   TouchableOpacity,
-  ActivityIndicator,
   TextInput,
 } from '../../features/theme/primitives';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useLocale } from '@pranora/i18n';
+import { formatCurrency, useLocale } from '@pranora/i18n';
 import {
+  findReviewableBooking,
+  getAllMockClinics,
   getClinicFullDetail,
   type ClinicFullDetail,
   buildBookingUrl,
@@ -20,6 +21,9 @@ import {
   submitProviderReview,
   type ReviewItem,
 } from '@pranora/api';
+import { LoadGate } from '../../components/LoadGate';
+import { useLiveData } from '../../hooks/useLiveData';
+import { useSession } from '../../hooks/useSession';
 
 const WEEKDAYS_EN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const WEEKDAYS_BN = ['রবিবার', 'সোমবার', 'মঙ্গলবার', 'বুধবার', 'বৃহস্পতিবার', 'শুক্রবার', 'শনিবার'];
@@ -27,60 +31,59 @@ const WEEKDAYS_BN = ['রবিবার', 'সোমবার', 'মঙ্গ�
 export default function MobileClinicDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
-  const { isBangla } = useLocale();
+  const { t, locale, isBangla } = useLocale();
+  const { supabase, user, profile } = useSession();
 
-  const [clinic, setClinic] = useState<ClinicFullDetail | null>(null);
-  const [loading, setLoading] = useState<boolean>(true);
+  const [clinic, state] = useLiveData<ClinicFullDetail | null>((client) => getClinicFullDetail(id, client), {
+    empty: null,
+    sample: getAllMockClinics().find((c) => c.location.id === id) ?? null,
+    deps: [id],
+  });
   const [selectedPhotoIdx, setSelectedPhotoIdx] = useState<number>(0);
   const [showAllHours, setShowAllHours] = useState<boolean>(false);
 
   // Reviews state (REV-1)
-  const [reviews, setReviews] = useState<ReviewItem[]>([]);
-  const [reviewModalVisible, setReviewModalVisible] = useState(false);
+  const providerId = clinic?.provider.id;
+  const [reviews, reviewsState] = useLiveData<ReviewItem[]>(
+    async (client) => (providerId ? getProviderReviews(providerId, client) : []),
+    { empty: [], sample: [], deps: [providerId] }
+  );
+  const [reviewBookingId, setReviewBookingId] = useState<string | null>(null);
   const [reviewRating, setReviewRating] = useState(5);
   const [reviewComment, setReviewComment] = useState('');
+  const [isSendingReview, setIsSendingReview] = useState(false);
 
-  useEffect(() => {
-    if (clinic?.provider.id) {
-      getProviderReviews(clinic.provider.id).then(setReviews);
+  /** Only a finished visit can be reviewed, so find one before opening the form. */
+  const openReviewForm = async () => {
+    if (!providerId || !supabase) return;
+    try {
+      const bookingId = await findReviewableBooking(supabase, providerId);
+      if (bookingId) setReviewBookingId(bookingId);
+      else Alert.alert(t('booking:review.needVisit'));
+    } catch {
+      Alert.alert(t('common:load.actionFailed'));
     }
-  }, [clinic?.provider.id]);
-
-  const handleSubmitReview = async () => {
-    if (!clinic?.provider.id) return;
-    const newRev = await submitProviderReview(
-      {
-        bookingId: `b-${Date.now()}`,
-        providerId: clinic.provider.id,
-        rating: reviewRating,
-        comment: reviewComment,
-      },
-      { id: 'user-mob', name: isBangla ? 'পেট প্যারেন্ট' : 'Pet Parent' }
-    );
-    setReviews((p) => [newRev, ...p]);
-    setReviewModalVisible(false);
-    setReviewComment('');
-    Alert.alert(isBangla ? 'ধন্যবাদ' : 'Success', isBangla ? 'রিভিউ সফলভাবে জমা হয়েছে' : 'Review submitted successfully');
   };
 
-  useEffect(() => {
-    let isMounted = true;
-    async function loadData() {
-      setLoading(true);
-      try {
-        const data = await getClinicFullDetail(id);
-        if (isMounted) setClinic(data);
-      } catch (err) {
-        console.error('Failed to load clinic:', err);
-      } finally {
-        if (isMounted) setLoading(false);
-      }
+  const handleSubmitReview = async () => {
+    if (!providerId || !reviewBookingId || !user || isSendingReview) return;
+    setIsSendingReview(true);
+    const { error } = await reviewsState.save(async (client) => {
+      await submitProviderReview(
+        { bookingId: reviewBookingId, providerId, rating: reviewRating, comment: reviewComment.trim() },
+        { id: user.id, name: profile?.full_name ?? '' },
+        client
+      );
+    });
+    setIsSendingReview(false);
+    if (error) {
+      Alert.alert(error);
+      return;
     }
-    loadData();
-    return () => {
-      isMounted = false;
-    };
-  }, [id]);
+    setReviewBookingId(null);
+    setReviewComment('');
+    Alert.alert(isBangla ? 'রিভিউ জমা হয়েছে। ধন্যবাদ!' : 'Your review was saved. Thank you!');
+  };
 
   const handleCall = () => {
     const phone = clinic?.location.phone || clinic?.provider.phone;
@@ -122,16 +125,7 @@ export default function MobileClinicDetailScreen() {
     router.push(path as any);
   };
 
-  if (loading) {
-    return (
-      <View className="flex-1 items-center justify-center bg-white p-6">
-        <ActivityIndicator size="large" color="#2F7B53" />
-        <Text className="text-gray-500 mt-3 text-sm">
-          {isBangla ? 'ক্লিনিকের তথ্য লোড হচ্ছে...' : 'Loading clinic details...'}
-        </Text>
-      </View>
-    );
-  }
+  if (state.status !== 'ready') return <LoadGate state={state}>{null}</LoadGate>;
 
   if (!clinic) {
     return (
@@ -220,7 +214,7 @@ export default function MobileClinicDetailScreen() {
         {/* Title & Info Card */}
         <View className="bg-white p-4 mb-3 border-b border-gray-100">
           <Text className="text-xl font-bold text-gray-900 mb-1">{clinicName}</Text>
-          {clinicSubName && <Text className="text-xs text-gray-500 mb-2">{clinicSubName}</Text>}
+          {!!clinicSubName && <Text className="text-xs text-gray-500 mb-2">{clinicSubName}</Text>}
 
           <View className="flex-row items-center gap-2 mb-3">
             <View className="flex-row items-center bg-amber-50 px-2 py-0.5 rounded border border-amber-200">
@@ -335,14 +329,15 @@ export default function MobileClinicDetailScreen() {
                 />
                 <View className="flex-1">
                   <Text className="text-sm font-bold text-gray-900">{vName}</Text>
-                  {vet.bvcRegNo && (
+                  {!!vet.bvcRegNo && (
                     <Text className="text-[10px] text-green-700 font-bold">{isBangla ? 'BVC রেজি:' : 'BVC Reg:'} {vet.bvcRegNo}</Text>
                   )}
-                  {vet.degrees && <Text className="text-[11px] text-gray-600">{vet.degrees}</Text>}
-                  {vet.specialization && <Text className="text-[10px] text-gray-500">{vet.specialization}</Text>}
+                  {!!vet.degrees && <Text className="text-[11px] text-gray-600">{vet.degrees}</Text>}
+                  {!!vet.specialization && <Text className="text-[10px] text-gray-500">{vet.specialization}</Text>}
                   <View className="flex-row justify-between items-center mt-1.5">
                     <Text className="text-xs font-bold text-gray-800">
-                      {isBangla ? 'ফি: ৳' : 'Fee: ৳'}{vet.consultationFee ?? 500}
+                      {vet.consultationFee != null &&
+                        `${isBangla ? 'ফি' : 'Fee'}: ${formatCurrency(vet.consultationFee, locale)}`}
                     </Text>
                     <TouchableOpacity
                       onPress={() => handleBook(undefined, vet.id)}
@@ -369,14 +364,14 @@ export default function MobileClinicDetailScreen() {
               <View key={svc.id} className="flex-row justify-between items-center py-2.5 border-b border-gray-50 last:border-b-0">
                 <View className="flex-1 mr-2">
                   <Text className="text-xs font-bold text-gray-900">{sName}</Text>
-                  {svc.durationMinutes && (
+                  {!!svc.durationMinutes && (
                     <Text className="text-[10px] text-gray-500">⏱️ {svc.durationMinutes} {isBangla ? 'মিনিট' : 'mins'}</Text>
                   )}
                 </View>
                 <View className="flex-row items-center gap-2">
-                  <Text className="text-xs font-bold text-green-700">৳{svc.price}</Text>
+                  <Text className="text-xs font-bold text-green-700">{formatCurrency(svc.price, locale)}</Text>
                   <TouchableOpacity
-                    onPress={() => handleBook(svc.serviceId)}
+                    onPress={() => handleBook(svc.id)}
                     className="px-2.5 py-1 rounded bg-green-700"
                   >
                     <Text className="text-[10px] text-white font-bold">{isBangla ? 'বুক' : 'Book'}</Text>
@@ -399,7 +394,7 @@ export default function MobileClinicDetailScreen() {
               </Text>
             </View>
             <TouchableOpacity
-              onPress={() => setReviewModalVisible(true)}
+              onPress={() => void openReviewForm()}
               className="px-3 py-1.5 rounded-lg bg-green-50 border border-green-200"
             >
               <Text className="text-xs font-bold text-green-800">
@@ -421,7 +416,7 @@ export default function MobileClinicDetailScreen() {
                 </View>
                 <Text className="text-xs text-amber-500">{'★'.repeat(r.rating)}</Text>
               </View>
-              {r.comment && (
+              {!!r.comment && (
                 <Text className="text-xs text-gray-600 leading-relaxed">{r.comment}</Text>
               )}
             </View>
@@ -431,10 +426,10 @@ export default function MobileClinicDetailScreen() {
 
       {/* Write Review Modal */}
       <Modal
-        visible={reviewModalVisible}
+        visible={reviewBookingId !== null}
         transparent
         animationType="slide"
-        onRequestClose={() => setReviewModalVisible(false)}
+        onRequestClose={() => setReviewBookingId(null)}
       >
         <View className="flex-1 bg-black/60 justify-end">
           <View className="bg-white rounded-t-3xl p-5">
@@ -442,7 +437,7 @@ export default function MobileClinicDetailScreen() {
               <Text className="text-base font-bold text-gray-900">
                 ✍️ {isBangla ? 'ক্লিনিকের অভিজ্ঞতা জানান' : 'Write Review'}
               </Text>
-              <TouchableOpacity onPress={() => setReviewModalVisible(false)}>
+              <TouchableOpacity onPress={() => setReviewBookingId(null)}>
                 <Text className="text-base font-bold text-gray-400">✕</Text>
               </TouchableOpacity>
             </View>
@@ -472,13 +467,14 @@ export default function MobileClinicDetailScreen() {
 
             <View className="flex-row gap-2">
               <TouchableOpacity
-                onPress={() => setReviewModalVisible(false)}
+                onPress={() => setReviewBookingId(null)}
                 className="flex-1 py-3 bg-gray-100 rounded-xl items-center"
               >
                 <Text className="text-xs font-bold text-gray-600">{isBangla ? 'বাতিল' : 'Cancel'}</Text>
               </TouchableOpacity>
               <TouchableOpacity
-                onPress={handleSubmitReview}
+                onPress={() => void handleSubmitReview()}
+                disabled={isSendingReview}
                 className="flex-2 py-3 bg-green-700 rounded-xl items-center"
               >
                 <Text className="text-xs font-bold text-white">{isBangla ? 'রিভিউ জমা দিন' : 'Submit Review'}</Text>
