@@ -31,6 +31,15 @@ const PATHS: Record<DashboardKey, string> = {
   consumer: '/dashboard/consumer',
 };
 
+/** Where someone without the role can apply for it. */
+export const APPLY_PATH: Partial<Record<DashboardKey, string>> = {
+  doctor: '/provider/onboarding',
+  vendor: '/provider/onboarding',
+  provider: '/provider/onboarding',
+  shelter: '/shelter/onboarding',
+  rescuer: '/onboarding/roles',
+};
+
 const PRIORITY = Object.keys(PATHS) as DashboardKey[];
 
 const DOCTOR_TYPES = ['vet_clinic', 'pet_hospital', 'govt_vet_hospital', 'freelance_vet'];

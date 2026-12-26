@@ -7,6 +7,7 @@ import { Button } from '@pranora/ui';
 import { useDashboardAccess } from '../../hooks/useDashboardAccess';
 import { useSession } from '../../hooks/useSession';
 import {
+  APPLY_PATH,
   canOpenDashboard,
   canOpenWorkPage,
   dashboardHref,
@@ -17,15 +18,6 @@ import { SignInNotice } from '../SignInNotice';
 
 const linkClass =
   'inline-flex min-h-[48px] items-center justify-center rounded-full border border-stroke-medium px-5 text-base font-semibold text-content-primary hover:bg-app-elevated';
-
-/** Where someone without the role can apply for it. */
-const APPLY_PATH: Partial<Record<DashboardKey, string>> = {
-  doctor: '/provider/onboarding',
-  vendor: '/provider/onboarding',
-  provider: '/provider/onboarding',
-  shelter: '/shelter/onboarding',
-  rescuer: '/onboarding/roles',
-};
 
 /**
  * Shows its children only to people who hold the role. Put it around DashboardShell, not inside:

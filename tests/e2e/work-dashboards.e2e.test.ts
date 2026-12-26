@@ -13,6 +13,7 @@ import {
   rolesForWorkPage,
 } from '../../apps/web/lib/dashboardRoles.ts';
 import { canJoinVisitCall, isDoctorProviderType, pickBusiness, toPage } from '../../packages/api/src/provider/doctorRules.ts';
+import { requestRole } from '../../packages/api/src/auth/index.ts';
 import { withOfferPreviews } from '../../packages/api/src/rescue/offers.ts';
 import { isOpenCase, sortByUrgency } from '../../packages/api/src/rescue/rescuerRules.ts';
 import {
@@ -54,6 +55,27 @@ test('Doctor: only businesses run by doctors use the doctor dashboard', () => {
   assert.strictEqual(isDoctorProviderType('freelance_vet'), true);
   assert.strictEqual(isDoctorProviderType('pet_shop'), false);
   assert.strictEqual(isDoctorProviderType(null), false);
+});
+
+test('Rescuer request: saved as pending, and never as approved by the person', async () => {
+  const sent: unknown[] = [];
+  const clientWith = (error: { message: string; code: string } | null) =>
+    ({
+      from: (table: string) => ({
+        insert: async (row: unknown) => {
+          sent.push([table, row]);
+          return { error };
+        },
+      }),
+    }) as never;
+
+  assert.deepStrictEqual(await requestRole(clientWith(null), 'u1', 'rescuer'), { success: true });
+  assert.deepStrictEqual(sent, [
+    ['user_roles', { user_id: 'u1', role: 'rescuer', status: 'pending' }],
+  ]);
+  const again = await requestRole(clientWith({ message: 'duplicate', code: '23505' }), 'u1', 'rescuer');
+  assert.strictEqual(again.success, false);
+  assert.strictEqual(again.code, '23505');
 });
 
 test('Menus: a page shared by two dashboards keeps the menu of the one in use', () => {

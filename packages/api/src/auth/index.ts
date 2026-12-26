@@ -337,7 +337,7 @@ export async function requestRole(
   client: TypedSupabaseClient,
   userId: string,
   role: UserRole
-): Promise<{ success: boolean; error?: string }> {
+): Promise<{ success: boolean; error?: string; code?: string }> {
   const { error } = await client.from('user_roles').insert({
     user_id: userId,
     role,
@@ -345,7 +345,7 @@ export async function requestRole(
   });
 
   if (error) {
-    return { success: false, error: error.message };
+    return { success: false, error: error.message, code: error.code };
   }
 
   return { success: true };
