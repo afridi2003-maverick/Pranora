@@ -14,7 +14,7 @@ import {
 import { BusinessPicker } from './BusinessPicker';
 import { DashboardShell } from './DashboardShell';
 import { useWorkMenu, workRolesForPage } from './menus';
-import { DashboardLoading, RoleGate } from './RoleGate';
+import { RoleGate } from './RoleGate';
 
 const WorkRoleContext = createContext<WorkRole | null>(null);
 
@@ -62,13 +62,10 @@ export function WorkFrame({
   role: WorkRole | null;
   children: React.ReactNode;
 }) {
-  const { status } = useDashboardAccess();
-
   if (role) {
     const framed = <FramedPage role={role}>{children}</FramedPage>;
     return HOME.test(path) ? <RoleGate role={role}>{framed}</RoleGate> : framed;
   }
-  if (status === 'loading' && path.startsWith('/provider/')) return <DashboardLoading />;
   return (
     <main className={`mx-auto space-y-6 px-4 py-6 sm:px-6 ${PLAIN_WIDTH[path] ?? 'max-w-5xl'}`}>
       {children}

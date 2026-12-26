@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useState } from 'react';
-import { useRouter } from 'next/navigation';
 import { formatNumber, useLocale } from '@pranora/i18n';
 import { Button, Card, Input, Textarea, ProgressBar, Check, Clock } from '@pranora/ui';
 import { listSellableServices, registerProvider, storeDocuments, type ServiceOption } from '@pranora/api';
@@ -13,7 +12,8 @@ import {
 } from '@pranora/validation';
 import { useLiveData } from '../../hooks/useLiveData';
 import { useSession } from '../../hooks/useSession';
-import { getCurrentCoords } from '../../lib/geolocation';
+import { DHAKA_CENTER } from '../../lib/geolocation';
+import { LocationPicker } from '../map/LocationPicker';
 import { DocumentField } from './DocumentField';
 
 const PROVIDER_TYPES: { id: ProviderType; labelEn: string; labelBn: string }[] = [
@@ -52,7 +52,6 @@ const SAMPLE_SERVICES: ServiceOption[] = [
 ];
 
 export function ProviderOnboarding() {
-  const router = useRouter();
   const { t, locale, isBangla } = useLocale();
   const { supabase, isLive, needsSignIn } = useSession();
 
@@ -73,8 +72,7 @@ export function ProviderOnboarding() {
   // Step 2: Location
   const [address, setAddress] = useState('');
   const [addressBn, setAddressBn] = useState('');
-  const [latitude, setLatitude] = useState('');
-  const [longitude, setLongitude] = useState('');
+  const [place, setPlace] = useState<{ lat: number; lng: number } | null>(null);
   const [is24h, setIs24h] = useState(false);
   const [hasEmergency, setHasEmergency] = useState(false);
   const [offersHomeVisit, setOffersHomeVisit] = useState(false);
@@ -129,17 +127,6 @@ export function ProviderOnboarding() {
     setNewServiceId('');
   };
 
-  const handleUseMyLocation = async () => {
-    const coords = await getCurrentCoords();
-    if (!coords) {
-      setErrorMessage(t('provider:onboarding.locationUnavailable'));
-      return;
-    }
-    setErrorMessage(null);
-    setLatitude(coords.lat.toFixed(6));
-    setLongitude(coords.lng.toFixed(6));
-  };
-
   const handleSubmit = async () => {
     setSubmitting(true);
     setErrorMessage(null);
@@ -154,8 +141,9 @@ export function ProviderOnboarding() {
       website: website.trim() || undefined,
       address: address.trim(),
       addressBn: addressBn.trim() || undefined,
-      latitude: parseFloat(latitude),
-      longitude: parseFloat(longitude),
+      // Step 2 does not let anyone past without a pin
+      latitude: place!.lat,
+      longitude: place!.lng,
       is24h,
       hasEmergency,
       offersHomeVisit,
@@ -211,9 +199,14 @@ export function ProviderOnboarding() {
           <div className="pt-4 flex justify-center gap-4">
             <Button
               variant="primary"
-              onClick={() => router.push(`/${locale}/provider/bookings`)}
+              // Loads the page anew, so the role that registering just added is known
+              onClick={() =>
+                window.location.assign(
+                  `/${locale}/${type === 'pet_shop' ? 'dashboard/vendor' : 'provider/bookings'}`
+                )
+              }
             >
-              {isBangla ? 'বুকিং ম্যানেজারে যান' : 'Go to Bookings Dashboard'}
+              {t('dash-core:openDashboard')}
             </Button>
           </div>
         </Card>
@@ -222,10 +215,6 @@ export function ProviderOnboarding() {
   }
 
   const stepProgress = step * 20;
-  // Bangladesh lies within these bounds; anything else is a typing mistake.
-  const lat = parseFloat(latitude);
-  const lng = parseFloat(longitude);
-  const hasValidCoords = lat > 20 && lat < 27 && lng > 88 && lng < 93;
 
   return (
     <div className="max-w-3xl mx-auto py-8 px-4 space-y-6">
@@ -344,24 +333,15 @@ export function ProviderOnboarding() {
               onChange={(e) => setAddressBn(e.target.value)}
             />
 
-            <div className="grid grid-cols-2 gap-4">
-              <Input
-                label={isBangla ? 'অক্ষাংশ' : 'Latitude (GPS)'}
-                placeholder="23.8103"
-                value={latitude}
-                onChange={(e) => setLatitude(e.target.value)}
-              />
-              <Input
-                label={isBangla ? 'দ্রাঘিমাংশ' : 'Longitude (GPS)'}
-                placeholder="90.4125"
-                value={longitude}
-                onChange={(e) => setLongitude(e.target.value)}
-              />
-            </div>
-
-            <Button type="button" variant="secondary" onClick={handleUseMyLocation}>
-              {t('provider:onboarding.useMyLocation')}
-            </Button>
+            <LocationPicker
+              label={t('provider:onboarding.pinLabel')}
+              value={place}
+              center={DHAKA_CENTER}
+              onChange={(coords) => {
+                setPlace(coords);
+                setErrorMessage(null);
+              }}
+            />
 
             <div className="space-y-3 pt-2">
               <div className="flex items-center gap-3">
@@ -627,7 +607,7 @@ export function ProviderOnboarding() {
                   setErrorMessage(isBangla ? 'ক্লিনিকের ঠিকানা লিখুন' : 'Please provide clinic address');
                   return;
                 }
-                if (step === 2 && !hasValidCoords) {
+                if (step === 2 && !place) {
                   setErrorMessage(t('provider:onboarding.locationRequired'));
                   return;
                 }

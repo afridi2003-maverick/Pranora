@@ -1,61 +1,41 @@
 import React from 'react';
-import { View, Text, TouchableOpacity } from '../../features/theme/primitives';
+import { View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { useLocale } from '@pranora/i18n';
-import { AdoptionApplicationStatusTracker } from '../../features/adoption';
+import {
+  getMyApplicationsWithListings,
+  withdrawAdoptionApplication,
+  type AdoptionApplicationWithListing,
+} from '@pranora/api';
+import { LoadGate } from '../../components/LoadGate';
+import { AdoptionApplicationStatusTracker, MOCK_MY_APPLICATIONS } from '../../features/adoption';
+import { useLiveData } from '../../hooks/useLiveData';
+import { useSession } from '../../hooks/useSession';
+import { useTheme } from '../../theme/ThemeProvider';
 
 export default function MyAdoptionApplicationsScreen() {
   const router = useRouter();
-  const { isBangla } = useLocale();
+  const { user } = useSession();
+  const { colors } = useTheme();
 
-  const handleWithdraw = async (_applicationId: string) => {
-    // In production, calls withdrawAdoptionApplication
-    return { success: true };
-  };
-
-  const handleViewListing = (_listingId: string) => {
-    router.push('/adoption');
-  };
-
-  const handleGoToHandover = (listingId: string) => {
-    router.push({
-      pathname: '/adoption/handover/[id]',
-      params: { id: listingId },
-    });
-  };
+  const [applications, state] = useLiveData<AdoptionApplicationWithListing[]>(
+    (client) => getMyApplicationsWithListings(client, user!.id),
+    { empty: [], sample: MOCK_MY_APPLICATIONS }
+  );
 
   return (
-    <View style={{ flex: 1, backgroundColor: '#ffffff' }}>
-      {/* Header bar */}
-      <View
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          paddingHorizontal: 16,
-          paddingVertical: 12,
-          borderBottomWidth: 1,
-          borderBottomColor: '#e5e7eb',
-        }}
-      >
-        <TouchableOpacity onPress={() => router.back()}>
-          <Text style={{ fontSize: 14, color: '#059669', fontWeight: '600' }}>
-            ← {isBangla ? 'পেছনে' : 'Back'}
-          </Text>
-        </TouchableOpacity>
-
-        <Text style={{ fontSize: 16, fontWeight: '700', color: '#111827' }}>
-          {isBangla ? 'আমার আবেদনসমূহ' : 'My Applications'}
-        </Text>
-
-        <View style={{ width: 40 }} />
-      </View>
-
-      <AdoptionApplicationStatusTracker
-        onWithdrawApplication={handleWithdraw}
-        onViewListing={handleViewListing}
-        onGoToHandover={handleGoToHandover}
-      />
+    <View style={{ flex: 1, backgroundColor: colors.bg }}>
+      <LoadGate state={state}>
+        <AdoptionApplicationStatusTracker
+          applications={applications}
+          onWithdrawApplication={(id) =>
+            state.save(async (client) => {
+              await withdrawAdoptionApplication(client, id, user!.id);
+            })
+          }
+          onViewListing={(id) => router.push(`/adoption?listingId=${id}` as never)}
+          onGoToHandover={(id) => router.push(`/adoption/handover/${id}` as never)}
+        />
+      </LoadGate>
     </View>
   );
 }

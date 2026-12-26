@@ -40,7 +40,7 @@ begin
     raise exception 'not_signed_in';
   end if;
   update user_roles
-     set status = 'pending', verified_by = null, verified_at = null,
+     set status = 'pending', verified_by = null, verified_at = null, review_note = null,
          licence_number = coalesce(nullif(trim(p_licence_number), ''), licence_number)
    where user_id = v_uid and role = p_role and status = 'rejected'
      and role not in ('owner', 'admin', 'superadmin');

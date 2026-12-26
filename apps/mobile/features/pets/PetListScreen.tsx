@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useState } from 'react';
 import { Alert, RefreshControl } from 'react-native';
 import { View, Text, FlatList, TouchableOpacity, SafeAreaView } from '../theme/primitives';
 import { useLocale, formatPetAge } from '@pranora/i18n';
@@ -22,6 +22,8 @@ interface PetListScreenProps {
   }) => Promise<{ error?: string }>;
   onFetchHistory?: (petId: string) => Promise<PetOwnershipHistoryRow[]>;
   loading?: boolean;
+  refreshing?: boolean;
+  onRefresh?: () => void;
 }
 
 export function PetListScreen({
@@ -33,18 +35,14 @@ export function PetListScreen({
   onTransferPet,
   onFetchHistory,
   loading = false,
+  refreshing = false,
+  onRefresh,
 }: PetListScreenProps) {
   const { t, locale } = useLocale();
   const { colors, spacing } = useTheme();
   const [view, setView] = useState<'list' | 'add' | 'edit'>('list');
   const [selectedPet, setSelectedPet] = useState<PetRow | null>(null);
   const [transferringPet, setTransferringPet] = useState<PetRow | null>(null);
-  const [refreshing, setRefreshing] = useState(false);
-
-  const onRefresh = useCallback(() => {
-    setRefreshing(true);
-    setTimeout(() => setRefreshing(false), 450);
-  }, []);
   const [history, setHistory] = useState<PetOwnershipHistoryRow[]>([]);
   const [loadingHistory, setLoadingHistory] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -81,7 +79,7 @@ export function PetListScreen({
           onPress: async () => {
             const res = await onDeletePet(pet.id);
             if (res.error) {
-              Alert.alert('Error', res.error);
+              Alert.alert(res.error);
             }
           },
         },

@@ -1,84 +1,56 @@
 import React, { useState } from 'react';
+import { Alert } from 'react-native';
 import { View, Text, TouchableOpacity, ScrollView } from '../../features/theme/primitives';
 import { useRouter } from 'expo-router';
-import { useLocale } from '@pranora/i18n';
+import { formatNumber, useLocale } from '@pranora/i18n';
 import {
   AdoptionCard,
   AdoptionDetailModal,
   MOCK_ADOPTION_LISTINGS,
   MOCK_SAVED_LISTING_IDS,
 } from '../../features/adoption';
-import type { AdoptionListingRow } from '@pranora/api';
+import { getMySavedListings, toggleAdoptionFavorite, type AdoptionListingRow } from '@pranora/api';
+import { LoadGate } from '../../components/LoadGate';
+import { useLiveData } from '../../hooks/useLiveData';
+import { useSession } from '../../hooks/useSession';
 
 export default function SavedAdoptionListingsScreen() {
   const router = useRouter();
-  const { isBangla } = useLocale();
+  const { isBangla, locale } = useLocale();
+  const { user } = useSession();
 
-  const [savedIds, setSavedIds] = useState<Set<string>>(new Set(MOCK_SAVED_LISTING_IDS));
-  const [selectedListing, setSelectedListing] = useState<AdoptionListingRow | null>(null);
-  const [isDetailOpen, setIsDetailOpen] = useState(false);
+  const [savedListings, state] = useLiveData<AdoptionListingRow[]>(
+    (client) => getMySavedListings(client, user!.id),
+    { empty: [], sample: MOCK_ADOPTION_LISTINGS.filter((l) => MOCK_SAVED_LISTING_IDS.includes(l.id)) }
+  );
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const selectedListing = savedListings.find((l) => l.id === selectedId) ?? null;
 
-  const savedListings = MOCK_ADOPTION_LISTINGS.filter((item) => savedIds.has(item.id));
-
-  const handleToggleSave = (id: string) => {
-    setSavedIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
+  const handleToggleSave = async (id: string) => {
+    const { error } = await state.save(async (client) => {
+      await toggleAdoptionFavorite(client, id);
     });
-  };
-
-  const handleOpenDetail = (listing: AdoptionListingRow) => {
-    setSelectedListing(listing);
-    setIsDetailOpen(true);
-  };
-
-  const handleCloseDetail = () => {
-    setIsDetailOpen(false);
+    if (error) Alert.alert(error);
   };
 
   const handleApply = (listing: AdoptionListingRow) => {
-    setIsDetailOpen(false);
+    setSelectedId(null);
     router.push({
       pathname: '/adoption/apply/[id]',
       params: { id: listing.id },
     });
   };
 
+  if (state.status !== 'ready') return <LoadGate state={state}>{null}</LoadGate>;
+
   return (
     <View style={{ flex: 1, backgroundColor: '#ffffff' }}>
-      {/* Header Bar */}
-      <View
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          paddingHorizontal: 16,
-          paddingVertical: 12,
-          borderBottomWidth: 1,
-          borderBottomColor: '#e5e7eb',
-        }}
-      >
-        <TouchableOpacity onPress={() => router.back()}>
-          <Text style={{ fontSize: 14, color: '#059669', fontWeight: '600' }}>
-            ← {isBangla ? 'পেছনে' : 'Back'}
-          </Text>
-        </TouchableOpacity>
-
-        <Text style={{ fontSize: 16, fontWeight: '700', color: '#111827' }}>
-          ♥ {isBangla ? 'সংরক্ষিত তালিকা' : 'Saved Listings'}
-        </Text>
-
-        <View style={{ width: 40 }} />
-      </View>
-
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 32 }}>
         {savedListings.length > 0 ? (
           <View>
             <Text style={{ fontSize: 12, color: '#6b7280', marginBottom: 12 }}>
               {isBangla
-                ? `সংরক্ষিত প্রাণী: ${savedListings.length} টি`
+                ? `সংরক্ষিত প্রাণী: ${formatNumber(savedListings.length, locale)} টি`
                 : `${savedListings.length} saved pets`}
             </Text>
 
@@ -86,7 +58,7 @@ export default function SavedAdoptionListingsScreen() {
               <AdoptionCard
                 key={listing.id}
                 listing={listing}
-                onPress={handleOpenDetail}
+                onPress={(item) => setSelectedId(item.id)}
                 onSave={handleToggleSave}
                 isSaved={true}
               />
@@ -136,11 +108,11 @@ export default function SavedAdoptionListingsScreen() {
       {/* Detail Modal */}
       <AdoptionDetailModal
         listing={selectedListing}
-        visible={isDetailOpen}
-        onClose={handleCloseDetail}
+        visible={selectedListing !== null}
+        onClose={() => setSelectedId(null)}
         onApply={handleApply}
         onSave={handleToggleSave}
-        isSaved={selectedListing ? savedIds.has(selectedListing.id) : false}
+        isSaved
       />
     </View>
   );

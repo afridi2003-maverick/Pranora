@@ -2,7 +2,7 @@
 // Supabase Edge Function: send-email
 // Generates verification OTP + link token, persists hashed challenge,
 // and delivers localized (bn/en) verification & transactional emails
-// via Gmail SMTP (pranora160@gmail.com), Resend API, or console dev fallback.
+// via Gmail SMTP (SMTP_USER), Resend API, or console dev fallback.
 // ============================================================
 
 import { serve } from 'https://deno.land/std@0.177.0/http/server.ts';
@@ -33,7 +33,8 @@ interface RequestVerificationPayload {
   templateData?: Record<string, string | number | boolean | null | undefined>;
 }
 
-const DEFAULT_SENDER_EMAIL = 'pranora160@gmail.com';
+/** The mailbox that sends our email. Empty when SMTP is not set up. */
+const SENDER_EMAIL = Deno.env.get('SMTP_USER')?.trim() || '';
 
 const ALLOWED_ORIGINS = (Deno.env.get('ALLOWED_ORIGINS') || '')
   .split(',')
@@ -78,10 +79,9 @@ function escapeHtml(value: string): string {
 }
 
 function wrapEmailLayout(locale: EmailLocale, title: string, bodyHtml: string): string {
-  const footerNote =
-    locale === 'bn'
-      ? `প্রাণোরা (Pranora) • যোগাযোগ: ${DEFAULT_SENDER_EMAIL}`
-      : `Pranora • Support: ${DEFAULT_SENDER_EMAIL}`;
+  const brand = locale === 'bn' ? 'প্রাণোরা (Pranora)' : 'Pranora';
+  const contactLabel = locale === 'bn' ? 'যোগাযোগ' : 'Support';
+  const footerNote = SENDER_EMAIL ? `${brand} • ${contactLabel}: ${SENDER_EMAIL}` : brand;
 
   return `
     <div style="font-family: Arial, sans-serif; max-width: 560px; margin: 0 auto; padding: 24px; color: #162018; background: #f8faf8; border-radius: 12px; border: 1px solid #d9e5dc;">
@@ -240,14 +240,14 @@ async function deliverEmail(params: {
   html: string;
   text: string;
 }): Promise<{ provider: 'gmail_smtp' | 'resend' | 'console_dev'; messageId?: string }> {
-  const smtpUser = Deno.env.get('SMTP_USER')?.trim();
+  const smtpUser = SENDER_EMAIL;
   const smtpPass = Deno.env.get('SMTP_PASS')?.trim();
   const smtpHost = Deno.env.get('SMTP_HOST')?.trim() || 'smtp.gmail.com';
   const smtpPort = Number(Deno.env.get('SMTP_PORT')?.trim() || '465');
   const resendApiKey = Deno.env.get('RESEND_API_KEY')?.trim();
   const fromAddress =
     Deno.env.get('EMAIL_FROM')?.trim() ||
-    (smtpUser ? `Pranora <${smtpUser}>` : `Pranora <${DEFAULT_SENDER_EMAIL}>`);
+    `Pranora <${smtpUser || 'no-reply@localhost'}>`;
 
   // 1. Prefer Gmail / Custom SMTP when credentials are configured
   if (smtpUser && smtpPass) {

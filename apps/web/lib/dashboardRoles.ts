@@ -31,6 +31,15 @@ const PATHS: Record<DashboardKey, string> = {
   consumer: '/dashboard/consumer',
 };
 
+/** Where someone without the role can apply for it. */
+export const APPLY_PATH: Partial<Record<DashboardKey, string>> = {
+  doctor: '/provider/onboarding',
+  vendor: '/provider/onboarding',
+  provider: '/provider/onboarding',
+  shelter: '/shelter/onboarding',
+  rescuer: '/onboarding/roles',
+};
+
 const PRIORITY = Object.keys(PATHS) as DashboardKey[];
 
 const DOCTOR_TYPES = ['vet_clinic', 'pet_hospital', 'govt_vet_hospital', 'freelance_vet'];
@@ -78,6 +87,29 @@ export function getDashboardAccess(roles: RoleRow[], providerTypes: string[]): D
 
 export function canOpenDashboard(access: DashboardAccess, role: DashboardKey): boolean {
   return access.allowed.includes(role);
+}
+
+const PROVIDER_PAGE: DashboardKey[] = ['provider', 'doctor'];
+
+/** Work pages outside /dashboard, and whose dashboards they belong to. */
+const WORK_PAGES: Record<string, DashboardKey[]> = {
+  '/provider/dashboard': PROVIDER_PAGE,
+  '/provider/bookings': PROVIDER_PAGE,
+  '/provider/schedule': PROVIDER_PAGE,
+  '/provider/prescription': PROVIDER_PAGE,
+  '/provider/payouts': [...PROVIDER_PAGE, 'vendor'],
+  '/shelter/dashboard': ['shelter'],
+  '/shelter/rescue-queue': ['shelter'],
+};
+
+/** The dashboards that lead to this work page, or null when the page has no such limit. */
+export function rolesForWorkPage(path: string): DashboardKey[] | null {
+  return WORK_PAGES[path] ?? null;
+}
+
+/** New clinics and shelters may look around and set things up while their papers are checked. */
+export function canOpenWorkPage(access: DashboardAccess, roles: readonly DashboardKey[]): boolean {
+  return roles.some((key) => access.allowed.includes(key) || access.pending.includes(key));
 }
 
 /** The dashboard to open: the last one chosen while it is still allowed, otherwise the first. */

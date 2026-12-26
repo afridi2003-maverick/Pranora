@@ -47,13 +47,13 @@ Severity: critical, high, medium, low. Status: **fixed**, **blocked** (what is n
 
 ## Fixed by a new migration
 
-Rows 3, 4, 6 and 24 need `supabase/migrations/20261225100000_role_numbers_documents_prescription_lock.sql`.
+Rows 3, 4, 6 and 24 need `supabase/migrations/20261226150000_role_numbers_documents_prescription_lock.sql`.
 
 **Apply it to a database before the new web version runs against it.** Until then the admin list of
 role requests fails (it reads the new column), and uploads and "Apply again" are refused.
 
 It has not run on a real or full Supabase database. It ran on an in-memory Postgres with all other
-migrations and seeds, where all 32 checks in
+migrations and seeds, where all 34 checks in
 `supabase/tests/role_numbers_documents_prescription_lock.sql` passed with small stand-ins for the
 pgTAP functions. CI runs the real ones.
 

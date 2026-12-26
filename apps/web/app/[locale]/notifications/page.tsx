@@ -23,6 +23,7 @@ import { useSession } from '../../../hooks/useSession';
 import { useToast } from '../../../components/ToastProvider';
 import { useLiveData } from '../../../hooks/useLiveData';
 import { LoadGate } from '../../../components/LoadGate';
+import { PushSettingsCard } from '../../../features/notifications';
 import {
   EmptyState,
   FilterTabs,
@@ -149,6 +150,8 @@ export default function NotificationsPage() {
           </Button>
         )}
       </div>
+
+      <PushSettingsCard />
 
       <LoadGate state={loadState}>
         <FilterTabs

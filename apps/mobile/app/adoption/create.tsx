@@ -1,50 +1,78 @@
 import React from 'react';
-import { View, Text, TouchableOpacity } from '../../features/theme/primitives';
+import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useLocale } from '@pranora/i18n';
-import { CreateAdoptionListingForm } from '../../features/adoption';
-import type { CreateListingPayload } from '@pranora/api';
+import {
+  checkAdoptionListerEligibility,
+  createAdoptionListing,
+  getEligiblePetsForAdoption,
+  type EligiblePetItem,
+  type ListerEligibilityResult,
+} from '@pranora/api';
+import { LoadGate } from '../../components/LoadGate';
+import { AppStateView } from '../../components/ui';
+import { CreateAdoptionListingForm, MOCK_ELIGIBLE_PETS } from '../../features/adoption';
+import { useLiveData } from '../../hooks/useLiveData';
+import { useSession } from '../../hooks/useSession';
+import { useTheme } from '../../theme/ThemeProvider';
+
+interface CreateData {
+  lister: ListerEligibilityResult | null;
+  pets: EligiblePetItem[];
+}
 
 export default function CreateAdoptionListingScreen() {
   const router = useRouter();
-  const { isBangla } = useLocale();
+  const { t } = useLocale();
+  const { colors, spacing } = useTheme();
+  const { user } = useSession();
 
-  const handleListingSubmit = async (_payload: CreateListingPayload) => {
-    // In production, calls createAdoptionListing client RPC
-    return { success: true };
-  };
+  const [{ lister, pets }, state] = useLiveData<CreateData>(
+    async (client) => {
+      const lister = await checkAdoptionListerEligibility(client, user!.id);
+      const pets = lister.isEligible
+        ? await getEligiblePetsForAdoption(client, user!.id, lister.shelterId)
+        : [];
+      return { lister, pets };
+    },
+    {
+      empty: { lister: null, pets: [] },
+      sample: { lister: { isEligible: true, role: 'shelter', status: 'verified' }, pets: MOCK_ELIGIBLE_PETS },
+    }
+  );
+
+  if (state.status !== 'ready') return <LoadGate state={state}>{null}</LoadGate>;
+
+  if (!lister?.isEligible || pets.length === 0) {
+    return (
+      <View style={{ flex: 1, padding: spacing.lg, backgroundColor: colors.bg }}>
+        {lister?.isEligible ? (
+          <AppStateView
+            title={t('adoption:create.noPets')}
+            actionTitle={t('adoption:create.addPet')}
+            onAction={() => router.navigate('/pets' as never)}
+          />
+        ) : (
+          <AppStateView
+            title={t(lister?.status === 'pending' ? 'adoption:create.pending' : 'adoption:create.notApproved')}
+          />
+        )}
+      </View>
+    );
+  }
 
   return (
-    <View style={{ flex: 1, backgroundColor: '#ffffff' }}>
-      {/* Header bar */}
-      <View
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          paddingHorizontal: 16,
-          paddingVertical: 12,
-          borderBottomWidth: 1,
-          borderBottomColor: '#e5e7eb',
-        }}
-      >
-        <TouchableOpacity onPress={() => router.back()}>
-          <Text style={{ fontSize: 14, color: '#059669', fontWeight: '600' }}>
-            ← {isBangla ? 'পেছনে' : 'Back'}
-          </Text>
-        </TouchableOpacity>
-
-        <Text style={{ fontSize: 16, fontWeight: '700', color: '#111827' }}>
-          {isBangla ? 'দত্তক তালিকা তৈরি' : 'Create Adoption Listing'}
-        </Text>
-
-        <View style={{ width: 40 }} />
-      </View>
-
+    <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <CreateAdoptionListingForm
-        isApprovedLister={true}
-        userRole="shelter"
-        onSubmitListing={handleListingSubmit}
+        userRole={lister.role ?? 'adoption_lister'}
+        shelterId={lister.shelterId}
+        pets={pets}
+        onSubmitListing={async (payload) => {
+          const { error } = await state.save(async (client) => {
+            await createAdoptionListing(client, user!.id, payload);
+          });
+          return { success: !error, error };
+        }}
         onCancel={() => router.back()}
       />
     </View>

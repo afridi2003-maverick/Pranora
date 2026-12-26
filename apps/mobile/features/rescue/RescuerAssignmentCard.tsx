@@ -2,10 +2,10 @@ import React, { useState } from 'react';
 import { Image, Modal, Linking } from 'react-native';
 import { View, Text, TouchableOpacity, TextInput, ActivityIndicator } from '../theme/primitives';
 import { useLocale } from '@pranora/i18n';
-import type { AssignmentWithReport } from './assignmentMockData';
+import type { RescueAssignmentWithReport } from '@pranora/api';
 
 interface RescuerAssignmentCardProps {
-  item: AssignmentWithReport;
+  item: RescueAssignmentWithReport;
   onRespond: (assignmentId: string, accept: boolean, declineReason?: string) => Promise<void>;
   onViewCase?: (caseId: string) => void;
   isSubmitting?: boolean;
@@ -25,7 +25,7 @@ export function RescuerAssignmentCard({
   onViewCase,
   isSubmitting = false,
 }: RescuerAssignmentCardProps) {
-  const { isBangla } = useLocale();
+  const { t, isBangla } = useLocale();
   const { assignment, rescueCase, report } = item;
 
   const [isDeclineModalOpen, setIsDeclineModalOpen] = useState(false);
@@ -41,8 +41,8 @@ export function RescuerAssignmentCard({
         ? isBangla ? chosen.bn : chosen.en
         : 'Declined by rescuer';
 
-    await onRespond(assignment.id, false, reasonText);
     setIsDeclineModalOpen(false);
+    await onRespond(assignment.id, false, reasonText);
   };
 
   const isCritical = report.urgency === 'critical';
@@ -64,8 +64,8 @@ export function RescuerAssignmentCard({
               : '📦'}
           </Text>
           <View>
-            <Text className="text-base font-bold text-gray-900 capitalize">
-              {report.species} · {report.kind}
+            <Text className="text-base font-bold text-gray-900">
+              {t(`pets:species.${report.species}`)} · {t(`rescue:report.types.${report.kind}`)}
             </Text>
             <Text className="text-[11px] font-mono text-gray-400">
               {isBangla ? 'কেস' : 'Case'} #{rescueCase.id.slice(0, 8)}
@@ -84,7 +84,7 @@ export function RescuerAssignmentCard({
             }`}
           >
             <Text className="text-white text-[10px] font-bold">
-              {report.urgency.toUpperCase()}
+              {t(`dash-work:rescuer.urgency.${report.urgency}`)}
             </Text>
           </View>
 
@@ -116,12 +116,12 @@ export function RescuerAssignmentCard({
           />
         )}
         <View className="flex-1">
-          {report.area_text && (
+          {!!report.area_text && (
             <Text className="text-xs font-semibold text-gray-900 mb-1" numberOfLines={2}>
               📍 {report.area_text}
             </Text>
           )}
-          {report.description && (
+          {!!report.description && (
             <Text className="text-xs text-gray-600 leading-4" numberOfLines={3}>
               {report.description}
             </Text>
@@ -130,7 +130,7 @@ export function RescuerAssignmentCard({
       </View>
 
       {/* Confidential Contact for Assigned Rescuer */}
-      {report.contact_phone && (
+      {!!report.contact_phone && (
         <View className="p-2.5 rounded-xl bg-green-50 border border-green-200 flex-row items-center justify-between mb-3">
           <View>
             <Text className="text-[10px] text-green-900 font-semibold">
@@ -142,13 +142,17 @@ export function RescuerAssignmentCard({
           </View>
           <TouchableOpacity
             onPress={() => Linking.openURL(`tel:${report.contact_phone}`)}
-            className="px-3 py-1 rounded-lg bg-green-700"
+            className="px-4 py-3.5 rounded-lg bg-green-700"
           >
             <Text className="text-white text-xs font-bold">
               {isBangla ? 'কল' : 'Call'}
             </Text>
           </TouchableOpacity>
         </View>
+      )}
+
+      {isOffered && (
+        <Text className="text-xs text-gray-600 mb-3">{t('dash-work:rescuer.offers.hint')}</Text>
       )}
 
       {/* Action Buttons */}
@@ -158,7 +162,7 @@ export function RescuerAssignmentCard({
             <TouchableOpacity
               onPress={() => setIsDeclineModalOpen(true)}
               disabled={isSubmitting}
-              className="px-4 py-2 rounded-xl bg-gray-100 border border-gray-300"
+              className="px-4 py-3.5 rounded-xl bg-gray-100 border border-gray-300"
             >
               <Text className="text-gray-700 text-xs font-semibold">
                 ✕ {isBangla ? 'প্রত্যাখ্যান' : 'Decline'}
@@ -168,7 +172,7 @@ export function RescuerAssignmentCard({
             <TouchableOpacity
               onPress={() => onRespond(assignment.id, true)}
               disabled={isSubmitting}
-              className="px-4 py-2 rounded-xl bg-primary"
+              className="px-4 py-3.5 rounded-xl bg-primary"
             >
               {isSubmitting ? (
                 <ActivityIndicator color="#FFFFFF" size="small" />
@@ -184,7 +188,7 @@ export function RescuerAssignmentCard({
         {isAccepted && onViewCase && (
           <TouchableOpacity
             onPress={() => onViewCase(rescueCase.id)}
-            className="px-4 py-2 rounded-xl bg-primary"
+            className="px-4 py-3.5 rounded-xl bg-primary"
           >
             <Text className="text-white text-xs font-bold">
               📋 {isBangla ? 'কেস পেজে যান' : 'Go to Case Page'}
@@ -242,6 +246,7 @@ export function RescuerAssignmentCard({
                 placeholder={isBangla ? 'কারণ লিখুন...' : 'Enter reason...'}
                 value={customReason}
                 onChangeText={setCustomReason}
+                maxLength={500}
                 className="border border-gray-300 rounded-lg p-2 text-xs text-gray-900 bg-gray-50 mb-3"
               />
             )}
@@ -249,7 +254,7 @@ export function RescuerAssignmentCard({
             <View className="flex-row justify-end gap-2 mt-2">
               <TouchableOpacity
                 onPress={() => setIsDeclineModalOpen(false)}
-                className="px-4 py-2 rounded-lg bg-gray-100"
+                className="px-4 py-3.5 rounded-lg bg-gray-100"
               >
                 <Text className="text-xs font-semibold text-gray-700">
                   {isBangla ? 'বাতিল' : 'Cancel'}
@@ -257,7 +262,7 @@ export function RescuerAssignmentCard({
               </TouchableOpacity>
               <TouchableOpacity
                 onPress={handleConfirmDecline}
-                className="px-4 py-2 rounded-lg bg-red-600"
+                className="px-4 py-3.5 rounded-lg bg-red-600"
               >
                 <Text className="text-xs font-bold text-white">
                   {isBangla ? 'প্রত্যাখ্যান নিশ্চিত' : 'Confirm'}

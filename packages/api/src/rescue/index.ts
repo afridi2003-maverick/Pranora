@@ -170,13 +170,15 @@ export async function createAnimalReport(
   return data as unknown as AnimalReportRow;
 }
 
-/** Fetch reports submitted by the current user */
+/** Reports this person sent. Rescuers and admins can also read other people's, so filter. */
 export async function getMyReports(
-  client: TypedSupabaseClient
+  client: TypedSupabaseClient,
+  reporterId: string
 ): Promise<AnimalReportRow[]> {
   const { data, error } = await client
     .from('animal_reports')
     .select('*')
+    .eq('reporter_id', reporterId)
     .order('created_at', { ascending: false });
 
   if (error) throw error;

@@ -1,562 +1,98 @@
-import React, { useState, useEffect } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, ActivityIndicator } from '../theme/primitives';
-import { useLocale } from '@pranora/i18n';
-import { AppBottomSheet, AppButton, AppTextField } from '../../components/ui';
-import {
-  listUserBookings,
-  cancelBooking,
-  rescheduleBooking,
-  checkCancellationCutoff,
-  CANCELLATION_REASONS,
-  type BookingDetails,
-} from '@pranora/api';
+import React, { useState } from 'react';
+import { FlatList, Pressable, Text, View } from 'react-native';
+import { useRouter } from 'expo-router';
+import { formatNumber, useLocale } from '@pranora/i18n';
+import { listUserBookings, type BookingDetails } from '@pranora/api';
+import { LoadGate } from '../../components/LoadGate';
+import { AppCard, AppStateView } from '../../components/ui';
+import { useLiveData } from '../../hooks/useLiveData';
+import { formatVisitTime } from '../../lib/booking';
+import { SAMPLE_BOOKINGS } from '../../lib/samples';
+import { useTheme } from '../../theme/ThemeProvider';
+import { BookingStatusChip } from './BookingStatusChip';
 
-const STATUS_COLORS: Record<string, string> = {
-  pending: '#f59e0b',
-  confirmed: '#10b981',
-  in_progress: '#3b82f6',
-  completed: '#6b7280',
-  cancelled_by_owner: '#ef4444',
-  cancelled_by_provider: '#ef4444',
-  no_show: '#ef4444',
-  expired: '#9ca3af',
-};
-
-function formatDateTime(isoString?: string | null): string {
-  if (!isoString) return '—';
-  try {
-    return new Date(isoString).toLocaleString('en-GB', {
-      day: '2-digit',
-      month: 'short',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    });
-  } catch {
-    return isoString;
-  }
-}
-
-const MOCK_BOOKINGS: BookingDetails[] = [
-  {
-    id: 'mock-1',
-    code: 'PRN-24K7Q9',
-    ownerId: 'user-1',
-    petId: 'pet-1',
-    locationId: 'loc-dhaka-mirpur',
-    vetId: null,
-    providerServiceId: 'svc-1',
-    type: 'slot',
-    status: 'confirmed',
-    startsAt: new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString(),
-    endsAt: null,
-    serialNo: null,
-    addressId: null,
-    problemNote: 'Routine check-up & vaccination',
-    attachments: [],
-    price: 500,
-    paymentMethod: 'cash',
-    paymentStatus: 'pending',
-    cancelReason: null,
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
-  },
-  {
-    id: 'mock-2',
-    code: 'PRN-99A1B2',
-    ownerId: 'user-1',
-    petId: 'pet-2',
-    locationId: 'loc-dhaka-dhanmondi',
-    vetId: null,
-    providerServiceId: 'svc-2',
-    type: 'slot',
-    status: 'pending',
-    startsAt: new Date(Date.now() + 50 * 60 * 1000).toISOString(),
-    endsAt: null,
-    serialNo: null,
-    addressId: null,
-    problemNote: 'Skin itchiness',
-    attachments: [],
-    price: 600,
-    paymentMethod: 'cash',
-    paymentStatus: 'pending',
-    cancelReason: null,
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
-  },
-];
-
-type BookingTab = 'upcoming' | 'past';
+const isUpcoming = (booking: BookingDetails) => ['pending', 'confirmed', 'in_progress'].includes(booking.status);
 
 export function MyBookingsScreen() {
-  const { t, isBangla } = useLocale();
-  const [tab, setTab] = useState<BookingTab>('upcoming');
-  const [bookings, setBookings] = useState<BookingDetails[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { t, locale, isBangla } = useLocale();
+  const { colors, spacing, radius, typography } = useTheme();
+  const router = useRouter();
+  const [tab, setTab] = useState<'upcoming' | 'past'>('upcoming');
+  const [bookings, state] = useLiveData<BookingDetails[]>((client) => listUserBookings(client), {
+    empty: [],
+    sample: SAMPLE_BOOKINGS,
+  });
 
-  // Cancel Modal State (APT-3)
-  const [cancelTargetBooking, setCancelTargetBooking] = useState<BookingDetails | null>(null);
-  const [cancelReason, setCancelReason] = useState<string>(CANCELLATION_REASONS[0]);
-  const [cancelNote, setCancelNote] = useState<string>('');
-  const [cancelling, setCancelling] = useState(false);
-
-  // Reschedule Modal State (APT-3)
-  const [rescheduleTargetBooking, setRescheduleTargetBooking] = useState<BookingDetails | null>(null);
-  const [newOffsetDays, setNewOffsetDays] = useState<number>(1);
-  const [newHour, setNewHour] = useState<number>(10);
-  const [rescheduleReason, setRescheduleReason] = useState<string>('');
-  const [rescheduling, setRescheduling] = useState(false);
-
-  useEffect(() => {
-    let isMounted = true;
-    async function fetchBookings() {
-      setLoading(true);
-      try {
-        const data = await listUserBookings(null as any);
-        if (isMounted) setBookings(data.length > 0 ? data : MOCK_BOOKINGS);
-      } catch {
-        if (isMounted) setBookings(MOCK_BOOKINGS);
-      } finally {
-        if (isMounted) setLoading(false);
-      }
-    }
-    fetchBookings();
-    return () => {
-      isMounted = false;
-    };
-  }, []);
-
-  const handleConfirmCancel = async () => {
-    if (!cancelTargetBooking) return;
-    setCancelling(true);
-
-    const fullReason = cancelNote.trim() ? `${cancelReason}: ${cancelNote.trim()}` : cancelReason;
-
-    try {
-      await cancelBooking(null as any, {
-        bookingId: cancelTargetBooking.id,
-        reason: fullReason,
-      });
-
-      setBookings((prev) =>
-        prev.map((b) =>
-          b.id === cancelTargetBooking.id
-            ? { ...b, status: 'cancelled_by_owner', cancelReason: fullReason }
-            : b
-        )
-      );
-      setCancelTargetBooking(null);
-      setCancelNote('');
-    } catch {
-      // optimistic
-      setBookings((prev) =>
-        prev.map((b) =>
-          b.id === cancelTargetBooking.id
-            ? { ...b, status: 'cancelled_by_owner', cancelReason: fullReason }
-            : b
-        )
-      );
-      setCancelTargetBooking(null);
-    } finally {
-      setCancelling(false);
-    }
-  };
-
-  const handleConfirmReschedule = async () => {
-    if (!rescheduleTargetBooking) return;
-    setRescheduling(true);
-
-    const targetDate = new Date();
-    targetDate.setDate(targetDate.getDate() + newOffsetDays);
-    targetDate.setHours(newHour, 0, 0, 0);
-    const newStartsAt = targetDate.toISOString();
-
-    try {
-      await rescheduleBooking(null as any, {
-        bookingId: rescheduleTargetBooking.id,
-        startsAt: newStartsAt,
-        reason: rescheduleReason.trim() || undefined,
-      });
-
-      setBookings((prev) =>
-        prev.map((b) =>
-          b.id === rescheduleTargetBooking.id
-            ? { ...b, startsAt: newStartsAt, status: 'pending' }
-            : b
-        )
-      );
-      setRescheduleTargetBooking(null);
-      setRescheduleReason('');
-    } catch {
-      // optimistic
-      setBookings((prev) =>
-        prev.map((b) =>
-          b.id === rescheduleTargetBooking.id
-            ? { ...b, startsAt: newStartsAt, status: 'pending' }
-            : b
-        )
-      );
-      setRescheduleTargetBooking(null);
-    } finally {
-      setRescheduling(false);
-    }
-  };
-
-  const upcoming = bookings.filter((b) =>
-    ['pending', 'confirmed', 'in_progress'].includes(b.status)
-  );
-  const past = bookings.filter((b) =>
-    ['completed', 'cancelled_by_owner', 'cancelled_by_provider', 'no_show', 'expired'].includes(
-      b.status
-    )
-  );
-  const displayed = tab === 'upcoming' ? upcoming : past;
-
-  const statusLabel = (status: string) => {
-    const map: Record<string, string> = {
-      pending: t('booking.status.pending'),
-      confirmed: t('booking.status.confirmed'),
-      in_progress: t('booking.status.inProgress'),
-      completed: t('booking.status.completed'),
-      cancelled_by_owner: t('booking.status.cancelledByOwner'),
-      cancelled_by_provider: t('booking.status.cancelledByProvider'),
-      no_show: t('booking.status.noShow'),
-      expired: t('booking.status.expired'),
-    };
-    return map[status] ?? status;
+  // The list comes newest first. For coming visits the nearest one matters most.
+  const lists = {
+    upcoming: bookings.filter(isUpcoming).reverse(),
+    past: bookings.filter((booking) => !isUpcoming(booking)),
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: '#f9fafb' }}>
-      {/* Header */}
-      <View style={{ padding: 16, borderBottomWidth: 1, borderBottomColor: '#e5e7eb', backgroundColor: '#ffffff' }}>
-        <Text style={{ fontSize: 20, fontWeight: 'bold', color: '#111827' }}>
-          {t('booking.myBookings')}
-        </Text>
-        <Text style={{ fontSize: 11, color: '#6b7280', marginTop: 2 }}>
-          {isBangla ? 'কাট-অফ: ২ ঘণ্টা আগে পর্যন্ত বাতিল/পরিবর্তন সম্ভব' : 'Cut-off: modify until 2h before visit (APT-3)'}
-        </Text>
-
-        {/* Tab switch */}
-        <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
-          <TouchableOpacity
-            style={{
-              paddingVertical: 6,
-              paddingHorizontal: 16,
-              borderRadius: 20,
-              backgroundColor: tab === 'upcoming' ? '#10b981' : '#f3f4f6',
-            }}
-            onPress={() => setTab('upcoming')}
-          >
-            <Text style={{ fontSize: 13, fontWeight: 'bold', color: tab === 'upcoming' ? '#ffffff' : '#4b5563' }}>
-              {t('booking.upcoming')} ({upcoming.length})
-            </Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={{
-              paddingVertical: 6,
-              paddingHorizontal: 16,
-              borderRadius: 20,
-              backgroundColor: tab === 'past' ? '#10b981' : '#f3f4f6',
-            }}
-            onPress={() => setTab('past')}
-          >
-            <Text style={{ fontSize: 13, fontWeight: 'bold', color: tab === 'past' ? '#ffffff' : '#4b5563' }}>
-              {t('booking.past')} ({past.length})
-            </Text>
-          </TouchableOpacity>
+    <LoadGate state={state}>
+      <View style={{ flex: 1, backgroundColor: colors.bg }}>
+        <View style={{ flexDirection: 'row', gap: spacing.sm, padding: spacing.lg, paddingBottom: 0 }}>
+          {(['upcoming', 'past'] as const).map((value) => {
+            const isActive = tab === value;
+            return (
+              <Pressable
+                key={value}
+                onPress={() => setTab(value)}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: isActive }}
+                style={{
+                  minHeight: 48,
+                  justifyContent: 'center',
+                  paddingHorizontal: spacing.lg,
+                  borderRadius: radius.pill,
+                  backgroundColor: isActive ? colors.accent : colors.elevated,
+                }}
+              >
+                <Text style={{ ...typography.body, fontWeight: '700', color: isActive ? colors.accentText : colors.text }}>
+                  {t(`booking:${value}`)} ({formatNumber(lists[value].length, locale)})
+                </Text>
+              </Pressable>
+            );
+          })}
         </View>
-      </View>
 
-      {/* List */}
-      {loading ? (
-        <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
-          <ActivityIndicator color="#10b981" />
-        </View>
-      ) : (
-        <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
-          {displayed.length === 0 ? (
-            <View style={{ paddingVertical: 40, alignItems: 'center' }}>
-              <Text style={{ color: '#6b7280', fontSize: 14 }}>
-                {t('booking.noBookings')}
-              </Text>
-            </View>
-          ) : (
-            displayed.map((booking) => {
-              const cutoff = checkCancellationCutoff(booking.startsAt, 2);
-              const isUpcomingActive = tab === 'upcoming' && ['pending', 'confirmed'].includes(booking.status);
-
-              return (
-                <View
-                  key={booking.id}
-                  style={{
-                    backgroundColor: '#ffffff',
-                    borderRadius: 12,
-                    padding: 16,
-                    marginBottom: 12,
-                    borderWidth: 1,
-                    borderColor: '#e5e7eb',
-                  }}
-                >
-                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
-                    <View style={{ flex: 1 }}>
-                      <Text style={{ fontSize: 11, color: '#6b7280' }}>
-                        {t('booking.summary.clinic')} • {booking.locationId}
-                      </Text>
-                      <Text style={{ fontSize: 15, fontWeight: 'bold', color: '#111827', marginTop: 2 }}>
-                        {booking.code}
-                      </Text>
-                    </View>
-                    <View
-                      style={{
-                        paddingHorizontal: 8,
-                        paddingVertical: 3,
-                        borderRadius: 12,
-                        backgroundColor: (STATUS_COLORS[booking.status] ?? '#6b7280') + '20',
-                      }}
-                    >
-                      <Text
-                        style={{
-                          fontSize: 11,
-                          fontWeight: 'bold',
-                          color: STATUS_COLORS[booking.status] ?? '#6b7280',
-                        }}
-                      >
-                        {statusLabel(booking.status)}
-                      </Text>
-                    </View>
-                  </View>
-
-                  <View style={{ marginTop: 8, gap: 3 }}>
-                    <Text style={{ fontSize: 12, color: '#374151' }}>
-                      <Text style={{ fontWeight: '600' }}>{t('booking.summary.date')}: </Text>
-                      {formatDateTime(booking.startsAt)}
-                    </Text>
-                    {booking.type === 'serial' && booking.serialNo != null && (
-                      <Text style={{ fontSize: 12, color: '#374151' }}>
-                        <Text style={{ fontWeight: '600' }}>{t('booking.summary.serial')}: </Text>
-                        #{booking.serialNo}
-                      </Text>
-                    )}
-                    {booking.price != null && (
-                      <Text style={{ fontSize: 12, color: '#374151' }}>
-                        <Text style={{ fontWeight: '600' }}>{t('booking.payment.fee')}: </Text>
-                        ৳{booking.price}
-                      </Text>
-                    )}
-                  </View>
-
-                  {/* Cutoff status & actions */}
-                  {isUpcomingActive && (
-                    <View style={{ marginTop: 12, paddingTop: 10, borderTopWidth: 1, borderTopColor: '#f3f4f6' }}>
-                      {cutoff.canModify ? (
-                        <View style={{ gap: 8 }}>
-                          <Text style={{ fontSize: 11, color: '#059669', fontWeight: '500' }}>
-                            ⏱ {isBangla
-                              ? `পরিবর্তনের সময় বাকি: ${cutoff.formattedRemaining}`
-                              : `${cutoff.formattedRemaining} left to modify`}
-                          </Text>
-                          <View style={{ flexDirection: 'row', gap: 8 }}>
-                            <TouchableOpacity
-                              onPress={() => setRescheduleTargetBooking(booking)}
-                              style={{ paddingVertical: 6, paddingHorizontal: 12, borderRadius: 6, borderWidth: 1, borderColor: '#d1d5db' }}
-                            >
-                              <Text style={{ fontSize: 11, fontWeight: 'bold', color: '#374151' }}>
-                                {t('booking.reschedule.label')}
-                              </Text>
-                            </TouchableOpacity>
-                            <TouchableOpacity
-                              onPress={() => setCancelTargetBooking(booking)}
-                              style={{ paddingVertical: 6, paddingHorizontal: 12, borderRadius: 6, backgroundColor: '#fee2e2' }}
-                            >
-                              <Text style={{ fontSize: 11, fontWeight: 'bold', color: '#dc2626' }}>
-                                {t('booking.cancel.label')}
-                              </Text>
-                            </TouchableOpacity>
-                          </View>
-                        </View>
-                      ) : (
-                        <View style={{ backgroundColor: '#fffbeb', padding: 8, borderRadius: 6 }}>
-                          <Text style={{ fontSize: 11, color: '#d97706', fontWeight: '500' }}>
-                            ⚠️ {isBangla ? 'কাট-অফ সময় পার হয়েছে (২ ঘণ্টার কম সময় বাকি)' : 'Cut-off passed (< 2h). Please contact clinic.'}
-                          </Text>
-                        </View>
-                      )}
-                    </View>
-                  )}
+        <FlatList
+          data={lists[tab]}
+          keyExtractor={(booking) => booking.id}
+          refreshing={state.refreshing}
+          onRefresh={state.refresh}
+          contentContainerStyle={{ padding: spacing.lg, gap: spacing.md, flexGrow: 1 }}
+          ListEmptyComponent={
+            <AppStateView
+              icon="calendar"
+              title={t('booking:noBookings')}
+              actionTitle={t('booking:actions.chooseClinic')}
+              onAction={() => router.navigate('/clinics' as never)}
+            />
+          }
+          renderItem={({ item }) => {
+            const service = (isBangla && item.serviceNameBn) || item.serviceNameEn;
+            const about = [item.petName, service].filter(Boolean).join(' · ');
+            return (
+              <AppCard
+                onPress={() => router.push(`/bookings/${item.id}` as never)}
+                accessibilityLabel={t('booking:details.open', { code: item.code })}
+              >
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: spacing.sm }}>
+                  <Text style={{ ...typography.body, flex: 1, fontWeight: '700', color: colors.text }}>
+                    {(isBangla && item.clinicNameBn) || item.clinicNameEn || t('booking:summary.clinic')}
+                  </Text>
+                  <BookingStatusChip status={item.status} />
                 </View>
-              );
-            })
-          )}
-        </ScrollView>
-      )}
-
-      {/* Cancel Bottom Sheet (APT-3) */}
-      <AppBottomSheet
-        visible={Boolean(cancelTargetBooking)}
-        onClose={() => setCancelTargetBooking(null)}
-        title={t('booking.cancel.label')}
-        subtitle={isBangla ? 'বুকিং বাতিলের কারণ নির্বাচন করুন:' : 'Select reason for cancellation:'}
-      >
-        <View style={{ gap: 8 }}>
-          {CANCELLATION_REASONS.slice(0, 4).map((r) => {
-            const active = cancelReason === r;
-            return (
-              <TouchableOpacity
-                key={r}
-                onPress={() => setCancelReason(r)}
-                style={{
-                  minHeight: 44,
-                  justifyContent: 'center',
-                  paddingHorizontal: 14,
-                  paddingVertical: 10,
-                  borderRadius: 12,
-                  borderWidth: 1,
-                  borderColor: active ? '#2F6B45' : '#D1D5DB',
-                  backgroundColor: active ? '#E4EFE6' : '#FFFFFF',
-                }}
-              >
-                <Text
-                  style={{
-                    fontSize: 13,
-                    color: active ? '#2F6B45' : '#374151',
-                    fontWeight: active ? '700' : '500',
-                  }}
-                >
-                  {r}
-                </Text>
-              </TouchableOpacity>
+                <Text style={{ ...typography.body, color: colors.text }}>{formatVisitTime(item.startsAt, locale)}</Text>
+                {!!about && <Text style={{ ...typography.body, color: colors.textMuted }}>{about}</Text>}
+                <Text style={{ ...typography.caption, color: colors.textMuted }}>{item.code}</Text>
+              </AppCard>
             );
-          })}
-        </View>
-
-        <AppTextField
-          placeholder={isBangla ? 'অতিরিক্ত বিবরণ লিখুন...' : 'Additional note...'}
-          value={cancelNote}
-          onChangeText={setCancelNote}
-          multiline
-          numberOfLines={2}
+          }}
         />
-
-        <View style={{ flexDirection: 'row', gap: 10 }}>
-          <View style={{ flex: 1 }}>
-            <AppButton
-              title={isBangla ? 'ফিরে যান' : 'Back'}
-              onPress={() => setCancelTargetBooking(null)}
-              variant="outline"
-              fullWidth
-            />
-          </View>
-          <View style={{ flex: 1 }}>
-            <AppButton
-              title={isBangla ? 'বাতিল নিশ্চিত করুন' : 'Confirm Cancel'}
-              onPress={handleConfirmCancel}
-              loading={cancelling}
-              variant="danger"
-              fullWidth
-            />
-          </View>
-        </View>
-      </AppBottomSheet>
-
-      {/* Reschedule Bottom Sheet (APT-3) */}
-      <AppBottomSheet
-        visible={Boolean(rescheduleTargetBooking)}
-        onClose={() => setRescheduleTargetBooking(null)}
-        title={t('booking.reschedule.title')}
-        subtitle={isBangla ? 'নতুন দিন ও সময় নির্বাচন করুন:' : 'Select new day & time slot:'}
-      >
-        <View style={{ flexDirection: 'row', gap: 8 }}>
-          {[1, 2, 3].map((days) => {
-            const active = newOffsetDays === days;
-            return (
-              <TouchableOpacity
-                key={days}
-                onPress={() => setNewOffsetDays(days)}
-                style={{
-                  flex: 1,
-                  minHeight: 44,
-                  justifyContent: 'center',
-                  padding: 10,
-                  borderRadius: 12,
-                  borderWidth: 1,
-                  alignItems: 'center',
-                  borderColor: active ? '#2F6B45' : '#D1D5DB',
-                  backgroundColor: active ? '#E4EFE6' : '#FFFFFF',
-                }}
-              >
-                <Text
-                  style={{
-                    fontSize: 12,
-                    fontWeight: '700',
-                    color: active ? '#2F6B45' : '#374151',
-                  }}
-                >
-                  {days === 1 ? (isBangla ? 'আগামীকাল' : 'Tomorrow') : `+${days} days`}
-                </Text>
-              </TouchableOpacity>
-            );
-          })}
-        </View>
-
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-          {[10, 11, 14, 16].map((hr) => {
-            const active = newHour === hr;
-            return (
-              <TouchableOpacity
-                key={hr}
-                onPress={() => setNewHour(hr)}
-                style={{
-                  minHeight: 44,
-                  justifyContent: 'center',
-                  paddingVertical: 8,
-                  paddingHorizontal: 14,
-                  borderRadius: 999,
-                  borderWidth: 1,
-                  borderColor: active ? '#2F6B45' : '#D1D5DB',
-                  backgroundColor: active ? '#E4EFE6' : '#FFFFFF',
-                }}
-              >
-                <Text
-                  style={{
-                    fontSize: 12.5,
-                    color: active ? '#2F6B45' : '#374151',
-                    fontWeight: active ? '700' : '500',
-                  }}
-                >
-                  {hr > 12 ? `${hr - 12}:00 PM` : `${hr}:00 AM`}
-                </Text>
-              </TouchableOpacity>
-            );
-          })}
-        </View>
-
-        <AppTextField
-          placeholder={isBangla ? 'কারণ লিখুন (ঐচ্ছিক)...' : 'Reason (optional)...'}
-          value={rescheduleReason}
-          onChangeText={setRescheduleReason}
-        />
-
-        <View style={{ flexDirection: 'row', gap: 10 }}>
-          <View style={{ flex: 1 }}>
-            <AppButton
-              title={isBangla ? 'বাতিল' : 'Cancel'}
-              onPress={() => setRescheduleTargetBooking(null)}
-              variant="outline"
-              fullWidth
-            />
-          </View>
-          <View style={{ flex: 1 }}>
-            <AppButton
-              title={isBangla ? 'নিশ্চিত করুন' : 'Confirm'}
-              onPress={handleConfirmReschedule}
-              loading={rescheduling}
-              variant="primary"
-              fullWidth
-            />
-          </View>
-        </View>
-      </AppBottomSheet>
-    </View>
+      </View>
+    </LoadGate>
   );
 }

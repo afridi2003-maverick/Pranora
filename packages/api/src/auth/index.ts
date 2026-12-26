@@ -338,7 +338,7 @@ export async function requestRole(
   userId: string,
   role: UserRole,
   licenceNumber?: string
-): Promise<{ success: boolean; error?: string }> {
+): Promise<{ success: boolean; error?: string; code?: string }> {
   const { error } = await client.from('user_roles').insert({
     user_id: userId,
     role,
@@ -347,7 +347,7 @@ export async function requestRole(
   });
 
   if (error) {
-    return { success: false, error: error.message };
+    return { success: false, error: error.message, code: error.code };
   }
 
   return { success: true };
@@ -358,12 +358,14 @@ export async function reapplyForRole(
   client: TypedSupabaseClient,
   role: UserRole,
   licenceNumber?: string
-): Promise<{ success: boolean; error?: string }> {
+): Promise<{ success: boolean; error?: string; code?: string }> {
   const { error } = await client.rpc('reapply_for_role', {
     p_role: role,
     p_licence_number: licenceNumber || null,
   });
-  return error ? { success: false, error: error.message } : { success: true };
+  return error
+    ? { success: false, error: error.message, code: error.code }
+    : { success: true };
 }
 
 export type EmailVerificationPurpose =

@@ -19,6 +19,8 @@ insert into public.user_roles (user_id, role, status) values
   ('af000000-0000-0000-0000-000000000002', 'shelter', 'suspended'),
   ('af000000-0000-0000-0000-000000000004', 'admin', 'verified');
 
+update public.user_roles set review_note = 'Old reason' where user_id = 'af000000-0000-0000-0000-000000000002' and role = 'rescuer';
+
 insert into public.vets (id, user_id, full_name_en, bvc_reg_no)
   values ('af100000-0000-0000-0000-000000000001', 'af000000-0000-0000-0000-000000000001', 'Dr Test', 'BVC-TEST-1');
 insert into public.pets (id, owner_id, name, species)
@@ -78,6 +80,11 @@ select is_empty($$ select user_id from public.user_roles where user_id <> auth.u
 select pg_temp.act_as('af000000-0000-0000-0000-000000000004');
 select isnt_empty($$ select id from storage.objects where bucket_id = 'documents' $$, 'an admin reads the document');
 select is((select licence_number from public.user_roles where user_id = 'af000000-0000-0000-0000-000000000003' and role = 'vet'), 'BVC-22', 'an admin sees the number');
+
+update public.user_roles set status = 'rejected' where user_id = 'af000000-0000-0000-0000-000000000002' and role = 'rescuer';
+reset role;
+select is((select count(*)::int from public.notifications where user_id = 'af000000-0000-0000-0000-000000000002'), 1, 'one decision sends one notice');
+select is((select review_note from public.user_roles where user_id = 'af000000-0000-0000-0000-000000000002' and role = 'rescuer'), null, 'the old reason is gone after applying again');
 
 -- ---------- Signed out ----------
 select set_config('request.jwt.claims', '', true), set_config('request.jwt.claim.sub', '', true), set_config('role', 'anon', true);

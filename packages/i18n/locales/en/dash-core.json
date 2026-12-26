@@ -31,6 +31,47 @@
     "openConsumer": "Open my dashboard",
     "requestRole": "Request a role"
   },
+  "requests": {
+    "title": "Work with Pranora",
+    "text": "Apply to rescue animals, or register your clinic, shop or service.",
+    "loading": "Loading your roles…",
+    "state": {
+      "verified": "Active",
+      "pending": "Under review",
+      "rejected": "Not active"
+    },
+    "about": {
+      "rescuer": "Go to injured animals near you and take care of rescue cases.",
+      "doctor": "Manage appointments, prescriptions and online visits.",
+      "vendor": "Sell pet food and supplies and manage orders.",
+      "provider": "Offer grooming, boarding, training or other services.",
+      "shelter": "Shelter rescued animals and find them a home."
+    },
+    "pendingText": "Our team is checking your request. You will get a notification when it is decided.",
+    "rejectedText": "This role is not active. Contact us if you think this is a mistake.",
+    "open": "Open dashboard",
+    "apply": "Apply",
+    "register": "Register",
+    "confirmTitle": "Apply to be a rescuer?",
+    "confirmText": "Our team will see your name and phone number and may call you before approving. Rescue cases open to you after approval.",
+    "send": "Send request",
+    "cancel": "Cancel",
+    "sent": "Your request was sent",
+    "failed": "Your request was not sent. Check your internet connection and try again.",
+    "number": {
+      "vet": "BVC registration number",
+      "rescuer": "National ID number (optional)",
+      "business": "Registration or trade licence number (optional)",
+      "help": "Only you and the admins can see it.",
+      "invalid": "Enter a number of 3 to 40 characters."
+    },
+    "hintTitle": "Are you a rescuer, vet, shelter or shop?",
+    "hintText": "Apply for a role to get a dashboard for your work.",
+    "again": "Apply again",
+    "confirmOther": "Your application goes to an admin. We may contact you on the phone number in your profile to check it.",
+    "againText": "See your notifications for the reason, then correct it and apply again.",
+    "registerClinic": "Register a clinic"
+  },
   "groups": {
     "pets": "My animals",
     "orders": "Bookings and orders",
@@ -53,55 +94,5 @@
     "title": "Try a demo",
     "note": "Sample data only. No account needed.",
     "started": "Demo opened with sample data"
-  },
-  "apply": {
-    "title": "Your roles",
-    "intro": "One account can hold several roles. An admin checks every application.",
-    "roles": {
-      "owner": {
-        "name": "Pet owner",
-        "text": "Pet profiles, vaccines, bookings and shopping."
-      },
-      "rescuer": {
-        "name": "Rescuer",
-        "text": "Take calls for injured animals near you."
-      },
-      "vet": {
-        "name": "Veterinarian",
-        "text": "See patients, write prescriptions and give online consultations."
-      },
-      "shelter": {
-        "name": "Shelter",
-        "text": "House rescued animals and manage adoption applications."
-      },
-      "provider": {
-        "name": "Clinic, pet shop or other service",
-        "text": "Take bookings, sell products, or offer grooming and other services."
-      }
-    },
-    "status": {
-      "verified": "Active",
-      "pending": "Being reviewed",
-      "rejected": "Not approved",
-      "suspended": "Suspended"
-    },
-    "contact": "See your notifications for the reason, then correct it and apply again.",
-    "apply": "Apply",
-    "register": "Register",
-    "confirm": "Your application goes to an admin. We may contact you on the phone number in your profile to check it.",
-    "send": "Send application",
-    "cancel": "Go back",
-    "sent": "Application sent. You will get a notification when it is decided.",
-    "hintTitle": "Are you a rescuer, vet, shelter or shop?",
-    "hintText": "Apply for a role to get a dashboard for your work.",
-    "suspendedText": "This role is suspended. Contact us to get it back.",
-    "again": "Apply again",
-    "number": {
-      "vet": "BVC registration number",
-      "rescuer": "National ID number (optional)",
-      "business": "Registration or trade licence number (optional)",
-      "help": "Only you and the admins can see it.",
-      "invalid": "Enter a number of 3 to 40 characters."
-    }
   }
 }

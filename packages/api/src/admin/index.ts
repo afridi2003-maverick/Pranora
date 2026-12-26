@@ -242,31 +242,13 @@ export async function getPendingVerificationCount(
 // Mutations
 // ─────────────────────────────────────────────
 
-const ROLE_LABEL_BN: Record<VerifiableRole, string> = {
-  rescuer: 'উদ্ধারকারী',
-  shelter: 'আশ্রয়কেন্দ্র পরিচালক',
-  vet: 'পশু চিকিৎসক',
-  provider: 'সেবাদাতা',
-  adoption_lister: 'দত্তক তালিকাকারী',
-};
-
-const ROLE_LABEL_EN: Record<VerifiableRole, string> = {
-  rescuer: 'Rescuer',
-  shelter: 'Shelter Manager',
-  vet: 'Veterinarian',
-  provider: 'Service Provider',
-  adoption_lister: 'Adoption Lister',
-};
-
 /**
  * Approve or reject a role verification request (admin only).
- * Sends an in-app notification to the user. The database lets only the service role send one, so
- * the server passes its own client as `noticeClient`.
+ * The database notifies the person, with the reason when there is one.
  */
 export async function verifyRoleRequest(
   client: TypedSupabaseClient,
-  params: VerifyRoleParams,
-  noticeClient: TypedSupabaseClient = client
+  params: VerifyRoleParams
 ): Promise<void> {
   const { userId, role, action, adminId } = params;
   const reason = params.note?.trim();
@@ -278,46 +260,17 @@ export async function verifyRoleRequest(
       status: newStatus,
       verified_by: adminId,
       verified_at: new Date().toISOString(),
+      ...(reason ? { review_note: reason } : {}),
     })
     .eq('user_id', userId)
     .eq('role', role);
 
   if (error) throw error;
-
-  const isApproved = action === 'approve';
-  const roleBn = ROLE_LABEL_BN[role];
-  const roleEn = ROLE_LABEL_EN[role];
-
-  // The decision is already saved, so a failed notice is only logged
-  await notify(noticeClient, {
-    userId,
-    templateKey: 'role_verified',
-    data: {
-      role,
-      status: newStatus,
-      title_bn: isApproved
-        ? `${roleBn} ভেরিফিকেশন অনুমোদিত`
-        : `${roleBn} ভেরিফিকেশন প্রত্যাখ্যাত`,
-      title_en: isApproved
-        ? `${roleEn} Verification Approved`
-        : `${roleEn} Verification Rejected`,
-      body_bn: isApproved
-        ? `অভিনন্দন! আপনার ${roleBn} ভূমিকা প্রশাসক কর্তৃক যাচাই করা হয়েছে।`
-        : reason
-          ? `আপনার ${roleBn} ভেরিফিকেশন অনুরোধ প্রত্যাখ্যাত হয়েছে। কারণ: ${reason}`
-          : `আপনার ${roleBn} ভেরিফিকেশন অনুরোধ প্রত্যাখ্যাত হয়েছে। আরও তথ্যের জন্য যোগাযোগ করুন।`,
-      body_en: isApproved
-        ? `Congratulations! Your ${roleEn} role has been verified by an admin.`
-        : reason
-          ? `Your ${roleEn} verification request was rejected. Reason: ${reason}`
-          : `Your ${roleEn} verification request was rejected. Please contact support for more info.`,
-    },
-    channels: ['in_app'],
-  }).catch((err) => console.error('Verification notice was not sent', err));
 }
 
 /**
  * Approve or reject a provider's overall verification status (admin only).
+ * The database notifies its owner.
  */
 export async function verifyProvider(
   client: TypedSupabaseClient,
@@ -326,15 +279,13 @@ export async function verifyProvider(
   const { providerId, action, adminId } = params;
   const newStatus: VerificationStatus = action === 'approve' ? 'verified' : 'rejected';
 
-  const { data: provider, error } = await client
+  const { error } = await client
     .from('providers')
     .update({
       verification: newStatus,
       verified_at: action === 'approve' ? new Date().toISOString() : null,
     })
-    .eq('id', providerId)
-    .select('owner_user_id, name_en, name_bn')
-    .single();
+    .eq('id', providerId);
 
   if (error) throw error;
 
@@ -344,35 +295,11 @@ export async function verifyProvider(
     .update({ status: newStatus, reviewed_by: adminId })
     .eq('provider_id', providerId)
     .in('status', ['pending', 'draft']);
-
-  if (provider?.owner_user_id) {
-    const nameEn = provider.name_en ?? provider.name_bn ?? 'Provider';
-    const nameBn = provider.name_bn ?? provider.name_en ?? 'প্রোভাইডার';
-    notify(client, {
-      userId: provider.owner_user_id,
-      templateKey: 'role_verified',
-      data: {
-        title_bn: action === 'approve'
-          ? `${nameBn} যাচাই সম্পন্ন`
-          : `${nameBn} যাচাই প্রত্যাখ্যাত`,
-        title_en: action === 'approve'
-          ? `${nameEn} Verified`
-          : `${nameEn} Verification Rejected`,
-        body_bn: action === 'approve'
-          ? 'আপনার প্রতিষ্ঠান Pranora-তে যাচাইকৃত হিসেবে তালিকাভুক্ত হয়েছে।'
-          : 'আপনার প্রতিষ্ঠানের যাচাই অনুরোধ প্রত্যাখ্যাত হয়েছে।',
-        body_en: action === 'approve'
-          ? 'Your institution is now listed as verified on Pranora.'
-          : 'Your institution verification request was rejected. Contact support for details.',
-      },
-      channels: ['in_app'],
-    }).catch((err) => console.error('Verification notice was not sent', err));
-  }
 }
 
 /**
- * Update status of a single provider document (admin only). A rejection tells the owner why, with
- * `noticeClient` as in `verifyRoleRequest`.
+ * Update status of a single provider document (admin only). A rejection tells the owner why. The
+ * database lets only the service role send a notice, so the server passes it as `noticeClient`.
  */
 export async function verifyProviderDocument(
   client: TypedSupabaseClient,

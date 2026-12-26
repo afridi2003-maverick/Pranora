@@ -43,6 +43,8 @@ export function PetForm({
   const filteredBreeds = breeds.filter((b) => b.species === species);
 
   const handleSave = async () => {
+    // An estimated birthday stays one until someone types a new date
+    const birthApprox = Boolean(initialValues?.birth_approx) && dob === initialValues?.date_of_birth;
     const payloadToValidate = {
       ...(isEdit && { id: initialValues!.id }),
       name,
@@ -51,7 +53,7 @@ export function PetForm({
       breed_other: breedOther || null,
       gender,
       date_of_birth: dob || null,
-      birth_approx: false,
+      birth_approx: birthApprox,
       weight_kg: weightKg ? parseFloat(weightKg) : null,
       color: color || null,
       microchip_no: microchip || null,
@@ -78,7 +80,7 @@ export function PetForm({
       breed_other: breedOther || null,
       gender,
       date_of_birth: dob || null,
-      birth_approx: false,
+      birth_approx: birthApprox,
       weight_kg: weightKg ? parseFloat(weightKg) : null,
       color: color || null,
       microchip_no: microchip || null,

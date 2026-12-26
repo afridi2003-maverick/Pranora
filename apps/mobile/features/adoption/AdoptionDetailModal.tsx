@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
-import { Modal, Image } from 'react-native';
+import { Modal } from 'react-native';
 import { View, Text, ScrollView, TouchableOpacity } from '../theme/primitives';
 import { useLocale } from '@pranora/i18n';
 import type { AdoptionListingRow } from '@pranora/api';
 import type { ListingReportReason } from '@pranora/validation';
-import { DISTRICT_MAP } from './mockData';
-import { formatAge } from './AdoptionCard';
+import { useSession } from '../../hooks/useSession';
+import { ListingPhoto, useListingText } from './common';
 import { ReportListingModal } from './ReportListingModal';
 
 interface AdoptionDetailModalProps {
@@ -31,41 +31,32 @@ export function AdoptionDetailModal({
   isSaved = false,
   onReport,
 }: AdoptionDetailModalProps) {
-  const { isBangla } = useLocale();
+  const { t, isBangla } = useLocale();
+  const { user } = useSession();
+  const text = useListingText();
   const [isReportOpen, setIsReportOpen] = useState(false);
 
   if (!listing) return null;
 
-  const title = isBangla
-    ? listing.title_bn || listing.title_en || 'প্রাণী'
-    : listing.title_en || listing.title_bn || 'Animal';
-
+  const isOwn = listing.posted_by === user?.id;
+  const canApply = listing.status === 'available' && !isOwn;
   const description = isBangla
     ? listing.description_bn || listing.description_en
     : listing.description_en || listing.description_bn;
 
-  const district = DISTRICT_MAP[listing.district_id]
-    ? isBangla
-      ? DISTRICT_MAP[listing.district_id]?.bn
-      : DISTRICT_MAP[listing.district_id]?.en
-    : isBangla
-    ? 'বাংলাদেশ'
-    : 'Bangladesh';
-
-  const photo = listing.photos[0] || 'https://images.unsplash.com/photo-1543466835-00a7907e9de1?w=800';
-
   return (
-    <>
     <Modal visible={visible} animationType="slide" transparent={false} onRequestClose={onClose}>
       <View className="flex-1 bg-white">
         {/* Header Bar */}
         <View className="flex-row items-center justify-between p-4 border-b border-gray-200 bg-gray-50">
           <Text className="text-base font-bold text-gray-900 flex-1 mr-2" numberOfLines={1}>
-            {title}
+            {text.title(listing)}
           </Text>
           <TouchableOpacity
             onPress={onClose}
-            className="w-8 h-8 rounded-full bg-gray-200 items-center justify-center"
+            accessibilityRole="button"
+            accessibilityLabel={t('common:actions.close')}
+            className="w-12 h-12 rounded-full bg-gray-200 items-center justify-center"
           >
             <Text className="text-gray-700 font-bold text-sm">✕</Text>
           </TouchableOpacity>
@@ -74,7 +65,7 @@ export function AdoptionDetailModal({
         <ScrollView className="flex-1 p-4" showsVerticalScrollIndicator={false}>
           {/* Photo */}
           <View className="relative w-full h-56 rounded-2xl overflow-hidden bg-gray-100 mb-4">
-            <Image source={{ uri: photo }} className="w-full h-full" resizeMode="cover" />
+            <ListingPhoto photos={listing.photos} style={{ width: '100%', height: '100%' }} />
             <View className="absolute top-3 left-3 flex-row gap-2">
               {listing.status === 'available' ? (
                 <View className="px-3 py-1 rounded-full bg-green-600">
@@ -96,25 +87,21 @@ export function AdoptionDetailModal({
           <View className="flex-row flex-wrap p-3 rounded-xl bg-gray-50 border border-gray-200 mb-4">
             <View className="w-1/2 mb-2">
               <Text className="text-[11px] text-gray-500">{isBangla ? 'প্রজাতি' : 'Species'}</Text>
-              <Text className="text-xs font-bold text-gray-900 capitalize">{listing.species}</Text>
+              <Text className="text-xs font-bold text-gray-900 capitalize">{text.species(listing.species)}</Text>
             </View>
             <View className="w-1/2 mb-2">
               <Text className="text-[11px] text-gray-500">{isBangla ? 'বয়স' : 'Age'}</Text>
-              <Text className="text-xs font-bold text-gray-900">{formatAge(listing.age_months, isBangla)}</Text>
+              <Text className="text-xs font-bold text-gray-900">{text.age(listing.age_months)}</Text>
             </View>
             <View className="w-1/2">
               <Text className="text-[11px] text-gray-500">{isBangla ? 'লিঙ্গ' : 'Gender'}</Text>
               <Text className="text-xs font-bold text-gray-900">
-                {listing.gender === 'male'
-                  ? isBangla ? 'পুরুষ ♂' : 'Male ♂'
-                  : listing.gender === 'female'
-                  ? isBangla ? 'স্ত্রী ♀' : 'Female ♀'
-                  : isBangla ? 'অজানা' : 'Unknown'}
+                {text.gender(listing.gender)}
               </Text>
             </View>
             <View className="w-1/2">
               <Text className="text-[11px] text-gray-500">{isBangla ? 'এলাকা' : 'Area'}</Text>
-              <Text className="text-xs font-bold text-gray-900">{district}</Text>
+              <Text className="text-xs font-bold text-gray-900">{text.district(listing.district_id)}</Text>
             </View>
           </View>
 
@@ -122,7 +109,7 @@ export function AdoptionDetailModal({
           <View className="flex-row flex-wrap gap-2 mb-4">
             <View className="px-3 py-1 rounded-full bg-green-50 border border-green-200">
               <Text className="text-xs font-semibold text-green-800">
-                💉 {isBangla ? 'টিকা' : 'Vaccine'}: {listing.is_vaccinated ? (isBangla ? 'হ্যাঁ' : 'Yes') : (isBangla ? 'প্রক্রিয়াধীন' : 'Pending')}
+                💉 {isBangla ? 'টিকা' : 'Vaccine'}: {listing.is_vaccinated ? (isBangla ? 'হ্যাঁ' : 'Yes') : (isBangla ? 'না' : 'No')}
               </Text>
             </View>
             <View className="px-3 py-1 rounded-full bg-gray-100 border border-gray-200">
@@ -140,7 +127,7 @@ export function AdoptionDetailModal({
           </View>
 
           {/* Description */}
-          {description && (
+          {!!description && (
             <View className="mb-5">
               <Text className="text-sm font-bold text-gray-900 mb-1">
                 {isBangla ? 'বিবরণ ও স্বভাব' : 'About this Animal'}
@@ -162,7 +149,7 @@ export function AdoptionDetailModal({
 
           {/* Action Button */}
           <View className="flex-row gap-2 mb-2">
-            {onApply && (
+            {onApply && canApply && (
               <TouchableOpacity
                 onPress={() => onApply(listing)}
                 className="flex-1 py-3.5 rounded-xl bg-primary items-center"
@@ -188,12 +175,11 @@ export function AdoptionDetailModal({
             )}
           </View>
           <Text className="text-[11px] text-gray-400 text-center mb-6">
-            {isBangla
-              ? 'আবেদনের জন্য লগইন প্রয়োজন। সিদ্ধান্ত সর্বদা মানুষ দ্বারা যাচাই করা হয়।'
-              : 'Requires login to apply. Review decisions are always made by humans.'}
+            {t(isOwn ? 'adoption:listing.own' : canApply ? 'adoption:listing.humanDecides' : 'adoption:listing.unavailable')}
           </Text>
 
           {/* Report Button */}
+          {onReport && !isOwn && (
           <TouchableOpacity
             onPress={() => setIsReportOpen(true)}
             className="items-center justify-center flex-row gap-1.5 py-2 mb-6"
@@ -203,16 +189,15 @@ export function AdoptionDetailModal({
               🚩 {isBangla ? 'বিজ্ঞাপনটি রিপোর্ট করুন' : 'Report this listing'}
             </Text>
           </TouchableOpacity>
+          )}
         </ScrollView>
       </View>
-    </Modal>
-
     <ReportListingModal
       listing={listing}
       visible={isReportOpen}
       onClose={() => setIsReportOpen(false)}
       onReport={onReport}
     />
-    </>
+    </Modal>
   );
 }

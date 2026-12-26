@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Image, Modal } from 'react-native';
 import { View, Text, ScrollView, TouchableOpacity } from '../theme/primitives';
-import { useLocale } from '@pranora/i18n';
+import { formatDateTime, useLocale } from '@pranora/i18n';
 import type { RescueCaseUpdateRow } from '@pranora/api';
 
 interface CaseUpdateTimelineProps {
@@ -9,7 +9,7 @@ interface CaseUpdateTimelineProps {
 }
 
 export function CaseUpdateTimeline({ updates }: CaseUpdateTimelineProps) {
-  const { isBangla } = useLocale();
+  const { t, locale, isBangla } = useLocale();
   const [selectedPhoto, setSelectedPhoto] = useState<string | null>(null);
 
   if (updates.length === 0) {
@@ -36,7 +36,7 @@ export function CaseUpdateTimeline({ updates }: CaseUpdateTimelineProps) {
                 <Text className="font-bold text-xs text-gray-900">
                   {upd.author_name || (isBangla ? 'উদ্ধারকারী' : 'Rescuer')}
                 </Text>
-                {upd.author_role && (
+                {!!upd.author_role && (
                   <View className="px-2 py-0.5 rounded-full bg-gray-100">
                     <Text className="text-[10px] text-gray-600 capitalize">
                       {upd.author_role}
@@ -46,27 +46,24 @@ export function CaseUpdateTimeline({ updates }: CaseUpdateTimelineProps) {
               </View>
 
               <Text className="text-[10px] text-gray-400">
-                {new Date(upd.created_at).toLocaleTimeString(isBangla ? 'bn-BD' : 'en-US', {
-                  hour: '2-digit',
-                  minute: '2-digit',
-                })}
+                {formatDateTime(upd.created_at, locale)}
               </Text>
             </View>
 
-            {upd.status && (
+            {!!upd.status && (
               <View className="flex-row items-center gap-1 mb-1.5">
                 <Text className="text-[11px] text-gray-500">
                   {isBangla ? 'অবস্থা:' : 'Status:'}
                 </Text>
                 <View className="px-2 py-0.5 rounded-full bg-green-50 border border-green-200">
                   <Text className="text-[10px] font-semibold text-green-800">
-                    {upd.status}
+                    {t(`dash-consumer:reports.status.${upd.status}`)}
                   </Text>
                 </View>
               </View>
             )}
 
-            {upd.note && (
+            {!!upd.note && (
               <Text className="text-xs text-gray-800 leading-4 mb-2">
                 {upd.note}
               </Text>

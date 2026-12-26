@@ -135,6 +135,7 @@ create table user_roles (
   verified_by uuid references profiles(id),
   verified_at timestamptz,
   licence_number text check (char_length(licence_number) between 3 and 40),   -- BVC, NID or trade licence
+  review_note text,                  -- reason given by the admin, shown in the notice
   created_at timestamptz not null default now(),
   primary key (user_id, role)
 );
@@ -181,7 +182,7 @@ create table pets (
   allergies text,
   public_qr_slug text unique,        -- for lost-pet QR ID card
   rescue_case_id uuid,               -- FK to rescue_cases(id), added in §4.10; same profile for life (PET-5)
-  deleted_at timestamptz,
+  deleted_at timestamptz,            -- set when the owner deletes the pet; only they can still read it
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -774,6 +775,35 @@ create table notifications (
   created_at timestamptz not null default now()
 );
 
+-- Written by triggers: role and provider reviews, booking confirmed, booking cancelled by the provider.
+-- send_booking_reminders() adds the 24 h and 1 h appointment reminders (service role only).
+
+-- Browser push. A trigger on notifications fills push_queue; the send-push function empties it.
+create table push_devices (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references profiles(id) on delete cascade,
+  endpoint text not null unique,     -- only the browsers' own push services
+  p256dh text not null,
+  auth_key text not null,
+  created_at timestamptz not null default now()
+);
+
+create table push_settings (         -- no row means everything is on
+  user_id uuid primary key references profiles(id) on delete cascade,
+  reminders boolean not null default true,
+  nearby boolean not null default true,
+  announcements boolean not null default true
+);
+
+create table push_queue (            -- server only
+  notification_id uuid references notifications(id) on delete cascade,
+  device_id uuid references push_devices(id) on delete cascade,
+  attempts smallint not null default 0,
+  next_try_at timestamptz not null default now(),
+  expires_at timestamptz not null,
+  primary key (notification_id, device_id)
+);
+
 create table app_config (
   key text primary key,              -- emergency_hotlines, min_app_version, rescue_escalation_minutes ...
   value jsonb not null
@@ -1145,7 +1175,8 @@ Human reviewer approves or rejects an adoption application (critical path).
   - On approve:
     - Sets application status to `'approved'`.
     - Sets listing status to `'reserved'`.
-    - Automatically creates/updates the single handover record in `adoption_handovers`.
+    - Creates the single handover record in `adoption_handovers`.
+    - Refused when the listing already has a handover, or is not `available` or `reserved`.
   - On reject: sets application status to `'rejected'`.
 
 #### 2. `confirm_handover(p_handover_id uuid)`

@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useState } from 'react';
-import { useRouter } from 'next/navigation';
 import { formatNumber, useLocale } from '@pranora/i18n';
 import { Button, Card, Input, Textarea, ProgressBar, Check } from '@pranora/ui';
 import { registerShelter, storeDocuments } from '@pranora/api';
@@ -22,7 +21,6 @@ const ALL_SPECIES = [
 ] as const;
 
 export function ShelterOnboarding() {
-  const router = useRouter();
   const { t, locale } = useLocale();
   const isBn = locale === 'bn';
   const { supabase, isLive, needsSignIn } = useSession();
@@ -113,7 +111,8 @@ export function ShelterOnboarding() {
           <div className="pt-4 flex justify-center gap-4">
             <Button
               variant="primary"
-              onClick={() => router.push(`/${locale}/shelter/dashboard`)}
+              // Loads the page anew, so the role that registering just added is known
+              onClick={() => window.location.assign(`/${locale}/shelter/dashboard`)}
             >
               {isBn ? 'শেল্টার ড্যাশবোর্ডে যান' : 'Go to Shelter Dashboard'}
             </Button>

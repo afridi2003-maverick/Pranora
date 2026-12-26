@@ -9,7 +9,8 @@
       "clear": "Clear Filters"
     },
     "empty": "No animals available for adoption right now",
-    "loginForMore": "Log in to see more details"
+    "loginForMore": "Log in to see more details",
+    "anyDistrict": "All districts"
   },
   "listing": {
     "create": "Create Listing",
@@ -34,7 +35,11 @@
     },
     "verifiedOnly": "Only verified shelters and approved individuals may create listings",
     "humanDecides": "Decisions are always made by humans",
-    "unavailable": "This animal is no longer available for adoption."
+    "unavailable": "This animal is no longer available for adoption.",
+    "untitled": "No title",
+    "noDistrict": "District not known",
+    "own": "This is your own listing.",
+    "closed": "This listing is no longer shown"
   },
   "application": {
     "apply": "Apply to Adopt",
@@ -60,14 +65,19 @@
       "own_flat": "Own Flat",
       "rented_flat": "Rented Flat",
       "other": "Other"
-    }
+    },
+    "withdraw": "Withdraw",
+    "withdrawTitle": "Withdraw this application?",
+    "withdrawText": "The person giving the animal will no longer consider it. You cannot apply for this animal again later.",
+    "already": "You have already applied for this animal."
   },
   "handover": {
     "title": "Adoption Handover",
     "confirm": "Confirm Handover",
     "profileTransferred": "Profile transferred to new owner",
     "oneHandoverOnly": "Only one handover per listing",
-    "none": "No handover was found for this adoption."
+    "none": "No handover was found for this adoption.",
+    "noName": "No name given"
   },
   "review": {
     "title": "Adoption Applications Review",
@@ -102,21 +112,56 @@
     "deciding": "Processing decision...",
     "successApproved": "Application approved successfully! Handover initiated.",
     "successRejected": "Application rejected.",
-    "empty": "No adoption applications found."
+    "empty": "No adoption applications found.",
+    "open": "Review",
+    "promised": "Someone else has already been approved for this animal."
   },
   "followup": {
-    "none": "No follow-up was found for this adoption."
+    "none": "No follow-up was found for this adoption.",
+    "choose": "Choose how the animal is doing.",
+    "waiting": "The new owner has not answered yet.",
+    "openMap": "Open the map"
   },
   "create": {
     "notApproved": "Only verified shelters and approved listers can post animals. Ask for approval from your profile.",
     "noPets": "Add the animal to your pet profiles first, then list it here.",
-    "addPet": "Add a pet"
+    "addPet": "Add a pet",
+    "pending": "Your approval is still being checked. You can list animals here once it is done.",
+    "listerNote": "You can list animals for adoption.",
+    "as": {
+      "shelter": "Verified shelter",
+      "adoption_lister": "Approved person",
+      "admin": "Admin"
+    },
+    "photoNote": "The photo from the pet profile is used. The app cannot add new photos yet."
   },
   "validation": {
     "district_required": "Choose a district.",
     "invalid_listing_id": "This listing is not valid.",
     "invalid_pet_id": "Choose a pet.",
     "reason_too_long": "Please make this shorter.",
-    "reason_too_short": "Please write a little more."
+    "reason_too_short": "Please write a little more.",
+    "title_required": "Write a title in Bangla or English."
+  },
+  "age": {
+    "unknown": "Age not known",
+    "months": "{{months}} mo",
+    "years": "{{years}} yr",
+    "both": "{{years}} yr {{months}} mo"
+  },
+  "matches": {
+    "any": "Any",
+    "set": "Set what you are looking for",
+    "edit": "Change what you are looking for",
+    "scored": "Sorted by how well each animal fits what you are looking for.",
+    "unscored": "Tell us what you are looking for to sort by fit. The newest are shown first for now.",
+    "age": {
+      "baby": "Baby (under 6 mo)",
+      "young": "Young (6 mo to 2 yr)",
+      "adult": "Adult (2 to 8 yr)",
+      "senior": "Senior (over 8 yr)"
+    },
+    "vaccinated": "Must be vaccinated",
+    "neutered": "Must be neutered"
   }
 }

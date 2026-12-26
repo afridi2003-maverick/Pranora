@@ -29,15 +29,3 @@ export const formatDateTime = (iso: string | null | undefined, isBangla: boolean
         timeZone: DHAKA,
       })
     : '—';
-
-/** Turns a database error into a key under `booking:errors`. */
-export function bookingErrorKey(err: unknown, fallback = 'bookingFailed'): string {
-  const message = err instanceof Error ? err.message : '';
-  if (/not available|no longer available|already booked|serials for this session/i.test(message)) return 'slotTaken';
-  if (/closed on the selected date/i.test(message)) return 'closed';
-  if (/not accepting bookings/i.test(message)) return 'notAccepting';
-  if (/suspended or blocked/i.test(message)) return 'blocked';
-  if (/cut-?off/i.test(message)) return 'cutoffPassed';
-  if (/authentication required|permission denied|jwt/i.test(message)) return 'signIn';
-  return fallback;
-}

@@ -6,7 +6,14 @@ import { useLocale } from '@pranora/i18n';
 import { Button } from '@pranora/ui';
 import { useDashboardAccess } from '../../hooks/useDashboardAccess';
 import { useSession } from '../../hooks/useSession';
-import { canOpenDashboard, dashboardHref, type DashboardRole } from '../../lib/dashboardRoles';
+import {
+  APPLY_PATH,
+  canOpenDashboard,
+  canOpenWorkPage,
+  dashboardHref,
+  type DashboardKey,
+  type DashboardRole,
+} from '../../lib/dashboardRoles';
 import { SignInNotice } from '../SignInNotice';
 
 const linkClass =
@@ -19,15 +26,47 @@ const linkClass =
  * This only decides what is shown. The data itself is protected by the database rules.
  */
 export function RoleGate({ role, children }: { role: DashboardRole; children: React.ReactNode }) {
+  const { access } = useDashboardAccess();
+  return (
+    <Gate roles={[role]} canOpen={canOpenDashboard(access, role)}>
+      {children}
+    </Gate>
+  );
+}
+
+/** The same for a work page that several dashboards share, also while a request is being checked. */
+export function WorkPageGate({
+  roles,
+  children,
+}: {
+  roles: readonly DashboardKey[];
+  children: React.ReactNode;
+}) {
+  const { access } = useDashboardAccess();
+  return (
+    <Gate roles={roles} canOpen={canOpenWorkPage(access, roles)}>
+      {children}
+    </Gate>
+  );
+}
+
+function Gate({
+  roles,
+  canOpen,
+  children,
+}: {
+  roles: readonly DashboardKey[];
+  canOpen: boolean;
+  children: React.ReactNode;
+}) {
   const { t, locale } = useLocale();
   const { refreshSession } = useSession();
   const { status, access } = useDashboardAccess();
 
-  if (status === 'ready' && canOpenDashboard(access, role)) return <>{children}</>;
+  if (status === 'ready' && canOpen) return <>{children}</>;
 
   if (status === 'loading') return <DashboardLoading />;
 
-  const roleName = t(`dash-core:roles.${role}`);
   if (status === 'signedOut') {
     return (
       <Message title={t('dash-core:gate.signedOutTitle')}>
@@ -45,12 +84,12 @@ export function RoleGate({ role, children }: { role: DashboardRole; children: Re
     );
   }
 
-  const state = access.pending.includes(role)
-    ? 'pending'
-    : access.rejected.includes(role)
-      ? 'rejected'
-      : 'noRole';
-  const canRequest = state === 'noRole' && role !== 'admin' && role !== 'superadmin';
+  const pending = roles.find((key) => access.pending.includes(key));
+  const rejected = roles.find((key) => access.rejected.includes(key));
+  const state = pending ? 'pending' : rejected ? 'rejected' : 'noRole';
+  const role = pending ?? rejected ?? roles[0]!;
+  const roleName = t(`dash-core:roles.${role}`);
+  const applyPath = state === 'noRole' ? APPLY_PATH[role] : undefined;
   return (
     <Message
       title={t(`dash-core:gate.${state}Title`)}
@@ -60,8 +99,8 @@ export function RoleGate({ role, children }: { role: DashboardRole; children: Re
         <Link href={dashboardHref(locale, 'consumer')} className={linkClass}>
           {t('dash-core:gate.openConsumer')}
         </Link>
-        {canRequest && (
-          <Link href={`/${locale}/onboarding/roles`} className={linkClass}>
+        {applyPath && (
+          <Link href={`/${locale}${applyPath}`} className={linkClass}>
             {t('dash-core:gate.requestRole')}
           </Link>
         )}

@@ -21,8 +21,13 @@ export function signupHref(locale: string, next?: string): string {
   return withNext(`/${locale}/signup`, next);
 }
 
+/** Sends people on to the dashboard of their role. */
+export function dashboardPath(locale: string): string {
+  return `/${locale}/dashboard`;
+}
+
 /** Where to go once signed in: the page the visitor came from, otherwise their dashboard. */
 export function afterSignInPath(locale: string): string {
   const next = new URLSearchParams(window.location.search).get('next');
-  return safeNextPath(next, `/${locale}/dashboard`);
+  return safeNextPath(next, dashboardPath(locale));
 }

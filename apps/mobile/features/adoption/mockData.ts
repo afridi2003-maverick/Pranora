@@ -1,9 +1,15 @@
-import type {
-  AdoptionListingRow,
-  AdoptionApplicationWithListing,
-  AdoptionHandoverRow,
-  AdoptionFollowupRow,
+import {
+  DISTRICTS,
+  type AdoptionApplicationWithListing,
+  type AdoptionListingRow,
+  type EligiblePetItem,
+  type FollowupDetails,
+  type HandoverDetails,
 } from '@pranora/api';
+
+// Shown only when no Supabase project is set up.
+
+const districtOf = (nameEn: string) => DISTRICTS.find((d) => d.nameEn === nameEn)!.id;
 
 export const MOCK_ADOPTION_LISTINGS: AdoptionListingRow[] = [
   {
@@ -26,8 +32,8 @@ export const MOCK_ADOPTION_LISTINGS: AdoptionListingRow[] = [
     ],
     is_vaccinated: true,
     is_neutered: false,
-    district_id: 1, // Dhaka
-    upazila_id: 101, // Dhanmondi
+    district_id: districtOf('Dhaka'),
+    upazila_id: null,
     status: 'available',
     created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 2).toISOString(),
     updated_at: new Date(Date.now() - 1000 * 60 * 60 * 12).toISOString(),
@@ -52,8 +58,8 @@ export const MOCK_ADOPTION_LISTINGS: AdoptionListingRow[] = [
     ],
     is_vaccinated: true,
     is_neutered: true,
-    district_id: 1, // Dhaka
-    upazila_id: 102, // Uttara
+    district_id: districtOf('Dhaka'),
+    upazila_id: null,
     status: 'available',
     created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 5).toISOString(),
     updated_at: new Date(Date.now() - 1000 * 60 * 60 * 24).toISOString(),
@@ -77,7 +83,7 @@ export const MOCK_ADOPTION_LISTINGS: AdoptionListingRow[] = [
     ],
     is_vaccinated: true,
     is_neutered: true,
-    district_id: 2, // Chattogram
+    district_id: districtOf('Chattogram'),
     upazila_id: null,
     status: 'available',
     created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 7).toISOString(),
@@ -102,8 +108,8 @@ export const MOCK_ADOPTION_LISTINGS: AdoptionListingRow[] = [
     ],
     is_vaccinated: true,
     is_neutered: false,
-    district_id: 1, // Dhaka
-    upazila_id: 103, // Mirpur
+    district_id: districtOf('Dhaka'),
+    upazila_id: null,
     status: 'reserved',
     created_at: new Date(Date.now() - 1000 * 60 * 60 * 36).toISOString(),
     updated_at: new Date(Date.now() - 1000 * 60 * 60 * 4).toISOString(),
@@ -127,7 +133,7 @@ export const MOCK_ADOPTION_LISTINGS: AdoptionListingRow[] = [
     ],
     is_vaccinated: false,
     is_neutered: false,
-    district_id: 6, // Sylhet
+    district_id: districtOf('Sylhet'),
     upazila_id: null,
     status: 'available',
     created_at: new Date(Date.now() - 1000 * 60 * 60 * 72).toISOString(),
@@ -152,7 +158,7 @@ export const MOCK_ADOPTION_LISTINGS: AdoptionListingRow[] = [
     ],
     is_vaccinated: true,
     is_neutered: true,
-    district_id: 3, // Rajshahi
+    district_id: districtOf('Rajshahi'),
     upazila_id: null,
     status: 'available',
     created_at: new Date(Date.now() - 1000 * 60 * 60 * 120).toISOString(),
@@ -160,33 +166,7 @@ export const MOCK_ADOPTION_LISTINGS: AdoptionListingRow[] = [
   },
 ];
 
-export const DISTRICT_MAP: Record<number, { bn: string; en: string }> = {
-  1: { bn: 'ঢাকা', en: 'Dhaka' },
-  2: { bn: 'চট্টগ্রাম', en: 'Chattogram' },
-  3: { bn: 'রাজশাহী', en: 'Rajshahi' },
-  4: { bn: 'খুলনা', en: 'Khulna' },
-  5: { bn: 'বরিশাল', en: 'Barishal' },
-  6: { bn: 'সিলেট', en: 'Sylhet' },
-  7: { bn: 'রংপুর', en: 'Rangpur' },
-  8: { bn: 'ময়মনসিংহ', en: 'Mymensingh' },
-};
-
-export interface EligiblePetForAdoption {
-  id: string;
-  name: string;
-  species: 'dog' | 'cat' | 'bird' | 'rabbit' | 'other';
-  gender: 'male' | 'female' | 'unknown';
-  date_of_birth: string | null;
-  age_months: number;
-  breed_name?: string | null;
-  photo_url: string | null;
-  is_vaccinated: boolean;
-  is_neutered: boolean;
-  shelter_id?: string | null;
-  has_active_listing: boolean;
-}
-
-export const MOCK_ELIGIBLE_PETS: EligiblePetForAdoption[] = [
+export const MOCK_ELIGIBLE_PETS: EligiblePetItem[] = [
   {
     id: 'pet-user-101',
     name: 'লাকি (Lucky)',
@@ -196,7 +176,6 @@ export const MOCK_ELIGIBLE_PETS: EligiblePetForAdoption[] = [
     age_months: 8,
     breed_name: 'দেশি কুকুর / Deshi',
     photo_url: 'https://images.unsplash.com/photo-1543466835-00a7907e9de1?w=800',
-    is_vaccinated: true,
     is_neutered: false,
     has_active_listing: false,
   },
@@ -209,7 +188,6 @@ export const MOCK_ELIGIBLE_PETS: EligiblePetForAdoption[] = [
     age_months: 12,
     breed_name: 'দেশি বিড়াল / Domestic Short Hair',
     photo_url: 'https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?w=800',
-    is_vaccinated: true,
     is_neutered: true,
     has_active_listing: false,
   },
@@ -222,7 +200,6 @@ export const MOCK_ELIGIBLE_PETS: EligiblePetForAdoption[] = [
     age_months: 5,
     breed_name: 'ডাচ র্যাবিট / Dutch Rabbit',
     photo_url: 'https://images.unsplash.com/photo-1585110396000-c9ffd4e4b308?w=800',
-    is_vaccinated: false,
     is_neutered: false,
     has_active_listing: false,
   },
@@ -285,15 +262,7 @@ export const MOCK_MY_APPLICATIONS: AdoptionApplicationWithListing[] = [
   },
 ];
 
-export interface HandoverFullDetails {
-  handover: AdoptionHandoverRow;
-  listing: AdoptionListingRow;
-  petName: string;
-  giverName: string;
-  adopterName: string;
-}
-
-export const MOCK_HANDOVERS: Record<string, HandoverFullDetails> = {
+export const MOCK_HANDOVERS: Record<string, HandoverDetails> = {
   'hnd-001': {
     handover: {
       id: 'hnd-001',
@@ -332,7 +301,7 @@ export const MOCK_HANDOVERS: Record<string, HandoverFullDetails> = {
   },
 };
 
-export function findHandoverByIdOrListing(idOrListingId: string): HandoverFullDetails | undefined {
+export function findHandoverByIdOrListing(idOrListingId: string): HandoverDetails | undefined {
   if (MOCK_HANDOVERS[idOrListingId]) {
     return MOCK_HANDOVERS[idOrListingId];
   }
@@ -344,14 +313,7 @@ export function findHandoverByIdOrListing(idOrListingId: string): HandoverFullDe
   );
 }
 
-export interface FollowupWithHandover {
-  followup: AdoptionFollowupRow;
-  handover: AdoptionHandoverRow;
-  listing: AdoptionListingRow;
-  petName: string;
-}
-
-export const MOCK_ADOPTION_FOLLOWUPS: Record<string, FollowupWithHandover> = {
+export const MOCK_ADOPTION_FOLLOWUPS: Record<string, FollowupDetails> = {
   'flw-001': {
     followup: {
       id: 'flw-001',
@@ -399,21 +361,14 @@ export const MOCK_ADOPTION_FOLLOWUPS: Record<string, FollowupWithHandover> = {
   },
 };
 
-export function findFollowupById(followupId: string): FollowupWithHandover | undefined {
+export function findFollowupById(followupId: string): FollowupDetails | undefined {
   return MOCK_ADOPTION_FOLLOWUPS[followupId];
 }
 
-export function getFollowupsForHandover(handoverId: string): FollowupWithHandover[] {
+export function getFollowupsForHandover(handoverId: string): FollowupDetails[] {
   return Object.values(MOCK_ADOPTION_FOLLOWUPS).filter(
     (f) => f.followup.handover_id === handoverId
   );
 }
 
 export const MOCK_SAVED_LISTING_IDS: string[] = ['adp-001', 'adp-003'];
-
-export function isListingFavorited(listingId: string): boolean {
-  return MOCK_SAVED_LISTING_IDS.includes(listingId);
-}
-
-
-

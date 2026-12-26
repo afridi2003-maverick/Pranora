@@ -5,7 +5,7 @@
  * FlatList of upcoming reminders, add via bottom sheet, swipe-to-delete / mark-done.
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { Modal, Alert, StyleSheet } from 'react-native';
 import {
   View,
@@ -17,56 +17,20 @@ import {
   ScrollView,
 } from '../features/theme/primitives';
 import { formatDateTime, formatNumber, useLocale } from '@pranora/i18n';
-import { listMyPets, type ReminderItem, type ReminderType, type CreateReminderParams } from '@pranora/api';
-
-// ── Mock Data ─────────────────────────────────────────────────────────────────
-
-const MOCK_PETS = [
-  { id: 'pet-1', name: 'Milo', species: 'dog' },
-  { id: 'pet-2', name: 'Luna', species: 'cat' },
-];
-
-const INITIAL_REMINDERS: ReminderItem[] = [
-  {
-    id: 'rem-1',
-    petId: 'pet-1',
-    ownerId: 'user-1',
-    type: 'vaccine',
-    title: 'Rabies booster due',
-    remindAt: new Date(Date.now() + 1000 * 60 * 60 * 24 * 2).toISOString(),
-    repeatDays: 365,
-    vaccinationId: null,
-    isDone: false,
-    lastSentAt: null,
-    createdAt: new Date().toISOString(),
-  },
-  {
-    id: 'rem-2',
-    petId: 'pet-2',
-    ownerId: 'user-1',
-    type: 'deworming',
-    title: 'Monthly deworming',
-    remindAt: new Date(Date.now() + 1000 * 60 * 60 * 24 * 5).toISOString(),
-    repeatDays: 30,
-    vaccinationId: null,
-    isDone: false,
-    lastSentAt: null,
-    createdAt: new Date().toISOString(),
-  },
-  {
-    id: 'rem-3',
-    petId: 'pet-1',
-    ownerId: 'user-1',
-    type: 'checkup',
-    title: 'Annual wellness check',
-    remindAt: new Date(Date.now() + 1000 * 60 * 60 * 24 * 10).toISOString(),
-    repeatDays: null,
-    vaccinationId: null,
-    isDone: false,
-    lastSentAt: null,
-    createdAt: new Date().toISOString(),
-  },
-];
+import {
+  createReminder,
+  deleteReminder,
+  listReminders,
+  markReminderDone,
+  type CreateReminderParams,
+  type PetRow,
+  type ReminderItem,
+  type ReminderType,
+} from '@pranora/api';
+import { LoadGate } from '../components/LoadGate';
+import { useLiveData, type LiveState } from '../hooks/useLiveData';
+import { useMyPets } from '../hooks/useMyPets';
+import { SAMPLE_REMINDERS } from '../lib/samples';
 
 const REMINDER_TYPES: ReminderType[] = [
   'vaccine', 'deworming', 'flea_tick', 'medicine', 'grooming', 'checkup', 'custom',
@@ -92,45 +56,60 @@ function daysUntil(iso: string): number {
 // ── Add Reminder Bottom Sheet ─────────────────────────────────────────────────
 
 interface AddReminderSheetProps {
-  pets: Array<{ id: string; name: string; species: string }>;
+  pets: PetRow[];
   visible: boolean;
   onClose: () => void;
-  onAdd: (params: CreateReminderParams) => void;
+  onAdd: (params: CreateReminderParams) => Promise<{ error?: string }>;
   t: (key: string, params?: Record<string, string | number>) => string;
 }
 
 function AddReminderSheet({ pets, visible, onClose, onAdd, t }: AddReminderSheetProps) {
-  const [petId,      setPetId]      = useState(pets[0]?.id ?? 'pet-1');
+  const [petId,      setPetId]      = useState(pets[0]?.id ?? '');
   const [type,       setType]       = useState<ReminderType>('vaccine');
   const [title,      setTitle]      = useState('');
   const [date,       setDate]       = useState('');
   const [time,       setTime]       = useState('');
   const [repeat,     setRepeat]     = useState(false);
   const [repeatDays, setRepeatDays] = useState('');
+  const [isSaving,   setIsSaving]   = useState(false);
   const { isBangla } = useLocale();
 
   function reset() {
     setTitle(''); setDate(''); setTime('');
     setRepeat(false); setRepeatDays('');
-    setType('vaccine'); setPetId(pets[0]?.id ?? 'pet-1');
+    setType('vaccine'); setPetId(pets[0]?.id ?? '');
   }
 
-  function handleAdd() {
-    if (!title.trim() || !date || !time) {
-      Alert.alert(
-        isBangla ? 'তথ্য অসম্পূর্ণ' : 'Missing fields',
-        isBangla ? 'শিরোনাম, তারিখ ও সময় পূরণ করুন।' : 'Please fill in title, date, and time.'
-      );
+  async function handleAdd() {
+    if (isSaving) return;
+    const remindAt = new Date(`${date.trim()}T${time.trim()}`);
+    const days = repeat ? Number(repeatDays) : null;
+    if (!title.trim() || !date.trim() || !time.trim()) {
+      Alert.alert(t('health:reminders.form.missing'));
       return;
     }
-    const remindAt = new Date(`${date}T${time}`).toISOString();
-    onAdd({
+    if (Number.isNaN(remindAt.getTime()) || remindAt.getTime() <= Date.now()) {
+      Alert.alert(t('health:reminders.form.invalid_date'));
+      return;
+    }
+    if (days !== null && (!Number.isInteger(days) || days < 1)) {
+      Alert.alert(t('health:reminders.form.invalid_repeat'));
+      return;
+    }
+
+    setIsSaving(true);
+    const { error } = await onAdd({
       petId,
       type,
       title: title.trim(),
-      remindAt,
-      repeatDays: repeat && repeatDays ? parseInt(repeatDays, 10) : null,
+      remindAt: remindAt.toISOString(),
+      repeatDays: days,
     });
+    setIsSaving(false);
+    if (error) {
+      Alert.alert(error);
+      return;
+    }
     reset();
     onClose();
   }
@@ -236,7 +215,7 @@ function AddReminderSheet({ pets, visible, onClose, onAdd, t }: AddReminderSheet
               <TouchableOpacity style={styles.btnCancel} onPress={onClose}>
                 <Text style={styles.btnCancelText}>{t('common:actions.cancel')}</Text>
               </TouchableOpacity>
-              <TouchableOpacity style={styles.btnAdd} onPress={handleAdd}>
+              <TouchableOpacity style={[styles.btnAdd, isSaving && { opacity: 0.6 }]} onPress={handleAdd} disabled={isSaving}>
                 <Text style={styles.btnAddText}>{t('health:reminders.add_reminder')}</Text>
               </TouchableOpacity>
             </View>
@@ -261,6 +240,7 @@ function ReminderRow({ item, petName: name, t, onDone, onDelete }: ReminderRowPr
   const { locale, isBangla } = useLocale();
   const days = daysUntil(item.remindAt);
   const urgent = days <= 1;
+  const isOverdue = new Date(item.remindAt).getTime() < Date.now();
 
   return (
     <View style={[styles.row, urgent && styles.rowUrgent]}>
@@ -282,7 +262,9 @@ function ReminderRow({ item, petName: name, t, onDone, onDelete }: ReminderRowPr
         <Text style={[styles.rowDate, urgent && styles.rowDateUrgent]}>
           {formatDateTime(item.remindAt, locale)}
           {' — '}
-          {days <= 0
+          {isOverdue
+            ? t('health:reminders.overdue')
+            : days <= 0
             ? isBangla ? 'আজ!' : 'Today!'
             : days === 1
               ? isBangla ? 'আগামীকাল' : 'Tomorrow'
@@ -303,57 +285,19 @@ function ReminderRow({ item, petName: name, t, onDone, onDelete }: ReminderRowPr
 
 // ── Main Screen ───────────────────────────────────────────────────────────────
 
-export default function RemindersScreen({
-  initialPets,
-}: {
-  initialPets?: Array<{ id: string; name: string; species: string }>;
-} = {}) {
+export default function RemindersScreen() {
   const { t, isBangla } = useLocale();
-  const [pets, setPets] = useState(initialPets && initialPets.length > 0 ? initialPets : MOCK_PETS);
-  const [reminders, setReminders] = useState<ReminderItem[]>(INITIAL_REMINDERS);
+  const { pets, petsState } = useMyPets();
+  const [reminders, state] = useLiveData<ReminderItem[]>((client) => listReminders(client), {
+    empty: [],
+    sample: SAMPLE_REMINDERS,
+  });
   const [showSheet, setShowSheet] = useState(false);
 
-  useEffect(() => {
-    if (initialPets && initialPets.length > 0) return;
-    let mounted = true;
-    listMyPets(null as any)
-      .then((res) => {
-        if (mounted && res?.data && res.data.length > 0) {
-          setPets(res.data.map((p) => ({ id: p.id, name: p.name, species: p.species })));
-        }
-      })
-      .catch(() => {
-        // Fallback to MOCK_PETS
-      });
-    return () => {
-      mounted = false;
-    };
-  }, [initialPets]);
-
-  function handleAdd(params: CreateReminderParams) {
-    const newItem: ReminderItem = {
-      id:            `rem-${Date.now()}`,
-      petId:         params.petId,
-      ownerId:       'user-1',
-      type:          params.type,
-      title:         params.title,
-      remindAt:      params.remindAt,
-      repeatDays:    params.repeatDays ?? null,
-      vaccinationId: params.vaccinationId ?? null,
-      isDone:        false,
-      lastSentAt:    null,
-      createdAt:     new Date().toISOString(),
-    };
-    setReminders(prev =>
-      [...prev, newItem].sort(
-        (a, b) => new Date(a.remindAt).getTime() - new Date(b.remindAt).getTime()
-      )
-    );
-  }
-
-  function handleDone(id: string) {
-    setReminders(prev => prev.filter(r => r.id !== id));
-  }
+  const change = async (action: Parameters<LiveState['save']>[0]) => {
+    const { error } = await state.save(action);
+    if (error) Alert.alert(error);
+  };
 
   function handleDelete(id: string) {
     Alert.alert(
@@ -362,12 +306,16 @@ export default function RemindersScreen({
       [
         { text: isBangla ? 'বাতিল' : 'Cancel', style: 'cancel' },
         { text: isBangla ? 'মুছুন' : 'Delete', style: 'destructive', onPress: () =>
-            setReminders(prev => prev.filter(r => r.id !== id)) },
+            void change((client) => deleteReminder(client, id)) },
       ]
     );
   }
 
   return (
+    <LoadGate
+      state={petsState.status === 'ready' ? state : petsState}
+      needsPet={{ hasPet: pets.length > 0 }}
+    >
     <SafeAreaView style={styles.safe}>
       {/* Header */}
       <View style={styles.header}>
@@ -397,14 +345,16 @@ export default function RemindersScreen({
       ) : (
         <FlatList
           data={reminders}
+          refreshing={state.refreshing}
+          onRefresh={state.refresh}
           keyExtractor={item => item.id}
           contentContainerStyle={{ padding: 16, paddingBottom: 32 }}
           renderItem={({ item }) => (
             <ReminderRow
               item={item}
-              petName={pets.find(p => p.id === item.petId)?.name ?? item.petId}
+              petName={pets.find(p => p.id === item.petId)?.name ?? ''}
               t={t}
-              onDone={handleDone}
+              onDone={(id) => void change((client) => markReminderDone(client, id))}
               onDelete={handleDelete}
             />
           )}
@@ -416,10 +366,15 @@ export default function RemindersScreen({
         pets={pets}
         visible={showSheet}
         onClose={() => setShowSheet(false)}
-        onAdd={handleAdd}
+        onAdd={(params) =>
+          state.save(async (client) => {
+            await createReminder(client, params);
+          })
+        }
         t={t}
       />
     </SafeAreaView>
+    </LoadGate>
   );
 }
 

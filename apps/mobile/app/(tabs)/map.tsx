@@ -136,13 +136,16 @@ export default function MobileMapScreen() {
         };
         const [vetResults, shopResults] = await Promise.all([
           wantsVet
-            ? getNearbyClinicsWithFallback({
-                ...baseParams,
-                emergency: filterEmergency || activeLayer === 'emergency',
-                species: selectedSpecies !== 'all' ? selectedSpecies : undefined,
-              })
+            ? getNearbyClinicsWithFallback(
+                {
+                  ...baseParams,
+                  emergency: filterEmergency || activeLayer === 'emergency',
+                  species: selectedSpecies !== 'all' ? selectedSpecies : undefined,
+                },
+                supabase
+              )
             : Promise.resolve([]),
-          wantsShop ? getNearbyShopsWithFallback(baseParams) : Promise.resolve([]),
+          wantsShop ? getNearbyShopsWithFallback(baseParams, supabase) : Promise.resolve([]),
         ]);
         const results = [...vetResults, ...shopResults].sort((a, b) => a.distanceM - b.distanceM);
         if (active) {
@@ -185,7 +188,7 @@ export default function MobileMapScreen() {
     return () => {
       active = false;
     };
-  }, [userCoords, radiusKm, activeLayer, filterOpenNow, filterEmergency, selectedSpecies, isBangla]);
+  }, [userCoords, radiusKm, activeLayer, filterOpenNow, filterEmergency, selectedSpecies, isBangla, supabase]);
 
   const filteredClinics = useMemo(() => {
     return clinics.filter((c) => {

@@ -21,7 +21,7 @@ export const SCREEN_TITLES: Record<string, { bn: string; en: string }> = {
   'assistant': { bn: 'AI ভেট সহায়ক', en: 'AI Vet Assistant' },
   'book': { bn: 'অ্যাপয়েন্টমেন্ট বুকিং', en: 'Book Appointment' },
   'bookings': { bn: 'আমার বুকিং', en: 'My Bookings' },
-  'bookings/reminders': { bn: 'বুকিং রিমাইন্ডার', en: 'Booking Reminders' },
+  'bookings/[id]': { bn: 'বুকিংয়ের বিবরণ', en: 'Booking Details' },
   'calls/audio': { bn: 'অডিও কল', en: 'Audio Call' },
   'calls/history': { bn: 'কল হিস্ট্রি', en: 'Call History' },
   'calls/recording': { bn: 'কল রেকর্ডিং', en: 'Call Recording' },

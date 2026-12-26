@@ -34,11 +34,7 @@ export async function POST(req: NextRequest) {
     if (isUuid(documentId)) {
       await verifyProviderDocument(asAdmin, { ...decision, documentId }, server);
     } else if (isUuid(userId) && ROLES.includes(role as VerifiableRole)) {
-      await verifyRoleRequest(
-        asAdmin,
-        { ...decision, userId, role: role as VerifiableRole },
-        server
-      );
+      await verifyRoleRequest(asAdmin, { ...decision, userId, role: role as VerifiableRole });
     } else {
       return badRequest('Invalid request.');
     }

@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { formatCurrency, formatDuration, formatNumber, useLocale } from '@pranora/i18n';
 import { AlertTriangle, Button, Card, Chip, Clock, Modal } from '@pranora/ui';
 import {
+  bookingErrorKey,
   canJoinVisitCall,
   listUserBookings,
   cancelBooking,
@@ -22,7 +23,7 @@ import { useLiveData } from '../../hooks/useLiveData';
 import { useNow } from '../../hooks/useNow';
 import { LoadGate } from '../../components/LoadGate';
 import { EmptyState, FilterTabs, PageHeading } from '../../components/dashboard';
-import { bookingErrorKey, formatDateTime, formatTime, toDhakaDate } from '../../lib/booking';
+import { formatDateTime, formatTime, toDhakaDate } from '../../lib/booking';
 
 const STATUS_TYPE_MAP: Record<string, 'pending' | 'confirmed' | 'completed' | 'emergency' | 'neutral'> = {
   pending: 'pending',

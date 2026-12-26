@@ -115,6 +115,7 @@
     "chooseClinic": "Choose a clinic"
   },
   "errors": {
+    "noServices": "This clinic has not listed any services to book yet.",
     "selectService": "Please select a service to proceed",
     "selectSlot": "Please select a time slot",
     "selectSerial": "Please select an available serial number",
@@ -227,5 +228,15 @@
     "financial": "Cost",
     "emergency": "Something urgent came up",
     "other": "Other"
+  },
+  "details": {
+    "open": "Open booking {{code}}",
+    "notFound": "We could not find this booking.",
+    "payment": "Payment",
+    "call": "Call the clinic",
+    "note": "Anything to add? (Optional)",
+    "keep": "Keep the booking",
+    "rescheduleNote": "The clinic has to confirm the new time.",
+    "remindersNote": "Sent once the clinic has confirmed the booking."
   }
 }

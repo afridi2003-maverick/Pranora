@@ -49,9 +49,9 @@ export function VaccineListScreen({
     setIsGenerating(false);
 
     if (res.error) {
-      Alert.alert('Error', res.error);
+      Alert.alert(res.error);
     } else {
-      Alert.alert('Success', t('health:vaccines.generateSuccess'));
+      Alert.alert(t('health:vaccines.generateSuccess'));
     }
   };
 

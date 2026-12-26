@@ -59,9 +59,8 @@
       "message": "Your clinic application has been received. Our team will verify your trade license and credentials within 24-48 hours. You can preview your provider dashboard in the meantime.",
       "goToDashboard": "Go to Provider Dashboard"
     },
-    "locationUnavailable": "We could not get your location. Type the latitude and longitude instead.",
-    "locationRequired": "Add the clinic location so pet owners can find it. Stand at the clinic and use your current location, or type the coordinates.",
-    "useMyLocation": "Use my current location",
+    "locationRequired": "Place the pin on your clinic so pet owners can find it.",
+    "pinLabel": "Where is the clinic?",
     "hoursRequired": "Set at least one open day.",
     "chooseService": "Choose a service"
   },

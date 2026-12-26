@@ -23,6 +23,7 @@ import {
   Stethoscope,
   Syringe,
   User,
+  UserPlus,
   Users,
   Video,
   Wallet,
@@ -61,6 +62,7 @@ const CONSUMER: Group[] = [
     ],
   ],
   ['messages', [['notifications', 'dash-consumer:links.notifications', Bell]]],
+  ['work', [['onboarding/roles', 'dash-core:requests.title', UserPlus]]],
 ];
 
 const ADMIN_WORK: Group[] = [

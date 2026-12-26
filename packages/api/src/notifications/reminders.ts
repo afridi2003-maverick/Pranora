@@ -117,9 +117,14 @@ export async function createReminder(
   client: TypedSupabaseClient,
   params: CreateReminderParams,
 ): Promise<ReminderItem> {
+  // The database accepts a reminder only from its owner, so it has to be named
+  const { data: auth } = await client.auth.getSession();
+  if (!auth.session) throw new Error('createReminder: Not signed in');
+
   const { data, error } = await client
     .from('reminders')
     .insert({
+      owner_id:      auth.session.user.id,
       pet_id:        params.petId,
       type:          params.type,
       title:         params.title,

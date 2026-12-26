@@ -1,50 +1,22 @@
 import React from 'react';
-import { Image } from 'react-native';
 import { View, Text, TouchableOpacity } from '../theme/primitives';
-import { useLocale } from '@pranora/i18n';
+import { formatNumber, useLocale } from '@pranora/i18n';
 import type { AdoptionMatch } from '@pranora/validation';
-import { DISTRICT_MAP } from './mockData';
-import { formatAge } from './AdoptionCard';
+import { ListingPhoto, useListingText } from './common';
 
 interface SmartMatchCardProps {
   match: AdoptionMatch;
+  /** Without saved preferences every animal gets the same score, so there is nothing to show. */
+  showScore: boolean;
   onPress: (match: AdoptionMatch) => void;
 }
 
-export function SmartMatchCard({ match, onPress }: SmartMatchCardProps) {
-  const { isBangla } = useLocale();
-
-  const title = isBangla
-    ? match.title_bn || match.title_en || 'প্রাণী'
-    : match.title_en || match.title_bn || 'Animal';
-
-  const district = DISTRICT_MAP[match.district_id]
-    ? isBangla
-      ? DISTRICT_MAP[match.district_id]?.bn
-      : DISTRICT_MAP[match.district_id]?.en
-    : isBangla
-    ? 'বাংলাদেশ'
-    : 'Bangladesh';
-
-  const photo = match.photos[0] || 'https://images.unsplash.com/photo-1543466835-00a7907e9de1?w=600';
+export function SmartMatchCard({ match, showScore, onPress }: SmartMatchCardProps) {
+  const { isBangla, locale } = useLocale();
+  const text = useListingText();
 
   const scoreBadgeBg =
     match.score >= 85 ? 'bg-emerald-600' : match.score >= 70 ? 'bg-amber-600' : 'bg-blue-600';
-
-  const speciesMap: Record<string, { bn: string; en: string }> = {
-    dog: { bn: '🐶 কুকুর', en: '🐶 Dog' },
-    cat: { bn: '🐱 বিড়াল', en: '🐱 Cat' },
-    bird: { bn: '🐦 পাখি', en: '🐦 Bird' },
-    rabbit: { bn: '🐰 খরগোশ', en: '🐰 Rabbit' },
-    other: { bn: '🐾 অন্যান্য', en: '🐾 Other' },
-  };
-  const genderMap: Record<string, { bn: string; en: string }> = {
-    male: { bn: 'পুরুষ', en: 'Male' },
-    female: { bn: 'স্ত্রী', en: 'Female' },
-    unknown: { bn: 'অজানা', en: 'Unknown' },
-  };
-  const speciesLabel = speciesMap[match.species] ?? speciesMap.other!;
-  const genderLabel = genderMap[match.gender] ?? genderMap.unknown!;
 
   return (
     <TouchableOpacity
@@ -54,27 +26,29 @@ export function SmartMatchCard({ match, onPress }: SmartMatchCardProps) {
     >
       {/* Photo */}
       <View className="relative h-48 w-full bg-gray-100">
-        <Image source={{ uri: photo }} className="w-full h-full" resizeMode="cover" />
+        <ListingPhoto photos={match.photos} style={{ width: '100%', height: '100%' }} />
 
         {/* Score Badge */}
+        {showScore && (
         <View className="absolute top-3 left-3">
           <View className={`px-2.5 py-1 rounded-full ${scoreBadgeBg}`}>
             <Text className="text-white text-xs font-bold">
-              🎯 {isBangla ? `${match.score}% মিল` : `${match.score}% Match`}
+              {isBangla ? `${formatNumber(match.score, locale)}% মিল` : `${match.score}% Match`}
             </Text>
           </View>
         </View>
+        )}
 
         {/* Species & Gender */}
         <View className="absolute bottom-3 left-3 flex-row gap-1">
           <View className="bg-black/60 px-2 py-0.5 rounded-md">
             <Text className="text-white text-[11px] font-medium">
-              {isBangla ? speciesLabel.bn : speciesLabel.en}
+              {text.species(match.species)}
             </Text>
           </View>
           <View className="bg-black/60 px-2 py-0.5 rounded-md">
             <Text className="text-white text-[11px] font-medium">
-              {isBangla ? genderLabel.bn : genderLabel.en}
+              {text.gender(match.gender)}
             </Text>
           </View>
         </View>
@@ -83,13 +57,13 @@ export function SmartMatchCard({ match, onPress }: SmartMatchCardProps) {
       {/* Body */}
       <View className="p-3.5">
         <Text className="font-bold text-base text-gray-900 mb-1" numberOfLines={1}>
-          {title}
+          {text.title(match)}
         </Text>
 
         <View className="flex-row items-center gap-2 mb-2">
-          <Text className="text-xs text-gray-500">📍 {district}</Text>
+          <Text className="text-xs text-gray-500">{text.district(match.district_id)}</Text>
           <Text className="text-xs text-gray-300">•</Text>
-          <Text className="text-xs text-gray-500">🎂 {formatAge(match.age_months, isBangla)}</Text>
+          <Text className="text-xs text-gray-500">{text.age(match.age_months)}</Text>
         </View>
 
         {/* Health tags */}

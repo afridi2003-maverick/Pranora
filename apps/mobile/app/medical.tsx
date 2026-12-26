@@ -1,232 +1,82 @@
-import React, { useState } from 'react';
-import { View } from '../features/theme/primitives';
+import React from 'react';
+import { Alert } from 'react-native';
+import {
+  addMedicalRecord,
+  addPetDocument,
+  deletePetDocument,
+  listMedicalRecords,
+  listPetDocuments,
+  type AddMedicalRecordPayload,
+  type MedicalRecordRow,
+  type PetDocumentRow,
+} from '@pranora/api';
+import { useLocale } from '@pranora/i18n';
+import { LoadGate } from '../components/LoadGate';
 import { MedicalHistoryScreen } from '../features/health';
-import type { PetRow, MedicalRecordRow, PetDocumentRow, BreedRow, AddMedicalRecordPayload } from '@pranora/api';
-
-const MOCK_BREEDS: BreedRow[] = [
-  { id: 1, species: 'dog', name_en: 'Mixed/Deshi', name_bn: 'মিশ্র/দেশি' },
-  { id: 2, species: 'dog', name_en: 'German Shepherd', name_bn: 'জার্মান শেফার্ড' },
-  { id: 3, species: 'cat', name_en: 'Mixed/Deshi', name_bn: 'মিশ্র/দেশি' },
-  { id: 4, species: 'cat', name_en: 'Persian', name_bn: 'পার্সিয়ান' },
-];
-
-const INITIAL_MOCK_PETS: PetRow[] = [
-  {
-    id: 'pet-1',
-    owner_id: 'user-1',
-    shelter_id: null,
-    rescue_case_id: null,
-    name: 'Milo',
-    species: 'dog',
-    breed_id: 1,
-    breed_other: null,
-    gender: 'male',
-    date_of_birth: '2023-05-10',
-    birth_approx: false,
-    weight_kg: 12.5,
-    color: 'Golden Brown',
-    photo_url: null,
-    microchip_no: '985141002345678',
-    is_neutered: true,
-    allergies: null,
-    notes: 'Friendly, fully vaccinated',
-    public_qr_slug: 'milo-qr-123',
-    deleted_at: null,
-    created_at: new Date().toISOString(),
-    updated_at: new Date().toISOString(),
-    breed: MOCK_BREEDS[0],
-  },
-  {
-    id: 'pet-2',
-    owner_id: 'user-1',
-    shelter_id: 'shelter-dhaka-1',
-    rescue_case_id: 'rescue-case-8821',
-    name: 'Luna',
-    species: 'cat',
-    breed_id: 4,
-    breed_other: null,
-    gender: 'female',
-    date_of_birth: '2024-01-15',
-    birth_approx: true,
-    weight_kg: 3.8,
-    color: 'White',
-    photo_url: null,
-    microchip_no: null,
-    is_neutered: false,
-    allergies: 'Chicken sensitivity',
-    notes: 'Indoor cat',
-    public_qr_slug: 'luna-qr-456',
-    deleted_at: null,
-    created_at: new Date().toISOString(),
-    updated_at: new Date().toISOString(),
-    breed: MOCK_BREEDS[3],
-  },
-];
-
-const INITIAL_MOCK_RECORDS: Record<string, MedicalRecordRow[]> = {
-  'pet-1': [
-    {
-      id: 'med-1',
-      pet_id: 'pet-1',
-      booking_id: null,
-      rescue_case_id: null,
-      vet_id: 'vet-101',
-      visit_date: '2024-08-20',
-      diagnosis: 'Canine Dermatitis (ত্বকের এলার্জি)',
-      findings: 'Mild erythema and itching on paws and abdomen.',
-      treatment: 'Antihistamine injection and topical soothing shampoo.',
-      notes: 'Advised owner to avoid chicken protein for 2 weeks.',
-      attachments: [],
-      created_by: 'user-vet-1',
-      created_at: new Date().toISOString(),
-      prescriptions: [
-        {
-          id: 'pres-1',
-          medical_record_id: 'med-1',
-          medicine: 'Cetirizine Syrup',
-          dosage: '5ml once daily at night',
-          frequency: 'Once daily',
-          duration_days: 7,
-          instructions: 'After meal',
-        },
-      ],
-    },
-  ],
-  'pet-2': [
-    {
-      id: 'med-2',
-      pet_id: 'pet-2',
-      booking_id: null,
-      rescue_case_id: 'rescue-case-8821',
-      vet_id: 'vet-102',
-      visit_date: '2024-02-05',
-      diagnosis: 'Street Trauma Recovery & Malnutrition',
-      findings: 'Dehydrated, minor abrasions on left flank, mild flea infestation.',
-      treatment: 'Wound dressing, subcutaneous fluid therapy, deworming and flea treatment.',
-      notes: 'Initial rescue medical clearance granted.',
-      attachments: [],
-      created_by: 'user-vet-2',
-      created_at: new Date().toISOString(),
-      prescriptions: [],
-    },
-  ],
-};
-
-const INITIAL_MOCK_DOCS: Record<string, PetDocumentRow[]> = {
-  'pet-1': [
-    {
-      id: 'doc-1',
-      pet_id: 'pet-1',
-      uploaded_by: 'user-1',
-      title: 'Complete Blood Count (CBC) Report',
-      file_path: 'medical/pet-1/cbc_august_2024.pdf',
-      document_date: '2024-08-22',
-      created_at: new Date().toISOString(),
-    },
-  ],
-  'pet-2': [
-    {
-      id: 'doc-2',
-      pet_id: 'pet-2',
-      uploaded_by: 'user-1',
-      title: 'Shelter Intake Certificate',
-      file_path: 'medical/pet-2/intake_cert.pdf',
-      document_date: '2024-02-01',
-      created_at: new Date().toISOString(),
-    },
-  ],
-};
+import { View } from '../features/theme/primitives';
+import { useLiveData } from '../hooks/useLiveData';
+import { useMyPets } from '../hooks/useMyPets';
+import { useSession } from '../hooks/useSession';
+import { SAMPLE_DOCUMENTS, SAMPLE_RECORDS } from '../lib/samples';
 
 export default function MedicalScreen() {
-  const [pets] = useState<PetRow[]>(INITIAL_MOCK_PETS);
-  const [selectedPet, setSelectedPet] = useState<PetRow | null>(INITIAL_MOCK_PETS[0] ?? null);
-  const [recordsStore, setRecordsStore] = useState<Record<string, MedicalRecordRow[]>>(INITIAL_MOCK_RECORDS);
-  const [docsStore, setDocsStore] = useState<Record<string, PetDocumentRow[]>>(INITIAL_MOCK_DOCS);
+  const { t } = useLocale();
+  const { roles } = useSession();
+  const { pets, petsState, selectedPet, setSelectedPet } = useMyPets();
+  const petId = selectedPet?.id;
+  const isVet = roles.some((r) => r.role === 'vet' && r.status === 'verified');
 
-  const currentRecords = selectedPet ? recordsStore[selectedPet.id] || [] : [];
-  const currentDocs = selectedPet ? docsStore[selectedPet.id] || [] : [];
+  const [health, state] = useLiveData(
+    async (client) => {
+      if (!petId) return { records: [], documents: [] };
+      const [records, documents] = await Promise.all([
+        listMedicalRecords(client, petId),
+        listPetDocuments(client, petId),
+      ]);
+      const failed = records.error || documents.error;
+      if (failed) throw new Error(failed);
+      return { records: records.data, documents: documents.data };
+    },
+    {
+      empty: { records: [] as MedicalRecordRow[], documents: [] as PetDocumentRow[] },
+      sample: {
+        records: (petId && SAMPLE_RECORDS[petId]) || [],
+        documents: (petId && SAMPLE_DOCUMENTS[petId]) || [],
+      },
+      deps: [petId],
+    }
+  );
 
-  const handleUploadDocument = async ({
-    pet_id,
-    title,
-    file_path,
-    document_date,
-  }: {
-    pet_id: string;
-    title: string;
-    file_path: string;
-    document_date?: string;
-  }) => {
-    const newDoc: PetDocumentRow = {
-      id: `doc-${Date.now()}`,
-      pet_id,
-      uploaded_by: 'user-1',
-      title,
-      file_path,
-      document_date: document_date ?? null,
-      created_at: new Date().toISOString(),
-    };
-
-    setDocsStore((prev) => ({
-      ...prev,
-      [pet_id]: [newDoc, ...(prev[pet_id] || [])],
-    }));
-
-    return {};
-  };
-
-  const handleDeleteDocument = async (id: string) => {
-    if (!selectedPet) return {};
-    setDocsStore((prev) => ({
-      ...prev,
-      [selectedPet.id]: (prev[selectedPet.id] || []).filter((d) => d.id !== id),
-    }));
-    return {};
-  };
-
-  const handleAddMedicalRecord = async (payload: AddMedicalRecordPayload) => {
-    const newRecord: MedicalRecordRow = {
-      id: `med-${Date.now()}`,
-      pet_id: payload.pet_id,
-      booking_id: payload.booking_id ?? null,
-      rescue_case_id: payload.rescue_case_id ?? null,
-      vet_id: payload.vet_id,
-      visit_date: payload.visit_date,
-      findings: payload.findings ?? null,
-      diagnosis: payload.diagnosis ?? null,
-      treatment: payload.treatment ?? null,
-      notes: payload.notes ?? null,
-      attachments: payload.attachments || [],
-      created_by: 'user-vet-current',
-      created_at: new Date().toISOString(),
-      prescriptions: (payload.prescriptions || []).map((p, idx) => ({
-        ...p,
-        id: `pres-${Date.now()}-${idx}`,
-        medical_record_id: `med-${Date.now()}`,
-      })),
-    };
-
-    setRecordsStore((prev) => ({
-      ...prev,
-      [payload.pet_id]: [newRecord, ...(prev[payload.pet_id] || [])],
-    }));
-
-    return {};
+  const addRecord = async (payload: AddMedicalRecordPayload) => {
+    let isPartlySaved = false;
+    const res = await state.save(async (client) => {
+      const { data, error } = await addMedicalRecord(client, payload);
+      isPartlySaved = Boolean(data && error);
+      return data ? {} : { error };
+    });
+    if (isPartlySaved) Alert.alert(t('health:medicalHistory.prescriptionNotSaved'));
+    return res;
   };
 
   return (
     <View className="flex-1 bg-white">
-      <MedicalHistoryScreen
-        pets={pets}
-        selectedPet={selectedPet}
-        onSelectPet={setSelectedPet}
-        medicalRecords={currentRecords}
-        documents={currentDocs}
-        onUploadDocument={handleUploadDocument}
-        onDeleteDocument={handleDeleteDocument}
-        onAddMedicalRecord={handleAddMedicalRecord}
-        isVet={true}
-      />
+      <LoadGate
+        state={petsState.status === 'ready' && state.status === 'error' ? state : petsState}
+        needsPet={{ hasPet: pets.length > 0 }}
+      >
+        <MedicalHistoryScreen
+          pets={pets}
+          selectedPet={selectedPet}
+          onSelectPet={setSelectedPet}
+          medicalRecords={health.records}
+          documents={health.documents}
+          onUploadDocument={(payload) => state.save((client) => addPetDocument(client, payload))}
+          onDeleteDocument={(id) => state.save((client) => deletePetDocument(client, id))}
+          onAddMedicalRecord={addRecord}
+          isVet={isVet}
+          loading={state.status === 'loading'}
+        />
+      </LoadGate>
     </View>
   );
 }

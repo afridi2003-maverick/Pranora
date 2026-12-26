@@ -1,28 +1,33 @@
 {
-  "pageTitle": "Map & Clinics",
-  "nearbyVets": "Nearby Vets",
-  "searchArea": "Search Area",
-  "searchPlaceholder": "Dhanmondi, Mirpur 10...",
-  "useMyLocation": "Use My Location",
-  "locationDenied": "Location permission denied. Search by area name.",
-  "noGps": "GPS is off. Search by area name.",
-  "noResults": "No clinics found in this area",
-  "offline": "No internet connection. Cannot load nearby clinics.",
+  "pageTitle": "Vets and services near you",
+  "searchPlaceholder": "Area or clinic name",
+  "useMyLocation": "Use my location",
+  "locationDenied": "Your location was not found. Showing places near {{place}}.",
   "filters": {
-    "openNow": "Open Now",
-    "open247": "24/7",
+    "title": "Filters",
+    "openWithCount": "Filters, {{count}} on",
+    "openNow": "Open now",
     "emergency": "Emergency",
-    "species": "Species",
-    "fee": "Fee",
+    "distance": "Distance",
+    "auto": "Automatic",
+    "km": "{{km}} km",
+    "ownership": "Type of clinic",
+    "all": "All",
     "govt": "Government",
-    "private": "Private"
+    "private": "Private",
+    "species": "Animal",
+    "fee": "Fee",
+    "anyFee": "Any fee",
+    "upTo": "Up to {{fee}}",
+    "clear": "Clear filters",
+    "done": "Show results"
   },
   "emergency": {
-    "mode": "Emergency Mode",
-    "modeDesc": "Only clinics open now or 24/7, nearest first",
-    "call": "Emergency Call",
-    "button": "Emergency Help",
-    "activate": "Activate Emergency Mode"
+    "mode": "Emergency mode",
+    "modeDesc": "Only emergency vets that are open now, nearest first",
+    "call": "Call now",
+    "exit": "Close",
+    "firstAid": "What to do before you reach the vet"
   },
   "clinic": {
     "open": "Open",
@@ -79,18 +84,11 @@
   },
   "responders": {
     "layer": "Responders",
-    "nearby": "{{count}} responders nearby",
-    "signInHint": "Sign in to see nearby rescue responders",
+    "show": "Show rescuers on the map",
+    "close": "Close",
     "approxNote": "Approximate area only (~1 km), for coordination",
     "available": "Available now",
-    "coverage": "Covers {{radius}} km",
-    "activeCases": "{{count}} active cases",
-    "species": "Helps with",
-    "empty": "No opt-in responders in this area"
-  },
-  "offlineTiles": {
-    "cached": "Map tiles cached for offline",
-    "caching": "Saving map for offline…"
+    "coverage": "Covers {{radius}} km"
   },
   "booking": {
     "mode": {
@@ -99,12 +97,11 @@
     }
   },
   "picker": {
-    "division": "Division",
+    "title": "Choose an area",
     "district": "District",
-    "upazila": "Upazila",
-    "selectDivision": "Select Division",
-    "selectDistrict": "Select District",
-    "selectUpazila": "Select Upazila"
+    "upazila": "Thana or upazila",
+    "wholeDistrict": "Whole district",
+    "confirm": "Show this area"
   },
   "suggest": {
     "title": "Suggest a Clinic",
@@ -121,5 +118,77 @@
     "submit": "Submit Suggestion",
     "successTitle": "Thank You for Your Suggestion!",
     "successDesc": "Our admin team will verify and add the clinic to the map."
+  },
+  "searchLabel": "Search by area or name",
+  "areas": "Matching areas",
+  "layers": {
+    "label": "What to show",
+    "vet": "Vets",
+    "grooming": "Grooming",
+    "shop": "Pet shops",
+    "boarding": "Pet hotels",
+    "shelter": "Shelters"
+  },
+  "origin": {
+    "gps": "your location",
+    "map": "the middle of the map",
+    "default": "Dhanmondi, Dhaka",
+    "from": "Distances from {{place}}",
+    "change": "Change",
+    "locating": "Finding your location. Showing places near {{place}}."
+  },
+  "map": {
+    "title": "Map",
+    "you": "You are here",
+    "urgentPlace": "{{name}}, emergency care",
+    "cluster": "{{count}} places here. Zoom in.",
+    "searchHere": "Search this area",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "failed": "The map cannot open on this device. Everything else here still works.",
+    "ctrlScroll": "Use Ctrl + scroll to zoom the map",
+    "cmdScroll": "Use ⌘ + scroll to zoom the map",
+    "twoFingers": "Use two fingers to move the map"
+  },
+  "list": {
+    "label": "Results",
+    "loading": "Searching…",
+    "count": {
+      "vet": "Vets within {{km}} km: {{count}}",
+      "grooming": "Grooming within {{km}} km: {{count}}",
+      "shop": "Pet shops within {{km}} km: {{count}}",
+      "boarding": "Pet hotels within {{km}} km: {{count}}",
+      "shelter": "Shelters within {{km}} km: {{count}}"
+    },
+    "countEmergency": "Emergency vets open within {{km}} km: {{count}}",
+    "expanded": "There was little nearby, so we searched up to {{km}} km.",
+    "saved": "No connection. These are saved results. Call before you go.",
+    "failed": "We could not load the results. Check your connection.",
+    "retry": "Try again",
+    "noMatch": "Nothing here has that name",
+    "empty": "Nothing found here",
+    "emptyHint": "Try another area, or move the map and search there.",
+    "bigger": "Make the list bigger",
+    "smaller": "Make the map bigger"
+  },
+  "card": {
+    "showOnMap": "Show {{name}} on the map",
+    "closedNow": "Closed now",
+    "rating": "{{rating}} ({{count}} reviews)",
+    "fee": "Fee from {{fee}}",
+    "delivery": "Delivery from {{fee}}",
+    "book": "Book",
+    "order": "Shop",
+    "call": "Call",
+    "directions": "Directions",
+    "detail": "Details",
+    "detailOf": "Details of {{name}}"
+  },
+  "pin": {
+    "help": "Use your location, or tap the map to place the pin.",
+    "set": "The pin is placed. Tap the map to move it.",
+    "noGps": "We could not get your location. Tap the map to place the pin.",
+    "outside": "That place is outside Bangladesh.",
+    "required": "Place the pin on the map so people can find it."
   }
 }

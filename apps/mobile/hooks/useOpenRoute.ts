@@ -17,9 +17,9 @@ export function useOpenRoute() {
   );
 }
 
-/** Only screens of this app are allowed as a return address. */
+/** Only screens of this app are allowed as a return address. Without one, sign-in opens the services. */
 export function safeNext(next: string | string[] | undefined): string {
-  return typeof next === 'string' && /^\/(?![/\\])/.test(next) ? next : '/';
+  return typeof next === 'string' && /^\/(?![/\\])/.test(next) ? next : '/services';
 }
 
 /** Parts of the home screen visitors can jump to. `at` makes a second press scroll again. */

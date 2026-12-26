@@ -178,6 +178,7 @@ export async function deleteNotification(
  * Send a notification via the notify RPC (Integration Point 5)
  */
 export * from './reminders';
+export * from './push';
 export * from './sms';
 export * from './email';
 
