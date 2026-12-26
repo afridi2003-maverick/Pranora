@@ -28,6 +28,18 @@ export function BookingRemindersCard({
   const [enable24h, setEnable24h] = useState(true);
   const [enable1h, setEnable1h] = useState(true);
   const [channel, setChannel] = useState<ReminderChannel>('both');
+  const channelLabel = (c: ReminderChannel) =>
+    c === 'both'
+      ? isBangla
+        ? 'পুশ + ইন-অ্যাপ'
+        : 'Push + In-App'
+      : c === 'push'
+        ? isBangla
+          ? 'শুধু পুশ'
+          : 'Push Only'
+        : isBangla
+          ? 'শুধু ইন-অ্যাপ'
+          : 'In-App Only';
   const [isSaving, setIsSaving] = useState(false);
   const [savedNotice, setSavedNotice] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -124,7 +136,7 @@ export function BookingRemindersCard({
 
         <label className="flex items-center justify-between gap-3 cursor-pointer">
           <span className="text-sm text-content-primary">
-            {isBangla ? '২৪ ঘণ্টা আগে (24h)' : '24 hours before appointment'}
+            {isBangla ? '২৪ ঘণ্টা আগে' : '24 hours before appointment'}
           </span>
           <input
             type="checkbox"
@@ -136,7 +148,7 @@ export function BookingRemindersCard({
 
         <label className="flex items-center justify-between gap-3 cursor-pointer">
           <span className="text-sm text-content-primary">
-            {isBangla ? '১ ঘণ্টা আগে (1h)' : '1 hour before appointment'}
+            {isBangla ? '১ ঘণ্টা আগে' : '1 hour before appointment'}
           </span>
           <input
             type="checkbox"
@@ -157,17 +169,7 @@ export function BookingRemindersCard({
                 variant={channel === c ? 'primary' : 'ghost'}
                 onClick={() => setChannel(c)}
               >
-                {c === 'both'
-                  ? isBangla
-                    ? 'পুশ + ইন-অ্যাপ'
-                    : 'Push + In-App'
-                  : c === 'push'
-                    ? isBangla
-                      ? 'শুধু পুশ'
-                      : 'Push Only'
-                    : isBangla
-                      ? 'শুধু ইন-অ্যাপ'
-                      : 'In-App Only'}
+                {channelLabel(c)}
               </Button>
             ))}
           </div>
@@ -209,7 +211,7 @@ export function BookingRemindersCard({
                     : '1-Hour Reminder'}
               </p>
               <p className="text-xs text-content-secondary">
-                {new Date(rem.remindAt).toLocaleString(isBangla ? 'bn-BD' : 'en-US')} • {rem.channel}
+                {new Date(rem.remindAt).toLocaleString(isBangla ? 'bn-BD' : 'en-US')} • {channelLabel(rem.channel)}
               </p>
             </div>
             <Chip

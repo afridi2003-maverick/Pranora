@@ -2,8 +2,19 @@
 
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { useLocale } from '@pranora/i18n';
-import { Card, Button } from '@pranora/ui';
+import { dhakaDay, formatNumber, useLocale } from '@pranora/i18n';
+import {
+  Card,
+  Button,
+  Check,
+  House,
+  MapPin,
+  Stethoscope,
+  Star,
+  PawPrint,
+  Calendar,
+  CreditCard,
+} from '@pranora/ui';
 import {
   getHomeVisitClinics,
   submitHomeVisitRequest,
@@ -35,11 +46,7 @@ function HomeVisitPageDemo() {
   // Form Fields
   const [petName, setPetName] = useState<string>('');
   const [petSpecies, setPetSpecies] = useState<'dog' | 'cat' | 'bird' | 'rabbit' | 'livestock'>('dog');
-  const [visitDate, setVisitDate] = useState<string>(() => {
-    const tomorrow = new Date();
-    tomorrow.setDate(tomorrow.getDate() + 1);
-    return tomorrow.toISOString().split('T')[0]!;
-  });
+  const [visitDate, setVisitDate] = useState<string>(() => dhakaDay(1));
   const [timeSlot, setTimeSlot] = useState<'morning' | 'afternoon' | 'evening'>('morning');
   const [symptoms, setSymptoms] = useState<string>('');
   const [phone, setPhone] = useState<string>('+880 17');
@@ -124,7 +131,7 @@ function HomeVisitPageDemo() {
       <div className="max-w-3xl mx-auto px-4 py-8">
         <Card className="p-8 text-center bg-app-card border border-stroke-active shadow-md">
           <div className="w-16 h-16 bg-app-tinted text-accent rounded-full flex items-center justify-center mx-auto mb-4 text-3xl">
-            ✓
+            <Check className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" />
           </div>
           <h2 className="text-2xl font-bold text-content-primary mb-2">
             {isBangla ? 'হোম ভিজিট অনুরোধ সফল হয়েছে!' : 'Home Visit Request Submitted!'}
@@ -164,7 +171,7 @@ function HomeVisitPageDemo() {
             </div>
             <div className="flex justify-between pt-2">
               <span className="text-content-secondary font-bold">{isBangla ? 'মোট আনুমানিক ফি:' : 'Total Estimated Fee:'}</span>
-              <span className="font-bold text-accent text-lg">৳ {submittedBooking.totalFee}</span>
+              <span className="font-bold text-accent text-lg">৳ {formatNumber(submittedBooking.totalFee, locale)}</span>
             </div>
           </div>
 
@@ -196,7 +203,7 @@ function HomeVisitPageDemo() {
       {/* Header */}
       <div className="mb-6">
         <div className="flex items-center gap-2 mb-2">
-          <span className="text-3xl">🏡</span>
+          <span className="text-3xl"><House className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span>
           <h1 className="text-2xl sm:text-3xl font-bold text-content-primary">
             {isBangla ? 'বাসায় ডাক্তার (হোম ভিজিট)' : 'Home Vet Visit Request'}
           </h1>
@@ -218,7 +225,7 @@ function HomeVisitPageDemo() {
         {/* Step 1: Address & Location Check */}
         <Card className="p-5 border border-stroke-subtle shadow-sm">
           <h2 className="text-lg font-bold text-content-primary mb-3 flex items-center gap-2">
-            <span>📍</span> {isBangla ? '১. আপনার ঠিকানা ও কভারেজ এলাকা' : '1. Your Address & Coverage'}
+            <span><MapPin className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span> {isBangla ? '১. আপনার ঠিকানা ও কভারেজ এলাকা' : '1. Your Address & Coverage'}
           </h2>
           <div>
             <label htmlFor="home-visit-1" className="block text-sm font-medium text-content-secondary mb-1">
@@ -238,7 +245,7 @@ function HomeVisitPageDemo() {
         {/* Step 2: Clinic Selection */}
         <Card className="p-5 border border-stroke-subtle shadow-sm">
           <h2 className="text-lg font-bold text-content-primary mb-3 flex items-center gap-2">
-            <span>🩺</span> {isBangla ? '২. হোম ভিজিট প্রদানকারী ক্লিনিক নির্বাচন' : '2. Select Home Visit Clinic'}
+            <span><Stethoscope className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span> {isBangla ? '২. হোম ভিজিট প্রদানকারী ক্লিনিক নির্বাচন' : '2. Select Home Visit Clinic'}
           </h2>
 
           {loadingClinics ? (
@@ -266,22 +273,22 @@ function HomeVisitPageDemo() {
                         {isBangla ? c.nameBn : c.nameEn}
                       </h3>
                       <span className="text-xs font-semibold px-2 py-0.5 rounded bg-app-tinted text-accent">
-                        ★ {c.ratingAvg} ({c.ratingCount})
+                        <Star className="inline-block h-[1em] w-[1em] align-[-0.125em] fill-current" aria-hidden="true" /> {formatNumber(c.ratingAvg, locale)} ({formatNumber(c.ratingCount, locale)})
                       </span>
                     </div>
 
                     <p className="text-xs text-content-secondary mb-3">
-                      📍 {isBangla ? c.addressBn : c.addressEn} ({c.distanceKm} km {isBangla ? 'দূরে' : 'away'})
+                      <MapPin className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {isBangla ? c.addressBn : c.addressEn} ({formatNumber(c.distanceKm, locale)} km {isBangla ? 'দূরে' : 'away'})
                     </p>
 
                     <div className="flex items-center justify-between pt-2 border-t border-stroke-subtle text-xs">
                       <div>
                         <span className="text-content-secondary">{isBangla ? 'কভারেজ রেঞ্জ:' : 'Coverage:'} </span>
-                        <span className="font-semibold text-content-primary">{c.homeVisitRadiusKm} km</span>
+                        <span className="font-semibold text-content-primary">{formatNumber(c.homeVisitRadiusKm, locale)} {isBangla ? 'কিমি' : 'km'}</span>
                       </div>
                       <div className="text-right">
                         <span className="text-content-secondary">{isBangla ? 'আনুমানিক ফি:' : 'Est. Fee:'} </span>
-                        <span className="font-bold text-accent text-sm">৳ {c.totalFee}</span>
+                        <span className="font-bold text-accent text-sm">৳ {formatNumber(c.totalFee, locale)}</span>
                       </div>
                     </div>
                   </div>
@@ -294,15 +301,15 @@ function HomeVisitPageDemo() {
         {/* Step 3: Pet Info */}
         <Card className="p-5 border border-stroke-subtle shadow-sm">
           <h2 className="text-lg font-bold text-content-primary mb-3 flex items-center gap-2">
-            <span>🐾</span> {isBangla ? '৩. পোষা প্রাণীর তথ্য' : '3. Pet Details'}
+            <span><PawPrint className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span> {isBangla ? '৩. পোষা প্রাণীর তথ্য' : '3. Pet Details'}
           </h2>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
             <div>
-              <label htmlFor="home-visit-1" className="block text-sm font-medium text-content-secondary mb-1">
+              <label htmlFor="home-visit-2" className="block text-sm font-medium text-content-secondary mb-1">
                 {isBangla ? 'প্রাণীর নাম *' : 'Pet Name *'}
               </label>
-              <input id="home-visit-1"
+              <input id="home-visit-2"
                 type="text"
                 className="w-full border border-stroke-subtle rounded-lg px-3 py-2 text-content-primary focus:outline-none focus:ring-2 focus:ring-stroke-focus"
                 value={petName}
@@ -313,28 +320,28 @@ function HomeVisitPageDemo() {
             </div>
 
             <div>
-              <label htmlFor="home-visit-2" className="block text-sm font-medium text-content-secondary mb-1">
+              <label htmlFor="home-visit-3" className="block text-sm font-medium text-content-secondary mb-1">
                 {isBangla ? 'প্রাণীর প্রজাতি *' : 'Pet Species *'}
               </label>
-              <select id="home-visit-2"
+              <select id="home-visit-3"
                 className="w-full border border-stroke-subtle rounded-lg px-3 py-2 text-content-primary focus:outline-none focus:ring-2 focus:ring-stroke-focus"
                 value={petSpecies}
                 onChange={(e) => setPetSpecies(e.target.value as any)}
               >
-                <option value="dog">{isBangla ? 'কুকুর (Dog)' : 'Dog'}</option>
-                <option value="cat">{isBangla ? 'বিড়াল (Cat)' : 'Cat'}</option>
-                <option value="bird">{isBangla ? 'পাখি (Bird)' : 'Bird'}</option>
-                <option value="rabbit">{isBangla ? 'খরগোশ (Rabbit)' : 'Rabbit'}</option>
-                <option value="livestock">{isBangla ? 'গবাদি পশু (Livestock)' : 'Livestock'}</option>
+                <option value="dog">{isBangla ? 'কুকুর' : 'Dog'}</option>
+                <option value="cat">{isBangla ? 'বিড়াল' : 'Cat'}</option>
+                <option value="bird">{isBangla ? 'পাখি' : 'Bird'}</option>
+                <option value="rabbit">{isBangla ? 'খরগোশ' : 'Rabbit'}</option>
+                <option value="livestock">{isBangla ? 'গবাদি পশু' : 'Livestock'}</option>
               </select>
             </div>
           </div>
 
           <div>
-            <label htmlFor="home-visit-2" className="block text-sm font-medium text-content-secondary mb-1">
+            <label htmlFor="home-visit-4" className="block text-sm font-medium text-content-secondary mb-1">
               {isBangla ? 'সমস্যা / লক্ষণ বিস্তারিত লিখুন *' : 'Describe Symptoms / Reason *'}
             </label>
-            <textarea id="home-visit-2"
+            <textarea id="home-visit-4"
               rows={3}
               className="w-full border border-stroke-subtle rounded-lg px-3 py-2 text-content-primary focus:outline-none focus:ring-2 focus:ring-stroke-focus"
               value={symptoms}
@@ -352,15 +359,15 @@ function HomeVisitPageDemo() {
         {/* Step 4: Date & Slot */}
         <Card className="p-5 border border-stroke-subtle shadow-sm">
           <h2 className="text-lg font-bold text-content-primary mb-3 flex items-center gap-2">
-            <span>📅</span> {isBangla ? '৪. ভিজিটের তারিখ ও সময়' : '4. Date & Time Slot'}
+            <span><Calendar className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span> {isBangla ? '৪. ভিজিটের তারিখ ও সময়' : '4. Date & Time Slot'}
           </h2>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label htmlFor="home-visit-3" className="block text-sm font-medium text-content-secondary mb-1">
+              <label htmlFor="home-visit-5" className="block text-sm font-medium text-content-secondary mb-1">
                 {isBangla ? 'তারিখ *' : 'Visit Date *'}
               </label>
-              <input id="home-visit-3"
+              <input id="home-visit-5"
                 type="date"
                 className="w-full border border-stroke-subtle rounded-lg px-3 py-2 text-content-primary focus:outline-none focus:ring-2 focus:ring-stroke-focus"
                 value={visitDate}
@@ -405,15 +412,15 @@ function HomeVisitPageDemo() {
         {/* Step 5: Contact & Payment */}
         <Card className="p-5 border border-stroke-subtle shadow-sm">
           <h2 className="text-lg font-bold text-content-primary mb-3 flex items-center gap-2">
-            <span>💳</span> {isBangla ? '৫. যোগাযোগ ও পেমেন্ট' : '5. Contact & Payment'}
+            <span><CreditCard className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span> {isBangla ? '৫. যোগাযোগ ও পেমেন্ট' : '5. Contact & Payment'}
           </h2>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
             <div>
-              <label htmlFor="home-visit-3" className="block text-sm font-medium text-content-secondary mb-1">
+              <label htmlFor="home-visit-6" className="block text-sm font-medium text-content-secondary mb-1">
                 {isBangla ? 'মোবাইল নম্বর *' : 'Phone Number *'}
               </label>
-              <input id="home-visit-3"
+              <input id="home-visit-6"
                 type="tel"
                 className="w-full border border-stroke-subtle rounded-lg px-3 py-2 text-content-primary focus:outline-none focus:ring-2 focus:ring-stroke-focus"
                 value={phone}
@@ -424,10 +431,10 @@ function HomeVisitPageDemo() {
             </div>
 
             <div>
-              <label htmlFor="home-visit-4" className="block text-sm font-medium text-content-secondary mb-1">
+              <label htmlFor="home-visit-7" className="block text-sm font-medium text-content-secondary mb-1">
                 {isBangla ? 'পেমেন্ট মাধ্যম *' : 'Payment Method *'}
               </label>
-              <select id="home-visit-4"
+              <select id="home-visit-7"
                 className="w-full border border-stroke-subtle rounded-lg px-3 py-2 text-content-primary focus:outline-none focus:ring-2 focus:ring-stroke-focus"
                 value={paymentMethod}
                 onChange={(e) => setPaymentMethod(e.target.value as any)}
@@ -443,17 +450,17 @@ function HomeVisitPageDemo() {
             <div className="bg-app-tinted p-4 rounded-xl border border-stroke-active mt-4 space-y-2 text-sm">
               <div className="flex justify-between">
                 <span className="text-content-secondary">{isBangla ? 'ডাক্তার কনসালটেশন ফি:' : 'Vet Consultation Fee:'}</span>
-                <span className="font-semibold text-content-primary">৳ {selectedClinic.baseFee}</span>
+                <span className="font-semibold text-content-primary">৳ {formatNumber(selectedClinic.baseFee, locale)}</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-content-secondary">
-                  {isBangla ? `যাতায়াত ভাতা (${selectedClinic.distanceKm} কিমি):` : `Travel Allowance (${selectedClinic.distanceKm} km):`}
+                  {isBangla ? `যাতায়াত ভাতা (${formatNumber(selectedClinic.distanceKm, 'bn')} কিমি):` : `Travel Allowance (${selectedClinic.distanceKm} km):`}
                 </span>
-                <span className="font-semibold text-content-primary">৳ {selectedClinic.travelFee}</span>
+                <span className="font-semibold text-content-primary">৳ {formatNumber(selectedClinic.travelFee, locale)}</span>
               </div>
               <div className="flex justify-between pt-2 border-t border-stroke-active font-bold text-base">
                 <span className="text-accent">{isBangla ? 'সর্বমোট প্রদেয়:' : 'Total Payable:'}</span>
-                <span className="text-accent">৳ {selectedClinic.totalFee}</span>
+                <span className="text-accent">৳ {formatNumber(selectedClinic.totalFee, locale)}</span>
               </div>
             </div>
           )}

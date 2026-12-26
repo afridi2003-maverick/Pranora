@@ -49,7 +49,9 @@
     "accept": "Accept",
     "decline": "Decline",
     "approve": "Approve",
-    "reject": "Reject"
+    "reject": "Reject",
+    "clear": "Clear",
+    "remove": "Remove"
   },
   "states": {
     "loading": "Loading...",
@@ -142,6 +144,24 @@
     "denied": "Pranora may not use the camera. Allow it in your phone settings, or choose a photo instead.",
     "failed": "A photo could not be opened. Please try again or choose another one.",
     "notSent": "The photos could not be sent, so nothing was saved. Try again, or remove the photos and send without them."
+  },
+  "labels": {
+    "stars": "{{count}} stars"
+  },
+  "payMethod": {
+    "cash": "Cash",
+    "bkash": "bKash",
+    "nagad": "Nagad",
+    "rocket": "Rocket",
+    "card": "Card",
+    "bank_transfer": "Bank",
+    "sslcommerz": "Online payment"
+  },
+  "payState": {
+    "paid": "Paid",
+    "pending": "Pending",
+    "refunded": "Refunded",
+    "failed": "Failed"
   },
   "getApp": {
     "link": "Get the mobile app",

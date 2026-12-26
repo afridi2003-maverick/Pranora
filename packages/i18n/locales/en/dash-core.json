@@ -57,7 +57,20 @@
     "send": "Send request",
     "cancel": "Cancel",
     "sent": "Your request was sent",
-    "failed": "Your request was not sent. Check your internet connection and try again."
+    "failed": "Your request was not sent. Check your internet connection and try again.",
+    "number": {
+      "vet": "BVC registration number",
+      "rescuer": "National ID number (optional)",
+      "business": "Registration or trade licence number (optional)",
+      "help": "Only you and the admins can see it.",
+      "invalid": "Enter a number of 3 to 40 characters."
+    },
+    "hintTitle": "Are you a rescuer, vet, shelter or shop?",
+    "hintText": "Apply for a role to get a dashboard for your work.",
+    "again": "Apply again",
+    "confirmOther": "Your application goes to an admin. We may contact you on the phone number in your profile to check it.",
+    "againText": "See your notifications for the reason, then correct it and apply again.",
+    "registerClinic": "Register a clinic"
   },
   "groups": {
     "pets": "My animals",

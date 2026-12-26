@@ -3,8 +3,8 @@
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { useLocale, formatDate } from '@pranora/i18n';
-import { Button, Card, Chip } from '@pranora/ui';
+import { formatDate, formatNumber, formatTime, useLocale } from '@pranora/i18n';
+import { Button, Card, Chip, MapPin, Phone, House } from '@pranora/ui';
 import {
   getMyShelterProfile,
   getShelterCapacity,
@@ -22,6 +22,7 @@ import {
   type AdoptionApplicationRow,
   type TypedSupabaseClient,
 } from '@pranora/api';
+import { formatAge } from '../adoption/AdoptionCard';
 import { useSession } from '../../hooks/useSession';
 import { useLiveData } from '../../hooks/useLiveData';
 import { LoadGate } from '../../components/LoadGate';
@@ -352,31 +353,31 @@ export function ShelterDashboard() {
           <div className="text-xs text-content-secondary font-medium">
             {isBn ? 'বর্তমান প্রাণী' : 'Occupancy'}
           </div>
-          <div className="text-xl font-bold text-accent mt-1">{stats.occupancy}</div>
+          <div className="text-xl font-bold text-accent mt-1">{formatNumber(stats.occupancy, locale)}</div>
         </Card>
         <Card className="p-4 text-center">
           <div className="text-xs text-content-secondary font-medium">
             {isBn ? 'অপেক্ষমাণ রিপোর্ট' : 'Pending Reports'}
           </div>
-          <div className="text-xl font-bold text-danger mt-1">{stats.pendingQueue}</div>
+          <div className="text-xl font-bold text-danger mt-1">{formatNumber(stats.pendingQueue, locale)}</div>
         </Card>
         <Card className="p-4 text-center">
           <div className="text-xs text-content-secondary font-medium">
             {isBn ? 'চলমান কেস' : 'Active Cases'}
           </div>
-          <div className="text-xl font-bold text-content-primary mt-1">{stats.activeCases}</div>
+          <div className="text-xl font-bold text-content-primary mt-1">{formatNumber(stats.activeCases, locale)}</div>
         </Card>
         <Card className="p-4 text-center">
           <div className="text-xs text-content-secondary font-medium">
             {isBn ? 'দত্তক লিস্টিং' : 'Adoption Listings'}
           </div>
-          <div className="text-xl font-bold text-content-primary mt-1">{stats.availableListings}</div>
+          <div className="text-xl font-bold text-content-primary mt-1">{formatNumber(stats.availableListings, locale)}</div>
         </Card>
         <Card className="p-4 text-center">
           <div className="text-xs text-content-secondary font-medium">
             {isBn ? 'দত্তক আবেদন' : 'Applications'}
           </div>
-          <div className="text-xl font-bold text-accent mt-1">{stats.pendingApps}</div>
+          <div className="text-xl font-bold text-accent mt-1">{formatNumber(stats.pendingApps, locale)}</div>
         </Card>
       </div>
 
@@ -390,7 +391,7 @@ export function ShelterDashboard() {
               : 'border-transparent text-content-secondary hover:text-content-primary'
           }`}
         >
-          {isBn ? `উদ্ধার তালিকা (${queue.length})` : `Rescue Queue (${queue.length})`}
+          {isBn ? `উদ্ধার তালিকা (${formatNumber(queue.length, 'bn')})` : `Rescue Queue (${queue.length})`}
         </button>
         <button
           onClick={() => setActiveTab('cases')}
@@ -400,7 +401,7 @@ export function ShelterDashboard() {
               : 'border-transparent text-content-secondary hover:text-content-primary'
           }`}
         >
-          {isBn ? `চলমান কেস (${cases.length})` : `Active Cases (${cases.length})`}
+          {isBn ? `চলমান কেস (${formatNumber(cases.length, 'bn')})` : `Active Cases (${cases.length})`}
         </button>
         <button
           onClick={() => setActiveTab('listings')}
@@ -410,7 +411,7 @@ export function ShelterDashboard() {
               : 'border-transparent text-content-secondary hover:text-content-primary'
           }`}
         >
-          {isBn ? `দত্তক তালিকা (${listings.length})` : `Adoption Listings (${listings.length})`}
+          {isBn ? `দত্তক তালিকা (${formatNumber(listings.length, 'bn')})` : `Adoption Listings (${listings.length})`}
         </button>
         <button
           onClick={() => setActiveTab('applications')}
@@ -420,7 +421,7 @@ export function ShelterDashboard() {
               : 'border-transparent text-content-secondary hover:text-content-primary'
           }`}
         >
-          {isBn ? `দত্তক আবেদন (${applications.length})` : `Applications (${applications.length})`}
+          {isBn ? `দত্তক আবেদন (${formatNumber(applications.length, 'bn')})` : `Applications (${applications.length})`}
         </button>
       </div>
 
@@ -445,18 +446,18 @@ export function ShelterDashboard() {
                       <Chip
                         variant="status"
                         statusType={rep.urgency === 'critical' ? 'emergency' : 'pending'}
-                        label={rep.urgency.toUpperCase()}
+                        label={t(`dash-work:rescuer.urgency.${rep.urgency}`)}
                       />
                       <span className="font-semibold text-content-primary capitalize">
-                        {rep.species} • {rep.kind}
+                        {t(`pets:species.${rep.species}`)} • {t(`rescue:report.types.${rep.kind}`)}
                       </span>
                       <span className="text-xs text-content-secondary">
-                        {new Date(rep.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                        {formatTime(rep.created_at, locale)}
                       </span>
                     </div>
                     <p className="text-sm text-content-primary">{rep.description}</p>
                     <div className="text-xs text-content-secondary">
-                      📍 {rep.area_text || 'Unknown area'} • 📞 {rep.contact_phone || 'No phone'}
+                      <MapPin className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {rep.area_text || 'Unknown area'} • <Phone className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {rep.contact_phone || 'No phone'}
                     </div>
                   </div>
                   <div className="flex items-center gap-2 self-end md:self-center">
@@ -562,7 +563,7 @@ export function ShelterDashboard() {
                         {isBn && item.title_bn ? item.title_bn : item.title_en}
                       </h3>
                       <div className="text-xs text-content-secondary capitalize">
-                        {item.species} • {item.gender} • {item.age_months ? `${item.age_months} months` : 'Young'}
+                        {t(`pets:species.${item.species}`)} • {t(`pets:gender.${item.gender}`)} • {formatAge(item.age_months, locale === 'bn')}
                       </div>
                     </div>
                     <Chip
@@ -616,7 +617,7 @@ export function ShelterDashboard() {
                       <strong>{isBn ? 'কারণ:' : 'Reason:'}</strong> {app.reason}
                     </div>
                     <div className="text-xs text-content-secondary">
-                      🏠 Home: {app.home_type} • Other pets: {app.has_other_pets ? 'Yes' : 'No'}
+                      <House className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> Home: {app.home_type} • Other pets: {app.has_other_pets ? 'Yes' : 'No'}
                       {app.experience && ` • Exp: ${app.experience}`}
                     </div>
                   </div>

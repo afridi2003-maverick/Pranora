@@ -2,7 +2,21 @@
 
 import React, { useState } from 'react';
 import { useLocale } from '@pranora/i18n';
-import { Card, Button, Modal } from '@pranora/ui';
+import {
+  Card,
+  Button,
+  Modal,
+  Ambulance,
+  Search,
+  PawPrint,
+  Package,
+  Bell,
+  Check,
+  MapPin,
+  Phone,
+  X,
+  ClipboardList,
+} from '@pranora/ui';
 import type { RescueAssignmentWithReport } from '@pranora/api';
 
 interface RescuerAssignmentCardProps {
@@ -26,7 +40,7 @@ export function RescuerAssignmentCard({
   onViewCase,
   isSubmitting = false,
 }: RescuerAssignmentCardProps) {
-  const { isBangla } = useLocale();
+  const { t, isBangla } = useLocale();
   const { assignment, rescueCase, report } = item;
 
   const [isDeclineModalOpen, setIsDeclineModalOpen] = useState(false);
@@ -57,16 +71,16 @@ export function RescuerAssignmentCard({
         <div className="flex items-center gap-2">
           <span className="text-2xl">
             {report.kind === 'injured'
-              ? '🚑'
+              ? <Ambulance className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" />
               : report.kind === 'lost'
-              ? '🔍'
+              ? <Search className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" />
               : report.kind === 'found'
-              ? '🐾'
-              : '📦'}
+              ? <PawPrint className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" />
+              : <Package className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" />}
           </span>
           <div>
             <h3 className="font-bold text-base text-content-primary capitalize">
-              {report.species} · {report.kind}
+              {t(`pets:species.${report.species}`)} · {t(`rescue:report.types.${report.kind}`)}
             </h3>
             <p className="text-xs text-content-secondary font-mono">
               Case #{rescueCase.id.slice(0, 8)} · Assignment #{assignment.id.slice(0, 8)}
@@ -89,13 +103,13 @@ export function RescuerAssignmentCard({
 
           {isOffered && (
             <span className="text-xs px-2.5 py-1 rounded-full bg-warning-soft text-warning border border-warning-line font-semibold">
-              🔔 {isBangla ? 'নতুন প্রস্তাবনা' : 'New Offer'}
+              <Bell className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {isBangla ? 'নতুন প্রস্তাবনা' : 'New Offer'}
             </span>
           )}
 
           {isAccepted && (
             <span className="text-xs px-2.5 py-1 rounded-full bg-app-tinted text-accent border border-stroke-medium font-semibold">
-              ✓ {isBangla ? 'গৃহীত কেস' : 'Accepted'}
+              <Check className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {isBangla ? 'গৃহীত কেস' : 'Accepted'}
             </span>
           )}
         </div>
@@ -118,7 +132,7 @@ export function RescuerAssignmentCard({
         <div className={`${report.photos?.length ? 'md:col-span-3' : 'md:col-span-4'} space-y-2`}>
           {report.area_text && (
             <p className="text-sm font-semibold text-content-primary flex items-center gap-1.5">
-              <span>📍</span> {report.area_text}
+              <span><MapPin className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span> {report.area_text}
             </p>
           )}
 
@@ -133,7 +147,7 @@ export function RescuerAssignmentCard({
             <div className="p-2.5 rounded-lg bg-app-tinted border border-stroke-medium text-xs flex items-center justify-between">
               <div>
                 <span className="font-semibold text-accent">
-                  📞 {isBangla ? 'রিপোর্টার হটলাইন (গোপনীয়): ' : 'Reporter Contact (Confidential): '}
+                  <Phone className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {isBangla ? 'রিপোর্টার হটলাইন (গোপনীয়): ' : 'Reporter Contact (Confidential): '}
                 </span>
                 <span className="font-mono font-bold text-accent">
                   {report.contact_phone}
@@ -165,7 +179,7 @@ export function RescuerAssignmentCard({
               disabled={isSubmitting}
               onClick={() => setIsDeclineModalOpen(true)}
             >
-              ✕ {isBangla ? 'প্রত্যাখ্যান করুন' : 'Decline'}
+              <X className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {isBangla ? 'প্রত্যাখ্যান করুন' : 'Decline'}
             </Button>
             <Button
               variant="primary"
@@ -173,7 +187,7 @@ export function RescuerAssignmentCard({
               disabled={isSubmitting}
               onClick={() => onRespond(assignment.id, true)}
             >
-              ✓ {isBangla ? 'দায়িত্ব গ্রহণ করুন' : 'Accept Case'}
+              <Check className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {isBangla ? 'দায়িত্ব গ্রহণ করুন' : 'Accept Case'}
             </Button>
           </>
         )}
@@ -184,7 +198,7 @@ export function RescuerAssignmentCard({
             size="sm"
             onClick={() => onViewCase(rescueCase.id)}
           >
-            📋 {isBangla ? 'কেস পেজ দেখুন' : 'Go to Case Page'}
+            <ClipboardList className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {isBangla ? 'কেস পেজ দেখুন' : 'Go to Case Page'}
           </Button>
         )}
 

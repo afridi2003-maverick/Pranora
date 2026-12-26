@@ -4,7 +4,7 @@ import React from 'react';
 import { useRouter } from 'next/navigation';
 import { useLocale } from '@pranora/i18n';
 import { AdoptionList } from '../../../features/adoption';
-import { Button } from '@pranora/ui';
+import { Button, PawPrint, Plus, ClipboardList, Heart, Target, Handshake } from '@pranora/ui';
 import type { AdoptionListingRow } from '@pranora/api';
 
 export default function AdoptionPublicPage() {
@@ -22,7 +22,7 @@ export default function AdoptionPublicPage() {
         {/* Hero Banner */}
         <div className="text-center mb-8">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-app-tinted text-primary border border-stroke-medium text-xs font-semibold mb-3">
-            🐾 {isBangla ? 'পাবলিক দত্তক পোর্টাল' : 'Public Adoption Portal'}
+            <PawPrint className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {isBangla ? 'পাবলিক দত্তক পোর্টাল' : 'Public Adoption Portal'}
           </div>
           <h1 className="text-2xl sm:text-4xl font-extrabold text-content-primary mb-2">
             {isBangla ? 'দত্তক নিন, একটি জীবন ভালোবাসায় ভরিয়ে তুলুন' : 'Adopt, Save a Life'}
@@ -39,7 +39,7 @@ export default function AdoptionPublicPage() {
               size="sm"
               onClick={() => router.push(`/${locale}/adoption/create`)}
             >
-              ➕ {isBangla ? 'পোষা প্রাণী তালিকাভুক্ত করুন' : 'List Pet for Adoption'}
+              <Plus className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {isBangla ? 'পোষা প্রাণী তালিকাভুক্ত করুন' : 'List Pet for Adoption'}
             </Button>
 
             <Button
@@ -47,7 +47,7 @@ export default function AdoptionPublicPage() {
               size="sm"
               onClick={() => router.push(`/${locale}/adoption/applications`)}
             >
-              📋 {isBangla ? 'আমার আবেদন ট্র্যাকার' : 'My Applications'}
+              <ClipboardList className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {isBangla ? 'আমার আবেদন ট্র্যাকার' : 'My Applications'}
             </Button>
 
             <Button
@@ -55,7 +55,7 @@ export default function AdoptionPublicPage() {
               size="sm"
               onClick={() => router.push(`/${locale}/adoption/saved`)}
             >
-              ♥ {isBangla ? 'সংরক্ষিত তালিকা' : 'Saved Pets'}
+              <Heart className="inline-block h-[1em] w-[1em] align-[-0.125em] fill-current" aria-hidden="true" /> {isBangla ? 'সংরক্ষিত তালিকা' : 'Saved Pets'}
             </Button>
 
             <Button
@@ -63,14 +63,14 @@ export default function AdoptionPublicPage() {
               size="sm"
               onClick={() => router.push(`/${locale}/adoption/matches`)}
             >
-              🎯 {isBangla ? 'স্মার্ট ম্যাচিং' : 'Smart Matching'}
+              <Target className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {isBangla ? 'স্মার্ট ম্যাচিং' : 'Smart Matching'}
             </Button>
           </div>
         </div>
 
         {/* Human Review Guarantee Banner */}
         <div className="mb-8 p-4 rounded-xl border border-primary/20 bg-primary/5 flex items-start gap-3">
-          <span className="text-2xl flex-shrink-0">🤝</span>
+          <span className="text-2xl flex-shrink-0"><Handshake className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span>
           <div>
             <h2 className="text-xs sm:text-sm font-bold text-content-primary">
               {isBangla ? '১০০% মানবিক যাচাই ও সুরক্ষা' : '100% Human Reviewed & Safe'}

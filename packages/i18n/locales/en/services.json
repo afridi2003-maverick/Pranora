@@ -75,7 +75,19 @@
     "roundTrip": "Round trip (wait & return)",
     "estimatedFare": "Estimated Fare",
     "bookTaxi": "Book Pet Taxi",
-    "myRides": "My Pet Taxi Rides"
+    "myRides": "My Pet Taxi Rides",
+    "status": {
+      "requested": "Requested",
+      "driver_assigned": "Driver assigned",
+      "in_transit": "On the way",
+      "completed": "Completed",
+      "cancelled": "Cancelled"
+    },
+    "vehicle": {
+      "ac_car": "AC car",
+      "bike_carrier": "Bike carrier",
+      "van": "Van"
+    }
   },
   "homeVisit": {
     "title": "Home Vet Visit",

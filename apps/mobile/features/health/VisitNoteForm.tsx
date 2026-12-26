@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Alert } from 'react-native';
 import { View, Text, TextInput, TouchableOpacity, ScrollView, ActivityIndicator } from '../theme/primitives';
-import { useLocale } from '@pranora/i18n';
+import { dhakaDay, useLocale } from '@pranora/i18n';
 import type { AddMedicalRecordPayload, PrescriptionItemInput } from '@pranora/api';
 
 export interface VisitNoteFormProps {
@@ -71,7 +71,7 @@ export function VisitNoteForm({
       vet_id: vetId,
       booking_id: bookingId ?? null,
       rescue_case_id: rescueCaseId ?? null,
-      visit_date: new Date().toISOString().split('T')[0] ?? '',
+      visit_date: dhakaDay(),
       diagnosis: diagnosis.trim(),
       findings: findings.trim() || null,
       treatment: treatment.trim() || null,

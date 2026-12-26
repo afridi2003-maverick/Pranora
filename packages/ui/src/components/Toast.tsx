@@ -1,5 +1,6 @@
 import React from 'react';
 import { CheckCircle2, AlertCircle, Info, AlertTriangle, X } from 'lucide-react';
+import { useUiText } from '../UiLocale';
 
 export interface ToastProps {
   message: string;
@@ -20,6 +21,7 @@ export const Toast: React.FC<ToastProps> = ({
   onAction,
   className = '',
 }) => {
+  const text = useUiText();
   const typeConfig = {
     success: {
       icon: <CheckCircle2 className="w-5 h-5 text-accent" />,
@@ -59,7 +61,7 @@ export const Toast: React.FC<ToastProps> = ({
         <button
           type="button"
           onClick={onAction}
-          className="text-xs font-bold text-accent hover:underline uppercase px-2 py-1 cursor-pointer"
+          className="min-h-[48px] text-sm font-bold text-accent hover:underline px-2 cursor-pointer"
         >
           {actionText}
         </button>
@@ -69,8 +71,8 @@ export const Toast: React.FC<ToastProps> = ({
         <button
           type="button"
           onClick={onDismiss}
-          className="p-1 rounded-full text-content-secondary hover:text-content-primary hover:bg-app-elevated"
-          aria-label="Dismiss toast"
+          className="-my-2 -mr-2 inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-content-secondary hover:text-content-primary hover:bg-app-elevated"
+          aria-label={text('বন্ধ করুন', 'Close')}
         >
           <X className="w-4 h-4" />
         </button>

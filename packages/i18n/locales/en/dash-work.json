@@ -8,7 +8,8 @@
     "seeAll": "See all",
     "saved": "Saved",
     "cancel": "Go back",
-    "failed": "That did not work. Please try again."
+    "failed": "That did not work. Please try again.",
+    "business": "Business"
   },
   "doctor": {
     "title": "Doctor dashboard",

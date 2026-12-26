@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { useLocale } from '@pranora/i18n';
-import { CheckCircle2, X } from '@pranora/ui';
+import { CheckCircle2, Modal } from '@pranora/ui';
 import type { RescueCaseUpdateRow } from '@pranora/api';
 import { formatDateTime } from '../../lib/booking';
 import { CASE_STATUS_KEY } from './caseStatus';
@@ -91,22 +91,14 @@ export function CaseUpdateTimeline({ updates }: CaseUpdateTimelineProps) {
 
       {/* Lightbox / Full Photo Preview Modal */}
       {selectedPhoto && (
-        <div
-          className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4"
-          onClick={() => setSelectedPhoto(null)}
+        <Modal
+          isOpen
+          onClose={() => setSelectedPhoto(null)}
+          title={isBangla ? 'আপডেটের ছবি' : 'Update photo'}
+          className="sm:max-w-2xl"
         >
-          <div className="relative max-w-2xl max-h-[85vh] rounded-2xl overflow-hidden bg-black">
-            <img src={selectedPhoto} alt={isBangla ? 'আপডেটের ছবি' : 'Update photo'} className="w-full h-full object-contain" />
-            <button
-              type="button"
-              onClick={() => setSelectedPhoto(null)}
-              aria-label={isBangla ? 'বন্ধ করুন' : 'Close'}
-              className="absolute top-3 right-3 bg-white/80 text-black rounded-full w-12 h-12 flex items-center justify-center font-bold text-sm"
-            >
-              <X className="h-5 w-5" aria-hidden="true" />
-            </button>
-          </div>
-        </div>
+          <img src={selectedPhoto} alt={isBangla ? 'আপডেটের ছবি' : 'Update photo'} className="w-full h-full object-contain" />
+        </Modal>
       )}
     </div>
   );

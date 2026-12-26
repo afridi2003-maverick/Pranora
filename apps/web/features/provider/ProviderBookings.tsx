@@ -28,6 +28,7 @@ import { EmptyState, FilterTabs, PageHeading } from '../../components/dashboard'
 import { LoadGate } from '../../components/LoadGate';
 import { useToast } from '../../components/ToastProvider';
 import { formatDateTime } from '../../lib/booking';
+import { readBusinessChoice } from '../../lib/businessChoice';
 import { changeDemoBooking, demoWork } from '../../lib/demoWork';
 import { NoClinicNotice } from './NoClinicNotice';
 import { PagerButtons } from './PagerButtons';
@@ -81,7 +82,7 @@ export function ProviderBookings() {
   const [page, setPage] = useState(0);
   const [{ hasClinic, items, hasMore, counts }, , loadState] = useLiveData<BookingsData>(
     async (client) => {
-      const clinic = await getMyClinic(client);
+      const clinic = await getMyClinic(client, readBusinessChoice('clinic'));
       if (!clinic) return { ...NO_BOOKINGS, hasClinic: false };
       const locationId = clinic.location.id;
       const [rows, ...totals] = await Promise.all([

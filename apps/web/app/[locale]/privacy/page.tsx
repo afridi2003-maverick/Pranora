@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { useLocale } from '@pranora/i18n';
-import { Card } from '@pranora/ui';
+import { Card, Lock } from '@pranora/ui';
 
 export default function PrivacyPage() {
   const { t } = useLocale();
@@ -22,7 +22,7 @@ export default function PrivacyPage() {
         <Card className="p-6 sm:p-10 bg-app-card shadow-sm">
           <div className="border-b border-stroke-subtle pb-6 mb-8">
             <h1 className="text-2xl sm:text-3xl font-bold text-content-primary mb-2">
-              🔒 {t('legal:privacy.title')}
+              <Lock className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {t('legal:privacy.title')}
             </h1>
             <p className="text-xs sm:text-sm text-content-secondary">
               {t('legal:privacy.lastUpdated')}

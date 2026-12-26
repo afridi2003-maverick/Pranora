@@ -21,16 +21,20 @@ export interface DoctorWorkplace {
 /** Where the signed-in doctor works: their own clinic first, otherwise one that employs them. */
 export async function getDoctorWorkplace(
   client: TypedSupabaseClient,
-  userId: string
+  userId: string,
+  chosenId?: string | null
 ): Promise<DoctorWorkplace | null> {
   const [clinic, vet] = await Promise.all([
-    getMyClinic(client),
+    getMyClinic(client, chosenId),
     (client as any).from('vets').select('id').eq('user_id', userId).maybeSingle(),
   ]);
   if (vet.error) throw vet.error;
   const vetId: string | null = vet.data?.id ?? null;
 
-  if (clinic && isDoctorProviderType(clinic.provider.type)) {
+  if (
+    clinic &&
+    (isDoctorProviderType(clinic.provider.type) || clinic.provider.id === chosenId)
+  ) {
     return {
       vetId,
       ownedProviderId: clinic.provider.id,

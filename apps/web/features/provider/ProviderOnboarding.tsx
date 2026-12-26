@@ -1,9 +1,9 @@
 'use client';
 
 import React, { useState } from 'react';
-import { useLocale } from '@pranora/i18n';
-import { Button, Card, Input, Textarea, ProgressBar } from '@pranora/ui';
-import { listSellableServices, registerProvider, type ServiceOption } from '@pranora/api';
+import { formatNumber, useLocale } from '@pranora/i18n';
+import { Button, Card, Input, Textarea, ProgressBar, Check, Clock } from '@pranora/ui';
+import { listSellableServices, registerProvider, storeDocuments, type ServiceOption } from '@pranora/api';
 import {
   bdPhoneRegex,
   normalizeBdPhoneInput,
@@ -14,6 +14,7 @@ import { useLiveData } from '../../hooks/useLiveData';
 import { useSession } from '../../hooks/useSession';
 import { DHAKA_CENTER } from '../../lib/geolocation';
 import { LocationPicker } from '../map/LocationPicker';
+import { DocumentField } from './DocumentField';
 
 const PROVIDER_TYPES: { id: ProviderType; labelEn: string; labelBn: string }[] = [
   { id: 'vet_clinic', labelEn: 'Veterinary Clinic', labelBn: 'ভেটেরিনারি ক্লিনিক' },
@@ -98,8 +99,7 @@ export function ProviderOnboarding() {
   const [newServicePrice, setNewServicePrice] = useState('');
 
   // Step 5: Documents
-  const [docUrl, setDocUrl] = useState('');
-  const [documents, setDocuments] = useState<string[]>([]);
+  const [files, setFiles] = useState<File[]>([]);
 
   const toggleSpecies = (id: string) => {
     if (speciesTreated.includes(id)) {
@@ -125,13 +125,6 @@ export function ProviderOnboarding() {
       },
     ]);
     setNewServiceId('');
-  };
-
-  const handleAddDoc = () => {
-    if (docUrl.trim()) {
-      setDocuments([...documents, docUrl.trim()]);
-      setDocUrl('');
-    }
   };
 
   const handleSubmit = async () => {
@@ -163,7 +156,7 @@ export function ProviderOnboarding() {
         isClosed: h.isClosed,
       })),
       services,
-      documents,
+      documents: [],
     };
 
     try {
@@ -172,6 +165,12 @@ export function ProviderOnboarding() {
         return;
       }
       if (isLive) {
+        try {
+          payload.documents = await storeDocuments(supabase, files);
+        } catch {
+          setErrorMessage(t('provider:documents.uploadFailed'));
+          return;
+        }
         await registerProvider(supabase, payload);
       }
       setSubmitted(true);
@@ -187,7 +186,7 @@ export function ProviderOnboarding() {
       <div className="max-w-xl mx-auto py-12 px-4">
         <Card className="p-8 text-center space-y-6">
           <div className="w-16 h-16 bg-app-tinted text-accent rounded-full flex items-center justify-center mx-auto text-3xl font-bold">
-            ✓
+            <Check className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" />
           </div>
           <h2 className="text-2xl font-bold text-content-primary">
             {isBangla ? 'প্রতিষ্ঠান সফলভাবে নিবন্ধিত হয়েছে!' : 'Provider Registered Successfully!'}
@@ -234,8 +233,8 @@ export function ProviderOnboarding() {
       {/* Progress */}
       <div className="space-y-1.5">
         <div className="flex justify-between text-xs text-content-secondary font-medium">
-          <span>{isBangla ? `ধাপ ${step} এর ৫` : `Step ${step} of 5`}</span>
-          <span>{stepProgress}%</span>
+          <span>{isBangla ? `ধাপ ${formatNumber(step, 'bn')} এর ৫` : `Step ${step} of 5`}</span>
+          <span>{formatNumber(stepProgress, locale)}%</span>
         </div>
         <ProgressBar value={stepProgress} colorScheme="green" />
       </div>
@@ -367,7 +366,7 @@ export function ProviderOnboarding() {
                   className="w-4 h-4 text-accent rounded"
                 />
                 <label htmlFor="hasEmergency" className="text-sm text-content-primary">
-                  {isBangla ? 'জরুরি চিকিৎসা সেবা (Emergency Care) প্রস্তুত' : 'Emergency Critical Care Available'}
+                  {isBangla ? 'জরুরি চিকিৎসা সেবা প্রস্তুত' : 'Emergency Critical Care Available'}
                 </label>
               </div>
 
@@ -417,7 +416,7 @@ export function ProviderOnboarding() {
                           : 'border-stroke-subtle text-content-secondary'
                       }`}
                     >
-                      {checked ? '✓ ' : ''}{isBangla ? spec.labelBn : spec.labelEn}
+                      {checked ? <Check className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> : ''}{isBangla ? spec.labelBn : spec.labelEn}
                     </button>
                   );
                 })}
@@ -504,9 +503,9 @@ export function ProviderOnboarding() {
                 <div key={i} className="flex justify-between items-center p-3 bg-app-elevated rounded-lg text-sm">
                   <div>
                     <div className="font-semibold text-content-primary">{svc.serviceName}</div>
-                    <div className="text-xs text-content-secondary">⏱ {svc.durationMinutes} mins</div>
+                    <div className="text-xs text-content-secondary"><Clock className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {formatNumber(svc.durationMinutes, locale)} mins</div>
                   </div>
-                  <div className="font-bold text-accent">৳{svc.price}</div>
+                  <div className="font-bold text-accent">৳{formatNumber(svc.price, locale)}</div>
                 </div>
               ))}
             </div>
@@ -551,30 +550,11 @@ export function ProviderOnboarding() {
               {isBangla ? '৫. ডকুমেন্টস ও যাচাইকরণ' : '5. Verification Documents'}
             </h2>
 
-            <div className="space-y-2">
-              <label htmlFor="provider-onboarding-1" className="text-sm font-medium text-content-primary block">
-                {isBangla ? 'ট্রেড লাইসেন্স বা পেশাগত সার্টিফিকেটের লিংক:' : 'Trade License / BVC Certificate URLs:'}
-              </label>
-              <div className="flex gap-2">
-                <input id="provider-onboarding-1"
-                  type="url"
-                  placeholder="https://example.com/license.pdf"
-                  value={docUrl}
-                  onChange={(e) => setDocUrl(e.target.value)}
-                  className="flex-1 text-sm px-3 py-2 border rounded-md"
-                />
-                <Button variant="secondary" onClick={handleAddDoc}>
-                  {isBangla ? 'যোগ' : 'Add'}
-                </Button>
-              </div>
-              {documents.length > 0 && (
-                <ul className="text-xs text-content-secondary list-disc pl-5 space-y-1">
-                  {documents.map((d, i) => (
-                    <li key={i} className="truncate">{d}</li>
-                  ))}
-                </ul>
-              )}
-            </div>
+            <DocumentField
+              label={t('provider:documents.label')}
+              files={files}
+              onChange={setFiles}
+            />
 
             <div className="bg-app-elevated p-4 rounded-lg space-y-2 text-sm mt-4">
               <div className="flex justify-between">
@@ -591,7 +571,7 @@ export function ProviderOnboarding() {
               </div>
               <div className="flex justify-between">
                 <span className="text-content-secondary">{isBangla ? 'কাট-অফ:' : 'Cut-off:'}</span>
-                <span className="font-medium text-content-primary">{cancelCutoffHours}h</span>
+                <span className="font-medium text-content-primary">{formatNumber(cancelCutoffHours, locale)}h</span>
               </div>
             </div>
           </div>

@@ -1,5 +1,6 @@
 import React from 'react';
 import { Loader2 } from 'lucide-react';
+import { useUiText } from '../UiLocale';
 
 export interface LoadingStateProps {
   message?: string;
@@ -28,12 +29,15 @@ export const Spinner: React.FC<{ size?: 'sm' | 'md' | 'lg'; className?: string }
 };
 
 export const LoadingState: React.FC<LoadingStateProps> = ({
-  message = 'লোড হচ্ছে... / Loading...',
+  message: givenMessage,
   submessage,
   variant = 'card',
   size = 'md',
   className = '',
 }) => {
+  const text = useUiText();
+  const message = givenMessage ?? text('লোড হচ্ছে...', 'Loading...');
+
   if (variant === 'inline') {
     return (
       <div

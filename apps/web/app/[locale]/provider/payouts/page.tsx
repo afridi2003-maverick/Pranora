@@ -33,6 +33,7 @@ import { useToast } from '../../../../components/ToastProvider';
 import { NoClinicNotice } from '../../../../features/provider/NoClinicNotice';
 import { PagerButtons } from '../../../../features/provider/PagerButtons';
 import { MIN_PAYOUT, PayoutForm } from '../../../../features/provider/PayoutForm';
+import { readBusinessChoice } from '../../../../lib/businessChoice';
 import { demoWork, requestDemoPayout } from '../../../../lib/demoWork';
 
 const STATUS_CHIP: Record<string, 'pending' | 'confirmed' | 'completed' | 'neutral'> = {
@@ -60,7 +61,8 @@ export default function ProviderPayoutsPage() {
   const [isRequesting, setIsRequesting] = useState(false);
   const [{ summary, payouts }, , loadState] = useLiveData<PayoutData>(
     async (client) => {
-      const business = await getMyBusiness(client, role === 'vendor' ? 'shop' : 'clinic');
+      const kind = role === 'vendor' ? 'shop' : 'clinic';
+      const business = await getMyBusiness(client, kind, readBusinessChoice(kind));
       if (!business) return { summary: null, payouts: [] };
       const [summary, payouts] = await Promise.all([
         getProviderEarnings(client, business.id),

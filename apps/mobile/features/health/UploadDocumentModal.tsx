@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { View, Alert } from 'react-native';
-import { useLocale } from '@pranora/i18n';
+import { dhakaDay, useLocale } from '@pranora/i18n';
 import { useTheme } from '../../theme/ThemeProvider';
 import { AppBottomSheet, AppButton, AppTextField } from '../../components/ui';
 
@@ -27,7 +27,7 @@ export function UploadDocumentModal({
   const [title, setTitle] = useState('');
   const [filePath, setFilePath] = useState('');
   const [documentDate, setDocumentDate] = useState(
-    new Date().toISOString().split('T')[0] ?? ''
+    () => dhakaDay()
   );
   const [isSubmitting, setIsSubmitting] = useState(false);
 

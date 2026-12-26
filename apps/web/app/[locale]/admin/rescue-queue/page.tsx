@@ -81,7 +81,7 @@ export default function AdminRescueQueuePage() {
       showToast(
         modalItem.accept
           ? isBn
-            ? 'রিপোর্টটি অনুমোদিত হয়েছে এবং কেস ওপেন হয়েছে! 🚑'
+            ? 'রিপোর্টটি অনুমোদিত হয়েছে এবং কেস ওপেন হয়েছে! '
             : 'Report approved and rescue case opened.'
           : isBn
             ? 'রিপোর্টটি বাতিল করা হয়েছে।'
