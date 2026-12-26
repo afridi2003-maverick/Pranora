@@ -134,6 +134,7 @@ create table user_roles (
   status verification_status not null default 'verified',   -- 'owner' is auto-verified; others start 'pending'
   verified_by uuid references profiles(id),
   verified_at timestamptz,
+  review_note text,                  -- reason given by the admin, shown in the notice
   created_at timestamptz not null default now(),
   primary key (user_id, role)
 );
@@ -772,6 +773,9 @@ create table notifications (
   read_at timestamptz,
   created_at timestamptz not null default now()
 );
+
+-- Written by triggers: role and provider reviews, booking confirmed, booking cancelled by the provider.
+-- send_booking_reminders() adds the 24 h and 1 h appointment reminders (service role only).
 
 create table app_config (
   key text primary key,              -- emergency_hotlines, min_app_version, rescue_escalation_minutes ...

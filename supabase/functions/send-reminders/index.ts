@@ -5,7 +5,7 @@
  *
  * Called by pg_cron every 15 minutes via trigger_send_reminders().
  * 1. Queries due reminders (vaccine, medicine, checkup, etc.).
- * 2. Queries upcoming confirmed clinic bookings (~24h / ~1h).
+ * 2. Asks send_booking_reminders() to notify owners 24h and 1h before a confirmed booking.
  * 3. Dispatches notifications: in-app, push, and SMS (when user has phone & opt-in).
  * 4. Advances repeating reminders or marks one-shot done.
  */
@@ -42,12 +42,12 @@ interface PetRow {
   name: string;
 }
 
-interface BookingRow {
-  id: string;
-  code: string;
+interface SentBookingReminder {
+  booking_id: string;
   owner_id: string;
+  code: string;
   starts_at: string;
-  status: string;
+  reminder_window: '24h' | '1h';
 }
 
 /** Map reminder_type → notification template key */
@@ -174,7 +174,6 @@ Deno.serve(async (req: Request) => {
             pet_id:         reminder.pet_id,
             pet_name:       petName,
             reminder_type:  reminder.type,
-            title:          reminder.title,
             vaccination_id: reminder.vaccination_id,
           },
           p_channels: channels,
@@ -238,76 +237,46 @@ Deno.serve(async (req: Request) => {
     }
   }
 
-  // 2. HLT-6: Scan confirmed bookings starting within ~24h (between 23h50m and 24h10m)
-  try {
-    const windowStart = new Date(now.getTime() + 23 * 60 * 60 * 1000 + 50 * 60 * 1000).toISOString();
-    const windowEnd   = new Date(now.getTime() + 24 * 60 * 60 * 1000 + 10 * 60 * 1000).toISOString();
-
-    const { data: upcomingBookings } = await supabase
-      .from('bookings')
-      .select('id, code, owner_id, starts_at, status')
-      .eq('status', 'confirmed')
-      .gte('starts_at', windowStart)
-      .lte('starts_at', windowEnd)
-      .returns<BookingRow[]>();
-
-    if (upcomingBookings && upcomingBookings.length > 0) {
-      for (const booking of upcomingBookings) {
-        // Deduplicate 24h booking reminders using booking_reminders table
-        const { data: existingReminder } = await supabase
-          .from('booking_reminders')
-          .select('id, status')
-          .eq('booking_id', booking.id)
-          .eq('reminder_window', '24h')
-          .maybeSingle<{ id: string; status: string }>();
-
-        if (existingReminder && (existingReminder.status === 'sent' || existingReminder.status === 'cancelled')) {
-          continue;
-        }
-
-        const { data: profile } = await supabase
-          .from('profiles')
-          .select('id, phone, locale, sms_opt_in')
-          .eq('id', booking.owner_id)
-          .single<ProfileRow>();
-
-        if (profile?.phone && profile.sms_opt_in === true) {
-          const smsText = buildAppointmentSmsText(booking.code, booking.starts_at, profile.locale ?? 'bn');
-          const { error: smsFnErr } = await supabase.functions.invoke('send-sms', {
-            body: {
-              recipient: profile.phone,
-              message: smsText,
-            },
-          });
-          if (smsFnErr) {
-            console.warn(`[send-reminders] send-sms error for booking ${booking.id}:`, smsFnErr.message);
-            continue;
-          }
-          smsSent++;
-
-          await supabase
-            .from('booking_reminders')
-            .upsert(
-              {
-                booking_id: booking.id,
-                user_id: booking.owner_id,
-                reminder_window: '24h',
-                remind_at: new Date(new Date(booking.starts_at).getTime() - 24 * 3600_000).toISOString(),
-                sent_at: now.toISOString(),
-                status: 'sent',
-                channel: 'both',
-              },
-              { onConflict: 'booking_id,reminder_window' }
-            );
-        }
-      }
-    }
-  } catch (bookingScanErr) {
-    console.warn('[send-reminders] appointment scan notice:', bookingScanErr);
+  // 2. Appointments: the database notifies the owner once per window and returns what it sent.
+  let bookingsSent = 0;
+  const { data: bookingReminders, error: bookingError } = await supabase
+    .rpc('send_booking_reminders')
+    .returns<SentBookingReminder[]>();
+  if (bookingError) {
+    console.error('[send-reminders] booking reminders failed:', bookingError.message);
   }
 
-  console.log(`[send-reminders] done — sent: ${sent}, smsSent: ${smsSent}, skipped: ${skipped}`);
-  return new Response(JSON.stringify({ sent, smsSent, skipped }), {
+  for (const booking of bookingReminders ?? []) {
+    bookingsSent++;
+    if (booking.reminder_window !== '24h') continue;
+
+    // HLT-6: the 24h reminder also goes by SMS to people who asked for it
+    try {
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('id, phone, locale, sms_opt_in')
+        .eq('id', booking.owner_id)
+        .single<ProfileRow>();
+      if (!profile?.phone || profile.sms_opt_in !== true) continue;
+
+      const { error: smsFnErr } = await supabase.functions.invoke('send-sms', {
+        body: {
+          recipient: profile.phone,
+          message: buildAppointmentSmsText(booking.code, booking.starts_at, profile.locale ?? 'bn'),
+        },
+      });
+      if (smsFnErr) {
+        console.warn(`[send-reminders] send-sms error for booking ${booking.booking_id}:`, smsFnErr.message);
+      } else {
+        smsSent++;
+      }
+    } catch (smsErr) {
+      console.warn(`[send-reminders] SMS dispatch error for booking ${booking.booking_id}:`, smsErr);
+    }
+  }
+
+  console.log(`[send-reminders] done — sent: ${sent}, bookingsSent: ${bookingsSent}, smsSent: ${smsSent}, skipped: ${skipped}`);
+  return new Response(JSON.stringify({ sent, bookingsSent, smsSent, skipped }), {
     status: 200,
     headers: { 'Content-Type': 'application/json' },
   });

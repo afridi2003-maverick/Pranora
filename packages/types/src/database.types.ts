@@ -266,6 +266,7 @@ export interface Database {
           status: VerificationStatus;
           verified_by: string | null;
           verified_at: string | null;
+          review_note: string | null;
           created_at: string;
         };
         Insert: {
@@ -274,6 +275,7 @@ export interface Database {
           status?: VerificationStatus;
           verified_by?: string | null;
           verified_at?: string | null;
+          review_note?: string | null;
           created_at?: string;
         };
         Update: {
@@ -282,6 +284,7 @@ export interface Database {
           status?: VerificationStatus;
           verified_by?: string | null;
           verified_at?: string | null;
+          review_note?: string | null;
           created_at?: string;
         };
         Relationships: [];
