@@ -4,7 +4,7 @@ import { SCREEN_TITLES } from './screen-titles';
 import { usePathname, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLocale } from '@pranora/i18n';
-import { useOpenHomeSection } from '../../hooks/useOpenRoute';
+import { useOpenEmergency } from '../../hooks/useOpenRoute';
 import { useSession } from '../../hooks/useSession';
 import { ArrowLeft, Bell, Menu, Moon, PawPrint, Siren, Sun, X } from '../../lib/icons';
 import { BiText } from '../home/BiText';
@@ -31,11 +31,14 @@ const EXTRA_LINKS = [
   { route: '/bookings', bn: 'আমার বুকিং', en: 'My Bookings' },
   { route: '/reminders', bn: 'রিমাইন্ডার', en: 'Reminders' },
   { route: '/vaccination', bn: 'টিকা ও স্বাস্থ্য', en: 'Vaccines & Health' },
-  { route: '/provider/dashboard', bn: 'প্রোভাইডার পোর্টাল', en: 'Provider Portal' },
+  { route: '/offline-ai', bn: 'অফলাইন AI', en: 'Offline AI' },
+  { route: '/onboarding/roles', bn: 'কাজের ভূমিকা', en: 'Work Roles' },
 ];
 
 /** Work screens, by role. This only keeps the menu short: the database decides who may see the data. */
-const ROLE_LINKS: Record<'shelter' | 'admin', string[]> = {
+const ROLE_LINKS: Record<'provider' | 'rescuer' | 'shelter' | 'admin', string[]> = {
+  provider: ['provider/dashboard', 'provider/payouts'],
+  rescuer: ['rescue/assignments'],
   shelter: ['shelter/dashboard', 'shelter/rescue-queue'],
   admin: [
     'admin/verifications',
@@ -62,8 +65,7 @@ export function SiteHeader({ title, onBack, overHero = false }: SiteHeaderProps)
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const [menuOpen, setMenuOpen] = useState(false);
-  const { isAuthenticated } = useSession();
-  const openHomeSection = useOpenHomeSection();
+  const openEmergency = useOpenEmergency();
 
   const text = overHero ? '#FFFFFF' : colors.text;
   const round = overHero
@@ -111,7 +113,7 @@ export function SiteHeader({ title, onBack, overHero = false }: SiteHeaderProps)
       </View>
 
       <TouchableOpacity
-        onPress={() => (isAuthenticated ? router.push('/emergency' as never) : openHomeSection('emergency'))}
+        onPress={openEmergency}
         accessibilityRole="link"
         activeOpacity={0.85}
         style={styles.sos}
@@ -144,6 +146,8 @@ function Drawer({ top, onClose }: { top: number; onClose: () => void }) {
   const extraLinks = [
     ...EXTRA_LINKS,
     ...[
+      ...(hasRole('vet', 'provider') ? ROLE_LINKS.provider : []),
+      ...(hasRole('rescuer') ? ROLE_LINKS.rescuer : []),
       ...(hasRole('shelter') ? ROLE_LINKS.shelter : []),
       ...(hasRole('admin', 'superadmin') ? ROLE_LINKS.admin : []),
     ].map((name) => ({ route: `/${name}`, ...SCREEN_TITLES[name]! })),

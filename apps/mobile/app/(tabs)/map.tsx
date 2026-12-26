@@ -35,6 +35,7 @@ import {
 } from '@pranora/api';
 import { Modal } from 'react-native';
 import { useSession } from '../../hooks/useSession';
+import { canShowMap } from '../../lib/maps';
 
 const { height: SCREEN_HEIGHT } = Dimensions.get('window');
 const DEFAULT_DHAKA_COORDS = { lat: 23.7465, lng: 90.3752 }; // Dhanmondi
@@ -57,7 +58,7 @@ function markerColor(c: NearbyClinicResult): string {
 export default function MobileMapScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ emergency?: string }>();
-  const { isBangla } = useLocale();
+  const { t, isBangla } = useLocale();
   const { supabase, isAuthenticated } = useSession();
   const mapRef = useRef<MapView | null>(null);
 
@@ -319,7 +320,7 @@ export default function MobileMapScreen() {
   return (
     <View className="flex-1 bg-slate-900">
       {/* Top Floating Search & Filter Card */}
-      <View className="absolute top-3 left-3 right-3 z-30 bg-white/95 rounded-2xl p-3 shadow-lg border border-gray-100">
+      <View className={`${canShowMap ? 'absolute top-3 left-3 right-3' : 'm-3'} z-30 bg-white/95 rounded-2xl p-3 shadow-lg border border-gray-100`}>
         {/* Current Location & Area Picker Button (MAP-4) */}
         <View className="flex-row items-center justify-between pb-1.5 mb-1.5 border-b border-gray-100">
           <View className="flex-row items-center gap-1">
@@ -414,7 +415,7 @@ export default function MobileMapScreen() {
           ))}
 
           {/* MAP P3: Rescue responder overlay toggle (authenticated only) */}
-          {isAuthenticated && (
+          {canShowMap && isAuthenticated && (
             <TouchableOpacity
               onPress={() => setShowResponders((p) => !p)}
               className={`px-2.5 py-1 rounded-full border flex-row items-center gap-1 ${
@@ -502,8 +503,14 @@ export default function MobileMapScreen() {
         )}
       </View>
 
+      {!canShowMap && (
+        <View className="mx-3 mb-3 p-3 bg-amber-50 rounded-xl border border-amber-200">
+          <Text className="text-xs text-amber-800">{t('map:map.unavailable')}</Text>
+        </View>
+      )}
+
       {/* Real interactive map (react-native-maps) — MAP P0 */}
-      <View className="flex-1 relative overflow-hidden">
+      {canShowMap && <View className="flex-1 relative overflow-hidden">
         <MapView
           ref={mapRef}
           provider={PROVIDER_DEFAULT}
@@ -546,24 +553,29 @@ export default function MobileMapScreen() {
         >
           <Text className="text-lg">🎯</Text>
         </TouchableOpacity>
-      </View>
+      </View>}
 
       {/* Distance-Sorted Clinic List Bottom Sheet (MAP-2) */}
       <View
-        style={{ height: bottomSheetExpanded ? SCREEN_HEIGHT * 0.65 : 230 }}
+        style={canShowMap ? { height: bottomSheetExpanded ? SCREEN_HEIGHT * 0.65 : 230 } : { flex: 1 }}
         className="bg-white rounded-t-3xl shadow-2xl border-t border-gray-200 z-30"
       >
         {/* Drag Handle & Suggest Clinic Header (MAP-11) */}
         <View className="flex-row items-center justify-between px-4 py-2 border-b border-gray-100">
           <TouchableOpacity
             onPress={() => setBottomSheetExpanded((p) => !p)}
+            disabled={!canShowMap}
             className="flex-1 items-center"
           >
-            <View className="w-12 h-1.5 bg-gray-300 rounded-full mb-1" />
+            {canShowMap && <View className="w-12 h-1.5 bg-gray-300 rounded-full mb-1" />}
             <Text className="text-[11px] text-gray-500 font-bold">
               {isBangla
-                ? `${filteredClinics.length}টি ক্লিনিক পাওয়া গেছে (${bottomSheetExpanded ? 'সংক্ষিপ্ত করুন ▼' : 'সম্পূর্ণ তালিকা দেখুন ▲'})`
-                : `${filteredClinics.length} clinics nearby (${bottomSheetExpanded ? 'Collapse ▼' : 'Expand full list ▲'})`}
+                ? `${filteredClinics.length}টি ক্লিনিক পাওয়া গেছে`
+                : `${filteredClinics.length} clinics nearby`}
+              {canShowMap &&
+                (isBangla
+                  ? ` (${bottomSheetExpanded ? 'সংক্ষিপ্ত করুন ▼' : 'সম্পূর্ণ তালিকা দেখুন ▲'})`
+                  : ` (${bottomSheetExpanded ? 'Collapse ▼' : 'Expand full list ▲'})`)}
             </Text>
           </TouchableOpacity>
 

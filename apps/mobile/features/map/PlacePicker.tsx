@@ -4,6 +4,7 @@ import MapView, { Marker, PROVIDER_DEFAULT } from 'react-native-maps';
 import { useLocale } from '@pranora/i18n';
 import { AppButton } from '../../components/ui';
 import { getCurrentPlace, type Place } from '../../lib/location';
+import { canShowMap } from '../../lib/maps';
 import { useTheme } from '../../theme/ThemeProvider';
 
 interface PlacePickerProps {
@@ -47,16 +48,16 @@ export function PlacePicker({ label, value, center, onChange, error }: PlacePick
     const place = await getCurrentPlace();
     setIsLocating(false);
     if (place) pick(place);
-    else setProblem(t('map:pin.noGps'));
+    else setProblem(t(canShowMap ? 'map:pin.noGps' : 'map:pin.noGpsNoMap'));
   };
 
-  const message = problem ?? (value ? undefined : error);
+  const message = problem ?? (value ? undefined : error && (canShowMap ? error : t('map:pin.helpNoMap')));
   return (
     <View style={{ gap: spacing.md }}>
       <Text style={{ ...typography.body, fontWeight: '700', color: colors.text }}>{label}</Text>
-      <Text style={{ ...typography.body, color: colors.textMuted }}>{t('map:pin.help')}</Text>
+      <Text style={{ ...typography.body, color: colors.textMuted }}>{t(canShowMap ? 'map:pin.help' : 'map:pin.helpNoMap')}</Text>
       <AppButton title={t('map:useMyLocation')} variant="outline" loading={isLocating} onPress={useMyPlace} />
-      <View
+      {canShowMap && <View
         style={{
           height: 240,
           overflow: 'hidden',
@@ -77,13 +78,13 @@ export function PlacePicker({ label, value, center, onChange, error }: PlacePick
         >
           {value && <Marker coordinate={{ latitude: value.lat, longitude: value.lng }} />}
         </MapView>
-      </View>
+      </View>}
       {(!!message || value) && (
         <Text
           accessibilityRole={message ? 'alert' : undefined}
           style={{ ...typography.body, color: message ? colors.emergency : colors.accent }}
         >
-          {message ?? t('map:pin.set')}
+          {message ?? t(canShowMap ? 'map:pin.set' : 'map:pin.setNoMap')}
         </Text>
       )}
     </View>

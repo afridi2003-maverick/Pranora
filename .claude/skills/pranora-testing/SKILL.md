@@ -22,7 +22,7 @@ description: Which tests exist in Pranora, which ones to run for a given change,
 |---|---|
 | Text | `node --experimental-strip-types --test tests/e2e/i18n-parity.e2e.test.ts` |
 | Doctor, shop or rescuer rules and menus | `node --experimental-strip-types --test tests/e2e/work-dashboards.e2e.test.ts` |
-| `lib/dashboardRoles.ts`, `smtp.ts`, `local-auth-store.ts` | `node --experimental-strip-types --test "apps/web/lib/__tests__/*.test.ts"` |
+| `smtp.ts`, `local-auth-store.ts` | `node --experimental-strip-types --test "apps/web/lib/__tests__/*.test.ts"` |
 | Zod schemas | `node --experimental-strip-types --test "packages/validation/src/__tests__/*.test.ts"` |
 | One web page | `pnpm --filter web typecheck` |
 | Anything in `packages/` | `pnpm typecheck` |

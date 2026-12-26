@@ -11,6 +11,7 @@ import { SCREEN_TITLES } from '../features/layout/screen-titles';
 import { SiteHeader } from '../features/layout/SiteHeader';
 import { PushTaps } from '../features/notifications/PushTaps';
 import { ThemeProvider, useTheme } from '../features/theme/theme';
+import { useOfflineAi } from '../hooks/useOfflineAi';
 import { SessionProvider, useSession } from '../hooks/useSession';
 
 const localeStorage = new KeyValueStorageAdapter(AsyncStorage);
@@ -34,10 +35,13 @@ function AppShell() {
   const { theme, colors } = useTheme();
   const router = useRouter();
   const pathname = usePathname() || '/';
-  const isHome = pathname === '/';
   const { isAuthenticated, isLoading } = useSession();
+  const isWelcome = pathname === '/' && !isAuthenticated;
+  const offline = useOfflineAi();
   // Services need an account. Buttons ask for login themselves; this also covers links and signing out.
-  const locked = !isAuthenticated && !isPublicPath(pathname);
+  // Without internet the session cannot be renewed, so a downloaded AI model stays usable.
+  const locked =
+    !isAuthenticated && !isPublicPath(pathname) && !(pathname === '/assistant' && offline.activeModel);
 
   useEffect(() => {
     if (locked && !isLoading) {
@@ -47,8 +51,8 @@ function AppShell() {
 
   return (
     <View style={[styles.fill, { backgroundColor: colors.bg }]}>
-      {/* Home starts with a dark photo in both themes */}
-      <StatusBar style={isHome || theme === 'dark' ? 'light' : 'dark'} />
+      {/* The welcome screen is a dark photo in both themes */}
+      <StatusBar style={isWelcome || theme === 'dark' ? 'light' : 'dark'} />
       <View style={styles.fill}>
         <Stack
           screenOptions={{

@@ -7,6 +7,12 @@
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "scheme": "pranora",
+    "owner": "afridi10s-team",
+    "extra": {
+      "eas": {
+        "projectId": "4c20ada5-12d0-4e66-af7e-401f57137e7e"
+      }
+    },
     "splash": {
       "image": "./assets/icon.png",
       "resizeMode": "contain",

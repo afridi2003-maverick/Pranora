@@ -14,9 +14,14 @@ import { useRouter } from 'expo-router';
 import * as Location from 'expo-location';
 import { useLocale } from '@pranora/i18n';
 import type { PetRow, AIMessageRow, AIConversationRow, EmergencyClinicPreview, ProposedBookingData, HandoffData, AssistantLink } from '@pranora/api';
-import { generateAssistantReply, getNearbyClinics, buildPetContextInfo, generateVoiceWaveform, formatVoiceDuration, getRandomVoiceSample } from '@pranora/api';
+import { generateAssistantReply, getNearbyClinics, buildPetContextInfo, generateVoiceWaveform, formatVoiceDuration, getRandomVoiceSample, retrieve } from '@pranora/api';
 import { PetPicker } from '../pets/PetPicker';
+import { useOfflineAi } from '../../hooks/useOfflineAi';
 import { useOpenRoute } from '../../hooks/useOpenRoute';
+import { useSession } from '../../hooks/useSession';
+import { askOnlineAi } from '../../lib/assistant-api';
+import { askOfflineAi } from '../../lib/offlineAi';
+import { AssessmentCard } from './AssessmentCard';
 import { supabase } from '../../lib/supabase';
 
 /** Used when the phone's position is not available. */
@@ -76,6 +81,13 @@ export function AIChatScreen({
 
   const [inputContent, setInputContent] = useState('');
   const [isTyping, setIsTyping] = useState(false);
+  const [isOfflineThinking, setIsOfflineThinking] = useState(false);
+  /** Answers that came from the model on the phone. */
+  const [offlineIds, setOfflineIds] = useState<string[]>([]);
+  // Goes up with every new chat, so that a late answer does not land in the wrong one
+  const chatNumber = useRef(0);
+  const { isAuthenticated } = useSession();
+  const { activeModel } = useOfflineAi();
   const [isRecording, setIsRecording] = useState(false);
   const [recordingSeconds, setRecordingSeconds] = useState(0);
   const [playingMessageId, setPlayingMessageId] = useState<string | null>(null);
@@ -162,7 +174,7 @@ export function AIChatScreen({
     }
   };
 
-  const handleSendMessage = (textToSend?: string, isVoice: boolean = false) => {
+  const handleSendMessage = async (textToSend?: string, isVoice: boolean = false) => {
     const rawText = (textToSend ?? inputContent).trim();
     if (!rawText || isTyping) return;
     const text = rawText.slice(0, 1500);
@@ -189,57 +201,89 @@ export function AIChatScreen({
       flatListRef.current?.scrollToEnd({ animated: true });
     }, 100);
 
-    // Simulate AI response with guardrail evaluation, consent-based pet context & booking logic
-    setTimeout(() => {
-      const petContext =
-        sharePetContext && selectedPet ? buildPetContextInfo(selectedPet) : null;
+    const chat = chatNumber.current;
+    const petContext = sharePetContext && selectedPet ? buildPetContextInfo(selectedPet) : null;
+    const pet = petContext?.species
+      ? { species: petContext.species, ageMonths: petContext.age_months ?? null }
+      : null;
+    const lastPendingBooking =
+      [...messages].reverse().find((m) => m.proposed_booking?.status === 'pending_confirmation')
+        ?.proposed_booking ?? null;
+    const lang = locale === 'en' ? 'en' : 'bn';
 
-      const lastPendingBooking =
-        messages
-          .slice()
-          .reverse()
-          .find(
-            (m) =>
-              m.proposed_booking &&
-              m.proposed_booking.status === 'pending_confirmation'
-          )?.proposed_booking ?? null;
+    // The built-in answer finds emergencies at once and is the backup when no AI can answer
+    const builtIn = generateAssistantReply(text, lang, petContext, lastPendingBooking, isLive);
+    let answer: Partial<AIMessageRow> & { content: string } = builtIn;
+    let isOffline = false;
 
-      const reply = generateAssistantReply(
-        text,
-        locale === 'en' ? 'en' : 'bn',
-        petContext,
-        lastPendingBooking,
-        isLive
-      );
+    try {
+      if (!builtIn.emergency_flag && !builtIn.proposed_booking) {
+        const history = messages
+          .filter((m) => !/^(msg-)?welcome/.test(m.id) && m.content)
+          .slice(-8)
+          .map((m) => ({ role: m.role === 'user' ? ('user' as const) : ('assistant' as const), text: m.content.slice(0, 1500) }));
+        while (history[0]?.role === 'assistant') history.shift();
 
-      const assistantMessage: AIMessageRow = {
-        id: `ai-${Date.now()}`,
-        conversation_id: 'conv-active',
-        role: 'assistant',
-        content: reply.content,
-        is_voice: isVoice,
-        emergency_flag: reply.emergency_flag,
-        handoff_flag: reply.handoff_flag,
-        emergency_clinics: reply.emergency_clinics ?? null,
-        proposed_booking: reply.proposed_booking ?? null,
-        handoff_data: reply.handoff_data ?? null,
-        links: reply.links ?? null,
-        created_at: new Date().toISOString(),
-      };
-
-      setMessages((prev) => [...prev, assistantMessage]);
-      void addClinics(assistantMessage);
-      setIsTyping(false);
-
-      if (isVoice) {
-        setPlayingMessageId(assistantMessage.id);
-        setTimeout(() => setPlayingMessageId(null), 4000);
+        const online =
+          supabase && isAuthenticated ? await askOnlineAi(supabase, { text, locale: lang, pet, history }) : null;
+        if (online) {
+          const showClinics = online.showClinics && !online.emergency;
+          answer = {
+            content: online.reply,
+            assessment: online.assessment,
+            links: online.links,
+            emergency_flag: online.emergency,
+            handoff_flag: showClinics,
+            handoff_data: showClinics ? { reason: 'uncertain', clinics: [] } : null,
+          };
+        } else if (activeModel && !builtIn.handoff_flag && !builtIn.links?.length) {
+          // Questions about medicine, a vet or the app keep their checked built-in answers
+          setIsOfflineThinking(true);
+          const reply = await askOfflineAi({
+            text,
+            locale: lang,
+            pet,
+            history,
+            knowledge: retrieve(text, lang)?.passage.text,
+          });
+          if (reply) {
+            answer = { content: reply };
+            isOffline = true;
+          }
+        }
       }
+    } catch {
+      // The built-in answer is shown instead
+    }
+    if (chatNumber.current !== chat) return;
 
-      setTimeout(() => {
-        flatListRef.current?.scrollToEnd({ animated: true });
-      }, 150);
-    }, 600);
+    const assistantMessage: AIMessageRow = {
+      id: `ai-${Date.now()}`,
+      conversation_id: 'conv-active',
+      role: 'assistant',
+      is_voice: isVoice,
+      emergency_flag: false,
+      handoff_flag: false,
+      emergency_clinics: null,
+      proposed_booking: null,
+      handoff_data: null,
+      links: null,
+      created_at: new Date().toISOString(),
+      ...answer,
+    };
+    if (isOffline) setOfflineIds((ids) => [...ids, assistantMessage.id]);
+    setMessages((prev) => [...prev, assistantMessage]);
+    void addClinics(assistantMessage);
+    setIsTyping(false);
+    setIsOfflineThinking(false);
+
+    if (isVoice) {
+      setPlayingMessageId(assistantMessage.id);
+      setTimeout(() => setPlayingMessageId(null), 4000);
+    }
+    setTimeout(() => {
+      flatListRef.current?.scrollToEnd({ animated: true });
+    }, 150);
   };
 
   const quickPrompts = [
@@ -491,6 +535,7 @@ export function AIChatScreen({
             <Text className="text-xs text-gray-500">
               {t('ai:disclaimer')}
             </Text>
+            {isLive && isAuthenticated && <Text className="text-xs text-gray-500">{t('ai:aiNotice')}</Text>}
           </View>
           <View className="flex-row flex-wrap" style={{ gap: 8, marginTop: 8 }}>
             <TouchableOpacity
@@ -510,6 +555,9 @@ export function AIChatScreen({
 
             <TouchableOpacity
               onPress={() => {
+                chatNumber.current += 1;
+                setIsTyping(false);
+                setIsOfflineThinking(false);
                 setMessages([
                   {
                     id: `welcome-${Date.now()}`,
@@ -532,6 +580,16 @@ export function AIChatScreen({
                 🔄 {isBangla ? 'নতুন' : 'New'}
               </Text>
             </TouchableOpacity>
+
+            {isAuthenticated && (
+              <TouchableOpacity
+                onPress={() => router.push('/offline-ai' as never)}
+                accessibilityRole="link"
+                className="px-2.5 py-1.5 bg-gray-100 rounded-lg"
+              >
+                <Text className="text-xs font-semibold text-gray-600">⬇️ {t('ai:offline.title')}</Text>
+              </TouchableOpacity>
+            )}
           </View>
         </View>
 
@@ -677,6 +735,11 @@ export function AIChatScreen({
                     {/^(msg-)?welcome/.test(item.id) ? t('ai:greeting') : item.content}
                   </Text>
 
+                  {offlineIds.includes(item.id) && (
+                    <Text className="text-xs text-gray-500 mt-2">📴 {t('ai:offlineLabel')}</Text>
+                  )}
+                  {item.assessment && <AssessmentCard assessment={item.assessment} />}
+
                   {item.links && item.links.length > 0 && (
                     <View className="mt-3 flex-row flex-wrap gap-2">
                       {item.links.map((link: AssistantLink) => (
@@ -764,7 +827,7 @@ export function AIChatScreen({
                 <View className="bg-white border border-gray-200 rounded-2xl px-4 py-2.5 rounded-tl-none flex-row items-center">
                   <ActivityIndicator size="small" color="#16a34a" />
                   <Text className="text-xs text-gray-500 ml-2">
-                    {t('ai:thinking')}
+                    {t(isOfflineThinking ? 'ai:thinkingOffline' : 'ai:thinking')}
                   </Text>
                 </View>
               </View>
@@ -851,7 +914,8 @@ export function AIChatScreen({
                 onPressIn={handleStartRecording}
                 onPressOut={handleStopRecording}
                 onPress={() => {
-                  // Fallback for short tap
+                  // Fallback for short tap, only with sample data: never send a made-up question for a real user
+                  if (isLive) return;
                   const voiceSample = getRandomVoiceSample(locale === 'en' ? 'en' : 'bn');
                   handleSendMessage(voiceSample, true);
                 }}

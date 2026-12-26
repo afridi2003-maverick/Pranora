@@ -11,7 +11,7 @@ import {
   getDashboardAccess,
   pickWorkRole,
   rolesForWorkPage,
-} from '../../apps/web/lib/dashboardRoles.ts';
+} from '../../packages/api/src/auth/dashboards.ts';
 import { canJoinVisitCall, isDoctorProviderType, pickBusiness, toPage } from '../../packages/api/src/provider/doctorRules.ts';
 import { requestRole } from '../../packages/api/src/auth/index.ts';
 import { withOfferPreviews } from '../../packages/api/src/rescue/offers.ts';

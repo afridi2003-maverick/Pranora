@@ -25,6 +25,8 @@ android/
 *.p12
 *.key
 *.mobileprovision
+google-services.json
+*firebase-adminsdk*.json
 
 # Supabase local
 supabase/.branches/

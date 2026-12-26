@@ -148,7 +148,8 @@
     "failed": "The map cannot open on this device. Everything else here still works.",
     "ctrlScroll": "Use Ctrl + scroll to zoom the map",
     "cmdScroll": "Use ⌘ + scroll to zoom the map",
-    "twoFingers": "Use two fingers to move the map"
+    "twoFingers": "Use two fingers to move the map",
+    "unavailable": "The map is not available in this version yet. The places near you are listed below, and Directions still works."
   },
   "list": {
     "label": "Results",
@@ -189,6 +190,9 @@
     "set": "The pin is placed. Tap the map to move it.",
     "noGps": "We could not get your location. Tap the map to place the pin.",
     "outside": "That place is outside Bangladesh.",
-    "required": "Place the pin on the map so people can find it."
+    "required": "Place the pin on the map so people can find it.",
+    "helpNoMap": "Go to the place and press the button. The map is not available in this version yet.",
+    "setNoMap": "The place is saved from your location. Press the button again to change it.",
+    "noGpsNoMap": "We could not get your location. Turn on location for Pranora on your phone and try again."
   }
 }
