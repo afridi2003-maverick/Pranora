@@ -8,9 +8,12 @@
  * 2. Asks send_booking_reminders() to notify owners 24h and 1h before a confirmed booking.
  * 3. Dispatches notifications: in-app, push, and SMS (when user has phone & opt-in).
  * 4. Advances repeating reminders or marks one-shot done.
+ * Reminders more than a day late are not sent: repeating ones move to their next time,
+ * one-shot ones stay open in the owner's list.
  */
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { nextRemindAt, tooLateSince } from './schedule.ts';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
@@ -116,12 +119,15 @@ Deno.serve(async (req: Request) => {
   const now = new Date();
   const cutoff = new Date(now.getTime() + LOOK_AHEAD_MINUTES * 60_000).toISOString();
 
+  const tooLate = tooLateSince(now);
+
   // 1. Fetch pending, due reminders
   const { data: reminders, error: fetchError } = await supabase
     .from('reminders')
     .select('id, pet_id, owner_id, type, title, remind_at, repeat_days, vaccination_id, is_done, last_sent_at')
     .eq('is_done', false)
     .lte('remind_at', cutoff)
+    .or(`remind_at.gte.${tooLate.toISOString()},repeat_days.gt.0`)
     .returns<ReminderRow[]>();
 
   if (fetchError) {
@@ -139,6 +145,18 @@ Deno.serve(async (req: Request) => {
   if (reminders && reminders.length > 0) {
     for (const reminder of reminders) {
       try {
+        if (new Date(reminder.remind_at) < tooLate) {
+          if (reminder.repeat_days) {
+            const next = nextRemindAt(reminder.remind_at, reminder.repeat_days, now);
+            await supabase
+              .from('reminders')
+              .update({ remind_at: next.toISOString() })
+              .eq('id', reminder.id);
+          }
+          skipped++;
+          continue;
+        }
+
         // Fetch owner profile for phone & sms preference
         const { data: profile } = await supabase
           .from('profiles')
@@ -209,14 +227,12 @@ Deno.serve(async (req: Request) => {
 
         // Advance or mark done
         if (reminder.repeat_days && reminder.repeat_days > 0) {
-          const nextRemindAt = new Date(reminder.remind_at);
-          nextRemindAt.setDate(nextRemindAt.getDate() + reminder.repeat_days);
-
+          const next = nextRemindAt(reminder.remind_at, reminder.repeat_days, now);
           await supabase
             .from('reminders')
             .update({
               last_sent_at: now.toISOString(),
-              remind_at:    nextRemindAt.toISOString(),
+              remind_at:    next.toISOString(),
             })
             .eq('id', reminder.id);
         } else {

@@ -8,6 +8,7 @@ import test from 'node:test';
 import assert from 'node:assert';
 import { createE2EContext } from './harness.ts';
 import { buildVaccineSmsMessage, buildAppointmentSmsMessage } from '../../packages/api/src/notifications/sms.ts';
+import { nextRemindAt, tooLateSince } from '../../supabase/functions/send-reminders/schedule.ts';
 
 test('E2E Flow 6: Vaccine Auto-generation, Vet Notes & SMS/Push Reminders', async () => {
   const ctx = createE2EContext();
@@ -72,4 +73,16 @@ test('E2E Flow 6: Vaccine Auto-generation, Vet Notes & SMS/Push Reminders', asyn
   assert.strictEqual(reminder.isDone, true);
 
   ctx.logStep('Flow 6 Complete: Vaccine schedule, clinical notes, pg_cron and SMS reminders verified.');
+});
+
+test('Reminders: a repeating one skips the times that passed and keeps its hour', () => {
+  const now = new Date('2026-12-26T10:00:00Z');
+  const next = (at: string, days: number) => nextRemindAt(at, days, now).toISOString();
+
+  assert.equal(next('2026-12-26T09:50:00Z', 1), '2026-12-27T09:50:00.000Z', 'just due');
+  assert.equal(next('2026-11-01T08:00:00Z', 1), '2026-12-27T08:00:00.000Z', 'weeks late, daily');
+  assert.equal(next('2026-11-28T12:00:00Z', 7), '2026-12-26T12:00:00.000Z', 'weekly, due again today');
+  assert.equal(next('2026-12-25T10:00:00Z', 1), '2026-12-27T10:00:00.000Z', 'never now or in the past');
+  assert.equal(next('2026-12-26T10:00:30Z', 1), '2026-12-27T10:00:30.000Z', 'sent a little early');
+  assert.equal(tooLateSince(now).toISOString(), '2026-12-25T10:00:00.000Z');
 });
