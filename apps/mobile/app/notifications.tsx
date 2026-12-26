@@ -1,79 +1,37 @@
-import React, { useCallback, useState } from 'react';
-import { FlatList, Pressable, RefreshControl, Text, View } from 'react-native';
+import React from 'react';
+import { Alert, FlatList, Pressable, RefreshControl, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useLocale } from '@pranora/i18n';
-import type { NotificationItem } from '@pranora/api';
+import { formatDateTime, formatNumber, useLocale } from '@pranora/i18n';
+import {
+  listNotifications,
+  markAllNotificationsAsRead,
+  markNotificationAsRead,
+  type NotificationItem,
+} from '@pranora/api';
 import { useTheme } from '../theme/ThemeProvider';
+import { LoadGate } from '../components/LoadGate';
+import { useLiveData, type LiveState } from '../hooks/useLiveData';
+import { useSession } from '../hooks/useSession';
+import { SAMPLE_NOTIFICATIONS } from '../lib/samples';
 import { AppCard, AppStateView } from '../components/ui';
 
-const MOCK_MOBILE_NOTIFICATIONS: NotificationItem[] = [
-  {
-    id: '1',
-    userId: 'mock-user-1',
-    titleBn: 'জরুরি উদ্ধার রিপোর্ট',
-    titleEn: 'Urgent Rescue Report',
-    bodyBn: 'ধানমন্ডি লেক এলাকায় আহত বিড়ালের রিপোর্ট পাওয়া গেছে — দ্রুত মনোযোগ দিন।',
-    bodyEn: 'Injured cat reported near Dhanmondi Lake area — needs immediate attention.',
-    data: { screen: 'rescue', id: 'rsc-001' },
-    channel: 'in_app',
-    readAt: null,
-    isRead: false,
-    createdAt: new Date(Date.now() - 1000 * 60 * 15).toISOString(),
-  },
-  {
-    id: '2',
-    userId: 'mock-user-1',
-    titleBn: 'বুকিং নিশ্চিত হয়েছে',
-    titleEn: 'Booking Confirmed',
-    bodyBn: 'আপনার ভেট ক্লিনিক ভিজিট বুকিং (PRN-24K7Q9) সফলভাবে নিশ্চিত হয়েছে।',
-    bodyEn: 'Your clinic visit booking (PRN-24K7Q9) has been confirmed.',
-    data: { screen: 'booking', id: 'PRN-24K7Q9' },
-    channel: 'in_app',
-    readAt: null,
-    isRead: false,
-    createdAt: new Date(Date.now() - 1000 * 60 * 60 * 2).toISOString(),
-  },
-  {
-    id: '3',
-    userId: 'mock-user-1',
-    titleBn: 'টিকার স্মরণিকা',
-    titleEn: 'Vaccine Reminder',
-    bodyBn: 'মাইলোর র্যাবিস টিকার নির্ধারিত তারিখ আগামী পরশু।',
-    bodyEn: "Milo's Rabies booster vaccine is due in 2 days.",
-    data: { screen: 'health', petId: 'pet-001' },
-    channel: 'in_app',
-    readAt: new Date(Date.now() - 1000 * 60 * 60 * 24).toISOString(),
-    isRead: true,
-    createdAt: new Date(Date.now() - 1000 * 60 * 60 * 24).toISOString(),
-  },
-];
-
 export default function NotificationsScreen() {
-  const { isBangla } = useLocale();
+  const { isBangla, locale } = useLocale();
+  const { user } = useSession();
   const { colors, spacing, radius } = useTheme();
-  const [items, setItems] = useState<NotificationItem[]>(MOCK_MOBILE_NOTIFICATIONS);
-  const [refreshing, setRefreshing] = useState(false);
+  const [items, state] = useLiveData<NotificationItem[]>(
+    (client) => listNotifications(client, user!.id, { limit: 50 }),
+    { empty: [], sample: SAMPLE_NOTIFICATIONS }
+  );
 
   const unreadCount = items.filter((i) => !i.isRead).length;
 
-  const handleMarkAsRead = (id: string) => {
-    setItems((prev) =>
-      prev.map((item) =>
-        item.id === id ? { ...item, isRead: true, readAt: new Date().toISOString() } : item
-      )
-    );
+  const change = async (action: Parameters<LiveState['save']>[0]) => {
+    const { error } = await state.save(action);
+    if (error) Alert.alert(error);
   };
-
-  const handleMarkAllRead = () => {
-    setItems((prev) =>
-      prev.map((item) => ({ ...item, isRead: true, readAt: new Date().toISOString() }))
-    );
-  };
-
-  const onRefresh = useCallback(() => {
-    setRefreshing(true);
-    setTimeout(() => setRefreshing(false), 450);
-  }, []);
+  const handleMarkAsRead = (id: string) => change((client) => markNotificationAsRead(client, id));
+  const handleMarkAllRead = () => change((client) => markAllNotificationsAsRead(client, user!.id));
 
   return (
     <SafeAreaView edges={['bottom', 'left', 'right']} style={{ flex: 1, backgroundColor: colors.bg }}>
@@ -103,7 +61,7 @@ export default function NotificationsScreen() {
               }}
             >
               <Text style={{ color: colors.accentText, fontSize: 12, fontWeight: '700' }}>
-                {unreadCount}
+                {formatNumber(unreadCount, locale)}
               </Text>
             </View>
           </View>
@@ -124,13 +82,14 @@ export default function NotificationsScreen() {
         </View>
       ) : null}
 
+      <LoadGate state={state}>
       <FlatList
         data={items}
         keyExtractor={(item) => item.id}
         refreshControl={
           <RefreshControl
-            refreshing={refreshing}
-            onRefresh={onRefresh}
+            refreshing={state.refreshing}
+            onRefresh={state.refresh}
             tintColor={colors.accent}
             colors={[colors.accent]}
           />
@@ -148,8 +107,8 @@ export default function NotificationsScreen() {
           />
         }
         renderItem={({ item }) => {
-          const title = isBangla ? item.titleBn : item.titleEn;
-          const body = isBangla ? item.bodyBn : item.bodyEn;
+          const title = isBangla ? item.titleBn ?? item.titleEn : item.titleEn ?? item.titleBn;
+          const body = isBangla ? item.bodyBn ?? item.bodyEn : item.bodyEn ?? item.bodyBn;
 
           return (
             <AppCard
@@ -189,15 +148,13 @@ export default function NotificationsScreen() {
               </Text>
 
               <Text style={{ fontSize: 11.5, color: colors.textDisabled }}>
-                {new Date(item.createdAt).toLocaleTimeString([], {
-                  hour: '2-digit',
-                  minute: '2-digit',
-                })}
+                {formatDateTime(item.createdAt, locale)}
               </Text>
             </AppCard>
           );
         }}
       />
+      </LoadGate>
     </SafeAreaView>
   );
 }

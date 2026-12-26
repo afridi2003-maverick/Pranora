@@ -44,6 +44,7 @@
     }
   },
   "medicalHistory": {
+    "prescriptionNotSaved": "The record was saved, but its prescription was not. Please add the prescription again.",
     "label": "Medical History",
     "vetWritten": "Written by licensed vet",
     "ownerReadOnly": "Read-only for owner",
@@ -87,6 +88,7 @@
     "linkedBooking": "Linked to Appointment #{{id}}"
   },
   "reminders": {
+    "overdue": "overdue",
     "title": "Reminders",
     "subtitle": "Upcoming care alerts for your pets",
     "label": "Reminders",
@@ -114,6 +116,9 @@
       "custom": "Custom"
     },
     "form": {
+      "invalid_repeat": "Enter how many days between reminders, 1 or more.",
+      "invalid_date": "Enter a future date and time, such as 2027-01-31 and 09:30.",
+      "missing": "Fill in the title, date and time.",
       "type": "Reminder Type",
       "title": "Title",
       "title_placeholder": "e.g. Rabies booster due",
