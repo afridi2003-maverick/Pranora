@@ -1,8 +1,9 @@
 'use client';
 
 import React, { useState } from 'react';
-import { formatCurrency, formatNumber, useLocale } from '@pranora/i18n';
-import { Search, ShoppingBag } from '@pranora/ui';
+import type { ShopName } from '@pranora/api';
+import { formatCurrency, formatNumber, pickLocale, useLocale } from '@pranora/i18n';
+import { Button, Modal, Search, ShoppingBag } from '@pranora/ui';
 import { EmptyState, FilterTabs } from '../../components/dashboard';
 import type { Product } from '@pranora/validation';
 import { ProductCard } from './ProductCard';
@@ -12,6 +13,7 @@ import type { CartItem, CreateShopOrderInput } from '@pranora/validation';
 
 interface ProductListProps {
   products: Product[];
+  shops: ShopName[];
   onPlaceOrder?: (orderInput: CreateShopOrderInput) => Promise<{
     order_id: string;
     order_code: string;
@@ -24,7 +26,7 @@ interface ProductListProps {
   focusShopName?: string | null;
 }
 
-export function ProductList({ products, onPlaceOrder, focusProviderId, focusShopName }: ProductListProps) {
+export function ProductList({ products, shops, onPlaceOrder, focusProviderId, focusShopName }: ProductListProps) {
   const { isBangla, locale, t } = useLocale();
 
   const [searchQuery, setSearchQuery] = useState('');
@@ -50,6 +52,8 @@ export function ProductList({ products, onPlaceOrder, focusProviderId, focusShop
   };
 
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
+  /** A product from another shop, waiting for the person to choose. */
+  const [otherShopProduct, setOtherShopProduct] = useState<Product | null>(null);
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
   const [_lastOrderCode, setLastOrderCode] = useState<string | null>(null);
@@ -76,7 +80,17 @@ export function ProductList({ products, onPlaceOrder, focusProviderId, focusShop
     { id: 'hygiene', labelBn: 'পরিচ্ছন্নতা', labelEn: 'Hygiene' },
   ];
 
+  const shopName = (id: string) => {
+    const shop = shops.find((row) => row.id === id);
+    return shop ? pickLocale(shop as unknown as Record<string, unknown>, 'name', locale) : '';
+  };
+
   const handleAddToCart = (product: Product) => {
+    // An order goes to one shop, and the database refuses products from another
+    if (cartItems.some((item) => item.product.provider_id !== product.provider_id)) {
+      setOtherShopProduct(product);
+      return;
+    }
     setCartItems((prev) => {
       const existing = prev.find((item) => item.product.id === product.id);
       if (existing) {
@@ -210,6 +224,7 @@ export function ProductList({ products, onPlaceOrder, focusProviderId, focusShop
               <ProductCard
                 key={prod.id}
                 product={prod}
+                shopName={shopName(prod.provider_id)}
                 onAddToCart={handleAddToCart}
                 cartQuantity={inCart}
               />
@@ -257,12 +272,37 @@ export function ProductList({ products, onPlaceOrder, focusProviderId, focusShop
         }}
       />
 
+      <Modal
+        isOpen={otherShopProduct !== null}
+        onClose={() => setOtherShopProduct(null)}
+        title={t('services:shop.otherShopTitle')}
+        variant="center"
+        className="max-w-md w-full"
+        footer={
+          <div className="flex flex-wrap justify-end gap-2">
+            <Button variant="ghost" onClick={() => setOtherShopProduct(null)}>
+              {t('services:shop.keepCart')}
+            </Button>
+            <Button
+              onClick={() => {
+                if (otherShopProduct) setCartItems([{ product: otherShopProduct, quantity: 1 }]);
+                setOtherShopProduct(null);
+              }}
+            >
+              {t('services:shop.newCart')}
+            </Button>
+          </div>
+        }
+      >
+        <p className="text-base text-content-secondary">{t('services:shop.otherShopText')}</p>
+      </Modal>
+
       {/* Checkout Modal */}
       <CheckoutModal
         isOpen={isCheckoutOpen}
         onClose={() => setIsCheckoutOpen(false)}
         items={cartItems}
-        providerId={sourceProducts[0]?.provider_id || products[0]?.provider_id || 'c0000000-0000-0000-0000-000000000001'}
+        providerId={cartItems[0]?.product.provider_id ?? ''}
         onConfirmOrder={handleConfirmOrder}
         onOrderSuccess={(code) => {
           setLastOrderCode(code);
