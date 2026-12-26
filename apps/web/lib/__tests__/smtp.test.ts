@@ -4,7 +4,7 @@ import { buildMimeMessage, readSmtpConfigFromEnv } from '../smtp.ts';
 
 test('SMTP: builds valid multipart MIME message with UTF-8 subject and sanitized headers', () => {
   const mime = buildMimeMessage({
-    from: 'Pranora <pranora160@gmail.com>\r\nBcc: attacker@evil.test',
+    from: 'Pranora <sender@example.com>\r\nBcc: attacker@evil.test',
     to: 'user@example.com',
     subject: 'প্রাণোরা — যাচাই কোড (123456)',
     text: 'Verification code: 123456',
@@ -12,7 +12,7 @@ test('SMTP: builds valid multipart MIME message with UTF-8 subject and sanitized
   });
 
   assert.ok(!mime.includes('\r\nBcc: attacker@evil.test'));
-  assert.match(mime, /^From: Pranora <pranora160@gmail\.com>/m);
+  assert.match(mime, /^From: Pranora <sender@example\.com>/m);
   assert.match(mime, /^Subject: =\?UTF-8\?B\?/m);
   assert.match(mime, /Content-Type: multipart\/alternative/);
   assert.match(mime, /Content-Transfer-Encoding: base64/);
@@ -29,7 +29,7 @@ test('SMTP: readSmtpConfigFromEnv returns null without credentials and defaults 
     delete process.env.SMTP_PASS;
     assert.equal(readSmtpConfigFromEnv(), null);
 
-    process.env.SMTP_USER = 'pranora160@gmail.com';
+    process.env.SMTP_USER = 'sender@example.com';
     process.env.SMTP_PASS = 'abcd efgh ijkl mnop';
     delete process.env.SMTP_HOST;
     delete process.env.SMTP_PORT;
@@ -38,8 +38,8 @@ test('SMTP: readSmtpConfigFromEnv returns null without credentials and defaults 
     assert.ok(cfg);
     assert.equal(cfg.host, 'smtp.gmail.com');
     assert.equal(cfg.port, 465);
-    assert.equal(cfg.user, 'pranora160@gmail.com');
-    assert.equal(cfg.from, 'Pranora <pranora160@gmail.com>');
+    assert.equal(cfg.user, 'sender@example.com');
+    assert.equal(cfg.from, 'Pranora <sender@example.com>');
   } finally {
     if (prevUser !== undefined) process.env.SMTP_USER = prevUser;
     else delete process.env.SMTP_USER;
