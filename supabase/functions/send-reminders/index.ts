@@ -13,6 +13,7 @@
  */
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { isServiceRoleToken } from './caller.ts';
 import { nextRemindAt, tooLateSince } from './schedule.ts';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
@@ -93,15 +94,14 @@ Deno.serve(async (req: Request) => {
     return new Response('Method Not Allowed', { status: 405 });
   }
 
-  // Require bearer token matching service-role key or dedicated CRON_SECRET
-  const authHeader = req.headers.get('Authorization') || '';
+  // Only the database job may call this. Its service_role key can differ from the one given to
+  // functions (a project can have several), so the role decides, not an exact match.
+  const token = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '').trim();
   const cronSecret = Deno.env.get('CRON_SECRET');
-  const expectedServiceBearer = `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`;
-  const expectedCronBearer = cronSecret ? `Bearer ${cronSecret}` : null;
-  if (
-    authHeader !== expectedServiceBearer &&
-    (!expectedCronBearer || authHeader !== expectedCronBearer)
-  ) {
+  const allowed =
+    token !== '' &&
+    (token === SUPABASE_SERVICE_ROLE_KEY || token === cronSecret || isServiceRoleToken(token));
+  if (!allowed) {
     return new Response(JSON.stringify({ error: 'Unauthorized' }), {
       status: 401,
       headers: { 'Content-Type': 'application/json' },
