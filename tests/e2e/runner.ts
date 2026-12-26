@@ -25,6 +25,7 @@ const TEST_FILES = [
   'rescue-lifecycle.e2e.test.ts',
   'adoption-handover.e2e.test.ts',
   'health-reminders.e2e.test.ts',
+  'send-reminders.e2e.test.ts',
   'i18n-parity.e2e.test.ts',
   'audit-guards.e2e.test.ts',
   'work-dashboards.e2e.test.ts',

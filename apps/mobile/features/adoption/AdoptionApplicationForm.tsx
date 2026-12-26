@@ -1,36 +1,27 @@
 import React, { useState } from 'react';
-import { Image, Switch, StyleSheet } from 'react-native';
+import { Switch, StyleSheet } from 'react-native';
 import { View, Text, TextInput, TouchableOpacity, ScrollView, ActivityIndicator } from '../theme/primitives';
 import { useLocale } from '@pranora/i18n';
 import type { AdoptionListingRow, CreateApplicationPayload } from '@pranora/api';
 import type { HomeType } from '@pranora/types';
-import { DISTRICT_MAP } from './mockData';
-import { formatAge } from './AdoptionCard';
+import { HOME_TYPES, ListingPhoto, useListingText } from './common';
 
 interface AdoptionApplicationFormProps {
   listing: AdoptionListingRow;
-  applicantId?: string;
-  onSubmitApplication?: (payload: CreateApplicationPayload) => Promise<{ success: boolean; error?: string }>;
+  onSubmitApplication: (payload: CreateApplicationPayload) => Promise<{ success: boolean; error?: string }>;
   onCancel?: () => void;
-  onSuccess?: () => void;
+  /** Shown after it was sent. */
+  onViewApplications?: () => void;
 }
-
-const HOME_TYPES: { id: HomeType; bn: string; en: string }[] = [
-  { id: 'own_flat', bn: 'নিজের ফ্ল্যাট', en: 'Own Flat' },
-  { id: 'rented_flat', bn: 'ভাড়া ফ্ল্যাট', en: 'Rented Flat' },
-  { id: 'own_house', bn: 'নিজের বাড়ি', en: 'Own House' },
-  { id: 'rented_house', bn: 'ভাড়া বাড়ি', en: 'Rented House' },
-  { id: 'other', bn: 'অন্যান্য', en: 'Other' },
-];
 
 export function AdoptionApplicationForm({
   listing,
-  applicantId: _applicantId = 'current-user-id',
   onSubmitApplication,
   onCancel,
-  onSuccess,
+  onViewApplications,
 }: AdoptionApplicationFormProps) {
-  const { isBangla } = useLocale();
+  const { t, isBangla } = useLocale();
+  const text = useListingText();
 
   const [homeType, setHomeType] = useState<HomeType>('own_flat');
   const [hasOtherPets, setHasOtherPets] = useState(false);
@@ -40,19 +31,7 @@ export function AdoptionApplicationForm({
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isSubmitted, setIsSubmitted] = useState(false);
 
-  const title = isBangla
-    ? listing.title_bn || listing.title_en || 'প্রাণী'
-    : listing.title_en || listing.title_bn || 'Pet';
-
-  const district = DISTRICT_MAP[listing.district_id]
-    ? isBangla
-      ? DISTRICT_MAP[listing.district_id]?.bn
-      : DISTRICT_MAP[listing.district_id]?.en
-    : isBangla
-    ? 'বাংলাদেশ'
-    : 'Bangladesh';
-
-  const photo = listing.photos[0] || 'https://images.unsplash.com/photo-1543466835-00a7907e9de1?w=800';
+  const title = text.title(listing);
 
   const handleSubmit = async () => {
     setErrorMessage(null);
@@ -76,16 +55,12 @@ export function AdoptionApplicationForm({
 
     setIsSubmitting(true);
     try {
-      if (onSubmitApplication) {
-        const res = await onSubmitApplication(payload);
-        if (!res.success) {
-          setErrorMessage(res.error || (isBangla ? 'আবেদন জমা ব্যর্থ হয়েছে।' : 'Failed to submit application.'));
-          return;
-        }
+      const res = await onSubmitApplication(payload);
+      if (!res.success) {
+        setErrorMessage(res.error || (isBangla ? 'আবেদন জমা ব্যর্থ হয়েছে।' : 'Failed to submit application.'));
+        return;
       }
-
       setIsSubmitted(true);
-      if (onSuccess) onSuccess();
     } catch {
       setErrorMessage(isBangla ? 'সার্ভার সমস্যা হয়েছে।' : 'Server error occurred.');
     } finally {
@@ -112,6 +87,11 @@ export function AdoptionApplicationForm({
             🤝 {isBangla ? '১০০% মানবিক যাচাই — কোনো এআই সিদ্ধান্ত নয়।' : '100% Human decision — never automated by AI.'}
           </Text>
         </View>
+        {onViewApplications && (
+          <TouchableOpacity style={styles.primaryButton} onPress={onViewApplications}>
+            <Text style={styles.primaryButtonText}>{t('adoption:application.myApplications')}</Text>
+          </TouchableOpacity>
+        )}
         {onCancel && (
           <TouchableOpacity style={styles.primaryButton} onPress={onCancel}>
             <Text style={styles.primaryButtonText}>
@@ -127,19 +107,19 @@ export function AdoptionApplicationForm({
     <ScrollView style={styles.container} contentContainerStyle={styles.contentContainer}>
       {/* 1. Pet Preview Card */}
       <View style={styles.petCard}>
-        <Image source={{ uri: photo }} style={styles.petThumb} />
+        <ListingPhoto photos={listing.photos} style={styles.petThumb} />
         <View style={styles.petInfo}>
           <View style={styles.petBadgeRow}>
             <View style={styles.speciesBadge}>
-              <Text style={styles.speciesBadgeText}>{listing.species}</Text>
+              <Text style={styles.speciesBadgeText}>{text.species(listing.species)}</Text>
             </View>
-            <Text style={styles.petDistrictText}>📍 {district}</Text>
+            <Text style={styles.petDistrictText}>{text.district(listing.district_id)}</Text>
           </View>
           <Text style={styles.petTitle} numberOfLines={1}>
             {title}
           </Text>
           <Text style={styles.petDetails}>
-            {formatAge(listing.age_months, isBangla)} · {listing.gender}
+            {text.age(listing.age_months)} · {text.gender(listing.gender)}
             {listing.is_vaccinated && ' · 💉 ' + (isBangla ? 'ভ্যাকসিনেটেড' : 'Vaccinated')}
           </Text>
         </View>
@@ -148,7 +128,7 @@ export function AdoptionApplicationForm({
       {/* 2. Application Form (ADP-3) */}
       <View style={styles.formCard}>
         <Text style={styles.sectionHeader}>
-          {isBangla ? 'দত্তক আবেদন ফরম (ADP-3)' : 'Adoption Application Form (ADP-3)'}
+          {isBangla ? 'দত্তক আবেদন ফরম' : 'Adoption Application Form'}
         </Text>
         <Text style={styles.sectionSub}>
           {isBangla
@@ -162,15 +142,15 @@ export function AdoptionApplicationForm({
         </Text>
         <View style={styles.homeTypeGrid}>
           {HOME_TYPES.map((type) => {
-            const isSelected = homeType === type.id;
+            const isSelected = homeType === type;
             return (
               <TouchableOpacity
-                key={type.id}
-                onPress={() => setHomeType(type.id)}
+                key={type}
+                onPress={() => setHomeType(type)}
                 style={[styles.homeTypeOption, isSelected && styles.homeTypeOptionSelected]}
               >
                 <Text style={[styles.homeTypeText, isSelected && styles.homeTypeTextSelected]}>
-                  {isBangla ? type.bn : type.en}
+                  {text.home(type)}
                 </Text>
               </TouchableOpacity>
             );
@@ -194,6 +174,7 @@ export function AdoptionApplicationForm({
         <TextInput
           style={[styles.input, styles.textAreaSmall]}
           value={experience}
+          maxLength={1000}
           onChangeText={setExperience}
           placeholder={
             isBangla
@@ -213,6 +194,7 @@ export function AdoptionApplicationForm({
         <TextInput
           style={[styles.input, styles.textAreaLarge]}
           value={reason}
+          maxLength={2000}
           onChangeText={setReason}
           placeholder={
             isBangla
@@ -357,8 +339,9 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   homeTypeOption: {
+    minHeight: 48,
+    justifyContent: 'center',
     paddingHorizontal: 12,
-    paddingVertical: 8,
     borderRadius: 8,
     borderWidth: 1,
     borderColor: '#d1d5db',
@@ -454,8 +437,9 @@ const styles = StyleSheet.create({
   },
   primaryButton: {
     backgroundColor: '#059669',
+    minHeight: 48,
+    justifyContent: 'center',
     paddingHorizontal: 16,
-    paddingVertical: 10,
     borderRadius: 8,
   },
   primaryButtonText: {

@@ -2,6 +2,9 @@ import React from 'react';
 import { View, Text, TouchableOpacity } from '../../features/theme/primitives';
 import { useRouter } from 'expo-router';
 import { useLocale } from '@pranora/i18n';
+import { getLostFoundBoard, submitLostFoundSighting, type LostFoundBoardItem } from '@pranora/api';
+import { LoadGate } from '../../components/LoadGate';
+import { useLiveData } from '../../hooks/useLiveData';
 import {
   LostFoundBoard,
   MOCK_LOST_FOUND_ITEMS,
@@ -11,14 +14,16 @@ export default function LostFoundBoardScreen() {
   const router = useRouter();
   const { isBangla } = useLocale();
 
-  const handleSighting = async (_params: {
-    reportId: string;
-    message: string;
-    locationText?: string;
-    contactPhone?: string;
-  }) => {
-    await new Promise((r) => setTimeout(r, 400));
-    return { success: true };
+  const [items, state] = useLiveData<LostFoundBoardItem[]>((client) => getLostFoundBoard(client), {
+    empty: [],
+    sample: MOCK_LOST_FOUND_ITEMS,
+  });
+
+  const handleSighting = async (sighting: Parameters<typeof submitLostFoundSighting>[1]) => {
+    const { error } = await state.save(async (client) => {
+      await submitLostFoundSighting(client, sighting);
+    });
+    return { success: !error, error };
   };
 
   return (
@@ -36,7 +41,7 @@ export default function LostFoundBoardScreen() {
 
         <TouchableOpacity
           onPress={() => router.push('/rescue/report')}
-          className="px-3 py-1.5 rounded-lg bg-primary"
+          className="px-4 py-3.5 rounded-lg bg-primary"
         >
           <Text className="text-xs font-bold text-white">
             ➕ {isBangla ? 'রিপোর্ট' : 'Report'}
@@ -45,10 +50,9 @@ export default function LostFoundBoardScreen() {
       </View>
 
       {/* Board */}
-      <LostFoundBoard
-        initialItems={MOCK_LOST_FOUND_ITEMS}
-        onSubmitSighting={handleSighting}
-      />
+      <LoadGate state={state}>
+        <LostFoundBoard items={items} onSubmitSighting={handleSighting} />
+      </LoadGate>
     </View>
   );
 }

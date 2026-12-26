@@ -1,27 +1,27 @@
 import React, { useState } from 'react';
-import { Image, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
 import { View, Text, TouchableOpacity, ScrollView, ActivityIndicator } from '../theme/primitives';
 import { useLocale, formatDate } from '@pranora/i18n';
-import type { HandoverFullDetails } from './mockData';
-import { DISTRICT_MAP } from './mockData';
+import type { HandoverDetails } from '@pranora/api';
+import { ListingPhoto, useListingText } from './common';
 
 interface AdoptionHandoverCardProps {
-  initialDetails: HandoverFullDetails;
+  details: HandoverDetails;
   currentUserId?: string;
-  onConfirmHandover?: (handoverId: string) => Promise<{ success: boolean; bothConfirmed?: boolean; error?: string }>;
+  onConfirmHandover: (handoverId: string) => Promise<{ error?: string }>;
   onGoToFollowup?: (handoverId: string) => void;
   onBack?: () => void;
 }
 
 export function AdoptionHandoverCard({
-  initialDetails,
-  currentUserId = 'user-current',
+  details,
+  currentUserId,
   onConfirmHandover,
   onGoToFollowup,
   onBack,
 }: AdoptionHandoverCardProps) {
-  const { isBangla, locale } = useLocale();
-  const [details, setDetails] = useState<HandoverFullDetails>(initialDetails);
+  const { t, isBangla, locale } = useLocale();
+  const text = useListingText();
   const [isConfirming, setIsConfirming] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -37,69 +37,31 @@ export function AdoptionHandoverCard({
     !isCompleted &&
     ((isGiver && !isGiverConfirmed) || (isAdopter && !isAdopterConfirmed));
 
-  const district = DISTRICT_MAP[listing.district_id]
-    ? isBangla
-      ? DISTRICT_MAP[listing.district_id]?.bn
-      : DISTRICT_MAP[listing.district_id]?.en
-    : isBangla
-    ? 'বাংলাদেশ'
-    : 'Bangladesh';
-
-  const photo = listing.photos?.[0] || 'https://images.unsplash.com/photo-1543466835-00a7907e9de1?w=800';
-
   const handleConfirm = async () => {
     setIsConfirming(true);
     setErrorMessage(null);
-
-    try {
-      if (onConfirmHandover) {
-        const res = await onConfirmHandover(handover.id);
-        if (!res.success) {
-          setErrorMessage(res.error || (isBangla ? 'হস্তান্তর নিশ্চিত করা সম্ভব হয়নি।' : 'Failed to confirm handover.'));
-          return;
-        }
-      }
-
-      const nowIso = new Date().toISOString();
-      setDetails((prev) => {
-        const nextGiver = isGiver ? nowIso : prev.handover.giver_confirmed_at;
-        const nextAdopter = isAdopter ? nowIso : prev.handover.adopter_confirmed_at;
-        const bothDone = Boolean(nextGiver && nextAdopter);
-
-        return {
-          ...prev,
-          handover: {
-            ...prev.handover,
-            giver_confirmed_at: nextGiver,
-            adopter_confirmed_at: nextAdopter,
-            completed_at: bothDone ? nowIso : null,
-          },
-        };
-      });
-    } catch {
-      setErrorMessage(isBangla ? 'সার্ভারে সমস্যা হয়েছে।' : 'Server error occurred.');
-    } finally {
-      setIsConfirming(false);
-    }
+    const { error } = await onConfirmHandover(handover.id);
+    setIsConfirming(false);
+    if (error) setErrorMessage(error);
   };
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.contentContainer}>
       {/* 1. Header Pet Card */}
       <View style={styles.petCard}>
-        <Image source={{ uri: photo }} style={styles.petThumb} />
+        <ListingPhoto photos={listing.photos} style={styles.petThumb} />
         <View style={styles.petInfo}>
           <View style={styles.tagRow}>
             <View style={styles.speciesTag}>
-              <Text style={styles.speciesTagText}>{listing.species}</Text>
+              <Text style={styles.speciesTagText}>{text.species(listing.species)}</Text>
             </View>
-            <Text style={styles.districtText}>📍 {district}</Text>
+            <Text style={styles.districtText}>{text.district(listing.district_id)}</Text>
           </View>
           <Text style={styles.petTitle} numberOfLines={1}>
-            {petName}
+            {petName ?? text.title(listing)}
           </Text>
           <Text style={styles.subText}>
-            {isBangla ? 'দুই-পক্ষীয় নিশ্চিতকরণ (ADP-6)' : 'Two-Sided Handover (ADP-6)'}
+            {isBangla ? 'দুই-পক্ষীয় নিশ্চিতকরণ' : 'Two-Sided Handover'}
           </Text>
         </View>
       </View>
@@ -157,7 +119,7 @@ export function AdoptionHandoverCard({
             </Text>
             <Text style={{ fontSize: 16 }}>{isGiverConfirmed ? '✅' : '⏳'}</Text>
           </View>
-          <Text style={styles.partyName}>{giverName}</Text>
+          <Text style={styles.partyName}>{giverName ?? t('adoption:handover.noName')}</Text>
           <Text style={styles.partyTimestamp}>
             {isGiverConfirmed
               ? isBangla
@@ -182,7 +144,7 @@ export function AdoptionHandoverCard({
             </Text>
             <Text style={{ fontSize: 16 }}>{isAdopterConfirmed ? '✅' : '⏳'}</Text>
           </View>
-          <Text style={styles.partyName}>{adopterName}</Text>
+          <Text style={styles.partyName}>{adopterName ?? t('adoption:handover.noName')}</Text>
           <Text style={styles.partyTimestamp}>
             {isAdopterConfirmed
               ? isBangla

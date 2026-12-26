@@ -138,11 +138,6 @@ export function UrgentReportAlertBanner({
               ? 'অনতিবিলম্বে অন-ডিউটি আশ্রয়কেন্দ্র/অ্যাডমিন পর্যালোচনা প্রয়োজন।'
               : 'Immediate shelter or admin review required.'}
           </Text>
-          <Text style={styles.microText}>
-            {isBangla
-              ? 'অন-ডিউটি পুশ ও এসএমএস পাঠানো হয়েছে (১৫ মি. এস্কেলেশন)।'
-              : 'Push & SMS dispatched (15-min admin escalation).'}
-          </Text>
         </View>
       </View>
 
@@ -272,11 +267,6 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: '#1f2937',
     marginTop: 4,
-  },
-  microText: {
-    fontSize: 11,
-    color: '#4b5563',
-    marginTop: 2,
   },
   actionsRow: {
     flexDirection: 'row',

@@ -51,7 +51,10 @@ export function MedicalHistoryScreen({
         {
           text: t('pets:actions.delete'),
           style: 'destructive',
-          onPress: () => onDeleteDocument(docId),
+          onPress: async () => {
+            const res = await onDeleteDocument(docId);
+            if (res.error) Alert.alert(res.error);
+          },
         },
       ]
     );

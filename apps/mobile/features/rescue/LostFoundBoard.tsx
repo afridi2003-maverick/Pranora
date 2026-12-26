@@ -5,11 +5,10 @@ import type { LostFoundBoardItem } from '@pranora/api';
 import type { SpeciesType } from '@pranora/types';
 import { LostFoundCard } from './LostFoundCard';
 import { ReportSightingModal } from './ReportSightingModal';
-import { MOCK_LOST_FOUND_ITEMS } from './lostFoundMockData';
 
 interface LostFoundBoardProps {
-  initialItems?: LostFoundBoardItem[];
-  onSubmitSighting?: (params: {
+  items: LostFoundBoardItem[];
+  onSubmitSighting: (params: {
     reportId: string;
     message: string;
     locationText?: string;
@@ -18,12 +17,11 @@ interface LostFoundBoardProps {
 }
 
 export function LostFoundBoard({
-  initialItems = MOCK_LOST_FOUND_ITEMS,
+  items,
   onSubmitSighting,
 }: LostFoundBoardProps) {
   const { isBangla } = useLocale();
 
-  const [items] = useState<LostFoundBoardItem[]>(initialItems);
   const [kindFilter, setKindFilter] = useState<'all' | 'lost' | 'found'>('all');
   const [speciesFilter, setSpeciesFilter] = useState<SpeciesType | 'all'>('all');
   const [search, setSearch] = useState('');
@@ -47,19 +45,6 @@ export function LostFoundBoard({
   const handleOpenSighting = (item: LostFoundBoardItem) => {
     setSelectedItem(item);
     setIsSightingModalOpen(true);
-  };
-
-  const handleSubmitSighting = async (params: {
-    reportId: string;
-    message: string;
-    locationText?: string;
-    contactPhone?: string;
-  }) => {
-    if (onSubmitSighting) {
-      return onSubmitSighting(params);
-    }
-    await new Promise((r) => setTimeout(r, 400));
-    return { success: true };
   };
 
   const SPECIES_OPTIONS: { id: SpeciesType | 'all'; bn: string; en: string; icon: string }[] = [
@@ -186,7 +171,7 @@ export function LostFoundBoard({
         item={selectedItem}
         visible={isSightingModalOpen}
         onClose={() => setIsSightingModalOpen(false)}
-        onSubmitSighting={handleSubmitSighting}
+        onSubmitSighting={onSubmitSighting}
       />
     </View>
   );

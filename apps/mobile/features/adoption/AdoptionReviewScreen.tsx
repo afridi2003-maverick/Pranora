@@ -1,12 +1,16 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { Modal, StyleSheet } from 'react-native';
 import { View, Text, ScrollView, TouchableOpacity, TextInput } from '../theme/primitives';
-import { useLocale, formatDate } from '@pranora/i18n';
+import { useRouter } from 'expo-router';
+import { useLocale, formatDate, formatNumber } from '@pranora/i18n';
 import {
   decideAdoptionApplication,
   getReviewableAdoptionApplications,
   type AdoptionReviewItem,
 } from '@pranora/api';
+import { LoadGate } from '../../components/LoadGate';
+import { useLiveData } from '../../hooks/useLiveData';
+import { useListingText } from './common';
 
 // ─── Mock Data ───────────────────────────────────────────────────────────────
 
@@ -100,27 +104,22 @@ const MOCK_REVIEW_APPLICATIONS: AdoptionReviewItem[] = [
 type FilterType = 'all' | 'pending' | 'approved' | 'rejected';
 
 export function AdoptionReviewScreen() {
-  const { locale } = useLocale();
+  const { t: tr, locale } = useLocale();
+  const router = useRouter();
+  const text = useListingText();
   const isBangla = locale === 'bn';
 
-  const [applications, setApplications] = useState<AdoptionReviewItem[]>(MOCK_REVIEW_APPLICATIONS);
+  const [applications, state] = useLiveData<AdoptionReviewItem[]>(
+    (client) => getReviewableAdoptionApplications(client),
+    { empty: [], sample: MOCK_REVIEW_APPLICATIONS }
+  );
   const [filter, setFilter] = useState<FilterType>('pending');
   const [selectedApp, setSelectedApp] = useState<AdoptionReviewItem | null>(null);
   const [modalType, setModalType] = useState<'approve' | 'reject' | null>(null);
   const [decisionNote, setDecisionNote] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
-
-  useEffect(() => {
-    const client = null as any;
-    getReviewableAdoptionApplications(client)
-      .then((data) => {
-        if (data && data.length > 0) {
-          setApplications(data);
-        }
-      })
-      .catch(() => {});
-  }, []);
+  const [failure, setFailure] = useState<string | null>(null);
 
   const t = {
     title: isBangla ? 'দত্তক আবেদন পর্যালোচনা' : 'Adoption Review Queue',
@@ -153,13 +152,6 @@ export function AdoptionReviewScreen() {
       ? 'আপনি কি নিশ্চিতভাবে এই আবেদনটি বাতিল করতে চান?'
       : 'Are you sure you want to reject this application?',
     empty: isBangla ? 'কোনো দত্তক আবেদন পাওয়া যায়নি' : 'No applications found',
-    homeTypeLabels: {
-      own_flat: isBangla ? 'নিজের ফ্ল্যাট' : 'Own Flat',
-      rented_flat: isBangla ? 'ভাড়া ফ্ল্যাট' : 'Rented Flat',
-      own_house: isBangla ? 'নিজের বাড়ি' : 'Own House',
-      rented_house: isBangla ? 'ভাড়া বাড়ি' : 'Rented House',
-      other: isBangla ? 'অন্যান্য' : 'Other',
-    },
   };
 
   const filteredApps = applications.filter((app) => {
@@ -171,10 +163,15 @@ export function AdoptionReviewScreen() {
 
   const pendingCount = applications.filter((a) => a.status === 'submitted' || a.status === 'under_review').length;
 
+  /** Approving a second person would take the animal away from the first. */
+  const isPromised = (app: AdoptionReviewItem) =>
+    applications.some((a) => a.listingId === app.listingId && a.status === 'approved');
+
   function openModal(app: AdoptionReviewItem, type: 'approve' | 'reject') {
     setSelectedApp(app);
     setModalType(type);
     setDecisionNote('');
+    setFailure(null);
   }
 
   function closeModal() {
@@ -188,39 +185,18 @@ export function AdoptionReviewScreen() {
     setIsSubmitting(true);
     const approve = modalType === 'approve';
 
-    try {
-      const client = null as any;
-      await decideAdoptionApplication(
-        client,
-        selectedApp.id,
-        approve,
-        decisionNote.trim() || undefined
-      );
-    } catch {
-      // offline fallback
+    setFailure(null);
+    const { error } = await state.save(async (client) => {
+      await decideAdoptionApplication(client, selectedApp.id, approve, decisionNote.trim() || undefined);
+    });
+    setIsSubmitting(false);
+    if (error) {
+      setFailure(error);
+      return;
     }
-
-    setApplications((prev) =>
-      prev.map((a) =>
-        a.id === selectedApp.id
-          ? {
-              ...a,
-              status: approve ? 'approved' : 'rejected',
-              decisionNote: decisionNote.trim() || null,
-              reviewedAt: new Date().toISOString(),
-            }
-          : a
-      )
-    );
-
-    setFeedback(
-      approve
-        ? (isBangla ? '✓ আবেদন সফলভাবে অনুমোদিত হয়েছে!' : '✓ Application approved successfully!')
-        : (isBangla ? '✕ আবেদন বাতিল করা হয়েছে।' : '✕ Application rejected.')
-    );
+    setFeedback(tr(approve ? 'adoption:review.successApproved' : 'adoption:review.successRejected'));
     setTimeout(() => setFeedback(null), 3500);
     closeModal();
-    setIsSubmitting(false);
   }
 
   function statusBadgeColor(status: string): string {
@@ -232,6 +208,8 @@ export function AdoptionReviewScreen() {
       default: return '#6b7280';
     }
   }
+
+  if (state.status !== 'ready') return <LoadGate state={state}>{null}</LoadGate>;
 
   return (
     <View style={styles.container}>
@@ -255,7 +233,7 @@ export function AdoptionReviewScreen() {
           onPress={() => setFilter('pending')}
         >
           <Text style={[styles.filterChipText, filter === 'pending' && styles.filterChipTextActive]}>
-            {t.filterPending} ({pendingCount})
+            {t.filterPending} ({formatNumber(pendingCount, locale)})
           </Text>
         </TouchableOpacity>
 
@@ -264,7 +242,7 @@ export function AdoptionReviewScreen() {
           onPress={() => setFilter('all')}
         >
           <Text style={[styles.filterChipText, filter === 'all' && styles.filterChipTextActive]}>
-            {t.filterAll} ({applications.length})
+            {t.filterAll} ({formatNumber(applications.length, locale)})
           </Text>
         </TouchableOpacity>
 
@@ -298,7 +276,6 @@ export function AdoptionReviewScreen() {
           ) : (
             filteredApps.map((app) => {
               const isPending = app.status === 'submitted' || app.status === 'under_review';
-              const homeLabel = t.homeTypeLabels[app.homeType] ?? app.homeType;
 
               return (
                 <View key={app.id} style={styles.appCard}>
@@ -306,10 +283,10 @@ export function AdoptionReviewScreen() {
                   <View style={styles.cardHeader}>
                     <View style={styles.petInfo}>
                       <Text style={styles.petName}>{app.petName}</Text>
-                      <Text style={styles.petSpecies}>{app.petSpecies} · {app.listingTitle}</Text>
+                      <Text style={styles.petSpecies}>{text.species(app.petSpecies)} · {app.listingTitle}</Text>
                     </View>
                     <View style={[styles.statusBadge, { backgroundColor: statusBadgeColor(app.status) }]}>
-                      <Text style={styles.statusBadgeText}>{app.status.replace(/_/g, ' ')}</Text>
+                      <Text style={styles.statusBadgeText}>{tr(`adoption:application.status.${app.status === 'under_review' ? 'underReview' : app.status}`)}</Text>
                     </View>
                   </View>
 
@@ -317,7 +294,7 @@ export function AdoptionReviewScreen() {
                   <View style={styles.applicantSection}>
                     <Text style={styles.applicantName}>{app.applicantName}</Text>
                     <Text style={styles.applicantContact}>
-                      {app.applicantPhone || ''} {app.applicantEmail ? `· ${app.applicantEmail}` : ''}
+                      {[app.applicantPhone, app.applicantEmail].filter(Boolean).join(' · ')}
                     </Text>
                   </View>
 
@@ -325,7 +302,7 @@ export function AdoptionReviewScreen() {
                   <View style={styles.metaRow}>
                     <View style={styles.metaCol}>
                       <Text style={styles.metaLabel}>{t.homeType}:</Text>
-                      <Text style={styles.metaValue}>{homeLabel}</Text>
+                      <Text style={styles.metaValue}>{text.home(app.homeType)}</Text>
                     </View>
                     <View style={styles.metaCol}>
                       <Text style={styles.metaLabel}>{t.otherPets}:</Text>
@@ -338,7 +315,7 @@ export function AdoptionReviewScreen() {
                   </View>
 
                   {/* Experience */}
-                  {app.experience && (
+                  {!!app.experience && (
                     <View style={styles.noteBox}>
                       <Text style={styles.noteBoxLabel}>{t.experience}:</Text>
                       <Text style={styles.noteBoxText}>{app.experience}</Text>
@@ -352,22 +329,38 @@ export function AdoptionReviewScreen() {
                   </View>
 
                   {/* Decision note if present */}
-                  {app.decisionNote && (
+                  {!!app.decisionNote && (
                     <View style={[styles.noteBox, { backgroundColor: '#f9fafb' }]}>
                       <Text style={styles.noteBoxLabel}>{t.note}:</Text>
                       <Text style={styles.noteBoxText}>{app.decisionNote}</Text>
                     </View>
                   )}
 
+                  {isPending && isPromised(app) && (
+                    <Text style={styles.metaLabel}>{tr('adoption:review.promised')}</Text>
+                  )}
+
+                  {/* Both sides confirm the handover on its own screen */}
+                  {app.status === 'approved' && (
+                    <TouchableOpacity
+                      style={[styles.actionBtn, styles.approveBtn]}
+                      onPress={() => router.navigate(`/adoption/handover/${app.listingId}` as never)}
+                    >
+                      <Text style={styles.actionBtnText}>{tr('adoption:handover.title')}</Text>
+                    </TouchableOpacity>
+                  )}
+
                   {/* Action buttons if pending */}
                   {isPending && (
                     <View style={styles.actionRow}>
-                      <TouchableOpacity
-                        style={[styles.actionBtn, styles.approveBtn]}
-                        onPress={() => openModal(app, 'approve')}
-                      >
-                        <Text style={styles.actionBtnText}>✓ {t.approve}</Text>
-                      </TouchableOpacity>
+                      {!isPromised(app) && (
+                        <TouchableOpacity
+                          style={[styles.actionBtn, styles.approveBtn]}
+                          onPress={() => openModal(app, 'approve')}
+                        >
+                          <Text style={styles.actionBtnText}>✓ {t.approve}</Text>
+                        </TouchableOpacity>
+                      )}
                       <TouchableOpacity
                         style={[styles.actionBtn, styles.rejectBtn]}
                         onPress={() => openModal(app, 'reject')}
@@ -409,11 +402,14 @@ export function AdoptionReviewScreen() {
               <TextInput
                 style={styles.modalInput}
                 multiline
+                maxLength={1000}
                 numberOfLines={3}
                 placeholder={t.notePlaceholder}
                 value={decisionNote}
                 onChangeText={setDecisionNote}
               />
+
+              {failure && <Text style={styles.failure}>{failure}</Text>}
 
               <View style={styles.modalActions}>
                 <TouchableOpacity
@@ -458,6 +454,8 @@ const styles = StyleSheet.create({
   },
   headerTitle: { fontSize: 20, fontWeight: '800', color: '#111827' },
   headerSubtitle: { fontSize: 13, color: '#6b7280', marginTop: 2 },
+
+  failure: { color: '#b91c1c', fontSize: 13, marginBottom: 12 },
 
   feedbackBanner: {
     backgroundColor: '#dcfce7',

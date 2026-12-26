@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { formatCurrency, formatNumber, useLocale } from '@pranora/i18n';
 import { Button, Card, Chip } from '@pranora/ui';
 import {
+  bookingErrorKey,
   getMyClinic,
   listProviderBookings,
   confirmBooking,
@@ -24,7 +25,7 @@ import { useLiveData } from '../../hooks/useLiveData';
 import { EmptyState, FilterTabs, PageHeading, StatCard } from '../../components/dashboard';
 import { LoadGate } from '../../components/LoadGate';
 import { useToast } from '../../components/ToastProvider';
-import { bookingErrorKey, formatTime, toDhakaDate } from '../../lib/booking';
+import { formatTime, toDhakaDate } from '../../lib/booking';
 import { changeDemoBooking, demoClinicDay } from '../../lib/demoWork';
 import { NoClinicNotice } from './NoClinicNotice';
 

@@ -8,8 +8,16 @@ import {
   type AnimalReportKind,
   type UrgencyLevel,
 } from '@pranora/validation';
-import type { PetRow, CreateReportPayload } from '@pranora/api';
+import {
+  DISTRICTS,
+  getDistrictsByDivision,
+  getDivisions,
+  type CreateReportPayload,
+  type PetRow,
+} from '@pranora/api';
 import type { SpeciesType } from '@pranora/types';
+import type { Place } from '../../lib/location';
+import { PlacePicker } from '../map/PlacePicker';
 
 interface AnimalReportFormProps {
   userPets?: PetRow[];
@@ -38,28 +46,28 @@ const SPECIES_LIST: { id: SpeciesType; bn: string; en: string }[] = [
   { id: 'bird', bn: 'পাখি', en: 'Bird' },
   { id: 'rabbit', bn: 'খরগোশ', en: 'Rabbit' },
   { id: 'cow', bn: 'গরু', en: 'Cow' },
-  { id: 'goat', bn: 'ছাগল', en: 'ছাগল / Goat' },
+  { id: 'goat', bn: 'ছাগল', en: 'Goat' },
   { id: 'poultry', bn: 'হাঁস-মুরগি', en: 'Poultry' },
   { id: 'other', bn: 'অন্যান্য', en: 'Other' },
 ];
 
-const DISTRICTS: { id: number; bn: string; en: string }[] = [
-  { id: 1, bn: 'ঢাকা', en: 'Dhaka' },
-  { id: 2, bn: 'চট্টগ্রাম', en: 'Chattogram' },
-  { id: 3, bn: 'রাজশাহী', en: 'Rajshahi' },
-  { id: 4, bn: 'খুলনা', en: 'Khulna' },
-  { id: 5, bn: 'বরিশাল', en: 'Barishal' },
-  { id: 6, bn: 'সিলেট', en: 'Sylhet' },
-  { id: 7, bn: 'রংপুর', en: 'Rangpur' },
-  { id: 8, bn: 'ময়মনসিংহ', en: 'Mymensingh' },
-];
+const DHAKA = DISTRICTS.find((d) => d.nameEn === 'Dhaka')!;
 
-// Sample placeholder photos for on-device simulation
-const SAMPLE_PHOTOS = [
-  'https://images.unsplash.com/photo-1543466835-00a7907e9de1?w=400',
-  'https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?w=400',
-  'https://images.unsplash.com/photo-1583511655857-d19b40a7a54e?w=400',
-];
+/** A first guess from the pin; the person can still change it. */
+const nearestDistrict = ({ lat, lng }: Place) =>
+  DISTRICTS.reduce((best, d) =>
+    Math.hypot(d.lat - lat, d.lng - lng) < Math.hypot(best.lat - lat, best.lng - lng) ? d : best
+  );
+
+/** Reads "2026-12-25 18:30", also in Bangla digits, as Dhaka time. Undefined when it is not a past time. */
+function readLastSeen(text: string): string | undefined {
+  const digits = text.trim().replace(/[০-৯]/g, (d) => String('০১২৩৪৫৬৭৮৯'.indexOf(d)));
+  const [, day, hour = '12', minute = '00'] = /^(\d{4}-\d{2}-\d{2})(?:[ T](\d{1,2}):(\d{2}))?$/.exec(digits) ?? [];
+  const time = new Date(`${day}T${hour.padStart(2, '0')}:${minute}:00+06:00`).getTime();
+  // Without an hour, noon today may still be ahead
+  const latest = Date.now() + (digits.length > 10 ? 0 : 86_400_000 / 2);
+  return time <= latest ? new Date(Math.min(time, Date.now())).toISOString() : undefined;
+}
 
 export function AnimalReportForm({
   userPets = [],
@@ -67,7 +75,7 @@ export function AnimalReportForm({
   onCancel,
   isSubmitting = false,
 }: AnimalReportFormProps) {
-  const { isBangla } = useLocale();
+  const { t, isBangla } = useLocale();
 
   const [kind, setKind] = useState<AnimalReportKind>('injured');
   const [urgency, setUrgency] = useState<UrgencyLevel>('medium');
@@ -77,11 +85,11 @@ export function AnimalReportForm({
   const [contactPhone, setContactPhone] = useState<string>('');
   const [description, setDescription] = useState<string>('');
   const [areaText, setAreaText] = useState<string>('');
-  const [districtId, setDistrictId] = useState<number>(1); // Default Dhaka (1)
-  const [latitude, setLatitude] = useState<number>(23.8103);
-  const [longitude, setLongitude] = useState<number>(90.4125);
+  const [districtId, setDistrictId] = useState<number>(DHAKA.id);
+  const district = DISTRICTS.find((d) => d.id === districtId) ?? DHAKA;
+  // Empty until the person sets it: a made-up place would send rescuers the wrong way
+  const [place, setPlace] = useState<Place | null>(null);
   const [photos, setPhotos] = useState<string[]>([]);
-  const [isStrippingExif, setIsStrippingExif] = useState(false);
   const [errors, setErrors] = useState<Partial<Record<keyof CreateAnimalReportInput | 'root', string>>>({});
 
   // When user selects their own registered pet for lost animal report
@@ -96,44 +104,41 @@ export function AnimalReportForm({
     }
   };
 
-  // Add photo with EXIF / GPS stripping simulation
-  const handleAddSamplePhoto = () => {
-    if (photos.length >= 6) return;
-    setIsStrippingExif(true);
-
-    setTimeout(() => {
-      const nextIndex = photos.length % SAMPLE_PHOTOS.length;
-      const sample = SAMPLE_PHOTOS[nextIndex] ?? SAMPLE_PHOTOS[0]!;
-      setPhotos((prev) => [...prev, sample]);
-      setIsStrippingExif(false);
-    }, 400);
-  };
-
   const handleRemovePhoto = (index: number) => {
     setPhotos((prev) => prev.filter((_, i) => i !== index));
   };
 
-  const handleUseCurrentGps = () => {
-    // Current Dhaka coordinates or location sensor
-    setLatitude(23.8103 + (Math.random() - 0.5) * 0.01);
-    setLongitude(90.4125 + (Math.random() - 0.5) * 0.01);
+  const handlePlace = (next: Place) => {
+    setPlace(next);
+    setDistrictId(nearestDistrict(next).id);
   };
+
+  const isLostOrFound = kind === 'lost' || kind === 'found';
 
   const handleSubmit = async () => {
     setErrors({});
+    const seenAt = isLostOrFound && lastSeenAt.trim() ? readLastSeen(lastSeenAt) : null;
+    if (!place || seenAt === undefined) {
+      setErrors({
+        latitude: place ? undefined : t('map:pin.required'),
+        last_seen_at: seenAt === undefined ? t('rescue:report.lastSeenInvalid') : undefined,
+        root: t('rescue:report.checkFields'),
+      });
+      return;
+    }
 
     const payloadToValidate: CreateAnimalReportInput = {
       kind,
       urgency,
       species,
       pet_id: kind === 'lost' && petId ? petId : null,
-      last_seen_at: lastSeenAt ? new Date(lastSeenAt).toISOString() : null,
-      contact_phone: contactPhone || null,
-      description: description || null,
+      last_seen_at: seenAt,
+      contact_phone: contactPhone.trim() || null,
+      description: description.trim() || null,
       photos,
-      latitude,
-      longitude,
-      area_text: areaText || null,
+      latitude: place.lat,
+      longitude: place.lng,
+      area_text: areaText.trim() || null,
       district_id: districtId,
       upazila_id: null,
     };
@@ -143,8 +148,9 @@ export function AnimalReportForm({
       const fieldErrors: Partial<Record<keyof CreateAnimalReportInput | 'root', string>> = {};
       parseResult.error.errors.forEach((err) => {
         const fieldName = err.path[0] as keyof CreateAnimalReportInput;
-        fieldErrors[fieldName] = err.message;
+        fieldErrors[fieldName] = t(err.message);
       });
+      fieldErrors.root = t('rescue:report.checkFields');
       setErrors(fieldErrors);
       return;
     }
@@ -161,13 +167,6 @@ export function AnimalReportForm({
 
   return (
     <ScrollView className="flex-1 p-4 bg-white" showsVerticalScrollIndicator={false}>
-      {/* Root Error Message */}
-      {errors.root && (
-        <View className="p-3 bg-red-50 rounded-lg border border-red-200 mb-4">
-          <Text className="text-red-700 text-sm">{errors.root}</Text>
-        </View>
-      )}
-
       {/* 1. Report Kind Selection */}
       <View className="mb-5">
         <Text className="text-sm font-semibold text-gray-800 mb-2">
@@ -312,7 +311,7 @@ export function AnimalReportForm({
       </View>
 
       {/* 5. Last Seen (For Lost/Found) */}
-      {(kind === 'lost' || kind === 'found') && (
+      {isLostOrFound && (
         <View className="mb-5">
           <Text className="text-sm font-semibold text-gray-800 mb-1">
             {isBangla ? 'সর্বশেষ কখন দেখা গেছে? (তারিখ ও সময়)' : 'Last Seen Time'}
@@ -320,39 +319,62 @@ export function AnimalReportForm({
           <TextInput
             value={lastSeenAt}
             onChangeText={setLastSeenAt}
-            placeholder={isBangla ? 'যেমন: ২০২৪-১১-১৮ ১২:৩০' : 'e.g. 2024-11-18 12:30'}
+            placeholder="2026-12-25 18:30"
             className="border border-gray-300 rounded-lg px-3 py-2 text-sm text-gray-900 bg-gray-50"
           />
+          <Text className={`text-xs mt-1 ${errors.last_seen_at ? 'text-red-600' : 'text-gray-500'}`}>
+            {errors.last_seen_at ?? t('rescue:report.lastSeenHint')}
+          </Text>
         </View>
       )}
 
       {/* 6. Incident Location & Area */}
       <View className="mb-5">
-        <Text className="text-sm font-semibold text-gray-800 mb-1">
-          {isBangla ? 'জেলা' : 'District'} *
+        <PlacePicker
+          label={`${t('rescue:report.pinLabel')} *`}
+          value={place}
+          center={district}
+          onChange={handlePlace}
+          error={errors.latitude}
+        />
+        <Text className="text-sm font-semibold text-gray-800 mt-4 mb-1">
+          {isBangla ? 'বিভাগ ও জেলা' : 'Division and district'} *
         </Text>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} className="flex-row gap-2 py-1 mb-3">
-          {DISTRICTS.map((d) => {
-            const isSelected = districtId === d.id;
-            return (
-              <TouchableOpacity
-                key={d.id}
-                onPress={() => setDistrictId(d.id)}
-                className={`px-3 py-1.5 rounded-lg border ${
-                  isSelected ? 'bg-green-700 border-green-700' : 'bg-gray-100 border-gray-200'
-                }`}
-                activeOpacity={0.7}
-              >
-                <Text
-                  className={`text-xs font-medium ${
-                    isSelected ? 'text-white font-bold' : 'text-gray-700'
-                  }`}
-                >
-                  {isBangla ? d.bn : d.en}
-                </Text>
-              </TouchableOpacity>
-            );
-          })}
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} className="flex-row gap-2 py-1 mb-2">
+          {getDivisions().map((d) => (
+            <TouchableOpacity
+              key={d.id}
+              onPress={() => setDistrictId(getDistrictsByDivision(d.id)[0]?.id ?? districtId)}
+              accessibilityRole="radio"
+              accessibilityState={{ checked: d.id === district.divisionId }}
+              className={`px-3 py-3 rounded-lg border ${
+                d.id === district.divisionId ? 'bg-green-700 border-green-700' : 'bg-gray-100 border-gray-200'
+              }`}
+              activeOpacity={0.7}
+            >
+              <Text className={`text-xs ${d.id === district.divisionId ? 'text-white font-bold' : 'text-gray-700 font-medium'}`}>
+                {isBangla ? d.nameBn : d.nameEn}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </ScrollView>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} className="flex-row gap-2 py-1 mb-2">
+          {getDistrictsByDivision(district.divisionId).map((d) => (
+            <TouchableOpacity
+              key={d.id}
+              onPress={() => setDistrictId(d.id)}
+              accessibilityRole="radio"
+              accessibilityState={{ checked: d.id === districtId }}
+              className={`px-3 py-3 rounded-lg border ${
+                d.id === districtId ? 'bg-green-700 border-green-700' : 'bg-gray-100 border-gray-200'
+              }`}
+              activeOpacity={0.7}
+            >
+              <Text className={`text-xs ${d.id === districtId ? 'text-white font-bold' : 'text-gray-700 font-medium'}`}>
+                {isBangla ? d.nameBn : d.nameEn}
+              </Text>
+            </TouchableOpacity>
+          ))}
         </ScrollView>
 
         <Text className="text-sm font-semibold text-gray-800 mb-1">
@@ -361,55 +383,15 @@ export function AnimalReportForm({
         <TextInput
           value={areaText}
           onChangeText={setAreaText}
+          maxLength={200}
           placeholder={isBangla ? 'যেমন: মিরপুর ১০, গোল চত্বরের কাছে' : 'e.g. Mirpur 10, near roundabout'}
           className="border border-gray-300 rounded-lg px-3 py-2 text-sm text-gray-900 bg-gray-50 mb-2"
         />
-        <View className="flex-row items-center justify-between">
-          <TouchableOpacity
-            onPress={handleUseCurrentGps}
-            className="flex-row items-center bg-gray-100 px-3 py-1.5 rounded-lg border border-gray-300"
-            activeOpacity={0.7}
-          >
-            <Text className="text-xs text-gray-800 font-medium">
-              📍 {isBangla ? 'বর্তমান জিপিএস লোকেশন নিন' : 'Use Current GPS'}
-            </Text>
-          </TouchableOpacity>
-          <Text className="text-xs text-gray-500">
-            {latitude.toFixed(4)}, {longitude.toFixed(4)}
-          </Text>
-        </View>
       </View>
 
-      {/* 7. Photos with EXIF / GPS stripped notice */}
+      {/* 7. Photos: only the chosen pet's own photo for now */}
       <View className="mb-5">
-        <View className="flex-row items-center justify-between mb-1">
-          <Text className="text-sm font-semibold text-gray-800">
-            {isBangla ? 'ছবি যুক্ত করুন (সর্বোচ্চ ৬টি)' : 'Photos (Max 6)'}
-          </Text>
-          <Text className="text-xs text-green-700 font-semibold">
-            🔒 {isBangla ? 'EXIF/GPS মুছে ফেলা হয়' : 'EXIF Stripped'}
-          </Text>
-        </View>
-        <Text className="text-xs text-gray-500 mb-2">
-          {isBangla
-            ? 'প্রাণীর নিরাপত্তা ও গোপনীয়তা রক্ষায় মেটাডেটা স্বয়ংক্রিয়ভাবে মুছে ফেলা হয়।'
-            : 'Image metadata and device GPS are stripped on-device before storage.'}
-        </Text>
-
-        <TouchableOpacity
-          onPress={handleAddSamplePhoto}
-          disabled={photos.length >= 6 || isStrippingExif}
-          className="p-3 border border-dashed border-gray-300 rounded-xl items-center justify-center bg-gray-50 mb-3"
-          activeOpacity={0.7}
-        >
-          {isStrippingExif ? (
-            <ActivityIndicator size="small" color="#2F7B53" />
-          ) : (
-            <Text className="text-sm text-green-700 font-semibold">
-              📷 {isBangla ? '+ ছবি তুলুন বা যোগ করুন' : '+ Take or Add Photo'}
-            </Text>
-          )}
-        </TouchableOpacity>
+        <Text className="text-xs text-gray-500 mb-2">{t('rescue:report.noPhotos')}</Text>
 
         {photos.length > 0 && (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} className="flex-row gap-2">
@@ -458,6 +440,7 @@ export function AnimalReportForm({
         <TextInput
           value={description}
           onChangeText={setDescription}
+          maxLength={1000}
           multiline
           numberOfLines={4}
           textAlignVertical="top"
@@ -472,6 +455,12 @@ export function AnimalReportForm({
           <Text className="text-red-600 text-xs mt-1">{errors.description}</Text>
         )}
       </View>
+
+      {!!errors.root && (
+        <View className="p-3 bg-red-50 rounded-lg border border-red-200 mb-4">
+          <Text accessibilityRole="alert" className="text-red-700 text-sm">{errors.root}</Text>
+        </View>
+      )}
 
       {/* 10. Action Buttons */}
       <View className="flex-row gap-3 pb-8">
@@ -489,7 +478,7 @@ export function AnimalReportForm({
         )}
         <TouchableOpacity
           onPress={handleSubmit}
-          disabled={isSubmitting || isStrippingExif}
+          disabled={isSubmitting}
           className="flex-1 py-3 rounded-xl bg-primary items-center justify-center"
           activeOpacity={0.8}
         >

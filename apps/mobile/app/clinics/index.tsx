@@ -2,18 +2,24 @@ import React, { useState } from 'react';
 import { Image } from 'react-native';
 import { View, Text, ScrollView, TouchableOpacity, TextInput } from '../../features/theme/primitives';
 import { useRouter } from 'expo-router';
-import { useLocale } from '@pranora/i18n';
-import { getAllMockClinics } from '@pranora/api';
+import { formatCurrency, useLocale } from '@pranora/i18n';
+import { getAllMockClinics, listClinics, type ClinicFullDetail } from '@pranora/api';
+import { LoadGate } from '../../components/LoadGate';
+import { AppStateView } from '../../components/ui';
+import { useLiveData } from '../../hooks/useLiveData';
 
 export default function MobileClinicsListScreen() {
   const router = useRouter();
-  const { isBangla } = useLocale();
+  const { t, locale, isBangla } = useLocale();
   const [search, setSearch] = useState('');
-  const clinics = getAllMockClinics();
+  const [clinics, state] = useLiveData<ClinicFullDetail[]>(listClinics, {
+    empty: [],
+    sample: getAllMockClinics(),
+  });
 
   const filtered = clinics.filter((c) => {
-    const name = (isBangla ? c.provider.nameBn : c.provider.nameEn) || c.provider.nameEn || '';
-    const address = (isBangla ? c.location.addressBn : c.location.addressEn) || c.location.addressEn || '';
+    const name = [c.provider.nameBn, c.provider.nameEn].join(' ');
+    const address = [c.location.addressBn, c.location.addressEn].join(' ');
     return (
       name.toLowerCase().includes(search.toLowerCase()) ||
       address.toLowerCase().includes(search.toLowerCase())
@@ -34,9 +40,12 @@ export default function MobileClinicsListScreen() {
         />
       </View>
 
+      <LoadGate state={state}>
       <ScrollView className="flex-1 p-3">
+        {filtered.length === 0 && <AppStateView icon="clinic" title={t('common:states.noResults')} />}
         {filtered.map((clinic) => {
           const name = (isBangla ? clinic.provider.nameBn : clinic.provider.nameEn) || clinic.provider.nameEn;
+          const fee = clinic.vets[0]?.consultationFee ?? clinic.services[0]?.price;
           const address = (isBangla ? clinic.location.addressBn : clinic.location.addressEn) || clinic.location.addressEn;
           const photo = clinic.location.photos[0] || 'https://images.unsplash.com/photo-1584820927498-cfe5211fd8bf?w=800';
 
@@ -67,16 +76,19 @@ export default function MobileClinicsListScreen() {
                   <Text className="text-xs text-amber-700 font-bold">
                     ★ {clinic.provider.ratingAvg.toFixed(1)} ({clinic.provider.ratingCount})
                   </Text>
-                  <Text className="text-xs text-green-700 font-bold">
-                    {isBangla ? 'পরামর্শ ফি: ৳' : 'Fee: ৳'}
-                    {clinic.vets[0]?.consultationFee ?? clinic.services[0]?.price ?? 500}
-                  </Text>
+                  {fee != null && (
+                    <Text className="text-xs text-green-700 font-bold">
+                      {isBangla ? 'পরামর্শ ফি: ' : 'Fee: '}
+                      {formatCurrency(fee, locale)}
+                    </Text>
+                  )}
                 </View>
               </View>
             </TouchableOpacity>
           );
         })}
       </ScrollView>
+      </LoadGate>
     </View>
   );
 }

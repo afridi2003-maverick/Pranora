@@ -1,5 +1,6 @@
 export * from './AnimalReportForm';
 export * from './ReportStatusTracker';
+export * from './MyReports';
 export * from './RescuerAssignmentCard';
 export * from './AssignRescuerModal';
 export * from './RescuerCasesList';

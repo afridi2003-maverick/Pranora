@@ -53,7 +53,7 @@ export function UploadDocumentModal({
     setIsSubmitting(false);
 
     if (res.error) {
-      Alert.alert('Error', res.error);
+      Alert.alert(res.error);
     } else {
       setTitle('');
       setFilePath('');

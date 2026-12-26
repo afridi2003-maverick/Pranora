@@ -2,38 +2,40 @@ import React, { useState } from 'react';
 import { Image, StyleSheet } from 'react-native';
 import { View, Text, TouchableOpacity, TextInput, ScrollView, ActivityIndicator } from '../theme/primitives';
 import { useLocale, formatDate } from '@pranora/i18n';
-import type { FollowupWithHandover } from './mockData';
-import { DISTRICT_MAP } from './mockData';
+import type { FollowupDetails } from '@pranora/api';
+import { ListingPhoto, useListingText } from './common';
 
 interface AdoptionFollowupCardProps {
-  followups: FollowupWithHandover[];
+  followups: FollowupDetails[];
+  currentUserId?: string;
   initialSelectedId?: string;
-  onSubmitFollowup?: (
+  onOpenMap: () => void;
+  onSubmitFollowup: (
     followupId: string,
     payload: {
       wellbeing: 'good' | 'okay' | 'needs_help';
       note?: string | null;
-      photos: string[];
     }
-  ) => Promise<{ success: boolean; error?: string }>;
+  ) => Promise<{ error?: string }>;
   onBack?: () => void;
 }
 
 export function AdoptionFollowupCard({
-  followups: initialFollowups,
+  followups,
+  currentUserId,
+  onOpenMap,
   initialSelectedId,
   onSubmitFollowup,
   onBack,
 }: AdoptionFollowupCardProps) {
-  const { isBangla, locale } = useLocale();
-  const [followups, setFollowups] = useState<FollowupWithHandover[]>(initialFollowups);
+  const { t, isBangla, locale } = useLocale();
+  const text = useListingText();
   const [selectedId, setSelectedId] = useState<string>(
     initialSelectedId || followups[0]?.followup.id || ''
   );
 
-  const [wellbeing, setWellbeing] = useState<'good' | 'okay' | 'needs_help'>('good');
+  const [wellbeing, setWellbeing] = useState<'good' | 'okay' | 'needs_help' | null>(null);
   const [note, setNote] = useState('');
-  const [photos, setPhotos] = useState<string[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
@@ -49,97 +51,50 @@ export function AdoptionFollowupCard({
     );
   }
 
-  const { followup, listing, petName } = selectedItem;
+  const { followup, handover, listing, petName } = selectedItem;
+  const isAdopter = handover.to_user_id === currentUserId;
   const isAnswered = Boolean(followup.answered_at);
   const isDue = new Date(followup.due_on).getTime() <= Date.now();
 
-  const district = DISTRICT_MAP[listing.district_id]
-    ? isBangla
-      ? DISTRICT_MAP[listing.district_id]?.bn
-      : DISTRICT_MAP[listing.district_id]?.en
-    : isBangla
-    ? 'বাংলাদেশ'
-    : 'Bangladesh';
-
-  const photo = listing.photos?.[0] || 'https://images.unsplash.com/photo-1543466835-00a7907e9de1?w=800';
-
-  const handleAddSamplePhoto = () => {
-    if (photos.length >= 6) return;
-    const sample = 'https://images.unsplash.com/photo-1543466835-00a7907e9de1?w=800';
-    setPhotos((prev) => [...prev, sample]);
-  };
-
-  const handleRemovePhoto = (idx: number) => {
-    setPhotos((prev) => prev.filter((_, i) => i !== idx));
-  };
-
   const handleSubmit = async () => {
-    setIsSubmitting(true);
     setErrorMessage(null);
-    setSuccessMessage(null);
-
-    try {
-      if (onSubmitFollowup) {
-        const res = await onSubmitFollowup(followup.id, {
-          wellbeing,
-          note: note.trim() || null,
-          photos,
-        });
-
-        if (!res.success) {
-          setErrorMessage(res.error || (isBangla ? 'জমা দেওয়া সম্ভব হয়নি।' : 'Failed to submit check-in.'));
-          setIsSubmitting(false);
-          return;
-        }
-      }
-
-      const answeredIso = new Date().toISOString();
-      setFollowups((prev) =>
-        prev.map((item) =>
-          item.followup.id === followup.id
-            ? {
-                ...item,
-                followup: {
-                  ...item.followup,
-                  answered_at: answeredIso,
-                  wellbeing,
-                  note: note.trim() || null,
-                  photos,
-                },
-              }
-            : item
-        )
-      );
-
-      setSuccessMessage(
-        isBangla
-          ? 'ধন্যবাদ! আপনার চেক-ইন সফলভাবে সংরক্ষিত হয়েছে।'
-          : 'Thank you! Your check-in report has been recorded.'
-      );
-    } catch {
-      setErrorMessage(isBangla ? 'সার্ভারে সমস্যা হয়েছে।' : 'Server error occurred.');
-    } finally {
-      setIsSubmitting(false);
+    if (!wellbeing) {
+      setErrorMessage(t('adoption:followup.choose'));
+      return;
     }
+    setIsSubmitting(true);
+    const { error } = await onSubmitFollowup(followup.id, { wellbeing, note: note.trim() || null });
+    setIsSubmitting(false);
+    if (error) {
+      setErrorMessage(error);
+      return;
+    }
+    setWellbeing(null);
+    setNote('');
+    setSuccessMessage(
+      isBangla
+        ? 'ধন্যবাদ! আপনার চেক-ইন সফলভাবে সংরক্ষিত হয়েছে।'
+        : 'Thank you! Your check-in report has been recorded.'
+    );
   };
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
       {/* 1. Pet Header Card */}
       <View style={styles.headerCard}>
-        <Image source={{ uri: photo }} style={styles.petImage} />
+        <ListingPhoto photos={listing.photos} style={styles.petImage} />
         <View style={styles.headerInfo}>
           <View style={styles.badgeRow}>
             <View style={styles.speciesBadge}>
-              <Text style={styles.speciesText}>{listing.species}</Text>
+              <Text style={styles.speciesText}>{text.species(listing.species)}</Text>
             </View>
-            <Text style={styles.districtText}>📍 {district}</Text>
+            <Text style={styles.districtText}>{text.district(listing.district_id)}</Text>
           </View>
           <Text style={styles.petNameText} numberOfLines={1}>
-            {petName}
+            {petName ?? text.title(listing)}
           </Text>
           <Text style={styles.subtext}>
-            {isBangla ? 'দত্তক পরবর্তী কল্যাণ যাচাই সূচি (ADP-9)' : 'Welfare Milestones (ADP-9)'}
+            {isBangla ? 'দত্তক পরবর্তী কল্যাণ যাচাই সূচি' : 'Welfare Milestones'}
           </Text>
         </View>
       </View>
@@ -220,6 +175,11 @@ export function AdoptionFollowupCard({
 
       {/* 3. Action or Completed Card */}
       <View style={styles.actionCard}>
+        {successMessage && (
+          <View style={styles.successBanner}>
+            <Text style={styles.successText}>{successMessage}</Text>
+          </View>
+        )}
         {isAnswered ? (
           /* Answered view */
           <View style={styles.answeredView}>
@@ -235,7 +195,7 @@ export function AdoptionFollowupCard({
               </View>
               <View style={styles.verifiedBadge}>
                 <Text style={styles.verifiedText}>
-                  ✅ {isBangla ? 'যাচাই সম্পন্ন' : 'Verified'}
+                  {isBangla ? 'জমা হয়েছে' : 'Submitted'}
                 </Text>
               </View>
             </View>
@@ -253,7 +213,7 @@ export function AdoptionFollowupCard({
               </Text>
             </View>
 
-            {followup.note && (
+            {!!followup.note && (
               <View style={styles.noteBox}>
                 <Text style={styles.fieldLabel}>
                   {isBangla ? 'অভিভাবকের মন্তব্য:' : 'Guardian Note:'}
@@ -274,6 +234,10 @@ export function AdoptionFollowupCard({
                 </ScrollView>
               </View>
             )}
+          </View>
+        ) : isDue && !isAdopter ? (
+          <View style={styles.waitView}>
+            <Text style={styles.waitTitle}>{t('adoption:followup.waiting')}</Text>
           </View>
         ) : isDue ? (
           /* Form for due milestone */
@@ -333,9 +297,16 @@ export function AdoptionFollowupCard({
                 </Text>
                 <Text style={styles.alertText}>
                   {isBangla
-                    ? 'জরুরি চিকিৎসায় প্রাণোরা নিকটস্থ ভেট ম্যাপ (/map) দেখুন।'
-                    : 'Check the nearest vet on the Pranora map (/map) for medical care.'}
+                    ? 'চিকিৎসার জন্য ম্যাপে কাছের ভেট দেখুন।'
+                    : 'Find the nearest vet on the map for medical care.'}
                 </Text>
+                <TouchableOpacity
+                  onPress={onOpenMap}
+                  accessibilityRole="button"
+                  style={{ minHeight: 48, justifyContent: 'center' }}
+                >
+                  <Text style={[styles.alertTitle, { textDecorationLine: 'underline' }]}>{t('adoption:followup.openMap')}</Text>
+                </TouchableOpacity>
               </View>
             )}
 
@@ -347,6 +318,7 @@ export function AdoptionFollowupCard({
               <TextInput
                 style={styles.textArea}
                 value={note}
+                maxLength={1000}
                 onChangeText={setNote}
                 placeholder={
                   isBangla
@@ -359,47 +331,9 @@ export function AdoptionFollowupCard({
               />
             </View>
 
-            {/* Photos */}
-            <View style={styles.inputGroup}>
-              <Text style={styles.inputLabel}>
-                {isBangla ? 'সাম্প্রতিক ছবি (EXIF অপসারিত):' : 'Recent Photos (EXIF Stripped):'}
-              </Text>
-              <View style={styles.photoUploadRow}>
-                {photos.map((uri, idx) => (
-                  <View key={idx} style={styles.photoThumbWrapper}>
-                    <Image source={{ uri }} style={styles.photoThumb} />
-                    <TouchableOpacity
-                      onPress={() => handleRemovePhoto(idx)}
-                      style={styles.removePhotoBtn}
-                    >
-                      <Text style={styles.removePhotoText}>✕</Text>
-                    </TouchableOpacity>
-                  </View>
-                ))}
-
-                {photos.length < 6 && (
-                  <TouchableOpacity
-                    onPress={handleAddSamplePhoto}
-                    style={styles.addPhotoBtn}
-                  >
-                    <Text style={styles.addPhotoIcon}>+</Text>
-                    <Text style={styles.addPhotoLabel}>
-                      {isBangla ? 'ছবি যোগ' : 'Add'}
-                    </Text>
-                  </TouchableOpacity>
-                )}
-              </View>
-            </View>
-
             {errorMessage && (
               <View style={styles.errorBanner}>
                 <Text style={styles.errorText}>{errorMessage}</Text>
-              </View>
-            )}
-
-            {successMessage && (
-              <View style={styles.successBanner}>
-                <Text style={styles.successText}>{successMessage}</Text>
               </View>
             )}
 
@@ -741,55 +675,6 @@ const styles = StyleSheet.create({
     color: '#111827',
     backgroundColor: '#ffffff',
     minHeight: 70,
-  },
-  photoUploadRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-  },
-  photoThumbWrapper: {
-    position: 'relative',
-    width: 56,
-    height: 56,
-  },
-  photoThumb: {
-    width: 56,
-    height: 56,
-    borderRadius: 8,
-  },
-  removePhotoBtn: {
-    position: 'absolute',
-    top: -4,
-    right: -4,
-    backgroundColor: '#e11d48',
-    width: 18,
-    height: 18,
-    borderRadius: 9,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  removePhotoText: {
-    color: '#ffffff',
-    fontSize: 10,
-    fontWeight: 'bold',
-  },
-  addPhotoBtn: {
-    width: 56,
-    height: 56,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderStyle: 'dashed',
-    borderColor: '#9ca3af',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  addPhotoIcon: {
-    fontSize: 18,
-    color: '#6b7280',
-  },
-  addPhotoLabel: {
-    fontSize: 9,
-    color: '#6b7280',
   },
   errorBanner: {
     backgroundColor: '#fee2e2',
