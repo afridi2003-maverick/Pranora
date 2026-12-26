@@ -6,11 +6,12 @@ import { AlertTriangle, Button, Card, CheckCircle2, ShoppingCart } from '@pranor
 import type { Product } from '@pranora/validation';
 interface ProductCardProps {
   product: Product;
+  shopName?: string;
   onAddToCart: (product: Product) => void;
   cartQuantity?: number;
 }
 
-export function ProductCard({ product, onAddToCart, cartQuantity = 0 }: ProductCardProps) {
+export function ProductCard({ product, shopName, onAddToCart, cartQuantity = 0 }: ProductCardProps) {
   const { t, isBangla, locale } = useLocale();
 
   const title = isBangla ? product.name_bn : product.name_en;
@@ -93,6 +94,10 @@ export function ProductCard({ product, onAddToCart, cartQuantity = 0 }: ProductC
           {title}
         </h3>
 
+        {shopName && (
+          <p className="text-sm text-content-secondary">{t('services:shop.soldBy', { shop: shopName })}</p>
+        )}
+
         {description && (
           <p className="text-sm text-content-secondary line-clamp-2 leading-relaxed">
             {description}
@@ -117,7 +122,7 @@ export function ProductCard({ product, onAddToCart, cartQuantity = 0 }: ProductC
           <Button
             size="sm"
             variant={cartQuantity > 0 ? 'secondary' : 'primary'}
-            disabled={isOutOfStock}
+            disabled={cartQuantity >= product.stock}
             onClick={() => onAddToCart(product)}
             className="gap-1.5"
           >

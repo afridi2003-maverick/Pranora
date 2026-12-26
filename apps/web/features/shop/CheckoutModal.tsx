@@ -37,8 +37,9 @@ export function CheckoutModal({
   const [paymentMethod, setPaymentMethod] = useState<'cash' | 'card'>('cash');
   const [notes, setNotes] = useState('');
   const { available: canPayOnline, pay } = useOnlinePayment();
-  // The same number is sent when an order is retried, so it cannot be placed twice
-  const orderRef = useRef<string | null>(null);
+  // The same number is sent when an order is retried, so it cannot be placed twice.
+  // Another shop means another order, which needs its own number.
+  const orderRef = useRef<{ id: string; shop: string } | null>(null);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -82,6 +83,10 @@ export function CheckoutModal({
         .filter(Boolean)
         .join(' | ');
 
+      if (orderRef.current?.shop !== providerId) {
+        orderRef.current = { id: crypto.randomUUID(), shop: providerId };
+      }
+
       const orderPayload: CreateShopOrderInput = {
         provider_id: providerId,
         shipping_address: `${shippingAddress} (${deliveryArea === 'dhaka' ? 'Inside Dhaka' : 'Outside Dhaka'})`,
@@ -93,7 +98,7 @@ export function CheckoutModal({
         payment_method: paymentMethod,
         delivery_fee: deliveryFee,
         notes: combinedNotes || undefined,
-        client_ref: (orderRef.current ??= crypto.randomUUID()),
+        client_ref: orderRef.current.id,
       };
 
       const result = await onConfirmOrder(orderPayload);
