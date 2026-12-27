@@ -1,4 +1,4 @@
-import type { TypedSupabaseClient } from '@pranora/api';
+import type { TypedSupabaseClient } from '../client';
 
 export type LinkState = 'waiting' | 'connecting' | 'connected' | 'reconnecting' | 'blocked';
 
@@ -18,7 +18,14 @@ type SignalBody =
 
 type Signal = SignalBody & { from: string; role: Role; to?: string };
 
-interface CallConnectionOptions {
+/** What a browser has built in and the phone app takes from a library. */
+export interface CallPlatform {
+  createPeer: (config: RTCConfiguration) => RTCPeerConnection;
+  createId: () => string;
+}
+
+export interface CallConnectionOptions {
+  platform: CallPlatform;
   client: TypedSupabaseClient;
   sessionId: string;
   role: Role;
@@ -45,12 +52,13 @@ const CONNECT_TIMEOUT_MS = 20_000;
 /**
  * One side of a two-person WebRTC call.
  *
- * The two browsers find each other on a private Realtime channel, which the database opens
+ * The two devices find each other on a private Realtime channel, which the database opens
  * only to them. Whoever is already in the room answers a newcomer's "hello" with an offer.
  * If both offer at once, the pet owner's side gives way ("perfect negotiation").
  */
 export class CallConnection {
-  private id = crypto.randomUUID();
+  private readonly options: CallConnectionOptions;
+  private id: string;
   private peerId: string | null = null;
   private pc: RTCPeerConnection | null = null;
   private channel: ReturnType<TypedSupabaseClient['channel']> | null = null;
@@ -65,7 +73,9 @@ export class CallConnection {
   /** Messages are handled one at a time, so a candidate never overtakes its offer. */
   private queue: Promise<void> = Promise.resolve();
 
-  constructor(private readonly options: CallConnectionOptions) {
+  constructor(options: CallConnectionOptions) {
+    this.options = options;
+    this.id = options.platform.createId();
     this.media = options.media;
   }
 
@@ -97,7 +107,7 @@ export class CallConnection {
   /** Starts over with a new name, so whoever is in the room treats us as a newcomer. */
   private lookForPeer() {
     this.dropPeer();
-    this.id = crypto.randomUUID();
+    this.id = this.options.platform.createId();
     this.showLink('waiting');
     this.send({ type: 'hello' });
   }
@@ -164,7 +174,7 @@ export class CallConnection {
     this.peerId = peerId;
     this.showLink('connecting');
 
-    const pc = new RTCPeerConnection({ iceServers: this.options.iceServers });
+    const pc = this.options.platform.createPeer({ iceServers: this.options.iceServers });
     this.pc = pc;
     this.wasConnected = false;
     this.connectTimer = setTimeout(() => {
