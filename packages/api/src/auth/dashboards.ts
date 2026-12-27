@@ -116,3 +116,25 @@ const WORK_PAGES: Record<string, DashboardKey[]> = {
 export function rolesForWorkPage(path: string): DashboardKey[] | null {
   return WORK_PAGES[path] ?? null;
 }
+
+/** Work roles a person can choose at sign up, one or several. Every account is also a pet owner. */
+export const SIGNUP_ROLES = ['doctor', 'rescuer', 'vendor', 'provider', 'shelter'] as const;
+export type SignupRole = (typeof SIGNUP_ROLES)[number];
+
+/**
+ * Where a new account sends the details of the roles chosen at sign up, or null for a pet owner.
+ * Choosing gives no rights: each role opens only after an admin approves it.
+ */
+export function signupRolesPath(roles: readonly SignupRole[]): string | null {
+  const chosen = SIGNUP_ROLES.filter((role) => roles.includes(role));
+  if (chosen.length === 0) return null;
+  if (chosen.length === 1 && chosen[0] === 'shelter') return '/shelter/onboarding';
+  if (chosen.length === 1 && (chosen[0] === 'vendor' || chosen[0] === 'provider')) return '/provider/onboarding';
+  return `/onboarding/roles?apply=${chosen.join(',')}`;
+}
+
+/** Reads the `apply` part of that address. Anything unknown is left out. */
+export function readSignupRoles(apply: string | null | undefined): SignupRole[] {
+  const asked = (apply ?? '').split(',');
+  return SIGNUP_ROLES.filter((role) => asked.includes(role));
+}

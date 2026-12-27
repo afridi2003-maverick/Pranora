@@ -34,6 +34,7 @@
   "requests": {
     "title": "Work with Pranora",
     "text": "Apply to rescue animals, or register your clinic, shop or service.",
+    "chosenText": "Finish the roles you chose at sign up. Until an admin approves them, you can use Pranora as a pet owner.",
     "loading": "Loading your roles…",
     "state": {
       "verified": "Active",

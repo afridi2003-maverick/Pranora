@@ -17,11 +17,13 @@ interface OtpStepProps {
   password: string;
   fullName?: string;
   email?: string;
+  /** Opened after signing in, in place of the page the visitor came from. */
+  continueTo?: string;
   onBack: () => void;
 }
 
 /** Asks for the emailed code. A correct code opens the account and signs the user in. */
-export function OtpStep({ sent, password, fullName, email, onBack }: OtpStepProps) {
+export function OtpStep({ sent, password, fullName, email, continueTo, onBack }: OtpStepProps) {
   const router = useRouter();
   const { locale, t } = useLocale();
   const { startSession } = useSession();
@@ -66,7 +68,7 @@ export function OtpStep({ sent, password, fullName, email, onBack }: OtpStepProp
       }
       await startSession(res);
       showToast({ type: 'success', message: t('auth:otp.success') });
-      router.replace(afterSignInPath(locale));
+      router.replace(continueTo ?? afterSignInPath(locale));
     });
   };
 
