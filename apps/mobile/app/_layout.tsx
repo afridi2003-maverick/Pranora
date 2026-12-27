@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Platform, StyleSheet, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Stack, usePathname, useRouter } from 'expo-router';
@@ -6,6 +6,7 @@ import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { isPublicPath } from '@pranora/api';
 import { KeyValueStorageAdapter, LocaleProvider, useLocale } from '@pranora/i18n';
+import { AppIntro } from '../features/intro/AppIntro';
 import { BottomBar } from '../features/layout/BottomBar';
 import { SCREEN_TITLES } from '../features/layout/screen-titles';
 import { SiteHeader } from '../features/layout/SiteHeader';
@@ -38,10 +39,18 @@ function AppShell() {
   const { isAuthenticated, isLoading } = useSession();
   const isWelcome = pathname === '/' && !isAuthenticated;
   const offline = useOfflineAi();
+  const [introDone, setIntroDone] = useState(false);
+  const endIntro = useCallback(() => setIntroDone(true), []);
+  // Once per start. A link or a tapped notification goes straight to its screen.
+  const showIntro = !introDone && pathname === '/';
   // Services need an account. Buttons ask for login themselves; this also covers links and signing out.
   // Without internet the session cannot be renewed, so a downloaded AI model stays usable.
   const locked =
     !isAuthenticated && !isPublicPath(pathname) && !(pathname === '/assistant' && offline.activeModel);
+
+  useEffect(() => {
+    if (pathname !== '/') setIntroDone(true);
+  }, [pathname]);
 
   useEffect(() => {
     if (locked && !isLoading) {
@@ -52,7 +61,7 @@ function AppShell() {
   return (
     <View style={[styles.fill, { backgroundColor: colors.bg }]}>
       {/* The welcome screen is a dark photo in both themes */}
-      <StatusBar style={isWelcome || theme === 'dark' ? 'light' : 'dark'} />
+      <StatusBar style={!showIntro && (isWelcome || theme === 'dark') ? 'light' : 'dark'} />
       <View style={styles.fill}>
         <Stack
           screenOptions={{
@@ -72,6 +81,7 @@ function AppShell() {
       </View>
       <BottomBar />
       {Platform.OS !== 'web' && <PushTaps />}
+      {showIntro && <AppIntro onDone={endIntro} />}
     </View>
   );
 }
