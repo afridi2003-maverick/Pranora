@@ -132,7 +132,8 @@
       "busy": "Another app is using your camera or microphone. Close it and try again.",
       "unsupported": "This browser cannot make calls. Use an up-to-date Chrome, Safari, Edge or Firefox.",
       "failed": "Could not open the call. Please try again."
-    }
+    },
+    "otherWaiting": "{{name}} is waiting in the call"
   },
   "incoming": {
     "join": "Join now",
