@@ -12,7 +12,7 @@ import {
   pickWorkRole,
   rolesForWorkPage,
 } from '../../packages/api/src/auth/dashboards.ts';
-import { canJoinVisitCall, isDoctorProviderType, pickBusiness, toPage } from '../../packages/api/src/provider/doctorRules.ts';
+import { canAcceptConsult, canJoinVisitCall, isDoctorProviderType, pickBusiness, toPage } from '../../packages/api/src/provider/doctorRules.ts';
 import { requestRole } from '../../packages/api/src/auth/index.ts';
 import { withOfferPreviews } from '../../packages/api/src/rescue/offers.ts';
 import { isOpenCase, sortByUrgency } from '../../packages/api/src/rescue/rescuerRules.ts';
@@ -59,6 +59,18 @@ test('Doctor: a call opens 10 minutes before the visit and closes an hour after'
   assert.strictEqual(canJoinVisitCall({ ...visit, status: 'cancelled_by_owner' }, start), false);
   assert.strictEqual(canJoinVisitCall({ ...visit, type: 'slot' }, start), false);
   assert.strictEqual(canJoinVisitCall({ ...visit, startsAt: null }, start), false);
+});
+
+test('Doctor: a waiting consultation can be accepted until half an hour after its time', () => {
+  const start = Date.parse('2026-12-24T10:00:00Z');
+  const consult = { status: 'pending_payment', scheduledAt: new Date(start).toISOString() };
+  const minutes = (n: number) => start + n * 60_000;
+
+  assert.strictEqual(canAcceptConsult(consult, minutes(-600)), true);
+  assert.strictEqual(canAcceptConsult(consult, minutes(30)), true);
+  assert.strictEqual(canAcceptConsult(consult, minutes(31)), false);
+  assert.strictEqual(canAcceptConsult({ ...consult, status: 'confirmed' }, start), false);
+  assert.strictEqual(canAcceptConsult({ ...consult, status: 'cancelled' }, start), false);
 });
 
 test('Doctor: only businesses run by doctors use the doctor dashboard', () => {

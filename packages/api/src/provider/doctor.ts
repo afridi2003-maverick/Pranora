@@ -208,6 +208,8 @@ export interface DoctorOnlineConsult {
   callMode: 'audio' | 'video';
   complaint: string;
   scheduledAt: string;
+  feeBdt: number;
+  paymentStatus: 'pending' | 'paid' | 'refunded';
   status: 'pending_payment' | 'confirmed' | 'in_call' | 'completed' | 'cancelled';
 }
 
@@ -220,7 +222,7 @@ export async function listDoctorOnlineConsults(
   const start = page * pageSize;
   const { data, error } = await (client as any)
     .from('online_consultations')
-    .select('id, call_mode, chief_complaint, scheduled_at, status, pet:pets(name)')
+    .select('id, call_mode, chief_complaint, scheduled_at, fee_bdt, payment_status, status, pet:pets(name)')
     .eq('vet_id', vetId)
     .order('scheduled_at', { ascending: false })
     .order('id')
@@ -233,8 +235,29 @@ export async function listDoctorOnlineConsults(
       callMode: row.call_mode,
       complaint: row.chief_complaint,
       scheduledAt: row.scheduled_at,
+      feeBdt: row.fee_bdt,
+      paymentStatus: row.payment_status,
       status: row.status,
     })),
     pageSize
   );
+}
+
+/** The vet takes the consultation. The owner pays the fee directly to the vet. */
+export async function acceptConsultation(
+  client: TypedSupabaseClient,
+  consultationId: string
+): Promise<void> {
+  const { error } = await (client as any).rpc('accept_consultation', {
+    p_consultation_id: consultationId,
+  });
+  if (error) throw error;
+}
+
+const ACCEPT_ERRORS = ['consult_not_waiting', 'consult_time_passed', 'consult_payment_started'];
+
+/** The text in dash-work:doctor.accept.errors for a failed accept. */
+export function acceptErrorKey(err: unknown): string {
+  const message = (err as { message?: string } | null)?.message ?? '';
+  return ACCEPT_ERRORS.includes(message) ? message : 'failed';
 }

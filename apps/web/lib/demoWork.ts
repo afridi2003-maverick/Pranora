@@ -194,6 +194,8 @@ function createState(bn: boolean) {
       callMode: 'video',
       complaint: tx('কান চুলকাচ্ছে', 'Itchy ears'),
       scheduledAt: new Date(Date.now() + 5 * 60_000).toISOString(),
+      feeBdt: 500,
+      paymentStatus: 'pending',
       status: 'confirmed',
     },
     {
@@ -202,6 +204,8 @@ function createState(bn: boolean) {
       callMode: 'video',
       complaint: tx('গতকাল থেকে খাচ্ছে না', 'Not eating since yesterday'),
       scheduledAt: at(1, '18:00'),
+      feeBdt: 500,
+      paymentStatus: 'pending',
       status: 'pending_payment',
     },
     {
@@ -210,6 +214,8 @@ function createState(bn: boolean) {
       callMode: 'audio',
       complaint: tx('টিকার পর একটু দুর্বল', 'A little weak after a vaccine'),
       scheduledAt: at(-2, '19:00'),
+      feeBdt: 500,
+      paymentStatus: 'paid',
       status: 'completed',
     },
   ];
@@ -616,6 +622,10 @@ export function demoVisits({
 
 export function changeDemoBooking(id: string, change: Partial<DemoBooking>): void {
   updateDemoRow(demoWork().bookings, id, change);
+}
+
+export function acceptDemoConsult(id: string): void {
+  updateDemoRow(demoWork().consults, id, { status: 'confirmed' });
 }
 
 export function demoPatient(petId: string): DoctorPatient | null {
