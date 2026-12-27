@@ -98,7 +98,8 @@ export function resolvePublicSupabaseConfig(
 export function createSupabaseClient(
   supabaseUrl: string,
   supabaseKey: string,
-  auth: Omit<NonNullable<SupabaseClientOptions<'public'>['auth']>, 'flowType'> = {}
+  auth: Omit<NonNullable<SupabaseClientOptions<'public'>['auth']>, 'flowType'> = {},
+  realtime?: SupabaseClientOptions<'public'>['realtime']
 ): TypedSupabaseClient {
   const { url, key } = resolvePublicSupabaseConfig(supabaseUrl, supabaseKey);
   return createClient<Database>(url, key || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.dummy_anon_key', {
@@ -107,5 +108,6 @@ export function createSupabaseClient(
       autoRefreshToken: true,
       ...auth,
     },
+    ...(realtime ? { realtime } : {}),
   });
 }
