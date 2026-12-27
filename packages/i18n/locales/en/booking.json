@@ -183,7 +183,7 @@
     "needVisit": "You can review this clinic after a completed visit booked here."
   },
   "consult": {
-    "awaitingPayment": "The call opens after the fee is paid. Your request is waiting for payment.",
+    "awaitingPayment": "The call is confirmed when the vet accepts it, or when you pay the fee online.",
     "noVets": "No vets are offering online calls right now.",
     "when": "When should the call be?",
     "whenHint": "Bangladesh time. The call opens 10 minutes early.",
@@ -191,7 +191,9 @@
     "payNow": "Pay {{amount}} and confirm",
     "history": "Call history",
     "empty": "You have no online consultations yet.",
-    "callName": "Consultation"
+    "callName": "Consultation",
+    "awaitingVet": "Waiting for the vet's answer. Once accepted, you pay the {{amount}} fee directly to the vet.",
+    "payVet": "The {{amount}} fee is still to be paid. Pay it directly to the vet."
   },
   "online": {
     "payNow": "Pay online",

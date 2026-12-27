@@ -26,7 +26,7 @@ interface ConsultCardProps {
   now: number;
 }
 
-/** One of the owner's consultations, with the next thing to do: pay, wait, or join. */
+/** One of the owner's consultations, with the next thing to do: wait, pay, or join. */
 export function ConsultCard({ consult, payment, now }: ConsultCardProps) {
   const { t, locale, isBangla } = useLocale();
   const { showToast } = useToast();
@@ -80,13 +80,22 @@ export function ConsultCard({ consult, payment, now }: ConsultCardProps) {
 
       {consult.status === 'pending_payment' && isUpcoming && (
         <>
-          <p className="text-sm text-content-secondary">{t('booking:consult.awaitingPayment')}</p>
+          <p className="text-sm text-content-secondary">
+            {payment.available
+              ? t('booking:consult.awaitingPayment')
+              : t('booking:consult.awaitingVet', { amount: fee })}
+          </p>
           {payment.available && (
             <Button disabled={opening} onClick={pay}>
               {opening ? t('booking:online.opening') : t('booking:consult.payNow', { amount: fee })}
             </Button>
           )}
         </>
+      )}
+      {isConfirmed && consult.paymentStatus === 'pending' && (
+        <p className="text-sm text-content-primary">
+          {t('booking:consult.payVet', { amount: fee })}
+        </p>
       )}
       {canJoin && (
         <Link
