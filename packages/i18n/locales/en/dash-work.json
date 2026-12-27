@@ -73,7 +73,7 @@
       "due": "Due {{date}}"
     },
     "consultStatus": {
-      "pending_payment": "Waiting for payment",
+      "pending_payment": "Not confirmed yet",
       "confirmed": "Confirmed",
       "in_call": "In call",
       "completed": "Completed",
@@ -202,6 +202,18 @@
       "view": "What to show",
       "edit": "Write",
       "preview": "Preview and print"
+    },
+    "accept": {
+      "action": "Accept",
+      "hint": "If you accept, the owner pays the {{amount}} fee directly to you.",
+      "done": "Consultation accepted",
+      "feeOwed": "Collect the {{amount}} fee from the owner.",
+      "errors": {
+        "consult_not_waiting": "This request is no longer waiting.",
+        "consult_time_passed": "The time of this consultation has passed.",
+        "consult_payment_started": "The owner has started paying online. It is confirmed on its own once the payment is done.",
+        "failed": "Could not accept it. Please try again."
+      }
     }
   },
   "vendor": {
