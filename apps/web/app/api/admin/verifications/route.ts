@@ -39,6 +39,9 @@ export async function POST(req: NextRequest) {
       return badRequest('Invalid request.');
     }
   } catch (err) {
+    if ((err as { message?: string } | null)?.message?.includes('vet_number_taken')) {
+      return badRequest('vet_number_taken', 409);
+    }
     return serverError('decide verification', err);
   }
   return NextResponse.json({ success: true });

@@ -26,7 +26,9 @@ insert into public.provider_locations (id, provider_id, location) values
   ('ad200000-0000-0000-0000-000000000001', 'ad100000-0000-0000-0000-000000000001', st_setsrid(st_makepoint(90.37, 23.74), 4326));
 insert into public.vets (id, user_id, full_name_en, verification) values
   ('ad500000-0000-0000-0000-000000000003', 'ad000000-0000-0000-0000-000000000003', 'Employed vet', 'verified'),
-  ('ad500000-0000-0000-0000-000000000004', 'ad000000-0000-0000-0000-000000000004', 'Unrelated vet', 'verified');
+  ('ad500000-0000-0000-0000-000000000004', 'ad000000-0000-0000-0000-000000000004', 'Unrelated vet', 'verified')
+-- The verified vet role already made a profile; the tests need these ids
+on conflict (user_id) do update set id = excluded.id, full_name_en = excluded.full_name_en;
 insert into public.location_vets (location_id, vet_id) values
   ('ad200000-0000-0000-0000-000000000001', 'ad500000-0000-0000-0000-000000000003');
 

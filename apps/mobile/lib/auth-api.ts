@@ -32,5 +32,6 @@ export async function decideVerification(client: TypedSupabaseClient, decision: 
     },
     body: JSON.stringify(decision),
   });
+  if (response.status === 409) throw new Error('vet_number_taken');
   if (!response.ok) throw new Error(`Verification was not saved (${response.status})`);
 }
