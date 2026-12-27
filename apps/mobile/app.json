@@ -14,9 +14,7 @@
       }
     },
     "splash": {
-      "image": "./assets/icon.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#10140F"
+      "backgroundColor": "#F6F7F2"
     },
     "ios": {
       "supportsTablet": true,
@@ -31,7 +29,8 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#2F7B53"
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#2F6B45"
       },
       "package": "bd.com.pranora.app",
       "versionCode": 1,
@@ -51,7 +50,8 @@
       [
         "expo-notifications",
         {
-          "color": "#2F7B53"
+          "icon": "./assets/notification-icon.png",
+          "color": "#2F6B45"
         }
       ],
       [

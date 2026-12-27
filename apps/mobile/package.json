@@ -18,6 +18,7 @@
     "@pranora/ui": "workspace:*",
     "@pranora/validation": "workspace:*",
     "@react-native-async-storage/async-storage": "1.23.1",
+    "@react-native/gradle-plugin": "0.74.87",
     "expo": "~51.0.38",
     "expo-constants": "~16.0.2",
     "expo-device": "~6.0.2",

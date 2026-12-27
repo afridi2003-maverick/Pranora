@@ -1,6 +1,10 @@
 {
   "appName": "Pranora",
   "tagline": "Complete care for your pet, all in one place",
+  "intro": {
+    "line": "Caring for every life, together",
+    "skip": "Skip the opening animation"
+  },
   "emergency": "Emergency Help",
   "language": {
     "bangla": "বাংলা",
