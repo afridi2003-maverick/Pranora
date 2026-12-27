@@ -35,7 +35,8 @@ export function BottomBar() {
   const { isAuthenticated } = useSession();
   const openEmergency = useOpenEmergency();
 
-  if (!isAuthenticated) return null;
+  // A tap on a tab by accident would end the call
+  if (!isAuthenticated || pathname === '/calls/room') return null;
 
   const renderTab = (tab: (typeof TABS)[number]) => (
     <TouchableOpacity
