@@ -54,15 +54,25 @@ export function CallRoomScreen({ target }: { target: CallTarget }) {
   const targetRef = useRef(target);
   targetRef.current = target;
 
-  // The door opens with the clock, so someone who came early need not reload
-  const waitingForDoor = info?.state === 'early' || info?.state === 'not_confirmed';
+  // The door opens with the clock, so someone who came early need not reload.
+  // It also shows when the other person is in the room, for someone who missed the notice.
+  const outside = call.phase !== 'live' && call.phase !== 'joining' && call.phase !== 'finished';
+  const watchDoor = outside && !!info && info.state !== 'over';
   useEffect(() => {
-    if (!waitingForDoor || !supabase) return undefined;
-    const timer = setInterval(() => {
-      getCallInfo(supabase, targetRef.current).then(setFresh, () => undefined);
-    }, 20_000);
-    return () => clearInterval(timer);
-  }, [waitingForDoor, supabase]);
+    if (!watchDoor || !supabase) return undefined;
+    let current = true;
+    const look = () =>
+      getCallInfo(supabase, targetRef.current).then(
+        (latest) => current && setFresh(latest),
+        () => undefined
+      );
+    void look();
+    const timer = setInterval(look, 20_000);
+    return () => {
+      current = false;
+      clearInterval(timer);
+    };
+  }, [watchDoor, supabase]);
 
   const goBack = () => {
     if (router.canGoBack()) router.back();
@@ -160,6 +170,14 @@ export function CallRoomScreen({ target }: { target: CallTarget }) {
           <View style={[styles.avatar, { backgroundColor: colors.accentSoft }]}>
             <RoomIcon size={36} color={colors.accent} />
           </View>
+          {watchDoor && info.state === 'open' && info.otherWaiting && (
+            <Text
+              accessibilityLiveRegion="polite"
+              style={{ ...typography.h3, textAlign: 'center', color: colors.text }}
+            >
+              {t('calls:room.otherWaiting', { name: peerName })}
+            </Text>
+          )}
           <Text accessibilityLiveRegion="polite" style={{ fontSize: 16, lineHeight: 24, textAlign: 'center', color: colors.text }}>
             {phaseText}
           </Text>
