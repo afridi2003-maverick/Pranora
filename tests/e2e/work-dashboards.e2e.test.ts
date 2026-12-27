@@ -10,7 +10,9 @@ import {
   canOpenWorkPage,
   getDashboardAccess,
   pickWorkRole,
+  readSignupRoles,
   rolesForWorkPage,
+  signupRolesPath,
 } from '../../packages/api/src/auth/dashboards.ts';
 import { canJoinVisitCall, isDoctorProviderType, pickBusiness, toPage } from '../../packages/api/src/provider/doctorRules.ts';
 import { requestRole } from '../../packages/api/src/auth/index.ts';
@@ -23,6 +25,17 @@ import {
   productSearchFilter,
 } from '../../packages/api/src/shop/vendorRules.ts';
 import { ProductInputSchema } from '../../packages/validation/src/shop.ts';
+
+test('Roles chosen at sign up: several are kept, and unknown ones cannot be asked for', () => {
+  assert.strictEqual(signupRolesPath([]), null);
+  assert.strictEqual(signupRolesPath(['vendor']), '/provider/onboarding');
+  assert.strictEqual(signupRolesPath(['shelter']), '/shelter/onboarding');
+  assert.strictEqual(signupRolesPath(['doctor']), '/onboarding/roles?apply=doctor');
+  assert.strictEqual(signupRolesPath(['vendor', 'doctor']), '/onboarding/roles?apply=doctor,vendor');
+  assert.deepStrictEqual(readSignupRoles('vendor,doctor'), ['doctor', 'vendor']);
+  assert.deepStrictEqual(readSignupRoles('admin,superadmin,doctor'), ['doctor']);
+  assert.deepStrictEqual(readSignupRoles(null), []);
+});
 
 test('Someone with a clinic and a shop: each page uses its own business', () => {
   const shop = { id: 'shop', type: 'pet_shop' };

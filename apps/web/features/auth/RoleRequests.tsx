@@ -1,8 +1,8 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { reapplyForRole, requestRole } from '@pranora/api';
+import { readSignupRoles, reapplyForRole, requestRole, type SignupRole } from '@pranora/api';
 import { useLocale } from '@pranora/i18n';
 import type { UserRole } from '@pranora/types';
 import { Button, Chip, Input, Modal } from '@pranora/ui';
@@ -41,6 +41,43 @@ export function RoleRequests() {
   const [failed, setFailed] = useState(false);
   /** Demo only: the request stays on this screen. */
   const [demoSent, setDemoSent] = useState<DashboardKey[]>([]);
+  /** Roles chosen at sign up. They come first, and their requests open one after the other. */
+  const [chosen, setChosen] = useState<SignupRole[]>([]);
+  const opened = useRef(new Set<SignupRole>());
+
+  useEffect(() => {
+    setChosen(readSignupRoles(new URLSearchParams(window.location.search).get('apply')));
+  }, []);
+
+  const stateOf = (role: DashboardKey) => {
+    if (access.allowed.includes(role)) return 'verified';
+    if (access.pending.includes(role) || demoSent.includes(role)) return 'pending';
+    return access.rejected.includes(role) ? 'rejected' : 'none';
+  };
+
+  const openRequest = (role: AskedRole, title: string, again = false) => {
+    setFailed(false);
+    setNumber('');
+    setNumberError(false);
+    setAsking({ role, title, again });
+  };
+  const askRescuer = () => openRequest('rescuer', t('dash-core:requests.confirmTitle'));
+  const askVet = () => openRequest('vet', t('dash-core:roles.doctor'));
+
+  useEffect(() => {
+    if (status !== 'ready' || asking || isSending) return;
+    const next = chosen.find(
+      (role) =>
+        (role === 'doctor' || role === 'rescuer') &&
+        !opened.current.has(role) &&
+        stateOf(role) === 'none'
+    );
+    if (!next) return;
+    opened.current.add(next);
+    if (next === 'doctor') askVet();
+    else askRescuer();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chosen, status, asking, isSending]);
 
   if (status === 'loading') {
     return (
@@ -66,12 +103,6 @@ export function RoleRequests() {
     );
   }
 
-  const stateOf = (role: DashboardKey) => {
-    if (access.allowed.includes(role)) return 'verified';
-    if (access.pending.includes(role) || demoSent.includes(role)) return 'pending';
-    return access.rejected.includes(role) ? 'rejected' : 'none';
-  };
-
   /** The rejected request behind a dashboard. A suspended role is not one: only we can undo that. */
   const rejectedRole = (key: DashboardKey): AskedRole | undefined => {
     const behind: AskedRole[] =
@@ -81,13 +112,6 @@ export function RoleRequests() {
           ? ['vet', 'provider']
           : ['provider'];
     return behind.find((role) => roles.some((r) => r.role === role && r.status === 'rejected'));
-  };
-
-  const openRequest = (role: AskedRole, title: string, again = false) => {
-    setFailed(false);
-    setNumber('');
-    setNumberError(false);
-    setAsking({ role, title, again });
   };
 
   const send = async (event: React.FormEvent) => {
@@ -130,10 +154,10 @@ export function RoleRequests() {
 
   return (
     <>
-      <PageHeading title={t('dash-core:requests.title')} text={t('dash-core:requests.text')} />
+      <PageHeading title={t('dash-core:requests.title')} text={t(chosen.length > 0 ? 'dash-core:requests.chosenText' : 'dash-core:requests.text')} />
 
       <ul className="space-y-3">
-        {ROLES.map((role) => {
+        {[...chosen, ...ROLES.filter((role) => !chosen.includes(role))].map((role) => {
           const state = stateOf(role);
           const roleName = t(`dash-core:roles.${role}`);
           const again = state === 'rejected' ? rejectedRole(role) : undefined;
@@ -179,11 +203,7 @@ export function RoleRequests() {
                   {(role === 'rescuer' || role === 'doctor') && (
                     <Button
                       variant="primary"
-                      onClick={() =>
-                        role === 'rescuer'
-                          ? openRequest(role, t('dash-core:requests.confirmTitle'))
-                          : openRequest('vet', roleName)
-                      }
+                      onClick={role === 'rescuer' ? askRescuer : askVet}
                     >
                       {t('dash-core:requests.apply')}
                     </Button>
