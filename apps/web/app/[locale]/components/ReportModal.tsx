@@ -12,7 +12,10 @@
 import React, { useState } from 'react';
 import { formatNumber, useLocale } from '@pranora/i18n';
 import { Button, Modal, CheckCircle2 } from '@pranora/ui';
+import { submitReport } from '@pranora/api';
 import type { ReportTarget } from '@pranora/types';
+import { SignInNotice } from '../../../components/SignInNotice';
+import { useSession } from '../../../hooks/useSession';
 
 type ReviewReportReason =
   | 'fake'
@@ -91,11 +94,12 @@ export function ReportModal({
   open,
   onClose,
   targetType,
-  targetId: _targetId,
+  targetId,
   targetTitle,
   onSuccess,
 }: ReportModalProps) {
   const { isBangla } = useLocale();
+  const { supabase, isLive, needsSignIn } = useSession();
 
   const [selectedReason, setSelectedReason] = useState<ReviewReportReason | ''>('');
   const [details, setDetails] = useState('');
@@ -127,12 +131,20 @@ export function ReportModal({
     setError(null);
 
     try {
-      // In production: call submitReport(supabaseClient, { targetType, targetId, reason: selectedReason, details })
-      // For now, simulate a successful API call with mock delay
-      await new Promise<void>((resolve) => setTimeout(resolve, 800));
+      // Demo mode has nothing to save to
+      const reportId = isLive
+        ? (
+            await submitReport(supabase, {
+              targetType,
+              targetId,
+              reason: selectedReason,
+              details: details.trim() || undefined,
+            })
+          ).reportId
+        : 'demo-report';
 
       setSubmitted(true);
-      onSuccess?.('mock-report-id-' + Date.now());
+      onSuccess?.(reportId);
 
       setTimeout(() => {
         onClose();
@@ -175,7 +187,9 @@ export function ReportModal({
           </p>
         )}
 
-        {submitted ? (
+        {needsSignIn ? (
+          <SignInNotice />
+        ) : submitted ? (
           /* Success state */
           <div className="text-center py-6">
             <div className="text-4xl mb-3"><CheckCircle2 className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></div>

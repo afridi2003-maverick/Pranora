@@ -53,6 +53,9 @@ export default function MobileClinicDetailScreen() {
   const [reviewComment, setReviewComment] = useState('');
   const [isSendingReview, setIsSendingReview] = useState(false);
 
+  const openReport = (targetType: 'provider' | 'review', targetId: string, title: string) =>
+    router.push({ pathname: '/clinics/report', params: { targetType, targetId, title } } as never);
+
   /** Only a finished visit can be reviewed, so find one before opening the form. */
   const openReviewForm = async () => {
     if (!providerId || !supabase) return;
@@ -248,6 +251,15 @@ export default function MobileClinicDetailScreen() {
             >
               <Text className="text-sm">📤</Text>
             </TouchableOpacity>
+
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel={t('common:actions.report')}
+              onPress={() => openReport('provider', provider.id, clinicName)}
+              className="py-2.5 px-4 rounded-lg bg-gray-50 border border-gray-200 items-center justify-center"
+            >
+              <Text className="text-sm">⚠️</Text>
+            </TouchableOpacity>
           </View>
         </View>
 
@@ -419,6 +431,13 @@ export default function MobileClinicDetailScreen() {
               {!!r.comment && (
                 <Text className="text-xs text-gray-600 leading-relaxed">{r.comment}</Text>
               )}
+              <TouchableOpacity
+                accessibilityRole="button"
+                onPress={() => openReport('review', r.id, r.comment || r.authorName)}
+                className="self-end min-h-[48px] justify-center px-2"
+              >
+                <Text className="text-xs text-gray-500">🚩 {t('common:actions.report')}</Text>
+              </TouchableOpacity>
             </View>
           ))}
         </View>
