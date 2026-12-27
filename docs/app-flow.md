@@ -58,7 +58,7 @@ flowchart TD
   SESS -- No --> METHOD{মোবাইল নম্বর না ইমেইল?<br/>Phone or email}
   METHOD -- Phone --> PHONE[ফোন নম্বর দিন / Enter phone<br/>+880 1XXXXXXXXX]
   METHOD -- Email --> EMAIL[ইমেইল দিন / Enter email]
-  PHONE & EMAIL --> OTP[কোড যাচাই / Verify code<br/>6 digits · resend after 60s]
+  PHONE & EMAIL --> OTP[কোড যাচাই / Verify code<br/>6 to 10 digits · resend after 60s]
   OTP --> NEW{New user?}
   NEW -- No --> HOME
   NEW -- Yes --> ROLE[আপনি কে? একাধিক বাছতে পারেন / I am a … pick one or more<br/>Pet owner · Rescuer · Shelter · Vet · Service provider]

@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { createAuthApi, type AuthApiResponse } from '@pranora/api';
 import { formatNumber, useLocale } from '@pranora/i18n';
 import { Button, Input } from '@pranora/ui';
+import { AUTH_CODE_MAX_LENGTH, authCodeSchema } from '@pranora/validation';
 import { useToast } from '../../components/ToastProvider';
 import { useSession } from '../../hooks/useSession';
 import { afterSignInPath } from '../../lib/auth-redirect';
@@ -53,7 +54,7 @@ export function OtpStep({ sent, password, fullName, email, onBack }: OtpStepProp
 
   const handleVerify = (e: React.FormEvent) => {
     e.preventDefault();
-    if (code.length !== 6) {
+    if (!authCodeSchema.safeParse(code).success) {
       setError(t('auth:otp.invalid'));
       return;
     }
@@ -97,7 +98,7 @@ export function OtpStep({ sent, password, fullName, email, onBack }: OtpStepProp
           inputMode="numeric"
           autoComplete="one-time-code"
           autoFocus
-          maxLength={6}
+          maxLength={AUTH_CODE_MAX_LENGTH}
           label={t('auth:otp.label')}
           placeholder="••••••"
           value={code}
