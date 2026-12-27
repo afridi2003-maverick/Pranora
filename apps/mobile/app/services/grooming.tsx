@@ -19,8 +19,17 @@ import {
   type PetSize,
   type GroomingBookingResult,
 } from '@pranora/api';
+import { DemoOnly } from '../../components/DemoOnly';
 
 export default function MobileGroomingScreen() {
+  return (
+    <DemoOnly liveHref="/services/full_groom/providers">
+      <MobileGroomingScreenDemo />
+    </DemoOnly>
+  );
+}
+
+function MobileGroomingScreenDemo() {
   const router = useRouter();
   const { isBangla } = useLocale();
 

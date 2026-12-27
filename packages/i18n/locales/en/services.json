@@ -4,6 +4,11 @@
     "title": "All Services",
     "subtitle": "Everything your pet needs"
   },
+  "livestockVet": {
+    "findTitle": "Find a livestock vet",
+    "findText": "Choose a clinic or livestock hospital near you, then call them or book a visit.",
+    "findAction": "See nearby clinics"
+  },
   "categories": {
     "vet": "Veterinary",
     "vaccination": "Vaccination",
