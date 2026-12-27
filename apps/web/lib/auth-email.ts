@@ -22,7 +22,7 @@ async function emailWait(scope: string, email: string): Promise<number> {
   return minute > 0 ? minute : takeRequestSlot(`${scope}-hour`, email, 5, 3600);
 }
 
-/** Creates the unverified account if needed and emails its 6-digit code. */
+/** Creates the unverified account if needed and emails its code. */
 export async function sendSignupCode(
   input: { email: string; password: string; fullName?: string },
   lang: Lang

@@ -116,7 +116,7 @@ Configure in `supabase/config.toml` and Supabase Dashboard Auth settings:
 
 People log in with **phone + password**. Codes and password links go by **email**, so no SMS service is needed:
 
-- Sign up emails a 6-digit code. The account opens when the code is entered.
+- Sign up emails a code. The account opens when the code is entered.
 - "Forgot your password or number?" emails a one-time link and the login phone number.
 - Phone numbers are checked for format and uniqueness, but not that the person owns them.
 
@@ -129,7 +129,7 @@ Supabase makes the codes and links; `apps/web/lib/auth-email.ts` sends them. The
 | `EMAIL_FROM` | Optional, for example `Pranora <address>` |
 | `NEXT_PUBLIC_APP_URL` | Address of the site, used in the emailed link |
 
-Without the SMTP values, sign up and password reset answer `NOT_CONFIGURED`. In Supabase the Email provider must be on, with a 6-digit email OTP length.
+Without the SMTP values, sign up and password reset answer `NOT_CONFIGURED`. In Supabase the Email provider must be on. Any "Email OTP length" from 6 to 10 digits works.
 
 ### SMS (optional, for reminders and alerts)
 
