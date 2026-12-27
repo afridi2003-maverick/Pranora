@@ -45,6 +45,7 @@ export const SCREEN_TITLES: Record<string, { bn: string; en: string }> = {
   'provider/bookings': { bn: 'বুকিং তালিকা', en: 'Provider Bookings' },
   'provider/dashboard': { bn: 'প্রোভাইডার ড্যাশবোর্ড', en: 'Provider Dashboard' },
   'provider/onboarding': { bn: 'প্রোভাইডার নিবন্ধন', en: 'Provider Registration' },
+  'provider/online': { bn: 'অনলাইন পরামর্শ', en: 'Online Consultations' },
   'provider/payouts': { bn: 'আয় ও পেআউট', en: 'Earnings & Payouts' },
   'provider/prescription': { bn: 'প্রেসক্রিপশন', en: 'Prescription' },
   'provider/schedule': { bn: 'সময়সূচি', en: 'Schedule' },

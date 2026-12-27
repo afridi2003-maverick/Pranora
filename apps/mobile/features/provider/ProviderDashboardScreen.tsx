@@ -204,6 +204,12 @@ export function ProviderDashboardScreen() {
   return (
     <Page title={t('dash-work:doctor.clinic.title')} subtitle={name || t('dash-work:doctor.clinic.text')}>
       <Notice text={notice} />
+      {/* Outside the clinic part: a vet without a clinic also gives online consultations */}
+      <Btn
+        kind="secondary"
+        label={t('dash-work:doctor.links.online')}
+        onPress={() => router.navigate('/provider/online' as never)}
+      />
       <LoadGate state={state}>
         {!day ? (
           <NoClinicNotice />
