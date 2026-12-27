@@ -59,7 +59,7 @@ export function canAcceptConsult(
 
 /** A call opens 10 minutes before the visit and closes an hour after it was due to start. */
 export function canJoinVisitCall(
-  visit: Pick<DoctorVisit, 'type' | 'status' | 'startsAt'>,
+  visit: Pick<DoctorVisit, 'type' | 'status'> & { startsAt?: string | null },
   now: number = Date.now()
 ): boolean {
   if (visit.type !== 'online' || !visit.startsAt) return false;
