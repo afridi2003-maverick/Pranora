@@ -136,5 +136,21 @@
   "incoming": {
     "join": "Join now",
     "later": "Not now"
+  },
+  "app": {
+    "needVideo": "When you join, your phone asks to use the camera and microphone.",
+    "needAudio": "When you join, your phone asks to use the microphone.",
+    "waitingHint": "We have let them know. Keep this screen open.",
+    "replaced": "The call is open on another device.",
+    "unsupported": "This app cannot make calls. Update the Pranora app, or join from the website.",
+    "openSettings": "Open phone settings",
+    "speakerOn": "Turn speaker on",
+    "speakerOff": "Turn speaker off",
+    "peerVideo": "Video of {{name}}",
+    "ownVideo": "Your camera",
+    "error": {
+      "denied": "The camera or microphone is not allowed. To make calls, allow it in your phone settings.",
+      "noDevice": "No microphone was found on this phone."
+    }
   }
 }
