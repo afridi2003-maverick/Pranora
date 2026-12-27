@@ -22,9 +22,9 @@
       "buildNumber": "1",
       "infoPlist": {
         "NSLocationWhenInUseUsageDescription": "Pranora needs your location to find nearby verified veterinary clinics, emergency animal rescue, and pet services.",
-        "NSCameraUsageDescription": "Pranora requires camera access so you can photograph injured animals for rescue, document pet medical records, and take profile photos.",
+        "NSCameraUsageDescription": "Pranora uses the camera for video calls with a vet, and for photos of injured animals, pet records and your profile.",
         "NSPhotoLibraryUsageDescription": "Pranora needs access to your photo library to upload pet photos, vaccination cards, and medical prescriptions.",
-        "NSMicrophoneUsageDescription": "Pranora requires microphone access for the AI voice assistant push-to-talk feature."
+        "NSMicrophoneUsageDescription": "Pranora uses the microphone for calls with a vet and for speaking to the AI assistant."
       }
     },
     "android": {
@@ -41,11 +41,16 @@
         "READ_EXTERNAL_STORAGE",
         "WRITE_EXTERNAL_STORAGE",
         "RECORD_AUDIO",
-        "POST_NOTIFICATIONS"
+        "POST_NOTIFICATIONS",
+        "BLUETOOTH_CONNECT"
+      ],
+      "blockedPermissions": [
+        "android.permission.SYSTEM_ALERT_WINDOW"
       ]
     },
     "plugins": [
       "expo-router",
+      "@config-plugins/react-native-webrtc",
       "expo-image-picker",
       [
         "expo-notifications",
