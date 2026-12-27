@@ -133,15 +133,25 @@ export function CallRoom({ target, onBack }: CallRoomProps) {
   const targetRef = useRef(target);
   targetRef.current = target;
 
-  // The door opens with the clock, so someone who came early need not reload
-  const waitingForDoor = isLive && (info?.state === 'early' || info?.state === 'not_confirmed');
+  // The door opens with the clock, so someone who came early need not reload.
+  // It also shows when the other person is in the room, for someone who missed the notice.
+  const outside = call.phase !== 'live' && call.phase !== 'joining' && call.phase !== 'finished';
+  const watchDoor = isLive && outside && !!info && info.state !== 'over';
   useEffect(() => {
-    if (!waitingForDoor) return;
-    const timer = setInterval(() => {
-      getCallInfo(supabase, targetRef.current).then(setInfo, () => {});
-    }, 20_000);
-    return () => clearInterval(timer);
-  }, [waitingForDoor, supabase, setInfo]);
+    if (!watchDoor) return;
+    let current = true;
+    const look = () =>
+      getCallInfo(supabase, targetRef.current).then(
+        (latest) => current && setInfo(latest),
+        () => {}
+      );
+    look();
+    const timer = setInterval(look, 20_000);
+    return () => {
+      current = false;
+      clearInterval(timer);
+    };
+  }, [watchDoor, supabase, setInfo]);
 
   // Only phones and tablets have a front and a back camera to switch between
   useEffect(() => {
@@ -156,6 +166,7 @@ export function CallRoom({ target, onBack }: CallRoomProps) {
   }, [call.hasCamera]);
 
   const inCall = call.phase === 'live' || call.phase === 'joining';
+  const otherWaiting = watchDoor && info?.state === 'open' && info.otherWaiting;
 
   // Keep the phone's screen on during a call
   useEffect(() => {
@@ -252,6 +263,15 @@ export function CallRoom({ target, onBack }: CallRoomProps) {
               className="rounded-xl border border-danger-line bg-danger-soft p-4 text-sm text-danger"
             >
               {t(`calls:room.error.${call.error}`)}
+            </p>
+          )}
+
+          {otherWaiting && (
+            <p
+              role="status"
+              className="rounded-xl border border-stroke-active bg-app-tinted p-4 font-semibold text-content-primary"
+            >
+              {t('calls:room.otherWaiting', { name: peerName })}
             </p>
           )}
 
