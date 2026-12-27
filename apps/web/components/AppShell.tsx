@@ -17,7 +17,7 @@ import {
   User,
   UserPlus,
 } from '@pranora/ui';
-import { ChatButton } from './ChatButton';
+import { ChatButton, chatButtonSpace } from './ChatButton';
 import { LanguageHeader } from './LanguageHeader';
 import type { SiteMenu } from './siteMenu';
 import {
@@ -310,6 +310,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     </>
   );
   const pageRoles = rolesForWorkPage(path);
+  const hasChat = isAdmin || settings.feature_flags.ai_vet;
 
   const handleNavChange = (id: string) => {
     if (id.startsWith('wait-')) return;
@@ -327,10 +328,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       className="min-h-screen w-full overflow-x-clip flex flex-col bg-app-bg text-content-primary"
     >
       <LanguageHeader menu={menu} />
-      <div className="flex-1 min-w-0 w-full pb-24 md:pb-8">
+      <div className={`flex-1 min-w-0 w-full ${hasChat ? chatButtonSpace(path) : 'pb-24 md:pb-8'}`}>
         {pageRoles ? <WorkPageGate roles={pageRoles}>{page}</WorkPageGate> : page}
       </div>
-      {(isAdmin || settings.feature_flags.ai_vet) && <ChatButton path={path} />}
+      {hasChat && <ChatButton path={path} />}
       <div className="fixed bottom-0 inset-x-0 z-40 md:hidden">
         <BottomNav
           items={barItems}

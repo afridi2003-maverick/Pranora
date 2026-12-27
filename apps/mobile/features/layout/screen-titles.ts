@@ -24,7 +24,6 @@ export const SCREEN_TITLES: Record<string, { bn: string; en: string }> = {
   'bookings/[id]': { bn: 'বুকিংয়ের বিবরণ', en: 'Booking Details' },
   'calls/audio': { bn: 'অডিও কল', en: 'Audio Call' },
   'calls/history': { bn: 'কল হিস্ট্রি', en: 'Call History' },
-  'calls/recording': { bn: 'কল রেকর্ডিং', en: 'Call Recording' },
   'calls/video': { bn: 'ভিডিও কল', en: 'Video Call' },
   'checkout/callback': { bn: 'পেমেন্টের অবস্থা', en: 'Payment Status' },
   'clinics/index': { bn: 'ভেট ক্লিনিক', en: 'Vet Clinics' },
