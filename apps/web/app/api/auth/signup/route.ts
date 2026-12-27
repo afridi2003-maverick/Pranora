@@ -80,7 +80,10 @@ export async function POST(request: Request) {
         if (phone_exists || email_exists) return fail(request, 'DUPLICATE_ACCOUNT', locale);
 
         const { code, retryAfter } = await sendSignupCode({ email, password, fullName }, locale);
-        return code ? fail(request, code, locale, { retryAfter }) : otpSent(request, phone, null, { email }, 201);
+        // Signing up again too soon sends no new code, but the last one still works, so ask for it
+        const lastCodeWorks = code === 'OTP_TOO_SOON' || code === 'TOO_MANY_ATTEMPTS';
+        if (code && !lastCodeWorks) return fail(request, code, locale, { retryAfter });
+        return otpSent(request, phone, null, { email, ...(lastCodeWorks && { retryAfter }) }, 201);
       }
 
       if (!localAuthAllowed()) return fail(request, 'NOT_CONFIGURED', locale);
