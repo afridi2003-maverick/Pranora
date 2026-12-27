@@ -270,11 +270,11 @@ export function BookingFlow({
       const dateStr = toDhakaDate(d);
       const weekdayEn = d.toLocaleDateString('en-US', { weekday: 'short' });
       const weekdayBn = d.toLocaleDateString('bn-BD', { weekday: 'short' });
-      const dayNum = d.getDate();
+      const dayNum = formatNumber(d.getDate(), isBangla ? 'bn' : 'en');
       list.push({
         date: dateStr,
         weekday: isBangla ? weekdayBn : weekdayEn,
-        label: i === 0 ? (isBangla ? 'আজ' : 'Today') : i === 1 ? (isBangla ? 'কাল' : 'Tomorrow') : `${dayNum} ${weekdayEn}`,
+        label: i === 0 ? (isBangla ? 'আজ' : 'Today') : i === 1 ? (isBangla ? 'কাল' : 'Tomorrow') : dayNum,
       });
     }
     return list;
