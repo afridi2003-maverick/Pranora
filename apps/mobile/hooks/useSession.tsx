@@ -11,6 +11,7 @@ import {
   type TypedSupabaseClient,
   type UserRoleRecord,
 } from '@pranora/api';
+import { endActiveCall } from '../lib/activeCall';
 import { authApi } from '../lib/auth-api';
 import { forgetPushOnSignOut, refreshPush } from '../lib/push';
 import { supabase } from '../lib/supabase';
@@ -139,6 +140,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   const signOut = useCallback(async () => {
     try {
       if (supabase) {
+        await endActiveCall();
         await forgetPushOnSignOut(supabase);
         await apiSignOut(supabase);
       } else {
