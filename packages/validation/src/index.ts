@@ -24,3 +24,4 @@ export * from './reviews.ts';
 export * from './calls.ts';
 export * from './shop.ts';
 export * from './app-release.ts';
+export * from './vet.ts';

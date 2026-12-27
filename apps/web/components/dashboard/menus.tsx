@@ -129,6 +129,8 @@ const WORK: Record<WorkRole, Group[]> = {
       'clinic',
       [
         ['provider/dashboard', 'dash-work:doctor.links.clinic', Stethoscope],
+        ['provider/doctors', 'dash-work:doctor.links.doctors', Users],
+        ['dashboard/doctor/profile', 'dash-work:doctor.links.profile', User],
         ['provider/payouts', 'dash-work:doctor.links.payouts', Wallet],
       ],
     ],

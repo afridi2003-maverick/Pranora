@@ -1018,6 +1018,8 @@ Pass a different `p_types` array to reuse it for groomers, pet shops, boarding a
 | `change_admin_role(user_id, role, action, reason)` | Super admin only: gives or removes `admin` / `superadmin`; never their own, never the last super admin |
 | `set_admin_account_status(user_id, status, reason)` | Super admin only: suspends or restores an admin's account |
 | `get_superadmin_overview()` | Super admin only: users by role, bookings, orders and confirmed revenue |
+| `sync_vet_profile()` | Trigger on `user_roles`: an approved vet gets a `vets` row with their name and BVC number; any other status hides it. Refuses a number that another vet holds (`vet_number_taken`) |
+| `save_my_vet_profile(...)` | A verified vet edits their own degrees, fee, photo and online visits. The BVC number and an existing name stay with admins |
 | `protect_admin_roles()`, `protect_admin_accounts()` | Triggers on `user_roles` and `profiles` that refuse admin changes from anyone but a super admin, including the service key. See [superadmin-setup.md](superadmin-setup.md) |
 | `audit_admin_change()` | Trigger that logs the columns an admin changes on settings, payouts, refunds, content reports and account status |
 | `review_animal_report(report_id, accept, shelter_id)` | Reviewer (admin / verified shelter) accepts → creates `rescue_cases`, or rejects / marks duplicate |

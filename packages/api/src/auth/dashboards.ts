@@ -106,6 +106,7 @@ const WORK_PAGES: Record<string, DashboardKey[]> = {
   '/provider/dashboard': PROVIDER_PAGE,
   '/provider/bookings': PROVIDER_PAGE,
   '/provider/schedule': PROVIDER_PAGE,
+  '/provider/doctors': PROVIDER_PAGE,
   '/provider/prescription': PROVIDER_PAGE,
   '/provider/payouts': [...PROVIDER_PAGE, 'vendor'],
   '/shelter/dashboard': ['shelter'],
