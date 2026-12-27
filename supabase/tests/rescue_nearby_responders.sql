@@ -14,23 +14,23 @@ select no_plan();
 -- Users: 1 reporter/caller, 2 verified+available rescuer, 3 verified+unavailable,
 -- 4 rescuer applicant (pending), 5 plain signed-in user
 insert into auth.users (id)
-  select ('rp000000-0000-0000-0000-00000000000' || n)::uuid from generate_series(1, 5) n
+  select ('ad000000-0000-0000-0000-00000000000' || n)::uuid from generate_series(1, 5) n
 on conflict (id) do nothing;
 insert into public.profiles (id, full_name)
-  select ('rp000000-0000-0000-0000-00000000000' || n)::uuid, 'Rescuer ' || n from generate_series(1, 5) n
+  select ('ad000000-0000-0000-0000-00000000000' || n)::uuid, 'Rescuer ' || n from generate_series(1, 5) n
 on conflict (id) do nothing;
 
 insert into public.user_roles (user_id, role, status) values
-  ('rp000000-0000-0000-0000-000000000002', 'rescuer', 'verified'),
-  ('rp000000-0000-0000-0000-000000000003', 'rescuer', 'verified'),
-  ('rp000000-0000-0000-0000-000000000004', 'rescuer', 'pending')
+  ('ad000000-0000-0000-0000-000000000002', 'rescuer', 'verified'),
+  ('ad000000-0000-0000-0000-000000000003', 'rescuer', 'verified'),
+  ('ad000000-0000-0000-0000-000000000004', 'rescuer', 'pending')
 on conflict do nothing;
 
 -- All three profiles sit near the same point; only #2 is verified AND available.
 insert into public.rescuer_profiles (user_id, base_location, radius_km, species, is_available) values
-  ('rp000000-0000-0000-0000-000000000002', st_setsrid(st_makepoint(90.41234, 23.71234), 4326), 5, '{dog,cat}', true),
-  ('rp000000-0000-0000-0000-000000000003', st_setsrid(st_makepoint(90.41250, 23.71250), 4326), 5, '{dog,cat}', false),
-  ('rp000000-0000-0000-0000-000000000004', st_setsrid(st_makepoint(90.41260, 23.71260), 4326), 5, '{dog,cat}', true)
+  ('ad000000-0000-0000-0000-000000000002', st_setsrid(st_makepoint(90.41234, 23.71234), 4326), 5, '{dog,cat}', true),
+  ('ad000000-0000-0000-0000-000000000003', st_setsrid(st_makepoint(90.41250, 23.71250), 4326), 5, '{dog,cat}', false),
+  ('ad000000-0000-0000-0000-000000000004', st_setsrid(st_makepoint(90.41260, 23.71260), 4326), 5, '{dog,cat}', true)
 on conflict (user_id) do nothing;
 
 create function pg_temp.act_as(p_user text) returns void language sql as $$
@@ -51,7 +51,7 @@ select ok(
 );
 
 -- ── 2. A plain authenticated caller sees only verified + available ──
-select pg_temp.act_as('rp000000-0000-0000-0000-000000000005');
+select pg_temp.act_as('ad000000-0000-0000-0000-000000000005');
 
 select is(
   (select count(*)::int from public.nearby_responders(23.71, 90.41, 5000, null)),
@@ -61,7 +61,7 @@ select is(
 
 select is(
   (select rescuer_id from public.nearby_responders(23.71, 90.41, 5000, null)),
-  'rp000000-0000-0000-0000-000000000002'::uuid,
+  'ad000000-0000-0000-0000-000000000002'::uuid,
   'the returned responder is the verified available one'
 );
 
@@ -83,9 +83,21 @@ select ok(
   'the exact base_location latitude is never returned'
 );
 
+-- The exact place is about 360 m from the rounded one, so a 100 m search tells them apart
+select is(
+  (select count(*)::int from public.nearby_responders(23.71, 90.41, 100, null)),
+  1,
+  'a small search around the rounded place finds the rescuer'
+);
+select is(
+  (select count(*)::int from public.nearby_responders(23.71234, 90.41234, 100, null)),
+  0,
+  'a small search around the exact place does not'
+);
+
 -- ── 4. The exact base_location stays hidden on the table (RLS) ──
 select is_empty(
-  $$ select base_location from public.rescuer_profiles where user_id = 'rp000000-0000-0000-0000-000000000002' $$,
+  $$ select base_location from public.rescuer_profiles where user_id = 'ad000000-0000-0000-0000-000000000002' $$,
   'a non-owner cannot read the exact base_location row'
 );
 
