@@ -33,6 +33,7 @@ const TEST_FILES = [
   'send-sms.e2e.test.ts',
   'auth-email.e2e.test.ts',
   'call-connection.e2e.test.ts',
+  'push-phone.e2e.test.ts',
 ];
 
 console.log('============================================================');
