@@ -193,7 +193,10 @@
     "empty": "You have no online consultations yet.",
     "callName": "Consultation",
     "awaitingVet": "Waiting for the vet's answer. Once accepted, you pay the {{amount}} fee directly to the vet.",
-    "payVet": "The {{amount}} fee is still to be paid. Pay it directly to the vet."
+    "payVet": "The {{amount}} fee is still to be paid. Pay it directly to the vet.",
+    "request": "Request consultation",
+    "requested": "Request sent. We will tell you when the vet answers.",
+    "fillAll": "Choose a pet and a time, and describe the problem in at least 5 characters."
   },
   "online": {
     "payNow": "Pay online",

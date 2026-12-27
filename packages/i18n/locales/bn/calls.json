@@ -61,7 +61,8 @@
     "ended": "সম্পন্ন",
     "pending": "অপেক্ষামান",
     "active": "সক্রিয়",
-    "callAgain": "আবার কল করুন"
+    "callAgain": "আবার কল করুন",
+    "underMinute": "১ মিনিটের কম"
   },
   "status": {
     "pending": "রিং হচ্ছে",

@@ -61,7 +61,8 @@
     "ended": "Completed",
     "pending": "Pending",
     "active": "Active",
-    "callAgain": "Call Again"
+    "callAgain": "Call Again",
+    "underMinute": "Under 1 minute"
   },
   "status": {
     "pending": "Ringing",
