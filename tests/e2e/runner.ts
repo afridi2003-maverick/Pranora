@@ -32,6 +32,7 @@ const TEST_FILES = [
   'form-rules.e2e.test.ts',
   'send-sms.e2e.test.ts',
   'auth-email.e2e.test.ts',
+  'call-connection.e2e.test.ts',
 ];
 
 console.log('============================================================');

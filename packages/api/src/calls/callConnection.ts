@@ -65,6 +65,8 @@ export class CallConnection {
   private media: PeerMedia;
   private makingOffer = false;
   private ignoreOffer = false;
+  /** True until the other side's first offer is answered. */
+  private answering = false;
   private failures = 0;
   private wasConnected = false;
   private connectTimer: ReturnType<typeof setTimeout> | undefined;
@@ -102,6 +104,12 @@ export class CallConnection {
   private enter() {
     this.entered = true;
     if (this.pc?.connectionState !== 'connected') this.lookForPeer();
+  }
+
+  /** For an app that was in the background: starts over if the line was lost meanwhile. */
+  refresh() {
+    if (this.closed || !this.entered || !this.pc) return;
+    if (!['connected', 'connecting', 'new'].includes(this.pc.connectionState)) this.lookForPeer();
   }
 
   /** Starts over with a new name, so whoever is in the room treats us as a newcomer. */
@@ -154,6 +162,7 @@ export class CallConnection {
       // The other side heard our hello and calls us
       if (message.type !== 'description' || message.description.type !== 'offer') return;
       this.meet(message.from);
+      this.answering = true;
     }
 
     if (message.type === 'description') await this.receiveDescription(message.description);
@@ -189,6 +198,8 @@ export class CallConnection {
       }
     };
     pc.onnegotiationneeded = async () => {
+      // Browsers wait for the answer themselves; the library in the phone app does not
+      if (this.answering) return;
       try {
         this.makingOffer = true;
         await pc.setLocalDescription();
@@ -232,7 +243,10 @@ export class CallConnection {
     await pc.setRemoteDescription(description);
     if (description.type === 'offer') {
       await pc.setLocalDescription();
-      if (pc === this.pc) this.sendDescription(pc);
+      if (pc === this.pc) {
+        this.answering = false;
+        this.sendDescription(pc);
+      }
     }
     // Sent again because the first one may have arrived before the other side knew us
     this.send({ type: 'media', media: this.media });
@@ -264,6 +278,7 @@ export class CallConnection {
     this.peerId = null;
     this.makingOffer = false;
     this.ignoreOffer = false;
+    this.answering = false;
     pc?.close();
     this.options.onRemoteStream(null);
   }
