@@ -3,6 +3,7 @@ import { View } from 'react-native';
 import { formatCurrency, formatNumber, useLocale } from '@pranora/i18n';
 import {
   bookingErrorKey,
+  canJoinVisitCall,
   completeBooking,
   confirmBooking,
   countProviderBookings,
@@ -20,8 +21,10 @@ import {
 } from '@pranora/api';
 import { LoadGate } from '../../components/LoadGate';
 import { useLiveData } from '../../hooks/useLiveData';
+import { useNow } from '../../hooks/useNow';
 import { formatVisitTime } from '../../lib/booking';
 import { SAMPLE_BOOKINGS } from '../../lib/samples';
+import { JoinCallButton } from '../calls/JoinCallButton';
 import { AuthField } from '../auth/AuthForm';
 import { Btn, Card, Choices, Dialog, Notice, Page, StatusTag, Txt } from '../payments/kit';
 import { NoClinicNotice } from './NoClinicNotice';
@@ -65,6 +68,7 @@ type Asking = { kind: 'decline' | 'noShow' | 'cash'; booking: BookingDetails };
 
 export function ProviderBookingsScreen() {
   const { t, isBangla, locale } = useLocale();
+  const now = useNow();
   const [tab, setTab] = useState<Tab>('pending');
   const [page, setPage] = useState(0);
   const [{ hasClinic, items, hasMore, counts }, state] = useLiveData<BookingsData>(
@@ -203,6 +207,9 @@ export function ProviderBookingsScreen() {
                     <Txt tone="textSecondary">
                       {`${t('dash-work:doctor.bookings.reason')}: ${booking.cancelReason}`}
                     </Txt>
+                  )}
+                  {canJoinVisitCall(booking, now) && (
+                    <JoinCallButton kind="booking" id={booking.id} who={booking.petName} />
                   )}
                   <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
                     {booking.status === 'pending' && (

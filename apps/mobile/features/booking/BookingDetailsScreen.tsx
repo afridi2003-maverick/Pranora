@@ -5,6 +5,7 @@ import { formatCurrency, formatDuration, formatNumber, useLocale } from '@pranor
 import {
   bookingErrorKey,
   buildTelUrl,
+  canJoinVisitCall,
   cancelBooking,
   checkCancellationCutoff,
   getBookingById,
@@ -14,10 +15,12 @@ import {
 import { LoadGate } from '../../components/LoadGate';
 import { AppButton, AppCard, AppStateView } from '../../components/ui';
 import { useLiveData } from '../../hooks/useLiveData';
+import { useNow } from '../../hooks/useNow';
 import { useSession } from '../../hooks/useSession';
 import { formatVisitTime } from '../../lib/booking';
 import { SAMPLE_BOOKINGS } from '../../lib/samples';
 import { useTheme } from '../../theme/ThemeProvider';
+import { JoinCallButton } from '../calls/JoinCallButton';
 import { BookingReminders } from './BookingReminders';
 import { BookingStatusChip } from './BookingStatusChip';
 import { CancelSheet, cancelReasonText } from './CancelSheet';
@@ -28,6 +31,7 @@ export function BookingDetailsScreen({ bookingId }: { bookingId: string }) {
   const { colors, spacing, typography } = useTheme();
   const { user } = useSession();
   const router = useRouter();
+  const now = useNow();
   const [sheet, setSheet] = useState<'cancel' | 'reschedule' | null>(null);
 
   const [booking, state] = useLiveData<BookingDetails | null>(
@@ -111,6 +115,8 @@ export function BookingDetailsScreen({ bookingId }: { bookingId: string }) {
             ) : null
           )}
         </AppCard>
+
+        {canJoinVisitCall(booking, now) && <JoinCallButton kind="booking" id={booking.id} who={booking.petName} />}
 
         {isOpen && booking.startsAt && !cutoff.isPastAppointment && (
           <BookingReminders key={booking.startsAt} bookingId={booking.id} startsAt={booking.startsAt} />
