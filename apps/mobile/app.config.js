@@ -28,6 +28,12 @@ function checkBuildSettings() {
     return !value || value.includes('placeholder');
   });
   if (missing.length > 0) throw new Error(`Set these EAS environment variables first: ${missing.join(', ')}`);
+
+  // Pasted twice, the key still looks filled in, but then nobody can log in. A JWT has three parts.
+  const key = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY.trim();
+  if (/\s/.test(key) || ![1, 3].includes(key.split('.').length)) {
+    throw new Error('EXPO_PUBLIC_SUPABASE_ANON_KEY is not one whole key. Paste it again in EAS.');
+  }
 }
 
 module.exports = ({ config }) => {
