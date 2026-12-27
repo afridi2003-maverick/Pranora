@@ -280,7 +280,13 @@ export default function AdminVerificationsScreen() {
         ...(type === 'role'
           ? { userId: (target as PendingRoleRequest).user_id, role: (target as PendingRoleRequest).role }
           : { documentId: (target as ProviderPendingDoc).id }),
-      })
+      }),
+      (cause) =>
+        t(
+          cause instanceof Error && cause.message === 'vet_number_taken'
+            ? 'dash-admin:verify.numberTaken'
+            : 'common:load.actionFailed'
+        )
     );
     setActionLoading(false);
     setActionError(error ?? null);

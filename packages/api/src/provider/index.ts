@@ -10,6 +10,7 @@ import type {
 export type { ProviderDashboardStats, SerialQueueItem };
 export * from './doctor';
 export * from './doctorRules';
+export * from './vetProfile';
 
 // ── Types ───────────────────────────────────────────────────────────────────
 

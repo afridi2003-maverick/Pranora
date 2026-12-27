@@ -303,7 +303,7 @@ const ROLE_FILTERS: Array<{ key: VerifiableRole | 'all'; labelBn: string; labelE
 ];
 
 export default function AdminVerificationsPage() {
-  const { locale } = useLocale();
+  const { t, locale } = useLocale();
   const isBn = locale === 'bn';
   const { authFetch, user, isLive } = useSession();
 
@@ -356,7 +356,7 @@ export default function AdminVerificationsPage() {
       method: 'POST',
       body: JSON.stringify({ ...target, action: pendingAction?.action }),
     });
-    if (!res.ok) throw new Error();
+    if (!res.ok) throw new Error(res.status === 409 ? 'vet_number_taken' : 'failed');
   }
 
   async function handleConfirm(note: string) {
@@ -391,9 +391,11 @@ export default function AdminVerificationsPage() {
       );
       setModalOpen(false);
       setPendingAction(null);
-    } catch {
+    } catch (err) {
       showToast(
-        isBn ? 'কার্যক্রম সম্পন্ন হয়নি। পুনরায় চেষ্টা করুন।' : 'Action failed. Please try again.',
+        err instanceof Error && err.message === 'vet_number_taken'
+          ? t('dash-admin:verify.numberTaken')
+          : isBn ? 'কার্যক্রম সম্পন্ন হয়নি। পুনরায় চেষ্টা করুন।' : 'Action failed. Please try again.',
         'error'
       );
     } finally {
