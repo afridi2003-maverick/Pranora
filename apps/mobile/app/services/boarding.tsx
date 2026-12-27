@@ -18,8 +18,17 @@ import {
   type BoardingRoomType,
   type BoardingBookingResult,
 } from '@pranora/api';
+import { DemoOnly } from '../../components/DemoOnly';
 
 export default function MobileBoardingScreen() {
+  return (
+    <DemoOnly liveHref="/services/overnight_boarding/providers">
+      <MobileBoardingScreenDemo />
+    </DemoOnly>
+  );
+}
+
+function MobileBoardingScreenDemo() {
   const router = useRouter();
   const { isBangla } = useLocale();
 

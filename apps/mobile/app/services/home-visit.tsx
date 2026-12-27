@@ -17,8 +17,17 @@ import {
   type HomeVisitProviderOption,
   type HomeVisitBookingResult,
 } from '@pranora/api';
+import { DemoOnly } from '../../components/DemoOnly';
 
 export default function MobileHomeVisitScreen() {
+  return (
+    <DemoOnly liveHref="/services/home_vet_visit/providers">
+      <MobileHomeVisitScreenDemo />
+    </DemoOnly>
+  );
+}
+
+function MobileHomeVisitScreenDemo() {
   const router = useRouter();
   const { isBangla } = useLocale();
 

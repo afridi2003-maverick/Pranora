@@ -14,10 +14,12 @@ import {
   submitClinicSuggestion,
   type ClinicSuggestionResult,
 } from '@pranora/api';
+import { useSession } from '../../hooks/useSession';
 
 export default function MobileSuggestClinicScreen() {
   const router = useRouter();
-  const { isBangla } = useLocale();
+  const { t, isBangla } = useLocale();
+  const { supabase } = useSession();
 
   const [name, setName] = useState('');
   const [address, setAddress] = useState('');
@@ -46,6 +48,7 @@ export default function MobileSuggestClinicScreen() {
 
     try {
       setSubmitting(true);
+      if (!supabase) throw new Error('No server is set up');
       const res = await submitClinicSuggestion({
         name,
         address,
@@ -54,10 +57,10 @@ export default function MobileSuggestClinicScreen() {
         hasEmergency,
         offersHomeVisit,
         notes: notes.trim() || undefined,
-      });
+      }, supabase);
       setSubmitted(res);
-    } catch (err: any) {
-      Alert.alert('Error', err.message || 'Submission failed');
+    } catch {
+      Alert.alert(t('common:load.actionFailed'));
     } finally {
       setSubmitting(false);
     }

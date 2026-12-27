@@ -70,7 +70,7 @@ export default function ClinicDetailPage() {
   const [selectedPhotoIdx, setSelectedPhotoIdx] = useState<number>(0);
   const [showAllHours, setShowAllHours] = useState<boolean>(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
-  const [reportModalOpen, setReportModalOpen] = useState<boolean>(false);
+  const [reportTarget, setReportTarget] = useState<{ type: 'provider' | 'review'; id: string } | null>(null);
 
   // Reviews state (REV-1)
   const [reviewBookingId, setReviewBookingId] = useState<string>('');
@@ -445,7 +445,7 @@ export default function ClinicDetailPage() {
             <Button
               variant="secondary"
               size="sm"
-              onClick={() => setReportModalOpen(true)}
+              onClick={() => clinic && setReportTarget({ type: 'provider', id: clinic.provider.id })}
               className="flex items-center justify-center gap-1.5 text-content-secondary hover:text-danger"
             >
               <span><AlertTriangle className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span>
@@ -844,7 +844,7 @@ export default function ClinicDetailPage() {
                   <div className="flex items-center justify-between mt-3 pt-2 border-t border-stroke-subtle text-[10px] text-content-secondary font-bangla">
                     <span>{new Date(rev.createdAt).toLocaleDateString(isBangla ? 'bn-BD' : 'en-US')}</span>
                     <button
-                      onClick={() => setReportModalOpen(true)}
+                      onClick={() => setReportTarget({ type: 'review', id: rev.id })}
                       className="text-content-secondary hover:text-danger flex items-center gap-0.5 cursor-pointer"
                     >
                       <span><Flag className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span>
@@ -951,10 +951,10 @@ export default function ClinicDetailPage() {
 
       {/* REV-2: Report Modal — reason selection + submitContentReport RPC */}
       <ReportModal
-        open={reportModalOpen}
-        onClose={() => setReportModalOpen(false)}
-        targetType="provider"
-        targetId={clinicId}
+        open={reportTarget !== null}
+        onClose={() => setReportTarget(null)}
+        targetType={reportTarget?.type ?? 'provider'}
+        targetId={reportTarget?.id ?? ''}
         targetTitle={clinic ? (isBangla ? clinic.provider.nameBn ?? '' : clinic.provider.nameEn ?? '') : ''}
         onSuccess={() =>
           showToast(
