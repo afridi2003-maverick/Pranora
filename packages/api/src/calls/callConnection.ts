@@ -1,4 +1,5 @@
 import type { TypedSupabaseClient } from '../client';
+import { touchCall } from './room.ts';
 
 export type LinkState = 'waiting' | 'connecting' | 'connected' | 'reconnecting' | 'blocked';
 
@@ -48,6 +49,8 @@ const EVENT = 'signal';
 const MAX_FAILURES = 2;
 /** Some browsers never report a failure when no address of the other side can be reached. */
 const CONNECT_TIMEOUT_MS = 20_000;
+/** The database counts someone as gone after 90 seconds of silence. */
+const PRESENCE_MS = 30_000;
 
 /**
  * One side of a two-person WebRTC call.
@@ -70,6 +73,7 @@ export class CallConnection {
   private failures = 0;
   private wasConnected = false;
   private connectTimer: ReturnType<typeof setTimeout> | undefined;
+  private presenceTimer: ReturnType<typeof setInterval> | undefined;
   private entered = false;
   private closed = false;
   /** Messages are handled one at a time, so a candidate never overtakes its offer. */
@@ -85,6 +89,7 @@ export class CallConnection {
     const { client, sessionId } = this.options;
     await client.realtime.setAuth();
     if (this.closed) return;
+    this.presenceTimer = setInterval(() => this.reportPresence(), PRESENCE_MS);
 
     this.channel = client
       .channel(`call:${sessionId}`, { config: { private: true, broadcast: { self: false } } })
@@ -108,8 +113,17 @@ export class CallConnection {
 
   /** For an app that was in the background: starts over if the line was lost meanwhile. */
   refresh() {
-    if (this.closed || !this.entered || !this.pc) return;
+    if (this.closed) return;
+    this.reportPresence();
+    if (!this.entered || !this.pc) return;
     if (!['connected', 'connecting', 'new'].includes(this.pc.connectionState)) this.lookForPeer();
+  }
+
+  /** Lets the database know who is in the room, so the other person is told when nobody else is. */
+  private reportPresence() {
+    touchCall(this.options.client, this.options.sessionId).catch(() => {
+      // Offline for a moment; the next one follows soon
+    });
   }
 
   /** Starts over with a new name, so whoever is in the room treats us as a newcomer. */
@@ -287,6 +301,7 @@ export class CallConnection {
     if (this.closed) return;
     if (goodbye && this.peerId) this.send({ type: 'bye', finished: goodbye.finished });
     this.closed = true;
+    clearInterval(this.presenceTimer);
     this.dropPeer();
     if (this.channel) void this.options.client.removeChannel(this.channel);
     this.channel = null;
