@@ -1216,7 +1216,7 @@ Toggles saved/favorite status of an adoption listing for the authenticated user.
 | `medical_records`, `prescriptions` | Owner of pet (incl. new owner after adoption); vet who created; verified vet treating the pet (`can_treat_pet`); admins | **Vets only** (with a booking for that pet or a rescue case on it) — owners cannot write. Once medicines are issued, the vet can no longer change or delete them or the record |
 | `products` | Everyone, when on sale in a verified shop; the shop's owner sees all of their own; admins | Shop owner; only a verified shop can put a product on sale. An ordered product can be hidden, not deleted |
 | `orders`, `order_items` | Customer; owner of that shop; admins | Placed with `create_shop_order` (verified shops only), cancelled with `cancel_shop_order`. The shop moves the status one step at a time and may mark cash as paid, nothing else |
-| `online_consultations` | Pet owner; the vet it is booked with (own rows only) | Via RPCs |
+| `online_consultations` | Pet owner; the vet it is booked with (own rows only) | Via RPCs. A paid online payment confirms one, or its vet with `accept_consultation`; the fee is then paid directly to the vet |
 | `pet_documents` | Owner of pet; vet with a booking for that pet | Owner |
 | `providers`, `provider_locations`, `location_hours`, `provider_services`, `vets` | Public if `verified`; owner always | Owner of provider; admins |
 | `provider_documents` | Owner; admins | Owner insert; admins update status |
