@@ -1,16 +1,17 @@
 'use client';
 
 import React, { useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { formatNumber, useLocale } from '@pranora/i18n';
-import { Button, Card, Chip, SearchBar, Hospital, MapPin, Star } from '@pranora/ui';
+import { Button, Card, Chip, SearchBar, Hospital, MapIcon, MapPin, Star } from '@pranora/ui';
 import { getAllMockClinics, listClinics, type ClinicFullDetail } from '@pranora/api';
 import { useLiveData } from '../../../hooks/useLiveData';
 import { LoadGate } from '../../../components/LoadGate';
 
 export default function ClinicsDirectoryPage() {
   const router = useRouter();
-  const { isBangla, locale } = useLocale();
+  const { t, isBangla, locale } = useLocale();
   const [searchTerm, setSearchTerm] = useState('');
   const [filterType, setFilterType] = useState<'all' | 'govt' | 'private' | '24h' | 'emergency'>('all');
   const [allClinics, , loadState] = useLiveData<ClinicFullDetail[]>(listClinics, {
@@ -49,6 +50,13 @@ export default function ClinicsDirectoryPage() {
               ? 'ঢাকার শীর্ষস্থানীয় রেজিস্টার্ড পেট ক্লিনিক ও সরকারি পশু হাসপাতালসমূহ'
               : 'Verified pet clinics and government veterinary hospitals across Dhaka'}
           </p>
+          <Link
+            href={`/${locale}/map`}
+            className="mt-4 inline-flex min-h-[48px] items-center gap-2 rounded-xl border border-stroke-medium bg-app-card px-4 text-base font-semibold text-content-primary transition-colors hover:border-stroke-active focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+          >
+            <MapIcon className="h-5 w-5 text-accent" aria-hidden="true" />
+            {t('map:map.seeOnMap')}
+          </Link>
         </div>
 
         {/* Search & Filter Chips */}
