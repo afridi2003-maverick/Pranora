@@ -1232,7 +1232,7 @@ Toggles saved/favorite status of an adoption listing for the authenticated user.
 | `content_reports` | Reporter (own); admins | Any logged-in user inserts; admins update |
 | `articles` | Public | Admins |
 | `ai_conversations`, `ai_messages` | Own | Own (not used yet: the chat is not stored) |
-| `call_sessions` | Caller and callee; admins | Only through `join_call` and `leave_call`; recording consent only by each participant for their own flag |
+| `call_sessions` | Caller and callee; admins | Only through `join_call`, `touch_call` and `leave_call`. `owner_seen_at` and `vet_seen_at` say who is in the room, `waiting_notice_at` when the other was last told; recording consent only by each participant for their own flag |
 | `audit_logs` | Admins | Triggers and server only; update/delete revoked for every API role |
 | `app_settings` | Signed-in users | Super admins |
 | `app_config` | Signed-in users | Super admins |

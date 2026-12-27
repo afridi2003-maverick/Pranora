@@ -248,9 +248,11 @@ The MVP is cash only (PAY-1, cash at clinic). Online payment — bKash, Nagad, R
 - Every chat shows "এটি চিকিৎসকের পরামর্শের বিকল্প নয় / This is not a substitute for a vet".
 
 ### 11.2 Owner–vet calls
-- Web calls are browser to browser (WebRTC). `join_call` checks that the user is the owner or the vet of a confirmed online consultation or booking, from 10 minutes before its time to 60 minutes after, and `call_sessions` stores the history (CALL-3).
-- The browsers find each other on a private Supabase Realtime channel, `call:<session id>`, which RLS on `realtime.messages` opens only to those two people. `/api/calls/ice` returns STUN servers, and a TURN relay when `TURN_*` is set. Without a relay some mobile networks cannot connect.
-- The mobile app has no real calls yet; it needs a build with native WebRTC.
+- Calls go directly between the two devices (WebRTC), on the website and in the app. `join_call` checks that the user is the owner or the vet of a confirmed online consultation or booking, from 10 minutes before its time to 60 minutes after, and `call_sessions` stores the history (CALL-3).
+- The devices find each other on a private Supabase Realtime channel, `call:<session id>`, which RLS on `realtime.messages` opens only to those two people. `/api/calls/ice` returns STUN servers, and a TURN relay when `TURN_*` is set. Without a relay some mobile networks cannot connect. Setup: [calls-setup.md](calls-setup.md).
+- Both use one connection class, `packages/api/src/calls/callConnection.ts`. The app takes WebRTC from `react-native-webrtc` 118, the version for React Native 0.74, so it needs its own build and does not run in Expo Go.
+- An open call reports itself with `touch_call` every 30 seconds. A side that is silent for 90 seconds counts as gone; the other person is then told again, at most once a minute.
+- The app asks for the microphone and camera only on Join. Going to another screen or signing out ends the call. In the background the camera pauses.
 - Incoming call notification via push; audio-only fallback on weak networks.
 - Recording (P2) is off; it can start only if both participants have set their consent flag — enforced by a `check` constraint and the Edge Function.
 
