@@ -10,6 +10,7 @@ import { AppIntro } from '../features/intro/AppIntro';
 import { BottomBar } from '../features/layout/BottomBar';
 import { SCREEN_TITLES } from '../features/layout/screen-titles';
 import { SiteHeader } from '../features/layout/SiteHeader';
+import { IncomingCall } from '../features/calls/IncomingCall';
 import { PushTaps } from '../features/notifications/PushTaps';
 import { ThemeProvider, useTheme } from '../features/theme/theme';
 import { useOfflineAi } from '../hooks/useOfflineAi';
@@ -81,6 +82,7 @@ function AppShell() {
       </View>
       <BottomBar />
       {Platform.OS !== 'web' && <PushTaps />}
+      <IncomingCall />
       {showIntro && <AppIntro onDone={endIntro} />}
     </View>
   );
