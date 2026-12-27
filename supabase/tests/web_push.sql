@@ -95,6 +95,16 @@ select is_empty($$ select * from public.claim_push_jobs() $$, 'but not for ever'
 select is((select count(*)::int from public.push_queue), 0, 'and leaves the queue');
 select pg_temp.notice(2, '{"type":"call_waiting"}');
 select ok((select expires_at <= now() + interval '3 minutes' from public.push_queue), 'a call is not announced late');
+delete from public.push_queue;
+select pg_temp.notice(2, '{"type":"call_waiting","consultationId":"c1"}');
+select results_eq($$ select topic, consultation_id, booking_id from public.claim_push_jobs() $$,
+  $$ values ('call_waiting', 'c1', null::text) $$, 'a call says which one it is');
+delete from public.push_queue;
+select pg_temp.notice(2, '{"type":"consult_accepted","consultationId":"c1"}');
+select results_eq($$ select topic, consultation_id, booking_id from public.claim_push_jobs() $$,
+  $$ values ('consult_accepted', null::text, null::text) $$, 'other notices do not');
+delete from public.push_queue;
+select pg_temp.notice(2, '{"type":"call_waiting"}');
 update public.profiles set account_status = 'blocked' where id = 'bd000000-0000-0000-0000-000000000002';
 select is_empty($$ select * from public.claim_push_jobs() $$, 'a blocked account gets nothing');
 
