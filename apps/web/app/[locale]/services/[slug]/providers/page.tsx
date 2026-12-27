@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useMemo } from 'react';
+import dynamic from 'next/dynamic';
 import { useParams, useRouter } from 'next/navigation';
 import { formatNumber, useLocale } from '@pranora/i18n';
 import {
@@ -44,6 +45,10 @@ import {
 import { useLiveData } from '../../../../../hooks/useLiveData';
 import { LoadGate } from '../../../../../components/LoadGate';
 
+const OfferingsMap = dynamic(() => import('../../../../../features/map/OfferingsMap'), {
+  ssr: false,
+});
+
 const DEFAULT_DHAKA_COORDS = { lat: 23.7465, lng: 90.3752 };
 
 const SERVICE_ICONS: Record<string, LucideIcon> = {
@@ -55,7 +60,7 @@ const SERVICE_ICONS: Record<string, LucideIcon> = {
 export default function ServiceProvidersPage() {
   const params = useParams();
   const router = useRouter();
-  const { isBangla, locale } = useLocale();
+  const { t, isBangla, locale } = useLocale();
 
   const slug = (params?.slug as string) || 'clinic_visit';
   const service = useMemo(() => getServiceBySlug(slug), [slug]);
@@ -426,54 +431,19 @@ export default function ServiceProvidersPage() {
             })}
           </div>
         ) : (
-          /* Map View (Radar Interactive Display) */
+          /* Map View */
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
-            {/* Left Column: Interactive Radar Canvas */}
-            <div className="lg:col-span-2 bg-slate-900 rounded-3xl p-6 relative overflow-hidden shadow-2xl min-h-[500px] flex items-center justify-center">
-              {/* Radar Grid Circles */}
-              <div className="absolute w-[450px] h-[450px] rounded-full border border-stroke-medium" />
-              <div className="absolute w-[320px] h-[320px] rounded-full border border-stroke-medium" />
-              <div className="absolute w-[180px] h-[180px] rounded-full border border-stroke-medium" />
-
-              {/* User Center Pin */}
-              <div className="z-10 flex flex-col items-center">
-                <div className="w-5 h-5 rounded-full bg-blue-500 border-2 border-white shadow-xl animate-pulse" />
-                <span className="text-[11px] font-bold text-blue-200 bg-black/70 px-2 py-0.5 rounded-full mt-1.5">
-                  {isBangla ? 'আপনার অবস্থান' : 'You'}
-                </span>
-              </div>
-
-              {/* Provider Pins on Map */}
-              {displayedProviders.map((p) => {
-                const dx = (p.lng - userCoords.lng) * 2800;
-                const dy = (userCoords.lat - p.lat) * 2800;
-                const isSelected = p.locationId === selectedProvider?.locationId;
-
-                return (
-                  <button
-                    key={p.locationId}
-                    onClick={() => setSelectedLocationId(p.locationId)}
-                    style={{
-                      transform: `translate(${dx}px, ${dy}px)`,
-                    }}
-                    className={`absolute z-20 flex flex-col items-center group transition cursor-pointer ${
-                      isSelected ? 'scale-125 z-30' : 'hover:scale-110'
-                    }`}
-                  >
-                    <div
-                      className={`px-2 py-1 rounded-full text-white font-bold text-[11px] shadow-lg flex items-center gap-1 border-2 border-white ${
-                        p.isGovernment ? 'bg-green-600' : 'bg-green-700'
-                      }`}
-                    >
-                      <span>৳{formatNumber(p.price, locale)}</span>
-                    </div>
-                    <span className="text-[10px] text-gray-200 bg-black/70 px-1.5 py-0.5 rounded font-bangla mt-1 max-w-[120px] truncate">
-                      {isBangla ? p.clinicNameBn : p.clinicNameEn}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
+            <section
+              aria-label={t('map:map.title')}
+              className="relative isolate h-[420px] min-w-0 overflow-hidden rounded-3xl border border-stroke-subtle bg-app-elevated lg:col-span-2 lg:h-[500px]"
+            >
+              <OfferingsMap
+                center={userCoords}
+                offerings={displayedProviders}
+                selectedId={selectedProvider?.locationId ?? null}
+                onSelect={setSelectedLocationId}
+              />
+            </section>
 
             {/* Right Column: Selected Provider Floating Card */}
             {selectedProvider && (
