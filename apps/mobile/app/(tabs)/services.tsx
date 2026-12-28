@@ -2,6 +2,7 @@ import React, { useCallback, useState } from 'react';
 import { Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useLocale } from '@pranora/i18n';
+import { useAppStatus } from '../../hooks/useAppStatus';
 import { useTheme } from '../../theme/ThemeProvider';
 import { AppListTile, AppScreen, type AppIconName } from '../../components/ui';
 
@@ -42,11 +43,20 @@ const SERVICE_CATEGORIES: ServiceCategoryGroup[] = [
         badgeTone: 'accent',
       },
       {
-        id: 'vet-clinic',
-        route: '/map',
+        id: 'clinics',
+        route: '/clinics',
         icon: 'clinic',
         titleBn: 'ভেট ক্লিনিক',
         titleEn: 'Vet Clinics',
+        subtitleBn: 'ক্লিনিক খুঁজুন ও অ্যাপয়েন্টমেন্ট নিন',
+        subtitleEn: 'Find a clinic and book a visit',
+      },
+      {
+        id: 'map',
+        route: '/map',
+        icon: 'map',
+        titleBn: 'কাছের ম্যাপ',
+        titleEn: 'Map Near You',
         subtitleBn: 'কাছের হাসপাতাল ও অ্যাপয়েন্টমেন্ট',
         subtitleEn: 'Nearby hospitals & appointments',
       },
@@ -132,7 +142,7 @@ const SERVICE_CATEGORIES: ServiceCategoryGroup[] = [
       {
         id: 'livestock',
         route: '/services/livestock',
-        icon: 'clinic',
+        icon: 'livestock',
         titleBn: 'গবাদিপশু সেবা',
         titleEn: 'Livestock Care',
         subtitleBn: 'গরু, ছাগল, হাঁস ও মুরগির চিকিৎসা',
@@ -141,7 +151,7 @@ const SERVICE_CATEGORIES: ServiceCategoryGroup[] = [
       {
         id: 'grooming',
         route: '/services/grooming',
-        icon: 'sparkles',
+        icon: 'scissors',
         titleBn: 'গ্রুমিং',
         titleEn: 'Grooming',
         subtitleBn: 'গোসল, লোম ছাঁটা ও নখ কাটা',
@@ -150,7 +160,7 @@ const SERVICE_CATEGORIES: ServiceCategoryGroup[] = [
       {
         id: 'boarding',
         route: '/services/boarding',
-        icon: 'home',
+        icon: 'bed',
         titleBn: 'পেট বোর্ডিং',
         titleEn: 'Pet Boarding',
         subtitleBn: 'নিরাপদ পেট হোস্টেল ও ডে-কেয়ার',
@@ -185,6 +195,15 @@ const SERVICE_CATEGORIES: ServiceCategoryGroup[] = [
         subtitleEn: 'Adopt verified rescued pets',
       },
       {
+        id: 'shelters',
+        route: '/map?service=shelter',
+        icon: 'care',
+        titleBn: 'শেল্টার',
+        titleEn: 'Shelters',
+        subtitleBn: 'কাছের প্রাণী আশ্রয়কেন্দ্র',
+        subtitleEn: 'Animal shelters near you',
+      },
+      {
         id: 'lost-found',
         route: '/rescue/lost-found',
         icon: 'map-pin',
@@ -216,6 +235,7 @@ const SERVICE_CATEGORIES: ServiceCategoryGroup[] = [
 export default function ServicesTabScreen() {
   const router = useRouter();
   const { isBangla } = useLocale();
+  const { isOpen } = useAppStatus();
   const { colors, spacing } = useTheme();
   const [refreshing, setRefreshing] = useState(false);
 
@@ -251,7 +271,7 @@ export default function ServicesTabScreen() {
             {isBangla ? group.headingBn : group.headingEn}
           </Text>
           <View style={{ gap: spacing.sm }}>
-            {group.items.map((item) => (
+            {group.items.filter((item) => isOpen(item.route)).map((item) => (
               <AppListTile
                 key={item.id}
                 title={isBangla ? item.titleBn : item.titleEn}

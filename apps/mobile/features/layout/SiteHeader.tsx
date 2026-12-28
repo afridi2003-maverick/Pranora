@@ -1,298 +1,128 @@
-import React, { useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { SCREEN_TITLES } from './screen-titles';
-import { usePathname, useRouter } from 'expo-router';
+import React from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useLocale } from '@pranora/i18n';
+import { formatNumber, useLocale } from '@pranora/i18n';
+import { useAppStatus } from '../../hooks/useAppStatus';
 import { useOpenEmergency } from '../../hooks/useOpenRoute';
 import { useSession } from '../../hooks/useSession';
-import { ArrowLeft, Bell, Menu, Moon, PawPrint, Siren, Sun, X } from '../../lib/icons';
-import { BiText } from '../home/BiText';
-import { useTheme } from '../theme/theme';
-
-const NAV_LINKS = [
-  { route: '/', bn: 'হোম', en: 'Home' },
-  { route: '/pets', bn: 'পোষা প্রাণী', en: 'Pets' },
-  { route: '/clinics', bn: 'ক্লিনিক', en: 'Clinics' },
-  { route: '/services', bn: 'সেবাসমূহ', en: 'Services' },
-  { route: '/shop', bn: 'পেট শপ', en: 'Shop' },
-  { route: '/adoption', bn: 'দত্তক', en: 'Adoption' },
-  { route: '/map?service=shelter', bn: 'শেল্টার', en: 'Shelters' },
-  { route: '/rescue/report', bn: 'উদ্ধার', en: 'Rescue' },
-  { route: '/assistant', bn: 'AI সহায়ক', en: 'AI Vet' },
-];
-
-const VISITOR_LINKS = [
-  { route: '/', bn: 'হোম', en: 'Home' },
-  { route: '/terms', bn: 'ব্যবহারের শর্তাবলী', en: 'Terms' },
-  { route: '/privacy', bn: 'গোপনীয়তা নীতি', en: 'Privacy' },
-];
-
-const EXTRA_LINKS = [
-  { route: '/account', bn: 'আমার অ্যাকাউন্ট', en: 'My Account' },
-  { route: '/bookings', bn: 'আমার বুকিং', en: 'My Bookings' },
-  { route: '/reminders', bn: 'রিমাইন্ডার', en: 'Reminders' },
-  { route: '/vaccination', bn: 'টিকা ও স্বাস্থ্য', en: 'Vaccines & Health' },
-  { route: '/offline-ai', bn: 'অফলাইন AI', en: 'Offline AI' },
-  { route: '/onboarding/roles', bn: 'কাজের ভূমিকা', en: 'Work Roles' },
-];
-
-/** Work screens, by role. This only keeps the menu short: the database decides who may see the data. */
-const ROLE_LINKS: Record<'provider' | 'rescuer' | 'shelter' | 'admin', string[]> = {
-  provider: ['provider/dashboard', 'provider/payouts'],
-  rescuer: ['rescue/assignments'],
-  shelter: ['shelter/dashboard', 'shelter/rescue-queue'],
-  admin: [
-    'admin/verifications',
-    'admin/moderation',
-    'admin/rescue-queue',
-    'admin/payouts',
-    'admin/refunds',
-    'admin/audit',
-  ],
-};
+import { ArrowLeft, Bell, Moon, PawPrint, Siren, Sun } from '../../lib/icons';
+import { useTheme } from '../../theme/ThemeProvider';
 
 interface SiteHeaderProps {
   /** Page title shown in place of the brand on inner screens. */
   title?: string;
   onBack?: () => void;
-  /** Transparent, light-on-photo look at the top of the home screen. */
-  overHero?: boolean;
 }
 
-/** Same header and menu as the phone layout of the web LanguageHeader. */
-export function SiteHeader({ title, onBack, overHero = false }: SiteHeaderProps) {
-  const { isBangla } = useLocale();
-  const { colors } = useTheme();
+/**
+ * The top of every screen. Signed-in people get the bell; the rest of the menu is the Account tab.
+ * Visitors have no bottom bar, so they get emergency help, the language and the theme here.
+ */
+export function SiteHeader({ title, onBack }: SiteHeaderProps) {
+  const { t, locale, isBangla, toggleLocale } = useLocale();
+  const { isDark, colors, typography, toggleTheme } = useTheme();
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const [menuOpen, setMenuOpen] = useState(false);
+  const { isAuthenticated } = useSession();
+  const { unread } = useAppStatus();
   const openEmergency = useOpenEmergency();
-
-  const text = overHero ? '#FFFFFF' : colors.text;
-  const round = overHero
-    ? { backgroundColor: 'rgba(0,0,0,0.35)', borderColor: 'rgba(255,255,255,0.2)' }
-    : { backgroundColor: colors.card, borderColor: colors.borderSubtle };
+  const round = [styles.round, { backgroundColor: colors.card, borderColor: colors.border }];
+  const ThemeIcon = isDark ? Sun : Moon;
 
   return (
     <View
       style={[
         styles.header,
-        { paddingTop: insets.top + (overHero ? 18 : 8) },
-        overHero
-          ? styles.headerOverHero
-          : { backgroundColor: colors.glass, borderBottomColor: colors.borderSubtle },
+        {
+          paddingTop: insets.top + 6,
+          backgroundColor: colors.glass,
+          borderBottomColor: colors.border,
+        },
       ]}
     >
       {onBack ? (
-        <TouchableOpacity
+        <Pressable
           onPress={onBack}
           accessibilityRole="button"
-          accessibilityLabel={isBangla ? 'পেছনে যান' : 'Go back'}
-          style={[styles.round, round]}
+          accessibilityLabel={t('dash-core:menu.back')}
+          style={round}
         >
-          <ArrowLeft size={16} color={text} />
-        </TouchableOpacity>
+          <ArrowLeft size={20} color={colors.text} />
+        </Pressable>
       ) : (
-        <TouchableOpacity
+        <Pressable
           onPress={() => router.navigate('/')}
           accessibilityRole="link"
-          accessibilityLabel={isBangla ? 'হোম' : 'Home'}
+          accessibilityLabel={t('dash-core:menu.home')}
           style={styles.logo}
         >
-          <PawPrint size={18} color="#FFFFFF" fill="#FFFFFF" strokeWidth={1.8} />
-        </TouchableOpacity>
+          <PawPrint size={22} color="#FFFFFF" fill="#FFFFFF" strokeWidth={1.8} />
+        </Pressable>
       )}
 
-      <View style={styles.titleSlot}>
-        {title ? (
-          <Text numberOfLines={1} accessibilityRole="header" style={[styles.title, { color: text }]}>
-            {title}
-          </Text>
-        ) : (
-          <BiText style={[styles.title, { color: text }]} bn="প্রাণোরা" en="Pranora" />
-        )}
-      </View>
-
-      <TouchableOpacity
-        onPress={openEmergency}
-        accessibilityRole="link"
-        activeOpacity={0.85}
-        style={styles.sos}
+      <Text
+        numberOfLines={1}
+        accessibilityRole="header"
+        style={[typography.h3, { flex: 1, minWidth: 0, color: colors.text }]}
       >
-        <Siren size={14} color="#FFFFFF" />
-        <BiText style={styles.sosText} bn="জরুরি" en="SOS" />
-      </TouchableOpacity>
+        {title ?? (isBangla ? 'প্রাণোরা' : 'Pranora')}
+      </Text>
 
-      <TouchableOpacity
-        onPress={() => setMenuOpen(true)}
-        accessibilityRole="button"
-        accessibilityLabel={isBangla ? 'মেনু খুলুন' : 'Open menu'}
-        style={[styles.round, round]}
-      >
-        <Menu size={16} color={text} />
-      </TouchableOpacity>
-
-      <Modal visible={menuOpen} transparent animationType="fade" onRequestClose={() => setMenuOpen(false)}>
-        <Drawer top={insets.top + 8} onClose={() => setMenuOpen(false)} />
-      </Modal>
-    </View>
-  );
-}
-
-function Drawer({ top, onClose }: { top: number; onClose: () => void }) {
-  const { isBangla, toggleLocale } = useLocale();
-  const { theme, colors, toggleTheme } = useTheme();
-  const { isAuthenticated, profile, user, signOut, roles } = useSession();
-  const hasRole = (...names: string[]) => roles.some((r) => r.status === 'verified' && names.includes(r.role));
-  const extraLinks = [
-    ...EXTRA_LINKS,
-    ...[
-      ...(hasRole('vet', 'provider') ? ROLE_LINKS.provider : []),
-      ...(hasRole('rescuer') ? ROLE_LINKS.rescuer : []),
-      ...(hasRole('shelter') ? ROLE_LINKS.shelter : []),
-      ...(hasRole('admin', 'superadmin') ? ROLE_LINKS.admin : []),
-    ].map((name) => ({ route: `/${name}`, ...SCREEN_TITLES[name]! })),
-  ];
-  const pathname = usePathname() || '/';
-  const router = useRouter();
-
-  const go = (route: string) => {
-    onClose();
-    router.navigate(route as never);
-  };
-  const isActive = (route: string) => (route === '/' ? pathname === '/' : pathname.startsWith(route));
-  const chip = { backgroundColor: colors.elevated, borderColor: colors.borderSubtle };
-  const divider = { borderTopColor: colors.borderSubtle };
-  const ThemeIcon = theme === 'dark' ? Sun : Moon;
-
-  return (
-    <View style={styles.modal}>
-      <Pressable
-        style={[StyleSheet.absoluteFill, styles.backdrop]}
-        onPress={onClose}
-        accessibilityLabel={isBangla ? 'মেনু বন্ধ করুন' : 'Close menu'}
-      />
-      <ScrollView
-        style={[styles.drawer, { marginTop: top, backgroundColor: colors.card, borderColor: colors.borderMedium }]}
-        contentContainerStyle={styles.drawerContent}
-      >
-        <View style={styles.drawerTop}>
-          <View style={styles.titleSlot}>
-            {isAuthenticated ? (
-              <Text numberOfLines={1} style={[styles.account, { color: colors.text }]}>
-                {profile?.full_name || user?.phone || (isBangla ? 'অ্যাকাউন্ট' : 'Account')}
+      {isAuthenticated ? (
+        <Pressable
+          onPress={() => router.navigate('/notifications' as never)}
+          accessibilityRole="link"
+          accessibilityLabel={
+            unread
+              ? t('dash-core:menu.unread', { count: formatNumber(unread, locale) })
+              : t('dash-consumer:links.notifications')
+          }
+          style={round}
+        >
+          <Bell size={20} color={colors.text} />
+          {unread > 0 && (
+            <View
+              style={[styles.count, { backgroundColor: colors.emergency, borderColor: colors.bg }]}
+            >
+              <Text style={styles.countText}>
+                {unread > 9 ? `${formatNumber(9, locale)}+` : formatNumber(unread, locale)}
               </Text>
-            ) : (
-              <BiText style={[styles.account, { color: colors.text }]} bn="মেনু" en="Menu" />
-            )}
-          </View>
-          <TouchableOpacity
-            onPress={onClose}
-            accessibilityRole="button"
-            accessibilityLabel={isBangla ? 'মেনু বন্ধ করুন' : 'Close menu'}
-            style={[styles.round, chip]}
-          >
-            <X size={16} color={colors.text} />
-          </TouchableOpacity>
-        </View>
-
-        <View style={styles.grid}>
-          {(isAuthenticated ? NAV_LINKS : VISITOR_LINKS).map((item) => {
-            const active = isActive(item.route);
-            return (
-              <TouchableOpacity
-                key={item.route}
-                onPress={() => go(item.route)}
-                accessibilityRole="link"
-                style={[
-                  styles.navLink,
-                  active
-                    ? { backgroundColor: colors.button, borderColor: 'transparent' }
-                    : { borderColor: colors.borderSubtle },
-                ]}
-              >
-                <BiText
-                  style={[styles.navText, { color: active ? colors.buttonText : colors.text }]}
-                  bn={item.bn}
-                  en={item.en}
-                />
-              </TouchableOpacity>
-            );
-          })}
-        </View>
-
-        {isAuthenticated && (
-          <View style={[styles.grid, styles.divided, divider]}>
-            {extraLinks.map((item) => (
-              <TouchableOpacity
-                key={item.route}
-                onPress={() => go(item.route)}
-                accessibilityRole="link"
-                style={styles.extraLink}
-              >
-                <BiText style={[styles.extraText, { color: colors.textSecondary }]} bn={item.bn} en={item.en} />
-              </TouchableOpacity>
-            ))}
-          </View>
-        )}
-
-        <View style={[styles.controls, styles.divided, divider]}>
-          <View style={styles.controlGroup}>
-            <TouchableOpacity onPress={() => void toggleLocale()} accessibilityRole="button" style={[styles.pill, chip]}>
-              <BiText style={[styles.pillText, { color: colors.text }]} bn="English" en="বাংলা" />
-            </TouchableOpacity>
-            <TouchableOpacity
-              onPress={toggleTheme}
-              accessibilityRole="button"
-              accessibilityLabel={isBangla ? 'থিম পরিবর্তন করুন' : 'Toggle theme'}
-              style={[styles.smallRound, chip]}
-            >
-              <ThemeIcon size={16} color={colors.text} />
-            </TouchableOpacity>
-            {isAuthenticated && (
-              <TouchableOpacity
-                onPress={() => go('/notifications')}
-                accessibilityRole="link"
-                accessibilityLabel={isBangla ? 'নোটিফিকেশন' : 'Notifications'}
-                style={[styles.smallRound, chip]}
-              >
-                <Bell size={16} color={colors.text} />
-              </TouchableOpacity>
-            )}
-          </View>
-
-          {isAuthenticated ? (
-            <TouchableOpacity
-              onPress={() => {
-                go('/');
-                void signOut();
-              }}
-              accessibilityRole="button"
-              style={[styles.pill, { borderColor: colors.borderMedium }]}
-            >
-              <BiText style={[styles.pillText, { color: colors.text }]} bn="লগআউট" en="Sign Out" />
-            </TouchableOpacity>
-          ) : (
-            <View style={styles.controlGroup}>
-              <TouchableOpacity
-                onPress={() => go('/signup')}
-                accessibilityRole="link"
-                style={[styles.pill, { borderColor: colors.borderMedium }]}
-              >
-                <BiText style={[styles.pillText, { color: colors.text }]} bn="সাইন আপ" en="Sign Up" />
-              </TouchableOpacity>
-              <TouchableOpacity
-                onPress={() => go('/login')}
-                accessibilityRole="link"
-                style={[styles.pill, { backgroundColor: colors.button, borderColor: 'transparent' }]}
-              >
-                <BiText style={[styles.pillText, { color: colors.buttonText }]} bn="লগইন" en="Sign In" />
-              </TouchableOpacity>
             </View>
           )}
-        </View>
-      </ScrollView>
+        </Pressable>
+      ) : (
+        <>
+          <Pressable
+            onPress={openEmergency}
+            accessibilityRole="button"
+            accessibilityLabel={t('common:closed.emergency')}
+            style={[
+              styles.round,
+              { backgroundColor: colors.emergency, borderColor: 'transparent' },
+            ]}
+          >
+            <Siren size={20} color="#FFFFFF" />
+          </Pressable>
+          <Pressable
+            onPress={() => void toggleLocale()}
+            accessibilityRole="button"
+            style={[round, styles.language]}
+          >
+            <Text style={[typography.caption, { color: colors.text, fontWeight: '600' }]}>
+              {isBangla ? 'English' : 'বাংলা'}
+            </Text>
+          </Pressable>
+          <Pressable
+            onPress={toggleTheme}
+            accessibilityRole="button"
+            accessibilityLabel={t('dash-core:menu.theme')}
+            style={round}
+          >
+            <ThemeIcon size={20} color={colors.text} />
+          </Pressable>
+        </>
+      )}
     </View>
   );
 }
@@ -301,63 +131,39 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: 10,
     paddingHorizontal: 16,
     paddingBottom: 8,
     borderBottomWidth: 1,
   },
-  headerOverHero: { paddingHorizontal: 28, backgroundColor: 'transparent', borderBottomColor: 'transparent' },
   logo: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     backgroundColor: '#2F6B45',
     alignItems: 'center',
     justifyContent: 'center',
   },
   round: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  titleSlot: { flex: 1, minWidth: 0, alignItems: 'flex-start' },
-  title: { fontSize: 16, lineHeight: 24, fontWeight: '600' },
-  sos: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: 999,
-    backgroundColor: '#D13B32',
-  },
-  sosText: { color: '#FFFFFF', fontSize: 12, lineHeight: 18, fontWeight: '600' },
-
-  modal: { flex: 1 },
-  backdrop: { backgroundColor: 'rgba(0,0,0,0.5)' },
-  drawer: { flexGrow: 0, marginHorizontal: 12, marginBottom: 24, borderRadius: 20, borderWidth: 1 },
-  drawerContent: { padding: 16, gap: 14 },
-  drawerTop: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  account: { fontSize: 15, lineHeight: 24, fontWeight: '600' },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 8 },
-  divided: { borderTopWidth: 1, paddingTop: 12 },
-  navLink: { width: '48.5%', borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10 },
-  navText: { fontSize: 14, lineHeight: 21, fontWeight: '500' },
-  extraLink: { width: '48.5%', paddingHorizontal: 12, paddingVertical: 8 },
-  extraText: { fontSize: 12, lineHeight: 18, fontWeight: '500' },
-  controls: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 8 },
-  controlGroup: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  pill: { borderWidth: 1, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 7 },
-  pillText: { fontSize: 12, lineHeight: 18, fontWeight: '600' },
-  smallRound: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    borderWidth: 1,
+  language: { width: 'auto', paddingHorizontal: 12 },
+  count: {
+    position: 'absolute',
+    top: -4,
+    right: -4,
+    minWidth: 22,
+    height: 22,
+    borderRadius: 11,
+    borderWidth: 2,
+    paddingHorizontal: 3,
     alignItems: 'center',
     justifyContent: 'center',
   },
+  countText: { color: '#FFFFFF', fontSize: 11, lineHeight: 16, fontWeight: '700' },
 });

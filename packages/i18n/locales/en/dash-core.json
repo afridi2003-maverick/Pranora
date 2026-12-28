@@ -90,6 +90,23 @@
     "work": "My work",
     "rescueCommunity": "Community"
   },
+  "menu": {
+    "home": "Home",
+    "pets": "Pets",
+    "sos": "SOS",
+    "services": "Services",
+    "account": "Account",
+    "back": "Go back",
+    "edit": "Edit my details",
+    "settings": "Settings",
+    "language": "Language",
+    "theme": "Theme",
+    "light": "Light",
+    "dark": "Dark",
+    "help": "Help",
+    "contact": "Email us",
+    "unread": "Notifications, {{count}} unread"
+  },
   "demoNote": "Demo with sample data. Your changes stay on this screen and are not saved.",
   "demo": {
     "title": "Try a demo",

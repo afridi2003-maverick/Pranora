@@ -142,6 +142,28 @@ Today a super admin sees the same Home as an admin.
 | Full audit with filters | Missing | 7 |
 | Maintenance mode, switch features on and off | Missing | 7 |
 
+### After PR 1: where the moved options are
+
+PR 1 removes the ☰ menu. Everything that was in it is still there:
+
+| Option | Now |
+|---|---|
+| Home, Pets, Services, emergency | Bottom bar, on every screen after sign-in |
+| Notifications, with the unread count | Bell in the header of every screen, and Account |
+| My account, language, light and dark theme, sign out | Account |
+| Bookings, reminders, vaccines, offline AI, work roles, terms, privacy | Account |
+| Clinics, map, shop, adoption, shelters, report an animal, AI assistant | Services |
+| Work screens of each role | Account, in a group for each role |
+
+New links in Account: health records, online consultation, call history, shop orders, adoption applications,
+my adoption posts, saved animals, my rescue reports, lost and found, contact email. For work roles also
+schedule, bookings, prescription, clinic details, doctors, doctor profile and adoption review.
+
+Visitors have no bottom bar. On the sign-in, sign-up, terms and privacy screens they have emergency help,
+language and theme in the header. The welcome screen keeps its emergency steps, language, terms and
+privacy. During maintenance, or when a feature is switched off on the website, the app
+shows a closed message and hides links to that feature in Account, Services and the owner's Home.
+
 ## 2. What I found that is wrong today
 
 1. **The voice button in the AI chat makes up a question.** It does not listen. It picks a sample sentence

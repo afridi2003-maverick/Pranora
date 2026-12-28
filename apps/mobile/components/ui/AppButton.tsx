@@ -95,6 +95,7 @@ export function AppButton({
             style={{
               color: textMap[variant],
               fontSize: 15,
+              lineHeight: 23,
               fontWeight: '600',
               textAlign: 'center',
             }}

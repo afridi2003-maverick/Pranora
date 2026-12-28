@@ -34,6 +34,7 @@ export const SCREEN_TITLES: Record<string, { bn: string; en: string }> = {
   'clinics/suggest': { bn: 'নতুন ক্লিনিক জানান', en: 'Suggest a Clinic' },
   'emergency': { bn: 'জরুরি সেবা', en: 'Emergency' },
   'invoices/[id]': { bn: 'চালান', en: 'Invoice' },
+  'me': { bn: 'অ্যাকাউন্ট', en: 'Account' },
   'map': { bn: 'কাছের ক্লিনিক', en: 'Nearby Clinics' },
   'medical': { bn: 'মেডিকেল রেকর্ড', en: 'Medical Records' },
   'notifications': { bn: 'বিজ্ঞপ্তি', en: 'Notifications' },
