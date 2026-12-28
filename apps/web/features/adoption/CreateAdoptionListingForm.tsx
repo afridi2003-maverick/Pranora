@@ -11,10 +11,10 @@ import {
   Check,
   Syringe,
   Scissors,
-  X,
 } from '@pranora/ui';
 import type { CreateListingPayload, EligiblePetItem } from '@pranora/api';
 import type { SpeciesType, PetGender } from '@pranora/types';
+import { PhotoField } from '../provider/PhotoField';
 import { districtOptions, DHAKA_DISTRICT_ID } from '../../lib/districts';
 
 interface CreateAdoptionListingFormProps {
@@ -50,7 +50,7 @@ export function CreateAdoptionListingForm({
   const [isVaccinated, setIsVaccinated] = useState(false);
   const [isNeutered, setIsNeutered] = useState(false);
   const [photos, setPhotos] = useState<string[]>([]);
-  const [isStrippingExif, setIsStrippingExif] = useState(false);
+  const [isReadingPhotos, setIsReadingPhotos] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [statusMessage, setStatusMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
@@ -82,42 +82,6 @@ export function CreateAdoptionListingForm({
     if (!titleBn || titleBn === suggested.bn) setTitleBn(next.bn);
     if (!titleEn || titleEn === suggested.en) setTitleEn(next.en);
     setSuggested(next);
-  };
-
-  // Canvas-based on-device EXIF stripper for privacy
-  const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = e.target.files;
-    if (!files || files.length === 0) return;
-
-    setIsStrippingExif(true);
-
-    Array.from(files).forEach((file) => {
-      const reader = new FileReader();
-      reader.onload = (loadEvent) => {
-        const img = new Image();
-        img.onload = () => {
-          const canvas = document.createElement('canvas');
-          canvas.width = img.width;
-          canvas.height = img.height;
-          const ctx = canvas.getContext('2d');
-          if (ctx) {
-            ctx.drawImage(img, 0, 0);
-            // Export pure image pixels without EXIF metadata
-            const cleanDataUrl = canvas.toDataURL('image/jpeg', 0.85);
-            setPhotos((prev) => [...prev, cleanDataUrl]);
-          }
-          setIsStrippingExif(false);
-        };
-        img.src = loadEvent.target?.result as string;
-      };
-      reader.readAsDataURL(file);
-    });
-
-    e.target.value = '';
-  };
-
-  const handleRemovePhoto = (index: number) => {
-    setPhotos((prev) => prev.filter((_, i) => i !== index));
   };
 
   const handleSubmit = async (targetStatus: 'available' | 'draft') => {
@@ -422,47 +386,21 @@ export function CreateAdoptionListingForm({
       {/* 5. Step 4: Photos with EXIF Stripping */}
       <Card className="p-6 bg-app-card border-stroke-subtle shadow-sm space-y-4">
         <div>
-          <h2 className="text-lg font-bold text-content-primary">
-            {isBangla ? '৪. ছবি (EXIF ডাটা স্বয়ংক্রিয়ভাবে অপসারিত)' : '4. Photos (EXIF Stripped)'}
-          </h2>
+          <h2 className="text-lg font-bold text-content-primary">{isBangla ? '৪. ছবি' : '4. Photos'}</h2>
           <p className="text-xs text-content-secondary">
             {isBangla
-              ? 'ক্যানভাস প্রক্রিয়াকরণের মাধ্যমে ডিভাইসেই ছবির জিপিএস ও মেটাডাটা মুছে ফেলা হয়।'
-              : 'GPS coordinates and device metadata are stripped on-device via Canvas before upload.'}
+              ? 'ছবির ভেতরের অবস্থান ও ডিভাইসের তথ্য স্বয়ংক্রিয়ভাবে মুছে ফেলা হয়।'
+              : 'Location and device details inside the photos are removed automatically.'}
           </p>
         </div>
 
-        <div className="flex flex-wrap gap-3">
-          {photos.map((src, idx) => (
-            <div key={idx} className="relative w-24 h-24 rounded-lg overflow-hidden border border-stroke-subtle">
-              <img src={src} alt="Pet photo" className="w-full h-full object-cover" />
-              <button
-                type="button"
-                onClick={() => handleRemovePhoto(idx)}
-                      aria-label={isBangla ? 'ছবি সরান' : 'Remove photo'}
-                className="absolute top-1 right-1 bg-black/70 hover:bg-black text-white rounded-full w-5 h-5 flex items-center justify-center text-xs"
-              >
-                <X className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" />
-              </button>
-            </div>
-          ))}
-
-          <label className="w-24 h-24 flex flex-col items-center justify-center border-2 border-dashed border-stroke-subtle rounded-lg cursor-pointer hover:border-stroke-active text-content-secondary hover:text-accent">
-            <span className="text-2xl">+</span>
-            <span className="text-[10px] mt-1 font-semibold">
-              {isStrippingExif
-                ? isBangla ? 'প্রসেসিং...' : 'Stripping...'
-                : isBangla ? 'ছবি যোগ করুন' : 'Add Photo'}
-            </span>
-            <input
-              type="file"
-              accept="image/*"
-              multiple
-              onChange={handlePhotoUpload}
-              className="hidden"
-            />
-          </label>
-        </div>
+        <PhotoField
+          label={isBangla ? 'ছবি যোগ করুন (সর্বোচ্চ ১০টি)' : 'Add photos (max 10)'}
+          photos={photos}
+          max={MAX_PHOTOS}
+          onChange={setPhotos}
+          onReading={setIsReadingPhotos}
+        />
       </Card>
 
       {/* Status Feedback */}
@@ -489,7 +427,7 @@ export function CreateAdoptionListingForm({
         <Button
           variant="secondary"
           onClick={() => handleSubmit('draft')}
-          disabled={isSubmitting || !isApprovedLister}
+          disabled={isSubmitting || isReadingPhotos || !isApprovedLister}
         >
           {isBangla ? 'খসড়া সংরক্ষণ করুন' : 'Save as Draft'}
         </Button>
@@ -497,7 +435,7 @@ export function CreateAdoptionListingForm({
         <Button
           variant="primary"
           onClick={() => handleSubmit('available')}
-          disabled={isSubmitting || !isApprovedLister}
+          disabled={isSubmitting || isReadingPhotos || !isApprovedLister}
         >
           {isSubmitting
             ? isBangla ? 'প্রকাশ করা হচ্ছে...' : 'Publishing...'
