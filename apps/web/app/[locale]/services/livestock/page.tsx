@@ -118,7 +118,7 @@ function LivestockServicesPageDemo() {
         phone,
       });
       setSubmittedCall(res);
-    } catch (err: any) {
+    } catch (err) {
       console.error('Request failed', err);
       setErrorMsg(t('common:load.actionFailed'));
     } finally {
@@ -303,7 +303,7 @@ function LivestockServicesPageDemo() {
               </label>
               <select id="livestock-2"
                 value={species}
-                onChange={(e) => setSpecies(e.target.value as any)}
+                onChange={(e) => setSpecies(e.target.value as LivestockSpecies)}
                 className="w-full border border-stroke-subtle rounded-lg px-3 py-2 text-sm text-content-primary focus:outline-none focus:ring-2 focus:ring-stroke-focus"
               >
                 <option value="cow">{isBangla ? 'গরু' : 'Cattle / Cow'}</option>
@@ -322,7 +322,7 @@ function LivestockServicesPageDemo() {
               </label>
               <select id="livestock-3"
                 value={serviceType}
-                onChange={(e) => setServiceType(e.target.value as any)}
+                onChange={(e) => setServiceType(e.target.value as typeof serviceType)}
                 className="w-full border border-stroke-subtle rounded-lg px-3 py-2 text-sm text-content-primary focus:outline-none focus:ring-2 focus:ring-stroke-focus"
               >
                 <option value="disease_treatment">{isBangla ? 'রোগের জরুরি চিকিৎসা' : 'Disease Treatment'}</option>

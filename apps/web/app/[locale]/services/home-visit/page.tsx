@@ -118,7 +118,7 @@ function HomeVisitPageDemo() {
         paymentMethod,
       });
       setSubmittedBooking(res);
-    } catch (err: any) {
+    } catch (err) {
       console.error('Request failed', err);
       setErrorMsg(t('common:load.actionFailed'));
     } finally {
@@ -326,7 +326,7 @@ function HomeVisitPageDemo() {
               <select id="home-visit-3"
                 className="w-full border border-stroke-subtle rounded-lg px-3 py-2 text-content-primary focus:outline-none focus:ring-2 focus:ring-stroke-focus"
                 value={petSpecies}
-                onChange={(e) => setPetSpecies(e.target.value as any)}
+                onChange={(e) => setPetSpecies(e.target.value as typeof petSpecies)}
               >
                 <option value="dog">{isBangla ? 'কুকুর' : 'Dog'}</option>
                 <option value="cat">{isBangla ? 'বিড়াল' : 'Cat'}</option>
@@ -381,11 +381,11 @@ function HomeVisitPageDemo() {
                 {isBangla ? 'সময় নির্ধারণ করুন *' : 'Pick Time Window *'}
               </label>
               <div className="flex flex-col gap-2">
-                {[
+                {([
                   { id: 'morning', labelBn: 'সকাল ১০টা – দুপুর ১টা', labelEn: 'Morning (10:00 AM – 1:00 PM)' },
                   { id: 'afternoon', labelBn: 'দুপুর ২টা – বিকাল ৫টা', labelEn: 'Afternoon (2:00 PM – 5:00 PM)' },
                   { id: 'evening', labelBn: 'সন্ধ্যা ৬টা – রাত ৯টা', labelEn: 'Evening (6:00 PM – 9:00 PM)' },
-                ].map((s) => (
+                ] as const).map((s) => (
                   <label
                     key={s.id}
                     className={`flex items-center gap-3 p-2.5 rounded-lg border cursor-pointer transition-colors ${
@@ -396,7 +396,7 @@ function HomeVisitPageDemo() {
                       type="radio"
                       name="slot"
                       checked={timeSlot === s.id}
-                      onChange={() => setTimeSlot(s.id as any)}
+                      onChange={() => setTimeSlot(s.id)}
                       className="text-accent focus:ring-stroke-focus"
                     />
                     <span className="text-sm text-content-primary">
@@ -437,7 +437,7 @@ function HomeVisitPageDemo() {
               <select id="home-visit-7"
                 className="w-full border border-stroke-subtle rounded-lg px-3 py-2 text-content-primary focus:outline-none focus:ring-2 focus:ring-stroke-focus"
                 value={paymentMethod}
-                onChange={(e) => setPaymentMethod(e.target.value as any)}
+                onChange={(e) => setPaymentMethod(e.target.value as typeof paymentMethod)}
               >
                 <option value="cash">{isBangla ? 'ক্যাশ অন ভিজিট (ডাক্তারকে সরাসরি)' : 'Cash on Visit'}</option>
                 <option value="sslcommerz">{isBangla ? 'অনলাইন পেমেন্ট (SSLCommerz)' : 'Online Payment (SSLCommerz)'}</option>
