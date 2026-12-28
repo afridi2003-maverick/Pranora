@@ -23,6 +23,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const SUITES = [
   { name: 'Critical flows', folder: 'tests/e2e' },
   { name: 'Web helpers', folder: 'apps/web/lib' },
+  { name: 'Form rules', folder: 'packages/validation/src' },
 ];
 
 interface Result {
