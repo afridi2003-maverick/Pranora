@@ -332,3 +332,31 @@ All bug fixes from [bug_report_by_Brehat.md](./bug_report_by_Brehat.md) are trac
 - What I changed: A month counts once its day has come, by the calendar in Dhaka.
 - How I verified: `tests/e2e/pet-age.e2e.test.ts`
 - Date: 2026-12-28
+
+### Say today and tomorrow by the calendar in reminders
+- Files changed: `packages/i18n/src/formatters.ts` and the reminder screens of the web and the app
+- What was wrong: Started days were counted, so a reminder for tonight said "Tomorrow", and on the web one from last night said "Today".
+- What I changed: Days on the calendar in Dhaka are counted.
+- How I verified: `tests/e2e/reminder-days.e2e.test.ts`
+- Date: 2026-12-28
+
+### Read typed reminder times as Dhaka time
+- Files changed: `packages/i18n/src/formatters.ts` and the reminder screens of the web and the app
+- What was wrong: A typed time was read in the time zone of the device but shown in Dhaka time, and the app refused Bangla digits.
+- What I changed: Typed times are Dhaka times and may use Bangla digits.
+- How I verified: `tests/e2e/reminder-days.e2e.test.ts`
+- Date: 2026-12-28
+
+### Name the days in the booking form by the calendar in Dhaka
+- Files changed: `apps/web/lib/booking.ts`, `apps/web/features/booking/BookingFlow.tsx`
+- What was wrong: The date was from Dhaka but its number and weekday from the device, so abroad a button could name one day and book another.
+- What I changed: All three come from the date in Dhaka.
+- How I verified: `apps/web/lib/__tests__/booking-time.test.ts`, in three time zones.
+- Date: 2026-12-28
+
+### Keep long lists in a fixed order from page to page
+- Files changed: The admin content, users and audit routes, `listAuditLogs` and `getCallHistory`
+- What was wrong: Rows made at the same moment, such as the entries of one change in the audit log, had no fixed order, so the next page could repeat or skip some.
+- What I changed: The id decides between rows with the same time.
+- How I verified: Types, lint and the existing tests. The queries were not run against a database.
+- Date: 2026-12-28

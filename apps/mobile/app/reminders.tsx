@@ -16,7 +16,7 @@ import {
   TextInput,
   ScrollView,
 } from '../features/theme/primitives';
-import { formatDateTime, formatNumber, useLocale } from '@pranora/i18n';
+import { dhakaDaysUntil, formatDateTime, formatNumber, readDhakaTime, toAsciiDigits, useLocale } from '@pranora/i18n';
 import {
   createReminder,
   deleteReminder,
@@ -47,12 +47,6 @@ const TYPE_ICONS: ReminderTypeIconMap = {
   custom:    '🔔',
 };
 
-// ── Helpers ───────────────────────────────────────────────────────────────────
-
-function daysUntil(iso: string): number {
-  return Math.ceil((new Date(iso).getTime() - Date.now()) / (1000 * 60 * 60 * 24));
-}
-
 // ── Add Reminder Bottom Sheet ─────────────────────────────────────────────────
 
 interface AddReminderSheetProps {
@@ -82,13 +76,13 @@ function AddReminderSheet({ pets, visible, onClose, onAdd, t }: AddReminderSheet
 
   async function handleAdd() {
     if (isSaving) return;
-    const remindAt = new Date(`${date.trim()}T${time.trim()}`);
-    const days = repeat ? Number(repeatDays) : null;
+    const remindAt = readDhakaTime(`${date.trim()}T${time.trim()}`);
+    const days = repeat ? Number(toAsciiDigits(repeatDays.trim())) : null;
     if (!title.trim() || !date.trim() || !time.trim()) {
       Alert.alert(t('health:reminders.form.missing'));
       return;
     }
-    if (Number.isNaN(remindAt.getTime()) || remindAt.getTime() <= Date.now()) {
+    if (!remindAt || remindAt.getTime() <= Date.now()) {
       Alert.alert(t('health:reminders.form.invalid_date'));
       return;
     }
@@ -238,7 +232,7 @@ interface ReminderRowProps {
 
 function ReminderRow({ item, petName: name, t, onDone, onDelete }: ReminderRowProps) {
   const { locale, isBangla } = useLocale();
-  const days = daysUntil(item.remindAt);
+  const days = dhakaDaysUntil(item.remindAt);
   const urgent = days <= 1;
   const isOverdue = new Date(item.remindAt).getTime() < Date.now();
 

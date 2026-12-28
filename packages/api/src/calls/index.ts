@@ -246,6 +246,7 @@ export async function getCallHistory(
            vet:vets(full_name_bn, full_name_en), pet:pets(name))`
       )
       .order('created_at', { ascending: false })
+      .order('id')
       .range(parsed.offset, parsed.offset + parsed.limit - 1);
 
     if (parsed.call_type) query = query.eq('call_type', parsed.call_type);

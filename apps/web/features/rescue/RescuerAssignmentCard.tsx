@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { useLocale } from '@pranora/i18n';
+import { formatDateTime, useLocale } from '@pranora/i18n';
 import {
   Card,
   Button,
@@ -164,7 +164,7 @@ export function RescuerAssignmentCard({
 
           <p className="text-[11px] text-content-secondary">
             {isBangla ? 'প্রস্তাবনার সময়: ' : 'Offered At: '}
-            {new Date(assignment.created_at).toLocaleString(isBangla ? 'bn-BD' : 'en-US')}
+            {formatDateTime(assignment.created_at, isBangla ? 'bn' : 'en')}
           </p>
         </div>
       </div>
