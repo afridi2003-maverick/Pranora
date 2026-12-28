@@ -28,7 +28,7 @@ description: Which tests exist in Pranora, which ones to run for a given change,
 | Anything in `packages/` | `pnpm typecheck` |
 | SQL | `supabase test db` |
 
-Before a pull request: `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm --filter web build`. Lint has 0 errors and about 60 old warnings; add none.
+Before a pull request: `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm --filter web build`. Lint has 0 errors and 0 warnings; keep it that way.
 
 ## Writing a test
 
