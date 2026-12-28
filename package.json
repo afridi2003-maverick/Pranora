@@ -12,13 +12,14 @@
     "typecheck": "turbo typecheck",
     "test": "node --experimental-strip-types tests/e2e/runner.ts",
     "test:e2e": "node --experimental-strip-types tests/e2e/runner.ts",
+    "test:browser": "node --experimental-strip-types tests/browser/runner.ts",
     "clean": "turbo clean",
     "db:types": "supabase gen types typescript --local > packages/types/src/database.types.ts"
   },
   "devDependencies": {
-    "turbo": "^2.4.4",
+    "playwright-core": "1.66.1",
     "prettier": "^3.5.0",
+    "turbo": "^2.4.4",
     "typescript": "^5.8.0"
   }
 }
-
