@@ -91,6 +91,15 @@ export default function AdoptionScreen() {
 
           {canList && (
             <TouchableOpacity
+              onPress={() => router.push('/adoption/mine' as never)}
+              className="bg-emerald-100 px-3 py-3 rounded-lg border border-emerald-300"
+            >
+              <Text className="text-emerald-900 text-xs font-bold">{t('dash-consumer:links.listings')}</Text>
+            </TouchableOpacity>
+          )}
+
+          {canList && (
+            <TouchableOpacity
               onPress={() => router.push('/adoption/review')}
               className="bg-emerald-100 px-3 py-3 rounded-lg border border-emerald-300"
             >

@@ -25,6 +25,7 @@ import {
   MapPin,
   type LucideIcon,
 } from '@pranora/ui';
+import { isPageOpen, useAppSettings } from '../hooks/useAppSettings';
 import { useServiceStack } from '../hooks/useServiceStack';
 
 type GroupTone = 'health' | 'care' | 'community' | 'shopping';
@@ -303,6 +304,11 @@ export function ServicesSection() {
   const { isAuthenticated } = useSession();
   const listRef = useRef<HTMLDivElement>(null);
   useServiceStack(listRef);
+  const { feature_flags: flags } = useAppSettings('home');
+  const groups = SERVICE_GROUPS.map((group) => ({
+    ...group,
+    items: group.items.filter((item) => isPageOpen(item.href, flags)),
+  }));
 
   return (
     <section
@@ -336,7 +342,7 @@ export function ServicesSection() {
 
       {/* Checkerboard cards: on wide screens each one pins and the next slides over it */}
       <div ref={listRef} className="space-y-3">
-        {SERVICE_GROUPS.map((group, rowIndex) => {
+        {groups.map((group, rowIndex) => {
           const isEvenRow = rowIndex % 2 === 0;
           const HeroIcon = group.heroIcon;
 

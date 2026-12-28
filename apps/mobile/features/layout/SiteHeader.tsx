@@ -29,6 +29,7 @@ const VISITOR_LINKS = [
 ];
 
 const EXTRA_LINKS = [
+  { route: '/account', bn: 'আমার অ্যাকাউন্ট', en: 'My Account' },
   { route: '/bookings', bn: 'আমার বুকিং', en: 'My Bookings' },
   { route: '/reminders', bn: 'রিমাইন্ডার', en: 'Reminders' },
   { route: '/vaccination', bn: 'টিকা ও স্বাস্থ্য', en: 'Vaccines & Health' },

@@ -1,6 +1,8 @@
 {
   "title": "My dashboard",
   "links": {
+    "account": "My account",
+    "listings": "My adoption posts",
     "pets": "My pets",
     "bookings": "My bookings",
     "reminders": "Reminders",
@@ -85,5 +87,28 @@
       "duplicate": "Already reported"
     }
   },
-  "subtitle": "Your animals, bookings and orders in one place."
+  "subtitle": "Your animals, bookings and orders in one place.",
+  "account": {
+    "title": "My account",
+    "text": "Your name and phone go to clinics and shops when you book or order.",
+    "name": "Full name",
+    "phone": "Mobile number",
+    "email": "Email",
+    "emailNote": "Your email is used to sign in and cannot be changed here.",
+    "district": "District",
+    "noDistrict": "Not set",
+    "photo": "Your photo",
+    "sms": "Send me SMS about my bookings",
+    "save": "Save",
+    "saving": "Saving…",
+    "saved": "Your account is saved.",
+    "failed": "Your account was not saved. Please try again.",
+    "phoneLocked": "This number was confirmed by code, so it cannot be changed here.",
+    "phoneTaken": "Another account already uses this number.",
+    "errors": {
+      "full_name": "Write a name of 2 to 100 letters.",
+      "phone": "Write a Bangladeshi mobile number, like 01712345678.",
+      "avatar_url": "Use a JPG, PNG or WebP photo."
+    }
+  }
 }

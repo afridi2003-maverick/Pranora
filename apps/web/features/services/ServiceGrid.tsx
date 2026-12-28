@@ -24,6 +24,7 @@ import {
   type LucideIcon,
 } from '@pranora/ui';
 import { listServiceCategories } from '@pranora/api';
+import { isPageOpen, useAppSettings } from '../../hooks/useAppSettings';
 import { useSession } from '../../hooks/useSession';
 import { useTileMotion } from './useTileMotion';
 
@@ -84,7 +85,9 @@ const TILE_WIDTH =
 export function ServiceGrid() {
   const { t, locale } = useLocale();
   const { supabase, isConfigured } = useSession();
-  const [categories, setCategories] = useState<CategoryItem[]>(CATEGORIES);
+  const [listed, setCategories] = useState<CategoryItem[]>(CATEGORIES);
+  const { feature_flags: flags } = useAppSettings('services');
+  const categories = listed.filter((c) => !c.navigateTo || isPageOpen(c.navigateTo, flags));
   const gridRef = useRef<HTMLDivElement>(null);
   useTileMotion(gridRef, categories.length);
 

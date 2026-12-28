@@ -3,6 +3,7 @@
   "subtitle": "Start with the work waiting for you.",
   "adminTargetNote": "This person is an admin. Only a super admin can suspend, remove or delete them.",
   "nav": {
+    "articles": "Health tips",
     "users": "Users",
     "content": "Content",
     "moderation": "Moderation",
@@ -162,7 +163,12 @@
         "CONTENT_REJECT": "Content rejected",
         "CONTENT_HIDE": "Content hidden",
         "CONTENT_UNHIDE": "Content shown again",
-        "CONTENT_DELETE": "Content deleted"
+        "CONTENT_DELETE": "Content deleted",
+        "ARTICLE_ADD": "Article added",
+        "ARTICLE_EDIT": "Article changed",
+        "ARTICLE_PUBLISH": "Article published",
+        "ARTICLE_UNPUBLISH": "Article hidden",
+        "ARTICLE_DELETE": "Article deleted"
       },
       "tables": {
         "user_roles": "Roles",
@@ -179,7 +185,9 @@
         "adoption_listings": "Adoption listings",
         "adoption_applications": "Adoption applications",
         "reviews": "Reviews",
-        "notifications": "Notifications"
+        "notifications": "Notifications",
+        "articles": "Health tips",
+        "clinic_suggestions": "Suggested clinics"
       }
     }
   },
@@ -204,5 +212,47 @@
     "dismissed": "Dismissed",
     "warning_issued": "Warned",
     "clinic_updated": "Clinic details corrected"
-  }
+  },
+  "articles": {
+    "title": "Health tips",
+    "text": "Write, edit and publish the articles on the Tips page.",
+    "new": "New article",
+    "edit": "Edit",
+    "empty": "No articles yet.",
+    "published": "Published",
+    "draft": "Not published",
+    "publish": "Publish",
+    "unpublish": "Unpublish",
+    "delete": "Delete",
+    "deleteTitle": "Delete this article?",
+    "deleteText": "It will be deleted permanently. To only hide it, unpublish it.",
+    "titleBn": "Title (Bangla)",
+    "titleEn": "Title (English)",
+    "slug": "Web address (small English letters, numbers and dashes)",
+    "slugTaken": "Another article already uses this web address.",
+    "excerptBn": "Short summary (Bangla)",
+    "excerptEn": "Short summary (English)",
+    "bodyBn": "Article (Bangla)",
+    "bodyEn": "Article (English)",
+    "category": "Category",
+    "minutes": "Reading time (minutes)",
+    "cover": "Cover photo address (https, optional)",
+    "featured": "Show at the top",
+    "save": "Save",
+    "saved": "The article is saved.",
+    "failed": "That was not saved. Please try again.",
+    "back": "Back to the list",
+    "errors": {
+      "title_bn": "Write a title of up to 200 letters.",
+      "title_en": "Write a title of up to 200 letters.",
+      "slug": "Use 3 to 100 small English letters, numbers and dashes.",
+      "excerpt_bn": "Use at most 500 letters.",
+      "excerpt_en": "Use at most 500 letters.",
+      "body_bn": "Write the article, up to 50,000 letters.",
+      "body_en": "Write the article, up to 50,000 letters.",
+      "read_time_minutes": "Write whole minutes from 1 to 60.",
+      "cover_url": "Write an address that starts with https://"
+    }
+  },
+  "suggestions": "Suggested clinics"
 }

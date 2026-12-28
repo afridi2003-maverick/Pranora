@@ -37,6 +37,12 @@ export function featureForPath(path: string): FeatureFlag | null {
   return FEATURE_PATHS.find(([p]) => path === p || path.startsWith(`${p}/`))?.[1] ?? null;
 }
 
+/** False for a page whose switch is off, so links to it can be left out. */
+export function isPageOpen(path: string, flags: FeatureFlags): boolean {
+  const feature = featureForPath(path);
+  return !feature || flags[feature];
+}
+
 /** The admin's maintenance and feature switches, read again whenever `refreshKey` changes. */
 export function useAppSettings(refreshKey: string): AppSettings {
   const [settings, setSettings] = useState(DEFAULTS);

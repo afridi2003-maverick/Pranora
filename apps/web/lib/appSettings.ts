@@ -16,7 +16,8 @@ export const DEFAULT_FEATURE_FLAGS = {
   adoption: true,
   rescue: true,
   online_consult: true,
-  pet_taxi: true,
+  // Off until someone receives the requests
+  pet_taxi: false,
   training: true,
   sitting: true,
   new_registrations: true,

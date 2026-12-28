@@ -20,6 +20,7 @@ import {
 } from '@pranora/api';
 import { BookSittingModal } from './BookSittingModal';
 import { SittingBookings } from './SittingBookings';
+import { WorkerJobsLink } from './WorkerJobsLink';
 import { useLiveData } from '../../hooks/useLiveData';
 import { LoadGate } from '../../components/LoadGate';
 import { pickLanguage } from '../../lib/bilingual';
@@ -107,6 +108,7 @@ export function SittingList() {
             </button>
           </div>
         </div>
+        <WorkerJobsLink />
       </div>
 
       {activeTab === 'myBookings' ? (

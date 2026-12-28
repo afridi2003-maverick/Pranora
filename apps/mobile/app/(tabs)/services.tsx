@@ -197,8 +197,8 @@ const SERVICE_CATEGORIES: ServiceCategoryGroup[] = [
   },
   {
     id: 'shopping',
-    headingBn: 'শপিং ও পরিবহন',
-    headingEn: 'Shopping & Transport',
+    headingBn: 'শপিং',
+    headingEn: 'Shopping',
     items: [
       {
         id: 'pet-shop',
@@ -208,15 +208,6 @@ const SERVICE_CATEGORIES: ServiceCategoryGroup[] = [
         titleEn: 'Pet Shop',
         subtitleBn: 'খাবার, ওষুধ ও এক্সেসরিজ',
         subtitleEn: 'Food, medicine & accessories',
-      },
-      {
-        id: 'pet-taxi',
-        route: '/pet-taxi',
-        icon: 'map-pin',
-        titleBn: 'পেট ট্যাক্সি',
-        titleEn: 'Pet Taxi',
-        subtitleBn: 'ক্লিনিক বা বাসায় নিরাপদ যাতায়াত',
-        subtitleEn: 'Safe pet transport to clinics',
       },
     ],
   },

@@ -1,5 +1,6 @@
-import { PetTaxiScreen } from '../features/services';
+import { Redirect } from 'expo-router';
 
+/** Pet taxi is closed until someone receives the requests. PetTaxiScreen is kept for then. */
 export default function PetTaxiRoute() {
-  return <PetTaxiScreen />;
+  return <Redirect href="/services" />;
 }

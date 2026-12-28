@@ -11,6 +11,8 @@ import type {
   RefundRequestItem,
   UrgentRescueReportItem,
 } from '@pranora/api';
+import { MOCK_ARTICLES } from '@pranora/api';
+import type { Article } from '@pranora/validation';
 import type { AdminRole } from './adminRoles';
 import { DEFAULT_FEATURE_FLAGS, DEFAULT_MAINTENANCE } from './appSettings';
 
@@ -260,7 +262,17 @@ function createState(bn: boolean) {
     refunds,
     payouts,
     audit,
+    articles: MOCK_ARTICLES.slice(0, 3).map((article) => ({ ...article })) as Article[],
     content: {
+      suggestions: [
+        {
+          id: 'demo-suggestion-1',
+          status: 'draft',
+          name: 'Demo Animal Clinic',
+          address: 'Road 0, Mirpur, Dhaka',
+          phone: phone(9),
+        },
+      ],
       adoption: [
         {
           id: 'demo-adoption-1',
@@ -386,6 +398,8 @@ interface DemoBody extends Partial<DemoUser> {
   type?: string;
   key?: string;
   value?: DemoState['settings'][number]['value'];
+  published?: boolean;
+  article?: Article;
 }
 
 function changeAdmin(state: DemoState, body: DemoBody) {
@@ -427,8 +441,18 @@ function answer(url: URL, method: string, body: DemoBody): unknown {
     const type = (body.type ?? params.get('type')) as string;
     const rows = state.content[type] ?? [];
     if (method === 'GET') return { items: pageOf(rows, params), total: rows.length };
-    const approved = { adoption: 'available', rescue: 'under_review', providers: 'verified' }[type];
-    const denied = { adoption: 'removed', rescue: 'rejected', providers: 'rejected' }[type];
+    const approved = {
+      adoption: 'available',
+      rescue: 'under_review',
+      providers: 'verified',
+      suggestions: 'verified',
+    }[type];
+    const denied = {
+      adoption: 'removed',
+      rescue: 'rejected',
+      providers: 'rejected',
+      suggestions: 'rejected',
+    }[type];
     updateDemoRow(
       rows,
       (body.id ?? params.get('id'))!,
@@ -441,6 +465,23 @@ function answer(url: URL, method: string, body: DemoBody): unknown {
                 body.action === 'approve' ? approved : denied,
             }
     );
+    return {};
+  }
+
+  if (area === 'admin' && page === 'articles') {
+    const id = (body.id ?? params.get('id'))!;
+    if (method === 'GET') {
+      return { items: pageOf(state.articles, params), total: state.articles.length };
+    }
+    if (method === 'DELETE') updateDemoRow(state.articles, id, null);
+    else if (method === 'PATCH') {
+      const published_at = body.published ? new Date().toISOString() : null;
+      updateDemoRow(state.articles, id, { published_at });
+    } else if (id) updateDemoRow(state.articles, id, body.article!);
+    else {
+      const article = { ...body.article!, id: `demo-article-${Date.now()}`, published_at: null };
+      state.articles.unshift(article);
+    }
     return {};
   }
 

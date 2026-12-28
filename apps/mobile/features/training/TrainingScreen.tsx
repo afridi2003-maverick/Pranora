@@ -16,6 +16,8 @@ import {
   createTrainingBooking,
   cancelTrainingBooking,
 } from '@pranora/api';
+import { useSession } from '../../hooks/useSession';
+import { WorkerJobsButton } from '../sitting/WorkerJobsButton';
 
 const SPECIALTIES: Array<{ id: TrainingPackageType | 'all'; en: string; bn: string }> = [
   { id: 'all', en: 'All', bn: 'সব' },
@@ -26,7 +28,8 @@ const SPECIALTIES: Array<{ id: TrainingPackageType | 'all'; en: string; bn: stri
 ];
 
 export function TrainingScreen() {
-  const { isBangla } = useLocale();
+  const { t, isBangla } = useLocale();
+  const { supabase } = useSession();
 
   const [activeTab, setActiveTab] = useState<'trainers' | 'myBookings'>('trainers');
   const [packages, setPackages] = useState<TrainingPackage[]>([]);
@@ -53,16 +56,18 @@ export function TrainingScreen() {
     setIsLoading(true);
     try {
       const [pkgList, trainerList, bookingList] = await Promise.all([
-        listTrainingPackages(null),
-        listTrainers(null, {
+        listTrainingPackages(supabase),
+        listTrainers(supabase, {
           specialty: selectedSpecialty === 'all' ? undefined : selectedSpecialty,
           search: searchQuery.trim() || undefined,
         }),
-        listMyTrainingBookings(null),
+        listMyTrainingBookings(supabase),
       ]);
       setPackages(pkgList);
       setTrainers(trainerList);
       setBookings(bookingList);
+    } catch {
+      Alert.alert(t('common:load.failed'));
     } finally {
       setIsLoading(false);
     }
@@ -70,7 +75,7 @@ export function TrainingScreen() {
 
   useEffect(() => {
     loadData();
-  }, [selectedSpecialty, searchQuery]);
+  }, [supabase, selectedSpecialty, searchQuery]);
 
   const handleOpenBooking = (trainer: TrainerProfile) => {
     setBookingTrainer(trainer);
@@ -95,7 +100,7 @@ export function TrainingScreen() {
 
     setIsSubmitting(true);
     try {
-      const res = await createTrainingBooking(null, {
+      const res = await createTrainingBooking(supabase, {
         trainer_id: bookingTrainer.id,
         package_type: packageType,
         booking_mode: bookingMode,
@@ -108,7 +113,7 @@ export function TrainingScreen() {
       });
 
       if (res.error || !res.booking) {
-        Alert.alert('Error', res.error ?? 'Failed to create booking');
+        Alert.alert(t('common:load.actionFailed'));
         return;
       }
 
@@ -116,8 +121,8 @@ export function TrainingScreen() {
       setActiveTab('myBookings');
       await loadData();
       Alert.alert(
-        isBangla ? 'সফল!' : 'Confirmed!',
-        isBangla ? 'ট্রেনিং বুকিং নিশ্চিত হয়েছে।' : 'Training booking confirmed!'
+        isBangla ? 'সফল!' : 'Sent!',
+        isBangla ? 'বুকিংয়ের অনুরোধ ট্রেইনারের কাছে গেছে।' : 'Your booking request went to the trainer.'
       );
     } finally {
       setIsSubmitting(false);
@@ -125,7 +130,8 @@ export function TrainingScreen() {
   };
 
   const handleCancelBooking = async (id: string) => {
-    await cancelTrainingBooking(null, id);
+    const res = await cancelTrainingBooking(supabase, id);
+    if (!res.success) Alert.alert(t('common:load.actionFailed'));
     await loadData();
   };
 
@@ -160,6 +166,7 @@ export function TrainingScreen() {
             </Text>
           </TouchableOpacity>
         </View>
+        <WorkerJobsButton />
       </View>
 
       <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent}>
@@ -255,8 +262,8 @@ export function TrainingScreen() {
           bookings.map((b) => (
             <View key={b.id} style={styles.card}>
               <View style={styles.cardTop}>
-                <Text style={styles.cardTitle}>{b.package_type}</Text>
-                <Text style={styles.statusTag}>{b.status.toUpperCase()}</Text>
+                <Text style={styles.cardTitle}>{t(`training:specialties.${b.package_type}`)}</Text>
+                <Text style={styles.statusTag}>{t(`sitting:bookings.status.${b.status}`)}</Text>
               </View>
               <Text style={styles.cardMeta}>
                 {b.start_date} · {b.preferred_time} · {b.sessions_completed}/{b.sessions_total}{' '}

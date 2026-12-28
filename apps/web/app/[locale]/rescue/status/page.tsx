@@ -4,7 +4,7 @@ import React, { useCallback } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { useLocale } from '@pranora/i18n';
 import { MyReports } from '../../../../features/dashboard-consumer';
-import { ReportStatusTracker } from '../../../../features/rescue';
+import { ReportSightings, ReportStatusTracker } from '../../../../features/rescue';
 import { getMyReportStatus, type MyReportStatusResponse } from '@pranora/api';
 import { useSession } from '../../../../hooks/useSession';
 import { useLiveData } from '../../../../hooks/useLiveData';
@@ -104,6 +104,9 @@ export default function RescueStatusPage() {
           onSearch={fetchReport}
           onNewReport={() => router.push(`/${locale}/rescue/report`)}
         />
+        {initialReport && (initialReport.kind === 'lost' || initialReport.kind === 'found') && (
+          <ReportSightings reportId={initialReport.reportId} />
+        )}
       </LoadGate>
     </>
   );

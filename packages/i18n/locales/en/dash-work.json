@@ -14,6 +14,7 @@
   "doctor": {
     "title": "Doctor dashboard",
     "links": {
+      "clinicSetup": "Clinic details",
       "bookings": "All appointments",
       "schedule": "Schedule",
       "prescription": "Write a prescription",
@@ -573,5 +574,42 @@
     "all": "All",
     "filter": "Which payouts to show",
     "needBank": "Enter the bank name."
+  },
+  "clinicSetup": {
+    "title": "Clinic details",
+    "text": "Pet owners see this on your clinic page. Only the owner can change it.",
+    "saved": "Saved.",
+    "failed": "That was not saved. Please try again.",
+    "save": "Save",
+    "contact": "Contact",
+    "phone": "Clinic phone",
+    "address": "Address (English)",
+    "addressBn": "Address (Bangla)",
+    "is24h": "Open 24 hours",
+    "emergency": "Takes emergencies",
+    "homeVisit": "Offers home visits",
+    "hours": "Opening hours",
+    "hoursNote": "These hours are shown to pet owners. The times people can book are set on the Schedule page.",
+    "open": "Open",
+    "openTime": "Opens",
+    "closeTime": "Closes",
+    "closedDay": "Closed",
+    "services": "Services and prices",
+    "noServices": "No services added yet.",
+    "service": "Service",
+    "price": "Price (৳)",
+    "duration": "Minutes (optional)",
+    "active": "Offered now",
+    "add": "Add service",
+    "addTitle": "Add a service",
+    "allAdded": "Every service in the list is already added.",
+    "errors": {
+      "phone": "Write a Bangladeshi mobile number, like 01712345678.",
+      "address": "The address needs 5 to 300 letters.",
+      "addressBn": "Use at most 300 letters.",
+      "hours": "{{day}}: closing time must be later than opening time.",
+      "price": "Write a price from 0 to 1,000,000.",
+      "duration": "Write whole minutes from 5 to 600, or leave it empty."
+    }
   }
 }

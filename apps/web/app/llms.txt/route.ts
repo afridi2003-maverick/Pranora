@@ -24,13 +24,12 @@ Anyone can read about the services on the home page (/bn, /en). The pages below 
   - /bn/online-consult | /en/online-consult
 - Pet Shop, Pet Food & Supplies (bKash/Nagad/SSLCommerz + Cash on Delivery):
   - /bn/shop | /en/shop
-- Pet Care Services (Grooming, Boarding, Home Vet Visit, Pet Sitting, Training, Pet Taxi):
+- Pet Care Services (Grooming, Boarding, Home Vet Visit, Pet Sitting, Training):
   - /bn/services/grooming | /en/services/grooming
   - /bn/services/boarding | /en/services/boarding
   - /bn/services/home-visit | /en/services/home-visit
   - /bn/sitting | /en/sitting
   - /bn/training | /en/training
-  - /bn/pet-taxi | /en/pet-taxi
 - Health Records, Vaccination Tracker & Care Tips:
   - /bn/vaccination | /en/vaccination
   - /bn/tips | /en/tips

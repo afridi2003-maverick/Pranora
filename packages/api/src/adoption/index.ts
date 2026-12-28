@@ -1,3 +1,4 @@
+import type { EditAdoptionListingInput } from '@pranora/validation';
 import { storePhotos } from '../photos';
 import type { TypedSupabaseClient } from '../client';
 import type {
@@ -355,6 +356,58 @@ export async function createAdoptionListing(
 
   if (error) throw error;
   return data as unknown as AdoptionListingRow;
+}
+
+/** A post the poster may still change; a reserved, adopted or removed one is closed. */
+export const isEditableListing = (status: AdoptionListingStatus) =>
+  status === 'draft' || status === 'available' || status === 'withdrawn';
+
+/** Changes only the caller's own post, and only while it may still be changed. */
+async function changeMyListing(
+  client: TypedSupabaseClient,
+  userId: string,
+  listingId: string,
+  from: AdoptionListingStatus[],
+  change: Record<string, unknown>
+): Promise<void> {
+  const { data, error } = await (client as any)
+    .from('adoption_listings')
+    .update({ ...change, updated_at: new Date().toISOString() })
+    .eq('id', listingId)
+    .eq('posted_by', userId)
+    .in('status', from)
+    .select('id');
+  if (error) throw error;
+  if (!data?.length) throw new Error('This post can no longer be changed');
+}
+
+export async function editAdoptionListing(
+  client: TypedSupabaseClient,
+  userId: string,
+  listingId: string,
+  input: EditAdoptionListingInput
+): Promise<void> {
+  const photos = await storePhotos(client, input.photos);
+  await changeMyListing(client, userId, listingId, ['draft', 'available', 'withdrawn'], {
+    ...input,
+    photos,
+  });
+}
+
+/** Takes a post down, or publishes a draft or a withdrawn one. */
+export async function setAdoptionListingPublished(
+  client: TypedSupabaseClient,
+  userId: string,
+  listingId: string,
+  published: boolean
+): Promise<void> {
+  await changeMyListing(
+    client,
+    userId,
+    listingId,
+    published ? ['draft', 'withdrawn'] : ['draft', 'available'],
+    { status: published ? 'available' : 'withdrawn' }
+  );
 }
 
 /** Submit an adoption application */
