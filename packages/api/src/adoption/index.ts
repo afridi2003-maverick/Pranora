@@ -1,4 +1,5 @@
 import { storePhotos } from '../photos';
+import { ageInMonths } from './age';
 import type { TypedSupabaseClient } from '../client';
 import type {
   SpeciesType,
@@ -303,20 +304,13 @@ export async function getEligiblePetsForAdoption(
   const activePetIdSet = new Set((activeListings || []).map((l) => l.pet_id));
 
   return pets.map((p) => {
-    let ageMonths: number | null = null;
-    if (p.date_of_birth) {
-      const birth = new Date(p.date_of_birth).getTime();
-      const diffMs = Date.now() - birth;
-      ageMonths = Math.max(0, Math.floor(diffMs / (1000 * 60 * 60 * 24 * 30.4375)));
-    }
-
     return {
       id: p.id,
       name: p.name,
       species: p.species,
       gender: p.gender,
       date_of_birth: p.date_of_birth,
-      age_months: ageMonths,
+      age_months: p.date_of_birth ? ageInMonths(p.date_of_birth) : null,
       photo_url: p.photo_url,
       is_neutered: p.is_neutered,
       has_active_listing: activePetIdSet.has(p.id),
