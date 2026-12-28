@@ -13,6 +13,7 @@ import {
   type ShopAnimal,
 } from '@pranora/validation';
 import { AppBottomSheet, AppButton, AppStateView, AppTextField } from '../../components/ui';
+import { useEmailCode } from '../../lib/useEmailCode';
 import { useTheme } from '../../theme/ThemeProvider';
 import { ChoiceChip } from '../booking/ChoiceChip';
 import { CartView } from './CartView';
@@ -78,12 +79,14 @@ export function ProductList({
   const [typed, setTyped] = useState<CheckoutDetails | null>(null);
   const [placed, setPlaced] = useState<(PlacedOrder & { clientRef: string }) | null>(null);
   const [payFailed, setPayFailed] = useState(false);
+  // Kept here, so closing the sheet does not lose a code that was already sent
+  const emailCode = useEmailCode();
   const [isSending, setIsSending] = useState(false);
   const [error, setError] = useState<string>();
   // Sent again unchanged on a retry, so the same order is never placed twice
   const orderRef = useRef<string | null>(null);
 
-  const details = typed ?? { phone, address: '', notes: '', area: null, name: '', proof: { email: '', code: '', token: '' } };
+  const details = typed ?? { name: '', phone, divisionId: null, districtId: null, address: '', notes: '' };
 
   // Worked out from the products, so it always has the current price and stock
   const cart: CartItem[] = products.flatMap((product) => {
@@ -292,6 +295,7 @@ export function ProductList({
               setStep('cart');
             }}
             isGuest={isGuest}
+            emailCode={emailCode}
             isPaymentOff={isPaymentOff}
             isSending={isSending}
             error={error}
