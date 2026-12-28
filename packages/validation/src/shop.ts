@@ -129,7 +129,8 @@ export type OrderItem = z.infer<typeof OrderItemSchema>;
 export const ShopOrderSchema = z.object({
   id: z.string().uuid(),
   code: z.string(),
-  owner_id: z.string().uuid(),
+  /** Null for an order placed without an account. */
+  owner_id: z.string().uuid().nullable(),
   provider_id: z.string().uuid(),
   address_id: z.string().uuid().nullable().optional(),
   shipping_address: z.string(),

@@ -1361,7 +1361,7 @@ export interface Database {
         Row: {
           id: string;
           code: string;
-          owner_id: string;
+          owner_id: string | null;
           provider_id: string;
           address_id: string | null;
           shipping_address: string;
@@ -1379,7 +1379,7 @@ export interface Database {
         Insert: {
           id?: string;
           code: string;
-          owner_id: string;
+          owner_id: string | null;
           provider_id: string;
           address_id?: string | null;
           shipping_address: string;
@@ -1397,7 +1397,7 @@ export interface Database {
         Update: {
           id?: string;
           code?: string;
-          owner_id?: string;
+          owner_id?: string | null;
           provider_id?: string;
           address_id?: string | null;
           shipping_address?: string;
@@ -1781,6 +1781,28 @@ export interface Database {
           lng: number;
           distance_m: number;
         }[];
+      };
+      create_guest_shop_order: {
+        Args: {
+          p_provider_id: string;
+          p_shipping_address: string;
+          p_phone: string;
+          p_items: unknown;
+          p_delivery_fee: number;
+          p_client_ref: string;
+          p_notes?: string | null;
+        };
+        Returns: {
+          success: boolean;
+          order_id: string;
+          order_code: string;
+          subtotal: number;
+          delivery_fee: number;
+          total: number;
+          payment_method: string;
+          payment_status: string;
+          status: string;
+        };
       };
       create_shop_order: {
         Args: {
