@@ -227,10 +227,11 @@ export function formatDuration(minutes: number, locale: Locale = 'bn'): string {
  * "৬ মাস", "২ বছর ৩ মাস" / "6 months", "2 years 3 months"
  */
 export function formatPetAge(birthDate: Date | string, locale: Locale = 'bn'): string {
-  const birth = typeof birthDate === 'string' ? new Date(birthDate) : birthDate;
-  const now = new Date();
-  const totalMonths =
-    (now.getFullYear() - birth.getFullYear()) * 12 + (now.getMonth() - birth.getMonth());
+  const born = typeof birthDate === 'string' ? birthDate.slice(0, 10) : dhakaDay(0, birthDate);
+  const [bornYear = 0, bornMonth = 0, bornDay = 0] = born.split('-').map(Number);
+  const [year = 0, month = 0, day = 0] = dhakaDay().split('-').map(Number);
+  // A month counts once its day has come
+  const totalMonths = (year - bornYear) * 12 + (month - bornMonth) - (day < bornDay ? 1 : 0);
 
   if (totalMonths < 1) {
     return locale === 'bn' ? '১ মাসের কম' : 'Less than 1 month';

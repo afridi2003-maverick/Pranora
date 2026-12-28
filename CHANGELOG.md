@@ -325,3 +325,10 @@ All bug fixes from [bug_report_by_Brehat.md](./bug_report_by_Brehat.md) are trac
 - What I changed: They always use Dhaka time, as the booking pages already did.
 - How I verified: `tests/e2e/dhaka-dates.e2e.test.ts`, in four time zones.
 - Date: 2026-12-28
+
+### Count the age of a pet in full months
+- Files changed: `packages/i18n/src/formatters.ts`
+- What was wrong: Only the month was compared, so a pet born on 30 November was "1 month" old on 1 December.
+- What I changed: A month counts once its day has come, by the calendar in Dhaka.
+- How I verified: `tests/e2e/pet-age.e2e.test.ts`
+- Date: 2026-12-28
