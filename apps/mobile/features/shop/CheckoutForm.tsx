@@ -1,11 +1,20 @@
 import React, { useState } from 'react';
 import { Text, View } from 'react-native';
+import { orderAdvance } from '@pranora/api';
 import { formatCurrency, toAsciiDigits, useLocale } from '@pranora/i18n';
-import { bdPhoneRegex, normalizeBdPhoneInput, type CartItem, type CreateShopOrderInput } from '@pranora/validation';
+import {
+  bdPhoneRegex,
+  GuestOrderProofSchema,
+  normalizeBdPhoneInput,
+  type CartItem,
+  type CreateShopOrderInput,
+  type GuestOrderProof,
+} from '@pranora/validation';
 import { AppButton, AppTextField } from '../../components/ui';
 import { useTheme } from '../../theme/ThemeProvider';
 import { ChoiceChip } from '../booking/ChoiceChip';
 import { AmountRow, cartSubtotal } from './common';
+import { EmailCheck } from './EmailCheck';
 
 /** The database accepts only these two. */
 const DELIVERY_FEES = { dhaka: 60, outside: 120 };
@@ -15,8 +24,9 @@ export interface CheckoutDetails {
   phone: string;
   address: string;
   notes: string;
-  /** Asked only without an account. */
+  /** Asked only without an account, like the email check. */
   name: string;
+  proof: GuestOrderProof;
   /** Not chosen for the person, because it changes the price. */
   area: DeliveryArea | null;
 }
@@ -27,14 +37,16 @@ interface CheckoutFormProps {
   items: CartItem[];
   details: CheckoutDetails;
   onChange: (details: CheckoutDetails) => void;
-  onSubmit: (order: OrderDetails) => void;
+  onSubmit: (order: OrderDetails, proof?: GuestOrderProof) => void;
   onBack: () => void;
   isGuest: boolean;
   isSending: boolean;
+  /** Without online payment no advance can be paid, so nothing can be ordered. */
+  isPaymentOff: boolean;
   error?: string;
 }
 
-export function CheckoutForm({ items, details, onChange, onSubmit, onBack, isGuest, isSending, error }: CheckoutFormProps) {
+export function CheckoutForm({ items, details, onChange, onSubmit, onBack, isGuest, isSending, isPaymentOff, error }: CheckoutFormProps) {
   const { t, locale } = useLocale();
   const { colors, spacing, typography } = useTheme();
   const [showProblems, setShowProblems] = useState(false);
@@ -43,7 +55,9 @@ export function CheckoutForm({ items, details, onChange, onSubmit, onBack, isGue
   const phone = normalizeBdPhoneInput(toAsciiDigits(details.phone));
   const address = details.address.trim();
   const name = details.name.trim();
+  const proof = GuestOrderProofSchema.safeParse(details.proof);
   const problems = {
+    proof: !isGuest || proof.success ? undefined : t('services:shop.guest.codeNeeded'),
     name: !isGuest || name ? undefined : t('services:shop.guest.nameNeeded'),
     phone: bdPhoneRegex.test(phone) ? undefined : t('common:errors.invalidPhone'),
     address: address.length >= 5 ? undefined : t('services:shop.addressNeeded'),
@@ -57,8 +71,8 @@ export function CheckoutForm({ items, details, onChange, onSubmit, onBack, isGue
   const submit = () => {
     setShowProblems(true);
     const shop = items[0]?.product.provider_id;
-    if (!shop || !area || problems.name || problems.phone || problems.address) return;
-    onSubmit({
+    if (!shop || !area || problems.proof || problems.name || problems.phone || problems.address) return;
+    const order: OrderDetails = {
       provider_id: shop,
       // Written the same way as on the web, for the shop to read
       shipping_address: `${address} (${area === 'dhaka' ? 'Inside Dhaka' : 'Outside Dhaka'})`,
@@ -68,7 +82,8 @@ export function CheckoutForm({ items, details, onChange, onSubmit, onBack, isGue
       delivery_fee: DELIVERY_FEES[area],
       // Written the same way as on the web
       notes: [isGuest && `Customer: ${name}`, details.notes.trim()].filter(Boolean).join(' | ').slice(0, 500) || undefined,
-    });
+    };
+    onSubmit(order, isGuest ? proof.data : undefined);
   };
 
   return (
@@ -94,6 +109,13 @@ export function CheckoutForm({ items, details, onChange, onSubmit, onBack, isGue
         maxLength={20}
         error={shown.phone}
       />
+      {isGuest && (
+        <EmailCheck
+          value={details.proof}
+          onChange={(value) => onChange({ ...details, proof: value })}
+          error={shown.proof}
+        />
+      )}
 
       <Text style={heading}>{t('services:shop.area')}</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
@@ -130,6 +152,23 @@ export function CheckoutForm({ items, details, onChange, onSubmit, onBack, isGue
       <AmountRow label={t('services:shop.subtotal')} amount={subtotal} />
       {fee !== null && <AmountRow label={t('services:shop.delivery')} amount={fee} />}
       {fee !== null && <AmountRow label={t('services:shop.total')} amount={subtotal + fee} isTotal />}
+      {fee !== null && !!area && (
+        <>
+          <Text style={heading}>{t('services:shop.advance.title')}</Text>
+          <Text style={{ ...typography.body, color: colors.text }}>{t(`services:shop.advance.${area}`)}</Text>
+          <AmountRow label={t('services:shop.advance.now')} amount={orderAdvance(subtotal, fee)} isTotal />
+          <AmountRow
+            label={t('services:shop.advance.onDelivery')}
+            amount={subtotal + fee - orderAdvance(subtotal, fee)}
+          />
+          <Text style={{ ...typography.body, color: colors.textMuted }}>{t('services:shop.advance.how')}</Text>
+        </>
+      )}
+      {isPaymentOff && (
+        <Text accessibilityRole="alert" style={{ ...typography.body, color: colors.warning }}>
+          {t('services:shop.advance.shopOff')}
+        </Text>
+      )}
 
       {!!error && (
         <Text accessibilityRole="alert" style={{ ...typography.body, color: colors.emergency }}>
@@ -140,7 +179,7 @@ export function CheckoutForm({ items, details, onChange, onSubmit, onBack, isGue
         title={t('services:shop.placeOrder')}
         onPress={submit}
         loading={isSending}
-        disabled={items.length === 0}
+        disabled={items.length === 0 || isPaymentOff}
         fullWidth
       />
       <AppButton title={t('services:shop.backToCart')} onPress={onBack} variant="ghost" disabled={isSending} fullWidth />

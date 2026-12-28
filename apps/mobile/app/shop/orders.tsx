@@ -9,13 +9,15 @@ import { AppStateView } from '../../components/ui';
 import { OrderHistoryCard } from '../../features/shop';
 import { useLiveData } from '../../hooks/useLiveData';
 import { useSession } from '../../hooks/useSession';
+import { openAdvancePayment } from '../../lib/advance-payment';
 import { useTheme } from '../../theme/ThemeProvider';
 
 export default function ShopOrdersScreen() {
   const router = useRouter();
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const { colors, spacing } = useTheme();
-  const { user } = useSession();
+  const { supabase, user } = useSession();
+  const [payingId, setPayingId] = useState<string | null>(null);
   const [cancellingId, setCancellingId] = useState<string | null>(null);
   const [orders, state] = useLiveData<ShopOrder[]>((client) => getMyOrders(client, user!.id), {
     empty: [],
@@ -29,6 +31,18 @@ export default function ShopOrdersScreen() {
     });
     setCancellingId(null);
     if (error) Alert.alert(error);
+  };
+
+  const payAdvance = async (orderId: string) => {
+    if (!supabase) return;
+    setPayingId(orderId);
+    try {
+      await openAdvancePayment(supabase, { orderId }, locale);
+    } catch {
+      Alert.alert(t('services:shop.advance.payFailed'));
+    } finally {
+      setPayingId(null);
+    }
   };
 
   return (
@@ -51,7 +65,13 @@ export default function ShopOrdersScreen() {
           />
         }
         renderItem={({ item }) => (
-          <OrderHistoryCard order={item} isCancelling={cancellingId === item.id} onCancel={() => void cancel(item.id)} />
+          <OrderHistoryCard
+            order={item}
+            isCancelling={cancellingId === item.id}
+            onCancel={() => void cancel(item.id)}
+            isPaying={payingId === item.id}
+            onPayAdvance={() => void payAdvance(item.id)}
+          />
         )}
       />
     </LoadGate>

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import {
   createGuestShopOrder,
@@ -16,6 +16,7 @@ import { LoadGate } from '../../components/LoadGate';
 import { ProductList, type PlacedOrder } from '../../features/shop';
 import { useLiveData } from '../../hooks/useLiveData';
 import { useSession } from '../../hooks/useSession';
+import { isOnlinePaymentOn, openAdvancePayment } from '../../lib/advance-payment';
 import { apiBaseUrl } from '../../lib/auth-api';
 
 interface Catalog {
@@ -25,9 +26,16 @@ interface Catalog {
 
 export default function ShopScreen() {
   const router = useRouter();
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const { supabase, user, profile } = useSession();
   const isGuest = !!supabase && !user;
+  const [isPaymentOff, setIsPaymentOff] = useState(false);
+  useEffect(() => {
+    if (!supabase) return;
+    isOnlinePaymentOn()
+      .then((on) => setIsPaymentOff(!on))
+      .catch((error) => console.error('Could not check online payment', error));
+  }, [supabase]);
   // A link can open one shop with ?provider=&shop=
   const { provider, shop } = useLocalSearchParams<{ provider?: string; shop?: string }>();
 
@@ -54,10 +62,16 @@ export default function ShopScreen() {
         shops={shops}
         phone={profile?.phone ?? user?.phone ?? ''}
         isGuest={isGuest}
-        onPlaceOrder={async (input) => {
+        isPaymentOff={isPaymentOff}
+        onPayAdvance={async (orderId, clientRef) => {
+          // The demo has nothing to pay
+          if (!supabase) return;
+          await openAdvancePayment(supabase, { orderId, ...(isGuest && { clientRef }) }, locale);
+        }}
+        onPlaceOrder={async (input, proof) => {
           if (isGuest) {
             try {
-              const order = await createGuestShopOrder(input, apiBaseUrl());
+              const order = await createGuestShopOrder(input, proof!, apiBaseUrl());
               state.refresh();
               return { order };
             } catch (error) {

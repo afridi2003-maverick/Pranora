@@ -7,6 +7,7 @@ import {
   SHOP_ANIMALS,
   type CartItem,
   type CreateShopOrderInput,
+  type GuestOrderProof,
   type Product,
   type ProductCategory,
   type ShopAnimal,
@@ -21,6 +22,7 @@ import { ProductCard } from './ProductCard';
 import { ProductDetails } from './ProductDetails';
 
 export interface PlacedOrder {
+  order_id: string;
   order_code: string;
   total: number;
 }
@@ -32,7 +34,9 @@ interface ProductListProps {
   phone: string;
   /** Without an account there is no list of orders to open. */
   isGuest: boolean;
-  onPlaceOrder: (order: CreateShopOrderInput) => Promise<{ order?: PlacedOrder; error?: string }>;
+  isPaymentOff: boolean;
+  onPayAdvance: (orderId: string, clientRef: string) => Promise<void>;
+  onPlaceOrder: (order: CreateShopOrderInput, proof?: GuestOrderProof) => Promise<{ order?: PlacedOrder; error?: string }>;
   onOpenOrders: () => void;
   isRefreshing: boolean;
   onRefresh: () => void;
@@ -51,6 +55,8 @@ export function ProductList({
   shops,
   phone,
   isGuest,
+  isPaymentOff,
+  onPayAdvance,
   onPlaceOrder,
   onOpenOrders,
   isRefreshing,
@@ -70,13 +76,14 @@ export function ProductList({
   const [quantities, setQuantities] = useState<Record<string, number>>({});
   const [step, setStep] = useState<'cart' | 'checkout' | 'done' | null>(null);
   const [typed, setTyped] = useState<CheckoutDetails | null>(null);
-  const [placed, setPlaced] = useState<PlacedOrder | null>(null);
+  const [placed, setPlaced] = useState<(PlacedOrder & { clientRef: string }) | null>(null);
+  const [payFailed, setPayFailed] = useState(false);
   const [isSending, setIsSending] = useState(false);
   const [error, setError] = useState<string>();
   // Sent again unchanged on a retry, so the same order is never placed twice
   const orderRef = useRef<string | null>(null);
 
-  const details = typed ?? { phone, address: '', notes: '', area: null, name: '' };
+  const details = typed ?? { phone, address: '', notes: '', area: null, name: '', proof: { email: '', code: '', token: '' } };
 
   // Worked out from the products, so it always has the current price and stock
   const cart: CartItem[] = products.flatMap((product) => {
@@ -125,19 +132,31 @@ export function ProductList({
     ]);
   };
 
-  const placeOrder = async (order: OrderDetails) => {
+  const payAdvance = async (order: PlacedOrder & { clientRef: string }) => {
+    setPayFailed(false);
+    try {
+      await onPayAdvance(order.order_id, order.clientRef);
+    } catch {
+      setPayFailed(true);
+    }
+  };
+
+  const placeOrder = async (order: OrderDetails, proof?: GuestOrderProof) => {
     setError(undefined);
     setIsSending(true);
-    const result = await onPlaceOrder({ ...order, client_ref: (orderRef.current ??= newOrderRef()) });
+    const clientRef = (orderRef.current ??= newOrderRef());
+    const result = await onPlaceOrder({ ...order, client_ref: clientRef }, proof);
     setIsSending(false);
     if (!result.order) {
       setError(result.error ?? t('services:shop.orderFailed'));
       return;
     }
     orderRef.current = null;
-    setPlaced(result.order);
+    const saved = { ...result.order, clientRef };
+    setPlaced(saved);
     setQuantities({});
     setStep('done');
+    await payAdvance(saved);
   };
 
   const closeSheet = () => {
@@ -267,12 +286,13 @@ export function ProductList({
             items={cart}
             details={details}
             onChange={setTyped}
-            onSubmit={(order) => void placeOrder(order)}
+            onSubmit={(order, proof) => void placeOrder(order, proof)}
             onBack={() => {
               setError(undefined);
               setStep('cart');
             }}
             isGuest={isGuest}
+            isPaymentOff={isPaymentOff}
             isSending={isSending}
             error={error}
           />
@@ -282,7 +302,14 @@ export function ProductList({
             <Text style={{ ...typography.body, color: colors.text }}>
               {t('services:shop.placedText', { code: placed.order_code })}
             </Text>
-            <AmountRow label={t('services:shop.toPay')} amount={Number(placed.total)} isTotal />
+            <AmountRow label={t('services:shop.total')} amount={Number(placed.total)} isTotal />
+            <Text style={{ ...typography.body, color: colors.text }}>{t('services:shop.advance.waiting')}</Text>
+            {payFailed && (
+              <Text accessibilityRole="alert" style={{ ...typography.body, color: colors.emergency }}>
+                {t('services:shop.advance.payFailed')}
+              </Text>
+            )}
+            <AppButton title={t('services:shop.advance.title')} onPress={() => void payAdvance(placed)} fullWidth />
             {isGuest ? (
               <Text style={{ ...typography.body, color: colors.text }}>{t('services:shop.guest.keepCode')}</Text>
             ) : (

@@ -1,6 +1,6 @@
 import React from 'react';
 import { Alert, Text, View } from 'react-native';
-import { canCancelOrder } from '@pranora/api';
+import { canCancelOrder, cashDue, needsAdvance } from '@pranora/api';
 import { formatCurrency, formatDate, formatNumber, pickLocale, useLocale } from '@pranora/i18n';
 import type { ShopOrder } from '@pranora/validation';
 import { AppButton, AppCard } from '../../components/ui';
@@ -11,9 +11,11 @@ interface OrderHistoryCardProps {
   order: ShopOrder;
   isCancelling: boolean;
   onCancel: () => void;
+  isPaying: boolean;
+  onPayAdvance: () => void;
 }
 
-export function OrderHistoryCard({ order, isCancelling, onCancel }: OrderHistoryCardProps) {
+export function OrderHistoryCard({ order, isCancelling, onCancel, isPaying, onPayAdvance }: OrderHistoryCardProps) {
   const { t, locale } = useLocale();
   const { colors, spacing, typography } = useTheme();
   const muted = { ...typography.caption, color: colors.textMuted };
@@ -51,6 +53,25 @@ export function OrderHistoryCard({ order, isCancelling, onCancel }: OrderHistory
 
       <AmountRow label={t('services:shop.delivery')} amount={Number(order.delivery_fee)} />
       <AmountRow label={t('services:shop.total')} amount={Number(order.total)} isTotal />
+      {needsAdvance(order) && (
+        <>
+          <AmountRow label={t('services:shop.advance.now')} amount={Number(order.advance_amount)} />
+          <Text style={{ ...typography.body, color: colors.warning }}>{t('services:shop.advance.waiting')}</Text>
+          <AppButton
+            title={t('services:shop.advance.pay', { amount: formatCurrency(Number(order.advance_amount), locale) })}
+            loading={isPaying}
+            onPress={onPayAdvance}
+          />
+        </>
+      )}
+      {!!order.advance_paid_at && (
+        <>
+          <AmountRow label={t('services:shop.advance.paid')} amount={Number(order.advance_amount)} />
+          {order.payment_status === 'pending' && (
+            <AmountRow label={t('services:shop.advance.onDelivery')} amount={cashDue(order)} />
+          )}
+        </>
+      )}
       <Text style={muted}>
         {t(method)} · {t(`services:shop.payment.${order.payment_status}`)}
       </Text>
