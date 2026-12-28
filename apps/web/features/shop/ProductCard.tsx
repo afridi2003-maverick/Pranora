@@ -8,10 +8,11 @@ interface ProductCardProps {
   product: Product;
   shopName?: string;
   onAddToCart: (product: Product) => void;
+  onOpen: (product: Product) => void;
   cartQuantity?: number;
 }
 
-export function ProductCard({ product, shopName, onAddToCart, cartQuantity = 0 }: ProductCardProps) {
+export function ProductCard({ product, shopName, onAddToCart, onOpen, cartQuantity = 0 }: ProductCardProps) {
   const { t, isBangla, locale } = useLocale();
 
   const title = isBangla ? product.name_bn : product.name_en;
@@ -36,7 +37,7 @@ export function ProductCard({ product, shopName, onAddToCart, cartQuantity = 0 }
   const isOutOfStock = product.stock <= 0;
 
   return (
-    <Card className="flex flex-col h-full overflow-hidden border border-stroke-subtle hover:shadow-md transition-shadow duration-200">
+    <Card className="relative flex flex-col h-full overflow-hidden border border-stroke-subtle hover:shadow-md transition-shadow duration-200">
       {/* Image container */}
       <div className="relative aspect-square w-full bg-app-elevated overflow-hidden">
         <img
@@ -91,7 +92,15 @@ export function ProductCard({ product, shopName, onAddToCart, cartQuantity = 0 }
         </div>
 
         <h3 className="font-semibold text-base line-clamp-1 text-content-primary" title={title}>
-          {title}
+          {/* Covers the whole card, so a click anywhere but on the buy button opens the details */}
+          <button
+            type="button"
+            aria-haspopup="dialog"
+            onClick={() => onOpen(product)}
+            className="cursor-pointer text-left hover:text-accent after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-primary"
+          >
+            {title}
+          </button>
         </h3>
 
         {shopName && (
@@ -124,7 +133,7 @@ export function ProductCard({ product, shopName, onAddToCart, cartQuantity = 0 }
             variant={cartQuantity > 0 ? 'secondary' : 'primary'}
             disabled={cartQuantity >= product.stock}
             onClick={() => onAddToCart(product)}
-            className="gap-1.5"
+            className="relative z-10 gap-1.5"
           >
             <ShoppingCart className="h-4 w-4" aria-hidden="true" />
             {cartQuantity > 0 ? (

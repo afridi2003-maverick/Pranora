@@ -7,6 +7,7 @@ import { Button, Modal, Search, ShoppingBag } from '@pranora/ui';
 import { EmptyState, FilterTabs } from '../../components/dashboard';
 import { SHOP_ANIMALS, type Product, type ShopAnimal } from '@pranora/validation';
 import { ProductCard } from './ProductCard';
+import { ProductDetails } from './ProductDetails';
 import { CartDrawer } from './CartDrawer';
 import { CheckoutModal } from './CheckoutModal';
 import type { CartItem, CreateShopOrderInput } from '@pranora/validation';
@@ -54,6 +55,7 @@ export function ProductList({ products, shops, onPlaceOrder, focusProviderId, fo
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
   /** A product from another shop, waiting for the person to choose. */
   const [otherShopProduct, setOtherShopProduct] = useState<Product | null>(null);
+  const [openProduct, setOpenProduct] = useState<Product | null>(null);
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
   const [_lastOrderCode, setLastOrderCode] = useState<string | null>(null);
@@ -88,6 +90,7 @@ export function ProductList({ products, shops, onPlaceOrder, focusProviderId, fo
   const handleAddToCart = (product: Product) => {
     // An order goes to one shop, and the database refuses products from another
     if (cartItems.some((item) => item.product.provider_id !== product.provider_id)) {
+      setOpenProduct(null);
       setOtherShopProduct(product);
       return;
     }
@@ -225,6 +228,7 @@ export function ProductList({ products, shops, onPlaceOrder, focusProviderId, fo
                 product={prod}
                 shopName={shopName(prod.provider_id)}
                 onAddToCart={handleAddToCart}
+                onOpen={setOpenProduct}
                 cartQuantity={inCart}
               />
             );
@@ -256,6 +260,16 @@ export function ProductList({ products, shops, onPlaceOrder, focusProviderId, fo
             </div>
           </button>
         </div>
+      )}
+
+      {openProduct && (
+        <ProductDetails
+          product={openProduct}
+          shopName={shopName(openProduct.provider_id)}
+          cartQuantity={cartItems.find((it) => it.product.id === openProduct.id)?.quantity ?? 0}
+          onAddToCart={handleAddToCart}
+          onClose={() => setOpenProduct(null)}
+        />
       )}
 
       {/* Cart Drawer */}
