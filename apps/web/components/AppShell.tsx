@@ -176,8 +176,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     }
   }
 
-  // On auth pages (login / signup / forgot-password), keep screen clean with zero nav leakage
-  if (isAuthPage && !isAuthenticated) {
+  // On auth pages (login / signup / forgot-password), keep screen clean with zero nav leakage.
+  // Also just after signing in: another layout would restart the page and lose the chosen roles.
+  if (isAuthPage) {
     return (
       <div lang={locale} className="min-h-screen w-full bg-app-bg text-content-primary">
         {children}

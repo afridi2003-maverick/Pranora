@@ -122,6 +122,26 @@ export function rolesForWorkPage(path: string): DashboardKey[] | null {
 export const SIGNUP_ROLES = ['doctor', 'rescuer', 'vendor', 'provider', 'shelter'] as const;
 export type SignupRole = (typeof SIGNUP_ROLES)[number];
 
+/** Roles offered at sign in. Choosing one only decides which dashboard opens first. */
+export const SIGNIN_ROLES = ['consumer', ...SIGNUP_ROLES] as const;
+export type SigninRole = (typeof SIGNIN_ROLES)[number];
+
+/** Reads a role chosen at sign in from an address. Anything else, admin included, is ignored. */
+export function readSigninRole(value: unknown): SigninRole | null {
+  return SIGNIN_ROLES.find((role) => role === value) ?? null;
+}
+
+/**
+ * Where to go after signing in. A chosen work role wins over the page the visitor came from.
+ * A pet owner goes back to that page, unless it was a dashboard.
+ */
+export function signinPath(role: SigninRole | null, next: string | null, dashboard: string): string {
+  if (role && (role !== 'consumer' || !next || /\/dashboard(\/|\?|$)/.test(next))) {
+    return `${dashboard}?as=${role}`;
+  }
+  return next ?? dashboard;
+}
+
 /**
  * Where a new account sends the details of the roles chosen at sign up, or null for a pet owner.
  * Choosing gives no rights: each role opens only after an admin approves it.

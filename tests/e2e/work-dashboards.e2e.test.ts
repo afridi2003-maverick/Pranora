@@ -10,8 +10,10 @@ import {
   canOpenWorkPage,
   getDashboardAccess,
   pickWorkRole,
+  readSigninRole,
   readSignupRoles,
   rolesForWorkPage,
+  signinPath,
   signupRolesPath,
 } from '../../packages/api/src/auth/dashboards.ts';
 import { canJoinVisitCall, isDoctorProviderType, pickBusiness, toPage } from '../../packages/api/src/provider/doctorRules.ts';
@@ -35,6 +37,19 @@ test('Roles chosen at sign up: several are kept, and unknown ones cannot be aske
   assert.deepStrictEqual(readSignupRoles('vendor,doctor'), ['doctor', 'vendor']);
   assert.deepStrictEqual(readSignupRoles('admin,superadmin,doctor'), ['doctor']);
   assert.deepStrictEqual(readSignupRoles(null), []);
+});
+
+test('Role chosen at sign in: opens that dashboard, and admin cannot be asked for', () => {
+  const home = '/bn/dashboard';
+  assert.strictEqual(readSigninRole('doctor'), 'doctor');
+  assert.strictEqual(readSigninRole('superadmin'), null);
+  assert.strictEqual(readSigninRole(undefined), null);
+  assert.strictEqual(signinPath(null, null, home), home);
+  assert.strictEqual(signinPath(null, '/bn/pets', home), '/bn/pets');
+  assert.strictEqual(signinPath('doctor', '/bn/pets', home), '/bn/dashboard?as=doctor');
+  assert.strictEqual(signinPath('consumer', '/bn/pets', home), '/bn/pets');
+  assert.strictEqual(signinPath('consumer', '/bn/dashboard/doctor', home), '/bn/dashboard?as=consumer');
+  assert.strictEqual(signinPath('vendor', null, '/'), '/?as=vendor');
 });
 
 test('Someone with a clinic and a shop: each page uses its own business', () => {
