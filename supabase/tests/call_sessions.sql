@@ -18,8 +18,8 @@ select has_function('public', 'initiate_call', array['uuid', 'text'], 'initiate_
 select has_function('public', 'end_call', array['uuid', 'integer'], 'end_call RPC exists');
 
 -- ── 4. RLS Policies ──────────────────────────────────────────────────────────
-select policy_exists(
-  'public', 'call_sessions', 'call_sessions: participants can view',
+select isnt_empty(
+  $$ select 1 from pg_policies where schemaname = 'public' and tablename = 'call_sessions' and policyname = 'call_sessions: participants can view' $$,
   'Participants can view call_sessions policy exists'
 );
 

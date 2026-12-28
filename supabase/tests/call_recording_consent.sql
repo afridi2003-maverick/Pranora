@@ -9,8 +9,8 @@ select has_column('public', 'call_sessions', 'recording_url', 'call_sessions.rec
 select has_column('public', 'call_recording_consents', 'consented', 'call_recording_consents.consented exists');
 select has_index('public', 'call_recording_consents', 'idx_call_recording_consents_unique', 'unique consent index exists');
 select has_function('public', 'set_call_recording_consent', array['uuid', 'boolean', 'text'], 'set_call_recording_consent RPC exists');
-select policy_exists(
-  'public', 'call_recording_consents', 'call_recording_consents: participants can view',
+select isnt_empty(
+  $$ select 1 from pg_policies where schemaname = 'public' and tablename = 'call_recording_consents' and policyname = 'call_recording_consents: participants can view' $$,
   'Participants can view recording consents policy exists'
 );
 

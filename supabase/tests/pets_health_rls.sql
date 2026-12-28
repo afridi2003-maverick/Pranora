@@ -20,17 +20,17 @@ select has_table('public', 'reminders', 'Table reminders exists');
 select has_table('public', 'vets', 'Table vets exists');
 
 -- 2. Verify RLS is active on all tables
-select row_level_security_is_active('public', 'breeds', 'RLS is active on breeds');
-select row_level_security_is_active('public', 'pets', 'RLS is active on pets');
-select row_level_security_is_active('public', 'pet_weights', 'RLS is active on pet_weights');
-select row_level_security_is_active('public', 'pet_ownership_history', 'RLS is active on pet_ownership_history');
-select row_level_security_is_active('public', 'vaccine_templates', 'RLS is active on vaccine_templates');
-select row_level_security_is_active('public', 'vaccinations', 'RLS is active on vaccinations');
-select row_level_security_is_active('public', 'medical_records', 'RLS is active on medical_records');
-select row_level_security_is_active('public', 'prescriptions', 'RLS is active on prescriptions');
-select row_level_security_is_active('public', 'pet_documents', 'RLS is active on pet_documents');
-select row_level_security_is_active('public', 'reminders', 'RLS is active on reminders');
-select row_level_security_is_active('public', 'vets', 'RLS is active on vets');
+select ok((select relrowsecurity from pg_class where oid = 'public.breeds'::regclass), 'RLS is active on breeds');
+select ok((select relrowsecurity from pg_class where oid = 'public.pets'::regclass), 'RLS is active on pets');
+select ok((select relrowsecurity from pg_class where oid = 'public.pet_weights'::regclass), 'RLS is active on pet_weights');
+select ok((select relrowsecurity from pg_class where oid = 'public.pet_ownership_history'::regclass), 'RLS is active on pet_ownership_history');
+select ok((select relrowsecurity from pg_class where oid = 'public.vaccine_templates'::regclass), 'RLS is active on vaccine_templates');
+select ok((select relrowsecurity from pg_class where oid = 'public.vaccinations'::regclass), 'RLS is active on vaccinations');
+select ok((select relrowsecurity from pg_class where oid = 'public.medical_records'::regclass), 'RLS is active on medical_records');
+select ok((select relrowsecurity from pg_class where oid = 'public.prescriptions'::regclass), 'RLS is active on prescriptions');
+select ok((select relrowsecurity from pg_class where oid = 'public.pet_documents'::regclass), 'RLS is active on pet_documents');
+select ok((select relrowsecurity from pg_class where oid = 'public.reminders'::regclass), 'RLS is active on reminders');
+select ok((select relrowsecurity from pg_class where oid = 'public.vets'::regclass), 'RLS is active on vets');
 
 -- 3. Verify helper functions exist
 select has_function('public', 'register_pet_ownership', array['uuid'], 'register_pet_ownership(uuid) exists');

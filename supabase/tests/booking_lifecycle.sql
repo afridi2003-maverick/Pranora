@@ -12,9 +12,9 @@ select has_function('public', 'update_booking_status', array['uuid', 'booking_st
   'function update_booking_status(uuid, booking_status, text) exists');
 
 -- 2. Fixture Setup
-insert into public.profiles (id, full_name_en, preferred_locale)
-values ('c0000000-0000-0000-0000-000000000001', 'Lifecycle Test Client', 'en')
-on conflict (id) do nothing;
+-- The profile comes from the trigger on auth.users
+insert into auth.users (id, email, raw_user_meta_data) values
+  ('c0000000-0000-0000-0000-000000000001', 'lifecycle-test-client@pranora.test', '{"full_name": "Lifecycle Test Client", "locale": "en"}');
 
 insert into public.providers (
   id, owner_user_id, type, name_en, phone, verification
@@ -40,11 +40,11 @@ insert into public.provider_locations (
 ) on conflict (id) do nothing;
 
 insert into public.provider_services (
-  id, provider_id, service_id, price, is_active
+  id, location_id, service_id, price, is_active
 ) values (
   'c4444444-0000-0000-0000-000000000001',
-  'c1111111-0000-0000-0000-000000000001',
-  'general_checkup',
+  'c2222222-0000-0000-0000-000000000001',
+  (select id from public.services where slug = 'clinic_visit'),
   500,
   true
 ) on conflict (id) do nothing;
@@ -65,6 +65,9 @@ insert into public.bookings (
   'cash',
   'pending'
 ) on conflict (id) do update set status = 'pending';
+
+-- The clinic's owner acts below
+select set_config('request.jwt.claims', '{"sub": "c0000000-0000-0000-0000-000000000001", "role": "authenticated"}', true);
 
 -- 3. Transition: pending -> confirmed
 select lives_ok(

@@ -11,22 +11,16 @@ select plan(12);
 -- ─────────────────────────────────────────────
 do $$
 begin
-  insert into public.profiles (id, full_name, phone, email, locale)
-  values (
-    '11111111-rev2-0000-0000-000000000001',
-    'REV2 Test Reporter',
-    '+8801700000099',
-    'rev2reporter@pranora.test',
-    'en'
-  )
-  on conflict (id) do nothing;
+  -- The profile comes from the trigger on auth.users
+  insert into auth.users (id, email, raw_user_meta_data) values
+    ('11111111-0e02-0000-0000-000000000001', 'rev2reporter@pranora.test', '{"full_name": "REV2 Test Reporter", "locale": "en"}');
 end $$;
 
 -- ─────────────────────────────────────────────
 -- 1. submit_content_report: provider target (wrong clinic info)
 -- ─────────────────────────────────────────────
 set local role authenticated;
-set local "request.jwt.claims" to '{"sub":"11111111-rev2-0000-0000-000000000001","role":"authenticated"}';
+set local "request.jwt.claims" to '{"sub":"11111111-0e02-0000-0000-000000000001","role":"authenticated"}';
 
 select lives_ok(
   $$
@@ -148,8 +142,8 @@ begin
 
   select reporter_id into v_reporter from public.content_reports where id = v_id;
 
-  if v_reporter <> '11111111-rev2-0000-0000-000000000001'::uuid then
-    raise exception 'Reporter ID mismatch: got %, expected %', v_reporter, '11111111-rev2-0000-0000-000000000001';
+  if v_reporter <> '11111111-0e02-0000-0000-000000000001'::uuid then
+    raise exception 'Reporter ID mismatch: got %, expected %', v_reporter, '11111111-0e02-0000-0000-000000000001';
   end if;
 end $$;
 
@@ -191,17 +185,18 @@ select throws_ok(
       '{}'
     )
   $$,
-  'Authentication required to submit report',
+  '42501',
+  null,
   'submit_content_report: anon user cannot submit report'
 );
 
 -- 11. Reporter can read their own reports
 set local role authenticated;
-set local "request.jwt.claims" to '{"sub":"11111111-rev2-0000-0000-000000000001","role":"authenticated"}';
+set local "request.jwt.claims" to '{"sub":"11111111-0e02-0000-0000-000000000001","role":"authenticated"}';
 
 select ok(
   (select count(*) from public.content_reports
-   where reporter_id = '11111111-rev2-0000-0000-000000000001') > 0,
+   where reporter_id = '11111111-0e02-0000-0000-000000000001') > 0,
   'reporter can select their own content_reports via RLS'
 );
 
