@@ -9,6 +9,7 @@ import {
   getMyShelterProfile,
   type AnimalReportRow,
 } from '@pranora/api';
+import { SpeciesSchema } from '@pranora/validation';
 import { useSession } from '../../hooks/useSession';
 import { useLiveData } from '../../hooks/useLiveData';
 import { LoadGate } from '../../components/LoadGate';
@@ -282,12 +283,11 @@ export function RescueReviewQueue() {
           className="text-xs px-2.5 py-1.5 rounded border border-stroke-subtle bg-app-card text-content-primary"
         >
           <option value="all">{isBn ? 'সকল প্রাণী' : 'All Species'}</option>
-          <option value="dog">{isBn ? 'কুকুর' : 'Dog'}</option>
-          <option value="cat">{isBn ? 'বিড়াল' : 'Cat'}</option>
-          <option value="bird">{isBn ? 'পাখি' : 'Bird'}</option>
-          <option value="cow">{isBn ? 'গরু' : 'Cow/Cattle'}</option>
-          <option value="goat">{isBn ? 'ছাগল' : 'Goat'}</option>
-          <option value="other">{isBn ? 'অন্যান্য' : 'Other'}</option>
+          {SpeciesSchema.options.map((species) => (
+            <option key={species} value={species}>
+              {t(`pets:species.${species}`)}
+            </option>
+          ))}
         </select>
 
         {(urgencyFilter !== 'all' || speciesFilter !== 'all') && (
