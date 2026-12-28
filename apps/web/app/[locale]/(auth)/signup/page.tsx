@@ -140,7 +140,6 @@ export default function SignUpPage() {
         password={password}
         fullName={fullName.trim()}
         email={email.trim()}
-        continueTo={continueTo}
         onBack={() => setOtpSent(null)}
       />
     );

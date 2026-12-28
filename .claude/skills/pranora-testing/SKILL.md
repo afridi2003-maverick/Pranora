@@ -13,6 +13,7 @@ description: Which tests exist in Pranora, which ones to run for a given change,
 | Web helper tests | `apps/web/lib/__tests__/` | Yes |
 | Validation tests | `packages/validation/src/__tests__/` | Yes |
 | Shared package tests | `packages/api/src/**/__tests__/` | Yes |
+| Browser tests: sign in and role choice | `tests/browser/*.test.ts` | CI yes, `pnpm test` no: `pnpm test:browser` |
 | Database tests (pgTAP) | `supabase/tests/` | **No**, need a local Supabase |
 
 `docs/rules.md` mentions Playwright and Maestro suites. Neither is in the repository.
@@ -25,6 +26,7 @@ description: Which tests exist in Pranora, which ones to run for a given change,
 | Doctor, shop or rescuer rules and menus | `node --experimental-strip-types --test tests/e2e/work-dashboards.e2e.test.ts` |
 | `smtp.ts`, `local-auth-store.ts` | `node --experimental-strip-types --test "apps/web/lib/__tests__/*.test.ts"` |
 | Zod schemas | `node --experimental-strip-types --test "packages/validation/src/__tests__/*.test.ts"` |
+| Login, sign up, `useSession`, dashboard roles | `pnpm test:browser` (about a minute; needs Chrome and a free port 3000) |
 | One web page | `pnpm --filter web typecheck` |
 | Anything in `packages/` | `pnpm typecheck` |
 | SQL | `supabase test db` |

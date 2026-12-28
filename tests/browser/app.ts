@@ -1,0 +1,114 @@
+/** Opens the web app as an invented person. Every Supabase request is answered here. */
+
+import type { Browser, Page, Route } from 'playwright-core';
+
+export const BASE_URL = 'http://localhost:3100';
+/** Nothing listens here. */
+export const SUPABASE_URL = 'http://localhost:54399';
+
+export const PASSWORD = 'test-only-1';
+export const USER_ID = '00000000-0000-4000-8000-000000000004';
+
+export interface Person {
+  roles?: Array<[role: string, status: 'verified' | 'pending' | 'rejected']>;
+  /** The kinds of business they own. */
+  businesses?: string[];
+  /** How long their roles take to arrive, in milliseconds. */
+  rolesDelay?: number;
+}
+
+const part = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url');
+const expiresAt = Math.floor(Date.now() / 1000) + 7200;
+const user = {
+  id: USER_ID,
+  aud: 'authenticated',
+  role: 'authenticated',
+  email: 'person@example.test',
+  email_confirmed_at: '2026-01-01T00:00:00Z',
+  created_at: '2026-01-01T00:00:00Z',
+  app_metadata: {},
+  user_metadata: {},
+};
+
+export const session = {
+  access_token: [
+    part({ alg: 'HS256', typ: 'JWT' }),
+    part({ sub: USER_ID, exp: expiresAt, role: 'authenticated' }),
+    part({ not: 'signed' }),
+  ].join('.'),
+  token_type: 'bearer',
+  expires_in: 7200,
+  expires_at: expiresAt,
+  refresh_token: 'not-real',
+  user,
+};
+
+const headers = {
+  'access-control-allow-origin': '*',
+  'access-control-allow-headers': '*',
+  'access-control-allow-methods': '*',
+  'access-control-expose-headers': '*',
+  'content-range': '*/0',
+};
+
+function answerAs(person: Person) {
+  return async (route: Route): Promise<void> => {
+    const request = route.request();
+    const { pathname } = new URL(request.url());
+    const send = (json: unknown, status = 200) => route.fulfill({ status, headers, json });
+
+    if (request.method() === 'OPTIONS') return route.fulfill({ status: 200, headers });
+    if (pathname === '/auth/v1/token') {
+      const { password } = request.postDataJSON() as { password?: string };
+      if (password === PASSWORD) return send(session);
+      return send({ code: 'invalid_credentials', message: 'Invalid login credentials' }, 400);
+    }
+    if (pathname === '/auth/v1/user') return send(user);
+
+    if (pathname === '/rest/v1/user_roles' && person.rolesDelay) {
+      await new Promise((resolve) => setTimeout(resolve, person.rolesDelay));
+    }
+    const tables: Record<string, object[]> = {
+      '/rest/v1/user_roles': (person.roles ?? []).map(([role, status]) => ({
+        user_id: USER_ID,
+        role,
+        status,
+      })),
+      '/rest/v1/providers': (person.businesses ?? []).map((type, i) => ({
+        id: `bbbbbbbb-0000-4000-8000-00000000000${i}`,
+        owner_user_id: USER_ID,
+        name_en: type,
+        name_bn: type,
+        type,
+      })),
+      '/rest/v1/profiles': [{ id: USER_ID, full_name: 'Test Person', locale: 'en' }],
+    };
+    const rows = tables[pathname] ?? [];
+    if (!(request.headers().accept ?? '').includes('vnd.pgrst.object')) return send(rows);
+    if (rows[0]) return send(rows[0]);
+    return send({ code: 'PGRST116', message: 'no rows' }, 406);
+  };
+}
+
+/** A new visitor's page, with nothing saved from another test. */
+export async function openPage(
+  browser: Browser,
+  address: string,
+  person: Person = {},
+  width = 390
+): Promise<Page> {
+  const context = await browser.newContext({
+    baseURL: BASE_URL,
+    serviceWorkers: 'block',
+    viewport: { width, height: 900 },
+  });
+  // The last matching rule wins: nothing leaves this computer
+  await context.route('**/*', (route) =>
+    route.request().url().startsWith(`${BASE_URL}/`) ? route.continue() : route.abort()
+  );
+  await context.route(`${SUPABASE_URL}/**`, answerAs(person));
+  const page = await context.newPage();
+  page.setDefaultTimeout(10_000);
+  await page.goto(address);
+  return page;
+}

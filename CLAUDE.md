@@ -10,6 +10,7 @@ pnpm dev:web                  # http://localhost:3000
 pnpm typecheck                # all packages, mobile too
 pnpm lint                     # web only
 pnpm test                     # flow and unit tests, no database needed
+pnpm test:browser             # sign in and roles in Chrome, invented accounts
 pnpm --filter web build
 ```
 
