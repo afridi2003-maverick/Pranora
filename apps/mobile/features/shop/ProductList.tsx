@@ -4,20 +4,26 @@ import type { ShopName } from '@pranora/api';
 import { formatCurrency, formatNumber, pickLocale, useLocale } from '@pranora/i18n';
 import {
   ProductCategorySchema,
+  SHOP_ANIMALS,
   type CartItem,
   type CreateShopOrderInput,
+  type OnlineMethod,
   type Product,
   type ProductCategory,
+  type ShopAnimal,
 } from '@pranora/validation';
 import { AppBottomSheet, AppButton, AppStateView, AppTextField } from '../../components/ui';
 import { useTheme } from '../../theme/ThemeProvider';
 import { ChoiceChip } from '../booking/ChoiceChip';
 import { CartView } from './CartView';
+import { WalletPicker } from './WalletPicker';
 import { CheckoutForm, type CheckoutDetails, type OrderDetails } from './CheckoutForm';
 import { AmountRow, cartSubtotal } from './common';
 import { ProductCard } from './ProductCard';
+import { ProductDetails } from './ProductDetails';
 
 export interface PlacedOrder {
+  order_id: string;
   order_code: string;
   total: number;
 }
@@ -27,7 +33,11 @@ interface ProductListProps {
   shops: ShopName[];
   /** The person's own number, to start the form with. */
   phone: string;
-  onPlaceOrder: (order: CreateShopOrderInput) => Promise<{ order?: PlacedOrder; error?: string }>;
+  /** Without an account there is no list of orders to open. */
+  isGuest: boolean;
+  isPaymentOff: boolean;
+  onPayAdvance: (orderId: string, clientRef: string, method: OnlineMethod) => Promise<void>;
+  onPlaceOrder: (order: CreateShopOrderInput, guestEmail?: string) => Promise<{ order?: PlacedOrder; error?: string }>;
   onOpenOrders: () => void;
   isRefreshing: boolean;
   onRefresh: () => void;
@@ -45,6 +55,9 @@ export function ProductList({
   products,
   shops,
   phone,
+  isGuest,
+  isPaymentOff,
+  onPayAdvance,
   onPlaceOrder,
   onOpenOrders,
   isRefreshing,
@@ -57,24 +70,29 @@ export function ProductList({
 
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState<ProductCategory | null>(null);
+  const [animal, setAnimal] = useState<ShopAnimal | null>(null);
   const [isFocused, setIsFocused] = useState(true);
 
+  const [openId, setOpenId] = useState<string | null>(null);
   const [quantities, setQuantities] = useState<Record<string, number>>({});
   const [step, setStep] = useState<'cart' | 'checkout' | 'done' | null>(null);
   const [typed, setTyped] = useState<CheckoutDetails | null>(null);
-  const [placed, setPlaced] = useState<PlacedOrder | null>(null);
+  const [placed, setPlaced] = useState<(PlacedOrder & { clientRef: string }) | null>(null);
+  const [wallet, setWallet] = useState<OnlineMethod>('bkash');
+  const [payFailed, setPayFailed] = useState(false);
   const [isSending, setIsSending] = useState(false);
   const [error, setError] = useState<string>();
   // Sent again unchanged on a retry, so the same order is never placed twice
   const orderRef = useRef<string | null>(null);
 
-  const details = typed ?? { phone, address: '', notes: '', area: null };
+  const details = typed ?? { name: '', phone, divisionId: null, districtId: null, address: '', email: '', notes: '' };
 
   // Worked out from the products, so it always has the current price and stock
   const cart: CartItem[] = products.flatMap((product) => {
     const quantity = Math.min(quantities[product.id] ?? 0, product.stock);
     return quantity > 0 ? [{ product, quantity }] : [];
   });
+  const openProduct = products.find((product) => product.id === openId);
   const cartCount = cart.reduce((sum, item) => sum + item.quantity, 0);
 
   const shopName = (id: string) => {
@@ -88,6 +106,7 @@ export function ProductList({
   const visible = products.filter(
     (product) =>
       (!focusHasProducts || product.provider_id === focusId) &&
+      (!animal || product.species.includes(animal)) &&
       (!category || product.category === category) &&
       [product.name_bn, product.name_en, product.description_bn, product.description_en].some((text) =>
         (text ?? '').toLowerCase().includes(query)
@@ -115,19 +134,31 @@ export function ProductList({
     ]);
   };
 
-  const placeOrder = async (order: OrderDetails) => {
+  const payAdvance = async (order: PlacedOrder & { clientRef: string }) => {
+    setPayFailed(false);
+    try {
+      await onPayAdvance(order.order_id, order.clientRef, wallet);
+    } catch {
+      setPayFailed(true);
+    }
+  };
+
+  const placeOrder = async (order: OrderDetails, guestEmail?: string) => {
     setError(undefined);
     setIsSending(true);
-    const result = await onPlaceOrder({ ...order, client_ref: (orderRef.current ??= newOrderRef()) });
+    const clientRef = (orderRef.current ??= newOrderRef());
+    const result = await onPlaceOrder({ ...order, client_ref: clientRef }, guestEmail);
     setIsSending(false);
     if (!result.order) {
       setError(result.error ?? t('services:shop.orderFailed'));
       return;
     }
     orderRef.current = null;
-    setPlaced(result.order);
+    const saved = { ...result.order, clientRef };
+    setPlaced(saved);
     setQuantities({});
     setStep('done');
+    await payAdvance(saved);
   };
 
   const closeSheet = () => {
@@ -147,7 +178,9 @@ export function ProductList({
         refreshControl={<RefreshControl refreshing={isRefreshing} onRefresh={onRefresh} tintColor={colors.accent} />}
         ListHeaderComponent={
           <View style={{ gap: spacing.md }}>
-            <AppButton title={t('services:shop.myOrders')} variant="outline" onPress={onOpenOrders} fullWidth />
+            {!isGuest && (
+              <AppButton title={t('services:shop.myOrders')} variant="outline" onPress={onOpenOrders} fullWidth />
+            )}
             {!!focusId && (
               <View
                 style={{
@@ -168,6 +201,17 @@ export function ProductList({
               </View>
             )}
             <AppTextField label={t('services:shop.search')} value={search} onChangeText={setSearch} />
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing.sm }}>
+              <ChoiceChip label={t('services:shop.allAnimals')} isSelected={!animal} onPress={() => setAnimal(null)} />
+              {SHOP_ANIMALS.map((key) => (
+                <ChoiceChip
+                  key={key}
+                  label={t(`pets:species.${key}`)}
+                  isSelected={animal === key}
+                  onPress={() => setAnimal(key)}
+                />
+              ))}
+            </ScrollView>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing.sm }}>
               <ChoiceChip label={t('services:shop.category.all')} isSelected={!category} onPress={() => setCategory(null)} />
               {ProductCategorySchema.options.map((key) => (
@@ -194,6 +238,7 @@ export function ProductList({
             shopName={shopName(item.provider_id)}
             cartQuantity={cart.find((row) => row.product.id === item.id)?.quantity ?? 0}
             onAddToCart={addToCart}
+            onOpen={(product) => setOpenId(product.id)}
           />
         )}
       />
@@ -212,6 +257,21 @@ export function ProductList({
       )}
 
       <AppBottomSheet
+        visible={!!openProduct}
+        onClose={() => setOpenId(null)}
+        title={openProduct && pickLocale(openProduct as Record<string, unknown>, 'name', locale)}
+      >
+        {!!openProduct && (
+          <ProductDetails
+            product={openProduct}
+            shopName={shopName(openProduct.provider_id)}
+            cartQuantity={cart.find((row) => row.product.id === openProduct.id)?.quantity ?? 0}
+            onAddToCart={addToCart}
+          />
+        )}
+      </AppBottomSheet>
+
+      <AppBottomSheet
         visible={step !== null}
         onClose={closeSheet}
         title={t(`services:shop.steps.${step ?? 'cart'}`)}
@@ -228,11 +288,15 @@ export function ProductList({
             items={cart}
             details={details}
             onChange={setTyped}
-            onSubmit={(order) => void placeOrder(order)}
+            onSubmit={(order, guestEmail) => void placeOrder(order, guestEmail)}
             onBack={() => {
               setError(undefined);
               setStep('cart');
             }}
+            isGuest={isGuest}
+            wallet={wallet}
+            onWalletChange={setWallet}
+            isPaymentOff={isPaymentOff}
             isSending={isSending}
             error={error}
           />
@@ -242,15 +306,27 @@ export function ProductList({
             <Text style={{ ...typography.body, color: colors.text }}>
               {t('services:shop.placedText', { code: placed.order_code })}
             </Text>
-            <AmountRow label={t('services:shop.toPay')} amount={Number(placed.total)} isTotal />
-            <AppButton
-              title={t('services:shop.myOrders')}
-              onPress={() => {
-                closeSheet();
-                onOpenOrders();
-              }}
-              fullWidth
-            />
+            <AmountRow label={t('services:shop.total')} amount={Number(placed.total)} isTotal />
+            <Text style={{ ...typography.body, color: colors.text }}>{t('services:shop.advance.waiting')}</Text>
+            {payFailed && (
+              <Text accessibilityRole="alert" style={{ ...typography.body, color: colors.emergency }}>
+                {t('services:shop.advance.payFailed')}
+              </Text>
+            )}
+            <WalletPicker value={wallet} onChange={setWallet} />
+            <AppButton title={t('services:shop.advance.title')} onPress={() => void payAdvance(placed)} fullWidth />
+            {isGuest ? (
+              <Text style={{ ...typography.body, color: colors.text }}>{t('services:shop.guest.keepCode')}</Text>
+            ) : (
+              <AppButton
+                title={t('services:shop.myOrders')}
+                onPress={() => {
+                  closeSheet();
+                  onOpenOrders();
+                }}
+                fullWidth
+              />
+            )}
             <AppButton title={t('services:shop.keepShopping')} onPress={closeSheet} variant="ghost" fullWidth />
           </View>
         )}

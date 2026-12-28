@@ -112,7 +112,7 @@ export function DashboardShell({
           </button>
           <div
             id={menuId}
-            className={`absolute inset-x-0 top-full mt-2 max-h-[65vh] space-y-2 overflow-y-auto rounded-2xl border border-stroke-medium bg-app-card p-2 shadow-3 lg:static lg:mt-0 lg:block lg:max-h-none lg:overflow-visible lg:border-stroke-subtle lg:shadow-none ${open ? '' : 'hidden'}`}
+            className={`absolute inset-x-0 top-full mt-2 max-h-[min(65vh,calc(100dvh-15rem))] space-y-2 overflow-y-auto rounded-2xl border border-stroke-medium bg-app-card p-2 shadow-3 lg:static lg:mt-0 lg:block lg:max-h-none lg:overflow-visible lg:border-stroke-subtle lg:shadow-none ${open ? '' : 'hidden'}`}
           >
             {groups.map((group, index) => (
               <div key={group.label ?? index}>

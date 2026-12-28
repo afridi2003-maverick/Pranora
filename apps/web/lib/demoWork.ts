@@ -417,6 +417,8 @@ function createState(bn: boolean) {
       total: unitPrice + 60,
       payment_method: 'cash',
       payment_status: 'pending',
+      advance_amount: 60,
+      advance_paid_at: ago(hours),
       created_at: ago(hours),
       items: [
         {
@@ -432,14 +434,16 @@ function createState(bn: boolean) {
     };
   };
   const orders = [
-    order(1, 0, 1, {
+    order(1, 0, 0.5, {
+      advance_paid_at: null,
       notes: tx('বিকেলের পর পাঠাবেন', 'Please send after the afternoon'),
     }),
-    order(2, 1, 3, {}),
+    order(2, 1, 0.8, { advance_paid_at: null }),
     order(3, 2, 20, {
       status: 'confirmed',
       payment_method: 'bkash',
       payment_status: 'paid',
+      advance_paid_at: null,
     }),
     order(4, 4, 50, { status: 'shipped' }),
     order(5, 5, 90, { status: 'delivered', payment_status: 'paid' }),

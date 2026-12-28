@@ -102,7 +102,8 @@ export async function listRefundRequests(
         id, booking_id, user_id, amount, refund_amount, refund_status,
         refund_reason, refund_admin_note, refunded_at, refund_tran_id,
         gateway_tran_id, method, created_at,
-        profiles:user_id ( full_name, phone )
+        profiles:user_id ( full_name, phone ),
+        orders:order_id ( code, phone )
       `)
       .neq('refund_status', 'none')
       .order('updated_at', { ascending: false })
@@ -118,8 +119,8 @@ export async function listRefundRequests(
 
     return (data || []).map((row: any) => ({
       ...row,
-      customer_name: row.profiles?.full_name ?? null,
-      customer_phone: row.profiles?.phone ?? null,
+      customer_name: row.profiles?.full_name ?? row.orders?.code ?? null,
+      customer_phone: row.profiles?.phone ?? row.orders?.phone ?? null,
     }));
   }
 

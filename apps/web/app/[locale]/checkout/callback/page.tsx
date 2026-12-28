@@ -14,8 +14,9 @@ import Link from 'next/link';
 import { formatNumber, useLocale } from '@pranora/i18n';
 import { Button, Card, CheckCircle2, Hourglass, Pause, AlertTriangle } from '@pranora/ui';
 import { LoadGate } from '../../../../components/LoadGate';
+import { useSession } from '../../../../hooks/useSession';
 import { useLiveData } from '../../../../hooks/useLiveData';
-import { useOnlinePayment, type OnlineMethod } from '../../../../hooks/useOnlinePayment';
+import { guestOrderRef, useOnlinePayment, type OnlineMethod } from '../../../../hooks/useOnlinePayment';
 
 interface PaymentResult {
   status: 'pending' | 'paid' | 'failed' | 'refunded';
@@ -24,6 +25,9 @@ interface PaymentResult {
   booking_id: string | null;
   order_id: string | null;
   consultation_id?: string | null;
+  purpose?: 'full' | 'advance';
+  /** Only when nobody is signed in here. */
+  orders?: { code: string } | null;
 }
 
 const ICONS = { paid: <CheckCircle2 className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" />, pending: <Hourglass className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" />, cancelled: <Pause className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" />, failed: <AlertTriangle className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> } as const;
@@ -36,8 +40,14 @@ function PaymentResultContent() {
   const [error, setError] = useState<string | null>(null);
   const [isPaying, setIsPaying] = useState(false);
 
+  const { user } = useSession();
   const [payment, , state] = useLiveData<PaymentResult | null>(
     async (client) => {
+      if (!user) {
+        const res = await fetch(`/api/payments/result?tran_id=${encodeURIComponent(tranId)}`);
+        if (!res.ok) throw new Error(`The payment could not be read (${res.status})`);
+        return ((await res.json()) as { payment: PaymentResult | null }).payment;
+      }
       const { data, error: loadError } = await client
         .from('payments' as never)
         .select('*')
@@ -46,7 +56,7 @@ function PaymentResultContent() {
       if (loadError) throw loadError;
       return data as PaymentResult | null;
     },
-    { empty: null, sample: null, deps: [tranId], requireAuth: true }
+    { empty: null, sample: null, deps: [tranId], requireAuth: false }
   );
 
   const outcome: keyof typeof ICONS =
@@ -64,6 +74,9 @@ function PaymentResultContent() {
       ? ['online-consult', 'toConsults']
       : ['bookings', 'toBookings'];
 
+  const clientRef = !user && payment?.order_id ? guestOrderRef(payment.order_id) : null;
+  const canRetry = Boolean(user || clientRef);
+
   const tryAgain = async () => {
     if (!payment) return;
     setError(null);
@@ -74,7 +87,9 @@ function PaymentResultContent() {
           ? { bookingId: payment.booking_id }
           : payment.consultation_id
             ? { consultationId: payment.consultation_id }
-            : { orderId: payment.order_id! },
+            : payment.purpose === 'advance'
+              ? { orderId: payment.order_id!, advance: true, ...(clientRef && { clientRef }) }
+              : { orderId: payment.order_id! },
         payment.method
       );
     } catch (err) {
@@ -102,6 +117,11 @@ function PaymentResultContent() {
                 <p className="text-sm text-content-secondary mt-1">
                   {t(`booking:online.${outcome}Text`)}
                 </p>
+                {outcome === 'paid' && payment.orders && (
+                  <p className="mt-2 text-base font-semibold text-content-primary">
+                    {t('services:shop.advance.confirmed', { code: payment.orders.code })}
+                  </p>
+                )}
               </div>
               <dl className="rounded-xl p-4 text-sm text-left space-y-2 border border-stroke-subtle bg-app-elevated">
                 <div className="flex justify-between gap-3">
@@ -130,7 +150,7 @@ function PaymentResultContent() {
                 {t('booking:online.checkAgain')}
               </Button>
             )}
-            {(outcome === 'failed' || outcome === 'cancelled') && payment && available && (
+            {(outcome === 'failed' || outcome === 'cancelled') && payment && available && canRetry && (
               <Button variant="primary" size="lg" isFullWidth disabled={isPaying} onClick={tryAgain}>
                 {t('booking:online.payAgain')}
               </Button>

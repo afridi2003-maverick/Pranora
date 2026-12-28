@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useLocale } from '@pranora/i18n';
 import { Button } from '@pranora/ui';
 import { OrderHistoryCard } from '../../../../features/shop';
+import { useOnlinePayment } from '../../../../hooks/useOnlinePayment';
 import { useSession } from '../../../../hooks/useSession';
 import { useLiveData } from '../../../../hooks/useLiveData';
 import { LoadGate } from '../../../../components/LoadGate';
@@ -17,6 +18,7 @@ const DEMO_USER_ID = '00000000-0000-4000-8000-000000000001';
 export default function ShopOrdersPage() {
   const { t, locale, isBangla } = useLocale();
   const { supabase, user, isLive } = useSession();
+  const { available, pay } = useOnlinePayment();
   const [cancelFailed, setCancelFailed] = useState(false);
   const [orders, setOrders, loadState] = useLiveData<ShopOrder[]>(
     (client) => getMyOrders(client, user!.id),
@@ -76,7 +78,12 @@ export default function ShopOrdersPage() {
         ) : (
           <div className="space-y-4">
             {orders.map((order) => (
-              <OrderHistoryCard key={order.id} order={order} onCancelOrder={handleCancelOrder} />
+              <OrderHistoryCard
+                key={order.id}
+                order={order}
+                onCancelOrder={handleCancelOrder}
+                onPayAdvance={available ? (orderId, method) => pay({ orderId, advance: true }, method) : undefined}
+              />
             ))}
           </div>
         )}
