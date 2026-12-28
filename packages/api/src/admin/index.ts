@@ -4,6 +4,7 @@
 
 export * from './moderation';
 export * from './app-release';
+export * from './businesses';
 
 import type { TypedSupabaseClient } from '../client';
 import type {
@@ -121,13 +122,6 @@ export interface VerifyRoleParams {
   note?: string;
 }
 
-export interface VerifyProviderParams {
-  providerId: string;
-  action: 'approve' | 'reject';
-  adminId: string;
-  note?: string;
-}
-
 export interface VerifyDocumentParams {
   documentId: string;
   action: 'approve' | 'reject';
@@ -223,7 +217,7 @@ export async function listPendingProviders(
 export async function getPendingVerificationCount(
   client: TypedSupabaseClient
 ): Promise<number> {
-  const [rolesRes, docsRes] = await Promise.all([
+  const [rolesRes, docsRes, businessesRes] = await Promise.all([
     client
       .from('user_roles')
       .select('*', { count: 'exact', head: true })
@@ -234,8 +228,12 @@ export async function getPendingVerificationCount(
       .from('provider_documents')
       .select('*', { count: 'exact', head: true })
       .in('status', ['pending', 'draft']),
+    client
+      .from('providers')
+      .select('*', { count: 'exact', head: true })
+      .eq('verification', 'pending'),
   ]);
-  return (rolesRes.count ?? 0) + (docsRes.count ?? 0);
+  return (rolesRes.count ?? 0) + (docsRes.count ?? 0) + (businessesRes.count ?? 0);
 }
 
 // ─────────────────────────────────────────────
@@ -266,35 +264,6 @@ export async function verifyRoleRequest(
     .eq('role', role);
 
   if (error) throw error;
-}
-
-/**
- * Approve or reject a provider's overall verification status (admin only).
- * The database notifies its owner.
- */
-export async function verifyProvider(
-  client: TypedSupabaseClient,
-  params: VerifyProviderParams
-): Promise<void> {
-  const { providerId, action, adminId } = params;
-  const newStatus: VerificationStatus = action === 'approve' ? 'verified' : 'rejected';
-
-  const { error } = await client
-    .from('providers')
-    .update({
-      verification: newStatus,
-      verified_at: action === 'approve' ? new Date().toISOString() : null,
-    })
-    .eq('id', providerId);
-
-  if (error) throw error;
-
-  // Bulk-update all documents for this provider
-  await client
-    .from('provider_documents')
-    .update({ status: newStatus, reviewed_by: adminId })
-    .eq('provider_id', providerId)
-    .in('status', ['pending', 'draft']);
 }
 
 /**

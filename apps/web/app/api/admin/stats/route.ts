@@ -37,6 +37,7 @@ export async function GET(req: NextRequest) {
     openRescues,
     pendingRoles,
     pendingDocuments,
+    pendingBusinesses,
     adoptionListings,
     urgentRescues,
     openReports,
@@ -55,6 +56,7 @@ export async function GET(req: NextRequest) {
     ),
     count('user_roles', (q) => q.eq('status', 'pending').neq('role', 'owner').neq('role', 'admin')),
     count('provider_documents', (q) => q.in('status', ['pending', 'draft'])),
+    count('providers', (q) => q.eq('verification', 'pending')),
     count('adoption_listings'),
     count('animal_reports', (q) =>
       q.eq('status', 'submitted').in('urgency', ['critical', 'high'])
@@ -74,7 +76,9 @@ export async function GET(req: NextRequest) {
     totalOrders,
     openRescues,
     pendingVerifications:
-      pendingRoles === null || pendingDocuments === null ? null : pendingRoles + pendingDocuments,
+      pendingRoles === null || pendingDocuments === null || pendingBusinesses === null
+        ? null
+        : pendingRoles + pendingDocuments + pendingBusinesses,
     adoptionListings,
     urgentRescues,
     openReports,
