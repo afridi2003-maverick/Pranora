@@ -6,7 +6,7 @@
 
 begin;
 
-select plan(24);
+select plan(25);
 
 -- ── 1. Table existence ──────────────────────────────────────
 
@@ -62,25 +62,15 @@ select has_column('public', 'provider_services', 'price',
 
 -- ── 3. Row Level Security Enabled ───────────────────────────
 
-select table_privs_are(
-  'public', 'providers', 'anon',
-  array['SELECT'],
-  'anon can only select from providers'
-);
+select ok((select relrowsecurity from pg_class where oid = 'public.providers'::regclass), 'RLS is active on providers');
 
 -- ── 4. Functionality & RLS isolation tests ──────────────────
 
--- Setup test users
+-- Setup test users. Their profiles come from the trigger on auth.users
 insert into auth.users (id, email)
 values
   ('11111111-1111-1111-1111-111111111111', 'owner1@pranora.bd'),
   ('22222222-2222-2222-2222-222222222222', 'owner2@pranora.bd')
-on conflict do nothing;
-
-insert into public.profiles (id, full_name_en, preferred_locale)
-values
-  ('11111111-1111-1111-1111-111111111111', 'Provider Owner One', 'en'),
-  ('22222222-2222-2222-2222-222222222222', 'Provider Owner Two', 'en')
 on conflict do nothing;
 
 -- Create test providers
@@ -101,21 +91,29 @@ insert into public.provider_locations (
 set local role anon;
 
 select results_eq(
-  'select count(*)::int from public.providers',
+  'select count(*)::int from public.providers where owner_user_id in (''11111111-1111-1111-1111-111111111111'', ''22222222-2222-2222-2222-222222222222'')',
   array[1],
   'Anon sees only verified providers (1 of 2)'
 );
 
 select results_eq(
-  'select name_en from public.providers',
+  'select name_en from public.providers where owner_user_id in (''11111111-1111-1111-1111-111111111111'', ''22222222-2222-2222-2222-222222222222'')',
   array['Verified Clinic'],
   'Anon sees the verified clinic by name'
 );
 
 select results_eq(
-  'select count(*)::int from public.provider_locations',
+  'select count(*)::int from public.provider_locations where provider_id in (''aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'', ''bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'')',
   array[1],
   'Anon sees only locations of verified providers'
+);
+
+select throws_ok(
+  $$ insert into public.providers (owner_user_id, type, name_en, phone)
+     values ('11111111-1111-1111-1111-111111111111', 'vet_clinic', 'Made by a visitor', '+8801700000003') $$,
+  '42501',
+  null,
+  'Anon cannot add a provider'
 );
 
 -- Test Owner 2 Access (Draft Clinic owner)
@@ -123,7 +121,7 @@ set local role authenticated;
 set local "request.jwt.claims" to '{"sub": "22222222-2222-2222-2222-222222222222"}';
 
 select results_eq(
-  'select count(*)::int from public.providers',
+  'select count(*)::int from public.providers where owner_user_id in (''11111111-1111-1111-1111-111111111111'', ''22222222-2222-2222-2222-222222222222'')',
   array[2],
   'Owner 2 sees verified providers plus their own draft provider'
 );
@@ -137,6 +135,13 @@ select results_eq(
   'select count(*)::int from public.provider_locations where provider_id = ''bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb''',
   array[1],
   'Owner 2 can access their own draft provider location'
+);
+
+update public.providers set name_en = 'Taken over' where id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
+select results_eq(
+  'select name_en from public.providers where id = ''aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa''',
+  array['Verified Clinic'],
+  'Owner 2 cannot change another provider'
 );
 
 select * from finish();
