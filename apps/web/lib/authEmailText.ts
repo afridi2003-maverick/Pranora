@@ -11,11 +11,35 @@ const layout = (title: string, body: string, note: string) =>
 </div>`.trim();
 
 export function buildSignupCodeEmail(lang: Lang, code: string) {
+  return lang === 'bn'
+    ? codeEmail(lang, code, 'আপনার অ্যাকাউন্ট চালু করতে এই কোডটি লিখুন:', 'কোডটি কাউকে দেবেন না। আপনি সাইন আপ না করে থাকলে এই ইমেইলটি উপেক্ষা করুন।')
+    : codeEmail(lang, code, 'Enter this code to open your account:', 'Do not share this code. If you did not sign up, ignore this email.');
+}
+
+/** For a shop order without an account. */
+export function buildOrderCodeEmail(lang: Lang, code: string) {
+  return lang === 'bn'
+    ? codeEmail(lang, code, 'আপনার অর্ডার যাচাই করতে এই কোডটি লিখুন:', 'কোডটি ১০ মিনিট চলবে। কাউকে দেবেন না। আপনি অর্ডার না করে থাকলে এই ইমেইলটি উপেক্ষা করুন।')
+    : codeEmail(lang, code, 'Enter this code to verify your order:', 'The code works for 10 minutes. Do not share it. If you did not order anything, ignore this email.');
+}
+
+/** A guest cannot see the order anywhere else, so this email is their record of it. */
+export function buildOrderConfirmedEmail(order: { code: string; total: number; paid: number }) {
+  const lines = [
+    `অর্ডার নম্বর / Order number: ${order.code}`,
+    `অগ্রিম পাওয়া গেছে / Advance received: ৳${order.paid}`,
+    `ডেলিভারির সময় নগদ দেবেন / Cash on delivery: ৳${order.total - order.paid}`,
+  ];
+  const note = 'ইমেইলটি রেখে দিন। Keep this email.';
+  return {
+    subject: `প্রাণোরা: অর্ডার নিশ্চিত / Order confirmed (${order.code})`,
+    html: layout('প্রাণোরা / Pranora', lines.map((line) => `<p>${escapeHtml(line)}</p>`).join('\n  '), note),
+    text: [...lines, note].join('\n'),
+  };
+}
+
+function codeEmail(lang: Lang, code: string, intro: string, note: string) {
   const bn = lang === 'bn';
-  const intro = bn ? 'আপনার অ্যাকাউন্ট চালু করতে এই কোডটি লিখুন:' : 'Enter this code to open your account:';
-  const note = bn
-    ? 'কোডটি কাউকে দেবেন না। আপনি সাইন আপ না করে থাকলে এই ইমেইলটি উপেক্ষা করুন।'
-    : 'Do not share this code. If you did not sign up, ignore this email.';
   return {
     subject: bn ? `প্রাণোরা কোড: ${code}` : `Your Pranora code: ${code}`,
     html: layout(
