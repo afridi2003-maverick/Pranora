@@ -10,7 +10,7 @@ interface RoleChoicesProps {
   onChange: (roles: SignupRole[]) => void;
 }
 
-/** "I am joining as": one or several roles. Pet owner is part of every account, so it stays on. */
+/** "Choose your account type": one or several roles. Pet owner is part of every account, so it stays on. */
 export function RoleChoices({ value, onChange }: RoleChoicesProps) {
   const { t } = useLocale();
   const hintId = useId();
