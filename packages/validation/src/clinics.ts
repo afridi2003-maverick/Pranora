@@ -173,21 +173,6 @@ export const homeVisitRequestSchema = z.object({
 });
 export type HomeVisitRequest = z.infer<typeof homeVisitRequestSchema>;
 
-export function calculateHomeVisitFee(baseFee: number, distanceKm: number, maxRadiusKm: number = 10) {
-  const isWithinRadius = distanceKm <= maxRadiusKm;
-  // Base consultation fee + travel allowance (e.g. 50 BDT/km, min 150 BDT)
-  const travelFee = Math.max(150, Math.round(distanceKm * 50));
-  const totalFee = baseFee + travelFee;
-  return {
-    baseFee,
-    travelFee,
-    totalFee,
-    isWithinRadius,
-    distanceKm: Math.round(distanceKm * 10) / 10,
-    maxRadiusKm,
-  };
-}
-
 /**
  * ─────────────────────────────────────────────────────────────────────────────
  * Phase 2: Grooming Booking (SVC-GRM)
@@ -251,24 +236,6 @@ export const boardingBookingSchema = z.object({
   paymentMethod: z.enum(['cash', 'sslcommerz', 'bkash']).default('cash'),
 });
 export type BoardingBooking = z.infer<typeof boardingBookingSchema>;
-
-export function calculateBoardingCost(
-  checkInDate: string,
-  checkOutDate: string,
-  nightlyRate: number
-) {
-  const start = new Date(checkInDate);
-  const end = new Date(checkOutDate);
-  const diffTime = Math.max(0, end.getTime() - start.getTime());
-  const nights = Math.max(1, Math.round(diffTime / (1000 * 60 * 60 * 24)));
-  return {
-    nights,
-    nightlyRate,
-    subtotal: nights * nightlyRate,
-    foodAndCareFee: nights * 150, // 150 BDT/night food & care
-    totalAmount: nights * nightlyRate + nights * 150,
-  };
-}
 
 /**
  * ─────────────────────────────────────────────────────────────────────────────
