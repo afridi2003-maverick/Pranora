@@ -346,3 +346,10 @@ All bug fixes from [bug_report_by_Brehat.md](./bug_report_by_Brehat.md) are trac
 - What I changed: Typed times are Dhaka times and may use Bangla digits.
 - How I verified: `tests/e2e/reminder-days.e2e.test.ts`
 - Date: 2026-12-28
+
+### Name the days in the booking form by the calendar in Dhaka
+- Files changed: `apps/web/lib/booking.ts`, `apps/web/features/booking/BookingFlow.tsx`
+- What was wrong: The date was from Dhaka but its number and weekday from the device, so abroad a button could name one day and book another.
+- What I changed: All three come from the date in Dhaka.
+- How I verified: `apps/web/lib/__tests__/booking-time.test.ts`, in three time zones.
+- Date: 2026-12-28

@@ -41,7 +41,7 @@ import {
 import { PetPicker } from '../pets/PetPicker';
 import { useSession } from '../../hooks/useSession';
 import { useOnlinePayment, type OnlineMethod } from '../../hooks/useOnlinePayment';
-import { formatTime, toDhakaDate } from '../../lib/booking';
+import { formatTime, toDhakaDate, upcomingDays } from '../../lib/booking';
 import { SignInNotice } from '../../components/SignInNotice';
 
 export interface BookingFlowProps {
@@ -271,24 +271,20 @@ export function BookingFlow({
   }, [clinic, selectedServiceId]);
 
   // Next 7 days date options
-  const upcomingDates = useMemo(() => {
-    const list: { label: string; date: string; weekday: string }[] = [];
-    const today = new Date();
-    for (let i = 0; i < 7; i++) {
-      const d = new Date(today);
-      d.setDate(today.getDate() + i);
-      const dateStr = toDhakaDate(d);
-      const weekdayEn = d.toLocaleDateString('en-US', { weekday: 'short' });
-      const weekdayBn = d.toLocaleDateString('bn-BD', { weekday: 'short' });
-      const dayNum = formatNumber(d.getDate(), isBangla ? 'bn' : 'en');
-      list.push({
-        date: dateStr,
-        weekday: isBangla ? weekdayBn : weekdayEn,
-        label: i === 0 ? (isBangla ? 'আজ' : 'Today') : i === 1 ? (isBangla ? 'কাল' : 'Tomorrow') : dayNum,
-      });
-    }
-    return list;
-  }, [isBangla]);
+  const upcomingDates = useMemo(
+    () =>
+      upcomingDays(7, isBangla).map(({ date, weekday, day }, i) => ({
+        date,
+        weekday,
+        label:
+          i === 0
+            ? isBangla ? 'আজ' : 'Today'
+            : i === 1
+              ? isBangla ? 'কাল' : 'Tomorrow'
+              : formatNumber(day, isBangla ? 'bn' : 'en'),
+      })),
+    [isBangla]
+  );
 
   // Handle Add Attachment
   const handleAddAttachment = () => {
