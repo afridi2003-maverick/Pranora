@@ -96,6 +96,9 @@ export function dhakaDay(daysAhead = 0, now: Date = new Date()): string {
   return new Date(now.getTime() + 6 * 3_600_000 + daysAhead * 86_400_000).toISOString().slice(0, 10);
 }
 
+/** The server runs in UTC and visitors can be abroad, but every visit happens in Bangladesh. */
+const DHAKA = 'Asia/Dhaka';
+
 /**
  * Format a date in medium style: "১৬ নভেম্বর ২০২৬" / "Nov 16, 2026".
  */
@@ -103,6 +106,7 @@ export function formatDate(date: Date | string, locale: Locale = 'bn'): string {
   const d = typeof date === 'string' ? new Date(date) : date;
   return new Intl.DateTimeFormat(locale === 'bn' ? 'bn-BD' : 'en-US', {
     dateStyle: 'medium',
+    timeZone: DHAKA,
   }).format(d);
 }
 
@@ -113,6 +117,7 @@ export function formatShortDate(date: Date | string, locale: Locale = 'bn'): str
   const d = typeof date === 'string' ? new Date(date) : date;
   return new Intl.DateTimeFormat(locale === 'bn' ? 'bn-BD' : 'en-US', {
     dateStyle: 'short',
+    timeZone: DHAKA,
   }).format(d);
 }
 
@@ -123,6 +128,7 @@ export function formatTime(date: Date | string, locale: Locale = 'bn'): string {
   const d = typeof date === 'string' ? new Date(date) : date;
   return new Intl.DateTimeFormat(locale === 'bn' ? 'bn-BD' : 'en-US', {
     timeStyle: 'short',
+    timeZone: DHAKA,
   }).format(d);
 }
 
@@ -134,6 +140,7 @@ export function formatDateTime(date: Date | string, locale: Locale = 'bn'): stri
   return new Intl.DateTimeFormat(locale === 'bn' ? 'bn-BD' : 'en-US', {
     dateStyle: 'medium',
     timeStyle: 'short',
+    timeZone: DHAKA,
   }).format(d);
 }
 

@@ -318,3 +318,10 @@ All bug fixes from [bug_report_by_Brehat.md](./bug_report_by_Brehat.md) are trac
 - What I changed: Bangla digits are read as digits. The web checkout cleans the number the way the app does.
 - How I verified: `packages/validation/src/__tests__/phone.test.ts`
 - Date: 2026-12-28
+
+### Show dates and times in Dhaka time
+- Files changed: `packages/i18n/src/formatters.ts` and the pages that passed it a local time
+- What was wrong: The shared formatters used the time zone of the device or server, so abroad a due date showed as the day before and visit times were shifted.
+- What I changed: They always use Dhaka time, as the booking pages already did.
+- How I verified: `tests/e2e/dhaka-dates.e2e.test.ts`, in four time zones.
+- Date: 2026-12-28

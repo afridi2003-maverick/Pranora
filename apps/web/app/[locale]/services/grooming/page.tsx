@@ -383,7 +383,7 @@ function GroomingPageDemo() {
               >
                 {['10:00', '11:30', '14:00', '16:00', '18:00'].map((slot) => (
                   <option key={slot} value={slot}>
-                    {formatTime(`${appointmentDate || dhakaDay(1)}T${slot}:00`, locale)}
+                    {formatTime(`${appointmentDate || dhakaDay(1)}T${slot}:00+06:00`, locale)}
                   </option>
                 ))}
               </select>

@@ -512,7 +512,7 @@ function PrescriptionEditor({ patient, vet, isBangla }: PrescriptionEditorProps)
             </div>
             <div>
               <span className="text-content-secondary block">{t.date}:</span>
-              <span className="font-semibold text-content-primary">{formatDate(`${shown.visitDate}T00:00:00`, isBangla ? 'bn' : 'en')}</span>
+              <span className="font-semibold text-content-primary">{formatDate(shown.visitDate, isBangla ? 'bn' : 'en')}</span>
             </div>
           </div>
 
@@ -579,7 +579,7 @@ function PrescriptionEditor({ patient, vet, isBangla }: PrescriptionEditorProps)
               {shown.followUpDate && (
                 <div className="p-2.5 bg-warning-soft border border-warning-line rounded-lg text-warning">
                   <span className="font-bold">{t.followUp}:</span>{' '}
-                  {formatDate(`${shown.followUpDate}T00:00:00`, isBangla ? 'bn' : 'en')}
+                  {formatDate(shown.followUpDate, isBangla ? 'bn' : 'en')}
                 </div>
               )}
             </div>
