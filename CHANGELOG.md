@@ -360,3 +360,10 @@ All bug fixes from [bug_report_by_Brehat.md](./bug_report_by_Brehat.md) are trac
 - What I changed: The id decides between rows with the same time.
 - How I verified: Types, lint and the existing tests. The queries were not run against a database.
 - Date: 2026-12-28
+
+### Add shelters to the header menu
+- Files changed: `apps/web/components/siteMenu.ts`, `apps/web/features/map/NearbyMap.tsx`, the map screen and header of the app
+- What was wrong: The header had no way to find a shelter, and the app could not show shelters on its map.
+- What I changed: A Shelters link opens the map with shelters only. It also works when the map is open already.
+- How I verified: `tests/browser/header.test.ts` for the web. The app was not run on a phone.
+- Date: 2026-12-28
