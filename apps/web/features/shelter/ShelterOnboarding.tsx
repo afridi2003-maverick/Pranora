@@ -184,7 +184,7 @@ export function ShelterOnboarding() {
         </h1>
         <p className="text-content-secondary">
           {isBn
-            ? 'প্রাণী উদ্ধার, জরুরি সেবা ও দত্তক কার্যক্রম পরিচালনার জন্য প্রানোরায় যোগ দিন।'
+            ? 'প্রাণী উদ্ধার, জরুরি সেবা ও দত্তক কার্যক্রম পরিচালনার জন্য প্রাণোরায় যোগ দিন।'
             : 'Join Pranora to manage animal rescues, emergency intakes, and adoption placements.'}
         </p>
       </div>
@@ -370,11 +370,11 @@ export function ShelterOnboarding() {
               </div>
               <div className="flex justify-between">
                 <span className="text-content-secondary">{isBn ? 'প্রাণীসমূহ:' : 'Species:'}</span>
-                <span className="font-medium text-content-primary">{supportedSpecies.join(', ')}</span>
+                <span className="font-medium text-content-primary">{supportedSpecies.map((species) => t(`pets:species.${species}`)).join(', ')}</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-content-secondary">{isBn ? 'জরুরি সেবা:' : '24/7 Emergency:'}</span>
-                <span className="font-medium text-content-primary">{emergencyIntake ? 'Yes' : 'No'}</span>
+                <span className="font-medium text-content-primary">{emergencyIntake ? (isBn ? 'হ্যাঁ' : 'Yes') : (isBn ? 'না' : 'No')}</span>
               </div>
             </div>
           </div>
