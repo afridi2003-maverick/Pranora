@@ -27,7 +27,7 @@ function BoardingPageDemo() {
   const { t, isBangla, locale } = useLocale();
 
   // State
-  const [hostels, setHostels] = useState<any[]>([]);
+  const [hostels, setHostels] = useState<Awaited<ReturnType<typeof getBoardingHostels>>>([]);
   const [, setLoadingHostels] = useState(true);
   const [selectedClinicId, setSelectedClinicId] = useState<string>('');
 
@@ -112,7 +112,7 @@ function BoardingPageDemo() {
         paymentMethod,
       });
       setSubmittedBooking(res);
-    } catch (err: any) {
+    } catch (err) {
       console.error('Request failed', err);
       setErrorMsg(t('common:load.actionFailed'));
     } finally {

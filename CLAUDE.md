@@ -9,7 +9,7 @@ pnpm + Turborepo, strict TypeScript. Next.js web, Expo mobile, Supabase backend.
 pnpm dev:web                  # http://localhost:3000
 pnpm typecheck                # all packages, mobile too
 pnpm lint                     # web only
-pnpm test                     # flow tests, no database needed
+pnpm test                     # flow and unit tests, no database needed
 pnpm --filter web build
 ```
 

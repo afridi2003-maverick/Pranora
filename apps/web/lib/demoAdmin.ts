@@ -378,7 +378,17 @@ function overview(state: DemoState) {
   };
 }
 
-function changeAdmin(state: DemoState, body: Record<string, string>) {
+/** What the admin pages send. Each address uses only some of it. */
+interface DemoBody extends Partial<DemoUser> {
+  user_id?: string;
+  role?: string;
+  action?: string;
+  type?: string;
+  key?: string;
+  value?: DemoState['settings'][number]['value'];
+}
+
+function changeAdmin(state: DemoState, body: DemoBody) {
   const user = state.users.find((entry) => entry.id === body.user_id);
   if (!user) return;
   if (body.action === 'grant') user.roles.push({ role: body.role!, status: 'verified' });
@@ -387,7 +397,7 @@ function changeAdmin(state: DemoState, body: Record<string, string>) {
   if (body.action === 'restore') user.account_status = 'active';
 }
 
-function answer(url: URL, method: string, body: Record<string, any>): unknown {
+function answer(url: URL, method: string, body: DemoBody): unknown {
   const state = demoState();
   const params = url.searchParams;
   const [area, page, id] = url.pathname.replace('/api/', '').split('/');
@@ -396,7 +406,7 @@ function answer(url: URL, method: string, body: Record<string, any>): unknown {
 
   if (area === 'admin' && page === 'users') {
     if (method !== 'GET') {
-      updateDemoRow(state.users, id!, method === 'DELETE' ? null : (body as Partial<DemoUser>));
+      updateDemoRow(state.users, id!, method === 'DELETE' ? null : body);
       return {};
     }
     const search = (params.get('search') ?? '').trim().toLowerCase();
@@ -421,7 +431,7 @@ function answer(url: URL, method: string, body: Record<string, any>): unknown {
     const denied = { adoption: 'removed', rescue: 'rejected', providers: 'rejected' }[type];
     updateDemoRow(
       rows,
-      body.id ?? params.get('id'),
+      (body.id ?? params.get('id'))!,
       method === 'DELETE'
         ? null
         : type === 'reviews'
@@ -469,7 +479,7 @@ function answer(url: URL, method: string, body: Record<string, any>): unknown {
 
   if (area === 'superadmin' && page === 'settings') {
     const row = state.settings.find((setting) => setting.key === body.key);
-    if (row) row.value = body.value;
+    if (row) row.value = body.value!;
     return { settings: state.settings, needsMigration: false };
   }
   return null;

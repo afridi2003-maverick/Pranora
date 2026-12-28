@@ -110,15 +110,15 @@ export function AdopterPreferenceModal({
             {isBangla ? 'প্রাণীর ধরন' : 'Species Preference'}
           </label>
           <div className="grid grid-cols-3 gap-2">
-            {[
+            {([
               { id: 'any', labelBn: 'যেকোনো', labelEn: 'Any', emoji: <PawPrint className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> },
               { id: 'dog', labelBn: 'কুকুর', labelEn: 'Dog', emoji: <Dog className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> },
               { id: 'cat', labelBn: 'বিড়াল', labelEn: 'Cat', emoji: <Cat className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> },
-            ].map((sp) => (
+            ] as const).map((sp) => (
               <button
                 key={sp.id}
                 type="button"
-                onClick={() => setSpecies(sp.id as any)}
+                onClick={() => setSpecies(sp.id)}
                 className={`p-2.5 rounded-xl border text-xs font-medium flex items-center justify-center gap-1.5 transition-colors ${
                   species === sp.id
                     ? 'border-primary bg-primary/10 text-primary font-bold'
@@ -138,15 +138,15 @@ export function AdopterPreferenceModal({
             {isBangla ? 'পছন্দের লিঙ্গ' : 'Preferred Gender'}
           </label>
           <div className="grid grid-cols-3 gap-2">
-            {[
+            {([
               { id: 'any', labelBn: 'যেকোনো', labelEn: 'Any' },
               { id: 'male', labelBn: 'পুরুষ', labelEn: 'Male' },
               { id: 'female', labelBn: 'স্ত্রী', labelEn: 'Female' },
-            ].map((g) => (
+            ] as const).map((g) => (
               <button
                 key={g.id}
                 type="button"
-                onClick={() => setPreferredGender(g.id as any)}
+                onClick={() => setPreferredGender(g.id)}
                 className={`p-2 rounded-xl border text-xs font-medium text-center transition-colors ${
                   preferredGender === g.id
                     ? 'border-primary bg-primary/10 text-primary font-bold'
@@ -165,16 +165,16 @@ export function AdopterPreferenceModal({
             {isBangla ? 'বয়সসীমা' : 'Age Group'}
           </label>
           <div className="grid grid-cols-4 gap-1.5">
-            {[
+            {([
               { id: 'any', labelBn: 'সকল', labelEn: 'All' },
               { id: 'baby', labelBn: 'ছানা (<৬ মাস)', labelEn: 'Baby (<6m)' },
               { id: 'young', labelBn: 'তরুণ (৬-২৩ মাস)', labelEn: 'Young (6-23m)' },
               { id: 'adult', labelBn: 'প্রাপ্তবয়স্ক (২+ বছর)', labelEn: 'Adult (2+ yrs)' },
-            ].map((ag) => (
+            ] as const).map((ag) => (
               <button
                 key={ag.id}
                 type="button"
-                onClick={() => setAgeGroup(ag.id as any)}
+                onClick={() => setAgeGroup(ag.id)}
                 className={`p-2 rounded-xl border text-[11px] font-medium text-center transition-colors ${
                   ageGroup === ag.id
                     ? 'border-primary bg-primary/10 text-primary font-bold'
@@ -213,7 +213,7 @@ export function AdopterPreferenceModal({
           </label>
           <select id="adopter-preference-modal-2"
             value={homeType}
-            onChange={(e) => setHomeType(e.target.value as any)}
+            onChange={(e) => setHomeType(e.target.value as typeof homeType)}
             className="w-full p-2.5 bg-app-card border border-stroke-subtle rounded-xl text-xs text-content-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
           >
             <option value="own_flat">{isBangla ? 'নিজের ফ্ল্যাট' : 'Own Flat'}</option>

@@ -2,7 +2,7 @@
  * Pranora Master E2E Test Runner (REL-1)
  * Owner: Afridi | Sprint: S7
  *
- * Runs all critical flow test suites, verifies coverage and exit status:
+ * Runs every test file in the folders listed in SUITES. The critical flows cover:
  * 1. Auth, Phone OTP & Multi-role verification (AUTH-1, AUTH-5)
  * 2. Spatial Vet Discovery & Emergency Mode (MAP-1, MAP-7)
  * 3. Appointment Booking & Cash Payment (APT-1, APT-3, PAY-1)
@@ -12,74 +12,78 @@
  */
 
 import { spawn } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 
-const TEST_FILES = [
-  'auth-roles.e2e.test.ts',
-  'vet-discovery.e2e.test.ts',
-  'booking-lifecycle.e2e.test.ts',
-  'rescue-lifecycle.e2e.test.ts',
-  'adoption-handover.e2e.test.ts',
-  'health-reminders.e2e.test.ts',
-  'send-reminders.e2e.test.ts',
-  'i18n-parity.e2e.test.ts',
-  'audit-guards.e2e.test.ts',
-  'work-dashboards.e2e.test.ts',
-  'form-rules.e2e.test.ts',
-  'send-sms.e2e.test.ts',
-  'auth-email.e2e.test.ts',
+/** Every `*.test.ts` file in these folders runs, so a new file cannot be forgotten. */
+const SUITES = [
+  { name: 'Critical flows', folder: 'tests/e2e' },
+  { name: 'Web helpers', folder: 'apps/web/lib' },
+  { name: 'Form rules', folder: 'packages/validation/src' },
+  { name: 'Shared API', folder: 'packages/api/src' },
 ];
 
-console.log('============================================================');
-console.log('🚀 Pranora E2E Test Suite (REL-1) — Critical Flows');
-console.log('============================================================\n');
+interface Result {
+  file: string;
+  passed: boolean;
+  duration: number;
+}
 
-let totalPassed = 0;
-let totalFailed = 0;
-const results: Array<{ file: string; passed: boolean; duration: number }> = [];
+function findTests(folder: string): string[] {
+  const files = fs
+    .readdirSync(path.join(ROOT, folder), { recursive: true, encoding: 'utf8' })
+    .map((file) => path.posix.join(folder, file.replaceAll('\\', '/')))
+    .filter((file) => file.endsWith('.test.ts') && !file.includes('/node_modules/'))
+    .sort();
+  // A moved folder must not look like a pass
+  if (files.length === 0) throw new Error(`No test files in ${folder}`);
+  return files;
+}
 
-for (const file of TEST_FILES) {
-  const filePath = path.join(__dirname, file);
+/** Runs one file and prints its full output only when it fails. */
+function runFile(file: string): Promise<Result> {
   const startTime = Date.now();
-
-  const child = spawn(
-    process.execPath,
-    ['--experimental-strip-types', '--test', filePath],
-    { stdio: 'inherit' }
-  );
-
-  const exitCode: number = await new Promise((resolve) => {
-    child.on('close', resolve);
+  return new Promise((resolve) => {
+    const child = spawn(process.execPath, ['--experimental-strip-types', '--test', file], {
+      cwd: ROOT,
+    });
+    const output: Buffer[] = [];
+    child.stdout.on('data', (chunk: Buffer) => output.push(chunk));
+    child.stderr.on('data', (chunk: Buffer) => output.push(chunk));
+    child.on('close', (code) => {
+      const passed = code === 0;
+      if (!passed) console.log(`\n----- ${file} -----\n${Buffer.concat(output).toString('utf8')}`);
+      resolve({ file, passed, duration: Date.now() - startTime });
+    });
   });
+}
 
-  const duration = Date.now() - startTime;
-  if (exitCode === 0) {
-    totalPassed++;
-    results.push({ file, passed: true, duration });
-  } else {
-    totalFailed++;
-    results.push({ file, passed: false, duration });
+const suites = SUITES.map((suite) => ({ ...suite, files: findTests(suite.folder) }));
+const queue = suites.flatMap((suite) => suite.files);
+const total = queue.length;
+const results = new Map<string, Result>();
+
+console.log(`🚀 Pranora tests: ${total} files\n`);
+
+async function work(): Promise<void> {
+  for (let file = queue.shift(); file; file = queue.shift()) {
+    results.set(file, await runFile(file));
+  }
+}
+await Promise.all(Array.from({ length: Math.min(4, os.availableParallelism()) }, work));
+
+for (const suite of suites) {
+  console.log(`\n📊 ${suite.name}`);
+  for (const file of suite.files) {
+    const { passed, duration } = results.get(file)!;
+    console.log(`  ${passed ? '✅ PASS' : '❌ FAIL'} ${path.posix.relative(suite.folder, file)} (${duration}ms)`);
   }
 }
 
-console.log('\n============================================================');
-console.log('📊 E2E Test Execution Summary:');
-console.log('============================================================');
-for (const res of results) {
-  const statusIcon = res.passed ? '✅ PASS' : '❌ FAIL';
-  console.log(`  ${statusIcon} ${res.file} (${res.duration}ms)`);
-}
-console.log('------------------------------------------------------------');
-console.log(`Total: ${TEST_FILES.length} flows | Passed: ${totalPassed} | Failed: ${totalFailed}`);
-console.log('============================================================\n');
-
-if (totalFailed > 0) {
-  process.exit(1);
-} else {
-  console.log('🎉 All critical flow E2E tests PASSED successfully!\n');
-  process.exit(0);
-}
+const failed = [...results.values()].filter((result) => !result.passed).length;
+console.log(`\nTotal: ${total} files | Passed: ${total - failed} | Failed: ${failed}\n`);
+process.exit(failed > 0 ? 1 : 0);

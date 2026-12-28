@@ -60,24 +60,24 @@ export function SittingBookings({ onRefreshTrigger = 0 }: SittingBookingsProps) 
     switch (status) {
       case 'confirmed':
         return <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-app-tinted text-accent border border-stroke-medium">
-          {t(`sitting:bookings.status.${status}` as any)}
+          {t(`sitting:bookings.status.${status}`)}
         </span>;
       case 'in_progress':
         return <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-app-elevated text-content-primary border border-stroke-medium">
-          {t(`sitting:bookings.status.${status}` as any)}
+          {t(`sitting:bookings.status.${status}`)}
         </span>;
       case 'completed':
         return <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-app-elevated text-content-primary border border-stroke-subtle">
-          {t(`sitting:bookings.status.${status}` as any)}
+          {t(`sitting:bookings.status.${status}`)}
         </span>;
       case 'cancelled':
         return <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-danger-soft text-danger border border-danger-line">
-          {t(`sitting:bookings.status.${status}` as any)}
+          {t(`sitting:bookings.status.${status}`)}
         </span>;
       case 'pending':
       default:
         return <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-warning-soft text-warning border border-warning-line">
-          {t(`sitting:bookings.status.pending` as any)}
+          {t('sitting:bookings.status.pending')}
         </span>;
     }
   };
@@ -123,7 +123,7 @@ export function SittingBookings({ onRefreshTrigger = 0 }: SittingBookingsProps) 
             <div>
               <div className="flex items-center space-x-2">
                 <span className="text-lg font-bold text-content-primary">
-                  {t(`sitting:serviceTypes.${b.service_type}` as any)}
+                  {t(`sitting:serviceTypes.${b.service_type}`)}
                 </span>
                 {getStatusBadge(b.status)}
               </div>
@@ -141,7 +141,7 @@ export function SittingBookings({ onRefreshTrigger = 0 }: SittingBookingsProps) 
             <div className="text-left sm:text-right">
               <span className="text-xl font-bold text-accent">৳ {formatNumber(b.total_price, isBangla ? 'bn' : 'en')}</span>
               <p className="text-xs text-content-secondary">
-                ({t(`sitting:modal.${b.payment_method}` as any)})
+                ({t(`sitting:modal.${b.payment_method}`)})
               </p>
             </div>
           </div>

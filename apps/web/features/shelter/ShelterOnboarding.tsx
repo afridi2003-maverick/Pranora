@@ -71,7 +71,7 @@ export function ShelterOnboarding() {
         divisionId: divisionOfDistrict(districtId),
         districtId,
         capacity: Number(capacity) || 50,
-        supportedSpecies: supportedSpecies as any,
+        supportedSpecies: supportedSpecies as ShelterOnboardingInput['supportedSpecies'],
         emergencyIntake,
         documents: [],
       };
@@ -332,7 +332,7 @@ export function ShelterOnboarding() {
           {step > 1 ? (
             <Button
               variant="secondary"
-              onClick={() => setStep((s) => (s - 1) as any)}
+              onClick={() => setStep((s) => (s - 1) as typeof step)}
               disabled={submitting}
             >
               {isBn ? 'পূর্ববর্তী' : 'Back'}
@@ -354,7 +354,7 @@ export function ShelterOnboarding() {
                   return;
                 }
                 setErrorMessage(null);
-                setStep((s) => (s + 1) as any);
+                setStep((s) => (s + 1) as typeof step);
               }}
             >
               {isBn ? 'পরবর্তী' : 'Next'}

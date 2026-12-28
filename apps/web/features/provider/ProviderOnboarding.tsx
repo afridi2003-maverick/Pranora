@@ -148,7 +148,7 @@ export function ProviderOnboarding() {
       hasEmergency,
       offersHomeVisit,
       cancelCutoffHours: Number(cancelCutoffHours) || 2,
-      speciesTreated: speciesTreated as any,
+      speciesTreated: speciesTreated as ProviderOnboardingInput['speciesTreated'],
       hours: hours.map((h) => ({
         weekday: h.weekday,
         openTime: h.openTime,
@@ -582,7 +582,7 @@ export function ProviderOnboarding() {
           {step > 1 ? (
             <Button
               variant="secondary"
-              onClick={() => setStep((s) => (s - 1) as any)}
+              onClick={() => setStep((s) => (s - 1) as typeof step)}
               disabled={submitting}
             >
               {isBangla ? 'পূর্ববর্তী' : 'Back'}
@@ -616,7 +616,7 @@ export function ProviderOnboarding() {
                   return;
                 }
                 setErrorMessage(null);
-                setStep((s) => (s + 1) as any);
+                setStep((s) => (s + 1) as typeof step);
               }}
             >
               {isBangla ? 'পরবর্তী' : 'Next'}

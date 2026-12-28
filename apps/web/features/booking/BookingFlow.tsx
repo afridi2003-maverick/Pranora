@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useCallback, useState, useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { formatNumber, useLocale } from '@pranora/i18n';
 import {
@@ -141,8 +141,9 @@ export function BookingFlow({
             setClinic(detail);
             if (initialServiceId && detail.services.some((s) => s.id === initialServiceId)) {
               setSelectedServiceId(initialServiceId);
-            } else if (detail.services.length > 0 && !selectedServiceId) {
-              setSelectedServiceId(detail.services[0]!.id);
+            } else if (detail.services.length > 0) {
+              // Keeps a service the person has already chosen
+              setSelectedServiceId((chosen) => chosen || detail.services[0]!.id);
             }
           }
         }
@@ -175,7 +176,36 @@ export function BookingFlow({
     return () => {
       isMounted = false;
     };
-  }, [selectedLocationId, isLive, isAuthenticated, isSessionLoading]);
+  }, [selectedLocationId, initialServiceId, supabase, isLive, isAuthenticated, isSessionLoading]);
+
+  // Demo mode only
+  const simulateSlotsFallback = useCallback((dateStr: string) => {
+    const isSerialMode = initialBookingType === 'serial';
+    setScheduleMode(isSerialMode ? 'serial' : 'slot');
+
+    if (isSerialMode) {
+      const generatedSerials: AvailableSerial[] = Array.from({ length: 15 }, (_, i) => ({
+        serialNo: i + 1,
+        sessionStart: `${dateStr}T11:00:00Z`,
+        sessionEnd: `${dateStr}T14:00:00Z`,
+        isAvailable: i !== 2 && i !== 4,
+      }));
+      setSerials(generatedSerials);
+      setSelectedSerialNo(1);
+    } else {
+      const hourSlots = ['09:00', '09:30', '10:00', '10:30', '11:00', '11:30', '14:00', '14:30', '15:00', '15:30', '16:00', '16:30'];
+      const generatedSlots: AvailableSlot[] = hourSlots.map((time, idx) => ({
+        startsAt: `${dateStr}T${time}:00Z`,
+        endsAt: `${dateStr}T${time}:00Z`,
+        isAvailable: idx !== 1 && idx !== 5,
+        capacity: 1,
+        remainingCapacity: idx !== 1 && idx !== 5 ? 1 : 0,
+      }));
+      setSlots(generatedSlots);
+      const firstAvailable = generatedSlots.find((s) => s.isAvailable);
+      if (firstAvailable) setSelectedSlot(firstAvailable);
+    }
+  }, [initialBookingType]);
 
   // ── 5. Fetch Availability Slots / Serials when date/location changes ──
   useEffect(() => {
@@ -224,36 +254,16 @@ export function BookingFlow({
     return () => {
       isMounted = false;
     };
-  }, [selectedLocationId, selectedVetId, selectedDate, isLive, isSessionLoading, slotsAttempt]);
-
-  // Demo mode only
-  const simulateSlotsFallback = (dateStr: string) => {
-    const isSerialMode = initialBookingType === 'serial';
-    setScheduleMode(isSerialMode ? 'serial' : 'slot');
-
-    if (isSerialMode) {
-      const generatedSerials: AvailableSerial[] = Array.from({ length: 15 }, (_, i) => ({
-        serialNo: i + 1,
-        sessionStart: `${dateStr}T11:00:00Z`,
-        sessionEnd: `${dateStr}T14:00:00Z`,
-        isAvailable: i !== 2 && i !== 4,
-      }));
-      setSerials(generatedSerials);
-      setSelectedSerialNo(1);
-    } else {
-      const hourSlots = ['09:00', '09:30', '10:00', '10:30', '11:00', '11:30', '14:00', '14:30', '15:00', '15:30', '16:00', '16:30'];
-      const generatedSlots: AvailableSlot[] = hourSlots.map((time, idx) => ({
-        startsAt: `${dateStr}T${time}:00Z`,
-        endsAt: `${dateStr}T${time}:00Z`,
-        isAvailable: idx !== 1 && idx !== 5,
-        capacity: 1,
-        remainingCapacity: idx !== 1 && idx !== 5 ? 1 : 0,
-      }));
-      setSlots(generatedSlots);
-      const firstAvailable = generatedSlots.find((s) => s.isAvailable);
-      if (firstAvailable) setSelectedSlot(firstAvailable);
-    }
-  };
+  }, [
+    selectedLocationId,
+    selectedVetId,
+    selectedDate,
+    supabase,
+    isLive,
+    isSessionLoading,
+    slotsAttempt,
+    simulateSlotsFallback,
+  ]);
 
   // Selected Service Detail
   const selectedService = useMemo(() => {

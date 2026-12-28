@@ -305,7 +305,6 @@ export default function ClinicDetailPage() {
         {/* Hero Photo Carousel / Showcase */}
         <div className="relative rounded-2xl overflow-hidden bg-app-elevated mb-6 shadow-sm border border-stroke-subtle">
           <div className="relative h-64 sm:h-80 md:h-96 w-full overflow-hidden bg-black/5">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={photos[selectedPhotoIdx] || photos[0]}
               alt={clinicName}
@@ -352,7 +351,6 @@ export default function ClinicDetailPage() {
                       selectedPhotoIdx === idx ? 'border-white scale-105' : 'border-transparent opacity-70'
                     }`}
                   >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={img} alt={`thumb-${idx}`} className="w-full h-full object-cover" />
                   </button>
                 ))}
@@ -604,7 +602,6 @@ export default function ClinicDetailPage() {
               return (
                 <Card key={vet.id} className="p-4 flex gap-4 items-start">
                   {vet.photoUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element
                     <img
                       src={vet.photoUrl}
                       alt={vetName}
@@ -775,8 +772,8 @@ export default function ClinicDetailPage() {
             </div>
 
             <div className="sm:col-span-2 space-y-1.5 justify-center flex flex-col">
-              {[5, 4, 3, 2, 1].map((star) => {
-                const count = (reviewSummary.breakdown as any)[star] || 0;
+              {([5, 4, 3, 2, 1] as const).map((star) => {
+                const count = reviewSummary.breakdown[star];
                 const pct = reviewSummary.ratingCount > 0 ? (count / reviewSummary.ratingCount) * 100 : 0;
                 return (
                   <div key={star} className="flex items-center gap-2 text-xs font-bangla">

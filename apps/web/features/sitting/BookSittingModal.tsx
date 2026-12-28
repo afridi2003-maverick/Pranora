@@ -112,7 +112,7 @@ export function BookSittingModal({ sitter, isOpen, onClose, onSuccess }: BookSit
                       : 'border-stroke-subtle hover:border-stroke-medium text-content-primary'
                   }`}
                 >
-                  {t(`sitting:serviceTypes.${st}` as any)}
+                  {t(`sitting:serviceTypes.${st}`)}
                 </button>
               ))}
             </div>
@@ -228,7 +228,7 @@ export function BookSittingModal({ sitter, isOpen, onClose, onSuccess }: BookSit
                       : 'border-stroke-subtle hover:border-stroke-medium text-content-primary'
                   }`}
                 >
-                  {t(`sitting:modal.${pm}` as any)}
+                  {t(`sitting:modal.${pm}`)}
                 </button>
               ))}
             </div>

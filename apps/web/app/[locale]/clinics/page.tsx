@@ -117,7 +117,6 @@ export default function ClinicsDirectoryPage() {
                 onClick={() => router.push(`/${locale}/clinics/${clinic.location.id}`)}
               >
                 {/* Thumbnail */}
-                {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={photo}
                   alt={name ?? ''}
