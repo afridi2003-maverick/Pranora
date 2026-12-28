@@ -143,6 +143,20 @@
   "shop": {
     "orderFailed": "Your order was not placed. Please try again.",
     "outOfStockNow": "Something in your cart is out of stock. Change the quantity and try again.",
+    "guest": {
+      "note": "You can order without an account. You pay when the products arrive.",
+      "login": "Have an account? Sign in",
+      "keepCode": "Write down the order number. An order without an account does not appear under My orders.",
+      "nameNeeded": "Enter your name",
+      "name": "Your name",
+      "open": "Go to the shop",
+      "noAccount": "You do not need an account to shop.",
+      "invalid": "Some order details are not right. Check the number and address, then try again.",
+      "tooManyItems": "Without an account you can buy at most 10 of one product. Sign in to buy more.",
+      "tooManyOrders": "There are many orders from this number or connection already. Try again later, or sign in.",
+      "unavailable": "We cannot take orders without an account right now. Sign in to order.",
+      "failed": "We could not confirm your order. Press again; the same order is never placed twice."
+    },
     "myOrders": "My orders",
     "search": "Search products",
     "soldBy": "Sold by {{shop}}",

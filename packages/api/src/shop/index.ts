@@ -10,6 +10,7 @@ import type {
   ShopOrder,
 } from '@pranora/validation';
 
+export * from './guestOrder.ts';
 export * from './vendor.ts';
 export * from './vendorRules.ts';
 
