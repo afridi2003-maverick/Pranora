@@ -51,12 +51,10 @@ The stand-in checks nothing, so this shows menus and empty states. It proves not
 
 ## Playwright
 
-It is not a dependency of the repository. Install it once with `npm install -g playwright` and use the Chrome that is already on the computer. Keep the script outside the repository.
+For a check that should stay, add a test to `tests/browser/`; `openPage` in `app.ts` opens a page as an invented person. For a quick look, `playwright-core` is already installed and uses the Chrome on the computer. Run the script from the repository folder, but keep it outside the repository.
 
 ```js
-// Finds the global npm folder on any computer
-const root = require('node:child_process').execSync('npm root -g', { encoding: 'utf8' }).trim();
-const { chromium } = require(root + '/playwright');
+const { chromium } = require(process.cwd() + '/node_modules/playwright-core');
 (async () => {
   const browser = await chromium.launch({ channel: 'chrome' });
   const page = await browser.newPage({ viewport: { width: 360, height: 740 } });

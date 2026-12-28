@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { formatDate, formatNumber, formatTime, useLocale } from '@pranora/i18n';
+import { formatDate, formatDateTime, formatNumber, useLocale } from '@pranora/i18n';
 import { Button, Card, Chip, MapPin, Phone, House } from '@pranora/ui';
 import {
   getMyShelterProfile,
@@ -290,7 +290,7 @@ export function ShelterDashboard() {
 
   const { shelter, queue, cases, listings, applications } = data;
   const stats = {
-    totalCapacity: data.capacity ?? '—',
+    totalCapacity: data.capacity === null ? '—' : formatNumber(data.capacity, locale),
     occupancy: cases.length,
     pendingQueue: queue.length,
     activeCases: cases.length,
@@ -309,8 +309,14 @@ export function ShelterDashboard() {
             </h1>
             <Chip
               variant="status"
-              statusType={shelter.verification === 'verified' ? 'confirmed' : 'pending'}
-              label={shelter.verification === 'verified' ? (isBn ? 'যাচাইকৃত' : 'Verified') : (isBn ? 'যাচাই প্রক্রিয়াধীন' : 'Pending Verification')}
+              statusType={
+                shelter.verification === 'verified'
+                  ? 'confirmed'
+                  : ['rejected', 'suspended'].includes(shelter.verification)
+                    ? 'emergency'
+                    : 'pending'
+              }
+              label={t(`rescue:shelter.status.${shelter.verification}`)}
             />
           </div>
           <p className="text-sm text-content-secondary mt-1">
@@ -325,12 +331,6 @@ export function ShelterDashboard() {
             onClick={() => window.location.href = `/${locale}/shelter/rescue-queue`}
           >
             {isBn ? 'রিভিউ কিউ' : 'Review Queue'}
-          </Button>
-          <Button
-            variant="secondary"
-            onClick={() => window.location.href = `/${locale}/shelter/onboarding`}
-          >
-            {isBn ? 'প্রোফাইল আপডেট' : 'Update Profile'}
           </Button>
         </div>
       </div>
@@ -452,12 +452,12 @@ export function ShelterDashboard() {
                         {t(`pets:species.${rep.species}`)} • {t(`rescue:report.types.${rep.kind}`)}
                       </span>
                       <span className="text-xs text-content-secondary">
-                        {formatTime(rep.created_at, locale)}
+                        {formatDateTime(rep.created_at, locale)}
                       </span>
                     </div>
                     <p className="text-sm text-content-primary">{rep.description}</p>
                     <div className="text-xs text-content-secondary">
-                      <MapPin className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {rep.area_text || 'Unknown area'} • <Phone className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {rep.contact_phone || 'No phone'}
+                      <MapPin className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {rep.area_text || (isBn ? 'এলাকা জানা নেই' : 'Unknown area')} • <Phone className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {rep.contact_phone || (isBn ? 'ফোন নম্বর নেই' : 'No phone')}
                     </div>
                   </div>
                   <div className="flex items-center gap-2 self-end md:self-center">
@@ -503,7 +503,7 @@ export function ShelterDashboard() {
                 <Card key={c.id} className="p-5 flex flex-col md:flex-row justify-between gap-4">
                   <div className="space-y-1">
                     <div className="flex items-center gap-2">
-                      <span className="font-bold text-content-primary">Case #{c.id.slice(0, 8)}</span>
+                      <span className="font-bold text-content-primary">{isBn ? 'কেস' : 'Case'} #{c.id.slice(0, 8)}</span>
                       <Chip
                         variant="status"
                         statusType="confirmed"
@@ -511,7 +511,7 @@ export function ShelterDashboard() {
                       />
                     </div>
                     <div className="text-xs text-content-secondary">
-                      Report ID: {c.report_id} • Started: {formatDate(c.created_at, locale)}
+                      {isBn ? 'রিপোর্ট' : 'Report'} #{c.report_id.slice(0, 8)} • {isBn ? 'শুরু:' : 'Started:'} {formatDate(c.created_at, locale)}
                     </div>
                   </div>
                   <div className="flex items-center gap-2 self-end md:self-center">
@@ -576,8 +576,8 @@ export function ShelterDashboard() {
                     {isBn && item.description_bn ? item.description_bn : item.description_en}
                   </p>
                   <div className="flex gap-2 text-xs">
-                    {item.is_vaccinated && <span className="bg-app-tinted text-accent px-2 py-0.5 rounded">Vaccinated</span>}
-                    {item.is_neutered && <span className="bg-app-tinted text-accent px-2 py-0.5 rounded">Neutered</span>}
+                    {item.is_vaccinated && <span className="bg-app-tinted text-accent px-2 py-0.5 rounded">{isBn ? 'টিকা দেওয়া' : 'Vaccinated'}</span>}
+                    {item.is_neutered && <span className="bg-app-tinted text-accent px-2 py-0.5 rounded">{isBn ? 'বন্ধ্যাকরণ করা' : 'Neutered'}</span>}
                   </div>
                 </Card>
               ))}
@@ -617,8 +617,8 @@ export function ShelterDashboard() {
                       <strong>{isBn ? 'কারণ:' : 'Reason:'}</strong> {app.reason}
                     </div>
                     <div className="text-xs text-content-secondary">
-                      <House className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> Home: {app.home_type} • Other pets: {app.has_other_pets ? 'Yes' : 'No'}
-                      {app.experience && ` • Exp: ${app.experience}`}
+                      <House className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {t(`adoption:application.homeType.${app.home_type}`)} • {isBn ? 'অন্য পোষা প্রাণী:' : 'Other pets:'} {app.has_other_pets ? (isBn ? 'আছে' : 'Yes') : (isBn ? 'নেই' : 'No')}
+                      {app.experience && ` • ${isBn ? 'অভিজ্ঞতা' : 'Experience'}: ${app.experience}`}
                     </div>
                   </div>
                   <div className="flex items-center gap-2 self-end md:self-center">

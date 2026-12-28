@@ -8,6 +8,12 @@ import { Sparkles } from '@pranora/ui';
 /** The chat itself, and pages where the button would cover controls or distract from something urgent. */
 const HIDDEN_ON = /^\/(assistant|map|emergency|calls|checkout|onboarding|verify-email|auth)(\/|$)/;
 
+/** The space a page needs at its end so that the button never covers its last controls. */
+export function chatButtonSpace(path: string): string {
+  if (HIDDEN_ON.test(path)) return 'pb-24 md:pb-8';
+  return path === '/shop' ? 'pb-48' : 'pb-44 md:pb-24';
+}
+
 /** Opens the AI chat from any page. Visitors sign in first and then land in the chat. */
 export function ChatButton({ path }: { path: string }) {
   const { t, locale } = useLocale();

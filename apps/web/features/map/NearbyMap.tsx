@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { formatNumber, useLocale } from '@pranora/i18n';
 import {
   MAP_LAYERS,
@@ -63,6 +64,7 @@ const ICON_BUTTON =
 
 export function NearbyMap() {
   const { t, locale } = useLocale();
+  const address = useSearchParams()?.toString();
   const [query, setQuery] = useState<MapQuery | null>(null);
   const [origin, setOrigin] = useState<Origin>({ coords: DHAKA_CENTER, from: 'default' });
   const [locating, setLocating] = useState(false);
@@ -84,19 +86,18 @@ export function NearbyMap() {
 
   // The address holds the layer and the filters, so a link can be shared
   useEffect(() => {
-    const first = parseMapQuery(window.location.search);
-    setQuery(first);
+    const asked = parseMapQuery(window.location.search);
+    setQuery((old) => (old && buildMapQuery(old) === buildMapQuery(asked) ? old : asked));
     // On a phone the call buttons come before the map in an emergency
-    if (first.emergency) setSheet('full');
+    if (asked.emergency) setSheet('full');
+  }, [address]);
+  useEffect(() => {
     void registerTileCache();
   }, []);
   useEffect(() => {
     if (!query) return;
-    window.history.replaceState(
-      window.history.state,
-      '',
-      window.location.pathname + buildMapQuery(query)
-    );
+    // With null, Next.js notices the new address
+    window.history.replaceState(null, '', window.location.pathname + buildMapQuery(query));
   }, [query]);
 
   const moveTo = useCallback((next: Origin) => {

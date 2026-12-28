@@ -19,6 +19,7 @@ import {
 } from '@pranora/api';
 import { LoadGate } from '../../components/LoadGate';
 import { useLiveData } from '../../hooks/useLiveData';
+import { useSession } from '../../hooks/useSession';
 import { formatVisitHour, toDhakaDate } from '../../lib/booking';
 import { SAMPLE_CLINIC_DAY } from '../../lib/samples';
 import { Btn, Card, Choices, Notice, Page, Row, StatusTag, Txt } from '../payments/kit';
@@ -42,12 +43,14 @@ const NEXT: Partial<Record<BookingStatus, { status: NextStatus; action: string }
   confirmed: { status: 'in_progress', action: 'start' },
   in_progress: { status: 'completed', action: 'complete' },
 };
-const LINKS = ['bookings', 'schedule', 'prescription', 'payouts'] as const;
+const LINKS = ['bookings', 'schedule', 'prescription', 'payouts', 'doctors'] as const;
 
 /** Today at the clinic: the serial queue, the day's visits and what customers see about it. */
 export function ProviderDashboardScreen() {
   const { t, isBangla, locale } = useLocale();
   const router = useRouter();
+  const { roles } = useSession();
+  const isVet = roles.some((r) => r.role === 'vet' && r.status === 'verified');
   const [tab, setTab] = useState<Tab>('serials');
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
@@ -210,6 +213,13 @@ export function ProviderDashboardScreen() {
         label={t('dash-work:doctor.links.online')}
         onPress={() => router.navigate('/provider/online' as never)}
       />
+      {isVet && (
+        <Btn
+          kind="secondary"
+          label={t('dash-work:doctor.links.profile')}
+          onPress={() => router.navigate('/provider/profile' as never)}
+        />
+      )}
       <LoadGate state={state}>
         {!day ? (
           <NoClinicNotice />

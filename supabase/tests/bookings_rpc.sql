@@ -6,7 +6,7 @@
 
 begin;
 
-select plan(16);
+select plan(20);
 
 -- ── 1. Function Existence Checks ──────────────────────────────
 
@@ -27,10 +27,26 @@ select has_function('public', 'reschedule_booking', array[
 
 -- ── 2. Test Fixture Setup ─────────────────────────────────────
 
--- Test Profile
-insert into public.profiles (id, full_name_en, preferred_locale)
-values ('b0000000-0000-0000-0000-000000000001', 'Booking Test Client', 'en')
-on conflict (id) do nothing;
+-- The next Sunday and Monday at least a week away, so the dates never fall in the past
+create temp table _day as
+  select d as sunday, d + 1 as monday, d + 7 as closed_sunday, d + 8 as next_monday
+  from (select (now() at time zone 'Asia/Dhaka')::date + 14
+          - extract(dow from now() at time zone 'Asia/Dhaka')::int as d) x;
+create temp table _made (name text primary key, res jsonb);
+grant select on _day to authenticated;
+grant all on _made to authenticated;
+
+-- The clinic's owner and a customer. Their profiles come from the trigger on auth.users
+insert into auth.users (id, email, raw_user_meta_data) values
+  ('b0000000-0000-0000-0000-000000000001', 'booking-clinic@pranora.test', '{"full_name": "Booking Test Clinic"}'),
+  ('b0000000-0000-0000-0000-000000000002', 'booking-client@pranora.test', '{"full_name": "Booking Test Client"}');
+
+create function pg_temp.act_as(p_user text, p_role text default 'authenticated') returns void language sql as $$
+  select set_config('request.jwt.claims', json_build_object('sub', p_user, 'role', p_role)::text, true),
+         set_config('request.jwt.claim.sub', p_user, true),
+         set_config('request.jwt.claim.role', p_role, true),
+         set_config('role', p_role, true);
+$$;
 
 -- Test Provider
 insert into public.providers (
@@ -120,16 +136,17 @@ insert into public.availability_rules (
   20
 ) on conflict (id) do nothing;
 
--- Exception: Closed on 2026-11-22 (a Sunday)
+-- Exception: closed on the Sunday after
 insert into public.availability_exceptions (
   location_id, vet_id, date, is_closed, note
-) values (
+)
+select
   'b2222222-0000-0000-0000-000000000001',
   'b3333333-0000-0000-0000-000000000001',
-  '2026-11-22',
+  closed_sunday,
   true,
   'Special Holiday'
-);
+from _day;
 
 -- ── 3. available_slots Execution Tests ────────────────────────
 
@@ -138,18 +155,18 @@ select is(
   (public.available_slots(
     'b2222222-0000-0000-0000-000000000001',
     'b3333333-0000-0000-0000-000000000001',
-    '2026-11-22'::date
+    (select closed_sunday from _day)
   )->>'isClosed')::boolean,
   true,
   'available_slots returns isClosed = true for dates with closure exception'
 );
 
--- Test 6: Slot mode generation on regular Sunday (2026-11-29 is a Sunday)
+-- Test 6: Slot mode generation on regular Sunday 
 select is(
   (public.available_slots(
     'b2222222-0000-0000-0000-000000000001',
     'b3333333-0000-0000-0000-000000000001',
-    '2026-11-29'::date
+    (select sunday from _day)
   )->>'mode'),
   'slot',
   'available_slots returns mode = slot for slot rule'
@@ -160,18 +177,18 @@ select is(
   jsonb_array_length(public.available_slots(
     'b2222222-0000-0000-0000-000000000001',
     'b3333333-0000-0000-0000-000000000001',
-    '2026-11-29'::date
+    (select sunday from _day)
   )->'slots'),
   9,
   'available_slots generates 9 twenty-minute slots between 09:00 and 12:00'
 );
 
--- Test 8: Serial mode generation on Monday (2026-11-30 is a Monday)
+-- Test 8: Serial mode generation on Monday 
 select is(
   (public.available_slots(
     'b2222222-0000-0000-0000-000000000001',
     'b3333333-0000-0000-0000-000000000001',
-    '2026-11-30'::date
+    (select monday from _day)
   )->>'mode'),
   'serial',
   'available_slots returns mode = serial for serial rule'
@@ -182,107 +199,103 @@ select is(
   (public.available_slots(
     'b2222222-0000-0000-0000-000000000001',
     'b3333333-0000-0000-0000-000000000001',
-    '2026-11-30'::date
+    (select monday from _day)
   )->>'nextAvailableSerial')::int,
   1,
   'available_slots reports nextAvailableSerial = 1 when no serials are booked'
 );
 
--- ── 4. create_booking Execution Tests ─────────────────────────
+-- ── 4. create_booking Execution Tests, as the customer ────────
+select pg_temp.act_as('b0000000-0000-0000-0000-000000000002');
 
--- Test 10: Create slot booking
-create temp table _test_slot_booking on commit drop as
-select public.create_booking(
+insert into _made select 'slot', public.create_booking(
   p_location_id := 'b2222222-0000-0000-0000-000000000001',
   p_provider_service_id := 'b4444444-0000-0000-0000-000000000001',
   p_type := 'slot'::booking_type,
   p_vet_id := 'b3333333-0000-0000-0000-000000000001',
-  p_starts_at := '2026-11-29 03:00:00+00'::timestamptz,
+  p_starts_at := (sunday + time '09:00') at time zone 'Asia/Dhaka',
   p_problem_note := 'Vaccination checkup'
-) as res;
+) from _day;
 
-select like(
-  (_test_slot_booking.res->>'code'),
-  'PRN-%',
-  'create_booking generates short booking code with PRN- prefix'
-) from _test_slot_booking;
+select ok((select res->>'code' like 'PRN-%' from _made where name = 'slot'),
+  'create_booking generates short booking code with PRN- prefix');
 
--- Test 11: Slot booking status is pending
-select is(
-  (_test_slot_booking.res->>'status'),
-  'pending',
-  'create_booking returns status pending'
-) from _test_slot_booking;
+select is((select res->>'status' from _made where name = 'slot'), 'pending',
+  'create_booking returns status pending');
 
--- Test 12: Remaining capacity for booked slot becomes 0
+select results_eq(
+  $$ select owner_id, price from public.bookings where id = (select (res->>'bookingId')::uuid from _made where name = 'slot') $$,
+  $$ values ('b0000000-0000-0000-0000-000000000002'::uuid, 500.00::numeric) $$,
+  'the booking belongs to the caller, at the price of the clinic''s service');
+
 select is(
   (select (elem->>'remainingCapacity')::int
-   from jsonb_array_elements(public.available_slots(
-     'b2222222-0000-0000-0000-000000000001',
-     'b3333333-0000-0000-0000-000000000001',
-     '2026-11-29'::date
-   )->'slots') as elem
-   where elem->>'startsAt' = '2026-11-29T03:00:00Z'),
+   from _day, jsonb_array_elements(public.available_slots(
+     'b2222222-0000-0000-0000-000000000001', 'b3333333-0000-0000-0000-000000000001', sunday)->'slots') as elem
+   where (elem->>'startsAt')::timestamptz = (sunday + time '09:00') at time zone 'Asia/Dhaka'),
   0,
-  'available_slots reflects decremented remainingCapacity after booking'
-);
+  'available_slots reflects decremented remainingCapacity after booking');
 
--- Test 13: Create serial booking 1
-create temp table _test_serial_booking_1 on commit drop as
-select public.create_booking(
+select throws_ok(
+  $$ select public.create_booking(
+       p_location_id := 'b2222222-0000-0000-0000-000000000001',
+       p_provider_service_id := 'b4444444-0000-0000-0000-000000000001',
+       p_type := 'slot'::booking_type,
+       p_vet_id := 'b3333333-0000-0000-0000-000000000001',
+       p_starts_at := (sunday + time '09:00') at time zone 'Asia/Dhaka') from _day $$,
+  'Selected slot is no longer available',
+  'a full slot cannot be booked again');
+
+select throws_ok(
+  $$ select public.create_booking(
+       p_location_id := 'b2222222-0000-0000-0000-000000000001',
+       p_provider_service_id := 'b4444444-0000-0000-0000-000000000001',
+       p_type := 'slot'::booking_type,
+       p_vet_id := 'b3333333-0000-0000-0000-000000000001',
+       p_starts_at := (closed_sunday + time '09:00') at time zone 'Asia/Dhaka') from _day $$,
+  'Provider is closed on the selected date',
+  'a closed day cannot be booked');
+
+insert into _made select 'serial 1', public.create_booking(
   p_location_id := 'b2222222-0000-0000-0000-000000000001',
   p_provider_service_id := 'b4444444-0000-0000-0000-000000000001',
   p_type := 'serial'::booking_type,
   p_vet_id := 'b3333333-0000-0000-0000-000000000001',
-  p_starts_at := '2026-11-30 11:00:00+00'::timestamptz
-) as res;
-
-select is(
-  (_test_serial_booking_1.res->>'serialNo')::int,
-  1,
-  'create_booking auto-assigns serialNo = 1 for first serial booking in session'
-) from _test_serial_booking_1;
-
--- Test 14: Create second serial booking in same session
-create temp table _test_serial_booking_2 on commit drop as
-select public.create_booking(
+  p_starts_at := (monday + time '17:00') at time zone 'Asia/Dhaka'
+) from _day;
+insert into _made select 'serial 2', public.create_booking(
   p_location_id := 'b2222222-0000-0000-0000-000000000001',
   p_provider_service_id := 'b4444444-0000-0000-0000-000000000001',
   p_type := 'serial'::booking_type,
   p_vet_id := 'b3333333-0000-0000-0000-000000000001',
-  p_starts_at := '2026-11-30 11:00:00+00'::timestamptz
-) as res;
+  p_starts_at := (monday + time '17:00') at time zone 'Asia/Dhaka'
+) from _day;
 
-select is(
-  (_test_serial_booking_2.res->>'serialNo')::int,
-  2,
-  'create_booking auto-assigns serialNo = 2 for second serial booking in session'
-) from _test_serial_booking_2;
+select is((select (res->>'serialNo')::int from _made where name = 'serial 1'), 1,
+  'create_booking auto-assigns serialNo = 1 for first serial booking in session');
+select is((select (res->>'serialNo')::int from _made where name = 'serial 2'), 2,
+  'create_booking auto-assigns serialNo = 2 for second serial booking in session');
 
 -- ── 5. cancel_booking & reschedule_booking Execution Tests ────
-
--- Test 15: cancel_booking
 select is(
-  (public.cancel_booking(
-    (_test_slot_booking.res->>'bookingId')::uuid,
-    'Client requested cancellation'
-  )->>'success')::boolean,
+  (select (public.cancel_booking((res->>'bookingId')::uuid, 'Client requested cancellation')->>'success')::boolean
+   from _made where name = 'slot'),
   true,
-  'cancel_booking executes successfully and returns success = true'
-) from _test_slot_booking;
+  'cancel_booking executes successfully and returns success = true');
 
--- Test 16: reschedule_booking
 select is(
-  (public.reschedule_booking(
-    (_test_serial_booking_1.res->>'bookingId')::uuid,
-    '2026-11-30 12:00:00+00'::timestamptz,
-    '2026-11-30 12:20:00+00'::timestamptz,
-    null,
-    'Rescheduling appointment'
-  )->>'success')::boolean,
+  (select (public.reschedule_booking((res->>'bookingId')::uuid,
+     (next_monday + time '17:00') at time zone 'Asia/Dhaka', null, 1::smallint, 'Rescheduling appointment')->>'success')::boolean
+   from _made, _day where name = 'serial 1'),
   true,
-  'reschedule_booking executes successfully and returns success = true'
-) from _test_serial_booking_1;
+  'reschedule_booking executes successfully and returns success = true');
+
+-- Someone else's booking
+select pg_temp.act_as('b0000000-0000-0000-0000-000000000009');
+select throws_ok(
+  format('select public.cancel_booking(%L, %L)', (select res->>'bookingId' from _made where name = 'serial 2'), 'x'),
+  'Not authorized to cancel this booking',
+  'a stranger cannot cancel the booking');
 
 select * from finish();
 

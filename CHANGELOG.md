@@ -268,3 +268,123 @@ All bug fixes from [bug_report_by_Brehat.md](./bug_report_by_Brehat.md) are trac
 - How I verified: `pnpm --filter mobile typecheck` passed.
 - Date/time: 2026-12-21 13:47 +06:00
 
+## Fixes found later
+
+### Return to the page the visitor came from on a slow connection
+- Files changed: `login`, `signup` and `staff-login` pages, `apps/web/features/auth/OtpStep.tsx`
+- What was wrong: Sign in moved on twice. The second move read the address after `?next=` was gone, so on a slow connection people landed on their dashboard.
+- What I changed: Only the page's own effect moves on, once.
+- How I verified: `tests/browser/login.test.ts`, which failed before the change.
+- Date: 2026-12-28
+
+### Let an account without a mobile number log in by phone
+- Files changed: `apps/web/app/api/auth/phone/route.ts`, `apps/web/app/api/auth/login/route.ts`, `apps/web/lib/auth-email.ts`, `apps/web/features/auth/AddPhoneCard.tsx`
+- What was wrong: The number is saved when the sign up code is entered. An account opened another way, such as with a password link, had none, was told that its number or password was wrong, and had nowhere to add it. A failed account lookup could give the same message.
+- What I changed: Dashboards ask for the missing number once, the login message says what to do, and a failed lookup is reported as a server error.
+- How I verified: `tests/browser/phone-login.test.ts`, with invented accounts. Not checked against the live database.
+- Date: 2026-12-28
+
+### Hide the exact rescue place in the audit log
+- Files changed: `apps/web/lib/adminAudit.ts`
+- What was wrong: The log hid `location` but not the newer `lat` and `lng` columns, nor `whatsapp` and `licence_number`, so admins reading the log saw the exact place of a rescue.
+- What I changed: These columns are hidden too. The entries in the database stay as they are.
+- How I verified: `apps/web/lib/__tests__/admin-audit.test.ts`, which failed before the change.
+- Date: 2026-12-28
+
+### Close a way out of the site after signing in
+- Files changed: `apps/web/lib/safeNextPath.ts`, `apps/web/lib/auth-redirect.ts`
+- What was wrong: A link with a tab or line break in `next` (`/%09/other-site`) passed the check, and browsers read it as another website.
+- What I changed: Addresses with control characters are refused.
+- How I verified: `apps/web/lib/__tests__/safe-next-path.test.ts`
+- Date: 2026-12-28
+
+### Find Bangla words in every form in the assistant's search
+- Files changed: `packages/api/src/ai/kb/tokenize.ts`, `packages/api/src/ai/kb/kb-index.generated.ts`
+- What was wrong: "কুকুর" and "কুকুরের" became different words, and invisible joiners cut words in two.
+- What I changed: Endings are removed until none is left, and joiners go before the text is split. The index was rebuilt.
+- How I verified: `packages/api/src/ai/kb/__tests__/tokenize.test.ts`, which failed before the change.
+- Date: 2026-12-28
+
+### Refuse dates that do not exist
+- Files changed: `packages/validation/src` (health, pets, booking, clinics, sitting, training)
+- What was wrong: Forms only checked the shape of a date, so 31 February was accepted.
+- What I changed: The date must be on the calendar.
+- How I verified: `packages/validation/src/__tests__/health-dates.test.ts`, which failed before the change.
+- Date: 2026-12-28
+
+### Accept phone numbers typed with Bangla digits
+- Files changed: `packages/validation/src/common.ts`, `apps/web/features/shop/CheckoutModal.tsx`
+- What was wrong: Bangla digits were removed from a typed number, so ০১৭… became empty and sign in, sign up and the web checkout refused it.
+- What I changed: Bangla digits are read as digits. The web checkout cleans the number the way the app does.
+- How I verified: `packages/validation/src/__tests__/phone.test.ts`
+- Date: 2026-12-28
+
+### Show dates and times in Dhaka time
+- Files changed: `packages/i18n/src/formatters.ts` and the pages that passed it a local time
+- What was wrong: The shared formatters used the time zone of the device or server, so abroad a due date showed as the day before and visit times were shifted.
+- What I changed: They always use Dhaka time, as the booking pages already did.
+- How I verified: `tests/e2e/dhaka-dates.e2e.test.ts`, in four time zones.
+- Date: 2026-12-28
+
+### Count the age of a pet in full months
+- Files changed: `packages/i18n/src/formatters.ts`
+- What was wrong: Only the month was compared, so a pet born on 30 November was "1 month" old on 1 December.
+- What I changed: A month counts once its day has come, by the calendar in Dhaka.
+- How I verified: `tests/e2e/pet-age.e2e.test.ts`
+- Date: 2026-12-28
+
+### Say today and tomorrow by the calendar in reminders
+- Files changed: `packages/i18n/src/formatters.ts` and the reminder screens of the web and the app
+- What was wrong: Started days were counted, so a reminder for tonight said "Tomorrow", and on the web one from last night said "Today".
+- What I changed: Days on the calendar in Dhaka are counted.
+- How I verified: `tests/e2e/reminder-days.e2e.test.ts`
+- Date: 2026-12-28
+
+### Read typed reminder times as Dhaka time
+- Files changed: `packages/i18n/src/formatters.ts` and the reminder screens of the web and the app
+- What was wrong: A typed time was read in the time zone of the device but shown in Dhaka time, and the app refused Bangla digits.
+- What I changed: Typed times are Dhaka times and may use Bangla digits.
+- How I verified: `tests/e2e/reminder-days.e2e.test.ts`
+- Date: 2026-12-28
+
+### Name the days in the booking form by the calendar in Dhaka
+- Files changed: `apps/web/lib/booking.ts`, `apps/web/features/booking/BookingFlow.tsx`
+- What was wrong: The date was from Dhaka but its number and weekday from the device, so abroad a button could name one day and book another.
+- What I changed: All three come from the date in Dhaka.
+- How I verified: `apps/web/lib/__tests__/booking-time.test.ts`, in three time zones.
+- Date: 2026-12-28
+
+### Keep long lists in a fixed order from page to page
+- Files changed: The admin content, users and audit routes, `listAuditLogs` and `getCallHistory`
+- What was wrong: Rows made at the same moment, such as the entries of one change in the audit log, had no fixed order, so the next page could repeat or skip some.
+- What I changed: The id decides between rows with the same time.
+- How I verified: Types, lint and the existing tests. The queries were not run against a database.
+- Date: 2026-12-28
+
+### Add shelters to the header menu
+- Files changed: `apps/web/components/siteMenu.ts`, `apps/web/features/map/NearbyMap.tsx`, the map screen and header of the app
+- What was wrong: The header had no way to find a shelter, and the app could not show shelters on its map.
+- What I changed: A Shelters link opens the map with shelters only. It also works when the map is open already.
+- How I verified: `tests/browser/header.test.ts` for the web. The app was not run on a phone.
+- Date: 2026-12-28
+
+### Accept shelters for cattle, goats and poultry
+- Files changed: `packages/validation/src/shelter.ts`
+- What was wrong: The form offers these animals, but the check refused them, so in the app such a shelter could not register and was not told why.
+- What I changed: The check knows every animal the database knows.
+- How I verified: `packages/validation/src/__tests__/shelter.test.ts`
+- Date: 2026-12-28
+
+### Keep one shelter per account
+- Files changed: `packages/api/src/shelter`, the shelter registration and dashboard of the web and the app
+- What was wrong: The "Update Profile" button opened an empty registration form. Sending it made a second shelter, and with two the dashboard could not load any more.
+- What I changed: The button is gone, the form is closed for accounts that have a shelter, and the dashboard also works for accounts that already have two. The database itself still allows a second one.
+- How I verified: `packages/api/src/shelter/__tests__/ownShelter.test.ts` and `tests/browser/shelter.test.ts`
+- Date: 2026-12-28
+
+### Refuse a second shelter in the database
+- Files changed: `supabase/migrations/20261228110000_providers_one_shelter_per_owner.sql`, `supabase/tests/one_shelter_per_owner.sql`, `docs/schema.md`
+- What was wrong: Only the form stopped an account from registering a second shelter.
+- What I changed: A trigger on `providers` refuses it, also for two requests at the same moment. A rejected shelter can be sent in again, and accounts that already have two can still be reviewed.
+- How I verified: All migrations and all database tests in a temporary local Postgres, with Supabase's own parts imitated. Two requests at the same moment were not tested. Not run on the live database.
+- Date: 2026-12-28

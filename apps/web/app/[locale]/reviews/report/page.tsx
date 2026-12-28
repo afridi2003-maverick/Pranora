@@ -13,7 +13,10 @@ import React, { useState, Suspense } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { formatNumber, useLocale } from '@pranora/i18n';
 import { Button, Card, AlertTriangle, Search, CheckCircle2 } from '@pranora/ui';
+import { submitReport } from '@pranora/api';
 import type { ReportTarget } from '@pranora/types';
+import { SignInNotice } from '../../../../components/SignInNotice';
+import { useSession } from '../../../../hooks/useSession';
 
 type ReviewReportReason =
   | 'fake'
@@ -61,6 +64,7 @@ const REASON_LABELS_BN: Record<ReviewReportReason, string> = {
 
 function ReportPageContent() {
   const { isBangla } = useLocale();
+  const { supabase, isLive, needsSignIn } = useSession();
   const router = useRouter();
   const searchParams = useSearchParams();
 
@@ -92,8 +96,15 @@ function ReportPageContent() {
     setError(null);
 
     try {
-      // Production: await submitReport(supabaseClient, { targetType, targetId, reason: selectedReason, details });
-      await new Promise<void>((r) => setTimeout(r, 900));
+      // Demo mode has nothing to save to
+      if (isLive) {
+        await submitReport(supabase, {
+          targetType,
+          targetId,
+          reason: selectedReason,
+          details: details.trim() || undefined,
+        });
+      }
       setSubmitted(true);
     } catch {
       setError(
@@ -136,6 +147,8 @@ function ReportPageContent() {
               <p className="text-4xl mb-3"><Search className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></p>
               <p>{isBangla ? 'অবৈধ রিপোর্ট লিঙ্ক।' : 'Invalid report link.'}</p>
             </div>
+          ) : needsSignIn ? (
+            <SignInNotice />
           ) : submitted ? (
             /* Success */
             <div className="text-center py-8">
@@ -212,7 +225,7 @@ function ReportPageContent() {
               {/* Disclaimer */}
               <p className="text-xs text-content-secondary mb-5 bg-app-elevated rounded-lg p-3">
                 {isBangla
-                  ? 'মিথ্যা রিপোর্ট করা প্রণোরার নীতি লঙ্ঘন এবং আপনার অ্যাকাউন্ট স্থগিত হতে পারে।'
+                  ? 'মিথ্যা রিপোর্ট করা প্রাণোরার নীতি লঙ্ঘন এবং আপনার অ্যাকাউন্ট স্থগিত হতে পারে।'
                   : 'False reports violate Pranora\'s community guidelines and may result in account suspension.'}
               </p>
 

@@ -131,14 +131,15 @@ export function Choices<T extends string>({
   onChange,
 }: {
   options: ReadonlyArray<{ id: T; label: string }>;
-  value: T;
+  /** One value, or a list when several can be chosen. */
+  value: T | readonly T[];
   onChange: (id: T) => void;
 }) {
   const { colors } = useTheme();
   return (
     <View style={styles.choices}>
       {options.map(({ id, label }) => {
-        const active = id === value;
+        const active = Array.isArray(value) ? value.includes(id) : id === value;
         return (
           <TouchableOpacity
             key={id}

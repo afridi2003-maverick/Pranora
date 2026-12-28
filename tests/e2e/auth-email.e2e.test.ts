@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildResetEmail, buildSignupCodeEmail } from '../../apps/web/lib/authEmailText.ts';
-import { forgotPasswordSchema, resendSignUpOtpSchema } from '../../packages/validation/src/auth.ts';
+import { forgotPasswordSchema, resendSignUpOtpSchema, verifySignUpOtpSchema } from '../../packages/validation/src/auth.ts';
 
 test('Forgot password: takes a phone in any usual form or an email', () => {
   const read = (identifier: string) => {
@@ -17,6 +17,13 @@ test('Forgot password: takes a phone in any usual form or an email', () => {
 
 test('Resend code: needs the password, so strangers cannot use it with a phone alone', () => {
   assert.equal(resendSignUpOtpSchema.safeParse({ phone: '01712345678' }).success, false);
+});
+
+test('Sign up code: every length Supabase can send is accepted', () => {
+  const accepts = (code: string) =>
+    verifySignUpOtpSchema.safeParse({ phone: '01712345678', code, password: 'x' }).success;
+  for (const code of ['012345', '01234567', '0123456789']) assert.ok(accepts(code), code);
+  for (const code of ['', '12345', '12345678901', '1234 5678', 'abcdef']) assert.ok(!accepts(code), code);
 });
 
 test('Auth emails: code, link and login number are in both parts, in both languages', () => {

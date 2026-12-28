@@ -207,7 +207,7 @@ export default function MedicalPage() {
         return { error: t('common:load.actionFailed') };
       }
       addDoc(res.data);
-      showToast({ type: 'success', message: 'Document saved' });
+      showToast({ type: 'success', message: t('health:medicalHistory.documentSaved') });
       return {};
     }
 

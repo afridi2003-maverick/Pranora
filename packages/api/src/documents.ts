@@ -1,5 +1,5 @@
 import type { TypedSupabaseClient } from './client';
-import { readDataUrl } from './photos';
+import { readDataUrl } from './photos.ts';
 
 /** Matches the limits of the private `documents` bucket. */
 export const DOCUMENT_MAX_BYTES = 5 * 1024 * 1024;

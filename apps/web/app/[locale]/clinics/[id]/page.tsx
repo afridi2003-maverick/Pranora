@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { formatNumber, useLocale } from '@pranora/i18n';
+import { formatDate, formatNumber, useLocale } from '@pranora/i18n';
 import {
   Button,
   Card,
@@ -70,7 +70,7 @@ export default function ClinicDetailPage() {
   const [selectedPhotoIdx, setSelectedPhotoIdx] = useState<number>(0);
   const [showAllHours, setShowAllHours] = useState<boolean>(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
-  const [reportModalOpen, setReportModalOpen] = useState<boolean>(false);
+  const [reportTarget, setReportTarget] = useState<{ type: 'provider' | 'review'; id: string } | null>(null);
 
   // Reviews state (REV-1)
   const [reviewBookingId, setReviewBookingId] = useState<string>('');
@@ -305,7 +305,6 @@ export default function ClinicDetailPage() {
         {/* Hero Photo Carousel / Showcase */}
         <div className="relative rounded-2xl overflow-hidden bg-app-elevated mb-6 shadow-sm border border-stroke-subtle">
           <div className="relative h-64 sm:h-80 md:h-96 w-full overflow-hidden bg-black/5">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={photos[selectedPhotoIdx] || photos[0]}
               alt={clinicName}
@@ -352,7 +351,6 @@ export default function ClinicDetailPage() {
                       selectedPhotoIdx === idx ? 'border-white scale-105' : 'border-transparent opacity-70'
                     }`}
                   >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={img} alt={`thumb-${idx}`} className="w-full h-full object-cover" />
                   </button>
                 ))}
@@ -445,7 +443,7 @@ export default function ClinicDetailPage() {
             <Button
               variant="secondary"
               size="sm"
-              onClick={() => setReportModalOpen(true)}
+              onClick={() => clinic && setReportTarget({ type: 'provider', id: clinic.provider.id })}
               className="flex items-center justify-center gap-1.5 text-content-secondary hover:text-danger"
             >
               <span><AlertTriangle className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span>
@@ -604,7 +602,6 @@ export default function ClinicDetailPage() {
               return (
                 <Card key={vet.id} className="p-4 flex gap-4 items-start">
                   {vet.photoUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element
                     <img
                       src={vet.photoUrl}
                       alt={vetName}
@@ -775,8 +772,8 @@ export default function ClinicDetailPage() {
             </div>
 
             <div className="sm:col-span-2 space-y-1.5 justify-center flex flex-col">
-              {[5, 4, 3, 2, 1].map((star) => {
-                const count = (reviewSummary.breakdown as any)[star] || 0;
+              {([5, 4, 3, 2, 1] as const).map((star) => {
+                const count = reviewSummary.breakdown[star];
                 const pct = reviewSummary.ratingCount > 0 ? (count / reviewSummary.ratingCount) * 100 : 0;
                 return (
                   <div key={star} className="flex items-center gap-2 text-xs font-bangla">
@@ -842,9 +839,9 @@ export default function ClinicDetailPage() {
                   )}
 
                   <div className="flex items-center justify-between mt-3 pt-2 border-t border-stroke-subtle text-[10px] text-content-secondary font-bangla">
-                    <span>{new Date(rev.createdAt).toLocaleDateString(isBangla ? 'bn-BD' : 'en-US')}</span>
+                    <span>{formatDate(rev.createdAt, locale)}</span>
                     <button
-                      onClick={() => setReportModalOpen(true)}
+                      onClick={() => setReportTarget({ type: 'review', id: rev.id })}
                       className="text-content-secondary hover:text-danger flex items-center gap-0.5 cursor-pointer"
                     >
                       <span><Flag className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span>
@@ -951,10 +948,10 @@ export default function ClinicDetailPage() {
 
       {/* REV-2: Report Modal — reason selection + submitContentReport RPC */}
       <ReportModal
-        open={reportModalOpen}
-        onClose={() => setReportModalOpen(false)}
-        targetType="provider"
-        targetId={clinicId}
+        open={reportTarget !== null}
+        onClose={() => setReportTarget(null)}
+        targetType={reportTarget?.type ?? 'provider'}
+        targetId={reportTarget?.id ?? ''}
         targetTitle={clinic ? (isBangla ? clinic.provider.nameBn ?? '' : clinic.provider.nameEn ?? '') : ''}
         onSuccess={() =>
           showToast(

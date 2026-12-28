@@ -17,10 +17,11 @@ export async function GET(req: NextRequest) {
   const startOfWeek = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000).toISOString();
 
   /** The number of rows, or null when it could not be counted; a failure must not look like zero. */
-  const count = async (table: string, filter: (q: any) => any = (q) => q) => {
-    const { count: rows, error } = await filter(
-      ctx.supabaseAdmin.from(table).select('*', { count: 'exact', head: true })
-    );
+  const rowsOf = (table: string) =>
+    ctx.supabaseAdmin.from(table).select('*', { count: 'exact', head: true });
+  type RowQuery = ReturnType<typeof rowsOf>;
+  const count = async (table: string, filter: (q: RowQuery) => RowQuery = (q) => q) => {
+    const { count: rows, error } = await filter(rowsOf(table));
     if (error) console.error(`[admin] count ${table}`, error);
     return error ? null : (rows ?? null);
   };

@@ -16,7 +16,7 @@ select has_column('public', 'audit_logs', 'action', 'audit_logs has action colum
 select has_column('public', 'audit_logs', 'table_name', 'audit_logs has table_name column');
 
 -- 3. RLS is enabled
-select row_level_security_active('public', 'audit_logs', 'audit_logs has RLS enabled');
+select ok((select relrowsecurity from pg_class where oid = 'public.audit_logs'::regclass), 'audit_logs has RLS enabled');
 
 -- 4. Function audit_row_change exists
 select has_function('public', 'audit_row_change', 'audit_row_change trigger function exists');

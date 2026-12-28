@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { formatNumber, useLocale } from '@pranora/i18n';
+import { formatNumber, readDhakaTime, useLocale } from '@pranora/i18n';
 import { Button, Card, Input, Lock, Textarea, X } from '@pranora/ui';
 import { DHAKA_DISTRICT_ID, districtOptions } from '../../lib/districts';
 import { LocationPicker } from '../map/LocationPicker';
@@ -159,7 +159,7 @@ export function AnimalReportForm({
       urgency,
       species,
       pet_id: kind === 'lost' && petId ? petId : null,
-      last_seen_at: lastSeenAt ? new Date(lastSeenAt).toISOString() : null,
+      last_seen_at: readDhakaTime(lastSeenAt)?.toISOString() ?? null,
       contact_phone: contactPhone || null,
       description: description || null,
       photos,

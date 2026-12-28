@@ -163,7 +163,7 @@ export function SittingList() {
                       : 'bg-app-elevated text-content-primary hover:opacity-90'
                   }`}
                 >
-                  {t(`sitting:serviceTypes.${type}` as any)}
+                  {t(`sitting:serviceTypes.${type}`)}
                 </button>
               ))}
             </div>
@@ -246,7 +246,7 @@ export function SittingList() {
                             key={st}
                             className="px-2 py-0.5 rounded-md bg-app-elevated text-content-primary text-xs font-medium"
                           >
-                            {t(`sitting:serviceTypes.${st}` as any)}
+                            {t(`sitting:serviceTypes.${st}`)}
                           </span>
                         ))}
                       </div>

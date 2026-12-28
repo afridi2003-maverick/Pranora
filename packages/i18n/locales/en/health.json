@@ -44,6 +44,7 @@
     }
   },
   "medicalHistory": {
+    "documentSaved": "Document saved",
     "prescriptionNotSaved": "The record was saved, but its prescription was not. Please add the prescription again.",
     "label": "Medical History",
     "vetWritten": "Written by licensed vet",

@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { formatNumber, useLocale } from '@pranora/i18n';
+import { formatNumber, toAsciiDigits, useLocale } from '@pranora/i18n';
 import { Button, Card, Input } from '@pranora/ui';
 import {
   confirmEmailVerification,
@@ -357,7 +357,7 @@ export function EmailVerificationCard({
               type="text"
               maxLength={6}
               value={code}
-              onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
+              onChange={(e) => setCode(toAsciiDigits(e.target.value).replace(/\D/g, ''))}
               placeholder="••••••"
               required
               className="text-center tracking-widest text-xl font-bold font-mono"

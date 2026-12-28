@@ -22,7 +22,9 @@ insert into public.user_roles (user_id, role, status) values
 update public.user_roles set review_note = 'Old reason' where user_id = 'af000000-0000-0000-0000-000000000002' and role = 'rescuer';
 
 insert into public.vets (id, user_id, full_name_en, bvc_reg_no)
-  values ('af100000-0000-0000-0000-000000000001', 'af000000-0000-0000-0000-000000000001', 'Dr Test', 'BVC-TEST-1');
+  values ('af100000-0000-0000-0000-000000000001', 'af000000-0000-0000-0000-000000000001', 'Dr Test', 'BVC-TEST-1')
+  -- The verified vet role already made a profile; the tests need this id
+  on conflict (user_id) do update set id = excluded.id, bvc_reg_no = excluded.bvc_reg_no;
 insert into public.pets (id, owner_id, name, species)
   values ('af200000-0000-0000-0000-000000000001', 'af000000-0000-0000-0000-000000000002', 'Tom', 'cat');
 insert into public.online_consultations (owner_user_id, pet_id, vet_id, status, chief_complaint, fee_bdt, scheduled_at)

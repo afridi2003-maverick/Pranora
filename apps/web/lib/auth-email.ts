@@ -22,7 +22,7 @@ async function emailWait(scope: string, email: string): Promise<number> {
   return minute > 0 ? minute : takeRequestSlot(`${scope}-hour`, email, 5, 3600);
 }
 
-/** Creates the unverified account if needed and emails its 6-digit code. */
+/** Creates the unverified account if needed and emails its code. */
 export async function sendSignupCode(
   input: { email: string; password: string; fullName?: string },
   lang: Lang
@@ -61,7 +61,9 @@ export async function findAuthEmail(
   const { data: profile, error } = await admin.from('profiles').select('id').eq('phone', phone).maybeSingle();
   if (error) throw new Error(`profile lookup failed: ${error.code}`);
   if (!profile) return { found: false };
-  const { data } = await admin.auth.admin.getUserById(profile.id);
+  const { data, error: userError } = await admin.auth.admin.getUserById(profile.id);
+  // Without this a failing lookup would be answered like a wrong password
+  if (userError && userError.code !== 'user_not_found') throw new Error(`account lookup failed: ${userError.code}`);
   return { found: Boolean(data.user), email: data.user?.email || undefined };
 }
 

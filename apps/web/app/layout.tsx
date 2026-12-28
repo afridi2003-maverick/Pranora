@@ -58,7 +58,7 @@ export default function RootLayout({
       </head>
       <body>
         <SessionProvider>
-          <ToastProvider>{children as any}</ToastProvider>
+          <ToastProvider>{children}</ToastProvider>
         </SessionProvider>
       </body>
     </html>

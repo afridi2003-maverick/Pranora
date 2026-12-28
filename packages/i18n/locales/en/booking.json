@@ -166,6 +166,9 @@
     "registerClinic": "Register a clinic"
   },
   "bookingReminders": {
+    "open": "Reminders",
+    "appointment": "Which appointment",
+    "none": "You have no coming appointments",
     "title": "Appointment Reminders",
     "subtitle": "Get notified 24 hours and 1 hour before your vet visit",
     "window24h": "24 hours before",

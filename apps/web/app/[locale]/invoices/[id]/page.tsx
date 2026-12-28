@@ -219,7 +219,7 @@ export default function InvoicePage() {
           <div className="mt-8 pt-4 border-t border-stroke-subtle/50 text-[11px] text-content-secondary text-center">
             <p>
               {isBangla
-                ? 'প্রণোরা ব্যবহার করার জন্য ধন্যবাদ। এই চালানটি কম্পিউটার জেনারেটেড এবং কোনো স্বাক্ষরের প্রয়োজন নেই।'
+                ? 'প্রাণোরা ব্যবহার করার জন্য ধন্যবাদ। এই চালানটি কম্পিউটার জেনারেটেড এবং কোনো স্বাক্ষরের প্রয়োজন নেই।'
                 : 'Thank you for choosing Pranora. This is a computer generated invoice and requires no physical signature.'}
             </p>
             <p className="text-[10px] mt-0.5 text-content-secondary">

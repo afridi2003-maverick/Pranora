@@ -1,48 +1,45 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { Switch, StyleSheet } from 'react-native';
 import { View, Text, ScrollView, TextInput, TouchableOpacity } from '../theme/primitives';
+import { useRouter } from 'expo-router';
 import { useLocale } from '@pranora/i18n';
 import {
   estimatePetTaxiFare,
   requestPetTaxi,
   getMyPetTaxiRides,
-  createSupabaseClient,
-  resolvePublicSupabaseConfig,
   type PetTaxiRide,
   type PetTaxiVehicle,
 } from '@pranora/api';
+import { LoadGate } from '../../components/LoadGate';
+import { AppButton } from '../../components/ui';
+import { useLiveData } from '../../hooks/useLiveData';
+import { useMyPets } from '../../hooks/useMyPets';
+import { ChoiceChip } from '../booking/ChoiceChip';
 
 export function PetTaxiScreen() {
-  const { locale } = useLocale();
-  const isBangla = locale === 'bn';
+  const { t, isBangla } = useLocale();
+  const router = useRouter();
+  const { pets, petsState, selectedPet, setSelectedPet } = useMyPets();
 
-  const [pickupAddress, setPickupAddress] = useState('Road 7, Dhanmondi, Dhaka');
-  const [dropoffAddress, setDropoffAddress] = useState('PranoraCare Veterinary Clinic, Gulshan 2');
+  const [pickupAddress, setPickupAddress] = useState('');
+  const [dropoffAddress, setDropoffAddress] = useState('');
   const [vehicleType, setVehicleType] = useState<PetTaxiVehicle>('ac_car');
   const [needsCrate, setNeedsCrate] = useState(true);
   const [roundTrip, setRoundTrip] = useState(false);
-  const [rides, setRides] = useState<PetTaxiRide[]>([]);
+  const [rides, ridesState] = useLiveData<PetTaxiRide[]>(getMyPetTaxiRides, { empty: [], sample: [] });
+  const [isBooking, setIsBooking] = useState(false);
   const [lastRide, setLastRide] = useState<PetTaxiRide | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const estimatedFare = estimatePetTaxiFare(vehicleType, 7, roundTrip, needsCrate);
 
-  useEffect(() => {
-    let active = true;
-    const { url, key } = resolvePublicSupabaseConfig();
-    const supabase = createSupabaseClient(url, key);
-    getMyPetTaxiRides(supabase)
-      .then((list) => {
-        if (active) setRides(list);
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
-  }, []);
-
   const handleBook = async () => {
     setErrorMsg(null);
+    setLastRide(null);
+    if (!selectedPet) {
+      setErrorMsg(t('pets:needPet.message'));
+      return;
+    }
     if (pickupAddress.trim().length < 4 || dropoffAddress.trim().length < 4) {
       setErrorMsg(
         isBangla
@@ -51,28 +48,23 @@ export function PetTaxiScreen() {
       );
       return;
     }
-    try {
-      const { url, key } = resolvePublicSupabaseConfig();
-      const supabase = createSupabaseClient(url, key);
-      const created = await requestPetTaxi(
-        supabase,
-        {
-          petId: '550e8400-e29b-41d4-a716-446655440201',
-          pickupAddress: pickupAddress.trim(),
-          dropoffAddress: dropoffAddress.trim(),
-          vehicleType,
-          needsCrate,
-          roundTrip,
-          scheduledAt: new Date(Date.now() + 3600 * 1000).toISOString(),
-          estimatedFareBdt: estimatedFare,
-          paymentMethod: 'sslcommerz',
-        }
-      );
+    setIsBooking(true);
+    const result = await ridesState.save(async (client) => {
+      const created = await requestPetTaxi(client, {
+        petId: selectedPet.id,
+        pickupAddress: pickupAddress.trim(),
+        dropoffAddress: dropoffAddress.trim(),
+        vehicleType,
+        needsCrate,
+        roundTrip,
+        scheduledAt: new Date(Date.now() + 3600 * 1000).toISOString(),
+        estimatedFareBdt: estimatedFare,
+        paymentMethod: 'sslcommerz',
+      });
       setLastRide(created);
-      setRides((prev) => [created, ...prev]);
-    } catch {
-      setErrorMsg(isBangla ? 'পেট ট্যাক্সি বুকিং ব্যর্থ হয়েছে।' : 'Failed to request Pet Taxi.');
-    }
+    });
+    setIsBooking(false);
+    if (result.error) setErrorMsg(result.error);
   };
 
   return (
@@ -101,6 +93,31 @@ export function PetTaxiScreen() {
       )}
 
       <View style={styles.card}>
+        <Text style={styles.label}>{t('booking:selectPet')}</Text>
+        <LoadGate state={petsState}>
+          {pets.length === 0 ? (
+            <>
+              <Text style={styles.switchLabel}>{t('pets:needPet.message')}</Text>
+              <AppButton
+                variant="outline"
+                title={t('pets:needPet.action')}
+                onPress={() => router.navigate('/pets' as never)}
+              />
+            </>
+          ) : (
+            <View style={styles.petRow}>
+              {pets.map((pet) => (
+                <ChoiceChip
+                  key={pet.id}
+                  label={pet.name}
+                  isSelected={pet.id === selectedPet?.id}
+                  onPress={() => setSelectedPet(pet)}
+                />
+              ))}
+            </View>
+          )}
+        </LoadGate>
+
         <Text style={styles.label}>{isBangla ? 'পিকআপ ঠিকানা' : 'Pickup Address'}</Text>
         <TextInput
           style={styles.input}
@@ -166,7 +183,11 @@ export function PetTaxiScreen() {
           <Text style={styles.fareValue}>৳{estimatedFare}</Text>
         </View>
 
-        <TouchableOpacity style={styles.bookBtn} onPress={handleBook}>
+        <TouchableOpacity
+          style={[styles.bookBtn, isBooking && styles.bookBtnBusy]}
+          disabled={isBooking}
+          onPress={handleBook}
+        >
           <Text style={styles.bookBtnText}>
             {isBangla ? 'পেট ট্যাক্সি বুক করুন' : 'Book Pet Taxi'}
           </Text>
@@ -215,6 +236,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
     backgroundColor: '#ffffff',
   },
+  petRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   vehicleRow: { flexDirection: 'row', gap: 8 },
   vehicleBtn: {
     flex: 1,
@@ -248,6 +270,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     alignItems: 'center',
   },
+  bookBtnBusy: { opacity: 0.6 },
   bookBtnText: { color: '#ffffff', fontSize: 15, fontWeight: '600' },
   sectionTitle: { fontSize: 16, fontWeight: '600', color: '#0f172a', marginTop: 4 },
   rideCard: {

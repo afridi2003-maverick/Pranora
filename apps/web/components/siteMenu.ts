@@ -11,7 +11,7 @@ export interface SiteLink {
 /**
  * Which links the header and the phone bottom bar show:
  * - landing: the sections of the landing page, the same for visitors and signed-in people
- * - dashboard: none, because the sidebar has them
+ * - dashboard: the services, beside the sidebar with the person's own pages. Admin pages have none
  * - site: the public pages, for moving between them
  */
 export type SiteMenu = 'landing' | 'dashboard' | 'site';
@@ -40,6 +40,11 @@ export function serviceLinks(locale: string): SiteLink[] {
     { href: `/${locale}/services`, bn: 'সেবাসমূহ', en: 'Services' },
     { href: `/${locale}/shop`, bn: 'পেট শপ', en: 'Shop' },
     { href: `/${locale}/adoption`, bn: 'দত্তক', en: 'Adoption' },
+    { href: `/${locale}/map?service=shelter`, bn: 'শেল্টার', en: 'Shelters' },
     { href: `/${locale}/rescue/report`, bn: 'উদ্ধার', en: 'Rescue' },
   ];
 }
+
+/** The logo leads home already, and the narrower dashboards need the space. */
+export const dashboardLinks = (locale: string): SiteLink[] =>
+  serviceLinks(locale).filter((link) => !link.exact);

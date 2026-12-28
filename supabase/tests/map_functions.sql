@@ -20,9 +20,9 @@ select has_function('public', 'nearby_clinics', array[
 -- ── 2. Test Data Setup ──────────────────────────────────────
 
 -- Test profile
-insert into public.profiles (id, full_name_en, preferred_locale)
-values ('99999999-9999-9999-9999-999999999999', 'Map Test Owner', 'en')
-on conflict do nothing;
+-- The profile comes from the trigger on auth.users
+insert into auth.users (id, email, raw_user_meta_data) values
+  ('99999999-9999-9999-9999-999999999999', 'map-test-owner@pranora.test', '{"full_name": "Map Test Owner", "locale": "en"}');
 
 -- Verified Provider
 insert into public.providers (
@@ -77,6 +77,15 @@ insert into public.provider_locations (
   false,
   false,
   array['dog', 'cat', 'bird']::species_type[],
+  true
+);
+
+-- A location of the unverified provider, next to the test origin
+insert into public.provider_locations (id, provider_id, name_en, location, is_active) values (
+  'cccccccc-3333-3333-3333-333333333333',
+  '22222222-bbbb-bbbb-bbbb-bbbbbbbbbbbb',
+  'Draft Branch',
+  st_setsrid(st_makepoint(90.3760, 23.7465), 4326),
   true
 );
 
@@ -158,42 +167,47 @@ select is(
 -- Origin: 23.7465, 90.3760 (Dhanmondi)
 -- Within 3000m radius -> only Dhanmondi branch (~180m away)
 select results_eq(
-  'select count(*)::int from public.nearby_clinics(23.7465, 90.3760, 3000)',
+  'select count(*)::int from public.nearby_clinics(23.7465, 90.3760, 3000) where provider_id = ''11111111-aaaa-aaaa-aaaa-aaaaaaaaaaaa''',
   array[1],
   'Within 3km returns only the Dhanmondi location'
 );
 
 -- Within 15000m radius -> both Dhanmondi and Gulshan locations
 select results_eq(
-  'select count(*)::int from public.nearby_clinics(23.7465, 90.3760, 15000)',
+  'select count(*)::int from public.nearby_clinics(23.7465, 90.3760, 15000) where provider_id = ''11111111-aaaa-aaaa-aaaa-aaaaaaaaaaaa''',
   array[2],
   'Within 15km returns both locations'
 );
 
+select is_empty(
+  $$ select 1 from public.nearby_clinics(23.7465, 90.3760, 15000) where provider_id = '22222222-bbbb-bbbb-bbbb-bbbbbbbbbbbb' $$,
+  'A provider that is not verified never appears'
+);
+
 -- Sorting check: Nearest first (Dhanmondi first, then Gulshan)
 select results_eq(
-  'select location_id from public.nearby_clinics(23.7465, 90.3760, 15000) limit 1',
+  'select location_id from public.nearby_clinics(23.7465, 90.3760, 15000) where provider_id = ''11111111-aaaa-aaaa-aaaa-aaaaaaaaaaaa'' limit 1',
   array['aaaaaaaa-1111-1111-1111-111111111111'::uuid],
   'Nearest location (Dhanmondi) is returned first'
 );
 
 -- Emergency filter: only Location 1 has emergency/24h
 select results_eq(
-  'select count(*)::int from public.nearby_clinics(23.7465, 90.3760, 15000, false, true)',
+  'select count(*)::int from public.nearby_clinics(23.7465, 90.3760, 15000, false, true) where provider_id = ''11111111-aaaa-aaaa-aaaa-aaaaaaaaaaaa''',
   array[1],
   'Emergency filter returns only the emergency-equipped location'
 );
 
 -- Home visit filter: only Location 1 offers home visit
 select results_eq(
-  'select count(*)::int from public.nearby_clinics(23.7465, 90.3760, 15000, false, false, true)',
+  'select count(*)::int from public.nearby_clinics(23.7465, 90.3760, 15000, false, false, true) where provider_id = ''11111111-aaaa-aaaa-aaaa-aaaaaaaaaaaa''',
   array[1],
   'Home visit filter returns only the home visit provider'
 );
 
 -- Species filter: only Location 2 treats bird
 select results_eq(
-  'select count(*)::int from public.nearby_clinics(23.7465, 90.3760, 15000, false, false, false, ''bird''::species_type)',
+  'select count(*)::int from public.nearby_clinics(23.7465, 90.3760, 15000, false, false, false, ''bird''::species_type) where provider_id = ''11111111-aaaa-aaaa-aaaa-aaaaaaaaaaaa''',
   array[1],
   'Species filter for bird returns only Location 2'
 );

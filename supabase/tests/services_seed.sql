@@ -45,10 +45,10 @@ select results_eq(
   '21 services seeded'
 );
 
-select results_eq(
-  'select count(*)::int from public.services where is_mvp = true',
-  array[9],
-  '9 MVP services seeded'
+select set_eq(
+  'select slug from public.services where is_mvp',
+  array['clinic_visit', 'vaccine_clinic', 'emergency_care', 'shelter_intake', 'rescue_report', 'list_for_adoption', 'adopt_pet'],
+  'the MVP services are the ones planned'
 );
 
 -- ── 4. MVP categories present ───────────────────────────────

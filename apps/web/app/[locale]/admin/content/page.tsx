@@ -11,14 +11,29 @@ import { useStepBack } from '../../../../hooks/useStepBack';
 type ContentTab = 'adoption' | 'rescue' | 'reviews' | 'providers';
 type ContentAction = 'approve' | 'reject' | 'hide' | 'unhide';
 
+/** The columns this page reads. Each kind of content has only some of them. */
+interface ContentItem {
+  id: string;
+  status?: string;
+  verification?: string;
+  is_hidden?: boolean;
+  title_bn?: string | null;
+  title_en?: string | null;
+  name_bn?: string | null;
+  name_en?: string | null;
+  comment?: string | null;
+  description?: string | null;
+  species?: string | null;
+}
+
 /** The state of an item and the actions the server allows in that state. */
-function describe(tab: ContentTab, item: any): { state: string; actions: ContentAction[] } {
+function describe(tab: ContentTab, item: ContentItem): { state: string; actions: ContentAction[] } {
   if (tab === 'reviews') {
     return item.is_hidden
       ? { state: 'hidden', actions: ['unhide'] }
       : { state: 'visible', actions: ['hide'] };
   }
-  const state: string = tab === 'providers' ? item.verification : item.status;
+  const state = String(tab === 'providers' ? item.verification : item.status);
   const can = {
     adoption: {
       approve: ['draft', 'withdrawn', 'removed'],
@@ -41,7 +56,7 @@ export default function AdminContentPage() {
   const { authFetch } = useSession();
 
   const [tab, setTab] = useState<ContentTab>('adoption');
-  const [items, setItems] = useState<any[]>([]);
+  const [items, setItems] = useState<ContentItem[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);

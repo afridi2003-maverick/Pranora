@@ -4,7 +4,7 @@ import React, { useRef, useState } from 'react';
 import { formatCurrency, formatNumber, useLocale } from '@pranora/i18n';
 import { Modal, Button, Input, Textarea, CheckCircle2, Smartphone, Truck, Wallet } from '@pranora/ui';
 import { useOnlinePayment } from '../../hooks/useOnlinePayment';
-import type { CartItem, CreateShopOrderInput } from '@pranora/validation';
+import { bdPhoneRegex, normalizeBdPhoneInput, type CartItem, type CreateShopOrderInput } from '@pranora/validation';
 
 interface CheckoutModalProps {
   isOpen: boolean;
@@ -64,7 +64,8 @@ export function CheckoutModal({
       return;
     }
 
-    if (!phone || !phone.match(/^(\+?88)?01[3-9]\d{8}$/)) {
+    const contactPhone = normalizeBdPhoneInput(phone);
+    if (!bdPhoneRegex.test(contactPhone)) {
       setErrorMsg(isBangla ? 'সঠিক ১১ ডিজিটের ফোন নম্বর লিখুন' : 'Valid 11-digit phone number is required');
       return;
     }
@@ -90,7 +91,7 @@ export function CheckoutModal({
       const orderPayload: CreateShopOrderInput = {
         provider_id: providerId,
         shipping_address: `${shippingAddress} (${deliveryArea === 'dhaka' ? 'Inside Dhaka' : 'Outside Dhaka'})`,
-        phone,
+        phone: contactPhone,
         items: items.map((it) => ({
           product_id: it.product.id,
           quantity: it.quantity,

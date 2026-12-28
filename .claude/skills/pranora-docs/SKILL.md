@@ -40,7 +40,7 @@ Zihad owns `docs/`; add to your own parts and name the file in your summary.
 - `docs/rules.md` and `docs/team.md` send pull requests to `dev`. The team uses `main`.
 - `docs/rules.md` allows the service role only in edge functions. Admin routes use it too.
 - `docs/rules.md` asks for `kebab-case.tsx` files. Components are really named `PascalCase.tsx`.
-- `docs/rules.md` lists Playwright and Maestro tests that were never added.
+- `docs/rules.md` lists Playwright and Maestro tests. Only sign in and the header have browser tests; there are no Maestro tests.
 
 When code and a document disagree, trust the code and tell the user. Do not quietly rewrite a team rule.
 

@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { reapplyForRole, requestRole, type DashboardKey } from '@pranora/api';
+import { readSignupRoles, reapplyForRole, requestRole, type DashboardKey, type SignupRole } from '@pranora/api';
 import { useLocale } from '@pranora/i18n';
 import type { UserRole } from '@pranora/types';
 import { licenceNumberSchema } from '@pranora/validation';
@@ -54,15 +54,19 @@ export default function MobileRolesScreen() {
     setAsking({ role, again });
   };
 
-  // Someone who chose "rescuer" or "doctor" at sign up continues with that request
-  const opened = useRef(false);
+  // Roles chosen at sign up come first, and their requests open one after the other
+  const chosen = readSignupRoles(apply);
+  const opened = useRef(new Set<SignupRole>());
   useEffect(() => {
-    if (opened.current || status !== 'ready') return;
-    opened.current = true;
-    if (apply === 'rescuer' && stateOf('rescuer') === 'none') ask('rescuer');
-    if (apply === 'doctor' && stateOf('doctor') === 'none') ask('vet');
+    if (status !== 'ready' || asking || sending) return;
+    const following = chosen.find(
+      (key) => (key === 'doctor' || key === 'rescuer') && !opened.current.has(key) && stateOf(key) === 'none'
+    );
+    if (!following) return;
+    opened.current.add(following);
+    ask(following === 'doctor' ? 'vet' : 'rescuer');
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [status, apply]);
+  }, [status, apply, asking, sending]);
 
   const send = async () => {
     if (!asking || !user || sending) return;
@@ -145,9 +149,9 @@ export default function MobileRolesScreen() {
 
   const close = () => !sending && setAsking(null);
   return (
-    <Page title={text('title')} subtitle={text('text')}>
+    <Page title={text('title')} subtitle={text(chosen.length > 0 ? 'chosenText' : 'text')}>
       <Notice text={notice} />
-      {ROLES.map(renderRole)}
+      {[...chosen, ...ROLES.filter((key) => !chosen.includes(key))].map(renderRole)}
       {asking && (
         <Dialog
           title={

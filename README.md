@@ -242,7 +242,8 @@ pnpm dev:web                    # web on http://localhost:3000
 | `pnpm dev:mobile` | Run Expo mobile dev server |
 | `pnpm build` | Build all apps and packages via Turborepo |
 | `pnpm typecheck` | TypeScript `--noEmit` check across all 7 workspace packages |
-| `pnpm test` | Run E2E critical flow test suites (`tests/e2e/runner.ts`) |
+| `pnpm test` | Run the flow, web helper, validation and shared package tests (`tests/e2e/runner.ts`) |
+| `pnpm test:browser` | Build the web app and test sign in and role choice in Chrome, with invented accounts |
 | `pnpm lint` | Lint workspace apps |
 | `pnpm db:types` | Regenerate Supabase TypeScript types |
 | `supabase migration new <area>_<name>` | Create a DB migration in your area |

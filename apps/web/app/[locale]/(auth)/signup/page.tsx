@@ -5,11 +5,12 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useLocale } from '@pranora/i18n';
 import { Button, Input, Mail, Phone, User } from '@pranora/ui';
-import { createAuthApi, type AuthApiResponse } from '@pranora/api';
+import { createAuthApi, signupRolesPath, type AuthApiResponse, type SignupRole } from '@pranora/api';
 import { signUpSchema } from '@pranora/validation';
 import { AuthCard } from '../../../../features/auth/AuthCard';
 import { OtpStep } from '../../../../features/auth/OtpStep';
 import { PasswordField } from '../../../../features/auth/PasswordField';
+import { RoleChoices } from '../../../../features/auth/RoleChoices';
 import { useSession } from '../../../../hooks/useSession';
 import { afterSignInPath, loginHref } from '../../../../lib/auth-redirect';
 import { useFocusFirstError } from '../../../../hooks/useFocusFirstError';
@@ -21,6 +22,7 @@ export default function SignUpPage() {
   const { locale, isBangla, t } = useLocale();
   const { isAuthenticated } = useSession();
 
+  const [roles, setRoles] = useState<SignupRole[]>([]);
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
@@ -40,11 +42,15 @@ export default function SignUpPage() {
     setNext(new URLSearchParams(window.location.search).get('next') ?? undefined);
   }, []);
 
+  /** A chosen work role still needs its details, so that comes before the page the visitor wanted. */
+  const rolesPath = signupRolesPath(roles);
+  const continueTo = rolesPath ? `/${locale}${rolesPath}` : undefined;
+
   useEffect(() => {
     if (isAuthenticated) {
-      router.replace(afterSignInPath(locale));
+      router.replace(continueTo ?? afterSignInPath(locale));
     }
-  }, [isAuthenticated, locale, router]);
+  }, [isAuthenticated, continueTo, locale, router]);
 
   const clearFieldError = (field: keyof FieldErrors) => {
     setFieldErrors((prev) => {
@@ -142,6 +148,8 @@ export default function SignUpPage() {
   return (
     <AuthCard title={t('auth:signup.title')} subtitle={t('auth:signup.subtitle')} error={errorMsg} notice={next ? t('auth:login.needed') : undefined}>
       <form ref={formRef} onSubmit={handleSubmit} noValidate className="space-y-4">
+        <RoleChoices value={roles} onChange={setRoles} />
+
         {/* Full Name */}
         <Input
           id="signup-fullname"

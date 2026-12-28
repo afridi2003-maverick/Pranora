@@ -9,7 +9,7 @@
  */
 
 import React, { useState } from 'react';
-import { formatDateTime, formatNumber, useLocale, type Locale } from '@pranora/i18n';
+import { dhakaDaysUntil, formatDateTime, formatNumber, readDhakaTime, useLocale, type Locale } from '@pranora/i18n';
 import {
   Bell,
   Bug,
@@ -113,12 +113,6 @@ const TYPE_ICONS: Record<ReminderType, LucideIcon> = {
   custom: Bell,
 };
 
-// ── Helpers ───────────────────────────────────────────────────────────────────
-
-function daysUntil(iso: string): number {
-  return Math.ceil((new Date(iso).getTime() - Date.now()) / (1000 * 60 * 60 * 24));
-}
-
 // ── Add Reminder Modal ────────────────────────────────────────────────────────
 
 interface AddReminderModalProps {
@@ -143,7 +137,8 @@ function AddReminderModal({ pets, onClose, onAdd, t }: AddReminderModalProps) {
       setError(t('health:reminders.form.title'));
       return;
     }
-    if (!remindAt) {
+    const moment = readDhakaTime(remindAt);
+    if (!moment) {
       setError(t('health:reminders.form.remind_at'));
       return;
     }
@@ -151,7 +146,7 @@ function AddReminderModal({ pets, onClose, onAdd, t }: AddReminderModalProps) {
       petId,
       type,
       title: title.trim(),
-      remindAt: new Date(remindAt).toISOString(),
+      remindAt: moment.toISOString(),
       repeatDays: repeat && repeatDays ? parseInt(repeatDays, 10) : null,
     });
   }
@@ -304,7 +299,7 @@ interface ReminderCardProps {
 }
 
 function ReminderCard({ reminder, petName, locale, t, onDone, onDelete }: ReminderCardProps) {
-  const days = daysUntil(reminder.remindAt);
+  const days = dhakaDaysUntil(reminder.remindAt);
   const urgent = days <= 1;
   const when =
     days === 0

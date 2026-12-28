@@ -139,6 +139,7 @@
   },
   "map": {
     "title": "Map",
+    "seeOnMap": "See on map",
     "you": "You are here",
     "urgentPlace": "{{name}}, emergency care",
     "cluster": "{{count}} places here. Zoom in.",

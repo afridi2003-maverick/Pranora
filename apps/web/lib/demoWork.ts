@@ -11,6 +11,7 @@ import {
   type AnimalReportRow,
   type AvailabilityException,
   type BookingDetails,
+  type ClinicDoctor,
   type DigitalPrescriptionInput,
   type DoctorOnlineConsult,
   type DoctorPatient,
@@ -19,6 +20,7 @@ import {
   type DoctorWorkplace,
   type MedicalRecordRow,
   type MyShop,
+  type MyVetProfile,
   type Page,
   type PrescribingVet,
   type PrescriptionVisit,
@@ -235,6 +237,29 @@ function createState(bn: boolean) {
     degrees: 'DVM',
     bvcRegNo: 'BVC-0000',
   };
+
+  const vetProfile: MyVetProfile = {
+    id: VET_ID,
+    nameEn: vet.nameEn,
+    nameBn: vet.nameBn,
+    bvcRegNo: vet.bvcRegNo,
+    degrees: vet.degrees,
+    specialization: tx('ছোট প্রাণী', 'Small animals'),
+    experienceYears: 6,
+    photoUrl: null,
+    consultationFee: 500,
+    onlineConsult: true,
+  };
+
+  const doctors: ClinicDoctor[] = [
+    {
+      id: VET_ID,
+      nameEn: vetProfile.nameEn,
+      nameBn: vetProfile.nameBn,
+      bvcRegNo: vetProfile.bvcRegNo,
+      specialization: vetProfile.specialization,
+    },
+  ];
 
   const clinic: { profile: ProviderRow; location: ProviderLocationRow } = {
     profile: {
@@ -566,6 +591,8 @@ function createState(bn: boolean) {
     consults,
     workplace,
     vet,
+    vetProfile,
+    doctors,
     clinic,
     rules,
     exceptions,

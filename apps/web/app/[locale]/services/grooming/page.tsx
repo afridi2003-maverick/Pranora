@@ -39,7 +39,7 @@ function GroomingPageDemo() {
   const { t, isBangla, locale } = useLocale();
 
   // State
-  const [salons, setSalons] = useState<any[]>([]);
+  const [salons, setSalons] = useState<Awaited<ReturnType<typeof getGroomingSalons>>>([]);
   const [, setLoadingSalons] = useState(true);
   const [selectedClinicId, setSelectedClinicId] = useState<string>('');
 
@@ -120,7 +120,7 @@ function GroomingPageDemo() {
         paymentMethod,
       });
       setSubmittedBooking(res);
-    } catch (err: any) {
+    } catch (err) {
       console.error('Request failed', err);
       setErrorMsg(t('common:load.actionFailed'));
     } finally {
@@ -266,15 +266,15 @@ function GroomingPageDemo() {
               {isBangla ? 'প্রাণীর ওজন / আকার *' : 'Pet Weight / Size Category *'}
             </label>
             <div className="grid grid-cols-3 gap-3">
-              {[
+              {([
                 { id: 'small', labelBn: 'ছোট (৫ কেজির কম)', labelEn: 'Small (<5kg)', surcharge: 0 },
                 { id: 'medium', labelBn: 'মাঝারি (৫-১৫ কেজি)', labelEn: 'Medium (5-15kg)', surcharge: 200 },
                 { id: 'large', labelBn: 'বড় (১৫ কেজির বেশি)', labelEn: 'Large (>15kg)', surcharge: 400 },
-              ].map((s) => (
+              ] as const).map((s) => (
                 <button
                   type="button"
                   key={s.id}
-                  onClick={() => setPetSize(s.id as any)}
+                  onClick={() => setPetSize(s.id)}
                   className={`py-2.5 px-3 rounded-xl border text-center transition ${
                     petSize === s.id
                       ? 'border-stroke-active bg-app-tinted text-accent font-bold'
@@ -383,7 +383,7 @@ function GroomingPageDemo() {
               >
                 {['10:00', '11:30', '14:00', '16:00', '18:00'].map((slot) => (
                   <option key={slot} value={slot}>
-                    {formatTime(`${appointmentDate || dhakaDay(1)}T${slot}:00`, locale)}
+                    {formatTime(`${appointmentDate || dhakaDay(1)}T${slot}:00+06:00`, locale)}
                   </option>
                 ))}
               </select>
@@ -419,7 +419,7 @@ function GroomingPageDemo() {
               <select id="grooming-6"
                 className="w-full border border-stroke-subtle rounded-lg px-3 py-2 text-content-primary focus:outline-none focus:ring-2 focus:ring-stroke-focus"
                 value={paymentMethod}
-                onChange={(e) => setPaymentMethod(e.target.value as any)}
+                onChange={(e) => setPaymentMethod(e.target.value as typeof paymentMethod)}
               >
                 <option value="cash">{isBangla ? 'ক্যাশ অন সার্ভিস (সেলুনে সরাসরি)' : 'Cash at Salon'}</option>
                 <option value="sslcommerz">{isBangla ? 'অনলাইন পেমেন্ট (SSLCommerz)' : 'Online Payment'}</option>

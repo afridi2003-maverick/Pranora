@@ -1,10 +1,20 @@
 import React, { useState } from 'react';
 import { View, Text, ScrollView, TextInput, TouchableOpacity, ActivityIndicator } from '../theme/primitives';
 import { useRouter } from 'expo-router';
-import { toAsciiDigits, useLocale } from '@pranora/i18n';
-import { DISTRICTS, registerShelter, storeDocumentPhotos } from '@pranora/api';
+import { formatNumber, toAsciiDigits, useLocale } from '@pranora/i18n';
+import {
+  DISTRICTS,
+  canRegisterShelter,
+  getMyShelterProfile,
+  registerShelter,
+  storeDocumentPhotos,
+  type ShelterProviderRow,
+} from '@pranora/api';
 import { shelterOnboardingSchema } from '@pranora/validation';
+import { LoadGate } from '../../components/LoadGate';
 import { PhotoField } from '../../components/PhotoField';
+import { AppStateView } from '../../components/ui';
+import { useLiveData } from '../../hooks/useLiveData';
 import { useSession } from '../../hooks/useSession';
 import { photosToSend } from '../../lib/photos';
 import { DistrictPicker } from '../adoption/common';
@@ -26,6 +36,10 @@ export function ShelterOnboardingScreen() {
   const { supabase, reloadRoles } = useSession();
   const isBn = locale === 'bn';
 
+  const [own, ownState] = useLiveData<ShelterProviderRow | null>(getMyShelterProfile, {
+    empty: null,
+    sample: null,
+  });
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
@@ -130,7 +144,7 @@ export function ShelterOnboardingScreen() {
             : 'Your registration has been submitted for verification. Admin review takes 24-48 hours.'}
         </Text>
         <TouchableOpacity
-          onPress={() => router.replace('/')}
+          onPress={() => router.replace('/shelter/dashboard' as never)}
           style={{ backgroundColor: '#10b981', paddingVertical: 12, paddingHorizontal: 24, borderRadius: 8 }}
         >
           <Text style={{ color: '#ffffff', fontWeight: 'bold', fontSize: 16 }}>
@@ -138,6 +152,18 @@ export function ShelterOnboardingScreen() {
           </Text>
         </TouchableOpacity>
       </View>
+    );
+  }
+
+  if (ownState.status !== 'ready' || !canRegisterShelter(own)) {
+    return (
+      <LoadGate state={ownState}>
+        <AppStateView
+          title={t('rescue:shelter.already')}
+          actionTitle={t('rescue:shelter.dashboard')}
+          onAction={() => router.replace('/shelter/dashboard' as never)}
+        />
+      </LoadGate>
     );
   }
 
@@ -149,7 +175,7 @@ export function ShelterOnboardingScreen() {
           {isBn ? 'শেল্টার নিবন্ধন' : 'Register Your Shelter'}
         </Text>
         <Text style={{ fontSize: 13, color: '#6b7280', marginTop: 4 }}>
-          {isBn ? `ধাপ ${step} এর ৪` : `Step ${step} of 4`}
+          {isBn ? `ধাপ ${formatNumber(step, locale)} এর ৪` : `Step ${step} of 4`}
         </Text>
       </View>
 

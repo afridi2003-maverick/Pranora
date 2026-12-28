@@ -19,7 +19,9 @@ import {
 } from '../../features/theme/primitives';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useLocale } from '@pranora/i18n';
+import { submitReport } from '@pranora/api';
 import type { ReportTarget } from '@pranora/types';
+import { useSession } from '../../hooks/useSession';
 
 type ReviewReportReason =
   | 'fake'
@@ -67,6 +69,7 @@ const REASON_BN: Record<ReviewReportReason, string> = {
 
 export default function MobileReportScreen() {
   const { isBangla } = useLocale();
+  const { supabase } = useSession();
   const router = useRouter();
   const { targetType, targetId, title } = useLocalSearchParams<{
     targetType: string;
@@ -95,8 +98,13 @@ export default function MobileReportScreen() {
 
     setSubmitting(true);
     try {
-      // Production: await submitReport(supabaseClient, { targetType: resolvedTargetType, targetId, reason: selectedReason, details });
-      await new Promise<void>((r) => setTimeout(r, 900));
+      if (!supabase) throw new Error('No server is set up');
+      await submitReport(supabase, {
+        targetType: resolvedTargetType,
+        targetId,
+        reason: selectedReason,
+        details: details.trim() || undefined,
+      });
       setSubmitted(true);
     } catch {
       Alert.alert(
@@ -196,7 +204,7 @@ export default function MobileReportScreen() {
       <View style={styles.disclaimer}>
         <Text style={styles.disclaimerText}>
           {isBangla
-            ? '📋 মিথ্যা রিপোর্ট প্রণোরার নীতি লঙ্ঘন এবং অ্যাকাউন্ট স্থগিত হতে পারে।'
+            ? '📋 মিথ্যা রিপোর্ট প্রাণোরার নীতি লঙ্ঘন এবং অ্যাকাউন্ট স্থগিত হতে পারে।'
             : '📋 False reports violate Pranora\'s guidelines and may result in account suspension.'}
         </Text>
       </View>

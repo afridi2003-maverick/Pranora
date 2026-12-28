@@ -258,7 +258,7 @@ export function VetScheduleManager() {
                         <Card className="p-4 border-stroke-subtle flex flex-wrap items-center justify-between gap-3">
                           <div className="min-w-0">
                             <p className="text-base font-semibold text-content-primary">
-                              {formatDate(`${day.date}T00:00:00`, locale)}
+                              {formatDate(day.date, locale)}
                             </p>
                             <p className="text-sm text-content-secondary break-words">
                               {day.note || t('dash-work:doctor.schedule.noReason')}
