@@ -48,6 +48,7 @@ export async function GET(req: NextRequest) {
 
   const { data, count, error } = await query
     .order('created_at', { ascending: false })
+    .order('id', { ascending: false })
     .range(from, to);
   if (error && error.code !== 'PGRST103') return serverError('read audit log', error);
 

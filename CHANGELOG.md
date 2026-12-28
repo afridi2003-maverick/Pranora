@@ -353,3 +353,10 @@ All bug fixes from [bug_report_by_Brehat.md](./bug_report_by_Brehat.md) are trac
 - What I changed: All three come from the date in Dhaka.
 - How I verified: `apps/web/lib/__tests__/booking-time.test.ts`, in three time zones.
 - Date: 2026-12-28
+
+### Keep long lists in a fixed order from page to page
+- Files changed: The admin content, users and audit routes, `listAuditLogs` and `getCallHistory`
+- What was wrong: Rows made at the same moment, such as the entries of one change in the audit log, had no fixed order, so the next page could repeat or skip some.
+- What I changed: The id decides between rows with the same time.
+- How I verified: Types, lint and the existing tests. The queries were not run against a database.
+- Date: 2026-12-28
