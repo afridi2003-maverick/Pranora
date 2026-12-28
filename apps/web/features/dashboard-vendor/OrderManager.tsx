@@ -8,9 +8,11 @@ import {
   cancelShopOrder,
   canCancelOrder,
   canMarkCashReceived,
+  cashDue,
   listShopOrders,
   markCashReceived,
   moveShopOrder,
+  needsAdvance,
   nextOrderStatus,
   type Page,
   type TypedSupabaseClient,
@@ -100,7 +102,8 @@ export function OrderManager({ shop, version, onChanged, only }: OrderManagerPro
     change(order, { status: next }, (client) => moveShopOrder(client, order, next));
 
   function actions(order: ShopOrder) {
-    const next = nextOrderStatus(order.status);
+    // The database refuses to confirm an order before its advance arrives
+    const next = needsAdvance(order) ? null : nextOrderStatus(order.status);
     return (
       <div className="flex flex-wrap gap-2">
         {next && (
@@ -148,7 +151,9 @@ export function OrderManager({ shop, version, onChanged, only }: OrderManagerPro
   }
 
   const paymentText = (order: ShopOrder) =>
-    `${t(`dash-work:vendor.orders.${order.payment_method === 'cash' ? 'cash' : 'online'}`)} · ${t(
+    needsAdvance(order)
+      ? t('services:shop.advance.waitingTitle')
+      : `${t(`dash-work:vendor.orders.${order.payment_method === 'cash' ? 'cash' : 'online'}`)} · ${t(
       `dash-work:vendor.payment.${order.payment_status}`
     )}`;
 
@@ -282,9 +287,30 @@ export function OrderManager({ shop, version, onChanged, only }: OrderManagerPro
                   value={formatCurrency(open.total, locale)}
                   strong
                 />
+                {Number(open.advance_amount ?? 0) > 0 && (open.advance_paid_at || needsAdvance(open)) && (
+                  <>
+                    <Amount
+                      label={t(`services:shop.advance.${open.advance_paid_at ? 'paid' : 'title'}`)}
+                      value={formatCurrency(Number(open.advance_amount), locale)}
+                    />
+                    {open.advance_paid_at && open.payment_status === 'pending' && (
+                      <Amount
+                        label={t('services:shop.advance.onDelivery')}
+                        value={formatCurrency(cashDue(open), locale)}
+                        strong
+                      />
+                    )}
+                  </>
+                )}
                 <Amount label={t('dash-work:vendor.orders.payment')} value={paymentText(open)} />
               </dl>
-              {open.payment_method !== 'cash' &&
+              {needsAdvance(open) && (
+                <p className="p-3 rounded-xl border border-warning-line bg-warning-soft text-warning">
+                  {t('services:shop.advance.notPaid')}
+                </p>
+              )}
+              {!needsAdvance(open) &&
+                open.payment_method !== 'cash' &&
                 open.payment_status === 'pending' &&
                 nextOrderStatus(open.status) && (
                   <p className="p-3 rounded-xl border border-warning-line bg-warning-soft text-warning">
@@ -348,7 +374,7 @@ export function OrderManager({ shop, version, onChanged, only }: OrderManagerPro
           collecting
             ? t('dash-work:vendor.orders.cashText', {
                 code: collecting.code,
-                amount: formatCurrency(collecting.total, locale),
+                amount: formatCurrency(cashDue(collecting), locale),
               })
             : ''
         }
