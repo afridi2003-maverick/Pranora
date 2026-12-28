@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { formatDate, formatNumber, formatTime, useLocale } from '@pranora/i18n';
+import { formatDate, formatDateTime, formatNumber, useLocale } from '@pranora/i18n';
 import { Button, Card, Chip, MapPin, Phone, House } from '@pranora/ui';
 import {
   getMyShelterProfile,
@@ -452,7 +452,7 @@ export function ShelterDashboard() {
                         {t(`pets:species.${rep.species}`)} • {t(`rescue:report.types.${rep.kind}`)}
                       </span>
                       <span className="text-xs text-content-secondary">
-                        {formatTime(rep.created_at, locale)}
+                        {formatDateTime(rep.created_at, locale)}
                       </span>
                     </div>
                     <p className="text-sm text-content-primary">{rep.description}</p>
