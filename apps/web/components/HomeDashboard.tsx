@@ -171,7 +171,7 @@ export function HomeDashboard() {
                     <span><BiText bn="সেবাসমূহ দেখুন" en="Explore Services" /></span>
                   </Link>
 
-                  {/* On larger screens the header has this link */}
+                  {/* For phones and tablets, where the app can be installed */}
                   <a
                     href="#get-app"
                     className="inline-flex min-h-[48px] items-center gap-2 px-2 text-sm font-semibold text-white underline underline-offset-4 lg:hidden"
