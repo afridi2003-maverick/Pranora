@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { DEFAULT_FEATURE_FLAGS, readSetting, type FeatureFlags } from './appSettings';
+import { DEFAULT_FEATURE_FLAGS, readSetting, type FeatureFlags } from './appSettings.ts';
 
 /** The admin's AI switch. When it cannot be read the AI stays off, because every answer costs money. */
 export async function isAssistantSwitchedOn(supabaseAdmin: SupabaseClient): Promise<boolean> {
