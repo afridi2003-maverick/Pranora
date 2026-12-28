@@ -4,14 +4,15 @@ import React, { useState } from 'react';
 import { needsAdvance } from '@pranora/api';
 import { formatCurrency, formatDate, formatNumber, useLocale } from '@pranora/i18n';
 import { AlertTriangle, Button, Card, Modal, Package, Textarea } from '@pranora/ui';
-import type { ShopOrder } from '@pranora/validation';
+import type { OnlineMethod, ShopOrder } from '@pranora/validation';
 import { AdvanceSummary } from './AdvanceSummary';
+import { WalletPicker } from './WalletPicker';
 
 interface OrderHistoryCardProps {
   order: ShopOrder;
   onCancelOrder?: (orderId: string, reason: string) => Promise<void>;
   /** Opens the payment page. Throws when it cannot. */
-  onPayAdvance?: (orderId: string) => Promise<void>;
+  onPayAdvance?: (orderId: string, method: OnlineMethod) => Promise<void>;
 }
 
 export function OrderHistoryCard({ order, onCancelOrder, onPayAdvance }: OrderHistoryCardProps) {
@@ -20,6 +21,7 @@ export function OrderHistoryCard({ order, onCancelOrder, onPayAdvance }: OrderHi
   const [cancelReason, setCancelReason] = useState('');
   const [isCancelling, setIsCancelling] = useState(false);
   const [isPaying, setIsPaying] = useState(false);
+  const [wallet, setWallet] = useState<OnlineMethod>('bkash');
   const [payFailed, setPayFailed] = useState(false);
   const isAwaitingAdvance = needsAdvance(order);
 
@@ -27,7 +29,7 @@ export function OrderHistoryCard({ order, onCancelOrder, onPayAdvance }: OrderHi
     setPayFailed(false);
     setIsPaying(true);
     try {
-      await onPayAdvance?.(order.id);
+      await onPayAdvance?.(order.id, wallet);
     } catch (err) {
       console.error('Advance could not be started', err);
       setPayFailed(true);
@@ -148,6 +150,7 @@ export function OrderHistoryCard({ order, onCancelOrder, onPayAdvance }: OrderHi
               {t('services:shop.advance.payFailed')}
             </p>
           )}
+          {onPayAdvance && <WalletPicker value={wallet} onChange={setWallet} />}
           {onPayAdvance && (
             <Button isLoading={isPaying} onClick={payAdvance}>
               {t('services:shop.advance.pay', { amount: formatCurrency(Number(order.advance_amount), locale) })}

@@ -82,7 +82,7 @@ export default function ShopOrdersPage() {
                 key={order.id}
                 order={order}
                 onCancelOrder={handleCancelOrder}
-                onPayAdvance={available ? (orderId) => pay({ orderId, advance: true }, 'card') : undefined}
+                onPayAdvance={available ? (orderId, method) => pay({ orderId, advance: true }, method) : undefined}
               />
             ))}
           </div>

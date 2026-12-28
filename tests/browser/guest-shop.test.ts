@@ -75,18 +75,20 @@ describe('Shop without an account', () => {
     await page.getByText('Enter your name').waitFor();
     await fillIn(page, 'Dhaka', 'Dhaka');
     assert.equal(orders.length, 0);
+    await page.getByLabel('Nagad').check();
     await page.getByRole('button', { name: 'Pay ৳60 advance' }).click();
     await page.waitForURL('**/en/terms?paid');
     assert.equal(orders[0]!.email, 'guest@example.com');
     assert.equal(payments.length, 1);
     assert.equal(payments[0]!.advance, true);
+    assert.equal(payments[0]!.method, 'nagad');
     assert.equal(payments[0]!.orderId, 'x');
     assert.equal(payments[0]!.clientRef, orders[0]!.client_ref);
 
     // After cancelling at the gateway the same person can try again
     await page.route('**/api/payments/result?*', (route) =>
       route.fulfill({
-        json: { payment: { status: 'pending', amount: 60, method: 'card', purpose: 'advance', order_id: 'x', orders: { code: 'PR-ORD-TEST' } } },
+        json: { payment: { status: 'pending', amount: 60, method: 'nagad', purpose: 'advance', order_id: 'x', orders: { code: 'PR-ORD-TEST' } } },
       })
     );
     await page.goto('/en/checkout/callback?tran_id=PRN-ADV-1&result=cancelled');

@@ -143,11 +143,12 @@
   "shop": {
     "orderFailed": "Your order was not placed. Please try again.",
     "outOfStockNow": "Something in your cart is out of stock. Change the quantity and try again.",
+    "payWith": "Pay with",
     "advance": {
       "title": "Advance payment",
       "dhaka": "Inside Dhaka, you pay the delivery charge in advance to confirm the order.",
       "outside": "Outside Dhaka, you pay half of the total in advance to confirm the order.",
-      "how": "Pay with bKash, Nagad, Rocket or a card. The rest is due when the products arrive.",
+      "how": "The advance is paid online. The rest is due when the products arrive.",
       "now": "Advance now",
       "onDelivery": "Cash on delivery",
       "submit": "Pay {{amount}} advance",

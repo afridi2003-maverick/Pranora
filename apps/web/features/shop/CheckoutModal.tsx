@@ -21,9 +21,11 @@ import {
   normalizeBdPhoneInput,
   type CartItem,
   type CreateShopOrderInput,
+  type OnlineMethod,
 } from '@pranora/validation';
 import { AdvanceSummary } from './AdvanceSummary';
 import { DeliveryDetails, type Delivery } from './DeliveryDetails';
+import { WalletPicker } from './WalletPicker';
 
 interface CreatedOrder {
   id: string;
@@ -67,6 +69,7 @@ export function CheckoutModal({
   const [step, setStep] = useState<Step>('details');
   const [delivery, setDelivery] = useState(NO_DELIVERY);
   const [paymentMethod, setPaymentMethod] = useState<'cash' | 'card'>('cash');
+  const [wallet, setWallet] = useState<OnlineMethod>('bkash');
   const [notes, setNotes] = useState('');
   const { needsSignIn: isGuest, isLive } = useSession();
   const { available, isOff, pay } = useOnlinePayment();
@@ -101,7 +104,7 @@ export function CheckoutModal({
     setPayNotice(null);
     setIsSubmitting(true);
     try {
-      await pay({ orderId: order.id, advance: true, ...(isGuest && { clientRef: order.clientRef }) }, 'card');
+      await pay({ orderId: order.id, advance: true, ...(isGuest && { clientRef: order.clientRef }) }, wallet);
     } catch (payErr) {
       console.error('Advance could not be started', payErr);
       setPayNotice(t('services:shop.advance.payFailed'));
@@ -174,7 +177,7 @@ export function CheckoutModal({
           product_id: it.product.id,
           quantity: it.quantity,
         })),
-        payment_method: isGuest ? 'cash' : paymentMethod,
+        payment_method: paysAdvance ? 'cash' : wallet,
         delivery_fee: deliveryFee,
         notes: combinedNotes || undefined,
         client_ref: orderRef.current.id,
@@ -199,7 +202,7 @@ export function CheckoutModal({
         await payAdvance(order);
       } else if (canPayOnline) {
         try {
-          await pay({ orderId: order.id }, 'card');
+          await pay({ orderId: order.id }, wallet);
         } catch (payErr) {
           console.error('Payment could not be started', payErr);
           setPayNotice(t('booking:online.orderSavedPayFailed'));
@@ -414,6 +417,8 @@ export function CheckoutModal({
                   )}
                 </div>
               </div>
+
+              <WalletPicker value={wallet} onChange={setWallet} />
 
               {/* Delivery Note */}
               <div>
