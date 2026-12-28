@@ -37,7 +37,7 @@ export function LostFoundBoard({
       if (kindFilter !== 'all' && item.kind !== kindFilter) return false;
       if (speciesFilter !== 'all' && item.species !== speciesFilter) return false;
       if (search.trim()) {
-        const q = search.toLowerCase();
+        const q = search.trim().toLowerCase();
         const matchesArea = item.area_text?.toLowerCase().includes(q);
         const matchesDesc = item.description?.toLowerCase().includes(q);
         if (!matchesArea && !matchesDesc) return false;
@@ -56,6 +56,10 @@ export function LostFoundBoard({
     { id: 'dog', bn: 'কুকুর', en: 'Dogs' },
     { id: 'cat', bn: 'বিড়াল', en: 'Cats' },
     { id: 'rabbit', bn: 'খরগোশ', en: 'Rabbits' },
+    { id: 'bird', bn: 'পাখি', en: 'Birds' },
+    { id: 'cow', bn: 'গরু', en: 'Cows' },
+    { id: 'goat', bn: 'ছাগল', en: 'Goats' },
+    { id: 'poultry', bn: 'হাঁস-মুরগি', en: 'Poultry' },
     { id: 'other', bn: 'অন্যান্য', en: 'Other' },
   ];
 
