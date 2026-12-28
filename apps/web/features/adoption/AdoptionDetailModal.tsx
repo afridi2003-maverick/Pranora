@@ -15,6 +15,7 @@ import {
 } from '@pranora/ui';
 import type { AdoptionListingRow } from '@pranora/api';
 import type { ListingReportReason } from '@pranora/validation';
+import { useSession } from '../../hooks/useSession';
 import { DISTRICT_MAP } from '../../lib/districts';
 import { formatAge } from './AdoptionCard';
 import { ReportListingModal } from './ReportListingModal';
@@ -49,10 +50,14 @@ export function AdoptionDetailModal<T extends AdoptionListingPreview = AdoptionL
   onReport,
 }: AdoptionDetailModalProps<T>) {
   const { t, isBangla } = useLocale();
+  const { user } = useSession();
   const [activePhotoIdx, setActivePhotoIdx] = useState(0);
   const [isReportOpen, setIsReportOpen] = useState(false);
 
   if (!listing) return null;
+
+  const isOwn = Boolean(user && listing.posted_by === user.id);
+  const canApply = listing.status === 'available' && !isOwn;
 
   const title = isBangla
     ? listing.title_bn || listing.title_en || 'প্রাণী'
@@ -198,7 +203,7 @@ export function AdoptionDetailModal<T extends AdoptionListingPreview = AdoptionL
         {/* Action Button */}
         <div className="pt-2 border-t border-stroke-subtle flex flex-col gap-2">
           <div className="flex gap-2">
-            {onApply && (
+            {onApply && canApply && (
               <Button
                 variant="primary"
                 className="flex-1 py-3"
@@ -219,8 +224,12 @@ export function AdoptionDetailModal<T extends AdoptionListingPreview = AdoptionL
             )}
           </div>
           <p className="text-[11px] text-center text-content-secondary">
-            {isBangla
-              ? 'আবেদন করার জন্য একাউন্টে লগইন করতে হবে। অনুমোদন সরাসরি লিস্টার দ্বারা নিয়ন্ত্রিত হয়।'
+            {isOwn
+              ? t('adoption:listing.own')
+              : !canApply
+              ? t('adoption:listing.unavailable')
+              : isBangla
+              ? 'আবেদন করতে লগইন করতে হবে। সিদ্ধান্ত সবসময় মানুষ নেন।'
               : 'Requires logging in to submit application. Approvals are always decided by humans.'}
           </p>
 
