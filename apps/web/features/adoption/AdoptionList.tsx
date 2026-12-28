@@ -18,6 +18,7 @@ import { useSession } from '../../hooks/useSession';
 import { useLiveData } from '../../hooks/useLiveData';
 import { PawPrint } from '@pranora/ui';
 import { LoadGate } from '../../components/LoadGate';
+import { isInAgeGroup } from '../../lib/ageGroup';
 
 interface AdoptionListProps {
   onApply?: (listing: AdoptionListingRow) => void;
@@ -87,12 +88,7 @@ export function AdoptionList({
       }
 
       // 4. Age Group Filter
-      if (filters.ageGroup && filters.ageGroup !== 'all') {
-        const months = item.age_months ?? 0;
-        if (filters.ageGroup === 'baby' && months >= 6) return false;
-        if (filters.ageGroup === 'young' && (months < 6 || months >= 24)) return false;
-        if (filters.ageGroup === 'adult' && months < 24) return false;
-      }
+      if (!isInAgeGroup(item.age_months, filters.ageGroup ?? 'all')) return false;
 
       // 5. Keyword Search Filter
       if (filters.search && filters.search.trim()) {

@@ -4,12 +4,13 @@ import React from 'react';
 import { formatNumber, useLocale } from '@pranora/i18n';
 import { Input, Button, PawPrint, Dog, Cat, Bird, Rabbit, Sparkles, X, Heart } from '@pranora/ui';
 import type { SpeciesType, PetGender } from '@pranora/types';
+import type { AgeGroup } from '../../lib/ageGroup';
 import { districtOptions } from '../../lib/districts';
 
 export interface FilterState {
   species?: SpeciesType;
   districtId?: number;
-  ageGroup?: 'all' | 'baby' | 'young' | 'adult';
+  ageGroup?: AgeGroup;
   gender?: PetGender;
   search?: string;
   savedOnly?: boolean;
