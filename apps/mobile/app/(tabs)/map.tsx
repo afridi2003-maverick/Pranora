@@ -15,6 +15,8 @@ import { useLocale } from '@pranora/i18n';
 import {
   getNearbyClinicsWithFallback,
   getNearbyShopsWithFallback,
+  NO_PLACE_FILTERS,
+  searchPlaces,
   type NearbyClinicResult,
   buildBookingUrl,
   buildDirectionsUrl,
@@ -57,7 +59,7 @@ function markerColor(c: NearbyClinicResult): string {
 
 export default function MobileMapScreen() {
   const router = useRouter();
-  const params = useLocalSearchParams<{ emergency?: string }>();
+  const params = useLocalSearchParams<{ emergency?: string; service?: string }>();
   const { t, isBangla } = useLocale();
   const { supabase, isAuthenticated } = useSession();
   const mapRef = useRef<MapView | null>(null);
@@ -74,7 +76,11 @@ export default function MobileMapScreen() {
   // MAP-8 & MAP-10
   const [radiusKm, setRadiusKm] = useState<number>(10);
   const [autoExpandNotice, setAutoExpandNotice] = useState<string | null>(null);
-  const [activeLayer, setActiveLayer] = useState<'all' | 'vet' | 'grooming' | 'boarding' | 'home_visit' | 'emergency' | 'shop'>('all');
+  const [activeLayer, setActiveLayer] = useState<'all' | 'vet' | 'grooming' | 'boarding' | 'home_visit' | 'emergency' | 'shop' | 'shelter'>('all');
+  // The map stays open behind other screens, so a link can arrive later
+  useEffect(() => {
+    if (params.service === 'shelter') setActiveLayer('shelter');
+  }, [params.service]);
 
   // Area Picker state (MAP-4)
   const [area, setArea] = useState({ nameBn: 'ধানমন্ডি, ঢাকা', nameEn: 'Dhanmondi, Dhaka' });
@@ -126,7 +132,7 @@ export default function MobileMapScreen() {
     async function loadClinics() {
       setLoading(true);
       try {
-        const wantsVet = activeLayer !== 'shop';
+        const wantsVet = activeLayer !== 'shop' && activeLayer !== 'shelter';
         const wantsShop = activeLayer === 'shop' || activeLayer === 'all';
         const baseParams = {
           lat: userCoords.lat,
@@ -135,7 +141,7 @@ export default function MobileMapScreen() {
           openNow: filterOpenNow,
           limit: 50,
         };
-        const [vetResults, shopResults] = await Promise.all([
+        const [vetResults, shopResults, shelterResults] = await Promise.all([
           wantsVet
             ? getNearbyClinicsWithFallback(
                 {
@@ -147,8 +153,19 @@ export default function MobileMapScreen() {
               )
             : Promise.resolve([]),
           wantsShop ? getNearbyShopsWithFallback(baseParams, supabase) : Promise.resolve([]),
+          activeLayer === 'shelter'
+            ? searchPlaces(
+                {
+                  layer: 'shelter',
+                  emergency: false,
+                  filters: { ...NO_PLACE_FILTERS, openNow: filterOpenNow, radiusKm },
+                },
+                userCoords,
+                supabase
+              ).then((found) => found.places)
+            : Promise.resolve([]),
         ]);
-        const results = [...vetResults, ...shopResults].sort((a, b) => a.distanceM - b.distanceM);
+        const results = [...vetResults, ...shopResults, ...shelterResults].sort((a, b) => a.distanceM - b.distanceM);
         if (active) {
           // MAP-12: Cache results locally
           saveNearbyCache(results, userCoords, radiusKm * 1000);
@@ -397,6 +414,7 @@ export default function MobileMapScreen() {
             { id: 'shop', icon: '🛍️', labelBn: 'শপ', labelEn: 'Shop' },
             { id: 'grooming', icon: '✂️', labelBn: 'গ্রুমিং', labelEn: 'Grooming' },
             { id: 'boarding', icon: '🏨', labelBn: 'বোর্ডিং', labelEn: 'Boarding' },
+            { id: 'shelter', icon: '🏠', labelBn: 'শেল্টার', labelEn: 'Shelter' },
             { id: 'home_visit', icon: '🏡', labelBn: 'হোম ভিজিট', labelEn: 'Home Visit' },
             { id: 'emergency', icon: '🚨', labelBn: '২৪/৭ জরুরি', labelEn: '24/7' },
           ].map((layer) => (
@@ -662,6 +680,7 @@ export default function MobileMapScreen() {
                       <Text className="text-[11px] text-gray-800 font-bold">{isBangla ? 'পথ' : 'Dir'}</Text>
                     </TouchableOpacity>
 
+                    {clinic.type !== 'shelter' && (
                     <TouchableOpacity
                       onPress={() =>
                         clinic.type === 'pet_shop'
@@ -681,6 +700,7 @@ export default function MobileMapScreen() {
                             : 'Book'}
                       </Text>
                     </TouchableOpacity>
+                    )}
 
                     <TouchableOpacity
                       onPress={() => router.push(`/clinics/${clinic.locationId}` as any)}
