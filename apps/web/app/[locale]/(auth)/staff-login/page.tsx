@@ -51,7 +51,6 @@ export default function StaffLoginPage() {
         return;
       }
       await refreshSession();
-      router.push(afterSignInPath(locale));
     } catch (err) {
       console.error('Sign-in failed', err);
       setErrorMsg(authErrorMessage(t));

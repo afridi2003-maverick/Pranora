@@ -50,6 +50,7 @@ export default function LoginPage() {
     setNext(new URLSearchParams(window.location.search).get('next') ?? undefined);
   }, []);
 
+  // The only place that moves on. A second move would read the address after `?next=` is gone.
   useEffect(() => {
     if (isAuthenticated) router.replace(afterSignInPath(locale, role));
   }, [isAuthenticated, locale, role, router]);
@@ -86,7 +87,6 @@ export default function LoginPage() {
       }
       await refreshSession();
       showToast({ type: 'success', message: t('auth:login.success') });
-      router.replace(afterSignInPath(locale, role));
     } catch {
       setErrorMsg(t('auth:networkError'));
     } finally {
@@ -128,7 +128,6 @@ export default function LoginPage() {
       }
       await startSession(res);
       showToast({ type: 'success', message: t('auth:login.success') });
-      router.replace(afterSignInPath(locale, role));
     } catch {
       setErrorMsg(t('auth:networkError'));
     } finally {
@@ -141,7 +140,6 @@ export default function LoginPage() {
       <OtpStep
         sent={otpSent}
         password={password}
-        continueTo={afterSignInPath(locale, role)}
         onBack={() => setOtpSent(null)}
       />
     );
