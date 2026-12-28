@@ -60,17 +60,12 @@ export const paymentStatusSchema = z.enum([
 export type PaymentStatus = z.infer<typeof paymentStatusSchema>;
 
 /**
- * Date regex in YYYY-MM-DD format
- */
-export const isoDateRegex = /^\d{4}-\d{2}-\d{2}$/;
-
-/**
  * Query schema for fetching available slots or serials for a given day
  */
 export const getAvailableSlotsSchema = z.object({
   locationId: z.string().uuid('Invalid location ID'),
   vetId: z.string().uuid('Invalid vet ID').optional(),
-  date: z.string().regex(isoDateRegex, 'Date must be formatted as YYYY-MM-DD'),
+  date: z.string().date('Date must be formatted as YYYY-MM-DD'),
 });
 export type GetAvailableSlotsInput = z.infer<typeof getAvailableSlotsSchema>;
 
@@ -171,7 +166,7 @@ export const bookingRouteParamsSchema = z.object({
   vetId: z.string().uuid('Invalid vet ID').optional(),
   serviceId: z.string().uuid('Invalid service ID').optional(),
   bookingType: bookingTypeSchema.optional(),
-  date: z.string().regex(isoDateRegex, 'Date must be formatted as YYYY-MM-DD').optional(),
+  date: z.string().date('Date must be formatted as YYYY-MM-DD').optional(),
 });
 export type BookingRouteParams = z.infer<typeof bookingRouteParamsSchema>;
 
@@ -267,7 +262,7 @@ export const availabilityExceptionSchema = z.object({
   id: z.string().uuid().optional(),
   locationId: z.string().uuid(),
   vetId: z.string().uuid().nullable().optional(),
-  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Format must be YYYY-MM-DD'),
+  date: z.string().date('Format must be YYYY-MM-DD'),
   isClosed: z.boolean().default(true),
   note: z.string().max(255).nullable().optional(),
 });
@@ -289,7 +284,7 @@ export type SaveScheduleInput = z.infer<typeof saveScheduleInputSchema>;
 export const addExceptionInputSchema = z.object({
   locationId: z.string().uuid(),
   vetId: z.string().uuid().nullable().optional(),
-  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Format must be YYYY-MM-DD'),
+  date: z.string().date('Format must be YYYY-MM-DD'),
   isClosed: z.boolean().default(true),
   note: z.string().max(255).optional(),
 });

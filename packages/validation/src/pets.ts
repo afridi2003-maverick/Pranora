@@ -31,7 +31,7 @@ export const PetBaseSchema = z.object({
 
   date_of_birth: z
     .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/, 'pets:validation.invalid_date')
+    .date('pets:validation.invalid_date')
     .refine((val) => {
       const parsed = new Date(`${val}T00:00:00Z`);
       if (Number.isNaN(parsed.getTime())) return false;

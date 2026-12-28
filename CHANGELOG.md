@@ -304,3 +304,10 @@ All bug fixes from [bug_report_by_Brehat.md](./bug_report_by_Brehat.md) are trac
 - What I changed: Endings are removed until none is left, and joiners go before the text is split. The index was rebuilt.
 - How I verified: `packages/api/src/ai/kb/__tests__/tokenize.test.ts`, which failed before the change.
 - Date: 2026-12-28
+
+### Refuse dates that do not exist
+- Files changed: `packages/validation/src` (health, pets, booking, clinics, sitting, training)
+- What was wrong: Forms only checked the shape of a date, so 31 February was accepted.
+- What I changed: The date must be on the calendar.
+- How I verified: `packages/validation/src/__tests__/health-dates.test.ts`, which failed before the change.
+- Date: 2026-12-28
