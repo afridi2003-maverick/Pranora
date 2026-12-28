@@ -1,4 +1,5 @@
 import { storePhotos } from '../photos';
+import { pickShelter } from '../shelter/ownShelter';
 import { ageInMonths } from './age';
 import type { TypedSupabaseClient } from '../client';
 import type {
@@ -233,18 +234,20 @@ export async function checkAdoptionListerEligibility(
   const shelterRole = rolesList.find((r) => r.role === 'shelter');
   if (shelterRole?.status === 'verified') {
     // Lookup associated shelter provider id
-    const { data: prov } = await client
+    const { data: shelters, error: sheltersError } = await client
       .from('providers')
-      .select('id')
+      .select('id, verification')
       .eq('owner_user_id', userId)
       .eq('type', 'shelter')
-      .maybeSingle();
+      .order('created_at', { ascending: false });
+
+    if (sheltersError) throw sheltersError;
 
     return {
       isEligible: true,
       role: 'shelter',
       status: 'verified',
-      shelterId: prov?.id ?? null,
+      shelterId: pickShelter(shelters ?? [])?.id ?? null,
     };
   }
 
