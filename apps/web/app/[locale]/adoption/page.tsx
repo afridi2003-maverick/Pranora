@@ -1,11 +1,15 @@
 'use client';
 
-import React from 'react';
-import { useRouter } from 'next/navigation';
+import React, { Suspense } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useLocale } from '@pranora/i18n';
 import { AdoptionList } from '../../../features/adoption';
 import { Button, PawPrint, Plus, ClipboardList, Heart, Target, Handshake } from '@pranora/ui';
 import type { AdoptionListingRow } from '@pranora/api';
+
+function LinkedAdoptionList({ onApply }: { onApply: (listing: AdoptionListingRow) => void }) {
+  return <AdoptionList onApply={onApply} openId={useSearchParams().get('listingId')} />;
+}
 
 export default function AdoptionPublicPage() {
   const { locale, isBangla } = useLocale();
@@ -84,7 +88,9 @@ export default function AdoptionPublicPage() {
         </div>
 
         {/* Adoption Listings Grid & Filters */}
-        <AdoptionList onApply={handleApply} />
+        <Suspense>
+          <LinkedAdoptionList onApply={handleApply} />
+        </Suspense>
       </main>
     </div>
   );

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useLocale } from '@pranora/i18n';
 import {
   getMyFavoriteListingIds,
@@ -22,10 +22,13 @@ import { isInAgeGroup } from '../../lib/ageGroup';
 
 interface AdoptionListProps {
   onApply?: (listing: AdoptionListingRow) => void;
+  /** Opens this one first, for links that point at one animal. */
+  openId?: string | null;
 }
 
 export function AdoptionList({
   onApply,
+  openId,
 }: AdoptionListProps) {
   const { t, isBangla } = useLocale();
   const { supabase, user, isLive, needsSignIn } = useSession();
@@ -42,6 +45,17 @@ export function AdoptionList({
     { empty: new Set(), sample: () => new Set(MOCK_SAVED_LISTING_IDS), requireAuth: false }
   );
   const [actionError, setActionError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!openId || loadState.status !== 'ready') return;
+    const listing = listings.find((item) => item.id === openId);
+    if (listing) {
+      setSelectedListing(listing);
+      setIsDetailOpen(true);
+    } else {
+      setActionError(t('adoption:listing.closed'));
+    }
+  }, [openId, loadState.status, listings, t]);
 
   const handleToggleSave = async (id: string) => {
     if (needsSignIn) {
