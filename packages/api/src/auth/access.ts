@@ -13,6 +13,8 @@ const PUBLIC_PATHS = [
   '/privacy',
   '/terms',
   '/shop',
+  // The payment page sends a buyer without an account back here
+  '/checkout/callback',
 ];
 
 /** Accepts paths with or without a language, such as /bn/shop or /shop. */
