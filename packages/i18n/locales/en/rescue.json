@@ -3,6 +3,7 @@
   "report": {
     "checkFields": "Some answers need another look. Check the ones marked in red.",
     "lastSeenHint": "Write it like 2026-12-25 18:30. Leave it empty if you do not know.",
+    "lastSeenFuture": "The last seen time cannot be in the future.",
     "lastSeenInvalid": "Write the date and time like 2026-12-25 18:30. It cannot be in the future.",
     "sentText": "Your report is saved and will be reviewed. You can follow its progress any time.",
     "notFound": "We could not find this report among yours.",

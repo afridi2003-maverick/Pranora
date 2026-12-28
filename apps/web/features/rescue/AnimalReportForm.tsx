@@ -95,13 +95,19 @@ export function AnimalReportForm({
       setErrors({ latitude: t('map:pin.required') });
       return;
     }
+    // The field is only shown for these two
+    const seenAt = kind === 'lost' || kind === 'found' ? readDhakaTime(lastSeenAt) : null;
+    if (seenAt && seenAt.getTime() > Date.now()) {
+      setErrors({ last_seen_at: t('rescue:report.lastSeenFuture') });
+      return;
+    }
 
     const payloadToValidate: CreateAnimalReportInput = {
       kind,
       urgency,
       species,
       pet_id: kind === 'lost' && petId ? petId : null,
-      last_seen_at: readDhakaTime(lastSeenAt)?.toISOString() ?? null,
+      last_seen_at: seenAt?.toISOString() ?? null,
       contact_phone: contactPhone || null,
       description: description || null,
       photos,
@@ -254,8 +260,15 @@ export function AnimalReportForm({
             type="datetime-local"
             value={lastSeenAt}
             onChange={(e) => setLastSeenAt(e.target.value)}
+            aria-invalid={Boolean(errors.last_seen_at)}
+            aria-describedby={errors.last_seen_at ? 'animal-report-form-1-error' : undefined}
             className="w-full min-h-[48px] px-3 py-2 border border-stroke-subtle rounded-lg bg-app-card text-content-primary text-sm"
           />
+          {errors.last_seen_at && (
+            <p id="animal-report-form-1-error" role="alert" className="mt-1 text-sm text-danger">
+              {errors.last_seen_at}
+            </p>
+          )}
         </div>
       )}
 
@@ -286,6 +299,7 @@ export function AnimalReportForm({
               {isBangla ? 'নির্দিষ্ট এলাকা / ল্যান্ডমার্ক' : 'Specific Area / Landmark'}
             </label>
             <Input id="animal-report-form-3"
+              maxLength={200}
               placeholder={isBangla ? 'যেমন: মিরপুর ১০, গোল চত্বরের উত্তর পাশে' : 'e.g. Mirpur 10, north of roundabout'}
               value={areaText}
               onChange={(e) => setAreaText(e.target.value)}
@@ -344,6 +358,7 @@ export function AnimalReportForm({
           {isBangla ? 'বিস্তারিত বিবরণ' : 'Detailed Description'}
         </label>
         <Textarea id="animal-report-form-4"
+          maxLength={1000}
           rows={4}
           error={errors.description && t(errors.description)}
           placeholder={
