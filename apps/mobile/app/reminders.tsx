@@ -16,7 +16,7 @@ import {
   TextInput,
   ScrollView,
 } from '../features/theme/primitives';
-import { dhakaDaysUntil, formatDateTime, formatNumber, useLocale } from '@pranora/i18n';
+import { dhakaDaysUntil, formatDateTime, formatNumber, readDhakaTime, toAsciiDigits, useLocale } from '@pranora/i18n';
 import {
   createReminder,
   deleteReminder,
@@ -76,13 +76,13 @@ function AddReminderSheet({ pets, visible, onClose, onAdd, t }: AddReminderSheet
 
   async function handleAdd() {
     if (isSaving) return;
-    const remindAt = new Date(`${date.trim()}T${time.trim()}`);
-    const days = repeat ? Number(repeatDays) : null;
+    const remindAt = readDhakaTime(`${date.trim()}T${time.trim()}`);
+    const days = repeat ? Number(toAsciiDigits(repeatDays.trim())) : null;
     if (!title.trim() || !date.trim() || !time.trim()) {
       Alert.alert(t('health:reminders.form.missing'));
       return;
     }
-    if (Number.isNaN(remindAt.getTime()) || remindAt.getTime() <= Date.now()) {
+    if (!remindAt || remindAt.getTime() <= Date.now()) {
       Alert.alert(t('health:reminders.form.invalid_date'));
       return;
     }

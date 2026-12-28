@@ -9,7 +9,7 @@
  */
 
 import React, { useState } from 'react';
-import { dhakaDaysUntil, formatDateTime, formatNumber, useLocale, type Locale } from '@pranora/i18n';
+import { dhakaDaysUntil, formatDateTime, formatNumber, readDhakaTime, useLocale, type Locale } from '@pranora/i18n';
 import {
   Bell,
   Bug,
@@ -137,7 +137,8 @@ function AddReminderModal({ pets, onClose, onAdd, t }: AddReminderModalProps) {
       setError(t('health:reminders.form.title'));
       return;
     }
-    if (!remindAt) {
+    const moment = readDhakaTime(remindAt);
+    if (!moment) {
       setError(t('health:reminders.form.remind_at'));
       return;
     }
@@ -145,7 +146,7 @@ function AddReminderModal({ pets, onClose, onAdd, t }: AddReminderModalProps) {
       petId,
       type,
       title: title.trim(),
-      remindAt: new Date(remindAt).toISOString(),
+      remindAt: moment.toISOString(),
       repeatDays: repeat && repeatDays ? parseInt(repeatDays, 10) : null,
     });
   }

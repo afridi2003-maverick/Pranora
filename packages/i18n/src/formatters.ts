@@ -102,6 +102,15 @@ export function dhakaDaysUntil(moment: Date | string, now: Date = new Date()): n
   return (day(new Date(moment)) - day(now)) / 86_400_000;
 }
 
+/** Reads a typed "2026-12-25T18:30" as Dhaka time, also in Bangla digits. Null when there is no such moment. */
+export function readDhakaTime(text: string): Date | null {
+  const [, day, hour = '', minute] = /^(\d{4}-\d{2}-\d{2})T(\d{1,2}):(\d{2})$/.exec(toAsciiDigits(text)) ?? [];
+  if (!day || Number(hour) > 23) return null;
+  const moment = new Date(`${day}T${hour.padStart(2, '0')}:${minute}:00+06:00`);
+  // Some engines move 31 February to March instead of refusing it
+  return !Number.isNaN(moment.getTime()) && dhakaDay(0, moment) === day ? moment : null;
+}
+
 /** The server runs in UTC and visitors can be abroad, but every visit happens in Bangladesh. */
 const DHAKA = 'Asia/Dhaka';
 

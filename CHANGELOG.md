@@ -339,3 +339,10 @@ All bug fixes from [bug_report_by_Brehat.md](./bug_report_by_Brehat.md) are trac
 - What I changed: Days on the calendar in Dhaka are counted.
 - How I verified: `tests/e2e/reminder-days.e2e.test.ts`
 - Date: 2026-12-28
+
+### Read typed reminder times as Dhaka time
+- Files changed: `packages/i18n/src/formatters.ts` and the reminder screens of the web and the app
+- What was wrong: A typed time was read in the time zone of the device but shown in Dhaka time, and the app refused Bangla digits.
+- What I changed: Typed times are Dhaka times and may use Bangla digits.
+- How I verified: `tests/e2e/reminder-days.e2e.test.ts`
+- Date: 2026-12-28
