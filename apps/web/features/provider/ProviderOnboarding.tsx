@@ -225,7 +225,7 @@ export function ProviderOnboarding() {
         </h1>
         <p className="text-sm text-content-secondary">
           {isBangla
-            ? 'প্রানোরা পার্টনার নেটওয়ার্কে যুক্ত হয়ে আপনার রোগী ও অ্যাপয়েন্টমেন্ট পরিচালনা করুন।'
+            ? 'প্রাণোরা পার্টনার নেটওয়ার্কে যুক্ত হয়ে আপনার রোগী ও অ্যাপয়েন্টমেন্ট পরিচালনা করুন।'
             : 'Join the Pranora network to manage patient queues, appointments, and services.'}
         </p>
       </div>
