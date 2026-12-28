@@ -9,7 +9,7 @@ description: Who may do and see what in Pranora, and where it is enforced. Use w
 
 1. **Database**: RLS policies, guard triggers and RPC checks. This is the real protection.
 2. **API routes**: `requireAuth`, `requireAdmin`, `requireSuperAdmin` in `apps/web/lib/adminAuth.ts`.
-3. **Interface**: `RoleGate` and `PROTECTED_PREFIXES` in `AppShell.tsx`. Convenience only.
+3. **Interface**: `RoleGate`, and `isPublicPath` in `packages/api/src/auth/access.ts`, which lists the pages open without an account. Convenience only.
 
 There is no Next.js middleware, so page HTML is never protected. Never put private data in it.
 

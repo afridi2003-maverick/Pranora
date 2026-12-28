@@ -20,7 +20,7 @@ Follow the request: page, feature component, `useLiveData`, `packages/api`, tabl
 | Sample data appears | Demo mode (`isDemo`), or Supabase is not configured. Both make `isLive` false |
 | "You cannot open this dashboard" | `user_roles.status` is not `verified`, or `providers.type` is missing: `packages/api/src/auth/dashboards.ts` |
 | Dashboard menu missing on a page | The page is not in `components/dashboard/menus.tsx` |
-| Sent to login again and again | `PROTECTED_PREFIXES` in `AppShell.tsx`, or an expired session |
+| Sent to login again and again | `isPublicPath` in `packages/api/src/auth/access.ts`, or an expired session |
 | Whole feature closed | `feature_flags` or `maintenance_mode` in the app settings |
 | A key such as `vendor.title` on the page | Missing from the JSON, or the namespace is not registered in `context.tsx` |
 | Class has no effect | The file is outside the folders Tailwind scans |

@@ -17,7 +17,8 @@ async function openDashboard(
   const page = await openPage(browser, `/${locale}/login`, person, width);
   // Opens once the page has started; what is typed before that would be lost
   await page.locator('#login-role').selectOption('');
-  await page.locator('#login-identifier').fill('person@example.test');
+  // A new address each time, because one address may only try a few times a minute
+  await page.locator('#login-identifier').fill(`person-${crypto.randomUUID()}@example.test`);
   await page.locator('#login-password').fill(PASSWORD);
   await page.locator('form button[type=submit]').click();
   await page.waitForURL(`${BASE_URL}/${locale}/${home}`);
@@ -50,6 +51,10 @@ describe('Header', { concurrency: 3 }, () => {
     ['bn', 'dashboard/consumer', {}],
     ['en', 'dashboard/consumer', {}],
     ['en', 'dashboard/doctor', { roles: [['vet', 'verified']] }],
+    ['bn', 'dashboard/rescuer', { roles: [['rescuer', 'verified']] }],
+    ['en', 'dashboard/vendor', { roles: [['provider', 'verified']], businesses: ['pet_shop'] }],
+    ['bn', 'provider/dashboard', { roles: [['provider', 'verified']], businesses: ['groomer'] }],
+    ['en', 'shelter/dashboard', { roles: [['shelter', 'verified']] }],
   ] as Array<['bn' | 'en', string, Person]>) {
     test(`${locale} ${home} shows the services`, async () => {
       const page = await openDashboard(browser, locale, home, person, 1280);

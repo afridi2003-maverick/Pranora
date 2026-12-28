@@ -268,3 +268,18 @@ All bug fixes from [bug_report_by_Brehat.md](./bug_report_by_Brehat.md) are trac
 - How I verified: `pnpm --filter mobile typecheck` passed.
 - Date/time: 2026-12-21 13:47 +06:00
 
+## Fixes found later
+
+### Return to the page the visitor came from on a slow connection
+- Files changed: `login`, `signup` and `staff-login` pages, `apps/web/features/auth/OtpStep.tsx`
+- What was wrong: Sign in moved on twice. The second move read the address after `?next=` was gone, so on a slow connection people landed on their dashboard.
+- What I changed: Only the page's own effect moves on, once.
+- How I verified: `tests/browser/login.test.ts`, which failed before the change.
+- Date: 2026-12-28
+
+### Let an account without a mobile number log in by phone
+- Files changed: `apps/web/app/api/auth/phone/route.ts`, `apps/web/app/api/auth/login/route.ts`, `apps/web/lib/auth-email.ts`, `apps/web/features/auth/AddPhoneCard.tsx`
+- What was wrong: The number is saved when the sign up code is entered. An account opened another way, such as with a password link, had none, was told that its number or password was wrong, and had nowhere to add it. A failed account lookup could give the same message.
+- What I changed: Dashboards ask for the missing number once, the login message says what to do, and a failed lookup is reported as a server error.
+- How I verified: `tests/browser/phone-login.test.ts`, with invented accounts. Not checked against the live database.
+- Date: 2026-12-28
