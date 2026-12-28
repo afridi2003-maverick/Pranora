@@ -15,6 +15,8 @@ export interface CheckoutDetails {
   phone: string;
   address: string;
   notes: string;
+  /** Asked only without an account. */
+  name: string;
   /** Not chosen for the person, because it changes the price. */
   area: DeliveryArea | null;
 }
@@ -27,11 +29,12 @@ interface CheckoutFormProps {
   onChange: (details: CheckoutDetails) => void;
   onSubmit: (order: OrderDetails) => void;
   onBack: () => void;
+  isGuest: boolean;
   isSending: boolean;
   error?: string;
 }
 
-export function CheckoutForm({ items, details, onChange, onSubmit, onBack, isSending, error }: CheckoutFormProps) {
+export function CheckoutForm({ items, details, onChange, onSubmit, onBack, isGuest, isSending, error }: CheckoutFormProps) {
   const { t, locale } = useLocale();
   const { colors, spacing, typography } = useTheme();
   const [showProblems, setShowProblems] = useState(false);
@@ -39,7 +42,9 @@ export function CheckoutForm({ items, details, onChange, onSubmit, onBack, isSen
   const { area } = details;
   const phone = normalizeBdPhoneInput(toAsciiDigits(details.phone));
   const address = details.address.trim();
+  const name = details.name.trim();
   const problems = {
+    name: !isGuest || name ? undefined : t('services:shop.guest.nameNeeded'),
     phone: bdPhoneRegex.test(phone) ? undefined : t('common:errors.invalidPhone'),
     address: address.length >= 5 ? undefined : t('services:shop.addressNeeded'),
     area: area ? undefined : t('services:shop.areaNeeded'),
@@ -52,7 +57,7 @@ export function CheckoutForm({ items, details, onChange, onSubmit, onBack, isSen
   const submit = () => {
     setShowProblems(true);
     const shop = items[0]?.product.provider_id;
-    if (!shop || !area || problems.phone || problems.address) return;
+    if (!shop || !area || problems.name || problems.phone || problems.address) return;
     onSubmit({
       provider_id: shop,
       // Written the same way as on the web, for the shop to read
@@ -61,12 +66,25 @@ export function CheckoutForm({ items, details, onChange, onSubmit, onBack, isSen
       items: items.map((item) => ({ product_id: item.product.id, quantity: item.quantity })),
       payment_method: 'cash',
       delivery_fee: DELIVERY_FEES[area],
-      notes: details.notes.trim() || undefined,
+      // Written the same way as on the web
+      notes: [isGuest && `Customer: ${name}`, details.notes.trim()].filter(Boolean).join(' | ').slice(0, 500) || undefined,
     });
   };
 
   return (
     <View style={{ gap: spacing.md }}>
+      {isGuest && (
+        <>
+          <Text style={{ ...typography.body, color: colors.text }}>{t('services:shop.guest.note')}</Text>
+          <AppTextField
+            label={t('services:shop.guest.name')}
+            value={details.name}
+            onChangeText={(value) => onChange({ ...details, name: value })}
+            maxLength={80}
+            error={shown.name}
+          />
+        </>
+      )}
       <AppTextField
         label={t('services:shop.phone')}
         value={details.phone}

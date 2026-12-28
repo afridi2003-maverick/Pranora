@@ -1,12 +1,22 @@
 import React from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { createShopOrder, getProducts, getShopNames, MOCK_SHOP_PRODUCTS, type ShopName } from '@pranora/api';
+import {
+  createGuestShopOrder,
+  createShopOrder,
+  getProducts,
+  getShopNames,
+  GUEST_ORDER_MESSAGES,
+  GuestOrderError,
+  MOCK_SHOP_PRODUCTS,
+  type ShopName,
+} from '@pranora/api';
 import { useLocale } from '@pranora/i18n';
 import type { Product } from '@pranora/validation';
 import { LoadGate } from '../../components/LoadGate';
 import { ProductList, type PlacedOrder } from '../../features/shop';
 import { useLiveData } from '../../hooks/useLiveData';
 import { useSession } from '../../hooks/useSession';
+import { apiBaseUrl } from '../../lib/auth-api';
 
 interface Catalog {
   products: Product[];
@@ -16,7 +26,8 @@ interface Catalog {
 export default function ShopScreen() {
   const router = useRouter();
   const { t } = useLocale();
-  const { user, profile } = useSession();
+  const { supabase, user, profile } = useSession();
+  const isGuest = !!supabase && !user;
   // A link can open one shop with ?provider=&shop=
   const { provider, shop } = useLocalSearchParams<{ provider?: string; shop?: string }>();
 
@@ -25,7 +36,7 @@ export default function ShopScreen() {
       const products = await getProducts(client);
       return { products, shops: await getShopNames(client, products.map((product) => product.provider_id)) };
     },
-    { empty: { products: [], shops: [] }, sample: { products: MOCK_SHOP_PRODUCTS, shops: [] } }
+    { empty: { products: [], shops: [] }, sample: { products: MOCK_SHOP_PRODUCTS, shops: [] }, requireAuth: false }
   );
 
   const explain = (error: unknown) => {
@@ -42,7 +53,17 @@ export default function ShopScreen() {
         products={products}
         shops={shops}
         phone={profile?.phone ?? user?.phone ?? ''}
+        isGuest={isGuest}
         onPlaceOrder={async (input) => {
+          if (isGuest) {
+            try {
+              const order = await createGuestShopOrder(input, apiBaseUrl());
+              state.refresh();
+              return { order };
+            } catch (error) {
+              return { error: t(GUEST_ORDER_MESSAGES[error instanceof GuestOrderError ? error.code : 'failed']) };
+            }
+          }
           const result: { order?: PlacedOrder } = {};
           const { error } = await state.save(async (client) => {
             result.order = await createShopOrder(client, input);

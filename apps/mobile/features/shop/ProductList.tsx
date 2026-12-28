@@ -27,6 +27,8 @@ interface ProductListProps {
   shops: ShopName[];
   /** The person's own number, to start the form with. */
   phone: string;
+  /** Without an account there is no list of orders to open. */
+  isGuest: boolean;
   onPlaceOrder: (order: CreateShopOrderInput) => Promise<{ order?: PlacedOrder; error?: string }>;
   onOpenOrders: () => void;
   isRefreshing: boolean;
@@ -45,6 +47,7 @@ export function ProductList({
   products,
   shops,
   phone,
+  isGuest,
   onPlaceOrder,
   onOpenOrders,
   isRefreshing,
@@ -68,7 +71,7 @@ export function ProductList({
   // Sent again unchanged on a retry, so the same order is never placed twice
   const orderRef = useRef<string | null>(null);
 
-  const details = typed ?? { phone, address: '', notes: '', area: null };
+  const details = typed ?? { phone, address: '', notes: '', area: null, name: '' };
 
   // Worked out from the products, so it always has the current price and stock
   const cart: CartItem[] = products.flatMap((product) => {
@@ -147,7 +150,9 @@ export function ProductList({
         refreshControl={<RefreshControl refreshing={isRefreshing} onRefresh={onRefresh} tintColor={colors.accent} />}
         ListHeaderComponent={
           <View style={{ gap: spacing.md }}>
-            <AppButton title={t('services:shop.myOrders')} variant="outline" onPress={onOpenOrders} fullWidth />
+            {!isGuest && (
+              <AppButton title={t('services:shop.myOrders')} variant="outline" onPress={onOpenOrders} fullWidth />
+            )}
             {!!focusId && (
               <View
                 style={{
@@ -233,6 +238,7 @@ export function ProductList({
               setError(undefined);
               setStep('cart');
             }}
+            isGuest={isGuest}
             isSending={isSending}
             error={error}
           />
@@ -243,14 +249,18 @@ export function ProductList({
               {t('services:shop.placedText', { code: placed.order_code })}
             </Text>
             <AmountRow label={t('services:shop.toPay')} amount={Number(placed.total)} isTotal />
-            <AppButton
-              title={t('services:shop.myOrders')}
-              onPress={() => {
-                closeSheet();
-                onOpenOrders();
-              }}
-              fullWidth
-            />
+            {isGuest ? (
+              <Text style={{ ...typography.body, color: colors.text }}>{t('services:shop.guest.keepCode')}</Text>
+            ) : (
+              <AppButton
+                title={t('services:shop.myOrders')}
+                onPress={() => {
+                  closeSheet();
+                  onOpenOrders();
+                }}
+                fullWidth
+              />
+            )}
             <AppButton title={t('services:shop.keepShopping')} onPress={closeSheet} variant="ghost" fullWidth />
           </View>
         )}
