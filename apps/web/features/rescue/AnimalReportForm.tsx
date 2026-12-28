@@ -77,14 +77,15 @@ export function AnimalReportForm({
 
   // Handle linking user's existing pet when report kind is 'lost'
   const handleSelectOwnPet = (selectedPetId: string) => {
-    setPetId(selectedPetId);
+    const lastPhoto = userPets.find((p) => p.id === petId)?.photo_url;
     const chosenPet = userPets.find((p) => p.id === selectedPetId);
-    if (chosenPet) {
-      setSpecies(chosenPet.species);
-      if (chosenPet.photo_url) {
-        setPhotos((prev) => (prev.includes(chosenPet.photo_url!) ? prev : [chosenPet.photo_url!, ...prev]));
-      }
-    }
+    setPetId(selectedPetId);
+    if (chosenPet) setSpecies(chosenPet.species);
+    // The photo of the pet chosen before would send people after the wrong animal
+    setPhotos((prev) => {
+      const own = prev.filter((src) => src !== lastPhoto && src !== chosenPet?.photo_url);
+      return chosenPet?.photo_url && own.length < MAX_PHOTOS ? [chosenPet.photo_url, ...own] : own;
+    });
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
