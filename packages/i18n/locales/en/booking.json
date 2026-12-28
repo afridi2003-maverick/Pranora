@@ -203,7 +203,7 @@
     "checkAgain": "Check again",
     "startFailed": "The payment page could not be opened. Please try again.",
     "bookingSavedPayFailed": "Your booking is saved, but the payment page could not be opened. Try again, or pay at the clinic.",
-    "orderSavedPayFailed": "Your order is saved, but the payment page could not be opened. You can pay when it is delivered.",
+    "orderSavedPayFailed": "Your order is saved, but the payment page could not be opened. Pay within an hour from My orders.",
     "paidTitle": "Payment received",
     "paidText": "Thank you. Your payment is confirmed.",
     "pendingTitle": "Checking your payment",

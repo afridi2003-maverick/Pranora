@@ -114,6 +114,14 @@ export const CreateShopOrderSchema = z.object({
 });
 export type CreateShopOrderInput = z.infer<typeof CreateShopOrderSchema>;
 
+/** Proof that a guest reads the inbox of this address: the code from the email and its token. */
+export const GuestOrderProofSchema = z.object({
+  email: z.string().trim().toLowerCase().email().max(254),
+  code: z.string().regex(/^\d{6}$/),
+  token: z.string().min(1).max(200),
+});
+export type GuestOrderProof = z.infer<typeof GuestOrderProofSchema>;
+
 export const CancelShopOrderSchema = z.object({
   order_id: z.string().uuid('Valid order ID required'),
   reason: z.string().min(3, 'Cancellation reason is required').max(300),
@@ -145,6 +153,9 @@ export const ShopOrderSchema = z.object({
   total: z.number(),
   payment_method: paymentMethodSchema,
   payment_status: z.enum(['pending', 'paid', 'failed', 'refunded']),
+  /** Paid online before the order counts. Orders from before this rule have none. */
+  advance_amount: z.number().optional(),
+  advance_paid_at: z.string().nullable().optional(),
   notes: z.string().nullable().optional(),
   created_at: z.string(),
   updated_at: z.string().optional(),

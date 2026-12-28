@@ -1,4 +1,4 @@
-import type { CreateShopOrderInput } from '@pranora/validation';
+import type { CreateShopOrderInput, GuestOrderProof } from '@pranora/validation';
 
 export type GuestOrderCode =
   | 'invalid'
@@ -6,6 +6,8 @@ export type GuestOrderCode =
   | 'shop_closed'
   | 'too_many_items'
   | 'too_many_orders'
+  | 'bad_code'
+  | 'code_too_soon'
   | 'unavailable'
   | 'failed';
 
@@ -16,6 +18,8 @@ export const GUEST_ORDER_MESSAGES: Record<GuestOrderCode, string> = {
   shop_closed: 'services:shop.shopClosed',
   too_many_items: 'services:shop.guest.tooManyItems',
   too_many_orders: 'services:shop.guest.tooManyOrders',
+  bad_code: 'services:shop.guest.badCode',
+  code_too_soon: 'services:shop.guest.codeTooSoon',
   unavailable: 'services:shop.guest.unavailable',
   failed: 'services:shop.guest.failed',
 };
@@ -47,14 +51,16 @@ export interface PlacedGuestOrder {
   payment_method: string;
 }
 
-/** Places a cash order without an account, through the web server. Throws a GuestOrderError. */
-export async function createGuestShopOrder(
-  input: CreateShopOrderInput,
-  baseUrl = ''
-): Promise<PlacedGuestOrder> {
-  let body: { order?: PlacedGuestOrder; code?: GuestOrderCode } | null = null;
+interface Answer {
+  order?: PlacedGuestOrder;
+  token?: string;
+  code?: GuestOrderCode;
+}
+
+async function post(url: string, input: unknown): Promise<Answer> {
+  let body: Answer | null = null;
   try {
-    const response = await fetch(`${baseUrl}/api/shop/guest-order`, {
+    const response = await fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(input),
@@ -63,6 +69,24 @@ export async function createGuestShopOrder(
   } catch {
     throw new GuestOrderError('failed');
   }
-  if (body?.order) return body.order;
+  if (body && !body.code) return body;
   throw new GuestOrderError(body?.code && body.code in GUEST_ORDER_MESSAGES ? body.code : 'failed');
+}
+
+/** Emails a 6-digit code. The token goes back with the order. Throws a GuestOrderError. */
+export async function sendGuestOrderCode(email: string, locale: 'bn' | 'en', baseUrl = ''): Promise<string> {
+  const { token } = await post(`${baseUrl}/api/shop/guest-order/code`, { email, locale });
+  if (!token) throw new GuestOrderError('failed');
+  return token;
+}
+
+/** Places an order without an account, through the web server. Throws a GuestOrderError. */
+export async function createGuestShopOrder(
+  input: CreateShopOrderInput,
+  proof: GuestOrderProof,
+  baseUrl = ''
+): Promise<PlacedGuestOrder> {
+  const { order } = await post(`${baseUrl}/api/shop/guest-order`, { ...input, proof });
+  if (!order) throw new GuestOrderError('failed');
+  return order;
 }
