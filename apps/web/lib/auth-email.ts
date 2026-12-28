@@ -61,7 +61,9 @@ export async function findAuthEmail(
   const { data: profile, error } = await admin.from('profiles').select('id').eq('phone', phone).maybeSingle();
   if (error) throw new Error(`profile lookup failed: ${error.code}`);
   if (!profile) return { found: false };
-  const { data } = await admin.auth.admin.getUserById(profile.id);
+  const { data, error: userError } = await admin.auth.admin.getUserById(profile.id);
+  // Without this a failing lookup would be answered like a wrong password
+  if (userError && userError.code !== 'user_not_found') throw new Error(`account lookup failed: ${userError.code}`);
   return { found: Boolean(data.user), email: data.user?.email || undefined };
 }
 
