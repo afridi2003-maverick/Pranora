@@ -42,6 +42,12 @@ export const loginSchema = z.object({
   locale: z.enum(['bn', 'en']).default('bn'),
 });
 
+/** Adds the login number to an account that has none. */
+export const addLoginPhoneSchema = z.object({
+  phone: bdPhoneInputSchema,
+  locale: z.enum(['bn', 'en']).default('bn'),
+});
+
 /** Supabase makes these codes. Its "Email OTP length" setting allows 6 to 10 digits. */
 export const AUTH_CODE_MAX_LENGTH = 10;
 export const authCodeSchema = z.string().regex(/^\d{6,10}$/, { message: 'Enter the whole code' });

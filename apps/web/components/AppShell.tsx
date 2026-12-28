@@ -30,6 +30,7 @@ import {
   WorkPageGate,
   workRolesForPage,
 } from './dashboard';
+import { AddPhoneCard } from '../features/auth/AddPhoneCard';
 import { useActiveSection } from '../hooks/useActiveSection';
 import { useSession } from '../hooks/useSession';
 import { featureForPath, useAppSettings } from '../hooks/useAppSettings';
@@ -293,10 +294,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const page = (
     <>
       {standaloneDashboard && (
-        <div className="mx-auto max-w-6xl px-4 pt-4 empty:hidden">
+        <div className="mx-auto max-w-6xl space-y-4 px-4 pt-4 empty:hidden">
           <div className="empty:hidden sm:max-w-xs">
             <DashboardSwitcher current={standaloneDashboard} />
           </div>
+          <AddPhoneCard />
         </div>
       )}
       {isConsumerPage(path) ? (

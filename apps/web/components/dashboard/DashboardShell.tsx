@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useLocale } from '@pranora/i18n';
 import { AlertCircle, Menu, type LucideIcon } from '@pranora/ui';
+import { AddPhoneCard } from '../../features/auth/AddPhoneCard';
 import { useSession } from '../../hooks/useSession';
 import type { DashboardRole } from '../../lib/dashboardRoles';
 import { DashboardSwitcher } from './DashboardSwitcher';
@@ -168,6 +169,7 @@ export function DashboardShell({
         {!hideTitle && (
           <h1 className="text-2xl font-bold text-content-primary sm:text-3xl">{title}</h1>
         )}
+        {role !== 'admin' && role !== 'superadmin' && <AddPhoneCard />}
         <PageIconContext.Provider value={pageIcon}>{children}</PageIconContext.Provider>
       </main>
     </div>
