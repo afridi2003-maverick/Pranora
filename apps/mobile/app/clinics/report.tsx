@@ -204,7 +204,7 @@ export default function MobileReportScreen() {
       <View style={styles.disclaimer}>
         <Text style={styles.disclaimerText}>
           {isBangla
-            ? '📋 মিথ্যা রিপোর্ট প্রণোরার নীতি লঙ্ঘন এবং অ্যাকাউন্ট স্থগিত হতে পারে।'
+            ? '📋 মিথ্যা রিপোর্ট প্রাণোরার নীতি লঙ্ঘন এবং অ্যাকাউন্ট স্থগিত হতে পারে।'
             : '📋 False reports violate Pranora\'s guidelines and may result in account suspension.'}
         </Text>
       </View>

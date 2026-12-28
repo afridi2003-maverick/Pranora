@@ -10,7 +10,7 @@ import {
   ActivityIndicator,
 } from '../../features/theme/primitives';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useLocale } from '@pranora/i18n';
+import { toAsciiDigits, useLocale } from '@pranora/i18n';
 import {
   confirmEmailVerification,
   createSupabaseClient,
@@ -276,7 +276,7 @@ export default function MobileVerifyEmailScreen() {
             <View>
               <TextInput
                 value={code}
-                onChangeText={(t) => setCode(t.replace(/\D/g, ''))}
+                onChangeText={(t) => setCode(toAsciiDigits(t).replace(/\D/g, ''))}
                 maxLength={6}
                 placeholder="••••••"
                 keyboardType="number-pad"

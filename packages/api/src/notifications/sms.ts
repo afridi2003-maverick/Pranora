@@ -39,7 +39,7 @@ export function buildVaccineSmsMessage(params: VaccineSmsParams): string {
     return `[Pranora] Reminder: ${petName}'s vaccine (${vaccineTitle}) is due on ${date}. Please visit your nearest clinic on time.`;
   }
 
-  return `[প্রণোরা] স্মরণিকা: আপনার পোষা প্রাণী ${petName}-এর টিকা (${vaccineTitle}) ${date} তারিখে নির্ধারিত। সময়মতো ক্লিনিকে নিয়ে আসুন।`;
+  return `[প্রাণোরা] স্মরণিকা: আপনার পোষা প্রাণী ${petName}-এর টিকা (${vaccineTitle}) ${date} তারিখে নির্ধারিত। সময়মতো ক্লিনিকে নিয়ে আসুন।`;
 }
 
 /**
@@ -53,7 +53,7 @@ export function buildAppointmentSmsMessage(params: AppointmentSmsParams): string
     return `[Pranora] Appointment Reminder: Booking #${bookingCode}${clinicText} is scheduled for ${dateTime}. Please arrive 10m early.`;
   }
 
-  return `[প্রণোরা] অ্যাপয়েন্টমেন্ট স্মরণিকা: বুকিং #${bookingCode}${clinicText} ${dateTime}-এ নির্ধারিত। অনুগ্রহ করে ১০ মিনিট পূর্বে উপস্থিত থাকুন।`;
+  return `[প্রাণোরা] অ্যাপয়েন্টমেন্ট স্মরণিকা: বুকিং #${bookingCode}${clinicText} ${dateTime}-এ নির্ধারিত। অনুগ্রহ করে ১০ মিনিট পূর্বে উপস্থিত থাকুন।`;
 }
 
 /**
