@@ -7,13 +7,11 @@ import {
   SHOP_ANIMALS,
   type CartItem,
   type CreateShopOrderInput,
-  type GuestOrderProof,
   type Product,
   type ProductCategory,
   type ShopAnimal,
 } from '@pranora/validation';
 import { AppBottomSheet, AppButton, AppStateView, AppTextField } from '../../components/ui';
-import { useEmailCode } from '../../lib/useEmailCode';
 import { useTheme } from '../../theme/ThemeProvider';
 import { ChoiceChip } from '../booking/ChoiceChip';
 import { CartView } from './CartView';
@@ -37,7 +35,7 @@ interface ProductListProps {
   isGuest: boolean;
   isPaymentOff: boolean;
   onPayAdvance: (orderId: string, clientRef: string) => Promise<void>;
-  onPlaceOrder: (order: CreateShopOrderInput, proof?: GuestOrderProof) => Promise<{ order?: PlacedOrder; error?: string }>;
+  onPlaceOrder: (order: CreateShopOrderInput, guestEmail?: string) => Promise<{ order?: PlacedOrder; error?: string }>;
   onOpenOrders: () => void;
   isRefreshing: boolean;
   onRefresh: () => void;
@@ -79,14 +77,12 @@ export function ProductList({
   const [typed, setTyped] = useState<CheckoutDetails | null>(null);
   const [placed, setPlaced] = useState<(PlacedOrder & { clientRef: string }) | null>(null);
   const [payFailed, setPayFailed] = useState(false);
-  // Kept here, so closing the sheet does not lose a code that was already sent
-  const emailCode = useEmailCode();
   const [isSending, setIsSending] = useState(false);
   const [error, setError] = useState<string>();
   // Sent again unchanged on a retry, so the same order is never placed twice
   const orderRef = useRef<string | null>(null);
 
-  const details = typed ?? { name: '', phone, divisionId: null, districtId: null, address: '', notes: '' };
+  const details = typed ?? { name: '', phone, divisionId: null, districtId: null, address: '', email: '', notes: '' };
 
   // Worked out from the products, so it always has the current price and stock
   const cart: CartItem[] = products.flatMap((product) => {
@@ -144,11 +140,11 @@ export function ProductList({
     }
   };
 
-  const placeOrder = async (order: OrderDetails, proof?: GuestOrderProof) => {
+  const placeOrder = async (order: OrderDetails, guestEmail?: string) => {
     setError(undefined);
     setIsSending(true);
     const clientRef = (orderRef.current ??= newOrderRef());
-    const result = await onPlaceOrder({ ...order, client_ref: clientRef }, proof);
+    const result = await onPlaceOrder({ ...order, client_ref: clientRef }, guestEmail);
     setIsSending(false);
     if (!result.order) {
       setError(result.error ?? t('services:shop.orderFailed'));
@@ -289,13 +285,12 @@ export function ProductList({
             items={cart}
             details={details}
             onChange={setTyped}
-            onSubmit={(order, proof) => void placeOrder(order, proof)}
+            onSubmit={(order, guestEmail) => void placeOrder(order, guestEmail)}
             onBack={() => {
               setError(undefined);
               setStep('cart');
             }}
             isGuest={isGuest}
-            emailCode={emailCode}
             isPaymentOff={isPaymentOff}
             isSending={isSending}
             error={error}

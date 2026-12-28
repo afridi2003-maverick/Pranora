@@ -11,20 +11,18 @@ import {
 import { formatCurrency, formatNumber, toAsciiDigits, useLocale } from '@pranora/i18n';
 import {
   bdPhoneRegex,
-  GuestOrderProofSchema,
+  GuestEmailSchema,
   normalizeBdPhoneInput,
   type CartItem,
   type CreateShopOrderInput,
-  type GuestOrderProof,
 } from '@pranora/validation';
 import { AppButton, AppTextField } from '../../components/ui';
-import type { useEmailCode } from '../../lib/useEmailCode';
 import { useTheme } from '../../theme/ThemeProvider';
 import { ChoiceChip } from '../booking/ChoiceChip';
 import { AmountRow, cartSubtotal } from './common';
-import { EmailCheck } from './EmailCheck';
 
-type Step = 'details' | 'email' | 'payment';
+type Step = 'details' | 'payment';
+const STEPS: Step[] = ['details', 'payment'];
 
 export interface CheckoutDetails {
   name: string;
@@ -32,6 +30,8 @@ export interface CheckoutDetails {
   divisionId: number | null;
   districtId: number | null;
   address: string;
+  /** Asked only without an account. */
+  email: string;
   notes: string;
 }
 
@@ -41,37 +41,33 @@ interface CheckoutFormProps {
   items: CartItem[];
   details: CheckoutDetails;
   onChange: (details: CheckoutDetails) => void;
-  onSubmit: (order: OrderDetails, proof?: GuestOrderProof) => void;
+  onSubmit: (order: OrderDetails, guestEmail?: string) => void;
   onBack: () => void;
   isGuest: boolean;
-  /** Used only without an account. */
-  emailCode: ReturnType<typeof useEmailCode>;
   isSending: boolean;
   /** Without online payment no advance can be paid, so nothing can be ordered. */
   isPaymentOff: boolean;
   error?: string;
 }
 
-export function CheckoutForm({ items, details, onChange, onSubmit, onBack, isGuest, emailCode, isSending, isPaymentOff, error }: CheckoutFormProps) {
+export function CheckoutForm({ items, details, onChange, onSubmit, onBack, isGuest, isSending, isPaymentOff, error }: CheckoutFormProps) {
   const { t, locale } = useLocale();
   const { colors, spacing, typography } = useTheme();
   const [showProblems, setShowProblems] = useState(false);
 
   const [step, setStep] = useState<Step>('details');
-  const steps: Step[] = isGuest ? ['details', 'email', 'payment'] : ['details', 'payment'];
 
-  const { proof } = emailCode;
   const { divisionId, districtId } = details;
   const phone = normalizeBdPhoneInput(toAsciiDigits(details.phone));
   const address = details.address.trim();
   const name = details.name.trim();
-  const isEmailValid = GuestOrderProofSchema.shape.email.safeParse(proof.email).success;
+  const email = GuestEmailSchema.safeParse(details.email);
   const problems = {
     name: name ? undefined : t('services:shop.guest.nameNeeded'),
     phone: bdPhoneRegex.test(phone) ? undefined : t('common:errors.invalidPhone'),
     district: districtId ? undefined : t('services:shop.districtNeeded'),
     address: address.length >= 5 ? undefined : t('services:shop.addressNeeded'),
-    email: !isGuest || isEmailValid ? undefined : t('services:shop.guest.emailNeeded'),
+    email: !isGuest || email.success ? undefined : t('services:shop.guest.emailNeeded'),
   };
   const shown: Partial<typeof problems> = showProblems ? problems : {};
   const fee = districtId ? deliveryFee(districtId) : 0;
@@ -83,23 +79,15 @@ export function CheckoutForm({ items, details, onChange, onSubmit, onBack, isGue
 
   const goTo = (next: Step) => {
     setShowProblems(false);
-    emailCode.setProblem(null);
     setStep(next);
   };
 
-  const submit = async () => {
+  const submit = () => {
     setShowProblems(true);
     const shop = items[0]?.product.provider_id;
     if (!shop || !districtId || Object.values(problems).some(Boolean)) return;
     if (step === 'details') {
-      // The token belongs to this address, so going back and forth sends nothing new
-      if (!isGuest) goTo('payment');
-      else if (proof.token || (await emailCode.send())) goTo('email');
-      return;
-    }
-    const checked = GuestOrderProofSchema.safeParse(proof);
-    if (step === 'email') {
-      if (checked.success && (await emailCode.check())) goTo('payment');
+      goTo('payment');
       return;
     }
     const order: OrderDetails = {
@@ -112,15 +100,15 @@ export function CheckoutForm({ items, details, onChange, onSubmit, onBack, isGue
       // Written the same way as on the web
       notes: [`Customer: ${name}`, details.notes.trim()].filter(Boolean).join(' | ').slice(0, 500),
     };
-    onSubmit(order, isGuest ? checked.data : undefined);
+    onSubmit(order, isGuest ? email.data : undefined);
   };
 
   return (
     <View style={{ gap: spacing.md }}>
       <Text style={{ ...typography.body, color: colors.textMuted }}>
         {t('services:shop.form.progress', {
-          step: formatNumber(steps.indexOf(step) + 1, locale),
-          total: formatNumber(steps.length, locale),
+          step: formatNumber(STEPS.indexOf(step) + 1, locale),
+          total: formatNumber(STEPS.length, locale),
         })}
       </Text>
       <Text accessibilityRole="header" style={heading}>
@@ -194,9 +182,8 @@ export function CheckoutForm({ items, details, onChange, onSubmit, onBack, isGue
             <>
               <AppTextField
                 label={t('services:shop.guest.email')}
-                value={proof.email}
-                // A code belongs to one address
-                onChangeText={(email) => emailCode.setProof({ email, code: '', token: '' })}
+                value={details.email}
+                onChangeText={(value) => onChange({ ...details, email: value })}
                 placeholder="name@example.com"
                 keyboardType="email-address"
                 autoCapitalize="none"
@@ -207,17 +194,6 @@ export function CheckoutForm({ items, details, onChange, onSubmit, onBack, isGue
             </>
           )}
         </>
-      )}
-
-      {step === 'email' && (
-        <EmailCheck
-          value={proof}
-          onChange={emailCode.setProof}
-          wait={emailCode.wait}
-          isBusy={emailCode.isBusy}
-          onResend={() => void emailCode.send()}
-          error={showProblems && proof.code.length !== 6 ? t('services:shop.guest.codeNeeded') : undefined}
-        />
       )}
 
       {step === 'payment' && !!districtId && (
@@ -252,29 +228,23 @@ export function CheckoutForm({ items, details, onChange, onSubmit, onBack, isGue
         </Text>
       )}
 
-      {!!(error ?? emailCode.problem) && (
+      {!!error && (
         <Text accessibilityRole="alert" style={{ ...typography.body, color: colors.emergency }}>
-          {error ?? emailCode.problem}
+          {error}
         </Text>
       )}
       <AppButton
-        title={
-          step === 'payment'
-            ? t('services:shop.placeOrder')
-            : step === 'email'
-              ? t('services:shop.form.verify')
-              : t(`services:shop.form.${isGuest && !proof.token ? 'sendCode' : 'next'}`)
-        }
-        onPress={() => void submit()}
-        loading={isSending || emailCode.isBusy}
+        title={t(step === 'payment' ? 'services:shop.placeOrder' : 'services:shop.form.next')}
+        onPress={submit}
+        loading={isSending}
         disabled={items.length === 0 || isPaymentOff}
         fullWidth
       />
       <AppButton
         title={t(step === 'details' ? 'services:shop.backToCart' : 'services:shop.form.back')}
-        onPress={() => (step === 'details' ? onBack() : goTo(steps[steps.indexOf(step) - 1]!))}
+        onPress={() => (step === 'details' ? onBack() : goTo('details'))}
         variant="ghost"
-        disabled={isSending || emailCode.isBusy}
+        disabled={isSending}
         fullWidth
       />
     </View>

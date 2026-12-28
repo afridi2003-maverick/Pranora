@@ -68,10 +68,10 @@ export default function ShopScreen() {
           if (!supabase) return;
           await openAdvancePayment(supabase, { orderId, ...(isGuest && { clientRef }) }, locale);
         }}
-        onPlaceOrder={async (input, proof) => {
+        onPlaceOrder={async (input, guestEmail) => {
           if (isGuest) {
             try {
-              const order = await createGuestShopOrder(input, proof!, apiBaseUrl());
+              const order = await createGuestShopOrder(input, guestEmail!, apiBaseUrl());
               state.refresh();
               return { order };
             } catch (error) {
