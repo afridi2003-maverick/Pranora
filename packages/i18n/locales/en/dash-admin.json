@@ -189,6 +189,12 @@
     "openFailed": "The document could not be opened. Please try again."
   },
   "verify": {
+    "businesses": "Businesses",
+    "noBusinesses": "No business is waiting",
+    "license": "Trade licence: {{number}}",
+    "noLicense": "No trade licence number given.",
+    "approveBusiness": "Everyone will see {{name}} on Pranora. The owner's dashboard opens, and the submitted documents are approved too.",
+    "rejectBusiness": "{{name}} will not be shown on Pranora. The owner gets a notice.",
     "approveRole": "{{name}} will get the requested role on Pranora.",
     "approveDocument": "Only this document of {{name}} will be approved. It does not verify the business.",
     "rejectRole": "Reason for rejection (optional). The person will see it.",

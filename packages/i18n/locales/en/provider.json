@@ -36,6 +36,9 @@
       "groomer": "Pet Grooming Salon",
       "pet_shop": "Pet Shop & Supplies",
       "boarding": "Pet Boarding / Daycare",
+      "trainer": "Pet Trainer",
+      "sitter": "Pet Sitter",
+      "pet_taxi": "Pet Taxi",
       "shelter": "Animal Shelter / Rescue"
     },
     "placeholders": {
