@@ -311,3 +311,10 @@ All bug fixes from [bug_report_by_Brehat.md](./bug_report_by_Brehat.md) are trac
 - What I changed: The date must be on the calendar.
 - How I verified: `packages/validation/src/__tests__/health-dates.test.ts`, which failed before the change.
 - Date: 2026-12-28
+
+### Accept phone numbers typed with Bangla digits
+- Files changed: `packages/validation/src/common.ts`, `apps/web/features/shop/CheckoutModal.tsx`
+- What was wrong: Bangla digits were removed from a typed number, so ০১৭… became empty and sign in, sign up and the web checkout refused it.
+- What I changed: Bangla digits are read as digits. The web checkout cleans the number the way the app does.
+- How I verified: `packages/validation/src/__tests__/phone.test.ts`
+- Date: 2026-12-28
