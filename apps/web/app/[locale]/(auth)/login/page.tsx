@@ -3,9 +3,15 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { createAuthApi, type AuthApiResponse } from '@pranora/api';
+import {
+  createAuthApi,
+  readSigninRole,
+  SIGNIN_ROLES,
+  type AuthApiResponse,
+  type SigninRole,
+} from '@pranora/api';
 import { useLocale } from '@pranora/i18n';
-import { Button, Input, User } from '@pranora/ui';
+import { Button, Input, Select, User } from '@pranora/ui';
 import { emailSchema, loginSchema } from '@pranora/validation';
 import { useToast } from '../../../../components/ToastProvider';
 import { AuthCard } from '../../../../features/auth/AuthCard';
@@ -26,6 +32,8 @@ export default function LoginPage() {
 
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
+  /** Null opens the dashboard used last. */
+  const [role, setRole] = useState<SigninRole | null>(null);
   const [fieldErrors, setFieldErrors] = useState<{ identifier?: string; password?: string }>({});
   /** Goes up on each refused submit. The errors themselves also change while typing. */
   const [failedTries, setFailedTries] = useState(0);
@@ -34,17 +42,21 @@ export default function LoginPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [otpSent, setOtpSent] = useState<AuthApiResponse | null>(null);
   const [next, setNext] = useState<string>();
+  /** A role picked before the page has started would be lost, so the list opens after that. */
+  const [isReady, setIsReady] = useState(false);
 
   useEffect(() => {
+    setIsReady(true);
     setNext(new URLSearchParams(window.location.search).get('next') ?? undefined);
   }, []);
 
   useEffect(() => {
-    if (isAuthenticated) router.replace(afterSignInPath(locale));
-  }, [isAuthenticated, locale, router]);
+    if (isAuthenticated) router.replace(afterSignInPath(locale, role));
+  }, [isAuthenticated, locale, role, router]);
 
-  const openDemo = (role: DemoRole) => {
-    signInDemo(role);
+  const openDemo = (demoRole: DemoRole) => {
+    setRole(null);
+    signInDemo(demoRole);
     showToast({ type: 'success', message: t('dash-core:demo.started') });
   };
 
@@ -74,7 +86,7 @@ export default function LoginPage() {
       }
       await refreshSession();
       showToast({ type: 'success', message: t('auth:login.success') });
-      router.replace(afterSignInPath(locale));
+      router.replace(afterSignInPath(locale, role));
     } catch {
       setErrorMsg(t('auth:networkError'));
     } finally {
@@ -116,7 +128,7 @@ export default function LoginPage() {
       }
       await startSession(res);
       showToast({ type: 'success', message: t('auth:login.success') });
-      router.replace(afterSignInPath(locale));
+      router.replace(afterSignInPath(locale, role));
     } catch {
       setErrorMsg(t('auth:networkError'));
     } finally {
@@ -124,11 +136,32 @@ export default function LoginPage() {
     }
   };
 
-  if (otpSent) return <OtpStep sent={otpSent} password={password} onBack={() => setOtpSent(null)} />;
+  if (otpSent) {
+    return (
+      <OtpStep
+        sent={otpSent}
+        password={password}
+        continueTo={afterSignInPath(locale, role)}
+        onBack={() => setOtpSent(null)}
+      />
+    );
+  }
 
   return (
     <AuthCard title={t('auth:login.title')} subtitle={t('auth:login.eitherSubtitle')} error={errorMsg} notice={next ? t('auth:login.needed') : undefined}>
       <form ref={formRef} onSubmit={handleSubmit} noValidate className="space-y-4">
+        <Select
+          id="login-role"
+          disabled={!isReady}
+          label={t('auth:login.roleLabel')}
+          helperText={t('auth:login.roleHint')}
+          value={role ?? ''}
+          onChange={(e) => setRole(readSigninRole(e.target.value))}
+          options={[
+            { value: '', label: t('auth:login.roleLast') },
+            ...SIGNIN_ROLES.map((key) => ({ value: key, label: t(`dash-core:roles.${key}`) })),
+          ]}
+        />
         <Input
           id="login-identifier"
           name="username"

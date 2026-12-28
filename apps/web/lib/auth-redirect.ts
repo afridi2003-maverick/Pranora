@@ -1,3 +1,5 @@
+import { signinPath, type SigninRole } from '@pranora/api';
+
 /**
  * Only same-site paths are allowed as a return address, so a crafted link
  * cannot send someone to another website after they sign in.
@@ -26,8 +28,8 @@ export function dashboardPath(locale: string): string {
   return `/${locale}/dashboard`;
 }
 
-/** Where to go once signed in: the page the visitor came from, otherwise their dashboard. */
-export function afterSignInPath(locale: string): string {
+/** Where to go once signed in: the role they chose, the page they came from, or their dashboard. */
+export function afterSignInPath(locale: string, role: SigninRole | null = null): string {
   const next = new URLSearchParams(window.location.search).get('next');
-  return safeNextPath(next, dashboardPath(locale));
+  return signinPath(role, safeNextPath(next, '') || null, dashboardPath(locale));
 }
