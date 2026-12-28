@@ -290,3 +290,24 @@ All bug fixes from [bug_report_by_Brehat.md](./bug_report_by_Brehat.md) are trac
 - What I changed: These columns are hidden too. The entries in the database stay as they are.
 - How I verified: `apps/web/lib/__tests__/admin-audit.test.ts`, which failed before the change.
 - Date: 2026-12-28
+
+### Close a way out of the site after signing in
+- Files changed: `apps/web/lib/safeNextPath.ts`, `apps/web/lib/auth-redirect.ts`
+- What was wrong: A link with a tab or line break in `next` (`/%09/other-site`) passed the check, and browsers read it as another website.
+- What I changed: Addresses with control characters are refused.
+- How I verified: `apps/web/lib/__tests__/safe-next-path.test.ts`
+- Date: 2026-12-28
+
+### Find Bangla words in every form in the assistant's search
+- Files changed: `packages/api/src/ai/kb/tokenize.ts`, `packages/api/src/ai/kb/kb-index.generated.ts`
+- What was wrong: "কুকুর" and "কুকুরের" became different words, and invisible joiners cut words in two.
+- What I changed: Endings are removed until none is left, and joiners go before the text is split. The index was rebuilt.
+- How I verified: `packages/api/src/ai/kb/__tests__/tokenize.test.ts`, which failed before the change.
+- Date: 2026-12-28
+
+### Refuse dates that do not exist
+- Files changed: `packages/validation/src` (health, pets, booking, clinics, sitting, training)
+- What was wrong: Forms only checked the shape of a date, so 31 February was accepted.
+- What I changed: The date must be on the calendar.
+- How I verified: `packages/validation/src/__tests__/health-dates.test.ts`, which failed before the change.
+- Date: 2026-12-28

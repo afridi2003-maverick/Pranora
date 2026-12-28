@@ -46,7 +46,7 @@ There is no Next.js middleware, so page HTML is never protected. Never put priva
 ## Common mistakes
 
 - Hiding a button and calling the action protected.
-- A redirect target taken from the address. Use `safeNextPath` in `lib/auth-redirect.ts`.
+- A redirect target taken from the address. Use `safeNextPath` in `lib/safeNextPath.ts`.
 - Changing one Content-Security-Policy and expecting it to be the only header source: `next.config.mjs` and `vercel.json` both set headers.
 - A new outside service blocked by `connect-src` in `next.config.mjs`. Add that one address, not a wildcard.
 

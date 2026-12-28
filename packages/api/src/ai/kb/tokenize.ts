@@ -50,7 +50,8 @@ function stem(token: string): string {
   if (BANGLA_CHAR.test(token)) {
     for (const suffix of BN_SUFFIXES) {
       if (token.length >= suffix.length + 3 && token.endsWith(suffix)) {
-        return token.slice(0, -suffix.length);
+        // Again, or "কুকুরের" stops at "কুকুর" while "কুকুর" itself becomes "কুকু"
+        return stem(token.slice(0, -suffix.length));
       }
     }
     return token;
@@ -69,12 +70,11 @@ function stem(token: string): string {
  */
 export function tokenize(text: string): string[] {
   // NFC gives one form to letters such as য় that keyboards type in two ways.
-  const matches = text.normalize('NFC').toLowerCase().match(/[\u0980-\u09ff]+|[a-z0-9]+/g);
+  const matches = text.replace(ZERO_WIDTH, '').normalize('NFC').toLowerCase().match(/[\u0980-\u09ff]+|[a-z0-9]+/g);
   if (!matches) return [];
 
   const out: string[] = [];
-  for (const raw of matches) {
-    const token = raw.replace(ZERO_WIDTH, '');
+  for (const token of matches) {
     if (token.length < 2) continue;
     if (BN_STOP.has(token) || EN_STOP.has(token)) continue;
     const stemmed = stem(token);
