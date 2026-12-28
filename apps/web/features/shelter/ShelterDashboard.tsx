@@ -309,8 +309,14 @@ export function ShelterDashboard() {
             </h1>
             <Chip
               variant="status"
-              statusType={shelter.verification === 'verified' ? 'confirmed' : 'pending'}
-              label={shelter.verification === 'verified' ? (isBn ? 'যাচাইকৃত' : 'Verified') : (isBn ? 'যাচাই প্রক্রিয়াধীন' : 'Pending Verification')}
+              statusType={
+                shelter.verification === 'verified'
+                  ? 'confirmed'
+                  : ['rejected', 'suspended'].includes(shelter.verification)
+                    ? 'emergency'
+                    : 'pending'
+              }
+              label={t(`rescue:shelter.status.${shelter.verification}`)}
             />
           </div>
           <p className="text-sm text-content-secondary mt-1">

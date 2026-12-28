@@ -219,7 +219,7 @@ export function ShelterDashboardScreen() {
           </View>
           <View style={{ backgroundColor: '#dcfce7', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6 }}>
             <Text style={{ fontSize: 11, fontWeight: 'bold', color: '#16a34a' }}>
-              {shelter.verification === 'verified' ? (isBn ? 'যাচাইকৃত' : 'VERIFIED') : (isBn ? 'অপেক্ষমাণ' : 'PENDING')}
+              {t(`rescue:shelter.status.${shelter.verification}`)}
             </Text>
           </View>
         </View>

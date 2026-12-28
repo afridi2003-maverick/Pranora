@@ -80,7 +80,14 @@
     "dashboard": "Shelter dashboard",
     "none": "You have not registered a shelter yet.",
     "register": "Register a shelter",
-    "already": "Your shelter is registered already."
+    "already": "Your shelter is registered already.",
+    "status": {
+      "draft": "Draft",
+      "pending": "Pending verification",
+      "verified": "Verified",
+      "rejected": "Not approved",
+      "suspended": "Suspended"
+    }
   },
   "caseStatus": {
     "submitted": "Submitted",
