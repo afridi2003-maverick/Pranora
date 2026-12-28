@@ -107,6 +107,8 @@ describe('Phone login', () => {
     assert.equal((await logIn('01712345678')).code, 'INVALID_CREDENTIALS');
 
     const page = await openPage(browser, '/en/login', { phone: null }, 360);
+    // Opens once the page has started; what is typed before that would be lost
+    await page.locator('#login-role').selectOption('');
     await page.locator('#login-identifier').fill(EMAIL);
     await page.locator('#login-password').fill(PASSWORD);
     await page.locator('form button[type=submit]').click();
@@ -139,6 +141,8 @@ describe('Phone login', () => {
 
   test('the card stays away from an account that has a number', async () => {
     const page = await openPage(browser, '/en/login');
+    // Opens once the page has started; what is typed before that would be lost
+    await page.locator('#login-role').selectOption('');
     await page.locator('#login-identifier').fill(EMAIL);
     await page.locator('#login-password').fill(PASSWORD);
     await page.locator('form button[type=submit]').click();
