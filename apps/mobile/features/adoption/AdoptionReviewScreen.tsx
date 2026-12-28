@@ -283,7 +283,7 @@ export function AdoptionReviewScreen() {
                   <View style={styles.cardHeader}>
                     <View style={styles.petInfo}>
                       <Text style={styles.petName}>{app.petName}</Text>
-                      <Text style={styles.petSpecies}>{text.species(app.petSpecies)} · {app.listingTitle}</Text>
+                      <Text style={styles.petSpecies}>{text.species(app.petSpecies)} · {(locale === 'bn' && app.listingTitleBn) || app.listingTitle}</Text>
                     </View>
                     <View style={[styles.statusBadge, { backgroundColor: statusBadgeColor(app.status) }]}>
                       <Text style={styles.statusBadgeText}>{tr(`adoption:application.status.${app.status === 'under_review' ? 'underReview' : app.status}`)}</Text>

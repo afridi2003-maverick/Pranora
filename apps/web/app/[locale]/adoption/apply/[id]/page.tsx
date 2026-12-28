@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useLocale } from '@pranora/i18n';
 import { Button, Card } from '@pranora/ui';
@@ -10,6 +11,7 @@ import {
 } from '../../../../../features/adoption';
 import {
   getAdoptionListingById,
+  getMyApplications,
   submitAdoptionApplication,
   type AdoptionListingRow,
   type CreateApplicationPayload,
@@ -28,15 +30,36 @@ export default function AdoptionApplyPage() {
   const { supabase, user, isLive, needsSignIn } = useSession();
   const { showToast } = useToast();
 
-  const [listing, , loadState] = useLiveData<AdoptionListingRow | null>(
-    (client) => getAdoptionListingById(client, listingId),
+  const [{ listing, hasApplied }, , loadState] = useLiveData<{
+    listing: AdoptionListingRow | null;
+    /** The database takes one application per person for each animal, even after a withdrawal. */
+    hasApplied: boolean;
+  }>(
+    async (client) => {
+      const [listing, applications] = await Promise.all([
+        getAdoptionListingById(client, listingId),
+        user ? getMyApplications(client, user.id) : [],
+      ]);
+      return { listing, hasApplied: applications.some((a) => a.listing_id === listingId) };
+    },
     {
-      empty: null,
-      sample: () => MOCK_ADOPTION_LISTINGS.find((l) => l.id === listingId) ?? null,
+      empty: { listing: null, hasApplied: false },
+      sample: () => ({
+        listing: MOCK_ADOPTION_LISTINGS.find((l) => l.id === listingId) ?? null,
+        hasApplied: false,
+      }),
       deps: [listingId],
       requireAuth: false,
     }
   );
+
+  const blocked = hasApplied
+    ? t('adoption:application.already')
+    : listing && user && listing.posted_by === user.id
+      ? t('adoption:listing.own')
+      : listing?.status !== 'available'
+        ? t('adoption:listing.unavailable')
+        : null;
 
   const handleApplicationSubmit = async (payload: CreateApplicationPayload) => {
     if (needsSignIn) return { success: false, error: t('common:signInNotice.message') };
@@ -69,8 +92,18 @@ export default function AdoptionApplyPage() {
         <LoadGate state={loadState}>
         {needsSignIn ? (
           <SignInNotice />
-        ) : listing?.status !== 'available' ? (
-          <Card className="p-8 text-center text-content-primary">{t('adoption:listing.unavailable')}</Card>
+        ) : blocked || !listing ? (
+          <Card className="p-8 text-center text-content-primary space-y-4">
+            <p>{blocked}</p>
+            {hasApplied && (
+              <Link
+                href={`/${locale}/adoption/applications`}
+                className="inline-flex items-center justify-center min-h-[48px] px-5 rounded-full bg-green-600 text-white text-sm font-semibold hover:opacity-90"
+              >
+                {t('adoption:application.myApplications')}
+              </Link>
+            )}
+          </Card>
         ) : (
         <AdoptionApplicationForm
           listing={listing}

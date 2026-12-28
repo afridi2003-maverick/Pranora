@@ -10,10 +10,12 @@ interface PhotoFieldProps {
   photos: string[];
   max: number;
   onChange: (photos: string[]) => void;
+  /** Called when photos start and stop being read, so a form can wait for them. */
+  onReading?: (reading: boolean) => void;
 }
 
 /** Picks, previews and removes photos. */
-export function PhotoField({ label, photos, max, onChange }: PhotoFieldProps) {
+export function PhotoField({ label, photos, max, onChange, onReading }: PhotoFieldProps) {
   const { t, locale } = useLocale();
   const id = useId();
   const [failed, setFailed] = useState(false);
@@ -24,12 +26,14 @@ export function PhotoField({ label, photos, max, onChange }: PhotoFieldProps) {
     event.target.value = '';
     setFailed(false);
     setReading(true);
+    onReading?.(true);
     try {
       onChange([...photos, ...(await Promise.all(files.map(readPhoto)))]);
     } catch {
       setFailed(true);
     } finally {
       setReading(false);
+      onReading?.(false);
     }
   }
 

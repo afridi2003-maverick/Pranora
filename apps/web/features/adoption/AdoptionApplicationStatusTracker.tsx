@@ -7,6 +7,7 @@ import {
   Card,
   Check,
   ChevronDown,
+  ConfirmModal,
   HeartHandshake,
   MapPin,
   ShieldCheck,
@@ -44,6 +45,7 @@ export function AdoptionApplicationStatusTracker({
   const [applications, setApplications] = useState<AdoptionApplicationWithListing[]>(initialApplications);
   const [errorId, setErrorId] = useState<string | null>(null);
   const [withdrawingId, setWithdrawingId] = useState<string | null>(null);
+  const [askedId, setAskedId] = useState<string | null>(null);
   const [expandedAppId, setExpandedAppId] = useState<string | null>(null);
 
   const handleWithdraw = async (applicationId: string) => {
@@ -72,6 +74,7 @@ export function AdoptionApplicationStatusTracker({
       );
     } finally {
       setWithdrawingId(null);
+      setAskedId(null);
     }
   };
 
@@ -285,7 +288,7 @@ export function AdoptionApplicationStatusTracker({
                       if (onGoToHandover) {
                         onGoToHandover(application.listing_id);
                       } else {
-                        window.location.href = `/adoption/handover/${application.listing_id}`;
+                        window.location.href = `/${locale}/adoption/handover/${application.listing_id}`;
                       }
                     }}
                   >
@@ -378,7 +381,7 @@ export function AdoptionApplicationStatusTracker({
                   <Button
                     size="sm"
                     variant="danger"
-                    onClick={() => handleWithdraw(application.id)}
+                    onClick={() => setAskedId(application.id)}
                     disabled={withdrawingId === application.id}
                   >
                     {withdrawingId === application.id
@@ -391,6 +394,17 @@ export function AdoptionApplicationStatusTracker({
           </Card>
         );
       })}
+
+      <ConfirmModal
+        isOpen={askedId !== null}
+        onClose={() => setAskedId(null)}
+        onConfirm={() => askedId && handleWithdraw(askedId)}
+        title={t('adoption:application.withdrawTitle')}
+        message={t('adoption:application.withdrawText')}
+        confirmLabel={t('adoption:application.withdraw')}
+        cancelLabel={t('common:actions.cancel')}
+        loading={withdrawingId !== null}
+      />
     </div>
   );
 }

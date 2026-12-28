@@ -151,7 +151,9 @@ export const adoptionReviewItemSchema = z.object({
   petName: z.string(),
   petSpecies: z.string(),
   petPhotoUrl: z.string().nullable().optional(),
+  /** In English when there is one. */
   listingTitle: z.string(),
+  listingTitleBn: z.string().nullable().optional(),
   homeType: HomeTypeSchema,
   hasOtherPets: z.boolean(),
   experience: z.string().nullable().optional(),

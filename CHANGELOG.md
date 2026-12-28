@@ -388,3 +388,17 @@ All bug fixes from [bug_report_by_Brehat.md](./bug_report_by_Brehat.md) are trac
 - What I changed: A trigger on `providers` refuses it, also for two requests at the same moment. A rejected shelter can be sent in again, and accounts that already have two can still be reviewed.
 - How I verified: All migrations and all database tests in a temporary local Postgres, with Supabase's own parts imitated. Two requests at the same moment were not tested. Not run on the live database.
 - Date: 2026-12-28
+
+### Publish drafts and withdraw own adoption listings
+- Files changed: `apps/web/app/[locale]/adoption/listings/page.tsx`, `packages/api/src/adoption/index.ts`, the adoption texts
+- What was wrong: A saved draft could never be published or removed, and its animal stayed marked as listed already.
+- What I changed: A My adoption listings page shows what the person has listed. A draft can be published, and a draft or an open listing can be withdrawn. The existing database rules decide whose listing it is.
+- How I verified: `tests/browser/adoption.test.ts`. The app has no such page yet.
+- Date: 2026-12-28
+
+### Fix adoption and lost and found screens
+- Files changed: the adoption and rescue screens of the web app, the lost and found board of the app, `packages/api/src/adoption/`
+- What was wrong: Refresh did nothing for a report opened from a link. View Listing opened only the list. A listing form kept the title and photo of the pet chosen before. An animal of unknown age counted as a baby. People could withdraw an application with one click, and were not told why they could not apply.
+- What I changed: Each problem is fixed in its own commit. The filters, texts and photo limits now match what the database accepts.
+- How I verified: `tests/browser/adoption.test.ts`, `apps/web/lib/__tests__/age-group.test.ts` and `packages/api/src/adoption/__tests__/age.test.ts`. The app was not run on a phone.
+- Date: 2026-12-28

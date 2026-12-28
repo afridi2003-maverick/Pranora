@@ -52,6 +52,7 @@ export default function CreateAdoptionListingPage() {
         type: 'success',
         message: isBangla ? 'দত্তক তালিকা তৈরি হয়েছে!' : 'Adoption listing created!',
       });
+      router.push(`/${locale}/adoption/listings`);
       return { success: true };
     } catch {
       return { success: false, error: t('common:load.actionFailed') };
@@ -70,6 +71,13 @@ export default function CreateAdoptionListingPage() {
                 onClick={() => router.push(`/${locale}/adoption`)}
               >
                 ← {isBangla ? 'তালিকায় ফিরুন' : 'Back to Listings'}
+              </Button>
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => router.push(`/${locale}/adoption/listings`)}
+              >
+                {t('adoption:mine.title')}
               </Button>
             </div>
             <h1 className="text-2xl sm:text-3xl font-extrabold text-content-primary mt-2">

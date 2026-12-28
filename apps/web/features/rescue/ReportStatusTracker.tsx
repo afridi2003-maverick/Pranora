@@ -90,9 +90,7 @@ export function ReportStatusTracker({
   const [isSearching, setIsSearching] = useState(false);
   const [searchError, setSearchError] = useState<string | null>(null);
 
-  const handleSearch = async (e?: React.FormEvent) => {
-    if (e) e.preventDefault();
-    const query = reportIdInput.trim();
+  const search = async (query: string) => {
     if (!query) return;
 
     setIsSearching(true);
@@ -114,7 +112,8 @@ export function ReportStatusTracker({
       }
     } catch (err: unknown) {
       console.error('Report search failed', err);
-      setSearchError(t('common:load.failed'));
+      // Already in the reader's language, for example that signing in is needed
+      setSearchError((err instanceof Error && err.message) || t('common:load.failed'));
     } finally {
       setIsSearching(false);
     }
@@ -132,7 +131,13 @@ export function ReportStatusTracker({
           className="block text-sm font-semibold mb-2 text-content-primary">
           {isBangla ? 'রিপোর্ট ট্র্যাকিং আইডি লিখুন' : 'Enter Report Tracking ID'}
         </label>
-        <form onSubmit={handleSearch} className="flex gap-2">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            void search(reportIdInput.trim());
+          }}
+          className="flex gap-2"
+        >
           <Input
             id="report-tracking-id"
             placeholder={isBangla ? 'রিপোর্ট জমার পর পাওয়া আইডি' : 'The ID you got after reporting'}
@@ -288,7 +293,7 @@ export function ReportStatusTracker({
                 {isBangla ? 'নতুন রিপোর্ট করুন' : 'Submit Another Report'}
               </Button>
             )}
-            <Button variant="primary" onClick={() => handleSearch()}>
+            <Button variant="primary" onClick={() => search(report.reportId)} disabled={isSearching}>
               {isBangla ? 'রিফ্রেশ করুন' : 'Refresh Status'}
             </Button>
           </div>

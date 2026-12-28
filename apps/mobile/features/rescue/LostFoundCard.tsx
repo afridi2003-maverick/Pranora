@@ -1,7 +1,7 @@
 import React from 'react';
 import { Image, StyleSheet } from 'react-native';
 import { View, Text, TouchableOpacity } from '../theme/primitives';
-import { useLocale } from '@pranora/i18n';
+import { formatDateTime, useLocale } from '@pranora/i18n';
 import type { LostFoundBoardItem } from '@pranora/api';
 import { AppIcon } from '../../components/ui';
 
@@ -11,7 +11,7 @@ interface LostFoundCardProps {
 }
 
 export function LostFoundCard({ item, onOpenSightingModal }: LostFoundCardProps) {
-  const { t, isBangla } = useLocale();
+  const { t, isBangla, locale } = useLocale();
 
   const isLost = item.kind === 'lost';
   const photo = item.photos?.[0];
@@ -52,6 +52,14 @@ export function LostFoundCard({ item, onOpenSightingModal }: LostFoundCardProps)
           </Text>
           <Text style={styles.gridTag}>{isBangla ? '~১ কিমি' : '~1 km'}</Text>
         </View>
+
+        <Text style={styles.timeText}>
+          🕒{' '}
+          {item.last_seen_at
+            ? isBangla ? 'সর্বশেষ দেখা: ' : 'Last seen: '
+            : isBangla ? 'রিপোর্টের সময়: ' : 'Reported: '}
+          {formatDateTime(item.last_seen_at ?? item.created_at, locale)}
+        </Text>
 
         {!!item.description && (
           <Text style={styles.descText} numberOfLines={2}>
@@ -157,6 +165,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 6,
+  },
+  timeText: {
+    fontSize: 12,
+    color: '#4b5563',
+    marginBottom: 6,
   },
   descText: {
     fontSize: 12,

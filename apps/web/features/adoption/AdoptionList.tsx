@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useLocale } from '@pranora/i18n';
 import {
   getMyFavoriteListingIds,
@@ -18,13 +18,17 @@ import { useSession } from '../../hooks/useSession';
 import { useLiveData } from '../../hooks/useLiveData';
 import { PawPrint } from '@pranora/ui';
 import { LoadGate } from '../../components/LoadGate';
+import { isInAgeGroup } from '../../lib/ageGroup';
 
 interface AdoptionListProps {
   onApply?: (listing: AdoptionListingRow) => void;
+  /** Opens this one first, for links that point at one animal. */
+  openId?: string | null;
 }
 
 export function AdoptionList({
   onApply,
+  openId,
 }: AdoptionListProps) {
   const { t, isBangla } = useLocale();
   const { supabase, user, isLive, needsSignIn } = useSession();
@@ -41,6 +45,17 @@ export function AdoptionList({
     { empty: new Set(), sample: () => new Set(MOCK_SAVED_LISTING_IDS), requireAuth: false }
   );
   const [actionError, setActionError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!openId || loadState.status !== 'ready') return;
+    const listing = listings.find((item) => item.id === openId);
+    if (listing) {
+      setSelectedListing(listing);
+      setIsDetailOpen(true);
+    } else {
+      setActionError(t('adoption:listing.closed'));
+    }
+  }, [openId, loadState.status, listings, t]);
 
   const handleToggleSave = async (id: string) => {
     if (needsSignIn) {
@@ -87,12 +102,7 @@ export function AdoptionList({
       }
 
       // 4. Age Group Filter
-      if (filters.ageGroup && filters.ageGroup !== 'all') {
-        const months = item.age_months ?? 0;
-        if (filters.ageGroup === 'baby' && months >= 6) return false;
-        if (filters.ageGroup === 'young' && (months < 6 || months >= 24)) return false;
-        if (filters.ageGroup === 'adult' && months < 24) return false;
-      }
+      if (!isInAgeGroup(item.age_months, filters.ageGroup ?? 'all')) return false;
 
       // 5. Keyword Search Filter
       if (filters.search && filters.search.trim()) {

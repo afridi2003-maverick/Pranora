@@ -13,7 +13,7 @@ interface SmartMatchCardProps {
 }
 
 export function SmartMatchCard({ match, onSelect }: SmartMatchCardProps) {
-  const { isBangla } = useLocale();
+  const { t, isBangla } = useLocale();
 
   const title = isBangla
     ? match.title_bn || match.title_en || 'প্রাণী'
@@ -34,22 +34,7 @@ export function SmartMatchCard({ match, onSelect }: SmartMatchCardProps) {
       ? 'bg-green-600 text-white'
       : match.score >= 70
       ? 'bg-warning-solid text-white'
-      : 'bg-green-600 text-white';
-
-  const speciesMap: Record<string, { bn: string; en: string }> = {
-    dog: { bn: 'কুকুর', en: 'Dog' },
-    cat: { bn: 'বিড়াল', en: 'Cat' },
-    bird: { bn: 'পাখি', en: 'Bird' },
-    rabbit: { bn: 'খরগোশ', en: 'Rabbit' },
-    other: { bn: 'অন্যান্য', en: 'Other' },
-  };
-  const genderMap: Record<string, { bn: string; en: string }> = {
-    male: { bn: 'পুরুষ', en: 'Male' },
-    female: { bn: 'স্ত্রী', en: 'Female' },
-    unknown: { bn: 'অজানা', en: 'Unknown' },
-  };
-  const speciesLabel = speciesMap[match.species] ?? speciesMap.other!;
-  const genderLabel = genderMap[match.gender] ?? genderMap.unknown!;
+      : 'bg-black/60 text-white';
 
   return (
     <Card className="overflow-hidden flex flex-col h-full bg-app-card border-stroke-subtle hover:shadow-md transition-shadow group">
@@ -71,10 +56,10 @@ export function SmartMatchCard({ match, onSelect }: SmartMatchCardProps) {
         {/* Species & Gender Badge */}
         <div className="absolute bottom-3 left-3 flex gap-1">
           <span className="bg-black/60 backdrop-blur-sm text-white text-[11px] font-medium px-2 py-0.5 rounded-md">
-            {isBangla ? speciesLabel.bn : speciesLabel.en}
+            {t(`pets:species.${match.species}`)}
           </span>
           <span className="bg-black/60 backdrop-blur-sm text-white text-[11px] font-medium px-2 py-0.5 rounded-md">
-            {isBangla ? genderLabel.bn : genderLabel.en}
+            {t(`pets:gender.${match.gender}`)}
           </span>
         </div>
       </div>

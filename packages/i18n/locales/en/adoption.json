@@ -134,6 +134,16 @@
       "admin": "Admin"
     }
   },
+  "mine": {
+    "title": "My adoption listings",
+    "text": "Publish a draft, or take down an animal that no longer needs a home.",
+    "empty": "You have not listed any animal yet.",
+    "publish": "Publish",
+    "published": "The listing is published.",
+    "withdrawn": "The listing is withdrawn.",
+    "withdrawTitle": "Withdraw this listing?",
+    "withdrawText": "People will no longer see it, and waiting applications cannot be approved. You can list the animal again later."
+  },
   "validation": {
     "district_required": "Choose a district.",
     "invalid_listing_id": "This listing is not valid.",
