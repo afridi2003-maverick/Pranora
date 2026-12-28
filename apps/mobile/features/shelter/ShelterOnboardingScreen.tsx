@@ -144,7 +144,7 @@ export function ShelterOnboardingScreen() {
             : 'Your registration has been submitted for verification. Admin review takes 24-48 hours.'}
         </Text>
         <TouchableOpacity
-          onPress={() => router.replace('/')}
+          onPress={() => router.replace('/shelter/dashboard' as never)}
           style={{ backgroundColor: '#10b981', paddingVertical: 12, paddingHorizontal: 24, borderRadius: 8 }}
         >
           <Text style={{ color: '#ffffff', fontWeight: 'bold', fontSize: 16 }}>
