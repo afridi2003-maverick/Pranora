@@ -39,6 +39,7 @@ export default function InvoiceScreen() {
     year: 'numeric',
     month: 'short',
     day: 'numeric',
+    timeZone: 'Asia/Dhaka',
   });
 
   const share = () =>

@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { toBanglaDigits, useLocale } from '@pranora/i18n';
+import { formatDate, toBanglaDigits, useLocale } from '@pranora/i18n';
 import { Button, Card, Chip, Phone, Video } from '@pranora/ui';
 import {
   getCallHistory,
@@ -130,7 +130,7 @@ export function CallHistoryList() {
                             ? 'অডিও কল'
                             : 'Audio Call'}{' '}
                         •{' '}
-                        {new Date(item.createdAt).toLocaleDateString(isBangla ? 'bn-BD' : 'en-US')}
+                        {formatDate(item.createdAt, locale)}
                         {item.durationSeconds ? ` • ${formatDuration(item.durationSeconds, locale)}` : ''}
                       </p>
                     </div>

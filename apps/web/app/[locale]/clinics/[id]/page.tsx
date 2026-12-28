@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { formatNumber, useLocale } from '@pranora/i18n';
+import { formatDate, formatNumber, useLocale } from '@pranora/i18n';
 import {
   Button,
   Card,
@@ -839,7 +839,7 @@ export default function ClinicDetailPage() {
                   )}
 
                   <div className="flex items-center justify-between mt-3 pt-2 border-t border-stroke-subtle text-[10px] text-content-secondary font-bangla">
-                    <span>{new Date(rev.createdAt).toLocaleDateString(isBangla ? 'bn-BD' : 'en-US')}</span>
+                    <span>{formatDate(rev.createdAt, locale)}</span>
                     <button
                       onClick={() => setReportTarget({ type: 'review', id: rev.id })}
                       className="text-content-secondary hover:text-danger flex items-center gap-0.5 cursor-pointer"
