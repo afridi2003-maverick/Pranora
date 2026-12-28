@@ -164,41 +164,6 @@ export function formatRelativeDate(date: Date | string, locale: Locale = 'bn'): 
   return rtf.format(-Math.floor(diffSec / 31536000), 'year');
 }
 
-// ─── Phone numbers ───────────────────────────────────────────────────────────
-
-/**
- * Format a BD phone number for display.
- * Always shows Western digits (phone numbers are identity — never converted).
- * Normalises +8801XXXXXXXXX → "+880 1XXX-XXXXXX".
- */
-export function formatPhone(phone: string): string {
-  // Remove all non-digits except leading +
-  const stripped = phone.replace(/(?!^\+)\D/g, '');
-  if (stripped.startsWith('+880') && stripped.length === 13) {
-    return `+880 ${stripped.slice(4, 5)}${stripped.slice(5, 8)}-${stripped.slice(8)}`;
-  }
-  if (stripped.startsWith('880') && stripped.length === 12) {
-    return `+880 ${stripped.slice(3, 4)}${stripped.slice(4, 7)}-${stripped.slice(7)}`;
-  }
-  if (stripped.startsWith('01') && stripped.length === 11) {
-    return `+880 ${stripped[2]}${stripped.slice(3, 6)}-${stripped.slice(6)}`;
-  }
-  // Unknown format — return as-is
-  return phone;
-}
-
-/**
- * Normalise a BD phone number to E.164: +8801XXXXXXXXX.
- * Returns null if the number cannot be normalised.
- */
-export function normalisePhone(phone: string): string | null {
-  const stripped = phone.replace(/\D/g, '');
-  if (stripped.startsWith('880') && stripped.length === 12) return `+${stripped}`;
-  if (stripped.startsWith('01') && stripped.length === 11) return `+880${stripped.slice(1)}`;
-  if (stripped.length === 10 && stripped.startsWith('1')) return `+880${stripped}`;
-  return null;
-}
-
 // ─── Duration ────────────────────────────────────────────────────────────────
 
 /**
