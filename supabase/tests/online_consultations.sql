@@ -9,8 +9,8 @@ select has_column('public', 'online_consultations', 'fee_bdt', 'online_consultat
 select has_column('public', 'online_consultations', 'payment_status', 'online_consultations.payment_status exists');
 select has_column('public', 'online_consultations', 'call_session_id', 'online_consultations.call_session_id exists');
 select has_function('public', 'create_online_consultation', array['uuid', 'uuid', 'text', 'text', 'integer', 'timestamptz'], 'create_online_consultation RPC exists');
-select policy_exists(
-  'public', 'online_consultations', 'online_consultations: owner can view',
+select isnt_empty(
+  $$ select 1 from pg_policies where schemaname = 'public' and tablename = 'online_consultations' and policyname = 'online_consultations: owner can view' $$,
   'Owner can view online_consultations policy exists'
 );
 
