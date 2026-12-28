@@ -17,7 +17,7 @@ select has_column('public', 'content_reports', 'target_id', 'content_reports has
 select has_column('public', 'content_reports', 'status', 'content_reports has status column');
 
 -- 3. RLS is enabled
-select row_level_security_active('public', 'content_reports', 'content_reports has RLS enabled');
+select ok((select relrowsecurity from pg_class where oid = 'public.content_reports'::regclass), 'content_reports has RLS enabled');
 
 -- 4. RPCs exist
 select has_function('public', 'moderate_content', Array['uuid', 'text', 'text', 'boolean'], 'moderate_content RPC exists');
