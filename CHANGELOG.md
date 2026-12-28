@@ -367,3 +367,10 @@ All bug fixes from [bug_report_by_Brehat.md](./bug_report_by_Brehat.md) are trac
 - What I changed: A Shelters link opens the map with shelters only. It also works when the map is open already.
 - How I verified: `tests/browser/header.test.ts` for the web. The app was not run on a phone.
 - Date: 2026-12-28
+
+### Accept shelters for cattle, goats and poultry
+- Files changed: `packages/validation/src/shelter.ts`
+- What was wrong: The form offers these animals, but the check refused them, so in the app such a shelter could not register and was not told why.
+- What I changed: The check knows every animal the database knows.
+- How I verified: `packages/validation/src/__tests__/shelter.test.ts`
+- Date: 2026-12-28
