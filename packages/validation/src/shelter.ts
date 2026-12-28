@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { documentPathSchema, typedPhoneSchema } from './common.ts';
-import { speciesTypeSchema } from './map.ts';
+import { SpeciesSchema } from './pets.ts';
 
 /**
  * PRV-3: Shelter onboarding registration input schema
@@ -28,7 +28,7 @@ export const shelterOnboardingSchema = z.object({
     .int('Capacity must be an integer')
     .positive('Capacity must be greater than zero')
     .default(50),
-  supportedSpecies: z.array(speciesTypeSchema).min(1, 'Select at least one species supported'),
+  supportedSpecies: z.array(SpeciesSchema).min(1, 'Select at least one species supported'),
   emergencyIntake: z.boolean().default(true),
   documents: z.array(documentPathSchema).max(5).default([]),
 });
@@ -62,7 +62,7 @@ export type ShelterDashboardStats = z.infer<typeof shelterDashboardStatsSchema>;
  */
 export const rescueReviewQueueFilterSchema = z.object({
   urgency: z.enum(['low', 'medium', 'high', 'critical']).optional(),
-  species: speciesTypeSchema.optional(),
+  species: SpeciesSchema.optional(),
   districtId: z.number().int().positive().optional(),
   status: z.enum(['submitted', 'under_review', 'all']).optional().default('submitted'),
   limit: z.number().int().positive().max(100).default(50),

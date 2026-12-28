@@ -22,6 +22,7 @@ import {
 import { LoadGate } from '../../components/LoadGate';
 import { AppStateView } from '../../components/ui';
 import { useLiveData } from '../../hooks/useLiveData';
+import { useListingText } from '../adoption/common';
 import { CloseCaseOutcomeModal } from '../rescue/CloseCaseOutcomeModal';
 
 const MOCK_SHELTER: ShelterProviderRow = {
@@ -132,6 +133,7 @@ const camel = (status: string) => status.replace(/_([a-z])/g, (_, letter: string
 
 export function ShelterDashboardScreen() {
   const { t, locale } = useLocale();
+  const text = useListingText();
   const router = useRouter();
   const isBn = locale === 'bn';
   const [activeTab, setActiveTab] = useState<'queue' | 'cases' | 'listings' | 'applications'>('queue');
@@ -219,7 +221,7 @@ export function ShelterDashboardScreen() {
           </View>
           <View style={{ backgroundColor: '#dcfce7', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6 }}>
             <Text style={{ fontSize: 11, fontWeight: 'bold', color: '#16a34a' }}>
-              {shelter.verification === 'verified' ? (isBn ? 'যাচাইকৃত' : 'VERIFIED') : (isBn ? 'অপেক্ষমাণ' : 'PENDING')}
+              {t(`rescue:shelter.status.${shelter.verification}`)}
             </Text>
           </View>
         </View>
@@ -289,11 +291,11 @@ export function ShelterDashboardScreen() {
               <View key={rep.id} style={{ backgroundColor: '#ffffff', padding: 16, borderRadius: 12, borderWidth: 1, borderColor: '#e5e7eb' }}>
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 6 }}>
                   <Text style={{ fontWeight: 'bold', color: '#111827', textTransform: 'capitalize' }}>
-                    {rep.species} • {rep.kind}
+                    {t(`pets:species.${rep.species}`)} • {t(`rescue:report.types.${rep.kind}`)}
                   </Text>
                   <View style={{ backgroundColor: '#fee2e2', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4 }}>
                     <Text style={{ fontSize: 10, color: '#dc2626', fontWeight: 'bold' }}>
-                      {rep.urgency.toUpperCase()}
+                      {t(`dash-work:rescuer.urgency.${rep.urgency}`)}
                     </Text>
                   </View>
                 </View>
@@ -378,7 +380,7 @@ export function ShelterDashboardScreen() {
                   <Text style={{ fontSize: 11, color: '#10b981', fontWeight: '600' }}>{t(`adoption:listing.status.${item.status}`)}</Text>
                 </View>
                 <Text style={{ fontSize: 12, color: '#6b7280', marginBottom: 6 }}>
-                  {item.species} • {item.gender} • {item.age_months ? `${item.age_months}m` : ''}
+                  {text.species(item.species)} • {text.gender(item.gender)} • {text.age(item.age_months)}
                 </Text>
                 <Text style={{ fontSize: 12, color: '#374151' }}>
                   {isBn && item.description_bn ? item.description_bn : item.description_en}

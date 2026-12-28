@@ -17,6 +17,7 @@ const NAV_LINKS = [
   { route: '/services', bn: 'সেবাসমূহ', en: 'Services' },
   { route: '/shop', bn: 'পেট শপ', en: 'Shop' },
   { route: '/adoption', bn: 'দত্তক', en: 'Adoption' },
+  { route: '/map?service=shelter', bn: 'শেল্টার', en: 'Shelters' },
   { route: '/rescue/report', bn: 'উদ্ধার', en: 'Rescue' },
   { route: '/assistant', bn: 'AI সহায়ক', en: 'AI Vet' },
 ];

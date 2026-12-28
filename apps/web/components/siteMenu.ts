@@ -40,6 +40,7 @@ export function serviceLinks(locale: string): SiteLink[] {
     { href: `/${locale}/services`, bn: 'সেবাসমূহ', en: 'Services' },
     { href: `/${locale}/shop`, bn: 'পেট শপ', en: 'Shop' },
     { href: `/${locale}/adoption`, bn: 'দত্তক', en: 'Adoption' },
+    { href: `/${locale}/map?service=shelter`, bn: 'শেল্টার', en: 'Shelters' },
     { href: `/${locale}/rescue/report`, bn: 'উদ্ধার', en: 'Rescue' },
   ];
 }

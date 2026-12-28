@@ -360,3 +360,31 @@ All bug fixes from [bug_report_by_Brehat.md](./bug_report_by_Brehat.md) are trac
 - What I changed: The id decides between rows with the same time.
 - How I verified: Types, lint and the existing tests. The queries were not run against a database.
 - Date: 2026-12-28
+
+### Add shelters to the header menu
+- Files changed: `apps/web/components/siteMenu.ts`, `apps/web/features/map/NearbyMap.tsx`, the map screen and header of the app
+- What was wrong: The header had no way to find a shelter, and the app could not show shelters on its map.
+- What I changed: A Shelters link opens the map with shelters only. It also works when the map is open already.
+- How I verified: `tests/browser/header.test.ts` for the web. The app was not run on a phone.
+- Date: 2026-12-28
+
+### Accept shelters for cattle, goats and poultry
+- Files changed: `packages/validation/src/shelter.ts`
+- What was wrong: The form offers these animals, but the check refused them, so in the app such a shelter could not register and was not told why.
+- What I changed: The check knows every animal the database knows.
+- How I verified: `packages/validation/src/__tests__/shelter.test.ts`
+- Date: 2026-12-28
+
+### Keep one shelter per account
+- Files changed: `packages/api/src/shelter`, the shelter registration and dashboard of the web and the app
+- What was wrong: The "Update Profile" button opened an empty registration form. Sending it made a second shelter, and with two the dashboard could not load any more.
+- What I changed: The button is gone, the form is closed for accounts that have a shelter, and the dashboard also works for accounts that already have two. The database itself still allows a second one.
+- How I verified: `packages/api/src/shelter/__tests__/ownShelter.test.ts` and `tests/browser/shelter.test.ts`
+- Date: 2026-12-28
+
+### Refuse a second shelter in the database
+- Files changed: `supabase/migrations/20261228110000_providers_one_shelter_per_owner.sql`, `supabase/tests/one_shelter_per_owner.sql`, `docs/schema.md`
+- What was wrong: Only the form stopped an account from registering a second shelter.
+- What I changed: A trigger on `providers` refuses it, also for two requests at the same moment. A rejected shelter can be sent in again, and accounts that already have two can still be reviewed.
+- How I verified: All migrations and all database tests in a temporary local Postgres, with Supabase's own parts imitated. Two requests at the same moment were not tested. Not run on the live database.
+- Date: 2026-12-28

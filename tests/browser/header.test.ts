@@ -5,7 +5,7 @@ import { after, before, describe, test } from 'node:test';
 import { chromium, type Browser, type Page } from 'playwright-core';
 import { BASE_URL, PASSWORD, openPage, type Person } from './app.ts';
 
-const SERVICES = ['clinics', 'services', 'shop', 'adoption', 'rescue/report'];
+const SERVICES = ['clinics', 'services', 'shop', 'adoption', 'map?service=shelter', 'rescue/report'];
 
 async function openDashboard(
   browser: Browser,
@@ -64,6 +64,21 @@ describe('Header', { concurrency: 3 }, () => {
       await page.waitForURL(`${BASE_URL}/${locale}/clinics`);
     });
   }
+
+  test('the shelter link shows shelters, also when the map is open already', async () => {
+    for (const locale of ['bn', 'en'] as const) {
+      const page = await openDashboard(browser, locale, 'dashboard/consumer', {}, 1280);
+      const shelters = page.locator(`header nav a[href="/${locale}/map?service=shelter"]`);
+      const layers = page.locator('[role=group] button');
+      await shelters.click();
+      await page.waitForURL(`**/${locale}/map?service=shelter`);
+      assert.equal(await overflow(page), false);
+      await layers.filter({ hasText: locale === 'bn' ? 'পেট শপ' : 'Pet shops' }).click();
+      await page.waitForURL(`**/${locale}/map?service=shop`);
+      await shelters.click();
+      await page.waitForURL(`**/${locale}/map?service=shelter`);
+    }
+  });
 
   test('a phone and a tablet have them behind the menu button', async () => {
     for (const width of [360, 820]) {

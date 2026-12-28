@@ -5,6 +5,9 @@ import type {
 } from '@pranora/validation';
 import type { AnimalReportRow, RescueCaseRow } from '../rescue';
 import type { AdoptionListingRow, AdoptionApplicationRow } from '../adoption';
+import { pickShelter } from './ownShelter';
+
+export * from './ownShelter';
 
 // ── Types ───────────────────────────────────────────────────────────────────
 
@@ -72,10 +75,10 @@ export async function getMyShelterProfile(
     .select('*')
     .eq('owner_user_id', user.user.id)
     .eq('type', 'shelter')
-    .maybeSingle();
+    .order('created_at', { ascending: false });
 
   if (error) throw error;
-  return data as unknown as ShelterProviderRow | null;
+  return pickShelter((data ?? []) as unknown as ShelterProviderRow[]);
 }
 
 /** How many animals the shelter said it can hold, or null when it has not said. */

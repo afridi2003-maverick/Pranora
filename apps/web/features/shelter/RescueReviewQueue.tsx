@@ -9,6 +9,7 @@ import {
   getMyShelterProfile,
   type AnimalReportRow,
 } from '@pranora/api';
+import { SpeciesSchema } from '@pranora/validation';
 import { useSession } from '../../hooks/useSession';
 import { useLiveData } from '../../hooks/useLiveData';
 import { LoadGate } from '../../components/LoadGate';
@@ -282,12 +283,11 @@ export function RescueReviewQueue() {
           className="text-xs px-2.5 py-1.5 rounded border border-stroke-subtle bg-app-card text-content-primary"
         >
           <option value="all">{isBn ? 'সকল প্রাণী' : 'All Species'}</option>
-          <option value="dog">{isBn ? 'কুকুর' : 'Dog'}</option>
-          <option value="cat">{isBn ? 'বিড়াল' : 'Cat'}</option>
-          <option value="bird">{isBn ? 'পাখি' : 'Bird'}</option>
-          <option value="cow">{isBn ? 'গরু' : 'Cow/Cattle'}</option>
-          <option value="goat">{isBn ? 'ছাগল' : 'Goat'}</option>
-          <option value="other">{isBn ? 'অন্যান্য' : 'Other'}</option>
+          {SpeciesSchema.options.map((species) => (
+            <option key={species} value={species}>
+              {t(`pets:species.${species}`)}
+            </option>
+          ))}
         </select>
 
         {(urgencyFilter !== 'all' || speciesFilter !== 'all') && (
@@ -350,7 +350,7 @@ export function RescueReviewQueue() {
                     </p>
 
                     <div className="flex flex-wrap items-center gap-4 text-xs text-content-secondary pt-1">
-                      <span><MapPin className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {report.area_text || 'Unknown area'}</span>
+                      <span><MapPin className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {report.area_text || (isBn ? 'এলাকা জানা নেই' : 'Unknown area')}</span>
                       {report.contact_phone && (
                         <a
                           href={`tel:${report.contact_phone}`}
@@ -382,7 +382,7 @@ export function RescueReviewQueue() {
                                 <img
                                   key={i}
                                   src={url}
-                                  alt="Report evidence"
+                                  alt={isBn ? 'রিপোর্টের ছবি' : 'Report photo'}
                                   className="w-24 h-24 object-cover rounded-lg border"
                                 />
                               ))}
@@ -390,7 +390,7 @@ export function RescueReviewQueue() {
                           </div>
                         )}
                         <div className="text-xs text-content-secondary">
-                          Report ID: <code className="bg-app-elevated px-1 py-0.5 rounded">{report.id}</code>
+                          {isBn ? 'রিপোর্ট নম্বর:' : 'Report ID:'} <code className="bg-app-elevated px-1 py-0.5 rounded">{report.id}</code>
                         </div>
                       </div>
                     )}
