@@ -3,7 +3,7 @@
 import type { Browser, Page, Route } from 'playwright-core';
 
 export const BASE_URL = 'http://localhost:3100';
-/** Nothing listens here. */
+/** Nothing listens here, except the stand-in of phone-login.test.ts. */
 export const SUPABASE_URL = 'http://localhost:54399';
 
 export const PASSWORD = 'test-only-1';
@@ -13,6 +13,8 @@ export interface Person {
   roles?: Array<[role: string, status: 'verified' | 'pending' | 'rejected']>;
   /** The kinds of business they own. */
   businesses?: string[];
+  /** Null for an account that has no mobile number yet. */
+  phone?: string | null;
   /** How long their roles take to arrive, in milliseconds. */
   rolesDelay?: number;
 }
@@ -81,7 +83,14 @@ function answerAs(person: Person) {
         name_bn: type,
         type,
       })),
-      '/rest/v1/profiles': [{ id: USER_ID, full_name: 'Test Person', locale: 'en' }],
+      '/rest/v1/profiles': [
+        {
+          id: USER_ID,
+          full_name: 'Test Person',
+          locale: 'en',
+          phone: person.phone === undefined ? '+8801712345678' : person.phone,
+        },
+      ],
     };
     const rows = tables[pathname] ?? [];
     if (!(request.headers().accept ?? '').includes('vnd.pgrst.object')) return send(rows);
@@ -107,6 +116,8 @@ export async function openPage(
     route.request().url().startsWith(`${BASE_URL}/`) ? route.continue() : route.abort()
   );
   await context.route(`${SUPABASE_URL}/**`, answerAs(person));
+  // Every page asks for these. They are in the database, which the server would keep trying to reach.
+  await context.route(/\/api\/(settings|payments\/session)$/, (route) => route.fulfill({ status: 503, json: {} }));
   const page = await context.newPage();
   page.setDefaultTimeout(10_000);
   await page.goto(address);

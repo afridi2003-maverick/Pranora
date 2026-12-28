@@ -45,6 +45,7 @@ const env: NodeJS.ProcessEnv = {
   ...Object.fromEntries(settingNames().map((name) => [name, ''])),
   NEXT_PUBLIC_SUPABASE_URL: SUPABASE_URL,
   NEXT_PUBLIC_SUPABASE_ANON_KEY: 'local-key-for-browser-tests-only-000000',
+  SUPABASE_SERVICE_ROLE_KEY: 'local-service-key-for-browser-tests-only',
   NEXT_PUBLIC_ENABLE_DEMO_LOGIN: 'true',
   NEXT_TELEMETRY_DISABLED: '1',
 };
@@ -95,7 +96,9 @@ async function main(): Promise<number> {
       .readdirSync(HERE)
       .filter((name) => name.endsWith('.test.ts'))
       .map((name) => path.join(HERE, name));
-    code = await finished(start(['--experimental-strip-types', '--test', ...tests], ROOT));
+    // One file at a time, or the pages get too slow on a small computer
+    const args = ['--experimental-strip-types', '--test', '--test-concurrency=1', ...tests];
+    code = await finished(start(args, ROOT));
   } finally {
     server.kill();
     if (code !== 0) console.log(`\n----- Web app -----\n${Buffer.concat(serverLog).toString('utf8')}`);
