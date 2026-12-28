@@ -10,6 +10,9 @@ import { useTheme } from '../../theme/ThemeProvider';
 
 type Tab = 'home' | 'pets' | 'services' | 'account';
 
+// Five labels share the width of a small phone, so they grow less than other text
+const LABEL_SCALE = 1.15;
+
 const TABS: { id: Tab; route: string; icon: AppIconName }[] = [
   { id: 'home', route: '/', icon: 'home' },
   { id: 'pets', route: '/pets', icon: 'paw' },
@@ -87,6 +90,7 @@ export function BottomBar() {
         </View>
         <Text
           numberOfLines={1}
+          maxFontSizeMultiplier={LABEL_SCALE}
           style={[typography.label, { color, fontWeight: selected ? '700' : '500' }]}
         >
           {t(`dash-core:menu.${id}`)}
@@ -116,7 +120,11 @@ export function BottomBar() {
         <View style={[styles.sos, { backgroundColor: colors.emergency, borderColor: colors.card }]}>
           <AppIcon name="emergency" size={26} color="#FFFFFF" />
         </View>
-        <Text numberOfLines={1} style={[typography.label, { color: colors.dangerText }]}>
+        <Text
+          numberOfLines={1}
+          maxFontSizeMultiplier={LABEL_SCALE}
+          style={[typography.label, { color: colors.dangerText }]}
+        >
           {t('dash-core:menu.sos')}
         </Text>
       </Pressable>
