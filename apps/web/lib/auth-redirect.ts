@@ -1,15 +1,7 @@
 import { signinPath, type SigninRole } from '@pranora/api';
+import { safeNextPath } from './safeNextPath';
 
-/**
- * Only same-site paths are allowed as a return address, so a crafted link
- * cannot send someone to another website after they sign in.
- */
-export function safeNextPath(next: string | null | undefined, fallback: string): string {
-  if (!next || !next.startsWith('/') || next.startsWith('//') || next.includes('\\')) {
-    return fallback;
-  }
-  return next;
-}
+export { safeNextPath };
 
 function withNext(base: string, next?: string): string {
   return next ? `${base}?next=${encodeURIComponent(next)}` : base;
