@@ -20,7 +20,7 @@ pnpm --filter web build
 
 ## CI
 
-- `.github/workflows/ci.yml`: typecheck with lint, tests, and build. Runs on pull requests to `main` or `dev`, and on pushes to `main`, `dev` and `tain`.
+- `.github/workflows/ci.yml`: typecheck with lint, tests, browser tests, and build. Runs on pull requests to `main` or `dev`, and on pushes to `main`, `dev` and `tain`.
 - `.github/workflows/release.yml`: a `v*.*.*` tag runs the checks and creates a draft GitHub release. **It deploys nothing.**
 - CI does not run pgTAP tests, apply migrations or deploy edge functions.
 

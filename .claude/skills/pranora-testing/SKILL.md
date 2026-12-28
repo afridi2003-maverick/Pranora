@@ -13,7 +13,7 @@ description: Which tests exist in Pranora, which ones to run for a given change,
 | Web helper tests | `apps/web/lib/__tests__/` | Yes |
 | Validation tests | `packages/validation/src/__tests__/` | Yes |
 | Shared package tests | `packages/api/src/**/__tests__/` | Yes |
-| Browser tests: sign in and role choice | `tests/browser/*.test.ts` | **No**, `pnpm test:browser` |
+| Browser tests: sign in and role choice | `tests/browser/*.test.ts` | CI yes, `pnpm test` no: `pnpm test:browser` |
 | Database tests (pgTAP) | `supabase/tests/` | **No**, need a local Supabase |
 
 `docs/rules.md` mentions Playwright and Maestro suites. Neither is in the repository.
