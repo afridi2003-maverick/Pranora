@@ -69,13 +69,13 @@ function buildSmsText(type: string, title: string, petName: string, locale: stri
     if (locale === 'en') {
       return `[Pranora] Reminder: ${petName}'s vaccine (${title}) is due soon. Check details in Pranora app.`;
     }
-    return `[প্রণোরা] সতর্কতা: আপনার পোষা প্রাণী ${petName}-এর টিকা (${title}) আসন্ন। Pranora অ্যাপে বিস্তারিত দেখুন।`;
+    return `[প্রাণোরা] সতর্কতা: আপনার পোষা প্রাণী ${petName}-এর টিকা (${title}) আসন্ন। Pranora অ্যাপে বিস্তারিত দেখুন।`;
   }
 
   if (locale === 'en') {
     return `[Pranora] Health Alert: ${title} for ${petName}.`;
   }
-  return `[প্রণোরা] স্বাস্থ্য স্মরণিকা: ${petName}-এর জন্য ${title}।`;
+  return `[প্রাণোরা] স্বাস্থ্য স্মরণিকা: ${petName}-এর জন্য ${title}।`;
 }
 
 function buildAppointmentSmsText(bookingCode: string, startsAt: string, locale: string): string {
@@ -86,7 +86,7 @@ function buildAppointmentSmsText(bookingCode: string, startsAt: string, locale: 
   if (locale === 'en') {
     return `[Pranora] Reminder: Your clinic appointment (Booking #${bookingCode}) is at ${timeFormatted}. Please arrive 10m early.`;
   }
-  return `[প্রণোরা] অ্যাপয়েন্টমেন্ট স্মরণিকা: আপনার বুকিং #${bookingCode} ${timeFormatted}-এ নির্ধারিত। ১০ মিনিট আগে উপস্থিত থাকুন।`;
+  return `[প্রাণোরা] অ্যাপয়েন্টমেন্ট স্মরণিকা: আপনার বুকিং #${bookingCode} ${timeFormatted}-এ নির্ধারিত। ১০ মিনিট আগে উপস্থিত থাকুন।`;
 }
 
 Deno.serve(async (req: Request) => {

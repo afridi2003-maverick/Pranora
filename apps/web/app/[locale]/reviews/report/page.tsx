@@ -225,7 +225,7 @@ function ReportPageContent() {
               {/* Disclaimer */}
               <p className="text-xs text-content-secondary mb-5 bg-app-elevated rounded-lg p-3">
                 {isBangla
-                  ? 'মিথ্যা রিপোর্ট করা প্রণোরার নীতি লঙ্ঘন এবং আপনার অ্যাকাউন্ট স্থগিত হতে পারে।'
+                  ? 'মিথ্যা রিপোর্ট করা প্রাণোরার নীতি লঙ্ঘন এবং আপনার অ্যাকাউন্ট স্থগিত হতে পারে।'
                   : 'False reports violate Pranora\'s community guidelines and may result in account suspension.'}
               </p>
 
