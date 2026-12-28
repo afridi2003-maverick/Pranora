@@ -45,7 +45,6 @@ export function CreateAdoptionListingForm({
   const [descriptionBn, setDescriptionBn] = useState('');
   const [descriptionEn, setDescriptionEn] = useState('');
   const [districtId, setDistrictId] = useState<number>(DHAKA_DISTRICT_ID);
-  const [areaText, setAreaText] = useState('');
   const [isVaccinated, setIsVaccinated] = useState(false);
   const [isNeutered, setIsNeutered] = useState(false);
   const [photos, setPhotos] = useState<string[]>([]);
@@ -365,8 +364,8 @@ export function CreateAdoptionListingForm({
           </h2>
           <p className="text-xs text-content-secondary">
             {isBangla
-              ? 'নিরাপত্তার স্বার্থে কেবল জেলা ও এলাকা উল্লেখ করুন (বাড়ির সুনির্দিষ্ট ঠিকানা প্রকাশ করবেন না)।'
-              : 'For animal safety, only mention district & general area. No exact street addresses.'}
+              ? 'নিরাপত্তার জন্য শুধু জেলা দেখানো হয়। বিবরণে বাড়ির ঠিকানা লিখবেন না।'
+              : 'For safety, only the district is shown. Do not write a home address in the description.'}
           </p>
         </div>
 
@@ -388,16 +387,6 @@ export function CreateAdoptionListingForm({
             </select>
           </div>
 
-          <div>
-            <label htmlFor="create-adoption-listing-form-6" className="block text-xs font-semibold text-content-primary mb-1">
-              {isBangla ? 'এলাকা / পাড়া (ঐচ্ছিক)' : 'Area / Neighborhood (Optional)'}
-            </label>
-            <Input id="create-adoption-listing-form-6"
-              value={areaText}
-              onChange={(e) => setAreaText(e.target.value)}
-              placeholder={isBangla ? 'যেমন: ধানমন্ডি, মিরপুর' : 'e.g. Dhanmondi, Mirpur'}
-            />
-          </div>
         </div>
 
         <div className="flex items-center gap-6 pt-2">
