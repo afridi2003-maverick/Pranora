@@ -288,7 +288,7 @@ export function AdoptionApplicationStatusTracker({
                       if (onGoToHandover) {
                         onGoToHandover(application.listing_id);
                       } else {
-                        window.location.href = `/adoption/handover/${application.listing_id}`;
+                        window.location.href = `/${locale}/adoption/handover/${application.listing_id}`;
                       }
                     }}
                   >

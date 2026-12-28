@@ -137,7 +137,7 @@ export function AdoptionHandoverCard({
                 variant="secondary"
                 size="sm"
                 onClick={() => {
-                  window.location.href = `/adoption/followup/${handover.id}`;
+                  window.location.href = `/${locale}/adoption/followup/${handover.id}`;
                 }}
               >
                 {isBangla ? 'ফলো-আপ চেক-ইন' : 'View Follow-ups'}
