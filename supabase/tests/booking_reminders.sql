@@ -10,8 +10,8 @@ select has_column('public', 'booking_reminders', 'status', 'booking_reminders.st
 select has_index('public', 'booking_reminders', 'idx_booking_reminders_unique_window', 'unique window index exists');
 select has_function('public', 'schedule_booking_reminders', array['uuid', 'timestamptz', 'boolean', 'boolean', 'text'], 'schedule_booking_reminders RPC exists');
 select has_function('public', 'cancel_booking_reminders', array['uuid'], 'cancel_booking_reminders RPC exists');
-select policy_exists(
-  'public', 'booking_reminders', 'booking_reminders: owner can view',
+select isnt_empty(
+  $$ select 1 from pg_policies where schemaname = 'public' and tablename = 'booking_reminders' and policyname = 'booking_reminders: owner can view' $$,
   'Owner can view booking_reminders policy exists'
 );
 

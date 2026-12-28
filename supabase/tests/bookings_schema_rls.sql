@@ -28,9 +28,9 @@ select has_column('public', 'bookings', 'type', 'bookings has type');
 select has_column('public', 'bookings', 'status', 'bookings has status');
 
 -- 3. Verify Row Level Security is active
-select row_level_security_is_active('public', 'availability_rules', 'RLS is active on availability_rules');
-select row_level_security_is_active('public', 'availability_exceptions', 'RLS is active on availability_exceptions');
-select row_level_security_is_active('public', 'bookings', 'RLS is active on bookings');
+select ok((select relrowsecurity from pg_class where oid = 'public.availability_rules'::regclass), 'RLS is active on availability_rules');
+select ok((select relrowsecurity from pg_class where oid = 'public.availability_exceptions'::regclass), 'RLS is active on availability_exceptions');
+select ok((select relrowsecurity from pg_class where oid = 'public.bookings'::regclass), 'RLS is active on bookings');
 
 -- 4. Verify double-booking prevention indexes
 select has_index('public', 'bookings', 'bookings_no_double_slot', 'Double-slot prevention partial index exists');

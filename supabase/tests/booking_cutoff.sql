@@ -34,11 +34,12 @@ declare
   v_b_future uuid;
   v_b_imminent uuid;
 begin
-  insert into auth.users (id, email) values (v_owner_id, 'owner-cutoff@pranora.test');
-  insert into public.profiles (id, full_name, phone) values (v_owner_id, 'Cutoff Test User', '+8801700998877');
+  -- The profile comes from the trigger on auth.users
+  insert into auth.users (id, email, raw_user_meta_data)
+  values (v_owner_id, 'owner-cutoff@pranora.test', '{"full_name": "Cutoff Test User"}');
 
-  insert into public.providers (id, owner_user_id, type, name_en)
-  values (v_provider_id, v_owner_id, 'vet_clinic', 'Cutoff Test Clinic');
+  insert into public.providers (id, owner_user_id, type, name_en, phone)
+  values (v_provider_id, v_owner_id, 'vet_clinic', 'Cutoff Test Clinic', '+8801700998877');
 
   -- Location with 2 hours cutoff
   insert into public.provider_locations (
@@ -49,8 +50,8 @@ begin
     2
   );
 
-  insert into public.provider_services (id, provider_id, name_en, duration_minutes, price)
-  values (v_svc_id, v_provider_id, 'General Vet Consultation', 30, 500);
+  insert into public.provider_services (id, location_id, service_id, duration_min, price)
+  values (v_svc_id, v_loc_id, (select id from public.services where slug = 'clinic_visit'), 30, 500);
 
   -- Booking 1: Far in future (24 hours ahead) -> CAN cancel & reschedule
   insert into public.bookings (
@@ -91,7 +92,7 @@ select is(
 -- 4. Attempting to cancel within 2h cutoff throws exception
 select throws_matching(
   format($$
-    select public.cancel_booking('%s'::uuid, 'Last minute emergency')
+    select public.cancel_booking(%L::uuid, 'Last minute emergency')
   $$, (select booking_imminent_id from _cutoff_ctx)),
   'Cancellation cut-off time has passed',
   'Cancelling within 2-hour cut-off raises cut-off exception'
@@ -100,7 +101,7 @@ select throws_matching(
 -- 5. Attempting to reschedule within 2h cutoff throws exception
 select throws_matching(
   format($$
-    select public.reschedule_booking('%s'::uuid, now() + interval '48 hours', null, null, 'Postpone')
+    select public.reschedule_booking(%L::uuid, now() + interval '48 hours', null, null, 'Postpone')
   $$, (select booking_imminent_id from _cutoff_ctx)),
   'Reschedule cut-off time has passed',
   'Rescheduling within 2-hour cut-off raises cut-off exception'
