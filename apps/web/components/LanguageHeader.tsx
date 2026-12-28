@@ -9,6 +9,7 @@ import { PawPrint, Bell, Sun, Moon, Menu, X, Siren, ArrowUpRight, Mail } from '@
 import { useActiveSection } from '../hooks/useActiveSection';
 import { useSession } from '../hooks/useSession';
 import {
+  dashboardLinks,
   LANDING_SECTIONS,
   landingLinks,
   serviceLinks,
@@ -81,18 +82,22 @@ export function LanguageHeader({ menu }: { menu: SiteMenu }) {
 
   const navLinks =
     menu === 'dashboard'
-      ? []
+      ? /^\/(bn|en)\/(admin|superadmin)(\/|$)/.test(pathname)
+        ? []
+        : dashboardLinks(locale)
       : menu === 'site' && isAuthenticated
         ? serviceLinks(locale)
         : landingLinks(locale);
   // The service links are longer and stand beside more buttons, so they need a wider screen.
-  // A dashboard has no links here; its menu button is only for phones.
-  const showNav = navLinks.length > 5 ? 'xl:flex' : 'lg:flex';
-  const hideDrawer =
-    menu === 'dashboard' ? 'md:hidden' : navLinks.length > 5 ? 'xl:hidden' : 'lg:hidden';
+  // Admin pages have no links here; their menu button is only for phones.
+  const isWide = menu === 'dashboard' || navLinks.length > 5;
+  const showNav = isWide ? 'xl:flex' : 'lg:flex';
+  const hideDrawer = !navLinks.length ? 'md:hidden' : isWide ? 'xl:hidden' : 'lg:hidden';
 
   // On the home page the highlight follows the section being read
   const isActiveLink = (item: SiteLink) => {
+    // On a dashboard the sidebar marks the page: "My orders" is not the shop
+    if (menu === 'dashboard') return false;
     if (isHome)
       return item.exact ? !activeSection : !!item.section && item.section === activeSection;
     return !item.exact && pathname.startsWith(item.href);
