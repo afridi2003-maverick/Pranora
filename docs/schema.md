@@ -529,7 +529,7 @@ create table orders (
   payment_status payment_status not null default 'pending',
   advance_amount numeric(10,2) not null default 0, -- set by trigger: the delivery fee (60) in Dhaka, half of the total elsewhere
   advance_paid_at timestamptz,                     -- set when the gateway confirms it; no order is confirmed before
-  guest_email text,                                -- checked by an emailed code
+  guest_email text,                                -- where the confirmation goes; not verified
   created_at timestamptz not null default now()
 );
 
@@ -1033,7 +1033,7 @@ Pass a different `p_types` array to reuse it for groomers, pet shops, boarding a
 | `my_rescue_offer_previews()` | What a rescuer may know before accepting: animal, urgency, photos and a ~1 km area; no phone, reporter or exact place |
 | `close_rescue_case(case_id, outcome, note)` | Requires an outcome; optionally creates/links the animal's `pets` profile (custodian = rescuer or shelter) |
 | `my_report_status(report_id)` | Reporter-only; returns just the simplified status (জমা · দেখা হচ্ছে · উদ্ধার চলছে · শেষ), no notes or other people's data |
-| `create_verified_guest_order(...)` | Service key only, through `POST /api/shop/guest-order` after an emailed code: an order without an account. At most 10 of one product and 5 orders waiting per mobile number. Calls `create_guest_shop_order`, which nobody else may run |
+| `create_guest_order_with_email(...)` | Service key only, through `POST /api/shop/guest-order` with an email address: an order without an account. At most 10 of one product and 5 orders waiting per mobile number. Calls `create_guest_shop_order`, which nobody else may run |
 | `init_order_advance_payment(order_id, method)`, `init_guest_order_advance_payment(order_id, client_ref, method)` | Starts the payment of a shop order's advance, for its owner or (service key only) for a guest. `verify_and_complete_payment` then confirms the order; the rest is cash |
 | `cancel_unpaid_shop_orders()` | pg_cron, every 10 minutes: cancels orders whose advance did not arrive within an hour and returns the stock |
 | `get_shop_overview(provider_id)` | New orders, products low on stock and this month's earnings for the shop's dashboard; runs as the caller |
@@ -1226,7 +1226,7 @@ Toggles saved/favorite status of an adoption listing for the authenticated user.
 | `pet_ownership_history` | Current owner; admins | Security-definer functions only |
 | `medical_records`, `prescriptions` | Owner of pet (incl. new owner after adoption); vet who created; verified vet treating the pet (`can_treat_pet`); admins | **Vets only** (with a booking for that pet or a rescue case on it) — owners cannot write. Once medicines are issued, the vet can no longer change or delete them or the record |
 | `products` | Everyone, when on sale in a verified shop; the shop's owner sees all of their own; admins | Shop owner; only a verified shop can put a product on sale. An ordered product can be hidden, not deleted |
-| `orders`, `order_items` | Customer; owner of that shop; admins | Placed with `create_shop_order`, or `create_verified_guest_order` without an account (verified shops only), cancelled with `cancel_shop_order`. The shop moves the status one step at a time and may mark cash as paid, nothing else |
+| `orders`, `order_items` | Customer; owner of that shop; admins | Placed with `create_shop_order`, or `create_guest_order_with_email` without an account (verified shops only), cancelled with `cancel_shop_order`. The shop moves the status one step at a time and may mark cash as paid, nothing else |
 | `online_consultations` | Pet owner; the vet it is booked with (own rows only) | Via RPCs |
 | `pet_documents` | Owner of pet; vet with a booking for that pet | Owner |
 | `providers`, `provider_locations`, `location_hours`, `provider_services`, `vets` | Public if `verified`; owner always | Owner of provider; admins |

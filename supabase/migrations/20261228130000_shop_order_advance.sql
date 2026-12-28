@@ -1,4 +1,4 @@
--- An advance confirms a shop order, and a guest proves an email address first.
+-- An advance confirms a shop order, and a guest leaves an email address for the confirmation.
 --
 -- Inside Dhaka the advance is the delivery fee; elsewhere it is half of the total, rounded up to a
 -- whole taka. It is paid through the gateway, and the rest in cash on delivery. A shop cannot
@@ -177,8 +177,8 @@ revoke all on function public.init_guest_order_advance_payment(uuid, uuid, payme
   from public, anon, authenticated;
 grant execute on function public.init_guest_order_advance_payment(uuid, uuid, payment_method) to service_role;
 
--- 4. A guest order keeps the email address that was checked ------------------------
-create or replace function public.create_verified_guest_order(
+-- 4. A guest order keeps an email address, where the confirmation goes ----------------
+create or replace function public.create_guest_order_with_email(
   p_email text,
   p_provider_id uuid,
   p_shipping_address text,
@@ -197,7 +197,7 @@ declare
   v_result jsonb;
 begin
   if nullif(btrim(coalesce(p_email, '')), '') is null then
-    raise exception 'A checked email address is required';
+    raise exception 'An email address is required';
   end if;
   v_result := public.create_guest_shop_order(
     p_provider_id, p_shipping_address, p_phone, p_items, p_delivery_fee, p_client_ref, p_notes
@@ -208,11 +208,11 @@ begin
 end;
 $$;
 
-revoke all on function public.create_verified_guest_order(text, uuid, text, text, jsonb, numeric, uuid, text)
+revoke all on function public.create_guest_order_with_email(text, uuid, text, text, jsonb, numeric, uuid, text)
   from public, anon, authenticated;
-grant execute on function public.create_verified_guest_order(text, uuid, text, text, jsonb, numeric, uuid, text)
+grant execute on function public.create_guest_order_with_email(text, uuid, text, text, jsonb, numeric, uuid, text)
   to service_role;
--- The way around the email check is closed
+-- Only through the function above, so every guest order has an email address
 revoke execute on function public.create_guest_shop_order(uuid, text, text, jsonb, numeric, uuid, text)
   from service_role;
 

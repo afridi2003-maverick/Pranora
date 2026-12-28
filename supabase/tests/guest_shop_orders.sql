@@ -34,7 +34,7 @@ create function pg_temp.guest_buys(
   p_product text default 'af200000-0000-0000-0000-000000000002', p_shop text default 'af100000-0000-0000-0000-000000000002',
   p_fee numeric default 60
 ) returns jsonb language sql as $$
-  select public.create_verified_guest_order('Guest@Example.com', p_shop::uuid, 'House 1, Road 2, Dhaka', p_phone,
+  select public.create_guest_order_with_email('Guest@Example.com', p_shop::uuid, 'House 1, Road 2, Dhaka', p_phone,
     jsonb_build_array(jsonb_build_object('product_id', p_product, 'quantity', p_quantity)), p_fee, p_ref, 'Customer: Guest');
 $$;
 
@@ -51,7 +51,7 @@ select is(pg_temp.guest_buys(2, 'af300000-0000-0000-0000-000000000001')->>'total
 select is((select count(*)::int from public.orders where owner_id is null), 1, 'and is not a second order');
 select is((select stock from public.products where id = 'af200000-0000-0000-0000-000000000002'), 28, 'the stock goes down once');
 select is((select phone from public.orders where owner_id is null), '+8801711111111', 'the number is stored in one form');
-select is((select guest_email from public.orders where owner_id is null), 'guest@example.com', 'the checked email is kept');
+select is((select guest_email from public.orders where owner_id is null), 'guest@example.com', 'the email address is kept');
 select throws_ok($$ select pg_temp.guest_buys(11) $$, 'At most 10 of one product without an account', 'a guest cannot empty the stock');
 select throws_ok($$ select pg_temp.guest_buys(2, p_product => 'af200000-0000-0000-0000-000000000022') $$, 'P0001', null, 'not more than there is');
 select throws_ok($$ select pg_temp.guest_buys(0) $$, 'P0001', null, 'not zero');

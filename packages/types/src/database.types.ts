@@ -1785,7 +1785,7 @@ export interface Database {
           distance_m: number;
         }[];
       };
-      create_verified_guest_order: {
+      create_guest_order_with_email: {
         Args: {
           p_email: string;
           p_provider_id: string;

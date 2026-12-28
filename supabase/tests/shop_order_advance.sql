@@ -115,9 +115,9 @@ select is((pg_temp.order_of('late')).status::text, 'cancelled', 'the order stays
 
 -- ---------- A guest ----------
 select pg_temp.act_as('service_role');
-select throws_ok($$ select public.create_guest_shop_order('ad100000-0000-0000-0000-000000000002', 'House 1, Road 2', '01711111111', '[]', 60, gen_random_uuid()) $$, '42501', null, 'the server cannot skip the email check');
+select throws_ok($$ select public.create_guest_shop_order('ad100000-0000-0000-0000-000000000002', 'House 1, Road 2', '01711111111', '[]', 60, gen_random_uuid()) $$, '42501', null, 'the server cannot leave the email address out');
 insert into made (label, id)
-select 'guest', (public.create_verified_guest_order('a@example.com', 'ad100000-0000-0000-0000-000000000002', 'House 1, Road 2', '01711111111',
+select 'guest', (public.create_guest_order_with_email('a@example.com', 'ad100000-0000-0000-0000-000000000002', 'House 1, Road 2', '01711111111',
   '[{"product_id":"ad200000-0000-0000-0000-000000000002","quantity":1}]', 120, 'ad300000-0000-0000-0000-000000000001')->>'order_id')::uuid;
 select throws_ok($$ select public.init_guest_order_advance_payment((select id from made where label = 'guest'), gen_random_uuid(), 'bkash') $$, 'Unauthorized to pay for this order', 'the reference must match');
 update made set tran = public.init_guest_order_advance_payment(id, 'ad300000-0000-0000-0000-000000000001', 'bkash')->>'transactionId' where label = 'guest';
