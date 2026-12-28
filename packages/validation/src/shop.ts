@@ -114,13 +114,8 @@ export const CreateShopOrderSchema = z.object({
 });
 export type CreateShopOrderInput = z.infer<typeof CreateShopOrderSchema>;
 
-/** Proof that a guest reads the inbox of this address: the code from the email and its token. */
-export const GuestOrderProofSchema = z.object({
-  email: z.string().trim().toLowerCase().email().max(254),
-  code: z.string().regex(/^\d{6}$/),
-  token: z.string().min(1).max(200),
-});
-export type GuestOrderProof = z.infer<typeof GuestOrderProofSchema>;
+/** Where a guest gets the order number. Not verified. */
+export const GuestEmailSchema = z.string().trim().toLowerCase().email().max(254);
 
 export const CancelShopOrderSchema = z.object({
   order_id: z.string().uuid('Valid order ID required'),

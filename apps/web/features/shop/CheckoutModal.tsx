@@ -12,21 +12,18 @@ import {
 } from '@pranora/api';
 import { formatCurrency, formatNumber, useLocale } from '@pranora/i18n';
 import { Modal, Button, Input, CheckCircle2, Hourglass, Smartphone, Wallet } from '@pranora/ui';
-import { useEmailCode } from '../../hooks/useEmailCode';
 import { rememberGuestOrder, useOnlinePayment } from '../../hooks/useOnlinePayment';
 import { useSession } from '../../hooks/useSession';
 import { loginHref } from '../../lib/auth-redirect';
 import {
   bdPhoneRegex,
-  GuestOrderProofSchema,
+  GuestEmailSchema,
   normalizeBdPhoneInput,
   type CartItem,
   type CreateShopOrderInput,
-  type GuestOrderProof,
 } from '@pranora/validation';
 import { AdvanceSummary } from './AdvanceSummary';
 import { DeliveryDetails, type Delivery } from './DeliveryDetails';
-import { EmailCheck } from './EmailCheck';
 
 interface CreatedOrder {
   id: string;
@@ -38,7 +35,8 @@ interface CreatedOrder {
   clientRef: string;
 }
 
-type Step = 'details' | 'email' | 'payment';
+type Step = 'details' | 'payment';
+const STEPS: Step[] = ['details', 'payment'];
 
 const NO_DELIVERY: Delivery = { name: '', phone: '', divisionId: null, districtId: null, home: '' };
 
@@ -47,7 +45,7 @@ interface CheckoutModalProps {
   onClose: () => void;
   items: CartItem[];
   providerId: string;
-  onConfirmOrder: (orderInput: CreateShopOrderInput, proof?: GuestOrderProof) => Promise<{
+  onConfirmOrder: (orderInput: CreateShopOrderInput, guestEmail?: string) => Promise<{
     order_id: string;
     order_code: string;
     total: number;
@@ -72,9 +70,7 @@ export function CheckoutModal({
   const [notes, setNotes] = useState('');
   const { needsSignIn: isGuest, isLive } = useSession();
   const { available, isOff, pay } = useOnlinePayment();
-  const emailCode = useEmailCode();
-  const { proof } = emailCode;
-  const steps: Step[] = isGuest ? ['details', 'email', 'payment'] : ['details', 'payment'];
+  const [email, setEmail] = useState('');
   // Without an account only the advance is paid online
   const canPayOnline = available && !isGuest;
   // The same number is sent when an order is retried, so it cannot be placed twice.
@@ -124,7 +120,6 @@ export function CheckoutModal({
 
   const goTo = (next: Step) => {
     setErrorMsg(null);
-    emailCode.setProblem(null);
     setStep(next);
   };
 
@@ -134,7 +129,7 @@ export function CheckoutModal({
     if (!bdPhoneRegex.test(normalizeBdPhoneInput(delivery.phone))) return t('common:errors.invalidPhone');
     if (!districtId) return t('services:shop.districtNeeded');
     if (delivery.home.trim().length < 5) return t('services:shop.addressNeeded');
-    if (isGuest && !GuestOrderProofSchema.shape.email.safeParse(proof.email).success) {
+    if (isGuest && !GuestEmailSchema.safeParse(email).success) {
       return t('services:shop.guest.emailNeeded');
     }
     return null;
@@ -150,14 +145,7 @@ export function CheckoutModal({
       return;
     }
     if (step === 'details') {
-      // The token belongs to this address, so going back and forth sends nothing new
-      if (!isGuest) goTo('payment');
-      else if (proof.token || (await emailCode.send())) goTo('email');
-      return;
-    }
-    if (step === 'email') {
-      if (!GuestOrderProofSchema.safeParse(proof).success) setErrorMsg(t('services:shop.guest.codeNeeded'));
-      else if (await emailCode.check()) goTo('payment');
+      goTo('payment');
       return;
     }
     await placeOrder();
@@ -192,7 +180,7 @@ export function CheckoutModal({
         client_ref: orderRef.current.id,
       };
 
-      const result = await onConfirmOrder(orderPayload, isGuest ? GuestOrderProofSchema.parse(proof) : undefined);
+      const result = await onConfirmOrder(orderPayload, isGuest ? GuestEmailSchema.parse(email) : undefined);
       const order: CreatedOrder = {
         id: result.order_id,
         code: result.order_code,
@@ -219,8 +207,6 @@ export function CheckoutModal({
       }
     } catch (err) {
       if (err instanceof GuestOrderError) {
-        // The code ran out while the person was choosing how to pay
-        if (err.code === 'bad_code') setStep('email');
         setErrorMsg(t(GUEST_ORDER_MESSAGES[err.code]));
         return;
       }
@@ -317,8 +303,8 @@ export function CheckoutModal({
           <div>
             <p className="text-base text-content-secondary">
               {t('services:shop.form.progress', {
-                step: formatNumber(steps.indexOf(step) + 1, locale),
-                total: formatNumber(steps.length, locale),
+                step: formatNumber(STEPS.indexOf(step) + 1, locale),
+                total: formatNumber(STEPS.length, locale),
               })}
             </p>
             <h4 ref={headingRef} tabIndex={-1} className="text-lg font-bold text-content-primary focus:outline-none">
@@ -326,9 +312,9 @@ export function CheckoutModal({
             </h4>
           </div>
 
-          {(errorMsg ?? emailCode.problem) && (
+          {errorMsg && (
             <div role="alert" className="bg-danger-soft border border-danger-line text-danger text-base p-3 rounded-lg">
-              {errorMsg ?? emailCode.problem}
+              {errorMsg}
             </div>
           )}
 
@@ -354,25 +340,7 @@ export function CheckoutModal({
             <DeliveryDetails
               value={delivery}
               onChange={setDelivery}
-              email={
-                isGuest
-                  ? {
-                      value: proof.email,
-                      // A code belongs to one address
-                      onChange: (email) => emailCode.setProof({ email, code: '', token: '' }),
-                    }
-                  : undefined
-              }
-            />
-          )}
-
-          {step === 'email' && (
-            <EmailCheck
-              value={proof}
-              onChange={emailCode.setProof}
-              wait={emailCode.wait}
-              isBusy={emailCode.isBusy}
-              onResend={() => void emailCode.send()}
+              email={isGuest ? { value: email, onChange: setEmail } : undefined}
             />
           )}
 
@@ -488,8 +456,8 @@ export function CheckoutModal({
           )}
 
           <div className="flex items-center gap-2 pt-2">
-            <Button type="button" variant="ghost" size="md" disabled={isSubmitting || emailCode.isBusy}
-              onClick={() => (step === 'details' ? onClose() : goTo(steps[steps.indexOf(step) - 1]!))}
+            <Button type="button" variant="ghost" size="md" disabled={isSubmitting}
+              onClick={() => (step === 'details' ? onClose() : goTo('details'))}
               className="flex-1"
             >
               {step === 'details' ? (isBangla ? 'বাতিল' : 'Cancel') : t('services:shop.form.back')}
@@ -498,18 +466,16 @@ export function CheckoutModal({
               type="submit"
               variant="primary"
               size="md"
-              isLoading={isSubmitting || emailCode.isBusy}
+              isLoading={isSubmitting}
               disabled={isOff}
               className="flex-1 gap-1.5"
             >
               <span>
                 {step === 'details'
-                  ? t(`services:shop.form.${isGuest && !proof.token ? 'sendCode' : 'next'}`)
-                  : step === 'email'
-                    ? t('services:shop.form.verify')
-                    : paysAdvance
-                      ? t('services:shop.advance.submit', { amount: formatCurrency(advance, locale) })
-                      : isBangla ? 'অর্ডার নিশ্চিত করুন' : 'Place Order'}
+                  ? t('services:shop.form.next')
+                  : paysAdvance
+                    ? t('services:shop.advance.submit', { amount: formatCurrency(advance, locale) })
+                    : isBangla ? 'অর্ডার নিশ্চিত করুন' : 'Place Order'}
               </span>
             </Button>
           </div>

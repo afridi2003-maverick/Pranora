@@ -1,9 +1,8 @@
 import { NextResponse } from 'next/server';
 import { guestOrderCode, type GuestOrderCode } from '@pranora/api';
-import { CreateShopOrderSchema, GuestOrderProofSchema } from '@pranora/validation';
+import { CreateShopOrderSchema, GuestEmailSchema } from '@pranora/validation';
 import { getClientIp } from '../../../../lib/adminAuth';
 import { corsHeaders, preflight, serviceSupabase } from '../../../../lib/auth-server';
-import { isGuestProofValid } from '../../../../lib/guestOrderCheck';
 import { takeRequestSlot } from '../../../../lib/rateLimit';
 
 export const runtime = 'nodejs';
@@ -15,8 +14,6 @@ const STATUS: Record<GuestOrderCode, number> = {
   shop_closed: 409,
   too_many_items: 400,
   too_many_orders: 429,
-  bad_code: 403,
-  code_too_soon: 429,
   unavailable: 503,
   failed: 500,
 };
@@ -24,8 +21,8 @@ const STATUS: Record<GuestOrderCode, number> = {
 export const OPTIONS = preflight;
 
 /**
- * A shop order without an account. The emailed code comes first; the advance is paid afterwards
- * through /api/payments/session. The database works out the price and the advance.
+ * A shop order without an account. The advance is paid afterwards through
+ * /api/payments/session. The database works out the price and the advance.
  */
 export async function POST(request: Request) {
   const headers = corsHeaders(request);
@@ -34,26 +31,22 @@ export async function POST(request: Request) {
 
   const body = await request.json().catch(() => null);
   const parsed = CreateShopOrderSchema.safeParse(body);
-  const proof = GuestOrderProofSchema.safeParse(body?.proof);
-  if (!proof.success) return refuse('bad_code');
-  if (!parsed.success || !parsed.data.client_ref || parsed.data.payment_method !== 'cash') {
+  const email = GuestEmailSchema.safeParse(body?.email);
+  if (!email.success || !parsed.success || !parsed.data.client_ref || parsed.data.payment_method !== 'cash') {
     return refuse('invalid');
   }
   const order = parsed.data;
 
   const supabase = serviceSupabase();
-  const secret = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!supabase || !secret) return refuse('unavailable');
+  if (!supabase) return refuse('unavailable');
 
   // Many phones share one address, so this only stops a flood; the database limits each number
   if ((await takeRequestSlot('guest-order', getClientIp(request) ?? 'unknown', 20, 3600)) > 0) {
     return refuse('too_many_orders');
   }
 
-  if (!(await isGuestProofValid(secret, proof.data))) return refuse('bad_code');
-
-  const { data, error } = await supabase.rpc('create_verified_guest_order', {
-    p_email: proof.data.email,
+  const { data, error } = await supabase.rpc('create_guest_order_with_email', {
+    p_email: email.data,
     p_provider_id: order.provider_id,
     p_shipping_address: order.shipping_address,
     p_phone: order.phone,

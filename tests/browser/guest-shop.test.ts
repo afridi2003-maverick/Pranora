@@ -34,12 +34,6 @@ async function openCheckout(browser: Browser, answer: { status: number; json: ob
     orders.push(route.request().postDataJSON());
     return route.fulfill(answer);
   });
-  await page.route('**/api/shop/guest-order/code', (route) => route.fulfill({ json: { token: 'proof-token' } }));
-  await page.route('**/api/shop/guest-order/check', (route) =>
-    route.request().postDataJSON().code === '123456'
-      ? route.fulfill({ json: { ok: true } })
-      : route.fulfill({ status: 403, json: { code: 'bad_code' } })
-  );
   await page.route('**/api/payments/session', (route) =>
     route.request().method() === 'GET'
       ? route.fulfill({ json: { available: true } })
@@ -53,7 +47,7 @@ async function openCheckout(browser: Browser, answer: { status: number; json: ob
   return { page, orders, payments };
 }
 
-/** Goes through the details and the email code, to the payment step. */
+/** Goes through the details to the payment step. */
 async function fillIn(page: Page, division: string, district: string) {
   await page.getByLabel('Your name *').fill('Test Person');
   await page.getByLabel('Mobile number *').fill('01712345678');
@@ -61,12 +55,7 @@ async function fillIn(page: Page, division: string, district: string) {
   await page.getByLabel('District *').selectOption({ label: district });
   await page.getByLabel('Home address *').fill('House 1, Road 2');
   await page.getByLabel('Email *').fill('Guest@Example.com');
-  await page.getByRole('button', { name: 'Send code and continue' }).click();
-  await page.getByLabel('Code from the email').fill('111111');
-  await page.getByRole('button', { name: 'Verify', exact: true }).click();
-  await page.getByText('The code is wrong or has expired.').waitFor();
-  await page.getByLabel('Code from the email').fill('123456');
-  await page.getByRole('button', { name: 'Verify', exact: true }).click();
+  await page.getByRole('button', { name: 'Next', exact: true }).click();
   await page.getByText('Deliver to').waitFor();
 }
 
@@ -77,18 +66,18 @@ describe('Shop without an account', () => {
   });
   after(() => browser?.close());
 
-  test('a visitor verifies an email, orders, and is sent to pay the advance', async () => {
+  test('a visitor gives an address and email, orders, and is sent to pay the advance', async () => {
     const order = { order_id: 'x', order_code: 'PR-ORD-TEST', total: 560, payment_method: 'cash' };
     const { page, orders, payments } = await openCheckout(browser, { status: 200, json: { order } });
     assert.equal(await page.getByText('Online Payment', { exact: true }).count(), 0);
     // An empty form goes nowhere
-    await page.getByRole('button', { name: 'Send code and continue' }).click();
+    await page.getByRole('button', { name: 'Next', exact: true }).click();
     await page.getByText('Enter your name').waitFor();
     await fillIn(page, 'Dhaka', 'Dhaka');
     assert.equal(orders.length, 0);
     await page.getByRole('button', { name: 'Pay ৳60 advance' }).click();
     await page.waitForURL('**/en/terms?paid');
-    assert.deepEqual(orders[0]!.proof, { email: 'guest@example.com', code: '123456', token: 'proof-token' });
+    assert.equal(orders[0]!.email, 'guest@example.com');
     assert.equal(payments.length, 1);
     assert.equal(payments[0]!.advance, true);
     assert.equal(payments[0]!.orderId, 'x');
