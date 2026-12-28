@@ -80,6 +80,11 @@ export async function sendGuestOrderCode(email: string, locale: 'bn' | 'en', bas
   return token;
 }
 
+/** Asks the server whether the code is right. Throws a GuestOrderError when it is not. */
+export async function checkGuestOrderCode(proof: GuestOrderProof, baseUrl = ''): Promise<void> {
+  await post(`${baseUrl}/api/shop/guest-order/check`, proof);
+}
+
 /** Places an order without an account, through the web server. Throws a GuestOrderError. */
 export async function createGuestShopOrder(
   input: CreateShopOrderInput,

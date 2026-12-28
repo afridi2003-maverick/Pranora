@@ -3,7 +3,7 @@ import { guestOrderCode, type GuestOrderCode } from '@pranora/api';
 import { CreateShopOrderSchema, GuestOrderProofSchema } from '@pranora/validation';
 import { getClientIp } from '../../../../lib/adminAuth';
 import { corsHeaders, preflight, serviceSupabase } from '../../../../lib/auth-server';
-import { checkGuestCode } from '../../../../lib/guestOrderCode';
+import { isGuestProofValid } from '../../../../lib/guestOrderCheck';
 import { takeRequestSlot } from '../../../../lib/rateLimit';
 
 export const runtime = 'nodejs';
@@ -50,13 +50,7 @@ export async function POST(request: Request) {
     return refuse('too_many_orders');
   }
 
-  // Ten tries for an address, so the code cannot be guessed
-  if (
-    (await takeRequestSlot('guest-code-try', proof.data.email, 10, 600)) > 0 ||
-    !checkGuestCode(secret, proof.data)
-  ) {
-    return refuse('bad_code');
-  }
+  if (!(await isGuestProofValid(secret, proof.data))) return refuse('bad_code');
 
   const { data, error } = await supabase.rpc('create_verified_guest_order', {
     p_email: proof.data.email,
