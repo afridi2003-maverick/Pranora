@@ -153,13 +153,13 @@ export function HomeDashboard() {
 
                 <div className="flex flex-wrap items-center gap-3">
                   <Link
-                    href={isAuthenticated ? `/${locale}/clinics` : `/${locale}/signup`}
+                    href={isAuthenticated ? `/${locale}/clinics` : `/${locale}/shop`}
                     className="group inline-flex items-center gap-2 px-6 py-3 rounded-full bg-white text-green-ink hover:bg-white/90 text-sm font-semibold transition-colors"
                   >
                     <span>{isAuthenticated ? (
                         <BiText bn="ভেট খুঁজুন" en="Find a Vet" />
                       ) : (
-                        <BiText bn="সাইন আপ করুন" en="Sign Up" />
+                        t('common:orderNow')
                       )}</span>
                     <ArrowUpRight className="w-4 h-4 arrow-nudge" aria-hidden="true" />
                   </Link>

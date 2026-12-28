@@ -17,7 +17,7 @@ import {
 } from './siteMenu';
 
 export function LanguageHeader({ menu }: { menu: SiteMenu }) {
-  const { locale, setLocale, isBangla } = useLocale();
+  const { locale, setLocale, isBangla, t } = useLocale();
   // Compare pages without regard to the language in the address
   const pathname = (usePathname() || '/').replace(/^\/(bn|en)(?=\/|$)/, `/${locale}`);
   const router = useRouter();
@@ -209,6 +209,18 @@ export function LanguageHeader({ menu }: { menu: SiteMenu }) {
       </Link>
     </>
   );
+  // On the home page a visitor goes straight to the shop. Login is in the menu and the footer.
+  const orderButton = (
+    <Link
+      href={`/${locale}/shop`}
+      className={`inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-colors group ${
+        overHero ? 'bg-white text-green-ink hover:bg-white/90' : 'bg-btn-primary text-btn-primary-text hover:opacity-90'
+      }`}
+    >
+      <span>{t('common:orderNow')}</span>
+      <ArrowUpRight className="w-3.5 h-3.5 arrow-nudge" aria-hidden="true" />
+    </Link>
+  );
   const pairClass = (shown: boolean) =>
     `[grid-area:1/1] flex items-center justify-end gap-1.5 ${shown ? '' : 'invisible'}`;
 
@@ -354,7 +366,7 @@ export function LanguageHeader({ menu }: { menu: SiteMenu }) {
           {isHome ? (
             // Both pairs share one cell, so the menu does not move when the session is known
             <div className="hidden sm:grid">
-              <div className={pairClass(!isLoading && !isAuthenticated)}>{visitorButtons}</div>
+              <div className={pairClass(!isLoading && !isAuthenticated)}>{orderButton}</div>
               <div className={pairClass(!isLoading && isAuthenticated)}>{memberButtons}</div>
             </div>
           ) : isAuthenticated ? (

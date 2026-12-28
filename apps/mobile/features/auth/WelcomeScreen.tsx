@@ -57,20 +57,19 @@ export function WelcomeScreen() {
           <Text style={styles.text}>{t('auth:welcome.text')}</Text>
 
           <TouchableOpacity
-            onPress={() => router.navigate('/signup' as never)}
+            onPress={() => router.navigate('/shop' as never)}
             accessibilityRole="button"
             activeOpacity={0.85}
             style={[styles.button, styles.primary]}
           >
-            <Text style={styles.primaryText}>{t('auth:signup.submit')}</Text>
+            <Text style={styles.primaryText}>{t('common:orderNow')}</Text>
           </TouchableOpacity>
           <TouchableOpacity
             onPress={() => router.navigate('/login' as never)}
             accessibilityRole="button"
-            activeOpacity={0.85}
-            style={[styles.button, styles.secondary]}
+            style={styles.help}
           >
-            <Text style={styles.secondaryText}>{t('auth:login.submit')}</Text>
+            <Text style={styles.helpText}>{t('auth:login.submit')}</Text>
           </TouchableOpacity>
           <OfflineAiLink />
 
@@ -131,8 +130,6 @@ const styles = StyleSheet.create({
   button: { minHeight: 52, borderRadius: 999, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20 },
   primary: { backgroundColor: '#2F6B45' },
   primaryText: { color: '#FFFFFF', fontSize: 16, lineHeight: 24, fontWeight: '700' },
-  secondary: { backgroundColor: '#FFFFFF' },
-  secondaryText: { color: '#10140F', fontSize: 16, lineHeight: 24, fontWeight: '700' },
   help: { minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   helpText: { color: '#FFFFFF', fontSize: 14, lineHeight: 21, fontWeight: '600' },
   legal: { flexDirection: 'row', justifyContent: 'center', gap: 24 },
