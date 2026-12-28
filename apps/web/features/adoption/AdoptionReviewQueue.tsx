@@ -338,8 +338,8 @@ export function AdoptionReviewQueue() {
                     )}
                     <div>
                       <div className="font-bold text-content-primary text-base">{app.petName}</div>
-                      <div className="text-xs text-content-secondary capitalize">{app.petSpecies}</div>
-                      <div className="text-xs text-content-secondary mt-1 line-clamp-2">{app.listingTitle}</div>
+                      <div className="text-xs text-content-secondary capitalize">{tr(`pets:species.${app.petSpecies}`)}</div>
+                      <div className="text-xs text-content-secondary mt-1 line-clamp-2">{(isBangla && app.listingTitleBn) || app.listingTitle}</div>
                     </div>
                   </div>
 
