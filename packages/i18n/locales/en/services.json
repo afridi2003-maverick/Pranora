@@ -141,6 +141,8 @@
     "submit": "Dispatch Emergency Livestock Call"
   },
   "shop": {
+    "sample": "Sample",
+    "sampleNote": "These are sample products and cannot be ordered yet. Real products from our shops are coming soon.",
     "orderFailed": "Your order was not placed. Please try again.",
     "outOfStockNow": "Something in your cart is out of stock. Change the quantity and try again.",
     "payWith": "Pay with",

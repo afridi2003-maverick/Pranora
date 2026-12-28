@@ -5,12 +5,14 @@ import { LOW_STOCK_AT } from '@pranora/api';
 import { formatCurrency, formatNumber, pickLocale, useLocale } from '@pranora/i18n';
 import { AlertTriangle, Button, Modal, ShoppingCart } from '@pranora/ui';
 import type { Product } from '@pranora/validation';
+import { SampleLabel } from './ProductCard';
 
 interface ProductDetailsProps {
   product: Product;
   shopName: string;
   cartQuantity: number;
-  onAddToCart: (product: Product) => void;
+  /** Left out for an example product, which cannot be bought. */
+  onAddToCart?: (product: Product) => void;
   onClose: () => void;
 }
 
@@ -37,9 +39,12 @@ export function ProductDetails({
       : t('services:shop.inStock');
 
   const facts = [
-    { label: t('services:shop.animal'), value: product.species.map((s) => t(`pets:species.${s}`)).join(', ') },
+    {
+      label: t('services:shop.animal'),
+      value: product.species.map((s) => t(`pets:species.${s}`)).join(', '),
+    },
     { label: t('services:shop.kind'), value: t(`services:shop.category.${product.category}`) },
-    { label: t('services:shop.stock'), value: stock },
+    ...(onAddToCart ? [{ label: t('services:shop.stock'), value: stock }] : []),
     ...(shopName ? [{ label: t('services:shop.seller'), value: shopName }] : []),
   ];
 
@@ -58,17 +63,21 @@ export function ProductDetails({
               </span>
             )}
           </p>
-          <Button
-            variant={cartQuantity > 0 ? 'secondary' : 'primary'}
-            disabled={cartQuantity >= product.stock}
-            onClick={() => onAddToCart(product)}
-            className="gap-2"
-          >
-            <ShoppingCart className="h-5 w-5" aria-hidden="true" />
-            {cartQuantity > 0
-              ? t('services:shop.inCart', { count: formatNumber(cartQuantity, locale) })
-              : t('services:shop.addToCart')}
-          </Button>
+          {onAddToCart ? (
+            <Button
+              variant={cartQuantity > 0 ? 'secondary' : 'primary'}
+              disabled={cartQuantity >= product.stock}
+              onClick={() => onAddToCart(product)}
+              className="gap-2"
+            >
+              <ShoppingCart className="h-5 w-5" aria-hidden="true" />
+              {cartQuantity > 0
+                ? t('services:shop.inCart', { count: formatNumber(cartQuantity, locale) })
+                : t('services:shop.addToCart')}
+            </Button>
+          ) : (
+            <SampleLabel />
+          )}
         </div>
       }
     >
@@ -103,7 +112,9 @@ export function ProductDetails({
           </p>
         )}
         {description && (
-          <p className="whitespace-pre-line text-base leading-relaxed text-content-primary">{description}</p>
+          <p className="whitespace-pre-line text-base leading-relaxed text-content-primary">
+            {description}
+          </p>
         )}
         <dl className="divide-y divide-stroke-subtle border-y border-stroke-subtle">
           {facts.map((fact) => (
