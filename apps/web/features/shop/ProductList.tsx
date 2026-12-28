@@ -5,7 +5,7 @@ import type { ShopName } from '@pranora/api';
 import { formatCurrency, formatNumber, pickLocale, useLocale } from '@pranora/i18n';
 import { Button, Modal, Search, ShoppingBag } from '@pranora/ui';
 import { EmptyState, FilterTabs } from '../../components/dashboard';
-import type { Product } from '@pranora/validation';
+import { SHOP_ANIMALS, type Product, type ShopAnimal } from '@pranora/validation';
 import { ProductCard } from './ProductCard';
 import { CartDrawer } from './CartDrawer';
 import { CheckoutModal } from './CheckoutModal';
@@ -31,7 +31,7 @@ export function ProductList({ products, shops, onPlaceOrder, focusProviderId, fo
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
-  const [selectedSpecies, setSelectedSpecies] = useState<'all' | 'dog' | 'cat'>('all');
+  const [selectedSpecies, setSelectedSpecies] = useState<'all' | ShopAnimal>('all');
 
   // MAP P1.5: when deep-linked from a map shop card, focus the catalog on that
   // provider so the cart + checkout target the right shop. The user can clear it.
@@ -167,7 +167,7 @@ export function ProductList({ products, shops, onPlaceOrder, focusProviderId, fo
       )}
 
       {/* Search and Filters Bar */}
-      <div className="bg-app-card border border-stroke-subtle rounded-2xl p-4 shadow-sm flex flex-col md:flex-row gap-3 items-center justify-between">
+      <div className="bg-app-card border border-stroke-subtle rounded-2xl p-4 shadow-sm flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         {/* Search input */}
         <div className="relative w-full md:w-80">
           <span className="absolute left-3 top-1/2 -translate-y-1/2 text-content-secondary">
@@ -178,18 +178,17 @@ export function ProductList({ products, shops, onPlaceOrder, focusProviderId, fo
             aria-label={isBangla ? 'পণ্য খুঁজুন' : 'Search products'}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder={isBangla ? 'খাবার, ওষুধ বা খেলনা খুঁজুন...' : 'Search pet food, toys, supplies...'}
+            placeholder={isBangla ? 'খাবার, ওষুধ বা খেলনা খুঁজুন...' : 'Search feed, medicine, supplies...'}
             className="w-full min-h-[48px] pl-9 pr-3 py-2 text-base bg-app-elevated border border-stroke-subtle rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary text-content-primary"
           />
         </div>
 
         {/* Species selector buttons */}
         <FilterTabs
-          label={isBangla ? 'প্রাণী' : 'Pet'}
+          label={t('services:shop.animal')}
           options={[
-            { value: 'all', label: isBangla ? 'সকল প্রাণী' : 'All Pets' },
-            { value: 'dog', label: t('pets:species.dog') },
-            { value: 'cat', label: t('pets:species.cat') },
+            { value: 'all', label: t('services:shop.allAnimals') },
+            ...SHOP_ANIMALS.map((animal) => ({ value: animal, label: t(`pets:species.${animal}`) })),
           ]}
           value={selectedSpecies}
           onChange={setSelectedSpecies}

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { SpeciesSchema } from './pets.ts';
+import { SpeciesSchema, type Species } from './pets.ts';
 import { paymentMethodSchema } from './booking.ts';
 
 // ── Product Categories ────────────────────────────────────────────────────────
@@ -12,6 +12,10 @@ export const ProductCategorySchema = z.enum([
   'hygiene',
 ]);
 export type ProductCategory = z.infer<typeof ProductCategorySchema>;
+
+/** The animals people can choose between in the shop. Poultry is both chickens and ducks. */
+export const SHOP_ANIMALS = ['dog', 'cat', 'cow', 'goat', 'poultry'] as const satisfies readonly Species[];
+export type ShopAnimal = (typeof SHOP_ANIMALS)[number];
 
 export const OrderStatusSchema = z.enum([
   'placed',

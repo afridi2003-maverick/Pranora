@@ -159,6 +159,8 @@
     },
     "myOrders": "My orders",
     "search": "Search products",
+    "animal": "Animal",
+    "allAnimals": "All animals",
     "soldBy": "Sold by {{shop}}",
     "inStock": "In stock",
     "fewLeft": "Only {{count}} left",

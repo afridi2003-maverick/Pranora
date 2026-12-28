@@ -159,6 +159,8 @@
     },
     "myOrders": "আমার অর্ডার",
     "search": "পণ্য খুঁজুন",
+    "animal": "প্রাণী",
+    "allAnimals": "সব প্রাণী",
     "soldBy": "বিক্রেতা: {{shop}}",
     "inStock": "স্টকে আছে",
     "fewLeft": "আর {{count}}টি আছে",

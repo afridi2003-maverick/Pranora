@@ -105,8 +105,8 @@ export default function ShopCatalogPage() {
           </div>
           <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight">
             {isBangla
-              ? 'পোষা প্রাণীর সেরা খাবার, ওষুধ ও যত্ন'
-              : 'Premium Pet Food, Care & Supplies'}
+              ? 'পোষা ও খামারের প্রাণীর খাবার, ওষুধ ও যত্ন'
+              : 'Food, Care & Supplies for Pets and Farm Animals'}
           </h1>
           <p className="text-sm sm:text-base text-emerald-50 leading-relaxed">
             {isBangla
