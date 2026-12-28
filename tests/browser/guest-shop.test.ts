@@ -35,6 +35,11 @@ async function openCheckout(browser: Browser, answer: { status: number; json: ob
     return route.fulfill(answer);
   });
   await page.route('**/api/shop/guest-order/code', (route) => route.fulfill({ json: { token: 'proof-token' } }));
+  await page.route('**/api/shop/guest-order/check', (route) =>
+    route.request().postDataJSON().code === '123456'
+      ? route.fulfill({ json: { ok: true } })
+      : route.fulfill({ status: 403, json: { code: 'bad_code' } })
+  );
   await page.route('**/api/payments/session', (route) =>
     route.request().method() === 'GET'
       ? route.fulfill({ json: { available: true } })
@@ -48,13 +53,21 @@ async function openCheckout(browser: Browser, answer: { status: number; json: ob
   return { page, orders, payments };
 }
 
-async function fillIn(page: Page) {
-  await page.locator('#checkout-modal-1').fill('Test Person');
-  await page.locator('#checkout-modal-2').fill('01712345678');
-  await page.locator('#checkout-modal-3').fill('House 1, Road 2');
+/** Goes through the details and the email code, to the payment step. */
+async function fillIn(page: Page, division: string, district: string) {
+  await page.getByLabel('Your name *').fill('Test Person');
+  await page.getByLabel('Mobile number *').fill('01712345678');
+  await page.getByLabel('Division *').selectOption({ label: division });
+  await page.getByLabel('District *').selectOption({ label: district });
+  await page.getByLabel('Home address *').fill('House 1, Road 2');
   await page.getByLabel('Email *').fill('Guest@Example.com');
-  await page.getByRole('button', { name: 'Send code' }).click();
+  await page.getByRole('button', { name: 'Send code and continue' }).click();
+  await page.getByLabel('Code from the email').fill('111111');
+  await page.getByRole('button', { name: 'Verify', exact: true }).click();
+  await page.getByText('The code is wrong or has expired.').waitFor();
   await page.getByLabel('Code from the email').fill('123456');
+  await page.getByRole('button', { name: 'Verify', exact: true }).click();
+  await page.getByText('Deliver to').waitFor();
 }
 
 describe('Shop without an account', () => {
@@ -68,14 +81,11 @@ describe('Shop without an account', () => {
     const order = { order_id: 'x', order_code: 'PR-ORD-TEST', total: 560, payment_method: 'cash' };
     const { page, orders, payments } = await openCheckout(browser, { status: 200, json: { order } });
     assert.equal(await page.getByText('Online Payment', { exact: true }).count(), 0);
-    // Without a checked email nothing is sent
-    await page.locator('#checkout-modal-1').fill('Test Person');
-    await page.locator('#checkout-modal-2').fill('01712345678');
-    await page.locator('#checkout-modal-3').fill('House 1, Road 2');
-    await page.getByRole('button', { name: 'Pay ৳60 advance' }).click();
-    await page.getByText('Verify your email first').waitFor();
+    // An empty form goes nowhere
+    await page.getByRole('button', { name: 'Send code and continue' }).click();
+    await page.getByText('Enter your name').waitFor();
+    await fillIn(page, 'Dhaka', 'Dhaka');
     assert.equal(orders.length, 0);
-    await fillIn(page);
     await page.getByRole('button', { name: 'Pay ৳60 advance' }).click();
     await page.waitForURL('**/en/terms?paid');
     assert.deepEqual(orders[0]!.proof, { email: 'guest@example.com', code: '123456', token: 'proof-token' });
@@ -98,13 +108,14 @@ describe('Shop without an account', () => {
     assert.equal(orders[0]!.payment_method, 'cash');
     assert.equal(orders[0]!.notes, 'Customer: Test Person');
     assert.equal('total' in orders[0]!, false);
+    assert.equal(orders[0]!.delivery_fee, 60);
+    assert.equal(orders[0]!.shipping_address, 'House 1, Road 2, District: Dhaka, Division: Dhaka (Inside Dhaka)');
   });
 
   test('a refused order says why, and the retry is the same order', async () => {
     const { page, orders } = await openCheckout(browser, { status: 409, json: { code: 'out_of_stock' } });
     // Outside Dhaka the advance is half of 500 + 120
-    await page.getByText('Outside Dhaka', { exact: true }).click();
-    await fillIn(page);
+    await fillIn(page, 'Dhaka', 'Gazipur');
     for (let i = 1; i <= 2; i++) {
       await page.getByRole('button', { name: 'Pay ৳310 advance' }).click();
       await page.getByText('Something in your cart is out of stock.').waitFor();
