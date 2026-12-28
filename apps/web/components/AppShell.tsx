@@ -12,7 +12,6 @@ import {
   LayoutDashboard,
   LayoutGrid,
   LogOut,
-  ShoppingBag,
   Siren,
   Stethoscope,
   User,
@@ -237,16 +236,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       icon: <UserPlus className="h-6 w-6" aria-hidden="true" />,
     },
   ];
-  // The home page sends visitors straight to the shop; login stays in its menu and footer
-  const landingVisitorItems = [
-    home,
-    services,
-    {
-      id: 'shop',
-      label: t('common:orderNow'),
-      icon: <ShoppingBag className="h-6 w-6" aria-hidden="true" />,
-    },
-  ];
   // Empty places, so the bar does not show the wrong buttons before the session is known
   const waitingItems = [
     home,
@@ -288,9 +277,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const barItems = isLoading
     ? waitingItems
     : !isAuthenticated
-      ? menu === 'landing'
-        ? landingVisitorItems
-        : visitorItems
+      ? visitorItems
       : menu === 'landing'
         ? landingMemberItems
         : menu === 'dashboard'

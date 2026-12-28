@@ -240,10 +240,15 @@ describe('Login', { concurrency: 4 }, () => {
 
   test('a visitor orders from the home page without an account', async () => {
     const page = await openPage(browser, '/en', {}, 1280);
-    await page.locator('header').getByRole('link', { name: 'Order now' }).waitFor();
-    assert.equal(await page.locator('header').getByRole('link', { name: /Sign (In|Up)/ }).count(), 0);
-    await page.getByRole('link', { name: 'Order now' }).last().click();
-    await page.waitForURL(`${BASE_URL}/en/shop`);
+    const header = page.locator('header');
+    await header.getByRole('link', { name: 'Sign In' }).waitFor();
+    await header.getByRole('link', { name: 'Sign Up' }).waitFor();
+    assert.equal(await header.getByRole('link', { name: 'Get the app' }).count(), 0);
+    for (const link of [header.getByRole('link', { name: 'Pet Shop' }), page.getByRole('link', { name: 'Order now' })]) {
+      await link.click();
+      await page.waitForURL(`${BASE_URL}/en/shop`);
+      await page.goto('/en');
+    }
   });
 
   test('the Bangla page names every role and fits a small phone', async () => {
