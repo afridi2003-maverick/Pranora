@@ -1372,6 +1372,9 @@ export interface Database {
           total: number;
           payment_method: 'cash' | 'bkash' | 'nagad' | 'rocket' | 'card';
           payment_status: 'pending' | 'paid' | 'failed' | 'refunded';
+          advance_amount: number;
+          advance_paid_at: string | null;
+          guest_email: string | null;
           notes: string | null;
           created_at: string;
           updated_at: string;
@@ -1782,8 +1785,9 @@ export interface Database {
           distance_m: number;
         }[];
       };
-      create_guest_shop_order: {
+      create_verified_guest_order: {
         Args: {
+          p_email: string;
           p_provider_id: string;
           p_shipping_address: string;
           p_phone: string;
@@ -1792,6 +1796,14 @@ export interface Database {
           p_client_ref: string;
           p_notes?: string | null;
         };
+      init_order_advance_payment: {
+        Args: { p_order_id: string; p_method?: 'cash' | 'bkash' | 'nagad' | 'rocket' | 'card' };
+        Returns: { paymentId: string; orderId: string; transactionId: string; amount: number; currency: string };
+      };
+      init_guest_order_advance_payment: {
+        Args: { p_order_id: string; p_client_ref: string; p_method?: 'cash' | 'bkash' | 'nagad' | 'rocket' | 'card' };
+        Returns: { paymentId: string; orderId: string; transactionId: string; amount: number; currency: string };
+      };
         Returns: {
           success: boolean;
           order_id: string;
