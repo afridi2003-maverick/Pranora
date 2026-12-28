@@ -1,6 +1,6 @@
 /** Columns nobody needs to see to understand what an admin changed. */
 const PRIVATE_KEY =
-  /phone|address|email|location|account_details|token|otp|password|license|raw_response|card_|bank_|medical|diagnos|problem_note/i;
+  /phone|whatsapp|address|email|location|(?:^|_)(?:lat|lng)$|account_details|token|otp|password|licen[cs]e|raw_response|card_|bank_|medical|diagnos|problem_note/i;
 
 /** A copy of an audit entry's data with personal details hidden, at any depth. */
 export function hidePersonalData(value: unknown): unknown {

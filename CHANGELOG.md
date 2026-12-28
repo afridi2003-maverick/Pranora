@@ -283,3 +283,10 @@ All bug fixes from [bug_report_by_Brehat.md](./bug_report_by_Brehat.md) are trac
 - What I changed: Dashboards ask for the missing number once, the login message says what to do, and a failed lookup is reported as a server error.
 - How I verified: `tests/browser/phone-login.test.ts`, with invented accounts. Not checked against the live database.
 - Date: 2026-12-28
+
+### Hide the exact rescue place in the audit log
+- Files changed: `apps/web/lib/adminAudit.ts`
+- What was wrong: The log hid `location` but not the newer `lat` and `lng` columns, nor `whatsapp` and `licence_number`, so admins reading the log saw the exact place of a rescue.
+- What I changed: These columns are hidden too. The entries in the database stay as they are.
+- How I verified: `apps/web/lib/__tests__/admin-audit.test.ts`, which failed before the change.
+- Date: 2026-12-28
