@@ -10,7 +10,13 @@ import { useLiveData } from '../../../hooks/useLiveData';
 import { LoadGate } from '../../../components/LoadGate';
 import { PageHeading, useWorkRole } from '../../../components/dashboard';
 import { demoWork } from '../../../lib/demoWork';
-import { getProducts, getShopNames, createShopOrder, type ShopName } from '@pranora/api';
+import {
+  createGuestShopOrder,
+  createShopOrder,
+  getProducts,
+  getShopNames,
+  type ShopName,
+} from '@pranora/api';
 import type { Product, CreateShopOrderInput } from '@pranora/validation';
 
 interface Catalog {
@@ -48,7 +54,7 @@ export default function ShopCatalogPage() {
   );
 
   const handlePlaceOrder = async (orderInput: CreateShopOrderInput) => {
-    if (needsSignIn) throw new Error(t('common:signInNotice.message'));
+    if (needsSignIn) return createGuestShopOrder(orderInput);
     return createShopOrder(isLive ? supabase : null, orderInput);
   };
 

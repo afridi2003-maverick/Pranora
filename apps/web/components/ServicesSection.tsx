@@ -3,6 +3,7 @@
 import React, { useRef } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
+import { isPublicPath } from '@pranora/api';
 import { SERVICE_INFO, formatNumber, useLocale } from '@pranora/i18n';
 import { useSession } from '../hooks/useSession';
 import { BiText } from './BiText';
@@ -299,7 +300,7 @@ export const SERVICE_GROUPS: ServiceGroup[] = [
 ];
 
 export function ServicesSection() {
-  const { locale, isBangla } = useLocale();
+  const { t, locale, isBangla } = useLocale();
   const { isAuthenticated } = useSession();
   const listRef = useRef<HTMLDivElement>(null);
   useServiceStack(listRef);
@@ -488,7 +489,19 @@ export function ServicesSection() {
                     })}
                   </ul>
                   <div className="relative z-10">
-                    <JoinButtons next={`/${locale}${group.primaryHref}`} />
+                    {isPublicPath(group.primaryHref) ? (
+                      <div className="space-y-3">
+                        <p className="text-sm text-content-secondary">{t('services:shop.guest.noAccount')}</p>
+                        <Link
+                          href={`/${locale}${group.primaryHref}`}
+                          className="inline-flex min-h-[48px] items-center rounded-full bg-btn-primary px-5 text-sm font-semibold text-btn-primary-text transition-opacity hover:opacity-90"
+                        >
+                          {t('services:shop.guest.open')}
+                        </Link>
+                      </div>
+                    ) : (
+                      <JoinButtons next={`/${locale}${group.primaryHref}`} />
+                    )}
                   </div>
                 </>
               )}

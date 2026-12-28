@@ -235,7 +235,7 @@ export function ProductList({ products, shops, onPlaceOrder, focusProviderId, fo
 
       {/* Floating Cart Trigger Pill */}
       {totalCartCount > 0 && (
-        <div className="fixed bottom-6 right-6 z-40 animate-bounce-short">
+        <div className="fixed bottom-24 left-4 z-40 md:bottom-6 md:left-auto md:right-6">
           <button
             type="button"
             onClick={() => setIsCartOpen(true)}

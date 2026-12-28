@@ -1,9 +1,13 @@
 'use client';
 
 import React, { useRef, useState } from 'react';
+import Link from 'next/link';
+import { GUEST_ORDER_MESSAGES, GuestOrderError } from '@pranora/api';
 import { formatCurrency, formatNumber, useLocale } from '@pranora/i18n';
 import { Modal, Button, Input, Textarea, CheckCircle2, Smartphone, Truck, Wallet } from '@pranora/ui';
 import { useOnlinePayment } from '../../hooks/useOnlinePayment';
+import { useSession } from '../../hooks/useSession';
+import { loginHref } from '../../lib/auth-redirect';
 import { bdPhoneRegex, normalizeBdPhoneInput, type CartItem, type CreateShopOrderInput } from '@pranora/validation';
 
 interface CheckoutModalProps {
@@ -36,7 +40,10 @@ export function CheckoutModal({
   const [deliveryArea, setDeliveryArea] = useState<'dhaka' | 'outside'>('dhaka');
   const [paymentMethod, setPaymentMethod] = useState<'cash' | 'card'>('cash');
   const [notes, setNotes] = useState('');
-  const { available: canPayOnline, pay } = useOnlinePayment();
+  const { needsSignIn: isGuest } = useSession();
+  const { available, pay } = useOnlinePayment();
+  // Online payment belongs to an account
+  const canPayOnline = available && !isGuest;
   // The same number is sent when an order is retried, so it cannot be placed twice.
   // Another shop means another order, which needs its own number.
   const orderRef = useRef<{ id: string; shop: string } | null>(null);
@@ -61,6 +68,12 @@ export function CheckoutModal({
 
     if (items.length === 0) {
       setErrorMsg(isBangla ? 'আপনার কার্ট খালি। আগে পণ্য যোগ করুন।' : 'Your cart is empty. Please add items first.');
+      return;
+    }
+
+    // A guest has no profile, so the shop knows the name only from here
+    if (isGuest && !customerName.trim()) {
+      setErrorMsg(t('services:shop.guest.nameNeeded'));
       return;
     }
 
@@ -96,7 +109,7 @@ export function CheckoutModal({
           product_id: it.product.id,
           quantity: it.quantity,
         })),
-        payment_method: paymentMethod,
+        payment_method: isGuest ? 'cash' : paymentMethod,
         delivery_fee: deliveryFee,
         notes: combinedNotes || undefined,
         client_ref: orderRef.current.id,
@@ -116,6 +129,10 @@ export function CheckoutModal({
         }
       }
     } catch (err) {
+      if (err instanceof GuestOrderError) {
+        setErrorMsg(t(GUEST_ORDER_MESSAGES[err.code]));
+        return;
+      }
       console.error('Order failed', err);
       const outOfStock = err instanceof Error && /insufficient stock|not available/i.test(err.message);
       setErrorMsg(t(outOfStock ? 'services:shop.outOfStockNow' : 'services:shop.orderFailed'));
@@ -187,6 +204,10 @@ export function CheckoutModal({
             </div>
           </div>
 
+          {isGuest && (
+            <p className="text-base text-content-primary">{t('services:shop.guest.keepCode')}</p>
+          )}
+
           {payNotice && (
             <p role="alert" className="text-sm text-danger">
               {payNotice}
@@ -205,6 +226,18 @@ export function CheckoutModal({
             </div>
           )}
 
+          {isGuest && (
+            <div className="rounded-xl bg-app-tinted px-3 pt-3 text-base text-content-primary">
+              <p>{t('services:shop.guest.note')}</p>
+              <Link
+                href={loginHref(locale, `/${locale}/shop`)}
+                className="inline-flex min-h-[48px] items-center font-semibold text-accent underline"
+              >
+                {t('services:shop.guest.login')}
+              </Link>
+            </div>
+          )}
+
           {/* Contact Details */}
           <div className="space-y-3">
             <h4 className="text-sm font-bold uppercase tracking-wider text-content-secondary">
@@ -214,8 +247,10 @@ export function CheckoutModal({
               <div>
                 <label htmlFor="checkout-modal-1" className="text-sm font-medium text-content-primary block mb-1">
                   {isBangla ? 'আপনার নাম' : 'Full Name'}
+                  {isGuest && ' *'}
                 </label>
                 <Input id="checkout-modal-1"
+                  required={isGuest}
                   value={customerName}
                   onChange={(e) => setCustomerName(e.target.value)}
                   placeholder={isBangla ? 'উদা: মাহির আহমেদ' : 'e.g. Mahir Ahmed'}
