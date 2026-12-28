@@ -96,6 +96,12 @@ export function dhakaDay(daysAhead = 0, now: Date = new Date()): string {
   return new Date(now.getTime() + 6 * 3_600_000 + daysAhead * 86_400_000).toISOString().slice(0, 10);
 }
 
+/** Days on the calendar in Dhaka until a moment: 0 is today, 1 is tomorrow, below 0 is past. */
+export function dhakaDaysUntil(moment: Date | string, now: Date = new Date()): number {
+  const day = (date: Date) => Date.parse(dhakaDay(0, date));
+  return (day(new Date(moment)) - day(now)) / 86_400_000;
+}
+
 /** The server runs in UTC and visitors can be abroad, but every visit happens in Bangladesh. */
 const DHAKA = 'Asia/Dhaka';
 

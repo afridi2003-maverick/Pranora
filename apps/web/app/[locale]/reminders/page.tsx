@@ -9,7 +9,7 @@
  */
 
 import React, { useState } from 'react';
-import { formatDateTime, formatNumber, useLocale, type Locale } from '@pranora/i18n';
+import { dhakaDaysUntil, formatDateTime, formatNumber, useLocale, type Locale } from '@pranora/i18n';
 import {
   Bell,
   Bug,
@@ -112,12 +112,6 @@ const TYPE_ICONS: Record<ReminderType, LucideIcon> = {
   checkup: Stethoscope,
   custom: Bell,
 };
-
-// ── Helpers ───────────────────────────────────────────────────────────────────
-
-function daysUntil(iso: string): number {
-  return Math.ceil((new Date(iso).getTime() - Date.now()) / (1000 * 60 * 60 * 24));
-}
 
 // ── Add Reminder Modal ────────────────────────────────────────────────────────
 
@@ -304,7 +298,7 @@ interface ReminderCardProps {
 }
 
 function ReminderCard({ reminder, petName, locale, t, onDone, onDelete }: ReminderCardProps) {
-  const days = daysUntil(reminder.remindAt);
+  const days = dhakaDaysUntil(reminder.remindAt);
   const urgent = days <= 1;
   const when =
     days === 0

@@ -332,3 +332,10 @@ All bug fixes from [bug_report_by_Brehat.md](./bug_report_by_Brehat.md) are trac
 - What I changed: A month counts once its day has come, by the calendar in Dhaka.
 - How I verified: `tests/e2e/pet-age.e2e.test.ts`
 - Date: 2026-12-28
+
+### Say today and tomorrow by the calendar in reminders
+- Files changed: `packages/i18n/src/formatters.ts` and the reminder screens of the web and the app
+- What was wrong: Started days were counted, so a reminder for tonight said "Tomorrow", and on the web one from last night said "Today".
+- What I changed: Days on the calendar in Dhaka are counted.
+- How I verified: `tests/e2e/reminder-days.e2e.test.ts`
+- Date: 2026-12-28
