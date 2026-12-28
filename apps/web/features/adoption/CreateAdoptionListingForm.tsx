@@ -26,6 +26,8 @@ interface CreateAdoptionListingFormProps {
   onCancel?: () => void;
 }
 
+const MAX_PHOTOS = 10;
+
 export function CreateAdoptionListingForm({
   isApprovedLister = true,
   userRole = 'shelter',
@@ -52,6 +54,9 @@ export function CreateAdoptionListingForm({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [statusMessage, setStatusMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
+  /** What was filled in for the last pet, so choosing another one can replace it. */
+  const [suggested, setSuggested] = useState({ bn: '', en: '' });
+
   // Auto-populate when a pet profile is picked
   const handleSelectPet = (pet: EligiblePetItem) => {
     if (pet.has_active_listing) return;
@@ -60,21 +65,23 @@ export function CreateAdoptionListingForm({
     setSpecies(pet.species);
     setGender(pet.gender);
     setAgeMonths(pet.age_months ?? '');
+    // Not known from the profile, and it must not carry over from the last pet
+    setIsVaccinated(false);
     setIsNeutered(pet.is_neutered ?? false);
 
-    if (pet.photo_url) {
-      setPhotos((prev) => (prev.includes(pet.photo_url!) ? prev : [pet.photo_url!, ...prev]));
-    }
+    const lastPhoto = pets.find((p) => p.id === selectedPetId)?.photo_url;
+    setPhotos((prev) => {
+      const own = prev.filter((src) => src !== lastPhoto && src !== pet.photo_url);
+      return pet.photo_url && own.length < MAX_PHOTOS ? [pet.photo_url, ...own] : own;
+    });
 
-    const speciesBn = pet.species === 'dog' ? 'কুকুর' : pet.species === 'cat' ? 'বিড়াল' : 'প্রাণী';
-    const speciesEn = pet.species.charAt(0).toUpperCase() + pet.species.slice(1);
-
-    if (!titleBn) {
-      setTitleBn(`${pet.name} - চমৎকার ${speciesBn} দত্তকের জন্য প্রস্তুত`);
-    }
-    if (!titleEn) {
-      setTitleEn(`${pet.name} - Loving ${speciesEn} looking for a forever home`);
-    }
+    const next = {
+      bn: `${pet.name} নতুন ঘর খুঁজছে`,
+      en: `${pet.name} is looking for a home`,
+    };
+    if (!titleBn || titleBn === suggested.bn) setTitleBn(next.bn);
+    if (!titleEn || titleEn === suggested.en) setTitleEn(next.en);
+    setSuggested(next);
   };
 
   // Canvas-based on-device EXIF stripper for privacy
