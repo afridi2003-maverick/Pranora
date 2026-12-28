@@ -67,9 +67,12 @@ export default function MobileLoginScreen() {
     >
       <Txt bold>{t('auth:login.roleLabel')}</Txt>
       <Choices
-        options={SIGNIN_ROLES.map((id) => ({ id, label: t(`dash-core:roles.${id}`) }))}
-        value={role ? [role] : []}
-        onChange={(id) => setRole((prev) => (prev === id ? null : id))}
+        options={[
+          { id: 'last' as const, label: t('auth:login.roleLast') },
+          ...SIGNIN_ROLES.map((id) => ({ id, label: t(`dash-core:roles.${id}`) })),
+        ]}
+        value={role ?? 'last'}
+        onChange={(id) => setRole(id === 'last' ? null : id)}
       />
       <Txt size={13} tone="textSecondary">
         {t('auth:login.roleHint')}
