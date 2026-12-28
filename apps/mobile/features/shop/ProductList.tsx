@@ -4,10 +4,12 @@ import type { ShopName } from '@pranora/api';
 import { formatCurrency, formatNumber, pickLocale, useLocale } from '@pranora/i18n';
 import {
   ProductCategorySchema,
+  SHOP_ANIMALS,
   type CartItem,
   type CreateShopOrderInput,
   type Product,
   type ProductCategory,
+  type ShopAnimal,
 } from '@pranora/validation';
 import { AppBottomSheet, AppButton, AppStateView, AppTextField } from '../../components/ui';
 import { useTheme } from '../../theme/ThemeProvider';
@@ -60,6 +62,7 @@ export function ProductList({
 
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState<ProductCategory | null>(null);
+  const [animal, setAnimal] = useState<ShopAnimal | null>(null);
   const [isFocused, setIsFocused] = useState(true);
 
   const [quantities, setQuantities] = useState<Record<string, number>>({});
@@ -91,6 +94,7 @@ export function ProductList({
   const visible = products.filter(
     (product) =>
       (!focusHasProducts || product.provider_id === focusId) &&
+      (!animal || product.species.includes(animal)) &&
       (!category || product.category === category) &&
       [product.name_bn, product.name_en, product.description_bn, product.description_en].some((text) =>
         (text ?? '').toLowerCase().includes(query)
@@ -173,6 +177,17 @@ export function ProductList({
               </View>
             )}
             <AppTextField label={t('services:shop.search')} value={search} onChangeText={setSearch} />
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing.sm }}>
+              <ChoiceChip label={t('services:shop.allAnimals')} isSelected={!animal} onPress={() => setAnimal(null)} />
+              {SHOP_ANIMALS.map((key) => (
+                <ChoiceChip
+                  key={key}
+                  label={t(`pets:species.${key}`)}
+                  isSelected={animal === key}
+                  onPress={() => setAnimal(key)}
+                />
+              ))}
+            </ScrollView>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing.sm }}>
               <ChoiceChip label={t('services:shop.category.all')} isSelected={!category} onPress={() => setCategory(null)} />
               {ProductCategorySchema.options.map((key) => (
