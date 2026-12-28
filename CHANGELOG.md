@@ -395,3 +395,10 @@ All bug fixes from [bug_report_by_Brehat.md](./bug_report_by_Brehat.md) are trac
 - What I changed: A My adoption listings page shows what the person has listed. A draft can be published, and a draft or an open listing can be withdrawn. The existing database rules decide whose listing it is.
 - How I verified: `tests/browser/adoption.test.ts`. The app has no such page yet.
 - Date: 2026-12-28
+
+### Fix adoption and lost and found screens
+- Files changed: the adoption and rescue screens of the web app, the lost and found board of the app, `packages/api/src/adoption/`
+- What was wrong: Refresh did nothing for a report opened from a link. View Listing opened only the list. A listing form kept the title and photo of the pet chosen before. An animal of unknown age counted as a baby. People could withdraw an application with one click, and were not told why they could not apply.
+- What I changed: Each problem is fixed in its own commit. The filters, texts and photo limits now match what the database accepts.
+- How I verified: `tests/browser/adoption.test.ts`, `apps/web/lib/__tests__/age-group.test.ts` and `packages/api/src/adoption/__tests__/age.test.ts`. The app was not run on a phone.
+- Date: 2026-12-28
