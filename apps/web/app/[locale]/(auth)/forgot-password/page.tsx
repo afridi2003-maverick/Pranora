@@ -6,6 +6,7 @@ import { useLocale } from '@pranora/i18n';
 import { Button, Card, Input } from '@pranora/ui';
 import { createAuthApi } from '@pranora/api';
 import { forgotPasswordSchema } from '@pranora/validation';
+import { HomeLink } from '../../../../features/auth/HomeLink';
 
 export default function ForgotPasswordPage() {
   const { t, locale } = useLocale();
@@ -38,60 +39,63 @@ export default function ForgotPasswordPage() {
 
   return (
     <main className="min-h-screen flex items-center justify-center px-4 py-12 bg-app-bg">
-      <Card className="w-full max-w-md p-6 sm:p-8 space-y-6 border border-stroke-subtle bg-app-card">
-        <div className="text-center space-y-2">
-          <h1 className="text-2xl font-bold text-content-primary">
-            {t('auth:forgot.title')}
-          </h1>
-          <p className="text-sm text-content-secondary">
-            {t('auth:forgot.subtitle')}
-          </p>
-        </div>
-
-        {sent ? (
-          <div className="rounded-xl border border-accent/40 bg-app-tinted p-4 text-center space-y-3">
-            <p className="text-sm font-medium text-content-primary">
-              {t('auth:forgot.sent')}
+      <div className="w-full max-w-md space-y-5">
+        <HomeLink />
+        <Card className="p-6 sm:p-8 space-y-6 border border-stroke-subtle bg-app-card">
+          <div className="text-center space-y-2">
+            <h1 className="text-2xl font-bold text-content-primary">
+              {t('auth:forgot.title')}
+            </h1>
+            <p className="text-sm text-content-secondary">
+              {t('auth:forgot.subtitle')}
             </p>
-            <Link href={`/${locale}/login`} className="inline-block text-sm font-semibold text-accent hover:underline">
-              {t('auth:forgot.back')}
-            </Link>
           </div>
-        ) : (
-          <form onSubmit={handleSubmit} noValidate className="space-y-4">
-            <Input
-              id="forgot-identifier"
-              label={t('auth:login.identifierLabel')}
-              type="text"
-              autoComplete="username"
-              autoCapitalize="none"
-              value={identifier}
-              onChange={(e) => {
-                setIdentifier(e.target.value);
-                setErrorMsg(null);
-              }}
-              placeholder={t('auth:login.identifierPlaceholder')}
-              required
-            />
 
-            {errorMsg && (
-              <div className="rounded-lg bg-danger-soft border border-danger-line p-3 text-sm text-danger" role="alert">
-                {errorMsg}
-              </div>
-            )}
-
-            <Button type="submit" variant="primary" disabled={isLoading} className="w-full">
-              {isLoading ? t('auth:forgot.submitting') : t('auth:forgot.submit')}
-            </Button>
-
-            <div className="text-center text-xs text-content-secondary pt-2">
-              <Link href={`/${locale}/login`} className="text-accent font-semibold hover:underline">
+          {sent ? (
+            <div className="rounded-xl border border-accent/40 bg-app-tinted p-4 text-center space-y-3">
+              <p className="text-sm font-medium text-content-primary">
+                {t('auth:forgot.sent')}
+              </p>
+              <Link href={`/${locale}/login`} className="inline-block text-sm font-semibold text-accent hover:underline">
                 {t('auth:forgot.back')}
               </Link>
             </div>
-          </form>
-        )}
-      </Card>
+          ) : (
+            <form onSubmit={handleSubmit} noValidate className="space-y-4">
+              <Input
+                id="forgot-identifier"
+                label={t('auth:login.identifierLabel')}
+                type="text"
+                autoComplete="username"
+                autoCapitalize="none"
+                value={identifier}
+                onChange={(e) => {
+                  setIdentifier(e.target.value);
+                  setErrorMsg(null);
+                }}
+                placeholder={t('auth:login.identifierPlaceholder')}
+                required
+              />
+
+              {errorMsg && (
+                <div className="rounded-lg bg-danger-soft border border-danger-line p-3 text-sm text-danger" role="alert">
+                  {errorMsg}
+                </div>
+              )}
+
+              <Button type="submit" variant="primary" disabled={isLoading} className="w-full">
+                {isLoading ? t('auth:forgot.submitting') : t('auth:forgot.submit')}
+              </Button>
+
+              <div className="text-center text-xs text-content-secondary pt-2">
+                <Link href={`/${locale}/login`} className="text-accent font-semibold hover:underline">
+                  {t('auth:forgot.back')}
+                </Link>
+              </div>
+            </form>
+          )}
+        </Card>
+      </div>
     </main>
   );
 }

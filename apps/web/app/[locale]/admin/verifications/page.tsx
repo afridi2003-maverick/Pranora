@@ -10,10 +10,10 @@ import React, { useState } from 'react';
 import { formatNumber, formatRelativeDate, useLocale, type Locale } from '@pranora/i18n';
 import { Button, Card, Chip, FileText, Modal, Textarea, User } from '@pranora/ui';
 import {
+  getDocumentLink,
+  isStoredDocument,
   listPendingProviders,
   listPendingRoleRequests,
-  verifyProviderDocument,
-  verifyRoleRequest,
   type VerifiableRole,
   type PendingRoleRequest,
   type ProviderPendingDoc,
@@ -127,6 +127,7 @@ interface RoleCardProps {
 }
 
 function RoleRequestCard({ req, locale, onAction }: RoleCardProps) {
+  const { t } = useLocale();
   const isBn = locale === 'bn';
   const name = req.full_name;
   const roleLabelBn: Record<VerifiableRole, string> = {
@@ -166,6 +167,11 @@ function RoleRequestCard({ req, locale, onAction }: RoleCardProps) {
             <Chip label={roleLabel} variant="status" statusType="pending" />
           </div>
           {req.phone && <p className="text-sm text-content-secondary mb-1">{req.phone}</p>}
+          <p className="mb-1 break-words text-base text-content-primary">
+            {req.licence_number
+              ? t('dash-admin:verify.number', { number: req.licence_number })
+              : t('dash-admin:verify.noNumber')}
+          </p>
           <p className="text-sm text-content-secondary">
             {isBn ? 'আবেদন:' : 'Requested:'} {formatRelativeDate(req.created_at, locale)}
           </p>
@@ -196,6 +202,29 @@ interface ProviderDocCardProps {
 
 function ProviderDocCard({ doc, locale, onAction }: ProviderDocCardProps) {
   const { t } = useLocale();
+  const { supabase, isLive } = useSession();
+  const { showToast } = useToast();
+  const [opening, setOpening] = useState(false);
+  const hasFile = isLive && isStoredDocument(doc.file_path);
+
+  async function openFile() {
+    // Opened before the wait, or the browser would block it as a pop-up.
+    const tab = window.open('', '_blank');
+    if (tab) tab.opener = null;
+    setOpening(true);
+    try {
+      const link = await getDocumentLink(supabase, doc.file_path);
+      if (tab) tab.location.replace(link);
+      else window.location.assign(link);
+    } catch (err) {
+      console.error('Document was not opened', err);
+      tab?.close();
+      showToast({ type: 'warning', message: t('dash-admin:documents.openFailed') });
+    } finally {
+      setOpening(false);
+    }
+  }
+
   const isBn = locale === 'bn';
   const provName = isBn
     ? (doc.provider_name_bn ?? doc.provider_name_en)
@@ -231,18 +260,20 @@ function ProviderDocCard({ doc, locale, onAction }: ProviderDocCardProps) {
             {isBn ? 'জমা দেওয়া হয়েছে:' : 'Submitted:'}{' '}
             {formatRelativeDate(doc.created_at, locale)}
           </p>
-          {/* No storage bucket holds these files yet, so there is nothing a link could open. */}
           <Button
             variant="secondary"
             size="sm"
-            disabled
-            aria-describedby={`doc-${doc.id}-unavailable`}
+            disabled={!hasFile || opening}
+            onClick={() => void openFile()}
+            aria-describedby={hasFile ? undefined : `doc-${doc.id}-unavailable`}
           >
-            {isBn ? 'ডকুমেন্ট দেখুন' : 'View Document'}
+            {t('dash-admin:documents.view')}
           </Button>
-          <p id={`doc-${doc.id}-unavailable`} className="mt-1 text-sm text-warning">
-            {t('dash-admin:documents.unavailable')}
-          </p>
+          {!hasFile && (
+            <p id={`doc-${doc.id}-unavailable`} className="mt-1 text-sm text-warning">
+              {t('dash-admin:documents.unavailable')}
+            </p>
+          )}
         </div>
 
         <div className="flex w-full flex-wrap gap-2 sm:w-auto">
@@ -272,9 +303,9 @@ const ROLE_FILTERS: Array<{ key: VerifiableRole | 'all'; labelBn: string; labelE
 ];
 
 export default function AdminVerificationsPage() {
-  const { locale } = useLocale();
+  const { t, locale } = useLocale();
   const isBn = locale === 'bn';
-  const { supabase, user, isLive } = useSession();
+  const { authFetch, user, isLive } = useSession();
 
   const [activeTab, setActiveTab] = useState<'roles' | 'providers'>('roles');
   const [roleFilter, setRoleFilter] = useState<VerifiableRole | 'all'>('all');
@@ -318,20 +349,23 @@ export default function AdminVerificationsPage() {
     setModalOpen(true);
   }
 
+  /** Goes through our server, which may also send the notice with the reason. */
+  async function decide(target: Record<string, string>) {
+    if (!isLive) return;
+    const res = await authFetch('/api/admin/verifications', {
+      method: 'POST',
+      body: JSON.stringify({ ...target, action: pendingAction?.action }),
+    });
+    if (!res.ok) throw new Error(res.status === 409 ? 'vet_number_taken' : 'failed');
+  }
+
   async function handleConfirm(note: string) {
     if (!pendingAction || !user) return;
     setActionLoading(true);
     try {
       if (pendingAction.type === 'role') {
         const req = pendingAction.target as PendingRoleRequest;
-        if (isLive)
-          await verifyRoleRequest(supabase, {
-            userId: req.user_id,
-            role: req.role,
-            action: pendingAction.action,
-            adminId: user.id,
-            note: note || undefined,
-          });
+        await decide({ userId: req.user_id, role: req.role, note });
         const others = roleRequests.filter(
           (r) => !(r.user_id === req.user_id && r.role === req.role)
         );
@@ -339,13 +373,7 @@ export default function AdminVerificationsPage() {
         setQueues((prev) => ({ ...prev, roleRequests: others }));
       } else {
         const doc = pendingAction.target as ProviderPendingDoc;
-        if (isLive)
-          await verifyProviderDocument(supabase, {
-            documentId: doc.id,
-            action: pendingAction.action,
-            adminId: user.id,
-            note: note || undefined,
-          });
+        await decide({ documentId: doc.id, note });
         const others = providerDocs.filter((d) => d.id !== doc.id);
         if (!isLive) demoState().verifications.providerDocs = others;
         setQueues((prev) => ({ ...prev, providerDocs: others }));
@@ -363,9 +391,11 @@ export default function AdminVerificationsPage() {
       );
       setModalOpen(false);
       setPendingAction(null);
-    } catch {
+    } catch (err) {
       showToast(
-        isBn ? 'কার্যক্রম সম্পন্ন হয়নি। পুনরায় চেষ্টা করুন।' : 'Action failed. Please try again.',
+        err instanceof Error && err.message === 'vet_number_taken'
+          ? t('dash-admin:verify.numberTaken')
+          : isBn ? 'কার্যক্রম সম্পন্ন হয়নি। পুনরায় চেষ্টা করুন।' : 'Action failed. Please try again.',
         'error'
       );
     } finally {

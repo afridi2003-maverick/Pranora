@@ -89,12 +89,39 @@ export function formatNumber(
 // ─── Dates ───────────────────────────────────────────────────────────────────
 
 /**
+ * Today in Dhaka as YYYY-MM-DD, or a day after it. The device clock and UTC can both be on another
+ * day. Dhaka is always 6 hours ahead of UTC.
+ */
+export function dhakaDay(daysAhead = 0, now: Date = new Date()): string {
+  return new Date(now.getTime() + 6 * 3_600_000 + daysAhead * 86_400_000).toISOString().slice(0, 10);
+}
+
+/** Days on the calendar in Dhaka until a moment: 0 is today, 1 is tomorrow, below 0 is past. */
+export function dhakaDaysUntil(moment: Date | string, now: Date = new Date()): number {
+  const day = (date: Date) => Date.parse(dhakaDay(0, date));
+  return (day(new Date(moment)) - day(now)) / 86_400_000;
+}
+
+/** Reads a typed "2026-12-25T18:30" as Dhaka time, also in Bangla digits. Null when there is no such moment. */
+export function readDhakaTime(text: string): Date | null {
+  const [, day, hour = '', minute] = /^(\d{4}-\d{2}-\d{2})T(\d{1,2}):(\d{2})$/.exec(toAsciiDigits(text)) ?? [];
+  if (!day || Number(hour) > 23) return null;
+  const moment = new Date(`${day}T${hour.padStart(2, '0')}:${minute}:00+06:00`);
+  // Some engines move 31 February to March instead of refusing it
+  return !Number.isNaN(moment.getTime()) && dhakaDay(0, moment) === day ? moment : null;
+}
+
+/** The server runs in UTC and visitors can be abroad, but every visit happens in Bangladesh. */
+const DHAKA = 'Asia/Dhaka';
+
+/**
  * Format a date in medium style: "১৬ নভেম্বর ২০২৬" / "Nov 16, 2026".
  */
 export function formatDate(date: Date | string, locale: Locale = 'bn'): string {
   const d = typeof date === 'string' ? new Date(date) : date;
   return new Intl.DateTimeFormat(locale === 'bn' ? 'bn-BD' : 'en-US', {
     dateStyle: 'medium',
+    timeZone: DHAKA,
   }).format(d);
 }
 
@@ -105,6 +132,7 @@ export function formatShortDate(date: Date | string, locale: Locale = 'bn'): str
   const d = typeof date === 'string' ? new Date(date) : date;
   return new Intl.DateTimeFormat(locale === 'bn' ? 'bn-BD' : 'en-US', {
     dateStyle: 'short',
+    timeZone: DHAKA,
   }).format(d);
 }
 
@@ -115,6 +143,7 @@ export function formatTime(date: Date | string, locale: Locale = 'bn'): string {
   const d = typeof date === 'string' ? new Date(date) : date;
   return new Intl.DateTimeFormat(locale === 'bn' ? 'bn-BD' : 'en-US', {
     timeStyle: 'short',
+    timeZone: DHAKA,
   }).format(d);
 }
 
@@ -126,6 +155,7 @@ export function formatDateTime(date: Date | string, locale: Locale = 'bn'): stri
   return new Intl.DateTimeFormat(locale === 'bn' ? 'bn-BD' : 'en-US', {
     dateStyle: 'medium',
     timeStyle: 'short',
+    timeZone: DHAKA,
   }).format(d);
 }
 
@@ -147,41 +177,6 @@ export function formatRelativeDate(date: Date | string, locale: Locale = 'bn'): 
   if (diffSec < 2592000) return rtf.format(-Math.floor(diffSec / 86400), 'day');
   if (diffSec < 31536000) return rtf.format(-Math.floor(diffSec / 2592000), 'month');
   return rtf.format(-Math.floor(diffSec / 31536000), 'year');
-}
-
-// ─── Phone numbers ───────────────────────────────────────────────────────────
-
-/**
- * Format a BD phone number for display.
- * Always shows Western digits (phone numbers are identity — never converted).
- * Normalises +8801XXXXXXXXX → "+880 1XXX-XXXXXX".
- */
-export function formatPhone(phone: string): string {
-  // Remove all non-digits except leading +
-  const stripped = phone.replace(/(?!^\+)\D/g, '');
-  if (stripped.startsWith('+880') && stripped.length === 13) {
-    return `+880 ${stripped.slice(4, 5)}${stripped.slice(5, 8)}-${stripped.slice(8)}`;
-  }
-  if (stripped.startsWith('880') && stripped.length === 12) {
-    return `+880 ${stripped.slice(3, 4)}${stripped.slice(4, 7)}-${stripped.slice(7)}`;
-  }
-  if (stripped.startsWith('01') && stripped.length === 11) {
-    return `+880 ${stripped[2]}${stripped.slice(3, 6)}-${stripped.slice(6)}`;
-  }
-  // Unknown format — return as-is
-  return phone;
-}
-
-/**
- * Normalise a BD phone number to E.164: +8801XXXXXXXXX.
- * Returns null if the number cannot be normalised.
- */
-export function normalisePhone(phone: string): string | null {
-  const stripped = phone.replace(/\D/g, '');
-  if (stripped.startsWith('880') && stripped.length === 12) return `+${stripped}`;
-  if (stripped.startsWith('01') && stripped.length === 11) return `+880${stripped.slice(1)}`;
-  if (stripped.length === 10 && stripped.startsWith('1')) return `+880${stripped}`;
-  return null;
 }
 
 // ─── Duration ────────────────────────────────────────────────────────────────
@@ -212,10 +207,11 @@ export function formatDuration(minutes: number, locale: Locale = 'bn'): string {
  * "৬ মাস", "২ বছর ৩ মাস" / "6 months", "2 years 3 months"
  */
 export function formatPetAge(birthDate: Date | string, locale: Locale = 'bn'): string {
-  const birth = typeof birthDate === 'string' ? new Date(birthDate) : birthDate;
-  const now = new Date();
-  const totalMonths =
-    (now.getFullYear() - birth.getFullYear()) * 12 + (now.getMonth() - birth.getMonth());
+  const born = typeof birthDate === 'string' ? birthDate.slice(0, 10) : dhakaDay(0, birthDate);
+  const [bornYear = 0, bornMonth = 0, bornDay = 0] = born.split('-').map(Number);
+  const [year = 0, month = 0, day = 0] = dhakaDay().split('-').map(Number);
+  // A month counts once its day has come
+  const totalMonths = (year - bornYear) * 12 + (month - bornMonth) - (day < bornDay ? 1 : 0);
 
   if (totalMonths < 1) {
     return locale === 'bn' ? '১ মাসের কম' : 'Less than 1 month';

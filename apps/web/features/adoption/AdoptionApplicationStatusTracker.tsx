@@ -267,7 +267,7 @@ export function AdoptionApplicationStatusTracker({
                 </div>
                 <p className="text-sm leading-relaxed">
                   {isBangla
-                    ? 'আশ্রয়কেন্দ্র বা লিস্টার আপনার আবেদনটি মঞ্জুর করেছেন। পরবর্তী ধাপ হিসেবে দুই-পক্ষীয় সুরক্ষিত হস্তান্তরের (Handover) মাধ্যমে প্রাণীর চূড়ান্ত মালিকানা ও স্বাস্থ্য রেকর্ড নামে স্থানান্তর করা হবে।'
+                    ? 'আশ্রয়কেন্দ্র বা লিস্টার আপনার আবেদনটি মঞ্জুর করেছেন। পরবর্তী ধাপ হিসেবে দুই-পক্ষীয় সুরক্ষিত হস্তান্তরের মাধ্যমে প্রাণীর চূড়ান্ত মালিকানা ও স্বাস্থ্য রেকর্ড নামে স্থানান্তর করা হবে।'
                     : 'The caretaker has approved your application! Next, proceed to the two-sided handover finalize ownership transfer.'}
                 </p>
                 {application.decision_note && (

@@ -74,9 +74,9 @@ export function OwnershipTransferModal({
             setIsSubmitting(false);
 
             if (res.error) {
-              Alert.alert('Error', res.error);
+              Alert.alert(res.error);
             } else {
-              Alert.alert('Success', t('pets:ownership.transferSuccess'));
+              Alert.alert(t('pets:ownership.transferSuccess'));
               setToUserId('');
               setNote('');
               onClose();

@@ -3,192 +3,93 @@
 -- Owner: Afridi | Sprint: S7
 
 begin;
-select plan(11);
+select plan(15);
 
--- ─────────────────────────────────────────────
--- Setup: Test user, provider, service, booking
--- ─────────────────────────────────────────────
-do $$
-declare
-  v_user_id uuid := '11111111-pay2-0000-0000-000000000001';
-  v_provider_id uuid := '22222222-pay2-0000-0000-000000000001';
-  v_service_id uuid := '33333333-pay2-0000-0000-000000000001';
-  v_booking_id uuid := '44444444-pay2-0000-0000-000000000001';
-begin
-  insert into public.profiles (id, full_name, phone, email, locale)
-  values (v_user_id, 'PAY-2 Test Owner', '+8801700000091', 'pay2owner@pranora.test', 'en')
-  on conflict (id) do nothing;
+-- 1 customer, 2 clinic owner, 3 stranger. Their profiles come from the trigger on auth.users
+insert into auth.users (id, email)
+  select ('11111111-0002-0000-0000-00000000000' || n)::uuid, 'pay-0002-' || n || '@pranora.test' from generate_series(1, 3) n;
+insert into public.providers (id, owner_user_id, type, name_en, phone, verification) values
+  ('22222222-0002-0000-0000-000000000001', '11111111-0002-0000-0000-000000000002', 'vet_clinic', 'Payment Test Clinic', '+8801700000092', 'verified');
+insert into public.provider_locations (id, provider_id, name_en, location) values
+  ('66666666-0002-0000-0000-000000000001', '22222222-0002-0000-0000-000000000001', 'Branch', st_setsrid(st_makepoint(90.4, 23.8), 4326));
+insert into public.provider_services (id, location_id, service_id, price) values
+  ('33333333-0002-0000-0000-000000000001', '66666666-0002-0000-0000-000000000001', (select id from public.services where slug = 'clinic_visit'), 500);
+insert into public.bookings (id, code, owner_id, location_id, provider_service_id, type, status, price, payment_method, payment_status)
+  select ('44444444-0002-0000-0000-00000000000' || n)::uuid, 'PRN-PAY20' || n, '11111111-0002-0000-0000-000000000001',
+         '66666666-0002-0000-0000-000000000001', '33333333-0002-0000-0000-000000000001', 'slot', 'pending', 500, 'cash', 'pending'
+  from generate_series(1, 2) n;
+create temp table _made (name text primary key, res jsonb);
+grant all on _made to authenticated, service_role;
 
-  insert into public.providers (id, owner_user_id, type, name_en, name_bn, phone)
-  values (v_provider_id, v_user_id, 'vet_clinic', 'Test Clinic', 'টেস্ট ক্লিনিক', '+8801700000092')
-  on conflict (id) do nothing;
+create function pg_temp.act_as(p_user text, p_role text default 'authenticated') returns void language sql as $$
+  select set_config('request.jwt.claims', json_build_object('sub', p_user, 'role', p_role)::text, true),
+         set_config('request.jwt.claim.sub', p_user, true),
+         set_config('request.jwt.claim.role', p_role, true),
+         set_config('role', p_role, true);
+$$;
 
-  insert into public.provider_services (id, provider_id, name_en, name_bn, price, duration_minutes)
-  values (v_service_id, v_provider_id, 'Consultation', 'পরামর্শ', 500, 30)
-  on conflict (id) do nothing;
-
-  insert into public.bookings (id, owner_id, provider_service_id, type, status, price, payment_method, payment_status)
-  values (v_booking_id, v_user_id, v_service_id, 'slot', 'pending', 500, 'cash', 'pending')
-  on conflict (id) do nothing;
-end $$;
-
--- ─────────────────────────────────────────────
--- Test 1 & 2: Init online payment
--- ─────────────────────────────────────────────
-set local role authenticated;
-set local "request.jwt.claims" to '{"sub":"11111111-pay2-0000-0000-000000000001","role":"authenticated"}';
-
-select lives_ok(
-  $$
-    select public.init_online_payment(
-      '44444444-pay2-0000-0000-000000000001'::uuid,
-      'bkash'::public.payment_method,
-      500.00,
-      'sslcommerz'
-    )
-  $$,
-  'init_online_payment executes successfully for bKash'
-);
-
--- Test 3: Returned session JSON contains transactionId, paymentId, and amount
-do $$
-declare
-  v_res jsonb;
-begin
-  v_res := public.init_online_payment(
-    '44444444-pay2-0000-0000-000000000001'::uuid,
-    'nagad'::public.payment_method,
-    500.00,
-    'sslcommerz'
-  );
-
-  if not (v_res ? 'transactionId' and v_res ? 'paymentId' and (v_res->>'amount')::numeric = 500) then
-    raise exception 'Unexpected response format: %', v_res;
-  end if;
-end $$;
-select ok(true, 'init_online_payment returns valid transactionId and amount');
-
--- Test 4: Record inserted in payments table with status 'pending'
-select is(
-  (select status::text from public.payments where booking_id = '44444444-pay2-0000-0000-000000000001' order by created_at desc limit 1),
-  'pending',
-  'Newly initiated payment has pending status'
-);
-
--- Test 5: Verify & complete payment with valid transaction ID
-do $$
-declare
-  v_tran_id text;
-  v_verify_res jsonb;
-begin
-  select gateway_tran_id into v_tran_id
-  from public.payments
-  where booking_id = '44444444-pay2-0000-0000-000000000001'
-  order by created_at desc limit 1;
-
-  v_verify_res := public.verify_and_complete_payment(
-    v_tran_id,
-    'VAL-SSL-9999',
-    jsonb_build_object('amount', 500, 'currency', 'BDT', 'card_type', 'bKash-MS', 'bank_tran_id', 'BK12345')
-  );
-
-  if not (v_verify_res ? 'success' and (v_verify_res->>'status') = 'paid') then
-    raise exception 'Verification failed: %', v_verify_res;
-  end if;
-end $$;
-select ok(true, 'verify_and_complete_payment marks payment as paid');
-
--- Test 6: Booking status updated to paid and confirmed
-select is(
-  (select payment_status::text from public.bookings where id = '44444444-pay2-0000-0000-000000000001'),
-  'paid',
-  'Associated booking payment_status is updated to paid'
-);
-
-select is(
-  (select status::text from public.bookings where id = '44444444-pay2-0000-0000-000000000001'),
-  'confirmed',
-  'Associated booking status is confirmed after successful online payment'
-);
-
--- Test 7: Double verification is idempotent
-do $$
-declare
-  v_tran_id text;
-  v_idem_res jsonb;
-begin
-  select gateway_tran_id into v_tran_id
-  from public.payments
-  where booking_id = '44444444-pay2-0000-0000-000000000001'
-  order by created_at desc limit 1;
-
-  v_idem_res := public.verify_and_complete_payment(v_tran_id, 'VAL-SSL-9999');
-
-  if not (v_idem_res ? 'success' and (v_idem_res->>'status') = 'paid') then
-    raise exception 'Idempotency check failed: %', v_idem_res;
-  end if;
-end $$;
-select ok(true, 'verify_and_complete_payment is idempotent');
-
--- Test 8: Fail payment
-do $$
-declare
-  v_booking2_id uuid := '55555555-pay2-0000-0000-000000000001';
-  v_init_res jsonb;
-  v_tran2_id text;
-  v_fail_res jsonb;
-begin
-  insert into public.bookings (id, owner_id, provider_service_id, type, status, price, payment_method, payment_status)
-  values (v_booking2_id, '11111111-pay2-0000-0000-000000000001', '33333333-pay2-0000-0000-000000000001', 'slot', 'pending', 500, 'cash', 'pending');
-
-  v_init_res := public.init_online_payment(v_booking2_id, 'card'::public.payment_method, 500.00);
-  v_tran2_id := v_init_res->>'transactionId';
-
-  v_fail_res := public.cancel_or_fail_payment(v_tran2_id, 'Card declined by bank');
-
-  if not (v_fail_res ? 'success' and (v_fail_res->>'status') = 'failed') then
-    raise exception 'Fail payment failed: %', v_fail_res;
-  end if;
-end $$;
-select ok(true, 'cancel_or_fail_payment correctly marks payment as failed');
-
--- Test 9: Anonymous cannot initiate payment
-set local role anon;
-
+-- ---------- The customer starts a payment ----------
+select pg_temp.act_as('11111111-0002-0000-0000-000000000001');
+insert into _made values
+  ('first', public.init_online_payment('44444444-0002-0000-0000-000000000001', 'bkash'::public.payment_method, 500.00, 'sslcommerz')),
+  ('second', public.init_online_payment('44444444-0002-0000-0000-000000000002', 'card'::public.payment_method, 500.00));
+select ok((select res ? 'transactionId' and res ? 'paymentId' and (res->>'amount')::numeric = 500 from _made where name = 'first'),
+  'init_online_payment returns the transaction, the payment and the amount');
+select results_eq(
+  $$ select status::text, currency from public.payments where id = (select (res->>'paymentId')::uuid from _made where name = 'first') $$,
+  $$ values ('pending', 'BDT') $$,
+  'a new payment is pending, in BDT');
 select throws_ok(
-  $$
-    select public.init_online_payment(
-      '44444444-pay2-0000-0000-000000000001'::uuid,
-      'bkash'::public.payment_method,
-      500.00
-    )
-  $$,
-  'Authentication required to initiate payment',
-  'anon user cannot initiate payment'
-);
-
--- Test 10: Non-owner cannot initiate payment for someone elses booking
-set local role authenticated;
-set local "request.jwt.claims" to '{"sub":"99999999-pay2-0000-0000-000000000001","role":"authenticated"}';
-
+  $$ select public.init_online_payment('44444444-0002-0000-0000-000000000001', 'bkash'::public.payment_method, 1.00) $$,
+  'Amount mismatch: expected 500.00, received 1.00',
+  'the customer cannot choose the amount');
 select throws_ok(
-  $$
-    select public.init_online_payment(
-      '44444444-pay2-0000-0000-000000000001'::uuid,
-      'bkash'::public.payment_method,
-      500.00
-    )
-  $$,
+  $$ select public.verify_and_complete_payment((select res->>'transactionId' from _made where name = 'first'), 'VAL-1') $$,
+  '42501', null, 'the customer cannot mark a payment as paid');
+select throws_ok(
+  $$ select public.cancel_or_fail_payment((select res->>'transactionId' from _made where name = 'first'), 'x') $$,
+  '42501', null, 'the customer cannot mark a payment as failed');
+
+-- ---------- Other people ----------
+select pg_temp.act_as('11111111-0002-0000-0000-000000000003');
+select throws_ok(
+  $$ select public.init_online_payment('44444444-0002-0000-0000-000000000001', 'bkash'::public.payment_method, 500.00) $$,
   'Unauthorized: Booking does not belong to caller',
-  'non-owner user cannot initiate payment for other users booking'
-);
+  'non-owner user cannot initiate payment for other users booking');
+select is_empty($$ select 1 from public.payments $$, 'a stranger reads no payments');
+set local role anon;
+select throws_ok(
+  $$ select public.init_online_payment('44444444-0002-0000-0000-000000000001', 'bkash'::public.payment_method, 500.00) $$,
+  '42501', null, 'anon user cannot initiate payment');
 
--- Test 11: Currency defaults to BDT
+-- ---------- The server confirms with the gateway ----------
+select pg_temp.act_as('', 'service_role');
+select throws_like(
+  $$ select public.verify_and_complete_payment((select res->>'transactionId' from _made where name = 'first'), 'VAL-1',
+       '{"amount": 5, "currency": "BDT"}') $$,
+  'Payment does not match%',
+  'a payment of another amount is refused');
 select is(
-  (select currency from public.payments where booking_id = '44444444-pay2-0000-0000-000000000001' limit 1),
-  'BDT',
-  'Default currency is BDT'
-);
+  (select public.verify_and_complete_payment(res->>'transactionId', 'VAL-SSL-9999',
+     '{"amount": 500, "currency": "BDT", "card_type": "bKash-MS", "bank_tran_id": "BK12345"}')->>'status' from _made where name = 'first'),
+  'paid', 'verify_and_complete_payment marks payment as paid');
+select results_eq(
+  $$ select status::text, payment_status::text from public.bookings where id = '44444444-0002-0000-0000-000000000001' $$,
+  $$ values ('confirmed', 'paid') $$,
+  'the booking is confirmed and paid after a successful online payment');
+select is(
+  (select public.verify_and_complete_payment(res->>'transactionId', 'VAL-SSL-9999')->>'status' from _made where name = 'first'),
+  'paid', 'verify_and_complete_payment is idempotent');
+select throws_ok(
+  $$ select public.cancel_or_fail_payment((select res->>'transactionId' from _made where name = 'first'), 'x') $$,
+  'Cannot mark a paid payment as failed', 'a paid payment cannot be marked as failed');
+select is(
+  (select public.cancel_or_fail_payment(res->>'transactionId', 'Card declined by bank')->>'status' from _made where name = 'second'),
+  'failed', 'cancel_or_fail_payment marks payment as failed');
+select is(
+  (select payment_status::text from public.bookings where id = '44444444-0002-0000-0000-000000000002'),
+  'failed', 'the booking of a failed payment is not paid');
 
+reset role;
 select * from finish();
 rollback;

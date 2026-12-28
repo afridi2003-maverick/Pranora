@@ -9,7 +9,7 @@ description: Who may do and see what in Pranora, and where it is enforced. Use w
 
 1. **Database**: RLS policies, guard triggers and RPC checks. This is the real protection.
 2. **API routes**: `requireAuth`, `requireAdmin`, `requireSuperAdmin` in `apps/web/lib/adminAuth.ts`.
-3. **Interface**: `RoleGate` and `PROTECTED_PREFIXES` in `AppShell.tsx`. Convenience only.
+3. **Interface**: `RoleGate`, and `isPublicPath` in `packages/api/src/auth/access.ts`, which lists the pages open without an account. Convenience only.
 
 There is no Next.js middleware, so page HTML is never protected. Never put private data in it.
 
@@ -17,7 +17,7 @@ There is no Next.js middleware, so page HTML is never protected. Never put priva
 
 - Table `user_roles` (`user_id`, `role`, `status`). A person can hold several. Only `verified` counts.
 - Values: `owner`, `rescuer`, `shelter`, `adoption_lister`, `vet`, `provider`, `admin`, `superadmin`.
-- A provider's dashboard depends on `providers.type`: `apps/web/lib/dashboardRoles.ts`.
+- A provider's dashboard depends on `providers.type`: `packages/api/src/auth/dashboards.ts`.
 - Blocked or suspended accounts lose admin rights even with a verified role.
 - Only a super admin changes admins. Nobody changes their own rights and one super admin always stays: `docs/superadmin-setup.md`.
 
@@ -46,7 +46,7 @@ There is no Next.js middleware, so page HTML is never protected. Never put priva
 ## Common mistakes
 
 - Hiding a button and calling the action protected.
-- A redirect target taken from the address. Use `safeNextPath` in `lib/auth-redirect.ts`.
+- A redirect target taken from the address. Use `safeNextPath` in `lib/safeNextPath.ts`.
 - Changing one Content-Security-Policy and expecting it to be the only header source: `next.config.mjs` and `vercel.json` both set headers.
 - A new outside service blocked by `connect-src` in `next.config.mjs`. Add that one address, not a wildcard.
 

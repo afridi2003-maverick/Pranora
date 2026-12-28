@@ -30,6 +30,12 @@ const PHONE_LOGIN_OFF = {
   },
 };
 
+/** The same for an unknown number and a wrong password, so it tells nobody which numbers have an account. */
+const PHONE_LOGIN_REFUSED = {
+  bn: 'মোবাইল নম্বর বা পাসওয়ার্ড মেলেনি। আপনার অ্যাকাউন্টে নম্বর যোগ করা না থাকলে ইমেইল দিয়ে লগইন করুন, তারপর ড্যাশবোর্ড থেকে নম্বর যোগ করুন।',
+  en: 'Phone number or password is incorrect. If your account has no number yet, log in with your email, then add it from your dashboard.',
+};
+
 /** Phone and password only. An unfinished sign up with the right password continues at the OTP step. */
 export async function POST(request: Request) {
   return handleAuth(request, loginSchema, async ({ phone, password }, lang, mobile) => {
@@ -41,6 +47,9 @@ export async function POST(request: Request) {
 
     const phoneLoginOff = () =>
       fail(request, 'NOT_CONFIGURED', lang, { error: PHONE_LOGIN_OFF[mobile ? 'mobile' : 'web'][lang] });
+
+    const refused = () =>
+      fail(request, 'INVALID_CREDENTIALS', lang, mobile ? {} : { error: PHONE_LOGIN_REFUSED[lang] });
 
     const supabase = requestSupabase();
     if (supabase) {
@@ -54,8 +63,8 @@ export async function POST(request: Request) {
         byEmail ? { email: byEmail, password } : { phone, password }
       );
       if (error) {
-        if (!account.found) return fail(request, 'INVALID_CREDENTIALS', lang);
         const code = supabaseErrorCode(error);
+        if (!account.found || code === 'INVALID_CREDENTIALS') return refused();
         if (code === 'NOT_CONFIGURED') {
           console.error('[auth] login', error.code, error.message);
           return phoneLoginOff();

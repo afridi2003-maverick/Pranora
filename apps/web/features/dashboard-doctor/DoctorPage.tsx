@@ -7,6 +7,7 @@ import { LoadGate } from '../../components/LoadGate';
 import { useLiveData } from '../../hooks/useLiveData';
 import { useSession } from '../../hooks/useSession';
 import { toDhakaDate } from '../../lib/booking';
+import { readBusinessChoice } from '../../lib/businessChoice';
 import { demoWork } from '../../lib/demoWork';
 import { CallRoom } from '../calls';
 import { NoClinicNotice } from '../provider/NoClinicNotice';
@@ -38,7 +39,7 @@ export function DoctorPage({ title, text, children }: DoctorPageProps) {
   const today = useMemo(() => new Date(`${toDhakaDate(new Date())}T00:00:00+06:00`), []);
   const handleChanged = useCallback(() => setVersion((n) => n + 1), []);
   const [workplace, , loadState] = useLiveData<DoctorWorkplace | null>(
-    (client) => getDoctorWorkplace(client, user!.id),
+    (client) => getDoctorWorkplace(client, user!.id, readBusinessChoice('clinic')),
     { empty: null, sample: () => demoWork().workplace }
   );
 

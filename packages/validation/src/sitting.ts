@@ -46,7 +46,7 @@ export const CreateSittingBookingSchema = z.object({
   sitter_id: z.string().uuid(),
   pet_id: z.string().uuid().nullable().optional(),
   service_type: SittingServiceTypeSchema,
-  start_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'YYYY-MM-DD format required'),
+  start_date: z.string().date('YYYY-MM-DD format required'),
   start_time: z.string().min(1, 'Start time is required'),
   duration_hours: z.number().int().min(1).max(72).default(2),
   payment_method: SittingPaymentMethodSchema.default('cash'),

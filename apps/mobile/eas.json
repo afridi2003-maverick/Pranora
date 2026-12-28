@@ -4,16 +4,23 @@
   },
   "build": {
     "development": {
+      "node": "22.24.0",
+      "pnpm": "12.18.0",
       "developmentClient": true,
       "distribution": "internal"
     },
     "preview": {
+      "node": "22.24.0",
+      "pnpm": "12.18.0",
+      "environment": "preview",
       "distribution": "internal",
       "android": {
         "buildType": "apk"
       }
     },
     "production": {
+      "node": "22.24.0",
+      "pnpm": "12.18.0",
       "android": {
         "buildType": "app-bundle"
       },

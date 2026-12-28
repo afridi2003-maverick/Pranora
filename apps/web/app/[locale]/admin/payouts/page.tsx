@@ -30,7 +30,7 @@ type PayoutAction = 'completed' | 'rejected' | 'processing';
 const PAGE_SIZE = 20;
 
 export default function AdminPayoutsPage() {
-  const { isBangla, locale } = useLocale();
+  const { t, isBangla, locale } = useLocale();
   const { supabase, isLive } = useSession();
   const { showToast } = useToast();
 
@@ -181,7 +181,7 @@ export default function AdminPayoutsPage() {
                           label={statusLabel(item.status)}
                         />
                         <span className="text-sm uppercase text-content-secondary">
-                          · {item.payout_method}
+                          · {t(`common:payMethod.${item.payout_method}`)}
                         </span>
                       </div>
                       <p className="text-sm text-content-secondary mt-1">
@@ -250,7 +250,7 @@ export default function AdminPayoutsPage() {
               <p>
                 {isBangla ? 'টাকা' : 'Amount'}:{' '}
                 <strong>{formatCurrency(selectedItem.net_amount, locale)}</strong> (
-                {selectedItem.payout_method})
+                {t(`common:payMethod.${selectedItem.payout_method}`)})
               </p>
               <p>
                 {isBangla ? 'অ্যাকাউন্ট' : 'Account'}: {selectedItem.account_details?.accountNumber}

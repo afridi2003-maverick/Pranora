@@ -10,28 +10,42 @@ import { useLiveData } from '../../../hooks/useLiveData';
 import { LoadGate } from '../../../components/LoadGate';
 import { PageHeading, useWorkRole } from '../../../components/dashboard';
 import { demoWork } from '../../../lib/demoWork';
-import { getProducts, createShopOrder } from '@pranora/api';
+import { getProducts, getShopNames, createShopOrder, type ShopName } from '@pranora/api';
 import type { Product, CreateShopOrderInput } from '@pranora/validation';
+
+interface Catalog {
+  products: Product[];
+  shops: ShopName[];
+}
 
 export default function ShopCatalogPage() {
   const { t, locale, isBangla } = useLocale();
   const { supabase, isLive, needsSignIn } = useSession();
   const isOwnShop = useWorkRole() !== null;
-  const [products, , loadState] = useLiveData<Product[]>((client) => getProducts(client), {
-    empty: [],
-    sample: async () => {
-      const products = await getProducts(null);
-      if (!isOwnShop) return products;
-      // The shop demo also shows what was just changed on its products page
-      const own = demoWork().products;
-      return [
-        ...own.filter((product) => product.is_active),
-        ...products.filter((product) => !own.some((row) => row.id === product.id)),
-      ];
+  const [{ products, shops }, , loadState] = useLiveData<Catalog>(
+    async (client) => {
+      const products = await getProducts(client);
+      return { products, shops: await getShopNames(client, products.map((product) => product.provider_id)) };
     },
-    deps: [isOwnShop],
-    requireAuth: false,
-  });
+    {
+      empty: { products: [], shops: [] },
+      sample: async () => {
+        const products = await getProducts(null);
+        if (!isOwnShop) return { products, shops: [] };
+        // The shop demo also shows what was just changed on its products page
+        const own = demoWork().products;
+        return {
+          products: [
+            ...own.filter((product) => product.is_active),
+            ...products.filter((product) => !own.some((row) => row.id === product.id)),
+          ],
+          shops: [],
+        };
+      },
+      deps: [isOwnShop],
+      requireAuth: false,
+    }
+  );
 
   const handlePlaceOrder = async (orderInput: CreateShopOrderInput) => {
     if (needsSignIn) throw new Error(t('common:signInNotice.message'));
@@ -54,6 +68,7 @@ export default function ShopCatalogPage() {
     <LoadGate state={loadState}>
       <ProductList
         products={products}
+        shops={shops}
         onPlaceOrder={handlePlaceOrder}
         focusProviderId={focusProviderId}
         focusShopName={focusShopName}

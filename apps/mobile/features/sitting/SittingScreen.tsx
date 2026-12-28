@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Modal, Alert, Linking, StyleSheet } from 'react-native';
 import { View, Text, ScrollView, TouchableOpacity, TextInput, ActivityIndicator } from '../theme/primitives';
-import { useLocale } from '@pranora/i18n';
+import { dhakaDay, useLocale } from '@pranora/i18n';
 import {
   SitterProfile,
   SittingBooking,
@@ -27,7 +27,7 @@ export function SittingScreen() {
   // Booking Modal
   const [bookingSitter, setBookingSitter] = useState<SitterProfile | null>(null);
   const [bookingServiceType, setBookingServiceType] = useState<SittingServiceType>('sitting_hourly');
-  const tomorrow = new Date(Date.now() + 86400000).toISOString().split('T')[0]!;
+  const tomorrow = dhakaDay(1);
   const [bookingDate, setBookingDate] = useState<string>(tomorrow);
   const [bookingTime, setBookingTime] = useState<string>('10:00 AM');
   const [durationHours, setDurationHours] = useState<number>(2);

@@ -150,7 +150,7 @@ A unified services catalog, browsable on app and website, where each service can
 | Pet taxi | পেট ট্যাক্সি | Transport to clinic/groomer | P2 |
 | Adoption | দত্তক | Browse, apply, human review, handover (§4.6) | P0 |
 | Community & Tips | কমিউনিটি ও টিপস | Bangla articles, Q&A, forum | P1 |
-| AI assistant (chat & voice) | এআই সহকারী | General care questions, emergency-sign detection, help finding/booking a vet (§4.13) — never a diagnosis | P1 |
+| AI assistant (chat & voice) | এআই সহকারী | General care questions, emergency-sign detection, photo check with possible causes, help finding/booking a vet (§4.13) — never a confirmed diagnosis | P1 |
 
 ### 4.6 Adoption (দত্তক)
 | ID | Feature | Priority |
@@ -227,8 +227,9 @@ Helps pet owners, but **is not a vet**.
 | AI-4 | Booking help: finds a vet; books **only after the user says "হ্যাঁ / Yes"** | P1 |
 | AI-5 | Hand-off to humans: when unsure, directs the user to call a clinic or support | P1 |
 | AI-6 | AI voice: press-and-hold to speak, answers by voice (if feasible) | P1 |
+| AI-7 | Photo check: describes the animal, wound, food or paper in a photo, gives up to 3 **possible** causes, how urgent it is and safe home care, or says that nothing looks wrong | P1 |
 
-The AI will **never**: diagnose, name a medicine or dose, pretend to be a human, say something is done (e.g. a booking) until the system confirms it, or ask for passwords or payment details.
+The AI may name possible causes, always marked as possibilities that a vet must confirm. It will **never**: confirm a diagnosis, recommend a medicine or give a dose, pretend to be a human, say something is done (e.g. a booking) until the system confirms it, or ask for passwords or payment details.
 
 ### 4.14 Calls (মানুষে মানুষে কল)
 | ID | Feature | Priority |
@@ -310,7 +311,7 @@ The AI will **never**: diagnose, name a medicine or dose, pretend to be a human,
 
 - Pet insurance
 - Prescription medicine sale without a vet's prescription
-- AI diagnosis, AI prescriptions or medicine dosing (never in scope)
+- Confirmed diagnoses, prescriptions or medicine dosing by AI (never in scope)
 - AI-made adoption decisions (never in scope)
 - Cross-border services outside Bangladesh
 
@@ -326,4 +327,4 @@ The AI will **never**: diagnose, name a medicine or dose, pretend to be a human,
 | Fake adoption listings / scams | Only verified shelters and approved individuals can list; report flow; admin removal; human review of every application |
 | Urgent rescue reports missed at night | Immediate push + SMS to on-duty reviewers; escalate to admins if not reviewed within 15 minutes |
 | Exposing an animal's or person's location | Exact location visible only to assigned rescuer, reviewing shelter and admins; public views show area only; photo EXIF stripped |
-| AI gives harmful advice | Strict guardrails (no diagnosis, medicine or dose), emergency-sign detection that points to a vet, hand-off to humans, disclaimer on every chat |
+| AI gives harmful advice | Strict guardrails (possible causes only, no recommended medicine or dose), emergency-sign detection that points to a vet, hand-off to humans, disclaimer on every chat |

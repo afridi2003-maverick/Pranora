@@ -116,9 +116,10 @@ Configure in `supabase/config.toml` and Supabase Dashboard Auth settings:
 
 People log in with **phone + password**. Codes and password links go by **email**, so no SMS service is needed:
 
-- Sign up emails a 6-digit code. The account opens when the code is entered.
+- Sign up emails a code. The account opens when the code is entered.
 - "Forgot your password or number?" emails a one-time link and the login phone number.
 - Phone numbers are checked for format and uniqueness, but not that the person owns them.
+- An account without a number (for example, opened with a password link and not the code) can only log in by email. Its dashboard asks for the number once.
 
 Supabase makes the codes and links; `apps/web/lib/auth-email.ts` sends them. The hosted web app (Vercel) needs:
 
@@ -129,7 +130,7 @@ Supabase makes the codes and links; `apps/web/lib/auth-email.ts` sends them. The
 | `EMAIL_FROM` | Optional, for example `Pranora <address>` |
 | `NEXT_PUBLIC_APP_URL` | Address of the site, used in the emailed link |
 
-Without the SMTP values, sign up and password reset answer `NOT_CONFIGURED`. In Supabase the Email provider must be on, with a 6-digit email OTP length.
+Without the SMTP values, sign up and password reset answer `NOT_CONFIGURED`. In Supabase the Email provider must be on. Any "Email OTP length" from 6 to 10 digits works.
 
 ### SMS (optional, for reminders and alerts)
 
@@ -161,4 +162,4 @@ Without the SMTP values, sign up and password reset answer `NOT_CONFIGURED`. In 
      ```
    - This writes updated TypeScript definitions directly to `packages/types/src/database.types.ts`.
 4. **CI Integration**:
-   - GitHub Actions CI (`.github/workflows/ci.yml`) runs `supabase db reset` and `supabase test db` to ensure migrations apply cleanly without errors or policy violations before PR merge.
+   - GitHub Actions CI (`.github/workflows/ci.yml`) does not run migrations or pgTAP tests yet. Run both commands from step 2 before opening a pull request.

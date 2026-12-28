@@ -3,6 +3,14 @@ const DHAKA = 'Asia/Dhaka';
 
 export const toDhakaDate = (d: Date) => d.toLocaleDateString('en-CA', { timeZone: DHAKA });
 
+/** The coming days in Dhaka, today first. */
+export const upcomingDays = (count: number, isBangla: boolean, now = new Date()) =>
+  Array.from({ length: count }, (_, i) => {
+    const date = toDhakaDate(new Date(now.getTime() + i * 86_400_000));
+    const weekday = new Date(date).toLocaleDateString(isBangla ? 'bn-BD' : 'en-US', { weekday: 'short', timeZone: 'UTC' });
+    return { date, weekday, day: Number(date.slice(8)) };
+  });
+
 export const formatTime = (iso: string, isBangla: boolean) =>
   new Date(iso).toLocaleTimeString(isBangla ? 'bn-BD' : 'en-US', {
     hour: '2-digit',
@@ -29,15 +37,3 @@ export const formatDateTime = (iso: string | null | undefined, isBangla: boolean
         timeZone: DHAKA,
       })
     : '—';
-
-/** Turns a database error into a key under `booking:errors`. */
-export function bookingErrorKey(err: unknown, fallback = 'bookingFailed'): string {
-  const message = err instanceof Error ? err.message : '';
-  if (/not available|no longer available|already booked|serials for this session/i.test(message)) return 'slotTaken';
-  if (/closed on the selected date/i.test(message)) return 'closed';
-  if (/not accepting bookings/i.test(message)) return 'notAccepting';
-  if (/suspended or blocked/i.test(message)) return 'blocked';
-  if (/cut-?off/i.test(message)) return 'cutoffPassed';
-  if (/authentication required|permission denied|jwt/i.test(message)) return 'signIn';
-  return fallback;
-}

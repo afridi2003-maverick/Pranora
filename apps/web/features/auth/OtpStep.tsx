@@ -1,13 +1,12 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
 import { createAuthApi, type AuthApiResponse } from '@pranora/api';
-import { formatNumber, useLocale } from '@pranora/i18n';
+import { formatNumber, toAsciiDigits, useLocale } from '@pranora/i18n';
 import { Button, Input } from '@pranora/ui';
+import { AUTH_CODE_MAX_LENGTH, authCodeSchema } from '@pranora/validation';
 import { useToast } from '../../components/ToastProvider';
 import { useSession } from '../../hooks/useSession';
-import { afterSignInPath } from '../../lib/auth-redirect';
 import { AuthCard } from './AuthCard';
 
 interface OtpStepProps {
@@ -19,9 +18,8 @@ interface OtpStepProps {
   onBack: () => void;
 }
 
-/** Asks for the emailed code. A correct code opens the account and signs the user in. */
+/** Asks for the emailed code. A correct code signs the user in; the page around it moves on. */
 export function OtpStep({ sent, password, fullName, email, onBack }: OtpStepProps) {
-  const router = useRouter();
   const { locale, t } = useLocale();
   const { startSession } = useSession();
   const { showToast } = useToast();
@@ -53,7 +51,7 @@ export function OtpStep({ sent, password, fullName, email, onBack }: OtpStepProp
 
   const handleVerify = (e: React.FormEvent) => {
     e.preventDefault();
-    if (code.length !== 6) {
+    if (!authCodeSchema.safeParse(code).success) {
       setError(t('auth:otp.invalid'));
       return;
     }
@@ -65,7 +63,6 @@ export function OtpStep({ sent, password, fullName, email, onBack }: OtpStepProp
       }
       await startSession(res);
       showToast({ type: 'success', message: t('auth:otp.success') });
-      router.replace(afterSignInPath(locale));
     });
   };
 
@@ -97,12 +94,12 @@ export function OtpStep({ sent, password, fullName, email, onBack }: OtpStepProp
           inputMode="numeric"
           autoComplete="one-time-code"
           autoFocus
-          maxLength={6}
+          maxLength={AUTH_CODE_MAX_LENGTH}
           label={t('auth:otp.label')}
           placeholder="••••••"
           value={code}
           onChange={(e) => {
-            setCode(e.target.value.replace(/\D/g, ''));
+            setCode(toAsciiDigits(e.target.value).replace(/\D/g, ''));
             setError(null);
           }}
           className="text-center tracking-widest text-xl font-bold font-mono"

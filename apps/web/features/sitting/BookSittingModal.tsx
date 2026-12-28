@@ -1,8 +1,8 @@
 'use client';
 
 import React, { useState } from 'react';
-import { useLocale } from '@pranora/i18n';
-import { Button } from '@pranora/ui';
+import { dhakaDay, formatNumber, useLocale } from '@pranora/i18n';
+import { Button, Modal } from '@pranora/ui';
 import {
   SitterProfile,
   SittingServiceType,
@@ -25,8 +25,7 @@ export function BookSittingModal({ sitter, isOpen, onClose, onSuccess }: BookSit
   const [serviceType, setServiceType] = useState<SittingServiceType>(
     sitter.service_types[0] ?? 'sitting_hourly'
   );
-  const tomorrow = new Date(Date.now() + 86400000).toISOString().split('T')[0]!;
-  const [startDate, setStartDate] = useState<string>(tomorrow);
+  const [startDate, setStartDate] = useState<string>(() => dhakaDay(1));
   const [startTime, setStartTime] = useState<string>('10:00 AM');
   const [durationHours, setDurationHours] = useState<number>(2);
   const [paymentMethod, setPaymentMethod] = useState<SittingPaymentMethod>('cash');
@@ -81,27 +80,13 @@ export function BookSittingModal({ sitter, isOpen, onClose, onSuccess }: BookSit
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="bg-app-card rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-stroke-subtle p-6">
-        <div className="flex items-center justify-between pb-4 border-b border-stroke-subtle">
-          <div>
-            <h3 className="text-xl font-bold text-content-primary">
-              {t('sitting:modal.title')}
-            </h3>
-            <p className="text-sm text-content-secondary mt-0.5">
-              {t('sitting:modal.sitterLabel')}{' '}
-              <span className="font-semibold text-accent">
-                {isBangla ? sitter.full_name_bn : sitter.full_name_en}
-              </span>
-            </p>
-          </div>
-          <button
-            onClick={onClose}
-            className="text-content-secondary hover:text-content-secondary p-2 rounded-full hover:bg-app-elevated transition-colors"
-          >
-            ✕
-          </button>
-        </div>
+    <Modal
+      isOpen
+      onClose={onClose}
+      title={t('sitting:modal.title')}
+      description={`${t('sitting:modal.sitterLabel')} ${isBangla ? sitter.full_name_bn : sitter.full_name_en}`}
+    >
+      <div>
 
         {errorMessage && (
           <div className="mt-4 p-3 bg-danger-soft text-danger rounded-lg text-sm border border-danger-line">
@@ -127,7 +112,7 @@ export function BookSittingModal({ sitter, isOpen, onClose, onSuccess }: BookSit
                       : 'border-stroke-subtle hover:border-stroke-medium text-content-primary'
                   }`}
                 >
-                  {t(`sitting:serviceTypes.${st}` as any)}
+                  {t(`sitting:serviceTypes.${st}`)}
                 </button>
               ))}
             </div>
@@ -141,7 +126,7 @@ export function BookSittingModal({ sitter, isOpen, onClose, onSuccess }: BookSit
               </label>
               <input id="book-sitting-modal-1"
                 type="date"
-                min={new Date().toISOString().split('T')[0]}
+                min={dhakaDay()}
                 value={startDate}
                 onChange={(e) => setStartDate(e.target.value)}
                 className="w-full rounded-lg border border-stroke-medium px-3 py-2 text-sm focus:border-stroke-active focus:outline-none"
@@ -182,7 +167,7 @@ export function BookSittingModal({ sitter, isOpen, onClose, onSuccess }: BookSit
                 -
               </button>
               <span className="font-semibold text-lg text-content-primary min-w-[3rem] text-center">
-                {isBangla ? `${durationHours} ঘণ্টা` : `${durationHours} hrs`}
+                {isBangla ? `${formatNumber(durationHours, 'bn')} ঘণ্টা` : `${durationHours} hrs`}
               </span>
               <button
                 type="button"
@@ -192,17 +177,17 @@ export function BookSittingModal({ sitter, isOpen, onClose, onSuccess }: BookSit
                 +
               </button>
               <span className="text-xs text-content-secondary ml-2">
-                (@ ৳{sitter.hourly_rate}/{isBangla ? 'ঘণ্টা' : 'hr'})
+                (@ ৳{formatNumber(sitter.hourly_rate, isBangla ? 'bn' : 'en')}/{isBangla ? 'ঘণ্টা' : 'hr'})
               </span>
             </div>
           </div>
 
           {/* Address */}
           <div>
-            <label htmlFor="book-sitting-modal-1" className="block text-sm font-medium text-content-primary mb-1">
+            <label htmlFor="book-sitting-modal-3" className="block text-sm font-medium text-content-primary mb-1">
               {t('sitting:modal.address')} *
             </label>
-            <input id="book-sitting-modal-1"
+            <input id="book-sitting-modal-3"
               type="text"
               placeholder={t('sitting:modal.addressPlaceholder')}
               value={address}
@@ -214,10 +199,10 @@ export function BookSittingModal({ sitter, isOpen, onClose, onSuccess }: BookSit
 
           {/* Special Notes */}
           <div>
-            <label htmlFor="book-sitting-modal-2" className="block text-sm font-medium text-content-primary mb-1">
+            <label htmlFor="book-sitting-modal-4" className="block text-sm font-medium text-content-primary mb-1">
               {t('sitting:modal.notes')}
             </label>
-            <textarea id="book-sitting-modal-2"
+            <textarea id="book-sitting-modal-4"
               rows={2}
               placeholder={t('sitting:modal.notesPlaceholder')}
               value={notes}
@@ -243,7 +228,7 @@ export function BookSittingModal({ sitter, isOpen, onClose, onSuccess }: BookSit
                       : 'border-stroke-subtle hover:border-stroke-medium text-content-primary'
                   }`}
                 >
-                  {t(`sitting:modal.${pm}` as any)}
+                  {t(`sitting:modal.${pm}`)}
                 </button>
               ))}
             </div>
@@ -255,7 +240,7 @@ export function BookSittingModal({ sitter, isOpen, onClose, onSuccess }: BookSit
               {t('sitting:modal.estimatedPrice')}:
             </span>
             <span className="text-xl font-bold text-accent">
-              ৳ {totalPrice.toLocaleString()}
+              ৳ {formatNumber(totalPrice, isBangla ? 'bn' : 'en')}
             </span>
           </div>
 
@@ -270,6 +255,6 @@ export function BookSittingModal({ sitter, isOpen, onClose, onSuccess }: BookSit
           </div>
         </form>
       </div>
-    </div>
+    </Modal>
   );
 }

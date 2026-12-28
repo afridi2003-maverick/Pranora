@@ -31,6 +31,48 @@
     "openConsumer": "Open my dashboard",
     "requestRole": "Request a role"
   },
+  "requests": {
+    "title": "Work with Pranora",
+    "text": "Apply to rescue animals, or register your clinic, shop or service.",
+    "chosenText": "Finish the roles you chose at sign up. Until an admin approves them, you can use Pranora as a pet owner.",
+    "loading": "Loading your roles…",
+    "state": {
+      "verified": "Active",
+      "pending": "Under review",
+      "rejected": "Not active"
+    },
+    "about": {
+      "rescuer": "Go to injured animals near you and take care of rescue cases.",
+      "doctor": "Manage appointments, prescriptions and online visits.",
+      "vendor": "Sell pet food and supplies and manage orders.",
+      "provider": "Offer grooming, boarding, training or other services.",
+      "shelter": "Shelter rescued animals and find them a home."
+    },
+    "pendingText": "Our team is checking your request. You will get a notification when it is decided.",
+    "rejectedText": "This role is not active. Contact us if you think this is a mistake.",
+    "open": "Open dashboard",
+    "apply": "Apply",
+    "register": "Register",
+    "confirmTitle": "Apply to be a rescuer?",
+    "confirmText": "Our team will see your name and phone number and may call you before approving. Rescue cases open to you after approval.",
+    "send": "Send request",
+    "cancel": "Cancel",
+    "sent": "Your request was sent",
+    "failed": "Your request was not sent. Check your internet connection and try again.",
+    "number": {
+      "vet": "BVC registration number",
+      "rescuer": "National ID number (optional)",
+      "business": "Registration or trade licence number (optional)",
+      "help": "Only you and the admins can see it.",
+      "invalid": "Enter a number of 3 to 40 characters."
+    },
+    "hintTitle": "Are you a rescuer, vet, shelter or shop?",
+    "hintText": "Apply for a role to get a dashboard for your work.",
+    "again": "Apply again",
+    "confirmOther": "Your application goes to an admin. We may contact you on the phone number in your profile to check it.",
+    "againText": "See your notifications for the reason, then correct it and apply again.",
+    "registerClinic": "Register a clinic"
+  },
   "groups": {
     "pets": "My animals",
     "orders": "Bookings and orders",

@@ -1,10 +1,20 @@
 import React, { useState } from 'react';
-import { Alert } from 'react-native';
 import { View, Text, ScrollView, TextInput, TouchableOpacity, ActivityIndicator } from '../theme/primitives';
 import { useRouter } from 'expo-router';
-import { useLocale } from '@pranora/i18n';
-import { registerProvider } from '@pranora/api';
-import type { ProviderOnboardingInput, ProviderType } from '@pranora/validation';
+import { formatNumber, toAsciiDigits, useLocale } from '@pranora/i18n';
+import {
+  listSellableServices,
+  registerProvider,
+  storeDocumentPhotos,
+  type ServiceOption,
+} from '@pranora/api';
+import { providerOnboardingSchema, type ProviderType } from '@pranora/validation';
+import { PhotoField } from '../../components/PhotoField';
+import { useLiveData } from '../../hooks/useLiveData';
+import { useSession } from '../../hooks/useSession';
+import type { Place } from '../../lib/location';
+import { photosToSend } from '../../lib/photos';
+import { PlacePicker } from '../map/PlacePicker';
 
 const PROVIDER_TYPES: { id: ProviderType; labelEn: string; labelBn: string }[] = [
   { id: 'vet_clinic', labelEn: 'Veterinary Clinic', labelBn: 'ভেটেরিনারি ক্লিনিক' },
@@ -13,6 +23,7 @@ const PROVIDER_TYPES: { id: ProviderType; labelEn: string; labelBn: string }[] =
   { id: 'freelance_vet', labelEn: 'Independent Doctor', labelBn: 'স্বাধীন চিকিৎসক' },
   { id: 'groomer', labelEn: 'Pet Grooming', labelBn: 'গ্রুমিং সেলুন' },
   { id: 'boarding', labelEn: 'Pet Boarding', labelBn: 'পেট বোর্ডিং' },
+  { id: 'pet_shop', labelEn: 'Pet Shop', labelBn: 'পেট শপ' },
 ];
 
 const SPECIES_OPTIONS = [
@@ -24,9 +35,15 @@ const SPECIES_OPTIONS = [
   { id: 'other', labelEn: 'Other', labelBn: 'অন্যান্য' },
 ] as const;
 
+const DHAKA: Place = { lat: 23.8103, lng: 90.4125 };
+const WEEK = [6, 0, 1, 2, 3, 4, 5];
+const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
+const inputStyle = { borderWidth: 1, borderColor: '#d1d5db', borderRadius: 8, padding: 10, fontSize: 14 };
+
 export function ProviderOnboardingScreen() {
   const router = useRouter();
-  const { isBangla } = useLocale();
+  const { t, locale, isBangla } = useLocale();
+  const { supabase, reloadRoles } = useSession();
 
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
   const [submitting, setSubmitting] = useState(false);
@@ -35,16 +52,29 @@ export function ProviderOnboardingScreen() {
   // Form states
   const [type, setType] = useState<ProviderType>('vet_clinic');
   const [name, setName] = useState('');
-  const [phone, setPhone] = useState('+8801700000000');
+  const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [tradeLicenseNo, setTradeLicenseNo] = useState('');
   const [address, setAddress] = useState('');
-  const [latitude, setLatitude] = useState('23.8103');
-  const [longitude, setLongitude] = useState('90.4125');
+  const [place, setPlace] = useState<Place | null>(null);
   const [is24h, setIs24h] = useState(false);
-  const [hasEmergency, setHasEmergency] = useState(true);
+  const [hasEmergency, setHasEmergency] = useState(false);
   const [cancelCutoffHours, setCancelCutoffHours] = useState('2');
   const [speciesTreated, setSpeciesTreated] = useState<string[]>(['dog', 'cat']);
+
+  // Friday closed by default
+  const [openDays, setOpenDays] = useState<number[]>([6, 0, 1, 2, 3, 4]);
+  const [openTime, setOpenTime] = useState('09:00');
+  const [closeTime, setCloseTime] = useState('20:00');
+  const [catalogue] = useLiveData<ServiceOption[]>((client) => listSellableServices(client), {
+    empty: [],
+    sample: [],
+  });
+  /** Price typed for each service. Services without a price are not offered. */
+  const [prices, setPrices] = useState<Record<number, string>>({});
+  const [photos, setPhotos] = useState<string[]>([]);
+  const [photosBusy, setPhotosBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const toggleSpecies = (id: string) => {
     if (speciesTreated.includes(id)) {
@@ -56,33 +86,83 @@ export function ProviderOnboardingScreen() {
     }
   };
 
-  const handleSubmit = async () => {
-    setSubmitting(true);
-    const payload: ProviderOnboardingInput = {
+  const digits = (text: string) => toAsciiDigits(text.trim());
+  const pricedServices =
+    type === 'pet_shop' ? [] : catalogue.filter((service) => (prices[service.id] ?? '').trim());
+
+  const readForm = () =>
+    providerOnboardingSchema.safeParse({
       type,
-      name: name.trim(),
-      phone: phone.trim(),
+      name,
+      phone: toAsciiDigits(phone),
       email: email.trim() || undefined,
       tradeLicenseNo: tradeLicenseNo.trim() || undefined,
-      address: address.trim(),
-      latitude: parseFloat(latitude) || 23.8103,
-      longitude: parseFloat(longitude) || 90.4125,
+      address,
+      latitude: place?.lat,
+      longitude: place?.lng,
       is24h,
       hasEmergency,
       offersHomeVisit: false,
-      cancelCutoffHours: Number(cancelCutoffHours) || 2,
-      speciesTreated: speciesTreated as any,
-      hours: [],
-      services: [],
+      cancelCutoffHours: cancelCutoffHours.trim() ? Number(digits(cancelCutoffHours)) : NaN,
+      speciesTreated,
+      hours: WEEK.map((weekday) => ({
+        weekday,
+        openTime: digits(openTime),
+        closeTime: digits(closeTime),
+        isClosed: !openDays.includes(weekday),
+      })),
+      services: pricedServices.map((service) => ({
+        serviceId: service.id,
+        serviceName: isBangla ? service.name_bn : service.name_en,
+        price: Number(digits(prices[service.id]!)),
+        durationMinutes: 20,
+      })),
       documents: [],
-    };
+    });
 
+  /** Goes on only when everything on this step can be sent. */
+  const next = () => {
+    const result = readForm();
+    const wrong = new Set(result.success ? [] : result.error.issues.map((issue) => issue.path[0]));
+    let problem: string | null = null;
+    if (step === 1) {
+      if (wrong.has('name')) problem = isBangla ? 'প্রতিষ্ঠানের নাম কমপক্ষে ৩ অক্ষরে লিখুন।' : 'Enter a name of at least 3 letters.';
+      else if (wrong.has('phone')) problem = isBangla ? 'সঠিক মোবাইল নম্বর লিখুন।' : 'Enter a valid mobile number.';
+      else if (wrong.has('email')) problem = isBangla ? 'সঠিক ইমেইল লিখুন।' : 'Enter a valid email address.';
+    } else if (step === 2) {
+      if (wrong.has('address')) problem = isBangla ? 'পূর্ণ ঠিকানা লিখুন।' : 'Enter the full address.';
+      else if (!place) problem = isBangla ? 'ম্যাপে জায়গাটি দেখান।' : 'Show the place on the map.';
+    } else {
+      const [from, to] = [digits(openTime), digits(closeTime)];
+      if (wrong.has('cancelCutoffHours')) problem = isBangla ? 'বাতিলের সময় ০ থেকে ৪৮ ঘণ্টার মধ্যে দিন।' : 'The cut-off must be 0 to 48 hours.';
+      else if (openDays.length > 0 && !(TIME.test(from) && TIME.test(to) && from < to)) problem = isBangla ? 'সময় ০৯:০০ এর মতো করে লিখুন। খোলার সময় বন্ধের আগে হবে।' : 'Write times like 09:00. Opening must be before closing.';
+      else if (wrong.has('services')) problem = isBangla ? 'সেবার দাম সংখ্যায় লিখুন।' : 'Service prices must be numbers.';
+    }
+    setError(problem);
+    if (!problem) setStep((s) => (s + 1) as typeof step);
+  };
+
+  const handleSubmit = async () => {
+    const result = readForm();
+    if (!supabase || !place || !result.success) {
+      setError(t('common:load.actionFailed'));
+      return;
+    }
+    setSubmitting(true);
+    setError(null);
     try {
-      await registerProvider(null as any, payload);
+      let documents: string[];
+      try {
+        documents = await storeDocumentPhotos(supabase, photosToSend(photos));
+      } catch {
+        setError(t('provider:documents.uploadFailed'));
+        return;
+      }
+      await registerProvider(supabase, { ...result.data, documents });
       setSubmitted(true);
+      void reloadRoles();
     } catch {
-      // optimistic fallback
-      setSubmitted(true);
+      setError(t('common:load.actionFailed'));
     } finally {
       setSubmitting(false);
     }
@@ -103,11 +183,11 @@ export function ProviderOnboardingScreen() {
             : 'Your registration has been submitted for verification. Admin review takes 24-48 hours.'}
         </Text>
         <TouchableOpacity
-          onPress={() => router.replace('/provider/bookings')}
+          onPress={() => router.replace('/')}
           style={{ backgroundColor: '#10b981', paddingVertical: 12, paddingHorizontal: 24, borderRadius: 8 }}
         >
           <Text style={{ color: '#ffffff', fontWeight: 'bold', fontSize: 16 }}>
-            {isBangla ? 'বুকিং ড্যাশবোর্ডে প্রবেশ করুন' : 'Go to Bookings Dashboard'}
+            {t(type === 'pet_shop' ? 'common:actions.done' : 'dash-core:openDashboard')}
           </Text>
         </TouchableOpacity>
       </View>
@@ -237,25 +317,13 @@ export function ProviderOnboardingScreen() {
             style={{ borderWidth: 1, borderColor: '#d1d5db', borderRadius: 8, padding: 10, fontSize: 14, minHeight: 70, marginBottom: 12 }}
           />
 
-          <View style={{ flexDirection: 'row', gap: 10, marginBottom: 16 }}>
-            <View style={{ flex: 1 }}>
-              <Text style={{ fontSize: 12, fontWeight: '600', color: '#374151', marginBottom: 4 }}>Lat</Text>
-              <TextInput
-                value={latitude}
-                onChangeText={setLatitude}
-                keyboardType="numeric"
-                style={{ borderWidth: 1, borderColor: '#d1d5db', borderRadius: 8, padding: 8, fontSize: 13 }}
-              />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={{ fontSize: 12, fontWeight: '600', color: '#374151', marginBottom: 4 }}>Lng</Text>
-              <TextInput
-                value={longitude}
-                onChangeText={setLongitude}
-                keyboardType="numeric"
-                style={{ borderWidth: 1, borderColor: '#d1d5db', borderRadius: 8, padding: 8, fontSize: 13 }}
-              />
-            </View>
+          <View style={{ marginBottom: 16 }}>
+            <PlacePicker
+              label={isBangla ? 'ম্যাপে অবস্থান *' : 'Place on the map *'}
+              value={place}
+              center={DHAKA}
+              onChange={setPlace}
+            />
           </View>
 
           <TouchableOpacity
@@ -327,6 +395,76 @@ export function ProviderOnboardingScreen() {
               );
             })}
           </View>
+
+          <Text style={{ fontSize: 13, fontWeight: '600', color: '#374151', marginTop: 16, marginBottom: 8 }}>
+            {isBangla ? 'যেসব দিন খোলা' : 'Open days'}
+          </Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            {WEEK.map((day) => {
+              const selected = openDays.includes(day);
+              return (
+                <TouchableOpacity
+                  key={day}
+                  onPress={() => setOpenDays(selected ? openDays.filter((d) => d !== day) : [...openDays, day])}
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: selected }}
+                  style={{
+                    paddingHorizontal: 12,
+                    paddingVertical: 8,
+                    borderRadius: 20,
+                    borderWidth: 1,
+                    borderColor: selected ? '#10b981' : '#d1d5db',
+                    backgroundColor: selected ? '#ecfdf5' : '#ffffff',
+                  }}
+                >
+                  <Text style={{ fontSize: 13, color: selected ? '#059669' : '#374151', fontWeight: selected ? 'bold' : 'normal' }}>
+                    {selected ? '✓ ' : ''}{t(`dash-work:doctor.schedule.days.${day}`)}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+          <View style={{ flexDirection: 'row', gap: 10, marginTop: 12 }}>
+            {([
+              ['start', openTime, setOpenTime],
+              ['end', closeTime, setCloseTime],
+            ] as const).map(([key, value, setValue]) => (
+              <View key={key} style={{ flex: 1 }}>
+                <Text style={{ fontSize: 13, fontWeight: '600', color: '#374151', marginBottom: 4 }}>
+                  {t(`dash-work:doctor.schedule.${key}`)}
+                </Text>
+                <TextInput value={value} onChangeText={setValue} maxLength={5} style={inputStyle} />
+              </View>
+            ))}
+          </View>
+
+          {type !== 'pet_shop' && catalogue.length > 0 && (
+            <>
+              <Text style={{ fontSize: 13, fontWeight: '600', color: '#374151', marginTop: 16 }}>
+                {isBangla ? 'সেবা ও দাম (টাকা)' : 'Services and prices (BDT)'}
+              </Text>
+              <Text style={{ fontSize: 12, color: '#6b7280', marginBottom: 8 }}>
+                {isBangla
+                  ? 'যেসব সেবা দেন শুধু সেগুলোর দাম লিখুন। সেবা না থাকলে কেউ বুক করতে পারবেন না।'
+                  : 'Fill in a price only for what you offer. Without a service nobody can book.'}
+              </Text>
+              {catalogue.map((service) => {
+                const label = isBangla ? service.name_bn : service.name_en;
+                return (
+                  <View key={service.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 8 }}>
+                    <Text style={{ flex: 1, fontSize: 14, color: '#374151' }}>{label}</Text>
+                    <TextInput
+                      value={prices[service.id] ?? ''}
+                      onChangeText={(value) => setPrices((prev) => ({ ...prev, [service.id]: value }))}
+                      accessibilityLabel={label}
+                      keyboardType="numeric"
+                      style={{ ...inputStyle, width: 100 }}
+                    />
+                  </View>
+                );
+              })}
+            </>
+          )}
         </View>
       )}
 
@@ -355,17 +493,41 @@ export function ProviderOnboardingScreen() {
             </View>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
               <Text style={{ color: '#6b7280', fontSize: 13 }}>{isBangla ? 'প্রাণী:' : 'Species:'}</Text>
-              <Text style={{ fontWeight: '600', color: '#111827', fontSize: 13 }}>{speciesTreated.join(', ')}</Text>
+              <Text style={{ fontWeight: '600', color: '#111827', fontSize: 13 }}>{SPECIES_OPTIONS.filter((x) => speciesTreated.includes(x.id)).map((x) => (isBangla ? x.labelBn : x.labelEn)).join(', ')}</Text>
+            </View>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+              <Text style={{ color: '#6b7280', fontSize: 13 }}>{isBangla ? 'সেবা:' : 'Services:'}</Text>
+              <Text style={{ fontWeight: '600', color: '#111827', fontSize: 13 }}>{formatNumber(pricedServices.length, locale)}</Text>
             </View>
           </View>
+          <Text style={{ fontSize: 13, fontWeight: '600', color: '#374151', marginTop: 16, marginBottom: 8 }}>
+            {t('provider:documents.label')}
+          </Text>
+          <PhotoField
+            photos={photos}
+            setPhotos={setPhotos}
+            onBusy={setPhotosBusy}
+            disabled={submitting}
+            max={5}
+            hint={t('provider:documents.photoHelp')}
+          />
         </View>
+      )}
+
+      {!!error && (
+        <Text accessibilityRole="alert" style={{ color: '#dc2626', fontSize: 14, marginTop: 16 }}>
+          {error}
+        </Text>
       )}
 
       {/* Navigation Buttons */}
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 24 }}>
         {step > 1 ? (
           <TouchableOpacity
-            onPress={() => setStep((s) => (s - 1) as any)}
+            onPress={() => {
+              setError(null);
+              setStep((s) => (s - 1) as typeof step);
+            }}
             style={{ paddingVertical: 12, paddingHorizontal: 20, borderRadius: 8, borderWidth: 1, borderColor: '#d1d5db' }}
           >
             <Text style={{ color: '#374151', fontWeight: '600' }}>
@@ -378,17 +540,7 @@ export function ProviderOnboardingScreen() {
 
         {step < 4 ? (
           <TouchableOpacity
-            onPress={() => {
-              if (step === 1 && !name.trim()) {
-                Alert.alert('Required', isBangla ? 'ক্লিনিকের নাম দিন' : 'Please provide clinic name');
-                return;
-              }
-              if (step === 2 && !address.trim()) {
-                Alert.alert('Required', isBangla ? 'ঠিকানা দিন' : 'Please provide address');
-                return;
-              }
-              setStep((s) => (s + 1) as any);
-            }}
+            onPress={next}
             style={{ backgroundColor: '#10b981', paddingVertical: 12, paddingHorizontal: 24, borderRadius: 8 }}
           >
             <Text style={{ color: '#ffffff', fontWeight: 'bold' }}>
@@ -398,7 +550,7 @@ export function ProviderOnboardingScreen() {
         ) : (
           <TouchableOpacity
             onPress={handleSubmit}
-            disabled={submitting}
+            disabled={submitting || photosBusy}
             style={{ backgroundColor: '#10b981', paddingVertical: 12, paddingHorizontal: 24, borderRadius: 8, opacity: submitting ? 0.7 : 1 }}
           >
             {submitting ? (

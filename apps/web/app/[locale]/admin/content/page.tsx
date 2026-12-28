@@ -1,23 +1,39 @@
 'use client';
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { formatNumber, useLocale } from '@pranora/i18n';
 import { Button, Card, ConfirmModal } from '@pranora/ui';
 import { EmptyState, FilterTabs, PageHeading } from '../../../../components/dashboard';
 import { AdminPager } from '../../../../components/AdminPager';
 import { useSession } from '../../../../hooks/useSession';
+import { useStepBack } from '../../../../hooks/useStepBack';
 
 type ContentTab = 'adoption' | 'rescue' | 'reviews' | 'providers';
 type ContentAction = 'approve' | 'reject' | 'hide' | 'unhide';
 
+/** The columns this page reads. Each kind of content has only some of them. */
+interface ContentItem {
+  id: string;
+  status?: string;
+  verification?: string;
+  is_hidden?: boolean;
+  title_bn?: string | null;
+  title_en?: string | null;
+  name_bn?: string | null;
+  name_en?: string | null;
+  comment?: string | null;
+  description?: string | null;
+  species?: string | null;
+}
+
 /** The state of an item and the actions the server allows in that state. */
-function describe(tab: ContentTab, item: any): { state: string; actions: ContentAction[] } {
+function describe(tab: ContentTab, item: ContentItem): { state: string; actions: ContentAction[] } {
   if (tab === 'reviews') {
     return item.is_hidden
       ? { state: 'hidden', actions: ['unhide'] }
       : { state: 'visible', actions: ['hide'] };
   }
-  const state: string = tab === 'providers' ? item.verification : item.status;
+  const state = String(tab === 'providers' ? item.verification : item.status);
   const can = {
     adoption: {
       approve: ['draft', 'withdrawn', 'removed'],
@@ -40,34 +56,44 @@ export default function AdminContentPage() {
   const { authFetch } = useSession();
 
   const [tab, setTab] = useState<ContentTab>('adoption');
-  const [items, setItems] = useState<any[]>([]);
+  const [items, setItems] = useState<ContentItem[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const latestLoad = useRef(0);
 
   const loadContent = useCallback(async () => {
+    // A slow answer for another tab or page must not replace a newer one
+    const load = ++latestLoad.current;
+    const isOld = () => load !== latestLoad.current;
     setLoading(true);
     setError(null);
     try {
       const res = await authFetch(`/api/admin/content?type=${tab}&page=${page}&pageSize=15`);
       const data = await res.json();
+      if (isOld()) return;
       if (!res.ok) throw new Error();
       setItems(data.items || []);
       setTotal(data.total || 0);
     } catch {
+      if (isOld()) return;
       setItems([]);
       setError(t('common:load.failed'));
     } finally {
-      setLoading(false);
+      if (!isOld()) setLoading(false);
     }
   }, [authFetch, tab, page, t]);
 
   useEffect(() => {
     void loadContent();
   }, [loadContent]);
+
+  // Pages start at 1 here and at 0 in useStepBack
+  const stepTo = useCallback((index: number) => setPage(index + 1), []);
+  useStepBack(loading ? 'loading' : error ? 'error' : 'ready', items.length, page - 1, stepTo);
 
   const handleAction = async (id: string, action: ContentAction) => {
     setBusyId(id);

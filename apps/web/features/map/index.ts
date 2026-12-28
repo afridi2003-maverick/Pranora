@@ -1,1 +1,2 @@
-export * from './ClinicMap';
+export * from './LocationPicker';
+export * from './NearbyMap';

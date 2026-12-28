@@ -15,9 +15,11 @@ select has_function('public', 'register_shelter', array[
 ], 'function register_shelter exists with complete signature');
 
 -- 2. Fixture setup
-insert into public.profiles (id, full_name_en, preferred_locale)
-values ('e0000000-0000-0000-0000-000000000001', 'Shelter Manager', 'en')
-on conflict (id) do nothing;
+-- The profile comes from the trigger on auth.users
+insert into auth.users (id, email, raw_user_meta_data) values
+  ('e0000000-0000-0000-0000-000000000001', 'shelter-manager@pranora.test', '{"full_name": "Shelter Manager", "locale": "en"}');
+
+select set_config('request.jwt.claims', '{"sub": "e0000000-0000-0000-0000-000000000001", "role": "authenticated"}', true);
 
 -- 3. Execute register_shelter
 select lives_ok(
@@ -46,6 +48,12 @@ select results_eq(
   $$ select type from public.providers where name_en = 'Dhaka Animal Sanctuary' $$,
   $$ values ('shelter'::provider_type) $$,
   'Provider record created with type shelter'
+);
+
+select results_eq(
+  $$ select status from public.user_roles where user_id = 'e0000000-0000-0000-0000-000000000001' and role = 'shelter' $$,
+  $$ values ('pending'::verification_status) $$,
+  'The shelter role waits for an admin'
 );
 
 -- 5. Disallow blank name

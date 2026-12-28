@@ -1,9 +1,33 @@
 'use client';
 
 import React, { useState, useEffect, useMemo } from 'react';
+import dynamic from 'next/dynamic';
 import { useParams, useRouter } from 'next/navigation';
-import { useLocale } from '@pranora/i18n';
-import { Button, Card, Chip, SearchBar, EmptyState } from '@pranora/ui';
+import { formatNumber, useLocale } from '@pranora/i18n';
+import {
+  Button,
+  Card,
+  Chip,
+  SearchBar,
+  EmptyState,
+  Modal,
+  Stethoscope,
+  ClipboardList,
+  MapIcon,
+  Target,
+  Hospital,
+  Landmark,
+  Check,
+  Star,
+  MapPin,
+  Clock,
+  Calendar,
+  Phone,
+  Syringe,
+  Siren,
+  House,
+  type LucideIcon,
+} from '@pranora/ui';
 import {
   getServiceBySlug,
   getServiceName,
@@ -21,15 +45,26 @@ import {
 import { useLiveData } from '../../../../../hooks/useLiveData';
 import { LoadGate } from '../../../../../components/LoadGate';
 
+const OfferingsMap = dynamic(() => import('../../../../../features/map/OfferingsMap'), {
+  ssr: false,
+});
+
 const DEFAULT_DHAKA_COORDS = { lat: 23.7465, lng: 90.3752 };
+
+const SERVICE_ICONS: Record<string, LucideIcon> = {
+  vaccine_clinic: Syringe,
+  emergency_care: Siren,
+  home_vet_visit: House,
+};
 
 export default function ServiceProvidersPage() {
   const params = useParams();
   const router = useRouter();
-  const { isBangla, locale } = useLocale();
+  const { t, isBangla, locale } = useLocale();
 
   const slug = (params?.slug as string) || 'clinic_visit';
   const service = useMemo(() => getServiceBySlug(slug), [slug]);
+  const ServiceIcon = SERVICE_ICONS[slug] ?? Stethoscope;
 
   // Location & Filter state
   const [userCoords, setUserCoords] = useState<{ lat: number; lng: number }>(DEFAULT_DHAKA_COORDS);
@@ -152,7 +187,7 @@ export default function ServiceProvidersPage() {
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div className="flex items-start gap-4">
               <span className="text-4xl p-3 bg-app-tinted rounded-2xl border border-stroke-medium select-none">
-                {service?.icon || '🩺'}
+                <ServiceIcon className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" />
               </span>
               <div>
                 <div className="flex items-center gap-2 mb-1">
@@ -181,7 +216,7 @@ export default function ServiceProvidersPage() {
                     : 'text-content-secondary hover:text-content-primary'
                 }`}
               >
-                <span>📋</span>
+                <span><ClipboardList className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span>
                 <span>{isBangla ? 'তালিকা ভিউ' : 'List View'}</span>
               </button>
               <button
@@ -192,7 +227,7 @@ export default function ServiceProvidersPage() {
                     : 'text-content-secondary hover:text-content-primary'
                 }`}
               >
-                <span>🗺️</span>
+                <span><MapIcon className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span>
                 <span>{isBangla ? 'ম্যাপ ভিউ' : 'Map View'}</span>
               </button>
             </div>
@@ -206,7 +241,7 @@ export default function ServiceProvidersPage() {
                 className="flex items-center gap-2.5 text-xs text-content-secondary font-bangla bg-app-elevated p-2.5 rounded-xl border border-stroke-subtle"
               >
                 <span className="w-5 h-5 rounded-full bg-green-700 text-white font-bold flex items-center justify-center text-[10px] shrink-0">
-                  {idx + 1}
+                  {formatNumber(idx + 1, locale)}
                 </span>
                 <span>{step}</span>
               </div>
@@ -223,7 +258,7 @@ export default function ServiceProvidersPage() {
             onClick={() => setAreaModalOpen(true)}
             className="px-3 py-1.5 rounded-full border border-stroke-medium bg-app-tinted text-accent flex items-center gap-1.5 font-bangla font-semibold text-xs transition hover:opacity-90 shadow-sm cursor-pointer"
           >
-            <span>🎯</span>
+            <span><Target className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span>
             <span>{locationName}</span>
             <span className="text-[10px] bg-app-tinted px-1.5 py-0.5 rounded-md">
               {isBangla ? 'পরিবর্তন' : 'Change'}
@@ -248,17 +283,17 @@ export default function ServiceProvidersPage() {
               onSelect={() => setFilterOpenNow((p) => !p)}
             />
             <Chip
-              label={isBangla ? '🏛️ সরকারি' : 'Govt'}
+              label={isBangla ? 'সরকারি' : 'Govt'}
               isSelected={filterGovt === 'govt'}
               onSelect={() => setFilterGovt((p) => (p === 'govt' ? 'all' : 'govt'))}
             />
             <Chip
-              label={isBangla ? '🏥 বেসরকারি' : 'Private'}
+              label={isBangla ? 'বেসরকারি' : 'Private'}
               isSelected={filterGovt === 'private'}
               onSelect={() => setFilterGovt((p) => (p === 'private' ? 'all' : 'private'))}
             />
             <Chip
-              label={maxPrice ? (isBangla ? `ফি ≤ ৳${maxPrice}` : `Max ৳${maxPrice}`) : (isBangla ? 'ফি: যেকোনো' : 'Fee: Any')}
+              label={maxPrice ? (isBangla ? `ফি ≤ ৳${formatNumber(maxPrice, 'bn')}` : `Max ৳${formatNumber(maxPrice, 'en')}`) : (isBangla ? 'ফি: যেকোনো' : 'Fee: Any')}
               isSelected={maxPrice !== null}
               onSelect={() => setMaxPrice((p) => (p ? null : 600))}
             />
@@ -271,7 +306,7 @@ export default function ServiceProvidersPage() {
         <LoadGate state={loadState}>
         {displayedProviders.length === 0 ? (
           <EmptyState
-            icon={<span className="text-2xl">🏥</span>}
+            icon={<span className="text-2xl"><Hospital className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span>}
             title={isBangla ? 'কোনো ক্লিনিক পাওয়া যায়নি' : 'No Clinics Found'}
             description={
               isBangla
@@ -283,7 +318,10 @@ export default function ServiceProvidersPage() {
           /* List View */
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {displayedProviders.map((p) => {
-              const distanceKm = (p.distanceM / 1000).toFixed(1);
+              const distanceKm = formatNumber(p.distanceM / 1000, locale, {
+                minimumFractionDigits: 1,
+                maximumFractionDigits: 1,
+              });
               return (
                 <Card
                   key={p.locationId}
@@ -298,11 +336,11 @@ export default function ServiceProvidersPage() {
                         </span>
                         {p.isGovernment ? (
                           <span className="text-[11px] bg-app-elevated text-content-primary px-2 py-0.5 rounded font-bangla font-semibold">
-                            🏛️ {isBangla ? 'সরকারি' : 'Govt'}
+                            <Landmark className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {isBangla ? 'সরকারি' : 'Govt'}
                           </span>
                         ) : (
                           <span className="text-[11px] bg-app-tinted text-accent px-2 py-0.5 rounded font-bangla font-semibold">
-                            ✓ {isBangla ? 'যাচাইকৃত' : 'Verified'}
+                            <Check className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {isBangla ? 'যাচাইকৃত' : 'Verified'}
                           </span>
                         )}
                         {p.isOpenNow ? (
@@ -316,15 +354,15 @@ export default function ServiceProvidersPage() {
                         )}
                       </div>
                       <div className="flex items-center gap-1 text-xs font-bold text-warning shrink-0">
-                        <span>★</span>
-                        <span>{p.ratingAvg.toFixed(1)}</span>
-                        <span className="text-content-secondary font-normal">({p.ratingCount})</span>
+                        <span><Star className="inline-block h-[1em] w-[1em] align-[-0.125em] fill-current" aria-hidden="true" /></span>
+                        <span>{formatNumber(p.ratingAvg, locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</span>
+                        <span className="text-content-secondary font-normal">({formatNumber(p.ratingCount, locale)})</span>
                       </div>
                     </div>
 
                     {/* Address & Distance */}
                     <p className="text-xs text-content-secondary font-bangla mb-3">
-                      📍 {isBangla ? p.addressBn : p.addressEn} •{' '}
+                      <MapPin className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {isBangla ? p.addressBn : p.addressEn} •{' '}
                       <span className="font-bold text-accent">
                         {distanceKm} {isBangla ? 'কিমি দূরে' : 'km away'}
                       </span>
@@ -337,14 +375,14 @@ export default function ServiceProvidersPage() {
                           {isBangla ? p.serviceNameBn : p.serviceNameEn}
                         </div>
                         <div className="text-[11px] text-content-secondary font-bangla">
-                          ⏱️ {isBangla ? `${p.durationMinutes} মিনিট` : `${p.durationMinutes} mins`}
+                          <Clock className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {isBangla ? `${formatNumber(p.durationMinutes, 'bn')} মিনিট` : `${p.durationMinutes} mins`}
                           {p.vetsCount > 0 &&
-                            ` • 👨‍⚕️ ${isBangla ? `${p.vetsCount} জন ডাক্তার` : `${p.vetsCount} Doctor(s)`}`}
+                            ` • ${isBangla ? `${formatNumber(p.vetsCount, 'bn')} জন ডাক্তার` : `${p.vetsCount} Doctor(s)`}`}
                         </div>
                       </div>
                       <div className="text-right">
                         <div className="text-lg font-bold text-accent font-bangla">
-                          ৳{p.price}
+                          ৳{formatNumber(p.price, locale)}
                         </div>
                         {p.isGovernment && (
                           <div className="text-[10px] text-content-primary font-bangla">
@@ -363,23 +401,23 @@ export default function ServiceProvidersPage() {
                       onClick={() => handleBook(p)}
                       className="flex-1 font-bangla font-bold"
                     >
-                      📅 {isBangla ? 'বুক করুন' : 'Book Now'}
+                      <Calendar className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {isBangla ? 'বুক করুন' : 'Book Now'}
                     </Button>
                     <button
                       onClick={() => window.open(buildDirectionsUrl(p.lat, p.lng), '_blank')}
                       className="p-2 rounded-lg border border-stroke-subtle hover:bg-app-elevated text-content-primary text-xs font-bangla flex items-center gap-1 cursor-pointer"
                       title={isBangla ? 'পথ দেখুন' : 'Directions'}
                     >
-                      <span>🗺️</span>
-                      <span className="hidden sm:inline">{isBangla ? 'পথ' : 'Map'}</span>
+                      <span><MapIcon className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span>
+                      <span className="sr-only sm:not-sr-only">{isBangla ? 'পথ' : 'Map'}</span>
                     </button>
                     <button
                       onClick={() => (window.location.href = buildTelUrl(p.phone))}
                       className="p-2 rounded-lg border border-stroke-subtle hover:bg-app-elevated text-content-primary text-xs font-bangla flex items-center gap-1 cursor-pointer"
                       title={isBangla ? 'কল করুন' : 'Call'}
                     >
-                      <span>📞</span>
-                      <span className="hidden sm:inline">{isBangla ? 'কল' : 'Call'}</span>
+                      <span><Phone className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span>
+                      <span className="sr-only sm:not-sr-only">{isBangla ? 'কল' : 'Call'}</span>
                     </button>
                     <button
                       onClick={() => router.push(`/${locale}/clinics/${p.locationId}`)}
@@ -393,54 +431,19 @@ export default function ServiceProvidersPage() {
             })}
           </div>
         ) : (
-          /* Map View (Radar Interactive Display) */
+          /* Map View */
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
-            {/* Left Column: Interactive Radar Canvas */}
-            <div className="lg:col-span-2 bg-slate-900 rounded-3xl p-6 relative overflow-hidden shadow-2xl min-h-[500px] flex items-center justify-center">
-              {/* Radar Grid Circles */}
-              <div className="absolute w-[450px] h-[450px] rounded-full border border-stroke-medium" />
-              <div className="absolute w-[320px] h-[320px] rounded-full border border-stroke-medium" />
-              <div className="absolute w-[180px] h-[180px] rounded-full border border-stroke-medium" />
-
-              {/* User Center Pin */}
-              <div className="z-10 flex flex-col items-center">
-                <div className="w-5 h-5 rounded-full bg-blue-500 border-2 border-white shadow-xl animate-pulse" />
-                <span className="text-[11px] font-bold text-blue-200 bg-black/70 px-2 py-0.5 rounded-full mt-1.5">
-                  {isBangla ? 'আপনার অবস্থান' : 'You'}
-                </span>
-              </div>
-
-              {/* Provider Pins on Map */}
-              {displayedProviders.map((p) => {
-                const dx = (p.lng - userCoords.lng) * 2800;
-                const dy = (userCoords.lat - p.lat) * 2800;
-                const isSelected = p.locationId === selectedProvider?.locationId;
-
-                return (
-                  <button
-                    key={p.locationId}
-                    onClick={() => setSelectedLocationId(p.locationId)}
-                    style={{
-                      transform: `translate(${dx}px, ${dy}px)`,
-                    }}
-                    className={`absolute z-20 flex flex-col items-center group transition cursor-pointer ${
-                      isSelected ? 'scale-125 z-30' : 'hover:scale-110'
-                    }`}
-                  >
-                    <div
-                      className={`px-2 py-1 rounded-full text-white font-bold text-[11px] shadow-lg flex items-center gap-1 border-2 border-white ${
-                        p.isGovernment ? 'bg-green-600' : 'bg-green-700'
-                      }`}
-                    >
-                      <span>৳{p.price}</span>
-                    </div>
-                    <span className="text-[10px] text-gray-200 bg-black/70 px-1.5 py-0.5 rounded font-bangla mt-1 max-w-[120px] truncate">
-                      {isBangla ? p.clinicNameBn : p.clinicNameEn}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
+            <section
+              aria-label={t('map:map.title')}
+              className="relative isolate h-[420px] min-w-0 overflow-hidden rounded-3xl border border-stroke-subtle bg-app-elevated lg:col-span-2 lg:h-[500px]"
+            >
+              <OfferingsMap
+                center={userCoords}
+                offerings={displayedProviders}
+                selectedId={selectedProvider?.locationId ?? null}
+                onSelect={setSelectedLocationId}
+              />
+            </section>
 
             {/* Right Column: Selected Provider Floating Card */}
             {selectedProvider && (
@@ -448,20 +451,20 @@ export default function ServiceProvidersPage() {
                 <div>
                   <div className="flex items-center gap-2 mb-1">
                     <span className="text-xs bg-app-tinted text-accent px-2 py-0.5 rounded font-bold font-bangla">
-                      {selectedProvider.isGovernment ? '🏛️ সরকারি হাসপাতাল' : '✓ যাচাইকৃত ক্লিনিক'}
+                      {selectedProvider.isGovernment ? 'সরকারি হাসপাতাল' : 'যাচাইকৃত ক্লিনিক'}
                     </span>
                     <span className="text-xs text-warning font-bold">
-                      ★ {selectedProvider.ratingAvg.toFixed(1)}
+                      <Star className="inline-block h-[1em] w-[1em] align-[-0.125em] fill-current" aria-hidden="true" /> {formatNumber(selectedProvider.ratingAvg, locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}
                     </span>
                   </div>
                   <h3 className="text-lg font-bold font-bangla text-content-primary">
                     {isBangla ? selectedProvider.clinicNameBn : selectedProvider.clinicNameEn}
                   </h3>
                   <p className="text-xs text-content-secondary font-bangla mt-1">
-                    📍 {isBangla ? selectedProvider.addressBn : selectedProvider.addressEn}
+                    <MapPin className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {isBangla ? selectedProvider.addressBn : selectedProvider.addressEn}
                   </p>
                   <p className="text-xs font-bold text-accent font-bangla mt-1">
-                    {(selectedProvider.distanceM / 1000).toFixed(1)} {isBangla ? 'কিমি দূরে' : 'km away'}
+                    {formatNumber((selectedProvider.distanceM / 1000), locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} {isBangla ? 'কিমি দূরে' : 'km away'}
                   </p>
                 </div>
 
@@ -471,12 +474,12 @@ export default function ServiceProvidersPage() {
                       {isBangla ? selectedProvider.serviceNameBn : selectedProvider.serviceNameEn}
                     </div>
                     <div className="text-[11px] text-content-secondary font-bangla">
-                      {selectedProvider.durationMinutes} {isBangla ? 'মিনিট' : 'mins'}
+                      {formatNumber(selectedProvider.durationMinutes, locale)} {isBangla ? 'মিনিট' : 'mins'}
                     </div>
                   </div>
                   <div className="text-right">
                     <div className="text-xl font-bold text-accent font-bangla">
-                      ৳{selectedProvider.price}
+                      ৳{formatNumber(selectedProvider.price, locale)}
                     </div>
                   </div>
                 </div>
@@ -487,7 +490,7 @@ export default function ServiceProvidersPage() {
                   onClick={() => handleBook(selectedProvider)}
                   className="w-full font-bangla font-bold py-3 text-sm shadow-md"
                 >
-                  📅 {isBangla ? 'সরাসরি বুক করুন' : 'Book Appointment'}
+                  <Calendar className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {isBangla ? 'সরাসরি বুক করুন' : 'Book Appointment'}
                 </Button>
 
                 <div className="grid grid-cols-2 gap-2 pt-2 border-t border-stroke-subtle">
@@ -495,13 +498,13 @@ export default function ServiceProvidersPage() {
                     onClick={() => window.open(buildDirectionsUrl(selectedProvider.lat, selectedProvider.lng), '_blank')}
                     className="p-2 border rounded-lg text-xs font-bangla font-semibold text-center hover:bg-app-elevated cursor-pointer"
                   >
-                    🗺️ {isBangla ? 'দিকনির্দেশনা' : 'Directions'}
+                    <MapIcon className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {isBangla ? 'দিকনির্দেশনা' : 'Directions'}
                   </button>
                   <button
                     onClick={() => (window.location.href = buildTelUrl(selectedProvider.phone))}
                     className="p-2 border rounded-lg text-xs font-bangla font-semibold text-center hover:bg-app-elevated cursor-pointer"
                   >
-                    📞 {isBangla ? 'কল করুন' : 'Call'}
+                    <Phone className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {isBangla ? 'কল করুন' : 'Call'}
                   </button>
                 </div>
               </Card>
@@ -512,95 +515,91 @@ export default function ServiceProvidersPage() {
       </main>
 
       {/* Cascading Area Picker Modal */}
-      {areaModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
-          <div className="bg-app-card rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-stroke-subtle">
-              <h3 className="text-base font-bold font-bangla text-content-primary">
-                📍 {isBangla ? 'এলাকা নির্বাচন করুন' : 'Select Location'}
-              </h3>
-              <button onClick={() => setAreaModalOpen(false)} className="text-content-secondary hover:text-content-secondary">✕</button>
-            </div>
+      <Modal
+        isOpen={areaModalOpen}
+        onClose={() => setAreaModalOpen(false)}
+        title={isBangla ? 'এলাকা নির্বাচন করুন' : 'Select Location'}
+      >
+        <div className="space-y-4">
 
-            <div className="space-y-3">
-              <div>
-                <label className="block text-xs font-bold text-content-secondary mb-1">{isBangla ? '১. বিভাগ' : '1. Division'}</label>
-                <div className="grid grid-cols-4 gap-1">
-                  {availableDivisions.map((div) => (
-                    <button
-                      key={div.id}
-                      onClick={() => {
-                        setSelectedDivisionId(div.id);
-                        const districts = getDistrictsByDivision(div.id);
-                        const firstDistrict = districts[0];
-                        if (firstDistrict) {
-                          setSelectedDistrictId(firstDistrict.id);
-                          const upazilas = getUpazilasByDistrict(firstDistrict.id);
-                          const firstUpazila = upazilas[0];
-                          if (firstUpazila) setSelectedUpazilaId(firstUpazila.id);
-                        }
-                      }}
-                      className={`p-1.5 rounded-lg text-xs font-bangla border ${
-                        selectedDivisionId === div.id ? 'bg-green-700 text-white font-bold' : 'bg-app-elevated'
-                      }`}
-                    >
-                      {isBangla ? div.nameBn : div.nameEn}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-content-secondary mb-1">{isBangla ? '২. জেলা' : '2. District'}</label>
-                <div className="grid grid-cols-3 gap-1 max-h-36 overflow-y-auto p-1 border rounded-lg">
-                  {availableDistricts.map((dist) => (
-                    <button
-                      key={dist.id}
-                      onClick={() => {
-                        setSelectedDistrictId(dist.id);
-                        const upazilas = getUpazilasByDistrict(dist.id);
+          <div className="space-y-3">
+            <div>
+              <label className="block text-xs font-bold text-content-secondary mb-1">{isBangla ? '১. বিভাগ' : '1. Division'}</label>
+              <div className="grid grid-cols-4 gap-1">
+                {availableDivisions.map((div) => (
+                  <button
+                    key={div.id}
+                    onClick={() => {
+                      setSelectedDivisionId(div.id);
+                      const districts = getDistrictsByDivision(div.id);
+                      const firstDistrict = districts[0];
+                      if (firstDistrict) {
+                        setSelectedDistrictId(firstDistrict.id);
+                        const upazilas = getUpazilasByDistrict(firstDistrict.id);
                         const firstUpazila = upazilas[0];
                         if (firstUpazila) setSelectedUpazilaId(firstUpazila.id);
-                      }}
-                      className={`p-1.5 rounded-md text-xs font-bangla border ${
-                        selectedDistrictId === dist.id ? 'bg-green-600 text-white font-bold' : 'bg-app-elevated'
-                      }`}
-                    >
-                      {isBangla ? dist.nameBn : dist.nameEn}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-content-secondary mb-1">{isBangla ? '৩. উপজেলা/থানা' : '3. Upazila/Thana'}</label>
-                <div className="grid grid-cols-2 gap-1 max-h-36 overflow-y-auto p-1 border rounded-lg">
-                  {availableUpazilas.map((u) => (
-                    <button
-                      key={u.id}
-                      onClick={() => setSelectedUpazilaId(u.id)}
-                      className={`p-1.5 rounded-md text-xs font-bangla border text-left ${
-                        selectedUpazilaId === u.id ? 'bg-app-tinted border-stroke-active font-bold' : 'bg-app-elevated'
-                      }`}
-                    >
-                      {isBangla ? u.nameBn : u.nameEn}
-                    </button>
-                  ))}
-                </div>
+                      }
+                    }}
+                    className={`p-1.5 rounded-lg text-xs font-bangla border ${
+                      selectedDivisionId === div.id ? 'bg-green-700 text-white font-bold' : 'bg-app-elevated'
+                    }`}
+                  >
+                    {isBangla ? div.nameBn : div.nameEn}
+                  </button>
+                ))}
               </div>
             </div>
 
-            <div className="pt-3 border-t flex justify-end gap-2">
-              <Button variant="secondary" size="sm" onClick={() => setAreaModalOpen(false)}>
-                {isBangla ? 'বাতিল' : 'Cancel'}
-              </Button>
-              <Button variant="primary" size="sm" onClick={handleConfirmAreaPicker}>
-                ✓ {isBangla ? 'নিশ্চিত করুন' : 'Confirm'}
-              </Button>
+            <div>
+              <label className="block text-xs font-bold text-content-secondary mb-1">{isBangla ? '২. জেলা' : '2. District'}</label>
+              <div className="grid grid-cols-3 gap-1 max-h-36 overflow-y-auto p-1 border rounded-lg">
+                {availableDistricts.map((dist) => (
+                  <button
+                    key={dist.id}
+                    onClick={() => {
+                      setSelectedDistrictId(dist.id);
+                      const upazilas = getUpazilasByDistrict(dist.id);
+                      const firstUpazila = upazilas[0];
+                      if (firstUpazila) setSelectedUpazilaId(firstUpazila.id);
+                    }}
+                    className={`p-1.5 rounded-md text-xs font-bangla border ${
+                      selectedDistrictId === dist.id ? 'bg-green-600 text-white font-bold' : 'bg-app-elevated'
+                    }`}
+                  >
+                    {isBangla ? dist.nameBn : dist.nameEn}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-content-secondary mb-1">{isBangla ? '৩. উপজেলা/থানা' : '3. Upazila/Thana'}</label>
+              <div className="grid grid-cols-2 gap-1 max-h-36 overflow-y-auto p-1 border rounded-lg">
+                {availableUpazilas.map((u) => (
+                  <button
+                    key={u.id}
+                    onClick={() => setSelectedUpazilaId(u.id)}
+                    className={`p-1.5 rounded-md text-xs font-bangla border text-left ${
+                      selectedUpazilaId === u.id ? 'bg-app-tinted border-stroke-active font-bold' : 'bg-app-elevated'
+                    }`}
+                  >
+                    {isBangla ? u.nameBn : u.nameEn}
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
+
+          <div className="pt-3 border-t flex justify-end gap-2">
+            <Button variant="secondary" size="sm" onClick={() => setAreaModalOpen(false)}>
+              {isBangla ? 'বাতিল' : 'Cancel'}
+            </Button>
+            <Button variant="primary" size="sm" onClick={handleConfirmAreaPicker}>
+              <Check className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {isBangla ? 'নিশ্চিত করুন' : 'Confirm'}
+            </Button>
+          </div>
         </div>
-      )}
+      </Modal>
     </div>
   );
 }

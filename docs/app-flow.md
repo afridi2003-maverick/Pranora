@@ -22,6 +22,12 @@ A red **জরুরি / Emergency** floating button is visible on Home and Map
 
 The adoption listings page (`/adoption` on web, Services → দত্তক in the app) can be browsed **without logging in**; login is asked only when applying.
 
+### Opening the app **(app)**
+Visitors see a welcome screen with sign up, log in, language and first aid steps, not the website's landing page. At sign up they choose a role. After the email code, pet owners go to their dashboard; the other roles send their work details, and that dashboard opens once an admin approves them. People with several roles switch at the top of the Home tab.
+
+### Offline AI **(app)**
+Menu → Offline AI: download one of two models (about 2.5 GB or 4.5 GB). The assistant uses it when the online AI cannot be reached. Emergency, medicine and booking answers never come from it.
+
 ### Role switcher
 A user with several roles (e.g. pet owner + rescuer) sees a role switcher at the top of Profile. Rescuer and shelter modes add their own tabs; pet-owner tabs stay the same.
 
@@ -52,7 +58,7 @@ flowchart TD
   SESS -- No --> METHOD{মোবাইল নম্বর না ইমেইল?<br/>Phone or email}
   METHOD -- Phone --> PHONE[ফোন নম্বর দিন / Enter phone<br/>+880 1XXXXXXXXX]
   METHOD -- Email --> EMAIL[ইমেইল দিন / Enter email]
-  PHONE & EMAIL --> OTP[কোড যাচাই / Verify code<br/>6 digits · resend after 60s]
+  PHONE & EMAIL --> OTP[কোড যাচাই / Verify code<br/>6 to 10 digits · resend after 60s]
   OTP --> NEW{New user?}
   NEW -- No --> HOME
   NEW -- Yes --> ROLE[আপনি কে? একাধিক বাছতে পারেন / I am a … pick one or more<br/>Pet owner · Rescuer · Shelter · Vet · Service provider]
@@ -311,7 +317,7 @@ flowchart TD
   UNS -- Yes --> HUMAN[Call the clinic / contact support]
 ```
 
-Never shows a diagnosis, medicine name or dose; never asks for password, OTP or payment info.
+Shows possible causes only, never a confirmed diagnosis, a recommended medicine or a dose; never asks for password, OTP or payment info.
 
 ---
 

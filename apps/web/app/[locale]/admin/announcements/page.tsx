@@ -88,14 +88,14 @@ export default function AdminAnnouncementsPage() {
             label={t('admin:announce.titleBn')}
             value={titleBn}
             maxLength={120}
-            onChange={(e: any) => setTitleBn(e.target.value)}
+            onChange={(e) => setTitleBn(e.target.value)}
             placeholder="যেমন: জরুরি আপডেট"
           />
           <Input
             label={t('admin:announce.titleEn')}
             value={titleEn}
             maxLength={120}
-            onChange={(e: any) => setTitleEn(e.target.value)}
+            onChange={(e) => setTitleEn(e.target.value)}
             placeholder="e.g. Important Update"
           />
 

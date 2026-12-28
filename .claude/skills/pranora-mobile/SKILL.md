@@ -22,8 +22,11 @@ Text, formatters, API calls and Zod schemas come from the same `@pranora/*` pack
 
 ## Different from the web
 
-- Many screens still run on `MOCK_*` data and fake delays, for example `app/rescue/` and `app/admin/`. Check a screen before assuming it saves anything, and say so in your report.
-- `useLiveData`, `useSession`, `LoadGate` and the demo accounts exist only in `apps/web`.
+- Screens load with the mobile `useLiveData` and `LoadGate`, and change data with `state.save`. `MOCK_*` and `lib/samples.ts` show only when no Supabase project is set up. A few screens still use fake delays, for example `app/clinics/report.tsx`. Check a screen before assuming it saves anything, and say so in your report.
+- `/` is the welcome screen for visitors and the dashboard of the person's role after sign-in: `features/dashboard/DashboardHome.tsx`. There is no landing page.
+- The assistant asks the web server first, then a downloaded model (`lib/offlineAi.ts`), then the built-in answers. Emergencies always get the built-in answer at once.
+- `llama.rn` stays at 0.9.x: later versions need React Native's new architecture. It does not run in Expo Go or a browser.
+- The demo accounts exist only in `apps/web`.
 - Public variables start with `EXPO_PUBLIC_`, not `NEXT_PUBLIC_`.
 - Known interface problems are listed in `PROBLEMS.md`.
 

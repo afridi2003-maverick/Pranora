@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   accountToProfile,
@@ -12,6 +12,7 @@ import {
   type UserRoleRecord,
 } from '@pranora/api';
 import { authApi } from '../lib/auth-api';
+import { forgetPushOnSignOut, refreshPush } from '../lib/push';
 import { supabase } from '../lib/supabase';
 
 interface SessionUser {
@@ -26,11 +27,27 @@ interface SessionContextValue {
   user: SessionUser | null;
   profile: ProfileRow | null;
   roles: UserRoleRecord[];
+  /** Types of the businesses this person owns, such as 'vet_clinic' or 'pet_shop'. */
+  providerTypes: string[];
+  /** Roles arrive a moment after the session. Decide on a dashboard only when this is 'ready'. */
+  rolesStatus: RolesStatus;
   isLoading: boolean;
   isAuthenticated: boolean;
   /** Opens the session returned by a successful login or OTP check. */
   startSession: (response: AuthApiResponse) => Promise<void>;
   signOut: () => Promise<void>;
+  /** Call after a registration that gives the person a new role. */
+  reloadRoles: () => Promise<void>;
+}
+
+type RolesStatus = 'loading' | 'ready' | 'error';
+
+async function loadAccess(client: TypedSupabaseClient, userId: string) {
+  const roles = await getUserRoles(client, userId);
+  if (!roles.some((r) => r.role === 'provider')) return { roles, providerTypes: [] };
+  const { data, error } = await client.from('providers').select('type').eq('owner_user_id', userId);
+  if (error) throw error;
+  return { roles, providerTypes: (data ?? []).map((p) => String(p.type)) };
 }
 
 /** Local development session token. Supabase keeps its own tokens. */
@@ -42,9 +59,18 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<SessionUser | null>(null);
   const [profile, setProfile] = useState<ProfileRow | null>(null);
   const [roles, setRoles] = useState<UserRoleRecord[]>([]);
+  const [providerTypes, setProviderTypes] = useState<string[]>([]);
+  const [rolesStatus, setRolesStatus] = useState<RolesStatus>('loading');
   const [isLoading, setIsLoading] = useState(true);
+  const currentUser = useRef<string | null>(null);
+  /** Whose roles are loaded. A failed refresh keeps them. */
+  const rolesOwner = useRef<string | null>(null);
 
   const loadLocalAccount = useCallback((account: AuthAccount | null | undefined) => {
+    currentUser.current = account?.id ?? null;
+    rolesOwner.current = null;
+    setProviderTypes([]);
+    setRolesStatus(account ? 'ready' : 'loading');
     setUser(account ? { id: account.id, phone: account.phone, email: account.email } : null);
     setProfile(account ? accountToProfile(account) : null);
     setRoles(account ? [{ user_id: account.id, role: account.role, status: 'verified' }] : []);
@@ -56,13 +82,26 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
         loadLocalAccount(null);
         return;
       }
+      const client = supabase;
+      currentUser.current = authUser.id;
+      if (rolesOwner.current !== authUser.id) setRolesStatus('loading');
       setUser({ id: authUser.id, phone: authUser.phone ?? null, email: authUser.email ?? null });
-      const [nextProfile, nextRoles] = await Promise.all([
-        getProfile(supabase, authUser.id).catch(() => null),
-        getUserRoles(supabase, authUser.id).catch(() => []),
+      const [nextProfile, access] = await Promise.all([
+        getProfile(client, authUser.id).catch(() => null),
+        loadAccess(client, authUser.id).catch(() => null),
       ]);
-      setProfile(nextProfile);
-      setRoles(nextRoles);
+      if (currentUser.current !== authUser.id) return;
+      setProfile((known) => nextProfile ?? (known?.id === authUser.id ? known : null));
+      if (access) {
+        rolesOwner.current = authUser.id;
+        setRoles(access.roles);
+        setProviderTypes(access.providerTypes);
+        setRolesStatus('ready');
+      } else if (rolesOwner.current !== authUser.id) {
+        setRoles([]);
+        setProviderTypes([]);
+        setRolesStatus('error');
+      }
     },
     [loadLocalAccount]
   );
@@ -100,6 +139,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   const signOut = useCallback(async () => {
     try {
       if (supabase) {
+        await forgetPushOnSignOut(supabase);
         await apiSignOut(supabase);
       } else {
         const token = await AsyncStorage.getItem(TOKEN_KEY);
@@ -113,9 +153,36 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     }
   }, [loadLocalAccount]);
 
+  const userId = user?.id;
+  useEffect(() => {
+    if (supabase && userId) void refreshPush(supabase).catch(() => undefined);
+  }, [userId]);
+  const reloadRoles = useCallback(async () => {
+    if (!supabase || !userId) return;
+    // Keeps the roles that are known when this fails
+    const access = await loadAccess(supabase, userId).catch(() => null);
+    if (!access || currentUser.current !== userId) return;
+    rolesOwner.current = userId;
+    setRoles(access.roles);
+    setProviderTypes(access.providerTypes);
+    setRolesStatus('ready');
+  }, [userId]);
+
   const value = useMemo(
-    () => ({ supabase, user, profile, roles, isLoading, isAuthenticated: Boolean(user), startSession, signOut }),
-    [user, profile, roles, isLoading, startSession, signOut]
+    () => ({
+      supabase,
+      user,
+      profile,
+      roles,
+      providerTypes,
+      rolesStatus,
+      isLoading,
+      isAuthenticated: Boolean(user),
+      startSession,
+      signOut,
+      reloadRoles,
+    }),
+    [user, profile, roles, providerTypes, rolesStatus, isLoading, startSession, signOut, reloadRoles]
   );
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;

@@ -266,6 +266,8 @@ export interface Database {
           status: VerificationStatus;
           verified_by: string | null;
           verified_at: string | null;
+          licence_number: string | null;
+          review_note: string | null;
           created_at: string;
         };
         Insert: {
@@ -274,6 +276,8 @@ export interface Database {
           status?: VerificationStatus;
           verified_by?: string | null;
           verified_at?: string | null;
+          licence_number?: string | null;
+          review_note?: string | null;
           created_at?: string;
         };
         Update: {
@@ -282,6 +286,8 @@ export interface Database {
           status?: VerificationStatus;
           verified_by?: string | null;
           verified_at?: string | null;
+          licence_number?: string | null;
+          review_note?: string | null;
           created_at?: string;
         };
         Relationships: [];
@@ -538,6 +544,54 @@ export interface Database {
           channel?: string;
           read_at?: string | null;
           created_at?: string;
+        };
+        Relationships: [];
+      };
+      push_devices: {
+        Row: {
+          id: string;
+          user_id: string;
+          endpoint: string;
+          p256dh: string | null;
+          auth_key: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          endpoint: string;
+          p256dh?: string | null;
+          auth_key?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          endpoint?: string;
+          p256dh?: string | null;
+          auth_key?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      push_settings: {
+        Row: {
+          user_id: string;
+          reminders: boolean;
+          nearby: boolean;
+          announcements: boolean;
+        };
+        Insert: {
+          user_id: string;
+          reminders?: boolean;
+          nearby?: boolean;
+          announcements?: boolean;
+        };
+        Update: {
+          user_id?: string;
+          reminders?: boolean;
+          nearby?: boolean;
+          announcements?: boolean;
         };
         Relationships: [];
       };
@@ -1456,6 +1510,21 @@ export interface Database {
     };
     Views: Record<string, never>;
     Functions: {
+      reapply_for_role: {
+        Args: {
+          p_role: UserRole;
+          p_licence_number?: string | null;
+        };
+        Returns: undefined;
+      };
+      save_push_device: {
+        Args: {
+          p_endpoint: string;
+          p_p256dh: string;
+          p_auth_key: string;
+        };
+        Returns: undefined;
+      };
       decide_adoption_application: {
         Args: {
           p_application_id: string;
@@ -1557,6 +1626,26 @@ export interface Database {
         Returns: {
           rescuer_id: string;
           distance_meters: number;
+          radius_km: number;
+          is_available: boolean;
+          species: SpeciesType[];
+          display_name: string | null;
+          avatar_url: string | null;
+          active_cases_count: number;
+        }[];
+      };
+      nearby_responders: {
+        Args: {
+          p_lat: number;
+          p_lng: number;
+          p_radius_m?: number | null;
+          p_species?: SpeciesType | null;
+        };
+        Returns: {
+          rescuer_id: string;
+          approx_lat: number;
+          approx_lng: number;
+          approx_distance_m: number;
           radius_km: number;
           is_available: boolean;
           species: SpeciesType[];

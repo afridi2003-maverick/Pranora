@@ -69,8 +69,8 @@ export default function AssistantPage() {
   const { pets, petsState, selectedPet, setSelectedPet } = useMyPets(INITIAL_MOCK_PETS);
 
   return (
-    <div className="min-h-screen bg-app-bg text-content-primary">
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    <div className="bg-app-bg text-content-primary">
+      <main className="max-w-7xl mx-auto px-3 py-3 sm:px-6 md:py-6 lg:px-8">
         {petsState.status !== 'loading' && (
         <AIChat
           pets={pets}

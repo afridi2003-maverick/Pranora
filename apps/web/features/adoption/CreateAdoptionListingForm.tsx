@@ -1,8 +1,18 @@
 'use client';
 
 import React, { useState } from 'react';
-import { useLocale } from '@pranora/i18n';
-import { Card, Button, Input } from '@pranora/ui';
+import { formatNumber, useLocale } from '@pranora/i18n';
+import {
+  Card,
+  Button,
+  Input,
+  ShieldCheck,
+  AlertTriangle,
+  Check,
+  Syringe,
+  Scissors,
+  X,
+} from '@pranora/ui';
 import type { CreateListingPayload, EligiblePetItem } from '@pranora/api';
 import type { SpeciesType, PetGender } from '@pranora/types';
 import { districtOptions, DHAKA_DISTRICT_ID } from '../../lib/districts';
@@ -24,7 +34,7 @@ export function CreateAdoptionListingForm({
   onSubmitListing,
   onCancel,
 }: CreateAdoptionListingFormProps) {
-  const { isBangla } = useLocale();
+  const { t, isBangla } = useLocale();
 
   const [selectedPetId, setSelectedPetId] = useState<string>('');
   const [species, setSpecies] = useState<SpeciesType>('dog');
@@ -158,11 +168,11 @@ export function CreateAdoptionListingForm({
         text:
           targetStatus === 'available'
             ? isBangla
-              ? '✅ দত্তক তালিকা সফলভাবে প্রকাশিত হয়েছে!'
-              : '✅ Adoption listing published successfully!'
+              ? 'দত্তক তালিকা সফলভাবে প্রকাশিত হয়েছে!'
+              : 'Adoption listing published successfully!'
             : isBangla
-            ? '💾 দত্তক তালিকা খসড়া হিসেবে সংরক্ষিত হয়েছে!'
-            : '💾 Adoption listing saved as draft!',
+            ? 'দত্তক তালিকা খসড়া হিসেবে সংরক্ষিত হয়েছে!'
+            : 'Adoption listing saved as draft!',
       });
     } catch {
       setStatusMessage({
@@ -186,7 +196,7 @@ export function CreateAdoptionListingForm({
       >
         <div className="flex items-center justify-between flex-wrap gap-2">
           <div className="flex items-center gap-2">
-            <span className="text-xl">{isApprovedLister ? '🛡️' : '⚠️'}</span>
+            <span className="text-xl">{isApprovedLister ? <ShieldCheck className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> : <AlertTriangle className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" />}</span>
             <div>
               <p className="font-semibold text-sm">
                 {isApprovedLister
@@ -260,12 +270,12 @@ export function CreateAdoptionListingForm({
                 <div className="flex items-center justify-between">
                   <h3 className="font-bold text-sm text-content-primary">{pet.name}</h3>
                   <span className="text-xs capitalize font-medium text-content-secondary">
-                    {pet.species}
+                    {t(`pets:species.${pet.species}`)}
                   </span>
                 </div>
                 <p className="text-xs text-content-secondary mt-0.5">
-                  {pet.age_months !== null && <>{pet.age_months} {isBangla ? 'মাস' : 'months'} · </>}
-                  {pet.gender}
+                  {pet.age_months !== null && <>{formatNumber(pet.age_months, isBangla ? 'bn' : 'en')} {isBangla ? 'মাস' : 'months'} · </>}
+                  {t(`pets:gender.${pet.gender}`)}
                 </p>
                 {pet.has_active_listing && (
                   <span className="inline-block mt-1 text-[10px] font-bold text-warning">
@@ -274,7 +284,7 @@ export function CreateAdoptionListingForm({
                 )}
                 {isSelected && (
                   <span className="absolute top-2 right-2 bg-green-600 text-white rounded-full p-1 text-xs">
-                    ✓
+                    <Check className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" />
                   </span>
                 )}
               </div>
@@ -320,10 +330,10 @@ export function CreateAdoptionListingForm({
           </div>
 
           <div>
-            <label htmlFor="create-adoption-listing-form-1" className="block text-xs font-semibold text-content-primary mb-1">
+            <label htmlFor="create-adoption-listing-form-3" className="block text-xs font-semibold text-content-primary mb-1">
               {isBangla ? 'বিবরণ (বাংলা)' : 'Description (Bangla)'}
             </label>
-            <textarea id="create-adoption-listing-form-1"
+            <textarea id="create-adoption-listing-form-3"
               rows={3}
               className="w-full px-3 py-2 text-sm rounded-lg border border-stroke-subtle bg-transparent text-content-primary focus:outline-none focus:ring-2 focus:ring-stroke-focus"
               value={descriptionBn}
@@ -333,10 +343,10 @@ export function CreateAdoptionListingForm({
           </div>
 
           <div>
-            <label htmlFor="create-adoption-listing-form-2" className="block text-xs font-semibold text-content-primary mb-1">
+            <label htmlFor="create-adoption-listing-form-4" className="block text-xs font-semibold text-content-primary mb-1">
               {isBangla ? 'বিবরণ (ইংরেজি)' : 'Description (English)'}
             </label>
-            <textarea id="create-adoption-listing-form-2"
+            <textarea id="create-adoption-listing-form-4"
               rows={3}
               className="w-full px-3 py-2 text-sm rounded-lg border border-stroke-subtle bg-transparent text-content-primary focus:outline-none focus:ring-2 focus:ring-stroke-focus"
               value={descriptionEn}
@@ -362,10 +372,10 @@ export function CreateAdoptionListingForm({
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label htmlFor="create-adoption-listing-form-3" className="block text-xs font-semibold text-content-primary mb-1">
+            <label htmlFor="create-adoption-listing-form-5" className="block text-xs font-semibold text-content-primary mb-1">
               {isBangla ? 'জেলা / District *' : 'District *'}
             </label>
-            <select id="create-adoption-listing-form-3"
+            <select id="create-adoption-listing-form-5"
               value={districtId}
               onChange={(e) => setDistrictId(Number(e.target.value))}
               className="w-full px-3 py-2 text-sm rounded-lg border border-stroke-subtle bg-app-card text-content-primary"
@@ -379,10 +389,10 @@ export function CreateAdoptionListingForm({
           </div>
 
           <div>
-            <label htmlFor="create-adoption-listing-form-3" className="block text-xs font-semibold text-content-primary mb-1">
+            <label htmlFor="create-adoption-listing-form-6" className="block text-xs font-semibold text-content-primary mb-1">
               {isBangla ? 'এলাকা / পাড়া (ঐচ্ছিক)' : 'Area / Neighborhood (Optional)'}
             </label>
-            <Input id="create-adoption-listing-form-3"
+            <Input id="create-adoption-listing-form-6"
               value={areaText}
               onChange={(e) => setAreaText(e.target.value)}
               placeholder={isBangla ? 'যেমন: ধানমন্ডি, মিরপুর' : 'e.g. Dhanmondi, Mirpur'}
@@ -398,7 +408,7 @@ export function CreateAdoptionListingForm({
               onChange={(e) => setIsVaccinated(e.target.checked)}
               className="w-4 h-4 text-accent rounded"
             />
-            <span>💉 {isBangla ? 'ভ্যাকসিন দেওয়া আছে' : 'Vaccinated'}</span>
+            <span><Syringe className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {isBangla ? 'ভ্যাকসিন দেওয়া আছে' : 'Vaccinated'}</span>
           </label>
 
           <label className="flex items-center gap-2 cursor-pointer text-sm font-medium text-content-primary">
@@ -408,7 +418,7 @@ export function CreateAdoptionListingForm({
               onChange={(e) => setIsNeutered(e.target.checked)}
               className="w-4 h-4 text-accent rounded"
             />
-            <span>✂️ {isBangla ? 'নিউটার্ড / স্পেড' : 'Neutered / Spayed'}</span>
+            <span><Scissors className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {isBangla ? 'নিউটার্ড / স্পেড' : 'Neutered / Spayed'}</span>
           </label>
         </div>
       </Card>
@@ -433,9 +443,10 @@ export function CreateAdoptionListingForm({
               <button
                 type="button"
                 onClick={() => handleRemovePhoto(idx)}
+                      aria-label={isBangla ? 'ছবি সরান' : 'Remove photo'}
                 className="absolute top-1 right-1 bg-black/70 hover:bg-black text-white rounded-full w-5 h-5 flex items-center justify-center text-xs"
               >
-                ✕
+                <X className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" />
               </button>
             </div>
           ))}

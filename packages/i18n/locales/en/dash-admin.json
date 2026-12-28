@@ -184,13 +184,18 @@
     }
   },
   "documents": {
-    "unavailable": "The file cannot be opened here yet. Check the original before you approve."
+    "unavailable": "No file was uploaded here. Check the original before you approve.",
+    "view": "View document",
+    "openFailed": "The document could not be opened. Please try again."
   },
   "verify": {
     "approveRole": "{{name}} will get the requested role on Pranora.",
     "approveDocument": "Only this document of {{name}} will be approved. It does not verify the business.",
     "rejectRole": "Reason for rejection (optional). The person will see it.",
-    "rejectDocument": "Reason for rejection (optional). It is saved with the document."
+    "rejectDocument": "Reason for rejection (optional). It is saved with the document.",
+    "number": "Licence or ID number: {{number}}",
+    "noNumber": "No licence or ID number given.",
+    "numberTaken": "Another approved doctor already has this BVC number. Check the number before you decide."
   },
   "actionTaken": {
     "removed": "Removed",

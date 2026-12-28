@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { useLocale } from '@pranora/i18n';
+import { formatNumber, useLocale } from '@pranora/i18n';
 import { Card, Button, Modal } from '@pranora/ui';
 import type { AnimalReportRow, PotentialDuplicateReport } from '@pranora/api';
 import { formatDateTime } from '../../lib/booking';
@@ -17,7 +17,7 @@ export function DuplicateReportsCard({
   duplicates = [],
   onMergeDuplicate,
 }: DuplicateReportsCardProps) {
-  const { isBangla } = useLocale();
+  const { t, isBangla } = useLocale();
 
   const [candidates, setCandidates] = useState<PotentialDuplicateReport[]>(duplicates);
   const [selectedCandidate, setSelectedCandidate] = useState<PotentialDuplicateReport | null>(null);
@@ -75,7 +75,7 @@ export function DuplicateReportsCard({
           <div className="flex items-center gap-2 text-warning">
             <h4 className="text-sm font-bold">
               {isBangla
-                ? `সম্ভাব্য নকল রিপোর্ট শনাক্ত হয়েছে (${candidates.length})`
+                ? `সম্ভাব্য নকল রিপোর্ট শনাক্ত হয়েছে (${formatNumber(candidates.length, 'bn')})`
                 : `Potential Duplicate Reports Detected (${candidates.length})`}
             </h4>
           </div>
@@ -118,10 +118,10 @@ export function DuplicateReportsCard({
                       #{dup.id.slice(0, 8)}
                     </span>
                     <span className="text-sm px-2 py-0.5 rounded-full bg-app-elevated font-semibold uppercase text-content-primary">
-                      {dup.species}
+                      {t(`pets:species.${dup.species}`)}
                     </span>
                     <span className="text-sm font-bold px-2 py-0.5 rounded-full bg-app-elevated text-content-primary">
-                      {Math.round(dup.distance_meters)} {isBangla ? 'মিটার দূরে' : 'm away'}
+                      {formatNumber(Math.round(dup.distance_meters), isBangla ? 'bn' : 'en')} {isBangla ? 'মিটার দূরে' : 'm away'}
                     </span>
                   </div>
                   <p className="text-sm text-content-secondary truncate mt-1">
@@ -181,7 +181,7 @@ export function DuplicateReportsCard({
                   className="w-full h-36 rounded-lg object-cover border border-stroke-medium"
                 />
                 <div className="text-sm space-y-1">
-                  <p><span className="font-semibold">{isBangla ? 'প্রজাতি:' : 'Species:'}</span> {currentReport.species}</p>
+                  <p><span className="font-semibold">{isBangla ? 'প্রজাতি:' : 'Species:'}</span> {t(`pets:species.${currentReport.species}`)}</p>
                   <p><span className="font-semibold">{isBangla ? 'জরুরিতা:' : 'Urgency:'}</span> {currentReport.urgency}</p>
                   <p><span className="font-semibold">{isBangla ? 'এলাকা:' : 'Area:'}</span> {currentReport.area_text || '—'}</p>
                   <p className="text-sm text-content-secondary line-clamp-3">
@@ -210,8 +210,8 @@ export function DuplicateReportsCard({
                   className="w-full h-36 rounded-lg object-cover border border-warning-line"
                 />
                 <div className="text-sm space-y-1">
-                  <p><span className="font-semibold">{isBangla ? 'প্রজাতি:' : 'Species:'}</span> {selectedCandidate.species}</p>
-                  <p><span className="font-semibold">{isBangla ? 'দূরত্ব:' : 'Distance:'}</span> ~{Math.round(selectedCandidate.distance_meters)}m</p>
+                  <p><span className="font-semibold">{isBangla ? 'প্রজাতি:' : 'Species:'}</span> {t(`pets:species.${selectedCandidate.species}`)}</p>
+                  <p><span className="font-semibold">{isBangla ? 'দূরত্ব:' : 'Distance:'}</span> ~{formatNumber(Math.round(selectedCandidate.distance_meters), isBangla ? 'bn' : 'en')}m</p>
                   <p><span className="font-semibold">{isBangla ? 'এলাকা:' : 'Area:'}</span> {selectedCandidate.area_text || '—'}</p>
                   <p className="text-sm text-content-secondary line-clamp-3">
                     <span className="font-semibold text-content-primary">{isBangla ? 'বিবরণ:' : 'Description:'}</span>{' '}

@@ -14,8 +14,7 @@ interface CloseCaseOutcomeModalProps {
     case_id: string;
     outcome: RescueOutcome;
     note?: string | null;
-    pet_id?: string | null;
-  }) => Promise<{ error?: string; success?: boolean }>;
+  }) => Promise<{ error?: string }>;
   isSubmitting?: boolean;
 }
 
@@ -50,7 +49,6 @@ export function CloseCaseOutcomeModal({
     isLostReport ? 'returned_to_owner' : 'treated'
   );
   const [note, setNote] = useState('');
-  const [petId, setPetId] = useState('');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const handleSubmit = async () => {
@@ -60,7 +58,6 @@ export function CloseCaseOutcomeModal({
       case_id: caseId,
       outcome: selectedOutcome,
       note: note.trim() || null,
-      pet_id: petId.trim() || null,
     };
 
     const res = await onSubmit(payload);
@@ -150,19 +147,9 @@ export function CloseCaseOutcomeModal({
               }
               value={note}
               onChangeText={setNote}
+              maxLength={1000}
               textAlignVertical="top"
               className="border border-gray-300 rounded-xl p-2.5 text-xs text-gray-900 bg-gray-50 h-20 mb-3"
-            />
-
-            {/* Optional Pet ID */}
-            <Text className="text-xs font-semibold text-gray-800 mb-1">
-              {isBangla ? 'পোষা প্রাণীর প্রোফাইল আইডি (ঐচ্ছিক)' : 'Linked Pet ID (Optional)'}
-            </Text>
-            <TextInput
-              placeholder="e.g. pet-uuid"
-              value={petId}
-              onChangeText={setPetId}
-              className="border border-gray-300 rounded-xl px-3 py-2 text-xs text-gray-900 bg-gray-50 mb-4"
             />
 
             {/* Action Buttons */}

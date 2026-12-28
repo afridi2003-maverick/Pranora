@@ -1,8 +1,14 @@
 {
   "pageTitle": "Rescue",
   "report": {
+    "checkFields": "Some answers need another look. Check the ones marked in red.",
+    "lastSeenHint": "Write it like 2026-12-25 18:30. Leave it empty if you do not know.",
+    "lastSeenInvalid": "Write the date and time like 2026-12-25 18:30. It cannot be in the future.",
+    "sentText": "Your report is saved and will be reviewed. You can follow its progress any time.",
+    "notFound": "We could not find this report among yours.",
     "title": "Report an Animal",
     "subtitle": "For injured, lost, found or abandoned animals",
+    "pinLabel": "Where is the animal?",
     "types": {
       "injured": "Injured",
       "lost": "Lost",
@@ -73,7 +79,15 @@
   "shelter": {
     "dashboard": "Shelter dashboard",
     "none": "You have not registered a shelter yet.",
-    "register": "Register a shelter"
+    "register": "Register a shelter",
+    "already": "Your shelter is registered already.",
+    "status": {
+      "draft": "Draft",
+      "pending": "Pending verification",
+      "verified": "Verified",
+      "rejected": "Not approved",
+      "suspended": "Suspended"
+    }
   },
   "caseStatus": {
     "submitted": "Submitted",

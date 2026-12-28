@@ -3,6 +3,7 @@ import { Image, StyleSheet } from 'react-native';
 import { View, Text, TouchableOpacity } from '../theme/primitives';
 import { useLocale } from '@pranora/i18n';
 import type { LostFoundBoardItem } from '@pranora/api';
+import { AppIcon } from '../../components/ui';
 
 interface LostFoundCardProps {
   item: LostFoundBoardItem;
@@ -10,20 +11,23 @@ interface LostFoundCardProps {
 }
 
 export function LostFoundCard({ item, onOpenSightingModal }: LostFoundCardProps) {
-  const { isBangla } = useLocale();
+  const { t, isBangla } = useLocale();
 
   const isLost = item.kind === 'lost';
-  const photo = item.photos && item.photos.length > 0
-    ? item.photos[0]
-    : isLost
-    ? 'https://images.unsplash.com/photo-1543466835-00a7907e9de1?w=600'
-    : 'https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?w=600';
+  const photo = item.photos?.[0];
 
   return (
     <View style={styles.card}>
       {/* Photo */}
       <View style={styles.imageContainer}>
-        <Image source={{ uri: photo }} style={styles.image} resizeMode="cover" />
+        {/* Never another animal's photo: people would look for the wrong one */}
+        {photo ? (
+          <Image source={{ uri: photo }} style={styles.image} resizeMode="cover" />
+        ) : (
+          <View style={[styles.image, styles.noImage]}>
+            <AppIcon name="paw" size={48} color="#9ca3af" />
+          </View>
+        )}
 
         {/* Badges */}
         <View style={styles.badgeRow}>
@@ -35,7 +39,7 @@ export function LostFoundCard({ item, onOpenSightingModal }: LostFoundCardProps)
             </Text>
           </View>
           <View style={styles.speciesBadge}>
-            <Text style={styles.speciesBadgeText}>{item.species}</Text>
+            <Text style={styles.speciesBadgeText}>{t(`pets:species.${item.species}`)}</Text>
           </View>
         </View>
       </View>
@@ -49,7 +53,7 @@ export function LostFoundCard({ item, onOpenSightingModal }: LostFoundCardProps)
           <Text style={styles.gridTag}>{isBangla ? '~১ কিমি' : '~1 km'}</Text>
         </View>
 
-        {item.description && (
+        {!!item.description && (
           <Text style={styles.descText} numberOfLines={2}>
             {item.description}
           </Text>
@@ -92,6 +96,10 @@ const styles = StyleSheet.create({
   image: {
     width: '100%',
     height: '100%',
+  },
+  noImage: {
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   badgeRow: {
     position: 'absolute',
@@ -167,7 +175,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#86efac',
     borderRadius: 10,
-    paddingVertical: 10,
+    minHeight: 48,
     alignItems: 'center',
     justifyContent: 'center',
   },

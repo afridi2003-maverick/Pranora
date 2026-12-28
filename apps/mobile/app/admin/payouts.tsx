@@ -1,36 +1,28 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { View } from '../../features/theme/primitives';
 import { listAdminPayoutQueue, processProviderPayout, type ProviderPayoutItem } from '@pranora/api';
-import { useLocale } from '@pranora/i18n';
+import { formatCurrency, formatDate, useLocale } from '@pranora/i18n';
+import { LoadGate } from '../../components/LoadGate';
 import { AuthField } from '../../features/auth/AuthForm';
-import { Btn, Card, Choices, Dialog, Loading, Notice, Page, StatusTag, Txt } from '../../features/payments/kit';
-import { useSession } from '../../hooks/useSession';
+import { Btn, Card, Choices, Dialog, Notice, Page, StatusTag, Txt } from '../../features/payments/kit';
+import { useLiveData } from '../../hooks/useLiveData';
+import { SAMPLE_PAYOUTS } from '../../lib/samples';
 
 type Filter = 'all' | 'pending' | 'processing' | 'completed' | 'rejected';
 
 export default function AdminPayoutsScreen() {
-  const { isBangla } = useLocale();
-  const { supabase } = useSession();
-  const [queue, setQueue] = useState<ProviderPayoutItem[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [filter, setFilter] = useState<Filter>('all');
+  const { isBangla, locale } = useLocale();
+  const [filter, setFilter] = useState<Filter>('pending');
+  const [queue, state] = useLiveData<ProviderPayoutItem[]>((client) => listAdminPayoutQueue(client, { status: filter }), {
+    empty: [],
+    sample: SAMPLE_PAYOUTS,
+    deps: [filter],
+  });
   const [selected, setSelected] = useState<ProviderPayoutItem | null>(null);
   const [reference, setReference] = useState('');
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
-
-  useEffect(() => {
-    let mounted = true;
-    setLoading(true);
-    listAdminPayoutQueue(supabase as never, { status: filter })
-      .then((data) => mounted && setQueue(data))
-      .catch(() => undefined)
-      .finally(() => mounted && setLoading(false));
-    return () => {
-      mounted = false;
-    };
-  }, [filter, supabase]);
 
   const close = () => {
     setSelected(null);
@@ -41,36 +33,22 @@ export default function AdminPayoutsScreen() {
   const act = async (action: 'completed' | 'rejected') => {
     if (!selected) return;
     setBusy(true);
-    try {
-      await processProviderPayout(supabase as never, {
+    const { error } = await state.save(async (client) => {
+      await processProviderPayout(client, {
         payoutId: selected.id,
         action,
         reference: reference.trim() || undefined,
         notes: note.trim() || undefined,
       });
-      setQueue((prev) =>
-        prev.map((item) =>
-          item.id === selected.id
-            ? {
-                ...item,
-                status: action,
-                transaction_reference: reference.trim() || item.transaction_reference,
-                notes: note.trim() || item.notes,
-              }
-            : item
-        )
-      );
-      setNotice(
-        action === 'completed'
+    });
+    setBusy(false);
+    setNotice(
+      error ??
+        (action === 'completed'
           ? isBangla ? 'পে-আউট সম্পন্ন করা হয়েছে!' : 'Payout marked as completed!'
-          : isBangla ? 'পে-আউট বাতিল করা হয়েছে।' : 'Payout rejected.'
-      );
-    } catch {
-      setNotice(isBangla ? 'ত্রুটি হয়েছে, আবার চেষ্টা করুন' : 'Failed to process payout');
-    } finally {
-      setBusy(false);
-      close();
-    }
+          : isBangla ? 'পে-আউট বাতিল করা হয়েছে।' : 'Payout rejected.')
+    );
+    close();
   };
 
   return (
@@ -94,18 +72,17 @@ export default function AdminPayoutsScreen() {
           { id: 'rejected', label: isBangla ? 'বাতিল' : 'Rejected' },
         ]}
       />
-      {loading && <Loading />}
-      {!loading && queue.length === 0 && (
+      <LoadGate state={state}>
+      {queue.length === 0 && (
         <Txt tone="textSecondary">{isBangla ? 'কোনো পে-আউট অনুরোধ নেই' : 'No payout requests in this view.'}</Txt>
       )}
-      {!loading &&
-        queue.map((item) => (
+      {queue.map((item) => (
           <Card key={item.id}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>
               <View style={{ flex: 1 }}>
                 <Txt bold>{item.provider_name || 'Provider Clinic'}</Txt>
               </View>
-              <Txt size={16} bold tone="accent">{`৳${item.net_amount}`}</Txt>
+              <Txt size={16} bold tone="accent">{formatCurrency(item.net_amount, locale)}</Txt>
             </View>
             <View style={{ flexDirection: 'row' }}>
               <StatusTag status={item.status} />
@@ -115,7 +92,7 @@ export default function AdminPayoutsScreen() {
                 item.payout_method,
                 item.account_details?.accountNumber,
                 item.account_details?.bankName,
-                new Date(item.created_at).toLocaleDateString(isBangla ? 'bn-BD' : 'en-GB'),
+                formatDate(item.created_at, locale),
                 item.transaction_reference,
               ]
                 .filter(Boolean)
@@ -134,11 +111,12 @@ export default function AdminPayoutsScreen() {
             )}
           </Card>
         ))}
+      </LoadGate>
 
       {selected && (
         <Dialog title={isBangla ? 'পে-আউট নিশ্চিতকরণ' : 'Confirm Payout'} onClose={close}>
           <Txt size={13} tone="textSecondary">
-            {`${selected.provider_name ?? ''} • ৳${selected.net_amount} (${selected.payout_method}) • ${selected.account_details?.accountNumber ?? ''}`}
+            {`${selected.provider_name ?? ''} • ${formatCurrency(selected.net_amount, locale)} (${selected.payout_method}) • ${selected.account_details?.accountNumber ?? ''}`}
           </Txt>
           <AuthField
             label={isBangla ? 'লেনদেন রেফারেন্স *' : 'Transaction Reference *'}

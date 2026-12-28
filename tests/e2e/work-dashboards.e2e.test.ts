@@ -6,8 +6,18 @@
 
 import test from 'node:test';
 import assert from 'node:assert';
-import { getDashboardAccess, pickWorkRole } from '../../apps/web/lib/dashboardRoles.ts';
+import {
+  canOpenWorkPage,
+  getDashboardAccess,
+  pickWorkRole,
+  readSigninRole,
+  readSignupRoles,
+  rolesForWorkPage,
+  signinPath,
+  signupRolesPath,
+} from '../../packages/api/src/auth/dashboards.ts';
 import { canJoinVisitCall, isDoctorProviderType, pickBusiness, toPage } from '../../packages/api/src/provider/doctorRules.ts';
+import { requestRole } from '../../packages/api/src/auth/index.ts';
 import { withOfferPreviews } from '../../packages/api/src/rescue/offers.ts';
 import { isOpenCase, sortByUrgency } from '../../packages/api/src/rescue/rescuerRules.ts';
 import {
@@ -17,6 +27,30 @@ import {
   productSearchFilter,
 } from '../../packages/api/src/shop/vendorRules.ts';
 import { ProductInputSchema } from '../../packages/validation/src/shop.ts';
+
+test('Roles chosen at sign up: several are kept, and unknown ones cannot be asked for', () => {
+  assert.strictEqual(signupRolesPath([]), null);
+  assert.strictEqual(signupRolesPath(['vendor']), '/provider/onboarding');
+  assert.strictEqual(signupRolesPath(['shelter']), '/shelter/onboarding');
+  assert.strictEqual(signupRolesPath(['doctor']), '/onboarding/roles?apply=doctor');
+  assert.strictEqual(signupRolesPath(['vendor', 'doctor']), '/onboarding/roles?apply=doctor,vendor');
+  assert.deepStrictEqual(readSignupRoles('vendor,doctor'), ['doctor', 'vendor']);
+  assert.deepStrictEqual(readSignupRoles('admin,superadmin,doctor'), ['doctor']);
+  assert.deepStrictEqual(readSignupRoles(null), []);
+});
+
+test('Role chosen at sign in: opens that dashboard, and admin cannot be asked for', () => {
+  const home = '/bn/dashboard';
+  assert.strictEqual(readSigninRole('doctor'), 'doctor');
+  assert.strictEqual(readSigninRole('superadmin'), null);
+  assert.strictEqual(readSigninRole(undefined), null);
+  assert.strictEqual(signinPath(null, null, home), home);
+  assert.strictEqual(signinPath(null, '/bn/pets', home), '/bn/pets');
+  assert.strictEqual(signinPath('doctor', '/bn/pets', home), '/bn/dashboard?as=doctor');
+  assert.strictEqual(signinPath('consumer', '/bn/pets', home), '/bn/pets');
+  assert.strictEqual(signinPath('consumer', '/bn/dashboard/doctor', home), '/bn/dashboard?as=consumer');
+  assert.strictEqual(signinPath('vendor', null, '/'), '/?as=vendor');
+});
 
 test('Someone with a clinic and a shop: each page uses its own business', () => {
   const shop = { id: 'shop', type: 'pet_shop' };
@@ -28,6 +62,16 @@ test('Someone with a clinic and a shop: each page uses its own business', () => 
   assert.strictEqual(pickBusiness([shop, groomer], 'clinic')?.id, 'groomer');
   assert.strictEqual(pickBusiness([shop], 'clinic'), null);
   assert.strictEqual(pickBusiness([clinic], 'shop'), null);
+});
+
+test('Someone with several businesses gets the one they chose, but never of the wrong kind', () => {
+  const first = { id: 'first', type: 'vet_clinic' };
+  const second = { id: 'second', type: 'vet_clinic' };
+  const shop = { id: 'shop', type: 'pet_shop' };
+
+  assert.strictEqual(pickBusiness([first, shop, second], 'clinic', 'second')?.id, 'second');
+  assert.strictEqual(pickBusiness([first, shop, second], 'clinic', 'shop')?.id, 'first');
+  assert.strictEqual(pickBusiness([first, shop, second], 'clinic', 'gone')?.id, 'first');
 });
 
 test('Doctor: a call opens 10 minutes before the visit and closes an hour after', () => {
@@ -49,6 +93,27 @@ test('Doctor: only businesses run by doctors use the doctor dashboard', () => {
   assert.strictEqual(isDoctorProviderType('freelance_vet'), true);
   assert.strictEqual(isDoctorProviderType('pet_shop'), false);
   assert.strictEqual(isDoctorProviderType(null), false);
+});
+
+test('Rescuer request: saved as pending, and never as approved by the person', async () => {
+  const sent: unknown[] = [];
+  const clientWith = (error: { message: string; code: string } | null) =>
+    ({
+      from: (table: string) => ({
+        insert: async (row: unknown) => {
+          sent.push([table, row]);
+          return { error };
+        },
+      }),
+    }) as never;
+
+  assert.deepStrictEqual(await requestRole(clientWith(null), 'u1', 'rescuer'), { success: true });
+  assert.deepStrictEqual(sent, [
+    ['user_roles', { user_id: 'u1', role: 'rescuer', status: 'pending' }],
+  ]);
+  const again = await requestRole(clientWith({ message: 'duplicate', code: '23505' }), 'u1', 'rescuer');
+  assert.strictEqual(again.success, false);
+  assert.strictEqual(again.code, '23505');
 });
 
 test('Menus: a page shared by two dashboards keeps the menu of the one in use', () => {
@@ -73,6 +138,31 @@ test('Menus: visitors, plain providers, shelters and unverified people get no wo
   none([{ role: 'shelter', status: 'verified' }]);
   none([{ role: 'rescuer', status: 'pending' }]);
   none([{ role: 'vet', status: 'rejected' }]);
+});
+
+test('Work pages: only the people they belong to can open them', () => {
+  const opens = (path: string, role: string, status: string, types: string[] = []) =>
+    canOpenWorkPage(getDashboardAccess([{ role, status }], types), rolesForWorkPage(path)!);
+
+  for (const path of ['/provider/dashboard', '/provider/payouts', '/shelter/dashboard', '/shelter/rescue-queue']) {
+    assert.strictEqual(opens(path, 'owner', 'verified'), false, path);
+    assert.strictEqual(opens(path, 'rescuer', 'verified'), false, path);
+  }
+  assert.strictEqual(opens('/provider/bookings', 'vet', 'verified'), true);
+  assert.strictEqual(opens('/provider/dashboard', 'provider', 'verified', ['groomer']), true);
+  assert.strictEqual(opens('/shelter/dashboard', 'provider', 'verified', ['vet_clinic']), false);
+  // A shop is paid through the shared payouts page but has no visits
+  assert.strictEqual(opens('/provider/payouts', 'provider', 'verified', ['pet_shop']), true);
+  assert.strictEqual(opens('/provider/bookings', 'provider', 'verified', ['pet_shop']), false);
+  // Newly registered people may look around, refused ones may not
+  assert.strictEqual(opens('/shelter/dashboard', 'shelter', 'pending'), true);
+  assert.strictEqual(opens('/provider/schedule', 'provider', 'pending', ['vet_clinic']), true);
+  assert.strictEqual(opens('/shelter/dashboard', 'shelter', 'rejected'), false);
+  assert.strictEqual(opens('/provider/dashboard', 'provider', 'suspended', ['vet_clinic']), false);
+  // Registering, and reviewing applications for your own adoption post, stay open to everyone
+  for (const path of ['/provider/onboarding', '/shelter/onboarding', '/adoption/review']) {
+    assert.strictEqual(rolesForWorkPage(path), null, path);
+  }
 });
 
 test('Paging: the extra row only says that another page follows', () => {

@@ -1,3 +1,4 @@
+export * from './prescriptionRules.ts';
 import type { TypedSupabaseClient } from '../client';
 import type { SpeciesType } from '@pranora/types';
 import { digitalPrescriptionSchema, type DigitalPrescriptionInput } from '@pranora/validation';

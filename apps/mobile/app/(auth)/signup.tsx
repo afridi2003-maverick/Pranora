@@ -1,14 +1,18 @@
 import React, { useEffect, useState } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import type { AuthApiResponse } from '@pranora/api';
+import { SIGNUP_ROLES, signupRolesPath, type AuthApiResponse, type SignupRole } from '@pranora/api';
 import { useLocale } from '@pranora/i18n';
 import { signUpSchema } from '@pranora/validation';
 import { AuthButton, AuthField, AuthFooterLink, AuthScreen } from '../../features/auth/AuthForm';
 import { OtpStep } from '../../features/auth/OtpStep';
+import { Choices, Txt } from '../../features/payments/kit';
 import { safeNext } from '../../hooks/useOpenRoute';
 import { useSession } from '../../hooks/useSession';
 import { authApi } from '../../lib/auth-api';
 import { Lock, Mail, Phone, User } from '../../lib/icons';
+
+/** Pet owner is part of every account, so it stays on. */
+const ROLE_CHOICES = ['consumer', ...SIGNUP_ROLES] as const;
 
 const EMPTY = { fullName: '', phone: '', email: '', password: '', confirmPassword: '' };
 type Field = keyof typeof EMPTY;
@@ -27,6 +31,8 @@ export default function MobileSignUpScreen() {
   const { locale, t } = useLocale();
   const { isAuthenticated } = useSession();
 
+  const [roles, setRoles] = useState<SignupRole[]>([]);
+  const rolesPath = signupRolesPath(roles);
   const [form, setForm] = useState(EMPTY);
   const [fieldErrors, setFieldErrors] = useState<Partial<Record<Field, string>>>({});
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -34,8 +40,8 @@ export default function MobileSignUpScreen() {
   const [otpSent, setOtpSent] = useState<AuthApiResponse | null>(null);
 
   useEffect(() => {
-    if (isAuthenticated) router.replace(safeNext(next) as never);
-  }, [isAuthenticated, next, router]);
+    if (isAuthenticated) router.replace((rolesPath ?? safeNext(next)) as never);
+  }, [isAuthenticated, rolesPath, next, router]);
 
   const bind = (field: Field) => ({
     value: form[field],
@@ -97,6 +103,23 @@ export default function MobileSignUpScreen() {
       error={errorMsg}
       notice={next ? t('auth:login.needed') : undefined}
     >
+      <Txt bold>{t('auth:signup.startLabel')}</Txt>
+      <Txt size={13} tone="textSecondary">
+        {t('auth:signup.startHint')}
+      </Txt>
+      <Choices
+        options={ROLE_CHOICES.map((id) => ({ id, label: t(`dash-core:roles.${id}`) }))}
+        value={['consumer', ...roles]}
+        onChange={(id) => {
+          if (id === 'consumer') return;
+          setRoles((prev) => (prev.includes(id) ? prev.filter((role) => role !== id) : [...prev, id]));
+        }}
+      />
+      {roles.length > 0 && (
+        <Txt size={13} tone="textSecondary">
+          {t('auth:signup.startNote')}
+        </Txt>
+      )}
       <AuthField
         label={`${t('auth:signup.fullNameLabel')} *`}
         icon={User}

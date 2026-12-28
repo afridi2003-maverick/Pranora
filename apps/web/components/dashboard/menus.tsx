@@ -23,6 +23,7 @@ import {
   Stethoscope,
   Syringe,
   User,
+  UserPlus,
   Users,
   Video,
   Wallet,
@@ -61,6 +62,7 @@ const CONSUMER: Group[] = [
     ],
   ],
   ['messages', [['notifications', 'dash-consumer:links.notifications', Bell]]],
+  ['work', [['onboarding/roles', 'dash-core:requests.title', UserPlus]]],
 ];
 
 const ADMIN_WORK: Group[] = [
@@ -127,6 +129,8 @@ const WORK: Record<WorkRole, Group[]> = {
       'clinic',
       [
         ['provider/dashboard', 'dash-work:doctor.links.clinic', Stethoscope],
+        ['provider/doctors', 'dash-work:doctor.links.doctors', Users],
+        ['dashboard/doctor/profile', 'dash-work:doctor.links.profile', User],
         ['provider/payouts', 'dash-work:doctor.links.payouts', Wallet],
       ],
     ],
@@ -179,6 +183,15 @@ const CONSUMER_PAGES = new Set(
 
 export function isConsumerPage(path: string): boolean {
   return CONSUMER_PAGES.has(path.replace(/\/$/, ''));
+}
+
+/** Pages that belong to a dashboard for everyone, even while the roles are still loading. */
+const DASHBOARD_AREA =
+  /^\/(dashboard|admin|superadmin|provider\/(?!onboarding)|shelter\/(?!onboarding))/;
+
+/** Whether this page is part of a dashboard, so the header leaves the site links out. */
+export function isDashboardPage(path: string, workRole: WorkRole | null): boolean {
+  return workRole !== null || isConsumerPage(path) || DASHBOARD_AREA.test(path);
 }
 
 function useMenu(groups: Group[]): DashboardNavGroup[] {

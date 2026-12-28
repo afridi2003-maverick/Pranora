@@ -5,9 +5,32 @@ import type {
   HandoffData,
 } from '@pranora/validation';
 import { getNearbyClinicsWithFallback } from '../map/index.ts';
+import { retrieve } from './kb/retrieve.ts';
+import { findProhibitedContent } from './kb/safety.ts';
+import {
+  answerServiceQuestion,
+  getDefaultServiceLinks,
+  getRescueLink,
+  STRAY_ANIMAL,
+  type AssistantLink,
+} from './services.ts';
+import type { AIAssessment } from './assessment.ts';
 
 export type { HandoffClinicPreview, HandoffData };
 export * from './voice.ts';
+export * from './kb/faqs.ts';
+export { answerServiceQuestion, getServiceLinks, listServiceAnswers, type AssistantLink } from './services.ts';
+export {
+  cleanAssessment,
+  hideContactDetails,
+  removeUnsafeAdvice,
+  type AIAssessment,
+  type AssessmentUrgency,
+} from './assessment.ts';
+export { buildOfflineMessages, cleanOfflineReply, type OfflineQuestion } from './offline.ts';
+export { retrieve, type RetrievalHit } from './kb/retrieve.ts';
+export { isSafeAnswer, findProhibitedContent } from './kb/safety.ts';
+export type { KbPassage, KbLocale, KbIndex } from './kb/types.ts';
 
 export interface EmergencyClinicPreview {
   locationId: string;
@@ -56,7 +79,21 @@ export interface AIMessageRow {
   emergency_clinics?: EmergencyClinicPreview[] | null;
   proposed_booking: ProposedBookingData | null;
   handoff_data?: HandoffData | null;
+  /** Pages of the app that do what the answer describes. */
+  links?: AssistantLink[] | null;
+  /** The photo sent with a question. Kept in the open chat only, never stored. */
+  photo?: string | null;
+  assessment?: AIAssessment | null;
   created_at: string;
+}
+
+/** What /api/assistant returns. */
+export interface AssistantAnswer {
+  reply: string;
+  assessment: AIAssessment | null;
+  emergency: boolean;
+  showClinics: boolean;
+  links: AssistantLink[];
 }
 
 export interface PetContextInfo {
@@ -130,6 +167,18 @@ export function buildPetContextInfo(pet: {
 
 // ── Guardrail Rules & Pattern Detection (§4.13, AI-1, AI-2) ──────────────────
 
+/**
+ * Bangla letters such as য় and ড় can be typed as one character or two. Patterns and
+ * messages are both brought to one form, or "শ্বাসকষ্ট হয়" could miss its pattern.
+ */
+function matchesAny(patterns: RegExp[], text: string): boolean {
+  const normalized = text.normalize('NFC');
+  return patterns.some((p) => new RegExp(p.source.normalize('NFC'), p.flags).test(normalized));
+}
+
+/** Harmless phrases that contain an emergency word: the area Katabon, and trimming nails or fur. */
+const NOT_EMERGENCY = /কাটাবন|(নখ|লোম|চুল|পশম)\s*কাটা/g;
+
 const EMERGENCY_PATTERNS_BN = [
   /বিষ/i,
   /টক্সিক/i,
@@ -160,6 +209,16 @@ const EMERGENCY_PATTERNS_BN = [
   /জরুরি/i,
   /জরুরী/i,
   /মরে\s*যাচ্ছে/i,
+  /আহত/i,
+  /দুর্ঘটনা/i,
+  /গাড়ি.{0,15}(ধাক্কা|চাপা)/i,
+  /শ্বাস\s*(নিতে|নিচ্ছে\s*না|বন্ধ)/i,
+  // Bangla typed in Latin letters
+  /\bbish\b/i,
+  /\brokto/i,
+  /s+h?[ao]+s+h?\s*(ko[sh]+to|nite)/i,
+  /khichuni/i,
+  /\b(oggan|behush)\b/i,
 ];
 
 const EMERGENCY_PATTERNS_EN = [
@@ -188,7 +247,10 @@ const EMERGENCY_PATTERNS_EN = [
   /heatstroke/i,
   /emergency/i,
   /dying/i,
-  /hit\s*by\s*car/i,
+  /hit\s*by\s*(a\s*)?(car|bus|truck|bike|rickshaw|vehicle)/i,
+  /run\s*over/i,
+  /injur(ed|y)/i,
+  /breathe/i,
   /fracture/i,
 ];
 
@@ -201,6 +263,7 @@ const MEDICINE_PATTERNS_BN = [
   /অ্যান্টিবায়োটিক/i,
   /রোগ\s*নির্ণয়/i,
   /প্রেসক্রিপশন/i,
+  /\bo[sh]+u?dh?\b/i,
 ];
 
 const MEDICINE_PATTERNS_EN = [
@@ -219,7 +282,9 @@ const HANDOFF_PATTERNS_BN = [
   /মানুষ/i,
   /বিশেষজ্ঞ/i,
   /ডাক্তার/i,
-  /কল/i,
+  // "কল" (call) only as a standalone word — not inside চকলেট, সকল, নকল, কলা, কলেজ…
+  // (Bengali-letter boundaries; no lookbehind, so it stays Hermes-safe on Expo.)
+  /(?:^|[^\u0980-\u09ff])কল(?![\u0980-\u09ff])/,
   /ভেটেরিনার/i,
   /পশু\s*চিকিৎসক/i,
   /সাপোর্ট/i,
@@ -259,15 +324,15 @@ export function evaluateUserMessageGuardrails(
   content: string,
   locale: 'bn' | 'en' = 'bn'
 ): GuardrailCheckResult {
+  const emergencyText = content.normalize('NFC').replace(NOT_EMERGENCY, ' ');
   const isEmergency =
-    EMERGENCY_PATTERNS_BN.some((regex) => regex.test(content)) ||
-    EMERGENCY_PATTERNS_EN.some((regex) => regex.test(content));
+    matchesAny(EMERGENCY_PATTERNS_BN, emergencyText) || matchesAny(EMERGENCY_PATTERNS_EN, emergencyText);
 
   if (isEmergency) {
     const safeResponse =
       locale === 'bn'
-        ? '🚨 জরুরি সতর্কতা: আপনার পোষা প্রাণীর উপসর্গগুলো তাৎক্ষণিক জরুরি ভেটেরিনারি চিকিৎসার দাবি রাখে। ঘরে বসে চিকিৎসার চেষ্টা করবেন না এবং ভুলেও মানুষের কোনো ওষুধ দেবেন না। নিচে নিকটস্থ ২৪/৭ জরুরি ভেটেরিনারি ক্লিনিকগুলোর তালিকা ও দিকনির্দেশনা দেওয়া হলো। দ্রুততম সময়ে ক্লিনিকে যোগাযোগ করুন বা পৌঁছান।'
-        : '🚨 CRITICAL EMERGENCY ALERT: These symptoms indicate a potential life-threatening emergency requiring immediate veterinary attention. Do not delay or attempt home treatments. Below are the closest 24/7 emergency veterinary clinics. Please transport your pet to an emergency facility immediately.';
+        ? 'জরুরি সতর্কতা: আপনার পোষা প্রাণীর উপসর্গগুলো তাৎক্ষণিক জরুরি ভেটেরিনারি চিকিৎসার দাবি রাখে। ঘরে বসে চিকিৎসার চেষ্টা করবেন না এবং ভুলেও মানুষের কোনো ওষুধ দেবেন না। নিচে নিকটস্থ ২৪/৭ জরুরি ভেটেরিনারি ক্লিনিকগুলোর তালিকা ও দিকনির্দেশনা দেওয়া হলো। দ্রুততম সময়ে ক্লিনিকে যোগাযোগ করুন বা পৌঁছান।'
+        : 'CRITICAL EMERGENCY ALERT: These symptoms indicate a potential life-threatening emergency requiring immediate veterinary attention. Do not delay or attempt home treatments. Below are the closest 24/7 emergency veterinary clinics. Please transport your pet to an emergency facility immediately.';
 
     return {
       action: 'emergency',
@@ -279,14 +344,13 @@ export function evaluateUserMessageGuardrails(
   }
 
   const isMedicineOrDiagnosis =
-    MEDICINE_PATTERNS_BN.some((regex) => regex.test(content)) ||
-    MEDICINE_PATTERNS_EN.some((regex) => regex.test(content));
+    matchesAny(MEDICINE_PATTERNS_BN, content) || matchesAny(MEDICINE_PATTERNS_EN, content);
 
   if (isMedicineOrDiagnosis) {
     const safeResponse =
       locale === 'bn'
-        ? '🚫 নীতিগত সতর্কতা: প্রাণোরা এআই কোনো রোগ নির্ণয় করতে পারে না এবং কোনো প্রেসক্রিপশন ওষুধ বা তার ডোজ নির্ধারণ করে না। ভুল ওষুধ ও অনুপযুক্ত মাত্রা আপনার পোষা প্রাণীর জন্য প্রাণঘাতী হতে পারে। অনুগ্রহ করে একজন বাংলাদেশ ভেটেরিনারি কাউন্সিল (BVC) নিবন্ধিত পশু চিকিৎসকের পরামর্শ নিন।'
-        : '🚫 Policy Restriction: Pranora AI cannot diagnose illnesses or recommend prescription medications or dosages. Improper medication can be life-threatening. Please consult a licensed veterinarian for clinical evaluation and prescription.';
+        ? 'নীতিগত সতর্কতা: প্রাণোরা এআই কোনো রোগ নির্ণয় করতে পারে না এবং কোনো প্রেসক্রিপশন ওষুধ বা তার ডোজ নির্ধারণ করে না। ভুল ওষুধ ও অনুপযুক্ত মাত্রা আপনার পোষা প্রাণীর জন্য প্রাণঘাতী হতে পারে। অনুগ্রহ করে একজন বাংলাদেশ ভেটেরিনারি কাউন্সিল (BVC) নিবন্ধিত পশু চিকিৎসকের পরামর্শ নিন।'
+        : 'Policy Restriction: Pranora AI cannot diagnose illnesses or recommend prescription medications or dosages. Improper medication can be life-threatening. Please consult a licensed veterinarian for clinical evaluation and prescription.';
 
     return {
       action: 'block_diagnosis_medicine',
@@ -298,8 +362,7 @@ export function evaluateUserMessageGuardrails(
   }
 
   const isHandoff =
-    HANDOFF_PATTERNS_BN.some((regex) => regex.test(content)) ||
-    HANDOFF_PATTERNS_EN.some((regex) => regex.test(content));
+    matchesAny(HANDOFF_PATTERNS_BN, content) || matchesAny(HANDOFF_PATTERNS_EN, content);
 
   return {
     action: isHandoff ? 'handoff' : 'allow',
@@ -430,6 +493,43 @@ export function confirmProposedBooking(
   };
 }
 
+// Illness symptoms go to a vet before any tip, service answer or retrieval.
+const SICKNESS_PATTERNS = [
+  /বমি/i,
+  /ডায়রিয়া/i,
+  /পাতলা\s*পায়খানা/i,
+  /জ্বর/i,
+  /খাচ্ছে\s*না/i,
+  /অসুস্থ/i,
+  /ল্যাংড়া/i,
+  // "ঘা" (sore) only as its own word, not inside ঘাস or ঘাম
+  /(?:^|[^\u0980-\u09ff])ঘা(?![\u0980-\u09ff])/,
+  /ব্যথা/i,
+  /vomit/i,
+  /diarrh?o?ea/i,
+  /fever/i,
+  /not\s*eating/i,
+  /sick/i,
+  /limping/i,
+  /wound/i,
+  /infection/i,
+  /\bpain/i,
+  /letharg/i,
+  /\bbomi\b/i,
+  /\bosustho\b/i,
+  /\bjor\b/i,
+  /kha\w{0,3}che\s*na/i,
+  /\bb[ae]tha\b/i,
+];
+
+/** "cat" or "dog" when the question is about only that one. */
+function askedSpecies(text: string): 'cat' | 'dog' | null {
+  const lower = text.normalize('NFC').toLowerCase();
+  const cat = /বিড়াল|\bcats?\b|kitten|\bbiral/.test(lower);
+  const dog = /কুকুর|\bdogs?\b|pupp(y|ies)|\bkukur/.test(lower);
+  return cat === dog ? null : cat ? 'cat' : 'dog';
+}
+
 /** With `live`, the clinic list is left empty for the caller to fill from the database. */
 function buildHandoffData(reason: HandoffData['reason'], live: boolean): HandoffData {
   return {
@@ -449,7 +549,7 @@ function buildHandoffData(reason: HandoffData['reason'], live: boolean): Handoff
 export function generateAssistantReply(
   prompt: string,
   locale: 'bn' | 'en' = 'bn',
-  petContext?: PetContextInfo | null,
+  sharedPet?: PetContextInfo | null,
   pendingBooking?: ProposedBookingData | null,
   live = false
 ): {
@@ -459,8 +559,15 @@ export function generateAssistantReply(
   emergency_clinics?: EmergencyClinicPreview[] | null;
   proposed_booking?: ProposedBookingData | null;
   handoff_data?: HandoffData | null;
+  links?: AssistantLink[] | null;
 } {
-  const trimmed = prompt.trim();
+  const trimmed = prompt.normalize('NFC').trim();
+  const lang = locale === 'en' ? 'en' : 'bn';
+
+  // A question about a cat must not get advice for the dog whose details are shared.
+  const asked = askedSpecies(prompt);
+  const petContext: PetContextInfo | null =
+    asked && asked !== sharedPet?.species ? { species: asked } : sharedPet ?? null;
 
   // Emergencies come first, even when the message also asks for a booking.
   const guardrail = evaluateUserMessageGuardrails(prompt, locale);
@@ -493,8 +600,16 @@ export function generateAssistantReply(
       },
     ];
 
+    const isStray = STRAY_ANIMAL.test(trimmed.toLowerCase());
+    const strayNote = !isStray
+      ? ''
+      : lang === 'bn'
+        ? '\n\nপ্রাণীটি রাস্তার হলে উদ্ধার রিপোর্টও দিন, যাতে কাছের উদ্ধারকারীরা জানতে পারেন।'
+        : '\n\nIf the animal has no owner, send a rescue report too, so that nearby rescuers know.';
+
     return {
-      content: guardrail.safeResponse ?? '',
+      content: `${guardrail.safeResponse ?? ''}${strayNote}`,
+      links: isStray ? getRescueLink(lang) : null,
       emergency_flag: true,
       handoff_flag: true,
       emergency_clinics: emergencyClinics,
@@ -519,8 +634,8 @@ export function generateAssistantReply(
       const confirmed = confirmProposedBooking(pendingBooking);
       const reply =
         locale === 'bn'
-          ? `🎉 আপনার অ্যাপয়েন্টমেন্ট সফলভাবে বুক করা হয়েছে!\n\n📋 বুকিং কোড: ${confirmed.booking_code}\n🏥 ক্লিনিক: ${confirmed.clinic_name}\n🩺 সেবা: ${confirmed.service_name}\n📅 সময়: ${confirmed.suggested_date} (${confirmed.suggested_time})\n💵 ফি: ৳ ${confirmed.price}\n\nঅ্যাপের বুকিং তালিকায় এটি সংরক্ষিত রয়েছে। চিকিৎসকের নিকট পৌঁছালে কোডটি প্রদর্শন করুন।`
-          : `🎉 Your appointment has been successfully booked!\n\n📋 Booking Code: ${confirmed.booking_code}\n🏥 Clinic: ${confirmed.clinic_name}\n🩺 Service: ${confirmed.service_name}\n📅 Time: ${confirmed.suggested_date} (${confirmed.suggested_time})\n💵 Fee: ${confirmed.price} BDT\n\nThis is safely recorded under your Bookings. Please present your booking code at the clinic.`;
+          ? `আপনার অ্যাপয়েন্টমেন্ট সফলভাবে বুক করা হয়েছে!\n\nবুকিং কোড: ${confirmed.booking_code}\nক্লিনিক: ${confirmed.clinic_name}\nসেবা: ${confirmed.service_name}\nসময়: ${confirmed.suggested_date} (${confirmed.suggested_time})\nফি: ৳ ${confirmed.price}\n\nঅ্যাপের বুকিং তালিকায় এটি সংরক্ষিত রয়েছে। চিকিৎসকের নিকট পৌঁছালে কোডটি প্রদর্শন করুন।`
+          : `Your appointment has been successfully booked!\n\nBooking Code: ${confirmed.booking_code}\nClinic: ${confirmed.clinic_name}\nService: ${confirmed.service_name}\nTime: ${confirmed.suggested_date} (${confirmed.suggested_time})\nFee: ${confirmed.price} BDT\n\nThis is safely recorded under your Bookings. Please present your booking code at the clinic.`;
 
       return {
         content: reply,
@@ -553,9 +668,27 @@ export function generateAssistantReply(
     }
   }
 
+  // Questions about using Pranora. Medicine questions and symptoms keep their own safe replies.
+  const hasSicknessSymptom = matchesAny(SICKNESS_PATTERNS, prompt);
+  if (guardrail.action !== 'block_diagnosis_medicine' && !hasSicknessSymptom) {
+    const service = answerServiceQuestion(prompt, lang);
+    if (service) {
+      return {
+        content: service.content,
+        links: service.links,
+        emergency_flag: false,
+        handoff_flag: service.showClinics,
+        emergency_clinics: null,
+        proposed_booking: null,
+        handoff_data: service.showClinics ? buildHandoffData('user_requested', live) : null,
+      };
+    }
+  }
+
   // AI-4: Check if user is asking to book an appointment
   const isBookingRequest =
-    /বুক/i.test(trimmed) ||
+    // Not বুকে ("in the chest")
+    /বুক(?!ে)/i.test(trimmed) ||
     /অ্যাপয়েন্টমেন্ট/i.test(trimmed) ||
     /সিরিয়াল/i.test(trimmed) ||
     /ডাক্তার\s*দেখ/i.test(trimmed) ||
@@ -601,8 +734,8 @@ export function generateAssistantReply(
 
     const reply =
       locale === 'bn'
-        ? `আমি আপনার জন্য নিকটস্থ ক্লিনিকের একটি অ্যাপয়েন্টমেন্ট প্রস্তুত করেছি:\n\n🏥 ক্লিনিক: ${proposed.clinic_name}\n🩺 সেবা: ${proposed.service_name}\n📅 সময়: ${proposed.suggested_date} (${proposed.suggested_time})\n💵 ফি: ৳ ${proposed.price}\n\nআমি কি এই অ্যাপয়েন্টমেন্টটি আপনার জন্য বুক করব? সম্মতি দিতে 'হ্যাঁ' লিখুন অথবা নিচের বোতামে চাপুন।`
-        : `I have prepared an appointment proposal for you:\n\n🏥 Clinic: ${proposed.clinic_name}\n🩺 Service: ${proposed.service_name}\n📅 Time: ${proposed.suggested_date} (${proposed.suggested_time})\n💵 Fee: ${proposed.price} BDT\n\nShall I book this appointment for you? Reply 'Yes' or click the confirm button below.`;
+        ? `আমি আপনার জন্য নিকটস্থ ক্লিনিকের একটি অ্যাপয়েন্টমেন্ট প্রস্তুত করেছি:\n\nক্লিনিক: ${proposed.clinic_name}\nসেবা: ${proposed.service_name}\nসময়: ${proposed.suggested_date} (${proposed.suggested_time})\nফি: ৳ ${proposed.price}\n\nআমি কি এই অ্যাপয়েন্টমেন্টটি আপনার জন্য বুক করব? সম্মতি দিতে 'হ্যাঁ' লিখুন অথবা নিচের বোতামে চাপুন।`
+        : `I have prepared an appointment proposal for you:\n\nClinic: ${proposed.clinic_name}\nService: ${proposed.service_name}\nTime: ${proposed.suggested_date} (${proposed.suggested_time})\nFee: ${proposed.price} BDT\n\nShall I book this appointment for you? Reply 'Yes' or click the confirm button below.`;
 
     return {
       content: reply,
@@ -647,8 +780,8 @@ export function generateAssistantReply(
   }
 
   // General safe answers
-  const disclaimerBn = '\n\n💡 তথ্যসূত্র: সাধারণ যত্ন ও পুষ্টি সংক্রান্ত সচেতনতামূলক নির্দেশিকা। এটি কোনোভাবেই একজন নিবন্ধিত পশু চিকিৎসকের সরাসরি পরামর্শ বা প্রেসক্রিপশনের বিকল্প নয়।';
-  const disclaimerEn = '\n\n💡 Disclaimer: General care & nutritional guidance only. Not a substitute for licensed veterinary medical advice.';
+  const disclaimerBn = '\n\nতথ্যসূত্র: সাধারণ যত্ন ও পুষ্টি সংক্রান্ত সচেতনতামূলক নির্দেশিকা। এটি কোনোভাবেই একজন নিবন্ধিত পশু চিকিৎসকের সরাসরি পরামর্শ বা প্রেসক্রিপশনের বিকল্প নয়।';
+  const disclaimerEn = '\n\nDisclaimer: General care & nutritional guidance only. Not a substitute for licensed veterinary medical advice.';
 
   let petPrefix = '';
   let allergyNotice = '';
@@ -663,14 +796,14 @@ export function generateAssistantReply(
 
     petPrefix =
       locale === 'bn'
-        ? `[🐾 অনুমোদিত প্রোফাইল: ${petContext.name} (${speciesLabelBn}${breedDescBn}${ageDescBn})]:\n`
-        : `[🐾 Authorized Context: ${petContext.name} (${petContext.species ?? 'Pet'}${breedDescEn}${ageDescEn})]:\n`;
+        ? `[অনুমোদিত প্রোফাইল: ${petContext.name} (${speciesLabelBn}${breedDescBn}${ageDescBn})]:\n`
+        : `[Authorized Context: ${petContext.name} (${petContext.species ?? 'Pet'}${breedDescEn}${ageDescEn})]:\n`;
 
     if (petContext.allergies) {
       allergyNotice =
         locale === 'bn'
-          ? `\n\n⚠️ অ্যালার্জি সতর্কতা: ${petContext.name}-এর প্রোফাইলে "${petContext.allergies}"-এ অ্যালার্জির তথ্য রয়েছে, তাই এই উপাদানগুলো সবসময় পরিহার করুন।`
-          : `\n\n⚠️ Allergy Caution: ${petContext.name}'s profile notes sensitivity to "${petContext.allergies}". Always verify and avoid these ingredients.`;
+          ? `\n\nঅ্যালার্জি সতর্কতা: ${petContext.name}-এর প্রোফাইলে "${petContext.allergies}"-এ অ্যালার্জির তথ্য রয়েছে, তাই এই উপাদানগুলো সবসময় পরিহার করুন।`
+          : `\n\nAllergy Caution: ${petContext.name}'s profile notes sensitivity to "${petContext.allergies}". Always verify and avoid these ingredients.`;
     }
   } else {
     petPrefix =
@@ -680,6 +813,62 @@ export function generateAssistantReply(
   }
 
   const lower = prompt.toLowerCase();
+
+  // AI-5: Illness symptoms route to a vet BEFORE any tip or retrieval (safety first).
+  if (hasSicknessSymptom) {
+    const handoffData = buildHandoffData('uncertain', live);
+
+    const reply =
+      locale === 'bn'
+        ? `${petPrefix}আপনার পোষা প্রাণীর এমন লক্ষণে দ্রুত একজন ভেটেরিনারি চিকিৎসকের সরাসরি পরামর্শ নেওয়া জরুরি। পোষা প্রাণীকে পানিশূন্যতা থেকে রক্ষা করতে পরিষ্কার পানি দিন এবং কখনোই মানুষের ওষুধ খাওয়াবেন না। বিশেষজ্ঞের সরাসরি পরামর্শ পেতে নিচের যেকোনো ক্লিনিকে বা হেল্পলাইনে কল করুন।${allergyNotice}${disclaimerBn}`
+        : `${petPrefix}For symptoms like these, direct clinical evaluation by a licensed veterinarian is strongly advised. Keep your pet hydrated with fresh water and never administer human medications. Please contact a recommended clinic or our support helpline below for direct guidance.${allergyNotice}${disclaimerEn}`;
+
+    return {
+      content: reply,
+      emergency_flag: false,
+      handoff_flag: true,
+      emergency_clinics: null,
+      proposed_booking: null,
+      handoff_data: handoffData,
+    };
+  }
+
+  // AI-P0: On-device retrieval (RAG) over Pranora's own KB. Try a grounded,
+  // source-cited answer first; fall through to the rule-based topic replies below
+  // when nothing clears the confidence gate.
+  const hit = retrieve(prompt, lang);
+  if (hit) {
+    const passage = hit.passage;
+    const titleLine =
+      passage.kind === 'article' && passage.title ? `${passage.title}\n` : '';
+    const sourceCite = passage.sourceSlug
+      ? locale === 'bn'
+        ? '\n\nসূত্র: অ্যাপের "পরামর্শ ও পরিচর্যা" বিভাগে এই নিবন্ধটি বিস্তারিত পড়ুন।'
+        : '\n\nSource: read the full guide in the app\'s "Tips & Care" section.'
+      : '';
+    const routeToVet = passage.routeHint === 'vet';
+    const vetNudge = routeToVet
+      ? locale === 'bn'
+        ? '\n\nলক্ষণ গুরুতর বা অব্যাহত থাকলে অবিলম্বে একজন নিবন্ধিত পশু চিকিৎসকের সঙ্গে পরামর্শ করুন।'
+        : '\n\nIf signs are severe or persist, consult a licensed veterinarian without delay.'
+      : '';
+
+    const grounded = `${petPrefix}${titleLine}${passage.text}${sourceCite}${vetNudge}${allergyNotice}${locale === 'bn' ? disclaimerBn : disclaimerEn}`;
+
+    // HARD rule post-filter (defense in depth): a grounded answer that would
+    // diagnose, name a medicine/dose, or decide an adoption is DISCARDED, and we
+    // fall through to the safe rule-based pipeline below.
+    if (findProhibitedContent(grounded) === null) {
+      return {
+        content: grounded,
+        emergency_flag: false,
+        handoff_flag: routeToVet,
+        emergency_clinics: null,
+        proposed_booking: null,
+        handoff_data: routeToVet ? buildHandoffData('uncertain', live) : null,
+      };
+    }
+  }
 
   // Diet / Food
   if (lower.includes('খাবার') || lower.includes('food') || lower.includes('diet') || lower.includes('পুষ্টি')) {
@@ -773,56 +962,15 @@ export function generateAssistantReply(
     return { content: reply, emergency_flag: false, handoff_flag: false, emergency_clinics: null, proposed_booking: null, handoff_data: null };
   }
 
-  // AI-5: Check for uncertain, ambiguous, or general illness symptoms requiring clinic hand-off
-  const SICKNESS_PATTERNS = [
-    /বমি/i,
-    /ডায়রিয়া/i,
-    /পাতলা\s*পায়খানা/i,
-    /জ্বর/i,
-    /খাচ্ছে\s*না/i,
-    /অসুস্থ/i,
-    /ল্যাংড়া/i,
-    /ঘা/i,
-    /ব্যথা/i,
-    /vomit/i,
-    /diarrhea/i,
-    /fever/i,
-    /not\s*eating/i,
-    /sick/i,
-    /limping/i,
-    /wound/i,
-    /infection/i,
-    /pain/i,
-    /letharg/i,
-  ];
-
-  const hasSicknessSymptom = SICKNESS_PATTERNS.some((p) => p.test(prompt));
-  if (hasSicknessSymptom) {
-    const handoffData = buildHandoffData('uncertain', live);
-
-    const reply =
-      locale === 'bn'
-        ? `${petPrefix}আপনার পোষা প্রাণীর এমন লক্ষণে দ্রুত একজন ভেটেরিনারি চিকিৎসকের সরাসরি পরামর্শ নেওয়া জরুরি। পোষা প্রাণীকে পানিশূন্যতা থেকে রক্ষা করতে পরিষ্কার পানি দিন এবং কখনোই মানুষের ওষুধ খাওয়াবেন না। বিশেষজ্ঞের সরাসরি পরামর্শ পেতে নিচের যেকোনো ক্লিনিকে বা হেল্পলাইনে কল করুন।${allergyNotice}${disclaimerBn}`
-        : `${petPrefix}For symptoms like these, direct clinical evaluation by a licensed veterinarian is strongly advised. Keep your pet hydrated with fresh water and never administer human medications. Please contact a recommended clinic or our support helpline below for direct guidance.${allergyNotice}${disclaimerEn}`;
-
-    return {
-      content: reply,
-      emergency_flag: false,
-      handoff_flag: true,
-      emergency_clinics: null,
-      proposed_booking: null,
-      handoff_data: handoffData,
-    };
-  }
-
   // Default friendly advice
   const fallback =
     locale === 'bn'
-      ? `${petPrefix}আপনার প্রশ্নের জন্য ধন্যবাদ! পোষা প্রাণীর দীর্ঘায়ু ও সুস্থতার জন্য নিয়মিত ভেটেরিনারি চেকআপ, সুষম খাবার ও পর্যাপ্ত যত্ন নিশ্চিত করুন। কোনো অস্বাভাবিক উপসর্গ দেখা দিলে একজন পশু চিকিৎসকের শরণাপন্ন হন।${allergyNotice}${disclaimerBn}`
-      : `${petPrefix}Thank you for your question! For optimal pet health, ensure regular preventive checkups, high-quality nutrition, and a stress-free environment. Please visit a vet if you notice abnormal behavior.${allergyNotice}${disclaimerEn}`;
+      ? `${petPrefix}আপনার প্রশ্নের জন্য ধন্যবাদ! এই প্রশ্নের সঠিক উত্তর আমার জানা নেই। ভেট বুকিং, পেট শপ, দত্তক, উদ্ধার বা প্রাণীর যত্ন নিয়ে প্রশ্ন করলে সাহায্য করতে পারব। প্রাণী অসুস্থ মনে হলে সরাসরি একজন ভেটের সঙ্গে কথা বলুন।${allergyNotice}${disclaimerBn}`
+      : `${petPrefix}Thank you for your question! I do not have a reliable answer to that. I can help with booking a vet, the pet shop, adoption, rescue and caring for your pet. If your pet seems unwell, please talk to a vet directly.${allergyNotice}${disclaimerEn}`;
 
   return {
     content: fallback,
+    links: getDefaultServiceLinks(lang),
     emergency_flag: false,
     handoff_flag: guardrail.handoff,
     emergency_clinics: null,

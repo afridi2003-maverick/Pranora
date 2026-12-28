@@ -1,8 +1,8 @@
 'use client';
 
 import React, { useState } from 'react';
-import { useLocale } from '@pranora/i18n';
-import { Button, Card, ConfirmModal } from '@pranora/ui';
+import { formatNumber, useLocale } from '@pranora/i18n';
+import { Button, Card, ConfirmModal, Calendar } from '@pranora/ui';
 import {
   SittingBooking,
   listMySittingBookings,
@@ -60,24 +60,24 @@ export function SittingBookings({ onRefreshTrigger = 0 }: SittingBookingsProps) 
     switch (status) {
       case 'confirmed':
         return <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-app-tinted text-accent border border-stroke-medium">
-          {t(`sitting:bookings.status.${status}` as any)}
+          {t(`sitting:bookings.status.${status}`)}
         </span>;
       case 'in_progress':
         return <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-app-elevated text-content-primary border border-stroke-medium">
-          {t(`sitting:bookings.status.${status}` as any)}
+          {t(`sitting:bookings.status.${status}`)}
         </span>;
       case 'completed':
         return <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-app-elevated text-content-primary border border-stroke-subtle">
-          {t(`sitting:bookings.status.${status}` as any)}
+          {t(`sitting:bookings.status.${status}`)}
         </span>;
       case 'cancelled':
         return <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-danger-soft text-danger border border-danger-line">
-          {t(`sitting:bookings.status.${status}` as any)}
+          {t(`sitting:bookings.status.${status}`)}
         </span>;
       case 'pending':
       default:
         return <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-warning-soft text-warning border border-warning-line">
-          {t(`sitting:bookings.status.pending` as any)}
+          {t('sitting:bookings.status.pending')}
         </span>;
     }
   };
@@ -87,7 +87,7 @@ export function SittingBookings({ onRefreshTrigger = 0 }: SittingBookingsProps) 
   if (bookings.length === 0) {
     return (
       <div className="py-16 text-center bg-app-elevated rounded-2xl border border-dashed border-stroke-subtle">
-        <span className="text-5xl block mb-3">📅</span>
+        <span className="text-5xl block mb-3"><Calendar className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span>
         <h4 className="text-lg font-bold text-content-primary mb-1">
           {t('sitting:bookings.empty')}
         </h4>
@@ -123,7 +123,7 @@ export function SittingBookings({ onRefreshTrigger = 0 }: SittingBookingsProps) 
             <div>
               <div className="flex items-center space-x-2">
                 <span className="text-lg font-bold text-content-primary">
-                  {t(`sitting:serviceTypes.${b.service_type}` as any)}
+                  {t(`sitting:serviceTypes.${b.service_type}`)}
                 </span>
                 {getStatusBadge(b.status)}
               </div>
@@ -139,9 +139,9 @@ export function SittingBookings({ onRefreshTrigger = 0 }: SittingBookingsProps) 
               </p>
             </div>
             <div className="text-left sm:text-right">
-              <span className="text-xl font-bold text-accent">৳ {b.total_price}</span>
+              <span className="text-xl font-bold text-accent">৳ {formatNumber(b.total_price, isBangla ? 'bn' : 'en')}</span>
               <p className="text-xs text-content-secondary">
-                ({t(`sitting:modal.${b.payment_method}` as any)})
+                ({t(`sitting:modal.${b.payment_method}`)})
               </p>
             </div>
           </div>
@@ -160,7 +160,7 @@ export function SittingBookings({ onRefreshTrigger = 0 }: SittingBookingsProps) 
                 {t('sitting:bookings.duration')}:
               </span>
               <span>
-                {isBangla ? `${b.duration_hours} ঘণ্টা` : `${b.duration_hours} hours`}
+                {isBangla ? `${formatNumber(b.duration_hours, 'bn')} ঘণ্টা` : `${b.duration_hours} hours`}
               </span>
             </div>
             <div>

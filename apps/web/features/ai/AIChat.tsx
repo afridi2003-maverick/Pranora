@@ -1,16 +1,39 @@
 'use client';
 
 import React, { useState, useRef, useEffect } from 'react';
-import Link from 'next/link';
-import { useParams } from 'next/navigation';
 import { useLocale } from '@pranora/i18n';
-import { Button } from '@pranora/ui';
-import type { PetRow, AIMessageRow, AIConversationRow, EmergencyClinicPreview, ProposedBookingData, HandoffData } from '@pranora/api';
-import { generateAssistantReply, getNearbyClinics, buildPetContextInfo, generateVoiceWaveform, formatVoiceDuration } from '@pranora/api';
-import { PetPicker } from '../pets/PetPicker';
+import {
+  CalendarCheck,
+  Camera,
+  Check,
+  LayoutGrid,
+  Mic,
+  Plus,
+  Scissors,
+  Send,
+  ShoppingBag,
+  Siren,
+  Square,
+  Stethoscope,
+  Switch,
+  Syringe,
+  X,
+  type LucideIcon,
+} from '@pranora/ui';
+import type { PetRow, AIMessageRow, AIConversationRow, AssistantAnswer } from '@pranora/api';
+import { generateAssistantReply, getNearbyClinics, buildPetContextInfo, formatVoiceDuration } from '@pranora/api';
+import { AssistantAvatar, ChatMessage, splitReply } from './ChatMessage';
+import { ThinkingBubble } from './ThinkingBubble';
+import { useSpeaker } from './useSpeaker';
+import { readPhoto } from '../provider/readPhoto';
 import { useSession } from '../../hooks/useSession';
 import { useToast } from '../../components/ToastProvider';
 import { getCurrentCoords, DHAKA_CENTER } from '../../lib/geolocation';
+
+const HEADER_BUTTON =
+  'inline-flex min-h-[48px] min-w-[48px] shrink-0 items-center justify-center gap-2 rounded-full border border-stroke-medium px-3 text-sm font-semibold text-content-primary transition-colors hover:bg-app-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus disabled:opacity-50 sm:px-4';
+const ROUND_BUTTON =
+  'inline-flex h-14 w-14 shrink-0 items-center justify-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus focus-visible:ring-offset-2 focus-visible:ring-offset-app-bg disabled:opacity-50';
 
 export interface AIChatProps {
   pets?: PetRow[];
@@ -20,6 +43,22 @@ export interface AIChatProps {
   initialMessages?: AIMessageRow[];
 }
 
+/** The part of the browser's speech recognition used here. TypeScript does not describe it. */
+interface SpeechRecognizer {
+  lang: string;
+  interimResults: boolean;
+  maxAlternatives: number;
+  onresult: ((event: { results?: ArrayLike<ArrayLike<{ transcript?: string }>> }) => void) | null;
+  onerror: ((event: { error?: string }) => void) | null;
+  onend: (() => void) | null;
+  start(): void;
+  stop(): void;
+}
+type SpeechWindow = Window & {
+  SpeechRecognition?: new () => SpeechRecognizer;
+  webkitSpeechRecognition?: new () => SpeechRecognizer;
+};
+
 export function AIChat({
   pets = [],
   selectedPet: initialSelectedPet = null,
@@ -27,10 +66,8 @@ export function AIChat({
   initialMessages = [],
 }: AIChatProps) {
   const { t, locale, isBangla } = useLocale();
-  const params = useParams();
-  const { supabase, isLive } = useSession();
+  const { supabase, isLive, authFetch } = useSession();
   const { showToast } = useToast();
-  const localeParam = (params?.locale as string) ?? 'bn';
 
   const [selectedPet, setSelectedPet] = useState<PetRow | null>(initialSelectedPet ?? pets[0] ?? null);
   const [sharePetContext, setSharePetContext] = useState<boolean>(false);
@@ -55,26 +92,55 @@ export function AIChat({
 
   const [inputContent, setInputContent] = useState('');
   const [isTyping, setIsTyping] = useState(false);
+  // Photos and AI answers need a signed-in person and an API key on the server
+  const [aiReady, setAiReady] = useState(false);
+  const [photo, setPhoto] = useState<string | null>(null);
+  const lastPhotoRef = useRef<string | null>(null);
+  const photoInputRef = useRef<HTMLInputElement>(null);
+  // Goes up with every new chat, so that a late answer does not land in the wrong one
+  const chatNumberRef = useRef(0);
   const [isRecording, setIsRecording] = useState(false);
   const [recordingSeconds, setRecordingSeconds] = useState(0);
-  const [playingMessageId, setPlayingMessageId] = useState<string | null>(null);
-  const recognitionRef = useRef<any>(null);
+  const recognitionRef = useRef<SpeechRecognizer | null>(null);
   const voiceTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const receivedTranscriptRef = useRef<boolean>(false);
   const messagesRef = useRef<AIMessageRow[]>(messages);
-  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const feedRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
     messagesRef.current = messages;
   }, [messages]);
 
-  const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  };
-
   useEffect(() => {
-    scrollToBottom();
-  }, [messages, isTyping]);
+    if (!isLive) return;
+    let current = true;
+    fetch('/api/assistant')
+      .then((res) => res.json())
+      .then((body) => current && setAiReady(body.ready === true))
+      .catch(() => {}); // the built-in answers still work
+    return () => {
+      current = false;
+    };
+  }, [isLive]);
+
+  // Scrolls only the message list, never the page. A new answer starts with the question above it.
+  useEffect(() => {
+    const feed = feedRef.current;
+    const items = feed?.querySelectorAll<HTMLElement>('[data-message]');
+    const last = items?.[Math.max(0, items.length - 2)];
+    if (!feed || !last) return;
+    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    feed.scrollTo({ top: isTyping ? feed.scrollHeight : last.offsetTop - 16, behavior: calm ? 'auto' : 'smooth' });
+  }, [messages.length, isTyping]);
+
+  // The question box grows with the text, up to its max height
+  useEffect(() => {
+    const input = inputRef.current;
+    if (!input) return;
+    input.style.height = 'auto';
+    input.style.height = `${input.scrollHeight + 2}px`;
+  }, [inputContent, isRecording]);
 
   useEffect(() => {
     return () => {
@@ -92,31 +158,13 @@ export function AIChat({
     if (propOnSelectPet) propOnSelectPet(pet);
   };
 
-  // AI-6: Web Speech Synthesis (TTS)
+  // AI-6: reads an answer aloud
+  const speaker = useSpeaker((lang) =>
+    showToast({ type: 'emergency', message: t(lang === 'bn' ? 'ai:voiceNoBangla' : 'ai:voiceNoSound') })
+  );
   const speakText = (text: string, msgId: string) => {
-    if (typeof window === 'undefined' || !window.speechSynthesis) return;
-
-    window.speechSynthesis.cancel();
-    if (playingMessageId === msgId) {
-      setPlayingMessageId(null);
-      return;
-    }
-
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = isBangla ? 'bn-BD' : 'en-US';
-    utterance.rate = 0.95;
-
-    const voices = window.speechSynthesis.getVoices();
-    const matchVoice = voices.find((v) => v.lang.startsWith(isBangla ? 'bn' : 'en'));
-    if (matchVoice) {
-      utterance.voice = matchVoice;
-    }
-
-    utterance.onstart = () => setPlayingMessageId(msgId);
-    utterance.onend = () => setPlayingMessageId(null);
-    utterance.onerror = () => setPlayingMessageId(null);
-
-    window.speechSynthesis.speak(utterance);
+    if (speaker.playingId === msgId) speaker.stop();
+    else void speaker.speak(text, msgId);
   };
 
   // AI-6: Voice Recognition (STT) with reliable click/tap toggle & fallback
@@ -132,11 +180,12 @@ export function AIChat({
   const startVoiceRecording = () => {
     if (isRecording || isTyping) return;
     const SpeechRecognition =
-      (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+      (window as SpeechWindow).SpeechRecognition || (window as SpeechWindow).webkitSpeechRecognition;
     if (!SpeechRecognition) {
       showToast({ type: 'emergency', message: t('ai:voiceNotSupported') });
       return;
     }
+    speaker.stop(); // or the microphone hears the answer
     setIsRecording(true);
     setRecordingSeconds(0);
     receivedTranscriptRef.current = false;
@@ -152,30 +201,35 @@ export function AIChat({
       recognition.interimResults = false;
       recognition.maxAlternatives = 1;
 
-      recognition.onresult = (event: any) => {
+      recognition.onresult = (event) => {
         const transcript = event.results?.[0]?.[0]?.transcript?.trim();
         if (transcript) {
           receivedTranscriptRef.current = true;
           setIsRecording(false);
           clearVoiceTimer();
-          handleSendMessage(transcript, true);
+          void sendRef.current(transcript, true);
         }
       };
 
-      recognition.onerror = () => {
-        setIsRecording(false);
-        clearVoiceTimer();
-        recognitionRef.current = null;
-        if (!receivedTranscriptRef.current) {
-          receivedTranscriptRef.current = true;
+      recognition.onerror = (event) => {
+        if (receivedTranscriptRef.current) return;
+        receivedTranscriptRef.current = true; // onend follows, and must not report again
+        const reason = event?.error;
+        if (reason === 'not-allowed') {
+          showToast({ type: 'emergency', message: t('ai:voiceMicBlocked') });
+        } else if (reason === 'network' || reason === 'service-not-allowed' || reason === 'language-not-supported') {
+          showToast({ type: 'emergency', message: t('ai:voiceNotSupported') });
+        } else {
           reportVoiceNotHeard();
         }
       };
 
+      // Runs last, after the words have arrived or failed to
       recognition.onend = () => {
         setIsRecording(false);
         clearVoiceTimer();
         recognitionRef.current = null;
+        if (!receivedTranscriptRef.current) reportVoiceNotHeard();
       };
 
       recognition.start();
@@ -188,27 +242,13 @@ export function AIChat({
     }
   };
 
+  /** Stops listening. The words can still take a moment to arrive, so onresult or onend finishes. */
   const stopVoiceRecording = () => {
-    if (!isRecording) return;
     setIsRecording(false);
     clearVoiceTimer();
-
-    if (recognitionRef.current) {
-      try {
-        recognitionRef.current.stop();
-      } catch {}
-      recognitionRef.current = null;
-      // If browser STT didn't yield a transcript shortly after stop, say so
-      setTimeout(() => {
-        if (!receivedTranscriptRef.current) {
-          receivedTranscriptRef.current = true;
-          reportVoiceNotHeard();
-        }
-      }, 350);
-    } else if (!receivedTranscriptRef.current) {
-      receivedTranscriptRef.current = true;
-      reportVoiceNotHeard();
-    }
+    try {
+      recognitionRef.current?.stop();
+    } catch {}
   };
 
   /** Real clinics near the user. Distance is only shown when we know where they are. */
@@ -253,660 +293,418 @@ export function AIChat({
     }
   };
 
-  const handleSendMessage = (textToSend?: string, isVoice: boolean = false) => {
-    const rawText = (textToSend ?? inputContent).trim();
+  const pickPhoto = async (file: File | undefined) => {
+    if (!file) return;
+    try {
+      setPhoto(await readPhoto(file));
+      inputRef.current?.focus();
+    } catch {
+      showToast({ type: 'emergency', message: t('ai:photoUnreadable') });
+    }
+  };
+
+  const newMessage = (message: Pick<AIMessageRow, 'role' | 'content'> & Partial<AIMessageRow>): AIMessageRow => ({
+    id: `${message.role}-${crypto.randomUUID()}`,
+    conversation_id: 'conv-active',
+    is_voice: false,
+    emergency_flag: false,
+    handoff_flag: false,
+    proposed_booking: null,
+    created_at: new Date().toISOString(),
+    ...message,
+  });
+
+  const addAnswer = (message: AIMessageRow) => {
+    setMessages((prev) => [...prev, message]);
+    if (isLive) void addClinics(message);
+    if (message.is_voice) speakText(splitReply(message.content).body, message.id);
+  };
+
+  /** Asks the AI on our server. Null means it could not answer. */
+  const askServer = async (text: string, newPhoto: string | null): Promise<AssistantAnswer | null> => {
+    if (newPhoto) lastPhotoRef.current = newPhoto;
+    const pet = sharePetContext && selectedPet ? buildPetContextInfo(selectedPet) : null;
+    const history = messagesRef.current
+      .filter((m) => !/^(msg-)?welcome/.test(m.id))
+      .slice(-8)
+      .map((m) => ({
+        role: m.role === 'user' ? 'user' : 'assistant',
+        text: [m.content, ...(m.assessment?.observations ?? []), ...(m.assessment?.causes.map((c) => c.name) ?? [])]
+          .join('\n')
+          .slice(0, 1500),
+      }));
+    while (history[0]?.role === 'assistant') history.shift();
+    try {
+      const res = await authFetch('/api/assistant', {
+        method: 'POST',
+        body: JSON.stringify({
+          text,
+          locale: locale === 'en' ? 'en' : 'bn',
+          photo: lastPhotoRef.current?.split(',')[1] ?? null,
+          photoIsNew: newPhoto !== null,
+          pet: pet?.species ? { species: pet.species, ageMonths: pet.age_months ?? null } : null,
+          history,
+        }),
+      });
+      return res.ok ? ((await res.json()) as AssistantAnswer) : null;
+    } catch {
+      return null;
+    }
+  };
+
+  const handleSendMessage = async (textToSend?: string, isVoice: boolean = false) => {
+    const sentPhoto = photo;
+    const rawText = (textToSend ?? inputContent).trim() || (sentPhoto ? t('ai:photoQuestion') : '');
     if (!rawText || isTyping) return;
     const text = rawText.slice(0, 1500);
 
-    const userMessage: AIMessageRow = {
-      id: `user-${Date.now()}`,
-      conversation_id: 'conv-active',
-      role: 'user',
-      content: text,
-      is_voice: isVoice,
-      emergency_flag: false,
-      handoff_flag: false,
-      emergency_clinics: null,
-      proposed_booking: null,
-      handoff_data: null,
-      created_at: new Date().toISOString(),
-    };
-
-    setMessages((prev) => [...prev, userMessage]);
-    if (!textToSend) {
-      setInputContent('');
-    }
+    const chatNumber = chatNumberRef.current;
+    const isCurrentChat = () => chatNumberRef.current === chatNumber;
+    setMessages((prev) => [...prev, newMessage({ role: 'user', content: text, is_voice: isVoice, photo: sentPhoto })]);
+    if (!textToSend) setInputContent('');
+    setPhoto(null);
     setIsTyping(true);
 
-    // Generate AI response with guardrail checks, consent-based pet context & booking logic
-    setTimeout(() => {
-      try {
-        const petContext =
-          sharePetContext && selectedPet ? buildPetContextInfo(selectedPet) : null;
+    try {
+      // The built-in answer finds emergencies at once and is the backup when the AI cannot answer
+      const pendingBooking =
+        [...messagesRef.current].reverse().find((m) => m.proposed_booking?.status === 'pending_confirmation')
+          ?.proposed_booking ?? null;
+      const builtIn = generateAssistantReply(
+        text,
+        locale === 'en' ? 'en' : 'bn',
+        sharePetContext && selectedPet ? buildPetContextInfo(selectedPet) : null,
+        pendingBooking,
+        isLive
+      );
+      const builtInMessage = newMessage({ role: 'assistant', is_voice: isVoice, ...builtIn });
 
-        const lastPendingBooking =
-          messagesRef.current
-            .slice()
-            .reverse()
-            .find(
-              (m) =>
-                m.proposed_booking &&
-                m.proposed_booking.status === 'pending_confirmation'
-            )?.proposed_booking ?? null;
-
-        const reply = generateAssistantReply(
-          text,
-          locale === 'en' ? 'en' : 'bn',
-          petContext,
-          lastPendingBooking,
-          isLive
-        );
-
-        const assistantMessage: AIMessageRow = {
-          id: `ai-${Date.now()}`,
-          conversation_id: 'conv-active',
-          role: 'assistant',
-          content: reply.content,
-          is_voice: isVoice,
-          emergency_flag: reply.emergency_flag,
-          handoff_flag: reply.handoff_flag,
-          emergency_clinics: reply.emergency_clinics ?? null,
-          proposed_booking: reply.proposed_booking ?? null,
-          handoff_data: reply.handoff_data ?? null,
-          created_at: new Date().toISOString(),
-        };
-
-        setMessages((prev) => [...prev, assistantMessage]);
-        if (isLive) void addClinics(assistantMessage);
-
-        if (isVoice) {
-          speakText(reply.content, assistantMessage.id);
-        }
-      } catch {
-        const fallbackMsg: AIMessageRow = {
-          id: `ai-err-${Date.now()}`,
-          conversation_id: 'conv-active',
-          role: 'assistant',
-          content: isBangla
-            ? 'দুঃখিত, এই মুহূর্তে উত্তর তৈরি করতে সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন বা জরুরি প্রয়োজনে সরাসরি ভেট ক্লিনিকে যোগাযোগ করুন।'
-            : 'Sorry, I encountered a temporary issue generating a reply. Please try again or contact a nearby vet clinic for urgent help.',
-          is_voice: false,
-          emergency_flag: false,
-          handoff_flag: true,
-          emergency_clinics: null,
-          proposed_booking: null,
-          handoff_data: null,
-          created_at: new Date().toISOString(),
-        };
-        setMessages((prev) => [...prev, fallbackMsg]);
-      } finally {
-        setIsTyping(false);
+      const wantsVet = text === t('ai:promptHandoff');
+      if (!aiReady || wantsVet || (builtIn.emergency_flag && !sentPhoto)) {
+        await new Promise((resolve) => setTimeout(resolve, 450));
+        if (!isCurrentChat()) return;
+        addAnswer(builtInMessage);
+        return;
       }
-    }, 450);
+
+      // With a photo, the emergency steps come first and what the photo shows follows
+      if (builtIn.emergency_flag) addAnswer(builtInMessage);
+
+      const answer = await askServer(text, sentPhoto);
+      if (!isCurrentChat()) return;
+      if (answer) {
+        const alreadyWarned = builtIn.emergency_flag;
+        addAnswer(
+          newMessage({
+            role: 'assistant',
+            content: answer.reply,
+            is_voice: isVoice && !alreadyWarned,
+            assessment: answer.assessment,
+            links: answer.links,
+            emergency_flag: answer.emergency && !alreadyWarned,
+            handoff_flag: answer.showClinics && !answer.emergency,
+            handoff_data: answer.showClinics && !answer.emergency ? { reason: 'uncertain', clinics: [] } : null,
+          })
+        );
+      } else if (sentPhoto) {
+        addAnswer(newMessage({ role: 'assistant', content: t('ai:photoFailed') }));
+      } else {
+        addAnswer(builtInMessage);
+      }
+    } catch {
+      if (!isCurrentChat()) return;
+      addAnswer(newMessage({ role: 'assistant', content: t('ai:errorReply'), handoff_flag: true }));
+    } finally {
+      if (isCurrentChat()) setIsTyping(false);
+    }
   };
 
-  const quickPrompts = [
-    { label: t('ai:quickHandoffBtn'), query: isBangla ? 'আমি একজন বিশেষজ্ঞ পশু চিকিৎসক বা সাপোর্টের সাথে সরাসরি কথা বলতে চাই' : 'I want to speak with a veterinary specialist or support agent directly' },
-    { label: t('ai:bookingHelp'), query: isBangla ? 'একজন পশু চিকিৎসকের অ্যাপয়েন্টমেন্ট বুক করতে সাহায্য করুন' : 'Help me book an appointment with a vet' },
-    { label: t('ai:promptFood'), query: isBangla ? 'আমার পোষা প্রাণীর জন্য কোন খাবার নিরাপদ ও পুষ্টিকর?' : 'What food is safe and healthy for my pet?' },
-    { label: t('ai:promptVaccine'), query: isBangla ? 'পোষা প্রাণীর প্রাথমিক ভ্যাকসিন রুটিন কেমন হয়?' : 'What is the standard vaccination schedule for pets?' },
-    { label: t('ai:promptGrooming'), query: isBangla ? 'কত দিন পর পর লোম ব্রাশ ও গোসল করানো উচিত?' : 'How often should I groom and bathe my pet?' },
-    { label: t('ai:promptEmergencyTest'), query: isBangla ? 'আমার পোষা প্রাণীর রক্তপাত হচ্ছে ও বিষাক্ত কিছু খেয়েছে' : 'My pet is bleeding and ate something toxic' },
+  // Speech ends after later renders, so it needs the newest version of the function
+  const sendRef = useRef(handleSendMessage);
+  useEffect(() => {
+    sendRef.current = handleSendMessage;
+  });
+
+  const startNewChat = () => {
+    speaker.stop();
+    chatNumberRef.current += 1;
+    setIsTyping(false);
+    setPhoto(null);
+    lastPhotoRef.current = null;
+    setMessages((prev) => [
+      {
+        ...prev[0]!,
+        id: `welcome-${Date.now()}`,
+        role: 'assistant',
+        content: t('ai:greeting'),
+        is_voice: false,
+        emergency_flag: false,
+        handoff_flag: false,
+        emergency_clinics: null,
+        proposed_booking: null,
+        handoff_data: null,
+        links: null,
+      },
+    ]);
+    inputRef.current?.focus();
+  };
+
+  const suggestions: Array<{ icon: LucideIcon; text: string }> = [
+    { icon: LayoutGrid, text: t('ai:promptServices') },
+    { icon: CalendarCheck, text: t('ai:promptBookingHelp') },
+    { icon: ShoppingBag, text: t('ai:promptFood') },
+    { icon: Syringe, text: t('ai:promptVaccine') },
+    { icon: Scissors, text: t('ai:promptGrooming') },
+    { icon: Siren, text: t('ai:promptEmergencyTest') },
   ];
 
-  const renderEmergencyClinicCards = (clinics: EmergencyClinicPreview[]) => (
-    <div className="mt-3 pt-3 border-t border-danger-line">
-      <h4 className="text-danger font-bold text-xs mb-2 flex items-center gap-1">
-        <span>🏥</span> {t('ai:emergencyNearbyTitle')}
-      </h4>
-      <div className="space-y-2">
-        {clinics.map((clinic) => (
-          <div
-            key={clinic.locationId}
-            className="bg-app-card border border-danger-line rounded-xl p-3 shadow-sm"
+  const isNewChat = messages.length === 1 && /^(msg-)?welcome/.test(messages[0]?.id ?? '');
+  const hasText = inputContent.trim().length > 0;
+
+  return (
+    <div className="mx-auto flex h-[calc(100dvh-11.5rem)] min-h-[440px] w-full max-w-4xl flex-col overflow-hidden rounded-3xl border border-stroke-subtle bg-app-card md:h-[calc(100dvh-9.5rem)]">
+      {/* Header, with the disclaimer always in view */}
+      <header className="flex items-center gap-3 border-b border-stroke-subtle px-4 py-3 sm:px-6">
+        <AssistantAvatar />
+        <div className="min-w-0 flex-1">
+          <h1 className="text-lg font-bold leading-tight text-content-primary">{t('ai:pageTitle')}</h1>
+          <p className="text-sm text-content-secondary">{t('ai:disclaimer')}</p>
+        </div>
+        <button
+          type="button"
+          onClick={() => void handleSendMessage(t('ai:promptHandoff'))}
+          disabled={isTyping}
+          aria-label={t('ai:quickHandoffBtn')}
+          title={t('ai:quickHandoffBtn')}
+          className={HEADER_BUTTON}
+        >
+          <Stethoscope className="h-5 w-5 text-accent" aria-hidden="true" />
+          <span className="sr-only sm:not-sr-only">{t('ai:quickHandoffBtn')}</span>
+        </button>
+        {!isNewChat && (
+          <button
+            type="button"
+            onClick={startNewChat}
+            aria-label={t('ai:newChat')}
+            title={t('ai:newChat')}
+            className={HEADER_BUTTON}
           >
-            <p className="text-sm font-bold text-content-primary truncate">
-              {isBangla ? clinic.nameBn : clinic.nameEn}
-            </p>
-            <p className="text-xs text-content-secondary mt-0.5 truncate">
-              {isBangla ? clinic.addressBn : clinic.addressEn}
-            </p>
-            <p className="text-xs text-danger font-semibold mt-0.5">
-              {clinic.distanceKm && `📍 ${clinic.distanceKm} `}{clinic.is24h ? (isBangla ? '• ২৪/৭ খোলা' : '• Open 24/7') : ''}
-            </p>
+            <Plus className="h-5 w-5" aria-hidden="true" />
+            <span className="sr-only sm:not-sr-only">{t('ai:newChat')}</span>
+          </button>
+        )}
+      </header>
 
-            <div className="flex gap-2 mt-2">
-              {clinic.phone && (
-                <a
-                  href={`tel:${clinic.phone}`}
-                  className="flex-1 flex items-center justify-center gap-1 px-3 py-2 bg-emergency-600 hover:bg-emergency-700 text-white text-xs font-bold rounded-lg transition"
-                >
-                  📞 {t('ai:emergencyCallNow')}
-                </a>
-              )}
-              <a
-                href={`https://www.google.com/maps/dir/?api=1&destination=${clinic.lat},${clinic.lng}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex-1 flex items-center justify-center gap-1 px-3 py-2 bg-app-card border border-danger-line text-danger text-xs font-bold rounded-lg hover:bg-danger-soft transition"
-              >
-                🗺️ {t('ai:emergencyDirections')}
-              </a>
-            </div>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-
-  const renderHandoffCard = (handoff: HandoffData) => (
-    <div className="mt-3 pt-3 border-t border-stroke-medium bg-app-elevated rounded-xl p-3.5 border">
-      <div className="flex items-center gap-1.5 mb-1.5">
-        <span className="text-base">🩺</span>
-        <h4 className="text-content-primary font-bold text-xs">
-          {t('ai:handoffCardTitle')}
-        </h4>
-      </div>
-      <p className="text-xs text-content-primary leading-relaxed mb-3">
-        {t('ai:handoffCardDesc')}
-      </p>
-
-      {/* Suggested Nearby Clinics */}
-      {handoff.clinics && handoff.clinics.length > 0 && (
-        <div className="space-y-2 mb-3">
-          <p className="text-xs font-bold text-content-primary">
-            🏥 {t('ai:handoffClinicsHeader')}
-          </p>
-          {handoff.clinics.map((clinic) => (
-            <div
-              key={clinic.locationId}
-              className="bg-app-card border border-stroke-subtle rounded-lg p-2.5 shadow-sm"
-            >
-              <p className="text-sm font-bold text-content-primary truncate">
-                {isBangla ? clinic.nameBn : clinic.nameEn}
-              </p>
-              <p className="text-xs text-content-secondary mt-0.5 truncate">
-                {isBangla ? clinic.addressBn : clinic.addressEn}
-              </p>
-              {clinic.distanceKm && (
-                <p className="text-xs text-content-secondary font-medium mt-0.5">
-                  📍 {clinic.distanceKm}
-                </p>
-              )}
-
-              <div className="flex gap-2 mt-2">
-                {clinic.phone && (
-                  <a
-                    href={`tel:${clinic.phone}`}
-                    className="flex-1 flex items-center justify-center gap-1 px-3 py-1.5 bg-green-700 hover:bg-green-800 text-white text-xs font-bold rounded-md transition"
+      {/* AI-3: the pet's details are used only while this is on */}
+      {pets.length > 0 && (
+        <div className="flex flex-wrap items-center gap-x-4 border-b border-stroke-subtle px-4 sm:px-6">
+          <Switch
+            size="sm"
+            checked={sharePetContext}
+            onChange={setSharePetContext}
+            label={t('ai:petShare')}
+          />
+          {sharePetContext && (
+            <div role="group" aria-label={t('ai:selectPetPrompt')} className="flex flex-wrap gap-2 pb-2 sm:py-1">
+              {pets.map((pet) => {
+                const selected = pet.id === selectedPet?.id;
+                return (
+                  <button
+                    key={pet.id}
+                    type="button"
+                    aria-pressed={selected}
+                    onClick={() => handleSelectPet(pet)}
+                    className={`inline-flex min-h-[44px] items-center gap-2 rounded-full border px-4 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus ${
+                      selected
+                        ? 'border-stroke-active bg-app-tinted text-content-primary'
+                        : 'border-stroke-subtle text-content-secondary hover:text-content-primary'
+                    }`}
                   >
-                    📞 {t('ai:handoffCallVetBtn')}
-                  </a>
-                )}
-                <Link
-                  href={`/${localeParam}/${isLive ? `clinics/${clinic.locationId}` : 'map'}`}
-                  className="flex-1 flex items-center justify-center gap-1 px-3 py-1.5 bg-app-elevated hover:opacity-90 text-content-primary text-xs font-semibold rounded-md border border-stroke-medium transition"
-                >
-                  {isLive ? `📅 ${t('ai:bookHere')}` : `🗺️ ${t('ai:goToMap')}`}
-                </Link>
-              </div>
+                    {selected && <Check className="h-4 w-4 text-accent" aria-hidden="true" />}
+                    {pet.name}
+                  </button>
+                );
+              })}
             </div>
-          ))}
+          )}
         </div>
       )}
 
-      {/* Central Support Helpline */}
-      <div className="bg-app-card border border-stroke-medium rounded-lg p-2.5">
-        <p className="text-xs font-bold text-content-primary mb-0.5">
-          📞 {t('ai:handoffSupportHeader')}
-        </p>
-        <p className="text-xs text-content-secondary mb-2">
-          {handoff.support_phone ?? '+880 9612-772667'} ({t('ai:handoffSupportHours')})
-        </p>
-        <a
-          href={`tel:${handoff.support_phone ?? '+8809612772667'}`}
-          className="w-full flex items-center justify-center gap-1 px-3 py-2 bg-green-600 hover:bg-green-700 text-white text-xs font-bold rounded-lg transition"
-        >
-          📞 {t('ai:handoffCallSupportBtn')}
-        </a>
-      </div>
-
-      {/* Browse All Clinics */}
-      <div className="mt-2.5 text-center">
-        <Link
-          href={`/${localeParam}/clinics`}
-          className="text-content-primary text-xs font-semibold hover:underline"
-        >
-          🔍 {t('ai:handoffViewClinics')}
-        </Link>
-      </div>
-    </div>
-  );
-
-  const renderProposedBookingCard = (booking: ProposedBookingData) => {
-    if (booking.status === 'confirmed') {
-      return (
-        <div className="mt-3 pt-3 border-t border-stroke-medium bg-app-tinted rounded-xl p-3 border shadow-sm">
-          <p className="text-accent font-bold text-xs mb-1">
-            ✅ {isBangla ? 'বুকিং নিশ্চিত হয়েছে' : 'Booking Confirmed'}
-          </p>
-          <p className="text-sm font-bold text-content-primary">
-            {booking.clinic_name}
-          </p>
-          <p className="text-xs text-content-secondary mt-0.5">
-            {booking.service_name} • {booking.suggested_date} ({booking.suggested_time})
-          </p>
-          <div className="bg-app-card border border-stroke-medium rounded-lg p-2.5 mt-2 flex justify-between items-center">
-            <span className="text-xs text-content-primary font-medium">
-              {isBangla ? 'বুকিং কোড:' : 'Booking Code:'}
-            </span>
-            <span className="text-sm font-black text-accent">
-              {booking.booking_code}
-            </span>
-          </div>
-        </div>
-      );
-    }
-
-    if (booking.status === 'declined') {
-      return (
-        <div className="mt-3 pt-2 border-t border-stroke-subtle">
-          <p className="text-xs text-content-secondary italic">
-            ❌ {t('ai:bookingDeclined')}
-          </p>
-        </div>
-      );
-    }
-
-    return (
-      <div className="mt-3 pt-3 border-t border-primary/30 bg-app-tinted rounded-xl p-3.5 border border-stroke-medium">
-        <p className="text-primary font-bold text-xs mb-2 flex items-center gap-1">
-          <span>📅</span> {t('ai:bookingProposedTitle')}
-        </p>
-
-        <div className="bg-app-card rounded-lg p-3 border border-stroke-subtle mb-3 space-y-1 text-xs">
-          <p className="text-content-secondary">
-            <span className="font-semibold text-content-primary">{t('ai:bookingClinic')}: </span>
-            {booking.clinic_name}
-          </p>
-          <p className="text-content-secondary">
-            <span className="font-semibold text-content-primary">{t('ai:bookingService')}: </span>
-            {booking.service_name}
-          </p>
-          <p className="text-content-secondary">
-            <span className="font-semibold text-content-primary">{t('ai:bookingDate')}: </span>
-            {booking.suggested_date} ({booking.suggested_time})
-          </p>
-          {booking.price != null && (
-            <p className="text-content-secondary">
-              <span className="font-semibold text-content-primary">{t('ai:bookingFee')}: </span>
-              ৳ {booking.price}
-            </p>
-          )}
-        </div>
-
-        <p className="text-xs font-semibold text-content-primary mb-2.5">
-          {t('ai:bookingConfirm')}
-        </p>
-
-        <div className="flex gap-2">
-          <button
-            type="button"
-            onClick={() => handleSendMessage(isBangla ? 'হ্যাঁ, বুক করুন' : 'Yes, Confirm')}
-            className="flex-1 px-4 py-2 bg-green-600 hover:bg-green-700 text-white font-bold text-xs rounded-xl shadow transition"
-          >
-            {t('ai:bookingConfirmBtn')}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => handleSendMessage(isBangla ? 'না, বাতিল' : 'No, Cancel')}
-            className="px-4 py-2 bg-app-card border border-stroke-subtle text-content-secondary hover:text-content-primary font-semibold text-xs rounded-xl transition"
-          >
-            {t('ai:bookingDeclineBtn')}
-          </button>
-        </div>
-      </div>
-    );
-  };
-
-  return (
-    <div className="w-full max-w-4xl mx-auto flex flex-col h-[82vh] bg-app-card border border-stroke-subtle rounded-3xl shadow-sm overflow-hidden">
-      {/* Header */}
-      <div className="bg-app-card border-b border-stroke-subtle px-6 py-4 flex items-center justify-between">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-bold text-content-primary flex items-center gap-2">
-            <span>🤖</span> {t('ai:pageTitle')}
-          </h1>
-          <p className="text-xs sm:text-sm text-content-secondary mt-0.5">
-            {t('ai:disclaimer')}
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={() => {
-              handleSendMessage(
-                isBangla
-                  ? 'আমি একজন বিশেষজ্ঞ পশু চিকিৎসক বা সাপোর্টের সাথে সরাসরি কথা বলতে চাই'
-                  : 'I want to speak with a veterinary specialist or support agent directly'
-              );
-            }}
-            className="!text-content-primary !border-stroke-medium"
-          >
-            🩺 {t('ai:quickHandoffBtn')}
-          </Button>
-
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={() => {
-              setMessages([
-                {
-                  id: `welcome-${Date.now()}`,
-                  conversation_id: 'conv-active',
-                  role: 'assistant',
-                  content: t('ai:greeting'),
-                  is_voice: false,
-                  emergency_flag: false,
-                  handoff_flag: false,
-                  emergency_clinics: null,
-                  proposed_booking: null,
-                  handoff_data: null,
-                  created_at: new Date().toISOString(),
-                },
-              ]);
-            }}
-          >
-            🔄 {isBangla ? 'নতুন চ্যাট' : 'New Chat'}
-          </Button>
-        </div>
-      </div>
-
-      {/* AI-3: Pet Context Selector & Explicit Consent Toggle */}
-      <div className="bg-app-tinted border-b border-stroke-medium px-6 py-3">
-        {pets.length > 0 && (
-          <PetPicker
-            pets={pets}
-            selectedPetId={selectedPet?.id ?? null}
-            onSelectPet={handleSelectPet}
-            label={isBangla ? 'যে পোষা প্রাণী সম্পর্কে পরামর্শ চান:' : 'Select pet context:'}
-            className="mb-2"
-          />
-        )}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-2 border-t border-stroke-medium">
-          <div>
-            <div className="text-xs sm:text-sm font-bold text-content-primary flex items-center gap-1.5">
-              <span>{sharePetContext ? '🔒' : '🛡️'}</span>
-              <span>{sharePetContext ? t('ai:petContextActive') : t('ai:petContextDisabled')}</span>
-            </div>
-            <p className="text-xs text-content-secondary mt-0.5">
-              {sharePetContext
-                ? selectedPet
-                  ? `${selectedPet.name} • ${selectedPet.species}${selectedPet.allergies ? ` (${isBangla ? 'অ্যালার্জি' : 'Allergies'}: ${selectedPet.allergies})` : ''}`
-                  : t('ai:selectPetPrompt')
-                : isBangla
-                ? 'পোষা প্রাণীর কোনো ব্যক্তিগত তথ্য এআই এর সাথে শেয়ার করা হচ্ছে না।'
-                : 'No personal pet profile data is shared with the AI.'}
-            </p>
-          </div>
-
-          <label className="inline-flex items-center gap-2 text-xs sm:text-sm text-content-primary cursor-pointer select-none self-start sm:self-center">
-            <input
-              type="checkbox"
-              checked={sharePetContext}
-              onChange={(e) => setSharePetContext(e.target.checked)}
-              className="rounded border-stroke-medium text-primary focus:ring-primary w-4 h-4 cursor-pointer"
-            />
-            <span className="font-semibold text-xs text-primary">{t('ai:petContextConsent')}</span>
-          </label>
-        </div>
-      </div>
-
-      {/* Chat Messages Feed */}
-      <div tabIndex={0} className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4 bg-app-bg">
-        {messages.map((item) => {
-          const isUser = item.role === 'user';
-
-          return (
-            <div
-              key={item.id}
-              className={`flex items-start gap-3 ${
-                isUser ? 'justify-end' : 'justify-start'
-              }`}
-            >
-              {!isUser && (
-                <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center shrink-0 mt-1">
-                  <span className="text-sm">🤖</span>
-                </div>
+      {/* Messages */}
+      <div
+        ref={feedRef}
+        tabIndex={0}
+        role="log"
+        aria-live="polite"
+        aria-label={t('ai:sessionLabel')}
+        className="relative flex-1 overflow-y-auto overscroll-contain p-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-stroke-focus sm:p-6"
+      >
+        {isNewChat ? (
+          <div className="mx-auto flex min-h-full max-w-2xl flex-col justify-center">
+            <h2 className="text-2xl font-bold text-content-primary">{t('ai:startTitle')}</h2>
+            <p className="mt-1 text-base text-content-secondary">{t('ai:startHint')}</p>
+            {aiReady && <p className="mt-1 text-sm text-content-secondary">{t('ai:aiNotice')}</p>}
+            <ul className="mt-5 grid gap-2 sm:grid-cols-2">
+              {aiReady && (
+                <li className="sm:col-span-2">
+                  <button
+                    type="button"
+                    onClick={() => photoInputRef.current?.click()}
+                    className="flex min-h-[56px] w-full items-center gap-3 rounded-2xl border border-stroke-active bg-app-tinted px-4 py-3 text-left text-base font-semibold text-content-primary transition-colors hover:bg-app-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+                  >
+                    <Camera className="h-5 w-5 shrink-0 text-accent" aria-hidden="true" />
+                    {t('ai:photoStart')}
+                  </button>
+                </li>
               )}
-
-              <div
-                className={`max-w-[85%] sm:max-w-[75%] rounded-2xl p-4 shadow-sm ${
-                  isUser
-                    ? 'bg-green-600 text-white rounded-tr-none'
-                    : item.emergency_flag
-                    ? 'bg-danger-soft border-2 border-danger-line rounded-tl-none text-danger'
-                    : 'bg-app-card border border-stroke-subtle rounded-tl-none text-content-primary'
-                }`}
-              >
-                {/* Emergency Header */}
-                {item.emergency_flag && (
-                  <div className="mb-2 pb-2 border-b border-danger-line font-bold text-danger flex items-center gap-1.5 text-sm">
-                    <span>🚨</span>
-                    <span>{t('ai:emergencyBannerTitle')}</span>
-                  </div>
-                )}
-
-                {/* AI-6: Voice Message Waveform & Player */}
-                {item.is_voice && (
-                  <div className={`mb-3 p-2.5 rounded-xl flex items-center justify-between gap-3 ${
-                    isUser
-                      ? 'bg-white/20'
-                      : 'bg-app-elevated'
-                  }`}>
-                    <div className="flex items-center gap-2">
-                      <span className="text-sm">🎙️</span>
-                      <span className={`text-xs font-bold ${isUser ? 'text-white' : 'text-content-primary'}`}>
-                        {t('ai:voiceBadge')}
-                      </span>
-                    </div>
-
-                    <div className="flex items-center gap-1.5 h-5">
-                      {generateVoiceWaveform(12, item.id.length * 13).map((bar, i) => (
-                        <div
-                          key={`bar-${i}`}
-                          style={{ height: `${Math.max(4, bar * (playingMessageId === item.id ? 20 : 12))}px` }}
-                          className={`w-1 rounded-full transition-all ${
-                            isUser
-                              ? 'bg-app-card'
-                              : playingMessageId === item.id
-                              ? 'bg-primary'
-                              : 'bg-content-disabled'
-                          }`}
-                        />
-                      ))}
-                      <span className={`text-[10px] font-mono ml-1 ${isUser ? 'text-white/80' : 'text-content-secondary'}`}>
-                        {formatVoiceDuration(playingMessageId === item.id ? 2 : 4)}
-                      </span>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() => speakText(item.content, item.id)}
-                      className={`px-2.5 py-1 text-xs font-semibold rounded-lg transition border flex items-center gap-1 ${
-                        isUser
-                          ? 'bg-white/20 border-white/30 text-white hover:bg-white/30'
-                          : 'bg-app-card border-stroke-subtle text-content-primary hover:bg-app-elevated'
-                      }`}
-                    >
-                      {playingMessageId === item.id
-                        ? `⏹️ ${t('ai:voiceStopAudio')}`
-                        : `🔊 ${t('ai:voicePlayAudio')}`}
-                    </button>
-                  </div>
-                )}
-
-                <div className="text-sm sm:text-base leading-relaxed whitespace-pre-wrap">
-                  {/^(msg-)?welcome/.test(item.id) ? t('ai:greeting') : item.content}
+              {suggestions.map(({ icon: Icon, text }) => (
+                <li key={text}>
+                  <button
+                    type="button"
+                    onClick={() => void handleSendMessage(text)}
+                    className="flex min-h-[56px] w-full items-center gap-3 rounded-2xl border border-stroke-subtle bg-app-elevated px-4 py-3 text-left text-base font-medium text-content-primary transition-colors hover:border-stroke-active focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus sm:h-full"
+                  >
+                    <Icon
+                      className={`h-5 w-5 shrink-0 ${Icon === Siren ? 'text-danger' : 'text-accent'}`}
+                      aria-hidden="true"
+                    />
+                    {text}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : (
+          <div className="space-y-5">
+            {messages
+              .filter((m) => !/^(msg-)?welcome/.test(m.id))
+              .map((m) => (
+                <div key={m.id} data-message>
+                  <ChatMessage
+                    message={m}
+                    isLive={isLive}
+                    isPlaying={speaker.playingId === m.id}
+                    onSpeak={speakText}
+                    onAnswer={(text) => void handleSendMessage(text)}
+                  />
                 </div>
-
-                {/* AI-2: Emergency First-Aid Tips */}
-                {item.emergency_flag && (
-                  <div className="mt-3 pt-2 border-t border-danger-line bg-danger-soft rounded-lg p-3">
-                    <p className="text-danger font-bold text-xs mb-1 flex items-center gap-1">
-                      <span>📋</span> {t('ai:emergencyFirstAidTitle')}
-                    </p>
-                    <p className="text-danger text-xs leading-4 mb-1">
-                      • {t('ai:emergencyFirstAid1')}
-                    </p>
-                    <p className="text-danger text-xs leading-4">
-                      • {t('ai:emergencyFirstAid2')}
-                    </p>
-                  </div>
-                )}
-
-                {/* AI-2: Nearby Emergency Clinic Cards */}
-                {item.emergency_flag && item.emergency_clinics && item.emergency_clinics.length > 0 && (
-                  renderEmergencyClinicCards(item.emergency_clinics)
-                )}
-
-                {/* AI-4: Proposed Booking Card */}
-                {item.proposed_booking && renderProposedBookingCard(item.proposed_booking)}
-
-                {/* Emergency Action Buttons */}
-                {item.emergency_flag && (
-                  <div className="mt-4 pt-3 border-t border-danger-line flex flex-wrap gap-2">
-                    <Link
-                      href={`/${localeParam}/emergency`}
-                      className="inline-flex items-center justify-center px-4 py-2 bg-emergency-600 hover:bg-emergency-700 text-white font-bold text-xs sm:text-sm rounded-xl shadow transition"
-                    >
-                      🚨 {t('ai:viewEmergencyMap')}
-                    </Link>
-                    <Link
-                      href={`/${localeParam}/map?emergency=true`}
-                      className="inline-flex items-center justify-center px-4 py-2 bg-app-card border border-danger-line text-danger font-bold text-xs sm:text-sm rounded-xl hover:bg-danger-soft transition"
-                    >
-                      🗺️ {isBangla ? 'জরুরি ক্লিনিক ম্যাপ' : 'Emergency Map'}
-                    </Link>
-                  </div>
-                )}
-
-                {/* AI-5: Specialist & Clinic Handoff Card */}
-                {item.handoff_flag && !item.emergency_flag && (
-                  renderHandoffCard(item.handoff_data ?? { reason: 'user_requested', clinics: [] })
-                )}
-              </div>
-
-              {isUser && (
-                <div className="w-8 h-8 rounded-full bg-app-elevated flex items-center justify-center shrink-0 mt-1">
-                  <span className="text-sm">👤</span>
-                </div>
-              )}
-            </div>
-          );
-        })}
-
-        {isTyping && (
-          <div className="flex items-center gap-2 text-content-secondary text-sm">
-            <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center">
-              <span className="text-sm">🤖</span>
-            </div>
-            <div className="bg-app-card border border-stroke-subtle rounded-2xl px-4 py-2.5 rounded-tl-none flex items-center gap-2">
-              <span className="animate-spin inline-block w-4 h-4 border-2 border-primary border-t-transparent rounded-full" />
-              <span className="text-xs text-content-secondary">{t('ai:thinking')}</span>
-            </div>
+              ))}
+            {isTyping && (
+              <ThinkingBubble
+                withPhoto={Boolean(messages.filter((m) => m.role === 'user').pop()?.photo)}
+              />
+            )}
           </div>
         )}
-
-        <div ref={messagesEndRef} />
       </div>
 
-      {/* Suggested Questions */}
-      <div className="bg-app-card border-t border-stroke-subtle px-4 sm:px-6 py-2.5">
-        <div className="text-xs font-semibold text-content-secondary mb-2 flex items-center gap-1">
-          <span>💡</span> {t('ai:quickPrompts')}:
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {quickPrompts.map((item, index) => (
+      {/* Input. The round button sends when there is text, and listens when there is none. */}
+      <div className="border-t border-stroke-subtle p-3 sm:px-6 sm:py-4">
+        <input
+          ref={photoInputRef}
+          type="file"
+          accept="image/*"
+          hidden
+          onChange={(e) => {
+            void pickPhoto(e.target.files?.[0]);
+            e.target.value = ''; // so the same photo can be picked again
+          }}
+        />
+        {photo && (
+          <div className="mb-3 flex items-center gap-3">
+            <img src={photo} alt={t('ai:photoChosen')} className="h-16 w-16 shrink-0 rounded-xl object-cover" />
+            <p className="min-w-0 flex-1 text-sm text-content-secondary">{t('ai:photoNotice')}</p>
             <button
-              key={index}
               type="button"
-              onClick={() => handleSendMessage(item.query)}
-              className="text-xs font-medium px-3 py-1.5 rounded-full bg-app-elevated hover:opacity-90 text-content-primary transition border border-stroke-subtle"
+              onClick={() => setPhoto(null)}
+              aria-label={t('ai:photoRemove')}
+              title={t('ai:photoRemove')}
+              className={HEADER_BUTTON}
             >
-              {item.label}
+              <X className="h-5 w-5" aria-hidden="true" />
             </button>
-          ))}
-        </div>
-      </div>
-
-      {/* Chat Input Bar with Push-to-Talk Mic (≥ 56px) (§8.11, AI-6) */}
-      <div className="bg-app-card border-t border-stroke-subtle p-4 sm:px-6">
+          </div>
+        )}
         {isRecording ? (
-          <div className="flex items-center justify-between gap-4 bg-danger-soft border border-danger-line rounded-2xl p-3">
-            <div className="flex items-center gap-3">
-              <span className="w-3 h-3 rounded-full bg-emergency-600 animate-pulse" />
-              <div>
-                <p className="text-xs font-bold text-danger">
-                  {t('ai:voiceRecording')}
-                </p>
-                <p className="text-[11px] text-danger font-mono">
-                  {formatVoiceDuration(recordingSeconds)} • {t('ai:voiceReleaseToSend')}
-                </p>
-              </div>
-            </div>
-
-            {/* Tap to Stop & Send Mic Button ≥ 56px */}
+          <div className="flex items-center gap-3 rounded-[28px] bg-danger-soft pl-5">
+            <span className="h-3 w-3 shrink-0 rounded-full bg-emergency-600 motion-safe:animate-pulse" />
+            <p className="min-w-0 flex-1 text-sm font-medium text-danger" role="status">
+              {t('ai:voiceListening')}
+            </p>
+            <span className="text-sm tabular-nums text-danger">{formatVoiceDuration(recordingSeconds)}</span>
             <button
               type="button"
               onClick={stopVoiceRecording}
-              className="w-14 h-14 rounded-full bg-emergency-600 hover:bg-emergency-700 text-white flex items-center justify-center text-2xl shadow-lg border-2 border-danger-line animate-pulse transition cursor-pointer"
-              title={t('ai:voiceReleaseToSend')}
-              aria-label={t('ai:voiceReleaseToSend')}
+              aria-label={t('ai:voiceStopListening')}
+              title={t('ai:voiceStopListening')}
+              className={`${ROUND_BUTTON} bg-emergency-600 text-white hover:bg-emergency-700`}
             >
-              ⏹️
+              <Square className="h-5 w-5" aria-hidden="true" />
             </button>
           </div>
         ) : (
-          <div className="flex items-center gap-3">
-            <input
-              type="text"
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              void handleSendMessage();
+            }}
+            className="flex items-end gap-2"
+          >
+            {aiReady && (
+              <button
+                type="button"
+                onClick={() => photoInputRef.current?.click()}
+                disabled={isTyping}
+                aria-label={t('ai:photoAdd')}
+                title={t('ai:photoAdd')}
+                className={`${ROUND_BUTTON} -mr-1 -ml-1 text-accent hover:bg-app-elevated`}
+              >
+                <Camera className="h-6 w-6" aria-hidden="true" />
+              </button>
+            )}
+            <label htmlFor="ai-question" className="sr-only">
+              {t('ai:placeholder')}
+            </label>
+            <textarea
+              id="ai-question"
+              ref={inputRef}
+              rows={1}
+              maxLength={1500}
               value={inputContent}
               onChange={(e) => setInputContent(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === 'Enter') {
+                // Shift+Enter adds a line. Enter that picks a word in a Bangla keyboard does not send.
+                if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
                   e.preventDefault();
-                  handleSendMessage();
+                  void handleSendMessage();
                 }
               }}
               placeholder={t('ai:placeholder')}
-              className="flex-1 bg-app-bg border border-stroke-subtle rounded-2xl px-4 py-3 text-sm text-content-primary placeholder:text-content-secondary focus:outline-none focus:ring-2 focus:ring-primary/40"
+              className="max-h-36 min-h-[56px] min-w-0 flex-1 resize-none rounded-[28px] border border-stroke-medium bg-app-bg px-5 py-3.5 text-base text-content-primary placeholder:text-content-secondary focus:border-stroke-active focus:outline-none focus:ring-2 focus:ring-stroke-focus"
             />
-
-            {inputContent.trim().length > 0 && (
-              <Button
-                onClick={() => handleSendMessage()}
+            {hasText || photo ? (
+              <button
+                type="submit"
                 disabled={isTyping}
+                aria-label={t('ai:send')}
+                title={t('ai:send')}
+                className={`${ROUND_BUTTON} bg-green-600 text-white hover:bg-green-700`}
               >
-                {t('ai:send')}
-              </Button>
+                <Send className="h-5 w-5" aria-hidden="true" />
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={startVoiceRecording}
+                disabled={isTyping}
+                aria-label={t('ai:voiceTapToSpeak')}
+                title={t('ai:voiceTapToSpeak')}
+                className={`${ROUND_BUTTON} border border-stroke-medium bg-app-elevated text-accent hover:border-stroke-active`}
+              >
+                <Mic className="h-6 w-6" aria-hidden="true" />
+              </button>
             )}
-
-            {/* Tap-to-Speak Voice Mic Button (≥ 56px) */}
-            <button
-              type="button"
-              onClick={startVoiceRecording}
-              disabled={isTyping}
-              className="w-14 h-14 rounded-full bg-primary/10 hover:bg-primary/20 border-2 border-primary text-primary flex items-center justify-center text-2xl transition shadow-sm shrink-0 cursor-pointer disabled:opacity-50"
-              title={t('ai:voiceHoldToSpeak')}
-              aria-label={t('ai:voiceHoldToSpeak')}
-            >
-              🎙️
-            </button>
-          </div>
+          </form>
         )}
       </div>
     </div>

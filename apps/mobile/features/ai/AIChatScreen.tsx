@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useRef } from 'react';
-import { Platform, Switch, Linking, type FlatList as FlatListInstance } from 'react-native';
+import { Alert, Platform, Switch, Linking, type FlatList as FlatListInstance } from 'react-native';
 import {
   View,
   Text,
@@ -11,10 +11,34 @@ import {
   KeyboardAvoidingView,
 } from '../theme/primitives';
 import { useRouter } from 'expo-router';
+import * as Location from 'expo-location';
 import { useLocale } from '@pranora/i18n';
-import type { PetRow, AIMessageRow, AIConversationRow, EmergencyClinicPreview, ProposedBookingData, HandoffData } from '@pranora/api';
-import { generateAssistantReply, buildPetContextInfo, generateVoiceWaveform, formatVoiceDuration, getRandomVoiceSample } from '@pranora/api';
+import type { PetRow, AIMessageRow, AIConversationRow, EmergencyClinicPreview, ProposedBookingData, HandoffData, AssistantLink } from '@pranora/api';
+import { generateAssistantReply, getNearbyClinics, buildPetContextInfo, generateVoiceWaveform, formatVoiceDuration, getRandomVoiceSample, retrieve } from '@pranora/api';
 import { PetPicker } from '../pets/PetPicker';
+import { useOfflineAi } from '../../hooks/useOfflineAi';
+import { useOpenRoute } from '../../hooks/useOpenRoute';
+import { useSession } from '../../hooks/useSession';
+import { askOnlineAi } from '../../lib/assistant-api';
+import { askOfflineAi } from '../../lib/offlineAi';
+import { AssessmentCard } from './AssessmentCard';
+import { supabase } from '../../lib/supabase';
+
+/** Used when the phone's position is not available. */
+const DHAKA_CENTER = { lat: 23.8103, lng: 90.4125 };
+/** Connected to the real service, so sample clinics and simulated bookings must not appear. */
+const isLive = supabase !== null;
+
+/** The last known position, only when the user already gave permission. */
+async function getKnownCoords() {
+  try {
+    const { granted } = await Location.getForegroundPermissionsAsync();
+    const position = granted ? await Location.getLastKnownPositionAsync() : null;
+    return position ? { lat: position.coords.latitude, lng: position.coords.longitude } : null;
+  } catch {
+    return null;
+  }
+}
 
 export interface AIChatScreenProps {
   pets?: PetRow[];
@@ -31,10 +55,11 @@ export function AIChatScreen({
   initialMessages = [],
 }: AIChatScreenProps) {
   const router = useRouter();
+  const openRoute = useOpenRoute();
   const { t, locale, isBangla } = useLocale();
 
   const [selectedPet, setSelectedPet] = useState<PetRow | null>(initialSelectedPet ?? pets[0] ?? null);
-  const [sharePetContext, setSharePetContext] = useState<boolean>(true);
+  const [sharePetContext, setSharePetContext] = useState<boolean>(false);
   const [messages, setMessages] = useState<AIMessageRow[]>(() => {
     if (initialMessages.length > 0) return initialMessages;
     return [
@@ -56,6 +81,13 @@ export function AIChatScreen({
 
   const [inputContent, setInputContent] = useState('');
   const [isTyping, setIsTyping] = useState(false);
+  const [isOfflineThinking, setIsOfflineThinking] = useState(false);
+  /** Answers that came from the model on the phone. */
+  const [offlineIds, setOfflineIds] = useState<string[]>([]);
+  // Goes up with every new chat, so that a late answer does not land in the wrong one
+  const chatNumber = useRef(0);
+  const { isAuthenticated } = useSession();
+  const { activeModel } = useOfflineAi();
   const [isRecording, setIsRecording] = useState(false);
   const [recordingSeconds, setRecordingSeconds] = useState(0);
   const [playingMessageId, setPlayingMessageId] = useState<string | null>(null);
@@ -77,6 +109,11 @@ export function AIChatScreen({
   };
 
   const handleStartRecording = () => {
+    // The app has no speech recognition yet. Sending a sample question for a real user would be wrong.
+    if (isLive) {
+      Alert.alert(t('ai:voiceNotSupported'));
+      return;
+    }
     if (recordingTimerRef.current) {
       clearInterval(recordingTimerRef.current);
     }
@@ -100,7 +137,44 @@ export function AIChatScreen({
     handleSendMessage(sampleVoicePrompt, true);
   };
 
-  const handleSendMessage = (textToSend?: string, isVoice: boolean = false) => {
+  /** Shows the advice at once, then adds real clinics when they arrive. */
+  const addClinics = async (message: AIMessageRow) => {
+    if (!supabase || (!message.emergency_flag && !message.handoff_data)) return;
+    try {
+      const coords = await getKnownCoords();
+      const rows = await getNearbyClinics(supabase, {
+        ...(coords ?? DHAKA_CENTER),
+        radiusM: 30000,
+        emergency: message.emergency_flag,
+        limit: 3,
+      });
+      const clinics = rows.map((c) => ({
+        locationId: c.locationId,
+        nameBn: c.nameBn ?? c.nameEn ?? '',
+        nameEn: c.nameEn ?? c.nameBn ?? '',
+        addressBn: c.addressBn ?? '',
+        addressEn: c.addressEn ?? '',
+        phone: c.phone ?? '',
+        distanceKm: coords ? `${(c.distanceM / 1000).toFixed(1)} km` : '',
+        isOpen: c.isOpenNow,
+        is24h: c.is24h,
+        lat: c.lat,
+        lng: c.lng,
+      }));
+      setMessages((prev) =>
+        prev.map((m) => {
+          if (m.id !== message.id) return m;
+          return m.emergency_flag
+            ? { ...m, emergency_clinics: clinics }
+            : { ...m, handoff_data: m.handoff_data && { ...m.handoff_data, clinics } };
+        })
+      );
+    } catch {
+      Alert.alert(t('ai:noClinicsFound'));
+    }
+  };
+
+  const handleSendMessage = async (textToSend?: string, isVoice: boolean = false) => {
     const rawText = (textToSend ?? inputContent).trim();
     if (!rawText || isTyping) return;
     const text = rawText.slice(0, 1500);
@@ -127,57 +201,93 @@ export function AIChatScreen({
       flatListRef.current?.scrollToEnd({ animated: true });
     }, 100);
 
-    // Simulate AI response with guardrail evaluation, consent-based pet context & booking logic
-    setTimeout(() => {
-      const petContext =
-        sharePetContext && selectedPet ? buildPetContextInfo(selectedPet) : null;
+    const chat = chatNumber.current;
+    const petContext = sharePetContext && selectedPet ? buildPetContextInfo(selectedPet) : null;
+    const pet = petContext?.species
+      ? { species: petContext.species, ageMonths: petContext.age_months ?? null }
+      : null;
+    const lastPendingBooking =
+      [...messages].reverse().find((m) => m.proposed_booking?.status === 'pending_confirmation')
+        ?.proposed_booking ?? null;
+    const lang = locale === 'en' ? 'en' : 'bn';
 
-      const lastPendingBooking =
-        messages
-          .slice()
-          .reverse()
-          .find(
-            (m) =>
-              m.proposed_booking &&
-              m.proposed_booking.status === 'pending_confirmation'
-          )?.proposed_booking ?? null;
+    // The built-in answer finds emergencies at once and is the backup when no AI can answer
+    const builtIn = generateAssistantReply(text, lang, petContext, lastPendingBooking, isLive);
+    let answer: Partial<AIMessageRow> & { content: string } = builtIn;
+    let isOffline = false;
 
-      const reply = generateAssistantReply(
-        text,
-        locale === 'en' ? 'en' : 'bn',
-        petContext,
-        lastPendingBooking
-      );
+    try {
+      if (!builtIn.emergency_flag && !builtIn.proposed_booking) {
+        const history = messages
+          .filter((m) => !/^(msg-)?welcome/.test(m.id) && m.content)
+          .slice(-8)
+          .map((m) => ({ role: m.role === 'user' ? ('user' as const) : ('assistant' as const), text: m.content.slice(0, 1500) }));
+        while (history[0]?.role === 'assistant') history.shift();
 
-      const assistantMessage: AIMessageRow = {
-        id: `ai-${Date.now()}`,
-        conversation_id: 'conv-active',
-        role: 'assistant',
-        content: reply.content,
-        is_voice: isVoice,
-        emergency_flag: reply.emergency_flag,
-        handoff_flag: reply.handoff_flag,
-        emergency_clinics: reply.emergency_clinics ?? null,
-        proposed_booking: reply.proposed_booking ?? null,
-        handoff_data: reply.handoff_data ?? null,
-        created_at: new Date().toISOString(),
-      };
-
-      setMessages((prev) => [...prev, assistantMessage]);
-      setIsTyping(false);
-
-      if (isVoice) {
-        setPlayingMessageId(assistantMessage.id);
-        setTimeout(() => setPlayingMessageId(null), 4000);
+        const online =
+          supabase && isAuthenticated ? await askOnlineAi(supabase, { text, locale: lang, pet, history }) : null;
+        if (online) {
+          const showClinics = online.showClinics && !online.emergency;
+          answer = {
+            content: online.reply,
+            assessment: online.assessment,
+            links: online.links,
+            emergency_flag: online.emergency,
+            handoff_flag: showClinics,
+            handoff_data: showClinics ? { reason: 'uncertain', clinics: [] } : null,
+          };
+        } else if (activeModel && !builtIn.handoff_flag && !builtIn.links?.length) {
+          // Questions about medicine, a vet or the app keep their checked built-in answers
+          setIsOfflineThinking(true);
+          const reply = await askOfflineAi({
+            text,
+            locale: lang,
+            pet,
+            history,
+            knowledge: retrieve(text, lang)?.passage.text,
+          });
+          if (reply) {
+            answer = { content: reply };
+            isOffline = true;
+          }
+        }
       }
+    } catch {
+      // The built-in answer is shown instead
+    }
+    if (chatNumber.current !== chat) return;
 
-      setTimeout(() => {
-        flatListRef.current?.scrollToEnd({ animated: true });
-      }, 150);
-    }, 600);
+    const assistantMessage: AIMessageRow = {
+      id: `ai-${Date.now()}`,
+      conversation_id: 'conv-active',
+      role: 'assistant',
+      is_voice: isVoice,
+      emergency_flag: false,
+      handoff_flag: false,
+      emergency_clinics: null,
+      proposed_booking: null,
+      handoff_data: null,
+      links: null,
+      created_at: new Date().toISOString(),
+      ...answer,
+    };
+    if (isOffline) setOfflineIds((ids) => [...ids, assistantMessage.id]);
+    setMessages((prev) => [...prev, assistantMessage]);
+    void addClinics(assistantMessage);
+    setIsTyping(false);
+    setIsOfflineThinking(false);
+
+    if (isVoice) {
+      setPlayingMessageId(assistantMessage.id);
+      setTimeout(() => setPlayingMessageId(null), 4000);
+    }
+    setTimeout(() => {
+      flatListRef.current?.scrollToEnd({ animated: true });
+    }, 150);
   };
 
   const quickPrompts = [
+    { label: t('ai:promptServices'), query: t('ai:promptServices') },
     { label: t('ai:quickHandoffBtn'), query: isBangla ? 'আমি একজন বিশেষজ্ঞ পশু চিকিৎসক বা সাপোর্টের সাথে সরাসরি কথা বলতে চাই' : 'I want to speak with a veterinary specialist or support agent directly' },
     { label: t('ai:bookingHelp'), query: isBangla ? 'একজন পশু চিকিৎসকের অ্যাপয়েন্টমেন্ট বুক করতে সাহায্য করুন' : 'Help me book an appointment with a vet' },
     { label: t('ai:promptFood'), query: isBangla ? 'আমার পোষা প্রাণীর জন্য কোন খাবার নিরাপদ ও পুষ্টিকর?' : 'What food is safe and healthy for my pet?' },
@@ -203,7 +313,7 @@ export function AIChatScreen({
             {isBangla ? clinic.addressBn : clinic.addressEn}
           </Text>
           <Text className="text-xs text-red-600 font-semibold mt-0.5">
-            📍 {clinic.distanceKm} {clinic.is24h ? (isBangla ? '• ২৪/৭ খোলা' : '• Open 24/7') : ''}
+            {clinic.distanceKm ? `📍 ${clinic.distanceKm} ` : ''}{clinic.is24h ? (isBangla ? '• ২৪/৭ খোলা' : '• Open 24/7') : ''}
           </Text>
 
           <View className="flex-row gap-2 mt-2">
@@ -263,7 +373,7 @@ export function AIChatScreen({
                 {isBangla ? clinic.addressBn : clinic.addressEn}
               </Text>
               <Text className="text-xs text-gray-600 font-medium mt-0.5">
-                📍 {clinic.distanceKm}
+                {clinic.distanceKm ? `📍 ${clinic.distanceKm}` : ''}
               </Text>
 
               <View className="flex-row gap-2 mt-2">
@@ -425,6 +535,7 @@ export function AIChatScreen({
             <Text className="text-xs text-gray-500">
               {t('ai:disclaimer')}
             </Text>
+            {isLive && isAuthenticated && <Text className="text-xs text-gray-500">{t('ai:aiNotice')}</Text>}
           </View>
           <View className="flex-row flex-wrap" style={{ gap: 8, marginTop: 8 }}>
             <TouchableOpacity
@@ -444,6 +555,9 @@ export function AIChatScreen({
 
             <TouchableOpacity
               onPress={() => {
+                chatNumber.current += 1;
+                setIsTyping(false);
+                setIsOfflineThinking(false);
                 setMessages([
                   {
                     id: `welcome-${Date.now()}`,
@@ -466,6 +580,16 @@ export function AIChatScreen({
                 🔄 {isBangla ? 'নতুন' : 'New'}
               </Text>
             </TouchableOpacity>
+
+            {isAuthenticated && (
+              <TouchableOpacity
+                onPress={() => router.push('/offline-ai' as never)}
+                accessibilityRole="link"
+                className="px-2.5 py-1.5 bg-gray-100 rounded-lg"
+              >
+                <Text className="text-xs font-semibold text-gray-600">⬇️ {t('ai:offline.title')}</Text>
+              </TouchableOpacity>
+            )}
           </View>
         </View>
 
@@ -611,6 +735,27 @@ export function AIChatScreen({
                     {/^(msg-)?welcome/.test(item.id) ? t('ai:greeting') : item.content}
                   </Text>
 
+                  {offlineIds.includes(item.id) && (
+                    <Text className="text-xs text-gray-500 mt-2">📴 {t('ai:offlineLabel')}</Text>
+                  )}
+                  {item.assessment && <AssessmentCard assessment={item.assessment} />}
+
+                  {item.links && item.links.length > 0 && (
+                    <View className="mt-3 flex-row flex-wrap gap-2">
+                      {item.links.map((link: AssistantLink) => (
+                        <TouchableOpacity
+                          key={link.path}
+                          onPress={() => openRoute(link.path)}
+                          accessibilityRole="button"
+                          className="bg-white border border-gray-300 px-4 py-3 rounded-lg"
+                          activeOpacity={0.8}
+                        >
+                          <Text className="text-gray-800 text-sm font-semibold">{link.label}</Text>
+                        </TouchableOpacity>
+                      ))}
+                    </View>
+                  )}
+
                   {/* AI-2: Emergency First-Aid Tips */}
                   {item.emergency_flag && (
                     <View className="mt-3 pt-2 border-t border-red-200 bg-red-100/60 rounded-lg p-2.5">
@@ -661,38 +806,7 @@ export function AIChatScreen({
 
                   {/* AI-5: Specialist & Clinic Handoff Card */}
                   {item.handoff_flag && !item.emergency_flag && (
-                    item.handoff_data ? (
-                      renderHandoffCard(item.handoff_data)
-                    ) : (
-                      renderHandoffCard({
-                        reason: 'user_requested',
-                        clinics: [
-                          {
-                            locationId: 'loc-dhanmondi-pet-clinic',
-                            nameBn: 'ধানমন্ডি পেট কেয়ার অ্যান্ড ক্লিনিক',
-                            nameEn: 'Dhanmondi Pet Care & Clinic',
-                            addressBn: 'সাত মসজিদ রোড, ধানমন্ডি, ঢাকা',
-                            addressEn: 'Sat Masjid Road, Dhanmondi, Dhaka',
-                            phone: '+8801799887766',
-                            distanceKm: '1.1 km',
-                            isOpen: true,
-                          },
-                          {
-                            locationId: 'loc-gulshan-vet',
-                            nameBn: 'গুলশান অ্যানিমেল হেলথ কেয়ার',
-                            nameEn: 'Gulshan Animal Health Care',
-                            addressBn: 'রোড ১১, বনানী/গুলশান, ঢাকা',
-                            addressEn: 'Road 11, Banani/Gulshan, Dhaka',
-                            phone: '+8801733445566',
-                            distanceKm: '3.8 km',
-                            isOpen: true,
-                          },
-                        ],
-                        support_phone: '+880 9612-772667',
-                        support_label_bn: 'প্রাণোরা ভেটেরিনারি হেল্পলাইন',
-                        support_label_en: 'Pranora Veterinary Helpline',
-                      })
-                    )
+                    renderHandoffCard(item.handoff_data ?? { reason: 'user_requested', clinics: [] })
                   )}
                 </View>
 
@@ -713,7 +827,7 @@ export function AIChatScreen({
                 <View className="bg-white border border-gray-200 rounded-2xl px-4 py-2.5 rounded-tl-none flex-row items-center">
                   <ActivityIndicator size="small" color="#16a34a" />
                   <Text className="text-xs text-gray-500 ml-2">
-                    {t('ai:thinking')}
+                    {t(isOfflineThinking ? 'ai:thinkingOffline' : 'ai:thinking')}
                   </Text>
                 </View>
               </View>
@@ -800,7 +914,8 @@ export function AIChatScreen({
                 onPressIn={handleStartRecording}
                 onPressOut={handleStopRecording}
                 onPress={() => {
-                  // Fallback for short tap
+                  // Fallback for short tap, only with sample data: never send a made-up question for a real user
+                  if (isLive) return;
                   const voiceSample = getRandomVoiceSample(locale === 'en' ? 'en' : 'bn');
                   handleSendMessage(voiceSample, true);
                 }}

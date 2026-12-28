@@ -1,24 +1,23 @@
-/** Which dashboards a person can open, worked out from their roles in the database. */
+/** The web addresses of the dashboards. Who may open which one is decided in @pranora/api. */
 
-export type DashboardRole = 'consumer' | 'rescuer' | 'doctor' | 'vendor' | 'admin' | 'superadmin';
+import type { DashboardKey } from '@pranora/api';
 
-/** The dashboards that keep their menu beside pages other people can open too. */
-export type WorkRole = 'doctor' | 'vendor' | 'rescuer';
-
-/** Dashboards that already had their own page before the shared ones. */
-export type DashboardKey = DashboardRole | 'provider' | 'shelter';
-
-export interface RoleRow {
-  role: string;
-  status: string;
-}
-
-export interface DashboardAccess {
-  /** Most important first; the first one opens by default. Always contains 'consumer'. */
-  allowed: DashboardKey[];
-  pending: DashboardKey[];
-  rejected: DashboardKey[];
-}
+export {
+  canOpenDashboard,
+  canOpenWorkPage,
+  getDashboardAccess,
+  pickDashboard,
+  pickWorkRole,
+  readSigninRole,
+  rolesForWorkPage,
+} from '@pranora/api';
+export type {
+  DashboardAccess,
+  DashboardKey,
+  DashboardRole,
+  RoleRow,
+  WorkRole,
+} from '@pranora/api';
 
 const PATHS: Record<DashboardKey, string> = {
   superadmin: '/superadmin',
@@ -31,69 +30,14 @@ const PATHS: Record<DashboardKey, string> = {
   consumer: '/dashboard/consumer',
 };
 
-const PRIORITY = Object.keys(PATHS) as DashboardKey[];
-
-const DOCTOR_TYPES = ['vet_clinic', 'pet_hospital', 'govt_vet_hospital', 'freelance_vet'];
-
-function dashboardForProviderType(type: string): DashboardKey {
-  if (DOCTOR_TYPES.includes(type)) return 'doctor';
-  return type === 'pet_shop' ? 'vendor' : 'provider';
-}
-
-function dashboardsForRole(role: string, providerTypes: string[]): DashboardKey[] {
-  switch (role) {
-    case 'vet':
-      return ['doctor'];
-    case 'rescuer':
-    case 'shelter':
-    case 'admin':
-      return [role];
-    case 'superadmin':
-      return ['superadmin', 'admin'];
-    case 'provider':
-      return providerTypes.length ? providerTypes.map(dashboardForProviderType) : ['provider'];
-    default:
-      return [];
-  }
-}
-
-export function getDashboardAccess(roles: RoleRow[], providerTypes: string[]): DashboardAccess {
-  const withStatus = (statuses: string[]) => {
-    const found = new Set(
-      roles
-        .filter((r) => statuses.includes(r.status))
-        .flatMap((r) => dashboardsForRole(r.role, providerTypes))
-    );
-    return PRIORITY.filter((key) => found.has(key));
-  };
-
-  const verified = withStatus(['verified']);
-  const notYet = (key: DashboardKey) => !verified.includes(key);
-  return {
-    allowed: [...verified, 'consumer'],
-    pending: withStatus(['draft', 'pending']).filter(notYet),
-    rejected: withStatus(['rejected', 'suspended']).filter(notYet),
-  };
-}
-
-export function canOpenDashboard(access: DashboardAccess, role: DashboardKey): boolean {
-  return access.allowed.includes(role);
-}
-
-/** The dashboard to open: the last one chosen while it is still allowed, otherwise the first. */
-export function pickDashboard(access: DashboardAccess, lastChoice: string | null): DashboardKey {
-  return access.allowed.find((key) => key === lastChoice) ?? access.allowed[0] ?? 'consumer';
-}
-
-/** Whose menu to show on a page: the last dashboard opened, otherwise any the person holds. */
-export function pickWorkRole(
-  candidates: WorkRole[],
-  access: DashboardAccess,
-  lastChoice: string | null
-): WorkRole | null {
-  const held = candidates.filter((role) => canOpenDashboard(access, role));
-  return held.find((role) => role === lastChoice) ?? held[0] ?? null;
-}
+/** Where someone without the role can apply for it. */
+export const APPLY_PATH: Partial<Record<DashboardKey, string>> = {
+  doctor: '/provider/onboarding',
+  vendor: '/provider/onboarding',
+  provider: '/provider/onboarding',
+  shelter: '/shelter/onboarding',
+  rescuer: '/onboarding/roles',
+};
 
 export function dashboardHref(locale: string, key: DashboardKey): string {
   return `/${locale}${PATHS[key]}`;

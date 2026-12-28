@@ -16,13 +16,13 @@ select has_column('public', 'prescriptions', 'dosage',       'prescriptions.dosa
 
 -- ── 3. RLS Policies ─────────────────────────────────────────────────────────
 
-select policy_exists(
-  'public', 'prescriptions', 'prescriptions: vet manages via record',
-  'Vet manages prescriptions policy exists'
+select isnt_empty(
+  $$ select 1 from pg_policies where schemaname = 'public' and tablename = 'prescriptions' and policyname = 'prescriptions: vet issues once' $$,
+  'Vet issues prescriptions policy exists'
 );
 
-select policy_exists(
-  'public', 'prescriptions', 'prescriptions: owner reads via record',
+select isnt_empty(
+  $$ select 1 from pg_policies where schemaname = 'public' and tablename = 'prescriptions' and policyname = 'prescriptions: owner reads via record' $$,
   'Owner reads prescriptions policy exists'
 );
 

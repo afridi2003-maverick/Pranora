@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity } from 'react-native';
 import type { AuthApiResponse } from '@pranora/api';
-import { formatNumber, useLocale } from '@pranora/i18n';
+import { formatNumber, toAsciiDigits, useLocale } from '@pranora/i18n';
+import { AUTH_CODE_MAX_LENGTH, authCodeSchema } from '@pranora/validation';
 import { useSession } from '../../hooks/useSession';
 import { authApi } from '../../lib/auth-api';
 import { useTheme } from '../theme/theme';
@@ -48,7 +49,7 @@ export function OtpStep({ sent, password, fullName, email, onBack }: OtpStepProp
   };
 
   const handleVerify = () => {
-    if (code.length !== 6) {
+    if (!authCodeSchema.safeParse(code).success) {
       setError(t('auth:otp.invalid'));
       return;
     }
@@ -87,13 +88,13 @@ export function OtpStep({ sent, password, fullName, email, onBack }: OtpStepProp
         placeholder="••••••"
         value={code}
         onChangeText={(value) => {
-          setCode(value.replace(/\D/g, ''));
+          setCode(toAsciiDigits(value).replace(/\D/g, ''));
           setError(null);
         }}
         keyboardType="number-pad"
         textContentType="oneTimeCode"
         autoComplete="one-time-code"
-        maxLength={6}
+        maxLength={AUTH_CODE_MAX_LENGTH}
         autoFocus
         onSubmitEditing={handleVerify}
         style={styles.code}

@@ -4,7 +4,7 @@ import React, { useRef, useState } from 'react';
 import { formatCurrency, formatNumber, useLocale } from '@pranora/i18n';
 import { Modal, Button, Input, Textarea, CheckCircle2, Smartphone, Truck, Wallet } from '@pranora/ui';
 import { useOnlinePayment } from '../../hooks/useOnlinePayment';
-import type { CartItem, CreateShopOrderInput } from '@pranora/validation';
+import { bdPhoneRegex, normalizeBdPhoneInput, type CartItem, type CreateShopOrderInput } from '@pranora/validation';
 
 interface CheckoutModalProps {
   isOpen: boolean;
@@ -37,8 +37,9 @@ export function CheckoutModal({
   const [paymentMethod, setPaymentMethod] = useState<'cash' | 'card'>('cash');
   const [notes, setNotes] = useState('');
   const { available: canPayOnline, pay } = useOnlinePayment();
-  // The same number is sent when an order is retried, so it cannot be placed twice
-  const orderRef = useRef<string | null>(null);
+  // The same number is sent when an order is retried, so it cannot be placed twice.
+  // Another shop means another order, which needs its own number.
+  const orderRef = useRef<{ id: string; shop: string } | null>(null);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -63,7 +64,8 @@ export function CheckoutModal({
       return;
     }
 
-    if (!phone || !phone.match(/^(\+?88)?01[3-9]\d{8}$/)) {
+    const contactPhone = normalizeBdPhoneInput(phone);
+    if (!bdPhoneRegex.test(contactPhone)) {
       setErrorMsg(isBangla ? 'সঠিক ১১ ডিজিটের ফোন নম্বর লিখুন' : 'Valid 11-digit phone number is required');
       return;
     }
@@ -82,10 +84,14 @@ export function CheckoutModal({
         .filter(Boolean)
         .join(' | ');
 
+      if (orderRef.current?.shop !== providerId) {
+        orderRef.current = { id: crypto.randomUUID(), shop: providerId };
+      }
+
       const orderPayload: CreateShopOrderInput = {
         provider_id: providerId,
         shipping_address: `${shippingAddress} (${deliveryArea === 'dhaka' ? 'Inside Dhaka' : 'Outside Dhaka'})`,
-        phone,
+        phone: contactPhone,
         items: items.map((it) => ({
           product_id: it.product.id,
           quantity: it.quantity,
@@ -93,7 +99,7 @@ export function CheckoutModal({
         payment_method: paymentMethod,
         delivery_fee: deliveryFee,
         notes: combinedNotes || undefined,
-        client_ref: (orderRef.current ??= crypto.randomUUID()),
+        client_ref: orderRef.current.id,
       };
 
       const result = await onConfirmOrder(orderPayload);

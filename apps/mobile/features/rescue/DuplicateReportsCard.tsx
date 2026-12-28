@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Image, Modal, StyleSheet } from 'react-native';
+import { Image, Modal, StyleSheet, type ImageStyle, type StyleProp } from 'react-native';
 import { View, Text, TouchableOpacity, ScrollView, ActivityIndicator } from '../theme/primitives';
 import { useLocale } from '@pranora/i18n';
 import type { AnimalReportRow, PotentialDuplicateReport } from '@pranora/api';
@@ -10,14 +10,20 @@ interface DuplicateReportsCardProps {
   onMergeDuplicate?: (duplicateId: string, targetId: string) => Promise<{ success: boolean; error?: string }>;
 }
 
+/** Never another animal's photo: people decide by it whether two reports are the same. */
+function ReportPhoto({ uri, style }: { uri?: string; style: StyleProp<ImageStyle> }) {
+  return uri ? <Image source={{ uri }} style={style} /> : null;
+}
+
 export function DuplicateReportsCard({
   currentReport,
   duplicates = [],
   onMergeDuplicate,
 }: DuplicateReportsCardProps) {
-  const { isBangla } = useLocale();
+  const { t, isBangla } = useLocale();
 
-  const [candidates, setCandidates] = useState<PotentialDuplicateReport[]>(duplicates);
+  const [mergedIds, setMergedIds] = useState<string[]>([]);
+  const candidates = duplicates.filter((d) => !mergedIds.includes(d.id));
   const [selectedCandidate, setSelectedCandidate] = useState<PotentialDuplicateReport | null>(null);
   const [isComparing, setIsComparing] = useState(false);
   const [isMerging, setIsMerging] = useState(false);
@@ -50,7 +56,7 @@ export function DuplicateReportsCard({
         }
       }
 
-      setCandidates((prev) => prev.filter((c) => c.id !== selectedCandidate.id));
+      setMergedIds((prev) => [...prev, selectedCandidate.id]);
       setIsComparing(false);
       setMergeSuccessMsg(
         isBangla
@@ -76,9 +82,6 @@ export function DuplicateReportsCard({
               : `Potential Duplicates (${candidates.length})`}
           </Text>
         </View>
-        <View style={styles.badgePill}>
-          <Text style={styles.badgePillText}>RSC-8</Text>
-        </View>
       </View>
 
       <Text style={styles.subtext}>
@@ -97,20 +100,13 @@ export function DuplicateReportsCard({
       <View style={styles.candidateList}>
         {candidates.map((dup) => (
           <View key={dup.id} style={styles.candidateItem}>
-            <Image
-              source={{
-                uri:
-                  dup.photos[0] ||
-                  'https://images.unsplash.com/photo-1543466835-00a7907e9de1?w=400',
-              }}
-              style={styles.candidateThumb}
-            />
+            <ReportPhoto uri={dup.photos?.[0]} style={styles.candidateThumb} />
 
             <View style={styles.candidateInfo}>
               <View style={styles.infoMetaRow}>
                 <Text style={styles.reportTag}>#{dup.id.slice(0, 8)}</Text>
                 <View style={styles.speciesPill}>
-                  <Text style={styles.speciesPillText}>{dup.species}</Text>
+                  <Text style={styles.speciesPillText}>{t(`pets:species.${dup.species}`)}</Text>
                 </View>
                 <View style={styles.distancePill}>
                   <Text style={styles.distancePillText}>
@@ -167,16 +163,9 @@ export function DuplicateReportsCard({
                   <Text style={styles.boxTag}>
                     👑 {isBangla ? 'মূল রিপোর্ট (লক্ষ্য)' : 'Primary Target'} (#{currentReport.id.slice(0, 8)})
                   </Text>
-                  <Image
-                    source={{
-                      uri:
-                        currentReport.photos[0] ||
-                        'https://images.unsplash.com/photo-1543466835-00a7907e9de1?w=400',
-                    }}
-                    style={styles.modalPhoto}
-                  />
+                  <ReportPhoto uri={currentReport.photos?.[0]} style={styles.modalPhoto} />
                   <Text style={styles.boxField}>
-                    {isBangla ? 'প্রজাতি:' : 'Species:'} {currentReport.species} | {currentReport.urgency}
+                    {isBangla ? 'প্রজাতি:' : 'Species:'} {t(`pets:species.${currentReport.species}`)} | {t(`dash-work:rescuer.urgency.${currentReport.urgency}`)}
                   </Text>
                   <Text style={styles.boxField}>
                     {isBangla ? 'এলাকা:' : 'Area:'} {currentReport.area_text || '—'}
@@ -191,16 +180,9 @@ export function DuplicateReportsCard({
                   <Text style={styles.boxTagCandidate}>
                     📑 {isBangla ? 'সম্ভাব্য নকল রিপোর্ট' : 'Candidate Duplicate'} (#{selectedCandidate.id.slice(0, 8)})
                   </Text>
-                  <Image
-                    source={{
-                      uri:
-                        selectedCandidate.photos[0] ||
-                        'https://images.unsplash.com/photo-1583511655857-d19b40a7a54e?w=400',
-                    }}
-                    style={styles.modalPhoto}
-                  />
+                  <ReportPhoto uri={selectedCandidate.photos?.[0]} style={styles.modalPhoto} />
                   <Text style={styles.boxField}>
-                    {isBangla ? 'দূরত্ব:' : 'Distance:'} ~{Math.round(selectedCandidate.distance_meters)}m | {selectedCandidate.species}
+                    {isBangla ? 'দূরত্ব:' : 'Distance:'} ~{Math.round(selectedCandidate.distance_meters)}m | {t(`pets:species.${selectedCandidate.species}`)}
                   </Text>
                   <Text style={styles.boxField}>
                     {isBangla ? 'এলাকা:' : 'Area:'} {selectedCandidate.area_text || '—'}
@@ -272,19 +254,6 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '700',
     color: '#92400e',
-  },
-  badgePill: {
-    backgroundColor: '#fef3c7',
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 6,
-    borderWidth: 1,
-    borderColor: '#fde68a',
-  },
-  badgePillText: {
-    fontSize: 10,
-    fontWeight: '700',
-    color: '#b45309',
   },
   subtext: {
     fontSize: 11,

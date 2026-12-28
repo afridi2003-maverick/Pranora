@@ -161,7 +161,7 @@ export const homeVisitRequestSchema = z.object({
   petId: z.string().uuid().optional(),
   petName: z.string().min(1, 'Pet name is required'),
   petSpecies: speciesTypeSchema,
-  visitDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Visit date must be YYYY-MM-DD'),
+  visitDate: z.string().date('Visit date must be YYYY-MM-DD'),
   timeSlot: homeVisitTimeSlotSchema,
   address: z.string().min(5, 'Detailed address is required'),
   lat: z.number().min(-90).max(90),
@@ -172,21 +172,6 @@ export const homeVisitRequestSchema = z.object({
   paymentMethod: z.enum(['cash', 'sslcommerz', 'bkash']).default('cash'),
 });
 export type HomeVisitRequest = z.infer<typeof homeVisitRequestSchema>;
-
-export function calculateHomeVisitFee(baseFee: number, distanceKm: number, maxRadiusKm: number = 10) {
-  const isWithinRadius = distanceKm <= maxRadiusKm;
-  // Base consultation fee + travel allowance (e.g. 50 BDT/km, min 150 BDT)
-  const travelFee = Math.max(150, Math.round(distanceKm * 50));
-  const totalFee = baseFee + travelFee;
-  return {
-    baseFee,
-    travelFee,
-    totalFee,
-    isWithinRadius,
-    distanceKm: Math.round(distanceKm * 10) / 10,
-    maxRadiusKm,
-  };
-}
 
 /**
  * ─────────────────────────────────────────────────────────────────────────────
@@ -212,7 +197,7 @@ export const groomingBookingSchema = z.object({
   petSpecies: speciesTypeSchema,
   petSize: petSizeSchema,
   packageType: groomingPackageSchema,
-  appointmentDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Date must be YYYY-MM-DD'),
+  appointmentDate: z.string().date('Date must be YYYY-MM-DD'),
   appointmentTime: z.string().min(1, 'Time slot is required'),
   specialInstructions: z.string().optional(),
   addons: z.array(z.string()).default([]),
@@ -239,8 +224,8 @@ export const boardingBookingSchema = z.object({
   petId: z.string().uuid().optional(),
   petName: z.string().min(1, 'Pet name is required'),
   petSpecies: speciesTypeSchema,
-  checkInDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Check-in date must be YYYY-MM-DD'),
-  checkOutDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Check-out date must be YYYY-MM-DD'),
+  checkInDate: z.string().date('Check-in date must be YYYY-MM-DD'),
+  checkOutDate: z.string().date('Check-out date must be YYYY-MM-DD'),
   roomType: boardingRoomTypeSchema,
   vaccinationUpToDate: z.boolean().refine((val) => val === true, {
     message: 'Vaccinations must be up to date for boarding safety',
@@ -251,24 +236,6 @@ export const boardingBookingSchema = z.object({
   paymentMethod: z.enum(['cash', 'sslcommerz', 'bkash']).default('cash'),
 });
 export type BoardingBooking = z.infer<typeof boardingBookingSchema>;
-
-export function calculateBoardingCost(
-  checkInDate: string,
-  checkOutDate: string,
-  nightlyRate: number
-) {
-  const start = new Date(checkInDate);
-  const end = new Date(checkOutDate);
-  const diffTime = Math.max(0, end.getTime() - start.getTime());
-  const nights = Math.max(1, Math.round(diffTime / (1000 * 60 * 60 * 24)));
-  return {
-    nights,
-    nightlyRate,
-    subtotal: nights * nightlyRate,
-    foodAndCareFee: nights * 150, // 150 BDT/night food & care
-    totalAmount: nights * nightlyRate + nights * 150,
-  };
-}
 
 /**
  * ─────────────────────────────────────────────────────────────────────────────

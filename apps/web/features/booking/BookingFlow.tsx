@@ -1,10 +1,32 @@
 'use client';
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useCallback, useState, useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
-import { useLocale } from '@pranora/i18n';
-import { Button, Card, Chip, Input, Textarea, ProgressBar } from '@pranora/ui';
+import { formatNumber, useLocale } from '@pranora/i18n';
 import {
+  Button,
+  Card,
+  Chip,
+  Input,
+  Textarea,
+  ProgressBar,
+  Banknote,
+  Smartphone,
+  Zap,
+  CreditCard,
+  Hospital,
+  Stethoscope,
+  Clock,
+  PawPrint,
+  Calendar,
+  AlertTriangle,
+  Hash,
+  FileText,
+  ClipboardList,
+  Check,
+} from '@pranora/ui';
+import {
+  bookingErrorKey,
   getClinicFullDetail,
   getAllMockClinics,
   type ClinicFullDetail,
@@ -19,7 +41,7 @@ import {
 import { PetPicker } from '../pets/PetPicker';
 import { useSession } from '../../hooks/useSession';
 import { useOnlinePayment, type OnlineMethod } from '../../hooks/useOnlinePayment';
-import { bookingErrorKey, formatTime, toDhakaDate } from '../../lib/booking';
+import { formatTime, toDhakaDate, upcomingDays } from '../../lib/booking';
 import { SignInNotice } from '../../components/SignInNotice';
 
 export interface BookingFlowProps {
@@ -32,11 +54,11 @@ export interface BookingFlowProps {
   onCancel?: () => void;
 }
 
-const PAYMENT_CHOICES: { method: 'cash' | OnlineMethod; icon: string }[] = [
-  { method: 'cash', icon: '💵' },
-  { method: 'bkash', icon: '📱' },
-  { method: 'nagad', icon: '⚡' },
-  { method: 'card', icon: '💳' },
+const PAYMENT_CHOICES: { method: 'cash' | OnlineMethod; icon: React.ReactNode }[] = [
+  { method: 'cash', icon: <Banknote className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> },
+  { method: 'bkash', icon: <Smartphone className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> },
+  { method: 'nagad', icon: <Zap className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> },
+  { method: 'card', icon: <CreditCard className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> },
 ];
 
 export function BookingFlow({
@@ -119,8 +141,9 @@ export function BookingFlow({
             setClinic(detail);
             if (initialServiceId && detail.services.some((s) => s.id === initialServiceId)) {
               setSelectedServiceId(initialServiceId);
-            } else if (detail.services.length > 0 && !selectedServiceId) {
-              setSelectedServiceId(detail.services[0]!.id);
+            } else if (detail.services.length > 0) {
+              // Keeps a service the person has already chosen
+              setSelectedServiceId((chosen) => chosen || detail.services[0]!.id);
             }
           }
         }
@@ -153,7 +176,36 @@ export function BookingFlow({
     return () => {
       isMounted = false;
     };
-  }, [selectedLocationId, isLive, isAuthenticated, isSessionLoading]);
+  }, [selectedLocationId, initialServiceId, supabase, isLive, isAuthenticated, isSessionLoading]);
+
+  // Demo mode only
+  const simulateSlotsFallback = useCallback((dateStr: string) => {
+    const isSerialMode = initialBookingType === 'serial';
+    setScheduleMode(isSerialMode ? 'serial' : 'slot');
+
+    if (isSerialMode) {
+      const generatedSerials: AvailableSerial[] = Array.from({ length: 15 }, (_, i) => ({
+        serialNo: i + 1,
+        sessionStart: `${dateStr}T11:00:00Z`,
+        sessionEnd: `${dateStr}T14:00:00Z`,
+        isAvailable: i !== 2 && i !== 4,
+      }));
+      setSerials(generatedSerials);
+      setSelectedSerialNo(1);
+    } else {
+      const hourSlots = ['09:00', '09:30', '10:00', '10:30', '11:00', '11:30', '14:00', '14:30', '15:00', '15:30', '16:00', '16:30'];
+      const generatedSlots: AvailableSlot[] = hourSlots.map((time, idx) => ({
+        startsAt: `${dateStr}T${time}:00Z`,
+        endsAt: `${dateStr}T${time}:00Z`,
+        isAvailable: idx !== 1 && idx !== 5,
+        capacity: 1,
+        remainingCapacity: idx !== 1 && idx !== 5 ? 1 : 0,
+      }));
+      setSlots(generatedSlots);
+      const firstAvailable = generatedSlots.find((s) => s.isAvailable);
+      if (firstAvailable) setSelectedSlot(firstAvailable);
+    }
+  }, [initialBookingType]);
 
   // ── 5. Fetch Availability Slots / Serials when date/location changes ──
   useEffect(() => {
@@ -202,36 +254,16 @@ export function BookingFlow({
     return () => {
       isMounted = false;
     };
-  }, [selectedLocationId, selectedVetId, selectedDate, isLive, isSessionLoading, slotsAttempt]);
-
-  // Demo mode only
-  const simulateSlotsFallback = (dateStr: string) => {
-    const isSerialMode = initialBookingType === 'serial';
-    setScheduleMode(isSerialMode ? 'serial' : 'slot');
-
-    if (isSerialMode) {
-      const generatedSerials: AvailableSerial[] = Array.from({ length: 15 }, (_, i) => ({
-        serialNo: i + 1,
-        sessionStart: `${dateStr}T11:00:00Z`,
-        sessionEnd: `${dateStr}T14:00:00Z`,
-        isAvailable: i !== 2 && i !== 4,
-      }));
-      setSerials(generatedSerials);
-      setSelectedSerialNo(1);
-    } else {
-      const hourSlots = ['09:00', '09:30', '10:00', '10:30', '11:00', '11:30', '14:00', '14:30', '15:00', '15:30', '16:00', '16:30'];
-      const generatedSlots: AvailableSlot[] = hourSlots.map((time, idx) => ({
-        startsAt: `${dateStr}T${time}:00Z`,
-        endsAt: `${dateStr}T${time}:00Z`,
-        isAvailable: idx !== 1 && idx !== 5,
-        capacity: 1,
-        remainingCapacity: idx !== 1 && idx !== 5 ? 1 : 0,
-      }));
-      setSlots(generatedSlots);
-      const firstAvailable = generatedSlots.find((s) => s.isAvailable);
-      if (firstAvailable) setSelectedSlot(firstAvailable);
-    }
-  };
+  }, [
+    selectedLocationId,
+    selectedVetId,
+    selectedDate,
+    supabase,
+    isLive,
+    isSessionLoading,
+    slotsAttempt,
+    simulateSlotsFallback,
+  ]);
 
   // Selected Service Detail
   const selectedService = useMemo(() => {
@@ -239,24 +271,20 @@ export function BookingFlow({
   }, [clinic, selectedServiceId]);
 
   // Next 7 days date options
-  const upcomingDates = useMemo(() => {
-    const list: { label: string; date: string; weekday: string }[] = [];
-    const today = new Date();
-    for (let i = 0; i < 7; i++) {
-      const d = new Date(today);
-      d.setDate(today.getDate() + i);
-      const dateStr = toDhakaDate(d);
-      const weekdayEn = d.toLocaleDateString('en-US', { weekday: 'short' });
-      const weekdayBn = d.toLocaleDateString('bn-BD', { weekday: 'short' });
-      const dayNum = d.getDate();
-      list.push({
-        date: dateStr,
-        weekday: isBangla ? weekdayBn : weekdayEn,
-        label: i === 0 ? (isBangla ? 'আজ' : 'Today') : i === 1 ? (isBangla ? 'কাল' : 'Tomorrow') : `${dayNum} ${weekdayEn}`,
-      });
-    }
-    return list;
-  }, [isBangla]);
+  const upcomingDates = useMemo(
+    () =>
+      upcomingDays(7, isBangla).map(({ date, weekday, day }, i) => ({
+        date,
+        weekday,
+        label:
+          i === 0
+            ? isBangla ? 'আজ' : 'Today'
+            : i === 1
+              ? isBangla ? 'কাল' : 'Tomorrow'
+              : formatNumber(day, isBangla ? 'bn' : 'en'),
+      })),
+    [isBangla]
+  );
 
   // Handle Add Attachment
   const handleAddAttachment = () => {
@@ -380,7 +408,7 @@ export function BookingFlow({
       <div className="bg-app-tinted p-5 border-b border-stroke-subtle">
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-3">
-            <span className="text-2xl">🏥</span>
+            <span className="text-2xl"><Hospital className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span>
             <div>
               <h2 className="text-lg font-bold text-content-primary">
                 {isBangla ? clinic?.provider.nameBn || clinic?.provider.nameEn : clinic?.provider.nameEn || clinic?.provider.nameBn}
@@ -432,7 +460,7 @@ export function BookingFlow({
         {currentStep === 1 && (
           <div className="space-y-4">
             <h2 className="text-base font-bold text-content-primary flex items-center gap-2">
-              <span>🩺</span> {t('booking:selectService')}
+              <span><Stethoscope className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span> {t('booking:selectService')}
             </h2>
 
             {clinic?.services && clinic.services.length > 0 ? (
@@ -456,12 +484,12 @@ export function BookingFlow({
                           </div>
                           {svc.durationMinutes && (
                             <div className="text-xs text-content-secondary mt-1">
-                              ⏱️ {svc.durationMinutes} {isBangla ? 'মিনিট' : 'mins'}
+                              <Clock className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {formatNumber(svc.durationMinutes, locale)} {isBangla ? 'মিনিট' : 'mins'}
                             </div>
                           )}
                         </div>
                         <span className="font-bold text-sm text-accent">
-                          ৳{svc.price}
+                          ৳{formatNumber(svc.price, locale)}
                         </span>
                       </div>
                     </Card>
@@ -494,7 +522,7 @@ export function BookingFlow({
         {currentStep === 2 && (
           <div className="space-y-4">
             <h2 className="text-base font-bold text-content-primary flex items-center gap-2">
-              <span>🐾</span> {t('booking:selectPet')}
+              <span><PawPrint className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span> {t('booking:selectPet')}
             </h2>
 
             {!noPetProfile && (
@@ -548,7 +576,7 @@ export function BookingFlow({
         {currentStep === 3 && (
           <div className="space-y-5">
             <h2 className="text-base font-bold text-content-primary flex items-center gap-2">
-              <span>📅</span> {t('booking:selectDate')}
+              <span><Calendar className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span> {t('booking:selectDate')}
             </h2>
 
             {/* Date Selection Pills */}
@@ -589,16 +617,16 @@ export function BookingFlow({
                 </Card>
               ) : isClinicClosed ? (
                 <Card className="p-4 bg-warning-soft border-warning-line text-warning text-sm">
-                  ⚠️ {t('booking:slots.closed')}
+                  <AlertTriangle className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {t('booking:slots.closed')}
                 </Card>
               ) : scheduleMode === 'slot' ? (
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
                     <h3 className="text-sm font-bold text-content-primary">
-                      ⏰ {t('booking:selectSlot')}
+                      <Clock className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {t('booking:selectSlot')}
                     </h3>
                     <span className="text-xs text-content-secondary">
-                      {slots.filter((s) => s.isAvailable).length} {t('booking:slots.available')}
+                      {formatNumber(slots.filter((s) => s.isAvailable).length, locale)} {t('booking:slots.available')}
                     </span>
                   </div>
 
@@ -637,7 +665,7 @@ export function BookingFlow({
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
                     <h3 className="text-sm font-bold text-content-primary">
-                      🔢 {t('booking:serialMode')}
+                      <Hash className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {t('booking:serialMode')}
                     </h3>
                     {selectedSerialNo && (
                       <Chip
@@ -673,7 +701,7 @@ export function BookingFlow({
                               : 'bg-app-card border-stroke-subtle hover:border-primary text-content-primary'
                           }`}
                         >
-                          #{serial.serialNo}
+                          #{formatNumber(serial.serialNo, locale)}
                         </button>
                       );
                     })}
@@ -702,7 +730,7 @@ export function BookingFlow({
         {currentStep === 4 && (
           <div className="space-y-4">
             <h2 className="text-base font-bold text-content-primary flex items-center gap-2">
-              <span>📝</span> {t('booking:problem.label')}
+              <span><FileText className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span> {t('booking:problem.label')}
             </h2>
 
             <Textarea
@@ -734,7 +762,7 @@ export function BookingFlow({
                   {attachments.map((_, i) => (
                     <Chip
                       key={i}
-                      label={isBangla ? `ছবি #${i + 1}` : `Photo #${i + 1}`}
+                      label={isBangla ? `ছবি #${formatNumber(i + 1, 'bn')}` : `Photo #${i + 1}`}
                       onRemove={() => setAttachments(attachments.filter((_, idx) => idx !== i))}
                     />
                   ))}
@@ -757,7 +785,7 @@ export function BookingFlow({
         {currentStep === 5 && (
           <div className="space-y-5">
             <h2 className="text-base font-bold text-content-primary flex items-center gap-2">
-              <span>📋</span> {t('booking:confirmBooking')}
+              <span><ClipboardList className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span> {t('booking:confirmBooking')}
             </h2>
 
             {/* Summary Details Card */}
@@ -798,14 +826,14 @@ export function BookingFlow({
               </div>
               <div className="flex justify-between py-1 text-base font-bold text-accent pt-1">
                 <span>{t('booking:summary.price')}:</span>
-                <span>৳{selectedService?.price || 0}</span>
+                <span>৳{formatNumber(selectedService?.price || 0, locale)}</span>
               </div>
             </Card>
 
             {/* Payment Method Selector (PAY-1 & PAY-2) */}
             <fieldset className="space-y-3">
               <legend className="text-sm font-bold text-content-primary mb-3">
-                💳 {t('booking:payment.method')}
+                <CreditCard className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {t('booking:payment.method')}
               </legend>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 {paymentChoices.map((choice) => (
@@ -869,7 +897,7 @@ export function BookingFlow({
         {currentStep === 6 && bookingResult && (
           <div className="text-center py-6 space-y-4">
             <div className="w-16 h-16 bg-app-tinted text-accent rounded-full flex items-center justify-center mx-auto text-3xl">
-              ✓
+              <Check className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" />
             </div>
 
             <h2 className="text-xl font-bold text-content-primary">

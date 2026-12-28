@@ -4,20 +4,14 @@ import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useLocale } from '@pranora/i18n';
-import {
-  Button,
-  Card,
-  Input,
-  Mail,
-  Lock,
-  AlertCircle,
-} from '@pranora/ui';
+import { Button, Card, Input, Mail, Lock, AlertCircle, PawPrint } from '@pranora/ui';
 import { useSession } from '../../../../hooks/useSession';
 import { authErrorMessage } from '../../../../lib/authErrors';
 import { signInWithEmail } from '../../../../lib/emailSignIn';
 import { sendConfirmationEmail } from '../../../../lib/confirmEmail';
 import { useToast } from '../../../../components/ToastProvider';
 import { afterSignInPath } from '../../../../lib/auth-redirect';
+import { HomeLink } from '../../../../features/auth/HomeLink';
 
 /** Accounts made with an email only, such as admins, have no phone number to log in with. */
 export default function StaffLoginPage() {
@@ -57,7 +51,6 @@ export default function StaffLoginPage() {
         return;
       }
       await refreshSession();
-      router.push(afterSignInPath(locale));
     } catch (err) {
       console.error('Sign-in failed', err);
       setErrorMsg(authErrorMessage(t));
@@ -87,9 +80,10 @@ export default function StaffLoginPage() {
   return (
     <main className="min-h-[calc(100vh-80px)] flex items-center justify-center p-4 py-8 sm:py-12">
       <div className="w-full max-w-md space-y-5">
+        <HomeLink />
         <div className="text-center">
           <span className="text-4xl mb-2 inline-block" aria-hidden="true">
-            🐾
+            <PawPrint className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" />
           </span>
           <h1 className="text-2xl sm:text-3xl font-bold text-accent">
             {t('auth:login.staffTitle')}

@@ -7,10 +7,13 @@ export const bdPhoneRegex = /^\+8801[3-9]\d{8}$/;
 
 /**
  * Normalizes Bangladeshi mobile numbers to E.164 format (+8801XXXXXXXXX).
- * Accepts: 01712345678, 8801712345678, +8801712345678, 008801712345678, with spaces/hyphens.
+ * Accepts: 01712345678, 8801712345678, +8801712345678, 008801712345678, with spaces/hyphens,
+ * and the same in Bangla digits.
  */
 export function normalizeBdPhoneInput(raw: string): string {
-  const cleaned = raw.replace(/[\s\-()]/g, '').replace(/[^\d+]/g, '');
+  const cleaned = raw
+    .replace(/[০-৯]/g, (digit) => String(digit.charCodeAt(0) - 0x09e6))
+    .replace(/[^\d+]/g, '');
   if (cleaned.startsWith('008801')) {
     return `+${cleaned.slice(2)}`;
   }
@@ -40,6 +43,9 @@ export const phoneSchema = z
 export const emailSchema = z.string().trim().email({
   message: 'Must be a valid email address',
 });
+
+/** Where an uploaded paper is kept in the private `documents` bucket. */
+export const documentPathSchema = z.string().regex(/^[0-9a-f-]{36}\/[^/]+$/);
 
 export const coordinateSchema = z.object({
   lat: z.number().min(-90).max(90),

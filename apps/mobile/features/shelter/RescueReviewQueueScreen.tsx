@@ -1,14 +1,19 @@
-import React, { useState, useEffect, useMemo } from 'react';
-import { Linking } from 'react-native';
+import React, { useMemo, useState } from 'react';
+import { Alert, Linking } from 'react-native';
 import { View, Text, ScrollView, TouchableOpacity } from '../theme/primitives';
-import { useLocale } from '@pranora/i18n';
+import { formatNumber, useLocale } from '@pranora/i18n';
 import {
   getRescueReviewQueue,
   reviewAnimalReport,
   getMyShelterProfile,
   type AnimalReportRow,
   type ShelterProviderRow,
+  type TypedSupabaseClient,
 } from '@pranora/api';
+import { useRouter } from 'expo-router';
+import { LoadGate } from '../../components/LoadGate';
+import { AppStateView } from '../../components/ui';
+import { useLiveData } from '../../hooks/useLiveData';
 
 const MOCK_REVIEW_REPORTS: AnimalReportRow[] = [
   {
@@ -79,30 +84,25 @@ const MOCK_REVIEW_REPORTS: AnimalReportRow[] = [
   },
 ];
 
+interface QueueData {
+  shelter: ShelterProviderRow | null;
+  reports: AnimalReportRow[];
+}
+
 export function RescueReviewQueueScreen() {
-  const { locale } = useLocale();
+  const { t, locale } = useLocale();
+  const router = useRouter();
   const isBn = locale === 'bn';
 
-  const [reports, setReports] = useState<AnimalReportRow[]>(MOCK_REVIEW_REPORTS);
-  const [shelter, setShelter] = useState<ShelterProviderRow | null>(null);
+  const [{ shelter, reports }, state] = useLiveData<QueueData>(
+    async (client) => {
+      const profile = await getMyShelterProfile(client);
+      return { shelter: profile, reports: profile ? await getRescueReviewQueue(client) : [] };
+    },
+    { empty: { shelter: null, reports: [] }, sample: { shelter: null, reports: MOCK_REVIEW_REPORTS } }
+  );
   const [urgencyFilter, setUrgencyFilter] = useState<string>('all');
-
-  useEffect(() => {
-    async function loadQueue() {
-      try {
-        const profile = await getMyShelterProfile(null as any);
-        if (profile) setShelter(profile);
-
-        const data = await getRescueReviewQueue(null as any);
-        if (data && data.length > 0) {
-          setReports(data);
-        }
-      } catch (err) {
-        console.warn('Mobile rescue review queue warning:', err);
-      }
-    }
-    loadQueue();
-  }, []);
+  const [busy, setBusy] = useState(false);
 
   const filteredReports = useMemo(() => {
     if (urgencyFilter === 'all') return reports;
@@ -114,29 +114,40 @@ export function RescueReviewQueueScreen() {
     [reports]
   );
 
-  const handleAccept = async (reportId: string) => {
-    try {
-      await reviewAnimalReport(null as any, reportId, true, shelter?.id);
-    } catch {
-      // optimistic
-    }
-    setReports((prev) => prev.filter((r) => r.id !== reportId));
+  const decide = async (change: (client: TypedSupabaseClient) => Promise<unknown>) => {
+    setBusy(true);
+    const { error } = await state.save(async (client) => void (await change(client)));
+    setBusy(false);
+    if (error) Alert.alert(error);
   };
-
-  const handleDecline = async (reportId: string) => {
-    try {
-      await reviewAnimalReport(null as any, reportId, false);
-    } catch {
-      // optimistic
-    }
-    setReports((prev) => prev.filter((r) => r.id !== reportId));
-  };
+  const handleAccept = (id: string) => decide((client) => reviewAnimalReport(client, id, true, shelter?.id));
+  const handleDecline = (id: string) =>
+    Alert.alert(isBn ? 'রিপোর্টটি বাতিল করবেন?' : 'Decline this report?', undefined, [
+      { text: t('dash-work:common.cancel'), style: 'cancel' },
+      {
+        text: isBn ? 'বাতিল' : 'Decline',
+        style: 'destructive',
+        onPress: () => void decide((client) => reviewAnimalReport(client, id, false)),
+      },
+    ]);
 
   const handleCall = (phone: string | null) => {
     if (phone) {
       Linking.openURL(`tel:${phone}`);
     }
   };
+
+  if (state.status !== 'ready' || (!shelter && reports.length === 0)) {
+    return (
+      <LoadGate state={state}>
+        <AppStateView
+          title={t('rescue:shelter.none')}
+          actionTitle={t('rescue:shelter.register')}
+          onAction={() => router.navigate('/shelter/onboarding' as never)}
+        />
+      </LoadGate>
+    );
+  }
 
   return (
     <ScrollView style={{ flex: 1, backgroundColor: '#f9fafb' }} contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
@@ -154,7 +165,7 @@ export function RescueReviewQueueScreen() {
       {criticalCount > 0 && (
         <View style={{ backgroundColor: '#fef2f2', borderLeftWidth: 4, borderLeftColor: '#ef4444', padding: 12, borderRadius: 8, marginBottom: 16 }}>
           <Text style={{ fontSize: 14, fontWeight: 'bold', color: '#dc2626' }}>
-            {isBn ? `⚠️ ${criticalCount}টি সঙ্কটপূর্ণ রিপোর্ট অপেক্ষমাণ` : `⚠️ ${criticalCount} Critical Report(s) Awaiting Review`}
+            {isBn ? `⚠️ ${formatNumber(criticalCount, locale)}টি সঙ্কটপূর্ণ রিপোর্ট অপেক্ষমাণ` : `⚠️ ${criticalCount} Critical Report(s) Awaiting Review`}
           </Text>
           <Text style={{ fontSize: 12, color: '#6b7280', marginTop: 2 }}>
             {isBn ? 'দ্রুত ব্যবস্থা গ্রহণ করুন।' : 'Immediate shelter intake or dispatch recommended.'}
@@ -219,11 +230,11 @@ export function RescueReviewQueueScreen() {
               >
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
                   <Text style={{ fontSize: 15, fontWeight: 'bold', color: '#111827', textTransform: 'capitalize' }}>
-                    {item.species} • {item.kind}
+                    {t(`pets:species.${item.species}`)} • {t(`rescue:report.types.${item.kind}`)}
                   </Text>
                   <View style={{ backgroundColor: isCrit ? '#fee2e2' : '#f3f4f6', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4 }}>
                     <Text style={{ fontSize: 10, fontWeight: 'bold', color: isCrit ? '#dc2626' : '#4b5563' }}>
-                      {item.urgency.toUpperCase()}
+                      {t(`dash-work:rescuer.urgency.${item.urgency}`)}
                     </Text>
                   </View>
                 </View>
@@ -247,13 +258,15 @@ export function RescueReviewQueueScreen() {
 
                 <View style={{ flexDirection: 'row', gap: 8, justifyContent: 'flex-end', paddingTop: 8, borderTopWidth: 1, borderTopColor: '#f3f4f6' }}>
                   <TouchableOpacity
+                    disabled={busy}
                     onPress={() => handleDecline(item.id)}
                     style={{ paddingVertical: 8, paddingHorizontal: 12, borderRadius: 6, borderWidth: 1, borderColor: '#d1d5db' }}
                   >
                     <Text style={{ fontSize: 12, color: '#374151' }}>{isBn ? 'বাতিল' : 'Decline'}</Text>
                   </TouchableOpacity>
                   <TouchableOpacity
-                    onPress={() => handleAccept(item.id)}
+                    disabled={busy}
+                    onPress={() => void handleAccept(item.id)}
                     style={{ backgroundColor: isCrit ? '#ef4444' : '#10b981', paddingVertical: 8, paddingHorizontal: 14, borderRadius: 6 }}
                   >
                     <Text style={{ fontSize: 12, color: '#ffffff', fontWeight: 'bold' }}>

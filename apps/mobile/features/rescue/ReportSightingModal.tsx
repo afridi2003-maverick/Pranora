@@ -3,6 +3,7 @@ import { Modal, StyleSheet } from 'react-native';
 import { View, Text, TextInput, TouchableOpacity, ScrollView, ActivityIndicator } from '../theme/primitives';
 import { useLocale } from '@pranora/i18n';
 import type { LostFoundBoardItem } from '@pranora/api';
+import { SubmitLostFoundSightingSchema } from '@pranora/validation';
 
 interface ReportSightingModalProps {
   item: LostFoundBoardItem | null;
@@ -22,7 +23,7 @@ export function ReportSightingModal({
   onClose,
   onSubmitSighting,
 }: ReportSightingModalProps) {
-  const { isBangla } = useLocale();
+  const { t, isBangla } = useLocale();
 
   const [message, setMessage] = useState('');
   const [locationText, setLocationText] = useState('');
@@ -43,8 +44,14 @@ export function ReportSightingModal({
   };
 
   const handleSubmit = async () => {
-    if (!message.trim()) {
-      setError(isBangla ? 'অনুগ্রহ করে বিস্তারিত বার্তা লিখুন।' : 'Please describe what you saw.');
+    const checked = SubmitLostFoundSightingSchema.safeParse({
+      report_id: item.id,
+      message: message.trim(),
+      location_text: locationText.trim() || undefined,
+      contact_phone: contactPhone.trim() || undefined,
+    });
+    if (!checked.success) {
+      setError(t(checked.error.errors[0]!.message));
       return;
     }
 
@@ -53,10 +60,10 @@ export function ReportSightingModal({
 
     try {
       const res = await onSubmitSighting({
-        reportId: item.id,
-        message: message.trim(),
-        locationText: locationText.trim() || undefined,
-        contactPhone: contactPhone.trim() || undefined,
+        reportId: checked.data.report_id,
+        message: checked.data.message,
+        locationText: checked.data.location_text,
+        contactPhone: checked.data.contact_phone,
       });
 
       if (res.success) {
@@ -64,8 +71,8 @@ export function ReportSightingModal({
       } else {
         setError(res.error || (isBangla ? 'বার্তা পাঠাতে ব্যর্থ হয়েছে।' : 'Failed to send sighting report.'));
       }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Server error');
+    } catch {
+      setError(t('common:load.actionFailed'));
     } finally {
       setIsSubmitting(false);
     }
@@ -77,7 +84,7 @@ export function ReportSightingModal({
         {/* Header */}
         <View style={styles.header}>
           <Text style={styles.headerTitle}>
-            👁️ {isBangla ? 'আমি দেখেছি — সন্ধান বার্তা' : "I've Seen It (RSC-10)"}
+            👁️ {isBangla ? 'আমি দেখেছি — সন্ধান বার্তা' : "I've Seen It"}
           </Text>
           <TouchableOpacity onPress={handleResetAndClose} style={styles.closeBtn}>
             <Text style={styles.closeBtnText}>✕</Text>
@@ -109,9 +116,9 @@ export function ReportSightingModal({
                     {item.kind === 'lost' ? (isBangla ? 'হারানো' : 'Lost') : (isBangla ? 'পাওয়া গেছে' : 'Found')}
                   </Text>
                 </View>
-                <Text style={styles.speciesText}>🐾 {item.species}</Text>
+                <Text style={styles.speciesText}>🐾 {t(`pets:species.${item.species}`)}</Text>
               </View>
-              {item.area_text && (
+              {!!item.area_text && (
                 <Text style={styles.areaText}>📍 {item.area_text} {isBangla ? '(~১ কিমি গ্রিড)' : '(~1 km grid)'}</Text>
               )}
             </View>
@@ -131,6 +138,7 @@ export function ReportSightingModal({
               numberOfLines={4}
               value={message}
               onChangeText={setMessage}
+              maxLength={1000}
               placeholder={
                 isBangla
                   ? 'যেমন: আজ সকালে ডিওএইচএস ৪ নম্বর রোডের মোড়ে কুকুরটি দেখেছি...'
@@ -146,6 +154,7 @@ export function ReportSightingModal({
             <TextInput
               value={locationText}
               onChangeText={setLocationText}
+              maxLength={200}
               placeholder={isBangla ? 'যেমন: পার্কের পশ্চিম গেটের পাশে' : 'e.g. Near the west gate of the park'}
               style={styles.input}
             />
@@ -157,6 +166,7 @@ export function ReportSightingModal({
             <TextInput
               value={contactPhone}
               onChangeText={setContactPhone}
+              keyboardType="phone-pad"
               placeholder="+88017XXXXXXXX"
               style={styles.input}
             />

@@ -8,18 +8,29 @@ export function isDoctorProviderType(type: string | null | undefined): boolean {
 }
 
 /**
- * Which of a person's businesses (oldest first) a page is about. Shop pages use the pet shop.
- * Doctor pages use the clinic, or another business that takes bookings, but never the shop.
+ * The businesses (oldest first) a page can be about. Shop pages use pet shops. Doctor pages use
+ * clinics, then other businesses that take bookings, but never a shop.
  */
-export function pickBusiness<T extends { type: string }>(
+export function businessesFor<T extends { type: string }>(
   businesses: T[],
   kind: 'clinic' | 'shop'
+): T[] {
+  if (kind === 'shop') return businesses.filter((b) => b.type === 'pet_shop');
+  const bookable = businesses.filter((b) => b.type !== 'pet_shop');
+  return [
+    ...bookable.filter((b) => isDoctorProviderType(b.type)),
+    ...bookable.filter((b) => !isDoctorProviderType(b.type)),
+  ];
+}
+
+/** The business the person chose, or the first one when they chose none. */
+export function pickBusiness<T extends { type: string; id: string }>(
+  businesses: T[],
+  kind: 'clinic' | 'shop',
+  chosenId?: string | null
 ): T | null {
-  const isShop = (b: T) => b.type === 'pet_shop';
-  if (kind === 'shop') return businesses.find(isShop) ?? null;
-  return (
-    businesses.find((b) => isDoctorProviderType(b.type)) ?? businesses.find((b) => !isShop(b)) ?? null
-  );
+  const options = businessesFor(businesses, kind);
+  return options.find((b) => b.id === chosenId) ?? options[0] ?? null;
 }
 
 export interface Page<T> {

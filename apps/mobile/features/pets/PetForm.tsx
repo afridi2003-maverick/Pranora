@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { View, Text, TextInput, TouchableOpacity, ScrollView, ActivityIndicator } from '../theme/primitives';
-import { useLocale } from '@pranora/i18n';
+import { toAsciiDigits, useLocale } from '@pranora/i18n';
 import { AddPetSchema, EditPetSchema, type AddPetInput } from '@pranora/validation';
 import type { PetRow, BreedRow, AddPetPayload } from '@pranora/api';
 import type { SpeciesType, PetGender } from '@pranora/types';
@@ -43,6 +43,9 @@ export function PetForm({
   const filteredBreeds = breeds.filter((b) => b.species === species);
 
   const handleSave = async () => {
+    const birthday = toAsciiDigits(dob.trim());
+    // An estimated birthday stays one until someone types a new date
+    const birthApprox = Boolean(initialValues?.birth_approx) && birthday === initialValues?.date_of_birth;
     const payloadToValidate = {
       ...(isEdit && { id: initialValues!.id }),
       name,
@@ -50,9 +53,9 @@ export function PetForm({
       breed_id: breedId,
       breed_other: breedOther || null,
       gender,
-      date_of_birth: dob || null,
-      birth_approx: false,
-      weight_kg: weightKg ? parseFloat(weightKg) : null,
+      date_of_birth: birthday || null,
+      birth_approx: birthApprox,
+      weight_kg: weightKg ? parseFloat(toAsciiDigits(weightKg)) : null,
       color: color || null,
       microchip_no: microchip || null,
       notes: notes || null,
@@ -77,9 +80,9 @@ export function PetForm({
       breed_id: breedId,
       breed_other: breedOther || null,
       gender,
-      date_of_birth: dob || null,
-      birth_approx: false,
-      weight_kg: weightKg ? parseFloat(weightKg) : null,
+      date_of_birth: birthday || null,
+      birth_approx: birthApprox,
+      weight_kg: weightKg ? parseFloat(toAsciiDigits(weightKg)) : null,
       color: color || null,
       microchip_no: microchip || null,
       notes: notes || null,

@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { useLocale } from '@pranora/i18n';
+import { formatNumber, toAsciiDigits, useLocale } from '@pranora/i18n';
 import { Button, Card, Input } from '@pranora/ui';
 import {
   confirmEmailVerification,
@@ -230,8 +230,8 @@ export function EmailVerificationCard({
         >
           {statusData?.emailVerified || profile?.email_verified
             ? isBangla
-              ? '✓ যাচাইকৃত'
-              : '✓ Verified'
+              ? 'যাচাইকৃত'
+              : 'Verified'
             : isBangla
             ? 'অযাচাইকৃত'
             : 'Unverified'}
@@ -357,7 +357,7 @@ export function EmailVerificationCard({
               type="text"
               maxLength={6}
               value={code}
-              onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
+              onChange={(e) => setCode(toAsciiDigits(e.target.value).replace(/\D/g, ''))}
               placeholder="••••••"
               required
               className="text-center tracking-widest text-xl font-bold font-mono"
@@ -384,7 +384,7 @@ export function EmailVerificationCard({
             {countdown > 0 ? (
               <span className="text-xs text-content-secondary">
                 {isBangla
-                  ? `${countdown} সেকেন্ড পর পুনরায় পাঠানো যাবে`
+                  ? `${formatNumber(countdown, 'bn')} সেকেন্ড পর পুনরায় পাঠানো যাবে`
                   : `Resend available in ${countdown}s`}
               </span>
             ) : (

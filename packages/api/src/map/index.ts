@@ -374,4 +374,6 @@ export function calculateDistanceMeters(
 export * from './areas.ts';
 export * from './clustering.ts';
 export * from './cache.ts';
+export * from './responders.ts';
+export * from './places.ts';
 

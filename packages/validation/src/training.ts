@@ -75,7 +75,7 @@ export const CreateTrainingBookingSchema = z.object({
   package_type: TrainingPackageTypeSchema,
   booking_mode: TrainingBookingModeSchema.default('package'),
   training_format: TrainingFormatSchema.default('home_visit'),
-  start_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'YYYY-MM-DD format required'),
+  start_date: z.string().date('YYYY-MM-DD format required'),
   preferred_time: z.string().min(1, 'Preferred time is required'),
   payment_method: TrainingPaymentMethodSchema.default('cash'),
   address: z.string().min(5, 'Detailed address is required'),

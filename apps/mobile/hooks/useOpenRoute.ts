@@ -17,17 +17,17 @@ export function useOpenRoute() {
   );
 }
 
-/** Only screens of this app are allowed as a return address. */
+/** Only screens of this app are allowed as a return address. Without one, sign-in opens the person's dashboard. */
 export function safeNext(next: string | string[] | undefined): string {
   return typeof next === 'string' && /^\/(?![/\\])/.test(next) ? next : '/';
 }
 
-/** Parts of the home screen visitors can jump to. `at` makes a second press scroll again. */
-export function useOpenHomeSection() {
+/** The emergency screen needs an account; visitors get the first aid steps on the welcome screen. */
+export function useOpenEmergency() {
   const router = useRouter();
+  const { isAuthenticated } = useSession();
   return useCallback(
-    (section: 'services' | 'emergency') =>
-      router.navigate({ pathname: '/', params: { section, at: String(Date.now()) } } as never),
-    [router]
+    () => router.navigate((isAuthenticated ? '/emergency' : { pathname: '/', params: { help: '1' } }) as never),
+    [router, isAuthenticated]
   );
 }

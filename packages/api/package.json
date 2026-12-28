@@ -6,7 +6,8 @@
   "main": "./src/index.ts",
   "types": "./src/index.ts",
   "scripts": {
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "kb:build": "node --experimental-strip-types scripts/build-kb.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.49.1",

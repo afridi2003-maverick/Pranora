@@ -10,9 +10,12 @@
  */
 
 import React, { useState } from 'react';
-import { useLocale } from '@pranora/i18n';
-import { Button, Modal } from '@pranora/ui';
+import { formatNumber, useLocale } from '@pranora/i18n';
+import { Button, Modal, CheckCircle2 } from '@pranora/ui';
+import { submitReport } from '@pranora/api';
 import type { ReportTarget } from '@pranora/types';
+import { SignInNotice } from '../../../components/SignInNotice';
+import { useSession } from '../../../hooks/useSession';
 
 type ReviewReportReason =
   | 'fake'
@@ -91,11 +94,12 @@ export function ReportModal({
   open,
   onClose,
   targetType,
-  targetId: _targetId,
+  targetId,
   targetTitle,
   onSuccess,
 }: ReportModalProps) {
   const { isBangla } = useLocale();
+  const { supabase, isLive, needsSignIn } = useSession();
 
   const [selectedReason, setSelectedReason] = useState<ReviewReportReason | ''>('');
   const [details, setDetails] = useState('');
@@ -109,15 +113,15 @@ export function ReportModal({
   const modalTitle =
     targetType === 'review'
       ? isBangla
-        ? '⚠️ রিভিউ রিপোর্ট করুন'
-        : '⚠️ Report Review'
+        ? 'রিভিউ রিপোর্ট করুন'
+        : 'Report Review'
       : targetType === 'provider'
         ? isBangla
-          ? '⚠️ ভুল ক্লিনিক তথ্য রিপোর্ট করুন'
-          : '⚠️ Report Inaccurate Clinic Info'
+          ? 'ভুল ক্লিনিক তথ্য রিপোর্ট করুন'
+          : 'Report Inaccurate Clinic Info'
         : isBangla
-          ? '⚠️ কন্টেন্ট রিপোর্ট করুন'
-          : '⚠️ Report Content';
+          ? 'কন্টেন্ট রিপোর্ট করুন'
+          : 'Report Content';
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -127,12 +131,20 @@ export function ReportModal({
     setError(null);
 
     try {
-      // In production: call submitReport(supabaseClient, { targetType, targetId, reason: selectedReason, details })
-      // For now, simulate a successful API call with mock delay
-      await new Promise<void>((resolve) => setTimeout(resolve, 800));
+      // Demo mode has nothing to save to
+      const reportId = isLive
+        ? (
+            await submitReport(supabase, {
+              targetType,
+              targetId,
+              reason: selectedReason,
+              details: details.trim() || undefined,
+            })
+          ).reportId
+        : 'demo-report';
 
       setSubmitted(true);
-      onSuccess?.('mock-report-id-' + Date.now());
+      onSuccess?.(reportId);
 
       setTimeout(() => {
         onClose();
@@ -175,10 +187,12 @@ export function ReportModal({
           </p>
         )}
 
-        {submitted ? (
+        {needsSignIn ? (
+          <SignInNotice />
+        ) : submitted ? (
           /* Success state */
           <div className="text-center py-6">
-            <div className="text-4xl mb-3">✅</div>
+            <div className="text-4xl mb-3"><CheckCircle2 className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></div>
             <p className="text-accent font-semibold text-base">
               {isBangla ? 'রিপোর্ট জমা হয়েছে!' : 'Report Submitted!'}
             </p>
@@ -242,7 +256,7 @@ export function ReportModal({
                 }
                 className="w-full border border-stroke-medium rounded-lg px-3 py-2 text-sm bg-app-card text-content-primary placeholder-content-secondary focus:outline-none focus:ring-2 focus:ring-stroke-focus resize-none"
               />
-              <p className="text-xs text-content-secondary mt-1 text-right">{details.length}/1000</p>
+              <p className="text-xs text-content-secondary mt-1 text-right">{formatNumber(details.length, isBangla ? 'bn' : 'en')}/1000</p>
             </div>
 
             {/* Error */}

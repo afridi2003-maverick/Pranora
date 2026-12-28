@@ -1,16 +1,17 @@
 'use client';
 
 import React, { useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useLocale } from '@pranora/i18n';
-import { Button, Card, Chip, SearchBar } from '@pranora/ui';
+import { formatNumber, useLocale } from '@pranora/i18n';
+import { Button, Card, Chip, SearchBar, Hospital, MapIcon, MapPin, Star } from '@pranora/ui';
 import { getAllMockClinics, listClinics, type ClinicFullDetail } from '@pranora/api';
 import { useLiveData } from '../../../hooks/useLiveData';
 import { LoadGate } from '../../../components/LoadGate';
 
 export default function ClinicsDirectoryPage() {
   const router = useRouter();
-  const { isBangla, locale } = useLocale();
+  const { t, isBangla, locale } = useLocale();
   const [searchTerm, setSearchTerm] = useState('');
   const [filterType, setFilterType] = useState<'all' | 'govt' | 'private' | '24h' | 'emergency'>('all');
   const [allClinics, , loadState] = useLiveData<ClinicFullDetail[]>(listClinics, {
@@ -41,7 +42,7 @@ export default function ClinicsDirectoryPage() {
         {/* Header */}
         <div className="mb-6">
           <h1 className="text-2xl sm:text-3xl font-bold font-bangla text-accent flex items-center gap-2">
-            <span>🏥</span>
+            <span><Hospital className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span>
             <span>{isBangla ? 'পশু চিকিৎসা কেন্দ্র ও হাসপাতালসমূহ' : 'Veterinary Clinics & Hospitals'}</span>
           </h1>
           <p className="text-sm text-content-secondary mt-1 font-bangla">
@@ -49,6 +50,13 @@ export default function ClinicsDirectoryPage() {
               ? 'ঢাকার শীর্ষস্থানীয় রেজিস্টার্ড পেট ক্লিনিক ও সরকারি পশু হাসপাতালসমূহ'
               : 'Verified pet clinics and government veterinary hospitals across Dhaka'}
           </p>
+          <Link
+            href={`/${locale}/map`}
+            className="mt-4 inline-flex min-h-[48px] items-center gap-2 rounded-xl border border-stroke-medium bg-app-card px-4 text-base font-semibold text-content-primary transition-colors hover:border-stroke-active focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+          >
+            <MapIcon className="h-5 w-5 text-accent" aria-hidden="true" />
+            {t('map:map.seeOnMap')}
+          </Link>
         </div>
 
         {/* Search & Filter Chips */}
@@ -67,22 +75,22 @@ export default function ClinicsDirectoryPage() {
               onSelect={() => setFilterType('all')}
             />
             <Chip
-              label={isBangla ? '🏛️ সরকারি হাসপাতাল' : '🏛️ Government'}
+              label={isBangla ? 'সরকারি হাসপাতাল' : 'Government'}
               isSelected={filterType === 'govt'}
               onSelect={() => setFilterType('govt')}
             />
             <Chip
-              label={isBangla ? '🏥 বেসরকারি ক্লিনিক' : '🏥 Private'}
+              label={isBangla ? 'বেসরকারি ক্লিনিক' : 'Private'}
               isSelected={filterType === 'private'}
               onSelect={() => setFilterType('private')}
             />
             <Chip
-              label={isBangla ? '🕒 ২৪/৭ খোলা' : '🕒 24/7 Open'}
+              label={isBangla ? '২৪/৭ খোলা' : '24/7 Open'}
               isSelected={filterType === '24h'}
               onSelect={() => setFilterType('24h')}
             />
             <Chip
-              label={isBangla ? '🚨 জরুরি সেবা' : '🚨 Emergency'}
+              label={isBangla ? 'জরুরি সেবা' : 'Emergency'}
               isSelected={filterType === 'emergency'}
               onSelect={() => setFilterType('emergency')}
             />
@@ -109,7 +117,6 @@ export default function ClinicsDirectoryPage() {
                 onClick={() => router.push(`/${locale}/clinics/${clinic.location.id}`)}
               >
                 {/* Thumbnail */}
-                {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={photo}
                   alt={name ?? ''}
@@ -139,23 +146,26 @@ export default function ClinicsDirectoryPage() {
                   </div>
 
                   <p className="text-xs text-content-secondary font-bangla mb-2 flex items-center gap-1 truncate">
-                    <span>📍</span>
+                    <span><MapPin className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span>
                     <span>{address}</span>
                   </p>
 
                   <div className="flex flex-wrap items-center gap-3 text-xs font-bangla text-content-secondary">
                     <span className="text-warning font-bold flex items-center gap-1">
-                      ★ {clinic.provider.ratingAvg.toFixed(1)} ({clinic.provider.ratingCount})
+                      <Star className="inline-block h-[1em] w-[1em] align-[-0.125em] fill-current" aria-hidden="true" /> {formatNumber(clinic.provider.ratingAvg, locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} ({formatNumber(clinic.provider.ratingCount, locale)})
                     </span>
                     {clinic.vets.length > 0 && (
                       <span>
-                        • {clinic.vets.length} {isBangla ? 'জন রেজিস্টার্ড ভেট' : 'registered vets'}
+                        • {formatNumber(clinic.vets.length, locale)} {isBangla ? 'জন রেজিস্টার্ড ভেট' : 'registered vets'}
                       </span>
                     )}
                     {(clinic.vets[0]?.consultationFee ?? clinic.services[0]?.price) != null && (
                       <span className="text-accent font-semibold">
                         • {isBangla ? 'ফি: ৳' : 'Fee: ৳'}
-                        {clinic.vets[0]?.consultationFee ?? clinic.services[0]?.price}
+                        {formatNumber(
+                          clinic.vets[0]?.consultationFee ?? clinic.services[0]?.price ?? 0,
+                          locale
+                        )}
                       </span>
                     )}
                   </div>

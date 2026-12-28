@@ -26,6 +26,27 @@ export function formatVoiceDuration(seconds: number): string {
   return `${mins}:${secs < 10 ? '0' : ''}${secs}`;
 }
 
+/** Splits a text at sentence ends into parts short enough to be read aloud without being cut off. */
+export function splitForSpeech(text: string, maxLength: number = 180): string[] {
+  const parts: string[] = [];
+  for (const sentence of text.match(/[^।.!?\n]+(?:[।.!?]+(?=\s|$)|[.!?]|\n|$)/g) ?? []) {
+    const last = parts[parts.length - 1];
+    if (last !== undefined && (last + sentence).length <= maxLength) {
+      parts[parts.length - 1] = last + sentence;
+      continue;
+    }
+    let rest = sentence;
+    while (rest.length > maxLength) {
+      const space = rest.lastIndexOf(' ', maxLength);
+      const end = space > 0 ? space : maxLength;
+      parts.push(rest.slice(0, end));
+      rest = rest.slice(end);
+    }
+    parts.push(rest);
+  }
+  return parts.map((part) => part.trim()).filter((part) => /[\p{L}\p{N}]/u.test(part));
+}
+
 /**
  * Generates an array of normalized bar heights (0.2 to 1.0) for rendering
  * audio waveforms on voice message bubbles.

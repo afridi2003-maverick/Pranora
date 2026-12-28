@@ -1,72 +1,7 @@
-import type {
-  RescueAssignmentRow,
-  AnimalReportRow,
-  RescueCaseRow,
-} from '@pranora/api';
+import type { RescueAssignmentWithReport } from '@pranora/api';
 
-export interface RescuerProfileBrief {
-  id: string;
-  name: string;
-  name_bn: string;
-  phone: string;
-  district_name_bn: string;
-  district_name_en: string;
-  active_cases_count: number;
-  is_available: boolean;
-  distance_meters?: number;
-  radius_km?: number;
-  species?: string[];
-}
-
-export interface AssignmentWithReport {
-  assignment: RescueAssignmentRow;
-  rescueCase: RescueCaseRow;
-  report: AnimalReportRow;
-}
-
-export const MOCK_VERIFIED_RESCUERS: RescuerProfileBrief[] = [
-  {
-    id: 'rescuer-001',
-    name: 'Tanvir Ahmed',
-    name_bn: 'তানভীর আহমেদ',
-    phone: '+8801712345678',
-    district_name_bn: 'ঢাকা (মিরপুর, উত্তরা)',
-    district_name_en: 'Dhaka (Mirpur, Uttara)',
-    active_cases_count: 1,
-    is_available: true,
-    distance_meters: 1200,
-    radius_km: 8,
-    species: ['dog', 'cat'],
-  },
-  {
-    id: 'rescuer-002',
-    name: 'Sultana Razia',
-    name_bn: 'সুলতানা রাজিয়া',
-    phone: '+8801819876543',
-    district_name_bn: 'ঢাকা (ধানমন্ডি, মোহাম্মদপুর)',
-    district_name_en: 'Dhaka (Dhanmondi, Mohammadpur)',
-    active_cases_count: 0,
-    is_available: true,
-    distance_meters: 3400,
-    radius_km: 5,
-    species: ['cat', 'rabbit'],
-  },
-  {
-    id: 'rescuer-003',
-    name: 'Rashedul Karim',
-    name_bn: 'রাশেদুল করিম',
-    phone: '+8801911223344',
-    district_name_bn: 'চট্টগ্রাম (জিইসি, আগ্রাবাদ)',
-    district_name_en: 'Chattogram (GEC, Agrabad)',
-    active_cases_count: 2,
-    is_available: false,
-    distance_meters: 15200,
-    radius_km: 15,
-    species: ['dog', 'cat', 'other'],
-  },
-];
-
-export const MOCK_ASSIGNMENTS: AssignmentWithReport[] = [
+/** Shown only when the app runs without a Supabase project. */
+export const MOCK_ASSIGNMENTS: RescueAssignmentWithReport[] = [
   {
     assignment: {
       id: 'asg-101',

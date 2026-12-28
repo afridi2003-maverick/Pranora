@@ -5,8 +5,9 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useLocale } from '@pranora/i18n';
 import { confirmEmailVerification } from '@pranora/api';
-import { Button, Card } from '@pranora/ui';
+import { Button, Card, Mail, CheckCircle2, AlertTriangle } from '@pranora/ui';
 import { useSession } from '../../../hooks/useSession';
+import { dashboardPath } from '../../../lib/auth-redirect';
 import { authErrorMessage } from '../../../lib/authErrors';
 import { EmailVerificationCard } from '../../../features/auth/EmailVerificationCard';
 
@@ -68,7 +69,7 @@ function VerifyEmailContent() {
         <Card className="w-full max-w-md p-6 sm:p-8 text-center space-y-4">
           {linkState === 'verifying' && (
             <>
-              <div className="text-4xl animate-pulse">✉️</div>
+              <div className="text-4xl animate-pulse"><Mail className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></div>
               <h1 className="text-xl font-bold text-content-primary">
                 {isBangla ? 'ইমেইল যাচাই হচ্ছে...' : 'Verifying Your Email...'}
               </h1>
@@ -82,7 +83,7 @@ function VerifyEmailContent() {
 
           {linkState === 'verified' && (
             <>
-              <div className="text-4xl">✅</div>
+              <div className="text-4xl"><CheckCircle2 className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></div>
               <h1 className="text-xl font-bold text-accent">
                 {isBangla ? 'ইমেইল যাচাই সম্পন্ন হয়েছে!' : 'Email Verified!'}
               </h1>
@@ -95,9 +96,9 @@ function VerifyEmailContent() {
                   : 'Your email address has been confirmed and linked safely.'}
               </p>
               <div className="pt-2 flex flex-col gap-2">
-                <Link href={`/${locale}`}>
+                <Link href={dashboardPath(locale)}>
                   <Button variant="primary" size="md" className="w-full">
-                    {isBangla ? 'হোমে ফিরে যান' : 'Back to Home'}
+                    {t('dash-core:openDashboard')}
                   </Button>
                 </Link>
               </div>
@@ -106,7 +107,7 @@ function VerifyEmailContent() {
 
           {linkState === 'error' && (
             <>
-              <div className="text-4xl">⚠️</div>
+              <div className="text-4xl"><AlertTriangle className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></div>
               <h1 className="text-xl font-bold text-danger">
                 {isBangla ? 'যাচাইকরণ ব্যর্থ হয়েছে' : 'Verification Failed'}
               </h1>
@@ -131,7 +132,7 @@ function VerifyEmailContent() {
     <main className="min-h-[75vh] flex items-center justify-center px-4 py-12">
       <div className="w-full max-w-md space-y-4">
         <div className="text-center">
-          <span className="text-3xl inline-block mb-1">✉️</span>
+          <span className="text-3xl inline-block mb-1"><Mail className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span>
           <h1 className="text-2xl font-bold text-content-primary">
             {isBangla ? 'ইমেইল নিশ্চিতকরণ' : 'Verify Your Email'}
           </h1>

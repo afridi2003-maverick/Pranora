@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Modal, Alert, Linking, StyleSheet } from 'react-native';
 import { View, Text, ScrollView, TouchableOpacity, TextInput, ActivityIndicator } from '../theme/primitives';
-import { useLocale } from '@pranora/i18n';
+import { dhakaDay, useLocale } from '@pranora/i18n';
 import {
   TrainerProfile,
   TrainingPackage,
@@ -41,7 +41,7 @@ export function TrainingScreen() {
   const [packageType, setPackageType] = useState<TrainingPackageType>('obedience');
   const [bookingMode, setBookingMode] = useState<TrainingBookingMode>('package');
   const [trainingFormat, setTrainingFormat] = useState<TrainingFormat>('home_visit');
-  const tomorrow = new Date(Date.now() + 86400000).toISOString().split('T')[0]!;
+  const tomorrow = dhakaDay(1);
   const [startDate] = useState<string>(tomorrow);
   const [preferredTime] = useState<string>('04:00 PM');
   const [paymentMethod, setPaymentMethod] = useState<TrainingPaymentMethod>('bkash');

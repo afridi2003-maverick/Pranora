@@ -2,8 +2,8 @@
 
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { useLocale } from '@pranora/i18n';
-import { Card, Button } from '@pranora/ui';
+import { formatNumber, useLocale } from '@pranora/i18n';
+import { Card, Button, PawPrint, Syringe, Calendar, AlertTriangle, Ban, Siren } from '@pranora/ui';
 import {
   DLS_LIVESTOCK_VACCINES,
   getLivestockHospitals,
@@ -118,7 +118,7 @@ function LivestockServicesPageDemo() {
         phone,
       });
       setSubmittedCall(res);
-    } catch (err: any) {
+    } catch (err) {
       console.error('Request failed', err);
       setErrorMsg(t('common:load.actionFailed'));
     } finally {
@@ -131,7 +131,7 @@ function LivestockServicesPageDemo() {
       <div className="max-w-2xl mx-auto px-4 py-12">
         <Card className="p-8 text-center bg-app-card border border-stroke-medium shadow-md">
           <div className="w-16 h-16 bg-app-tinted text-accent rounded-full flex items-center justify-center mx-auto mb-4 text-3xl font-bold">
-            🐄
+            <PawPrint className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" />
           </div>
           <h2 className="text-2xl font-bold text-content-primary mb-2">
             {isBangla ? 'জরুরি কল গ্রহণ করা হয়েছে!' : 'Livestock Call Dispatched!'}
@@ -158,7 +158,7 @@ function LivestockServicesPageDemo() {
             <div className="flex justify-between pt-1 border-t border-stroke-subtle">
               <span className="text-content-secondary">{isBangla ? 'স্ট্যাটাস:' : 'Status:'}</span>
               <span className="font-bold text-accent bg-app-tinted px-2 py-0.5 rounded">
-                {isBangla ? 'টিম প্রেরিত (Dispatched)' : 'Dispatched'}
+                {isBangla ? 'টিম প্রেরিত' : 'Dispatched'}
               </span>
             </div>
           </div>
@@ -187,7 +187,7 @@ function LivestockServicesPageDemo() {
       {/* Header */}
       <div className="mb-6">
         <div className="flex items-center gap-2 mb-2">
-          <span className="text-3xl">🐄</span>
+          <span className="text-3xl"><PawPrint className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span>
           <h1 className="text-2xl sm:text-3xl font-bold text-content-primary">
             {isBangla ? 'গবাদি পশুর চিকিৎসা ও খামারি সেবা' : 'Livestock & Farm Veterinary Services'}
           </h1>
@@ -212,7 +212,7 @@ function LivestockServicesPageDemo() {
       <div className="mb-8">
         <div className="flex items-center justify-between mb-3">
           <h2 className="text-base font-bold text-content-primary flex items-center gap-2">
-            <span>💉</span> {isBangla ? 'সরকারি ভর্তুকির টিকা সূচি (DLS প্রাণিসম্পদ অধিদপ্তর)' : 'Subsidized Livestock Vaccines (DLS)'}
+            <span><Syringe className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span> {isBangla ? 'সরকারি ভর্তুকির টিকা সূচি (DLS প্রাণিসম্পদ অধিদপ্তর)' : 'Subsidized Livestock Vaccines (DLS)'}
           </h2>
           <span className="text-xs text-accent font-bold bg-app-tinted px-2 py-0.5 rounded border border-stroke-medium">
             {isBangla ? 'সরকারি মূল্য ৳১০–৳৩০' : 'Govt Rate ৳10–৳30'}
@@ -227,14 +227,14 @@ function LivestockServicesPageDemo() {
                   {isBangla ? v.nameBn : v.nameEn}
                 </h3>
                 <span className="text-xs font-bold text-accent bg-app-tinted px-1.5 py-0.5 rounded">
-                  ৳{v.subsidizedPrice}
+                  ৳{formatNumber(v.subsidizedPrice, locale)}
                 </span>
               </div>
               <p className="text-[11px] text-content-secondary mb-1">
-                🐾 {isBangla ? v.targetSpeciesBn : v.targetSpeciesEn}
+                <PawPrint className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {isBangla ? v.targetSpeciesBn : v.targetSpeciesEn}
               </p>
               <p className="text-[10px] text-content-secondary">
-                🗓️ {isBangla ? v.seasonBn : v.seasonEn}
+                <Calendar className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {isBangla ? v.seasonBn : v.seasonEn}
               </p>
             </div>
           ))}
@@ -244,7 +244,7 @@ function LivestockServicesPageDemo() {
       {/* BVC Legal Compliance Safety Checker */}
       <div className="mb-8 p-4 bg-warning-soft border border-warning-line rounded-xl">
         <div className="flex items-center gap-2 mb-2">
-          <span>⚠️</span>
+          <span><AlertTriangle className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span>
           <h3 className="text-xs font-bold text-warning">
             {isBangla
               ? 'ঔষধ নিরাপত্তা সতর্কতা (BVC ও পরিবেশ মন্ত্রণালয় প্রজ্ঞাপন)'
@@ -263,13 +263,14 @@ function LivestockServicesPageDemo() {
             value={drugCheckInput}
             onChange={(e) => handleCheckDrug(e.target.value)}
             placeholder={isBangla ? 'ঔষধের নাম লিখুন (যেমন: Diclofenac, Meloxicam...)' : 'Type drug name to check...'}
+            aria-label={isBangla ? 'ঔষধের নাম লিখুন (যেমন: Diclofenac, Meloxicam...)' : 'Type drug name to check...'}
             className="flex-1 border border-warning-line rounded-lg px-3 py-1.5 text-xs text-content-primary bg-app-card focus:outline-none"
           />
         </div>
 
         {drugWarning && (
           <div className="mt-2 text-xs font-bold text-danger bg-danger-soft p-2 rounded border border-danger-line">
-            ⛔ {drugWarning}
+            <Ban className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {drugWarning}
           </div>
         )}
       </div>
@@ -278,7 +279,7 @@ function LivestockServicesPageDemo() {
       <form onSubmit={handleSubmit} className="space-y-6">
         <Card className="p-5 border border-stroke-subtle shadow-sm space-y-4">
           <h2 className="text-base font-bold text-content-primary flex items-center gap-2">
-            <span>🚨</span> {isBangla ? 'উপজেলা ভেট বা ভ্রাম্যমাণ টিম ডাকুন' : 'Call Upazila Vet / Mobile Clinic'}
+            <span><Siren className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span> {isBangla ? 'উপজেলা ভেট বা ভ্রাম্যমাণ টিম ডাকুন' : 'Call Upazila Vet / Mobile Clinic'}
           </h2>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -297,45 +298,45 @@ function LivestockServicesPageDemo() {
             </div>
 
             <div>
-              <label htmlFor="livestock-1" className="block text-xs font-semibold text-content-secondary mb-1">
+              <label htmlFor="livestock-2" className="block text-xs font-semibold text-content-secondary mb-1">
                 {isBangla ? 'প্রাণীর প্রজাতি *' : 'Livestock Species *'}
               </label>
-              <select id="livestock-1"
+              <select id="livestock-2"
                 value={species}
-                onChange={(e) => setSpecies(e.target.value as any)}
+                onChange={(e) => setSpecies(e.target.value as LivestockSpecies)}
                 className="w-full border border-stroke-subtle rounded-lg px-3 py-2 text-sm text-content-primary focus:outline-none focus:ring-2 focus:ring-stroke-focus"
               >
-                <option value="cow">{isBangla ? 'গরু (Cattle / Cow)' : 'Cattle / Cow'}</option>
-                <option value="goat">{isBangla ? 'ছাগল (Goat)' : 'Goat'}</option>
-                <option value="sheep">{isBangla ? 'ভেড়া (Sheep)' : 'Sheep'}</option>
-                <option value="buffalo">{isBangla ? 'মহিষ (Buffalo)' : 'Buffalo'}</option>
-                <option value="poultry">{isBangla ? 'হাঁস-মুরগি (Poultry / Duck)' : 'Poultry / Duck'}</option>
+                <option value="cow">{isBangla ? 'গরু' : 'Cattle / Cow'}</option>
+                <option value="goat">{isBangla ? 'ছাগল' : 'Goat'}</option>
+                <option value="sheep">{isBangla ? 'ভেড়া' : 'Sheep'}</option>
+                <option value="buffalo">{isBangla ? 'মহিষ' : 'Buffalo'}</option>
+                <option value="poultry">{isBangla ? 'হাঁস-মুরগি' : 'Poultry / Duck'}</option>
               </select>
             </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label htmlFor="livestock-2" className="block text-xs font-semibold text-content-secondary mb-1">
+              <label htmlFor="livestock-3" className="block text-xs font-semibold text-content-secondary mb-1">
                 {isBangla ? 'সেবার ধরন *' : 'Service Type *'}
               </label>
-              <select id="livestock-2"
+              <select id="livestock-3"
                 value={serviceType}
-                onChange={(e) => setServiceType(e.target.value as any)}
+                onChange={(e) => setServiceType(e.target.value as typeof serviceType)}
                 className="w-full border border-stroke-subtle rounded-lg px-3 py-2 text-sm text-content-primary focus:outline-none focus:ring-2 focus:ring-stroke-focus"
               >
                 <option value="disease_treatment">{isBangla ? 'রোগের জরুরি চিকিৎসা' : 'Disease Treatment'}</option>
-                <option value="emergency_calving">{isBangla ? 'প্রসবকালীন জটিলতা (Calving Emergency)' : 'Calving Emergency'}</option>
-                <option value="artificial_insemination">{isBangla ? 'কৃত্রিম প্রজনন (AI Breeding)' : 'Artificial Insemination'}</option>
+                <option value="emergency_calving">{isBangla ? 'প্রসবকালীন জটিলতা' : 'Calving Emergency'}</option>
+                <option value="artificial_insemination">{isBangla ? 'কৃত্রিম প্রজনন' : 'Artificial Insemination'}</option>
                 <option value="vaccination_campaign">{isBangla ? 'খামারে গণ-টিকাদান' : 'Vaccination Campaign'}</option>
               </select>
             </div>
 
             <div>
-              <label htmlFor="livestock-3" className="block text-xs font-semibold text-content-secondary mb-1">
+              <label htmlFor="livestock-4" className="block text-xs font-semibold text-content-secondary mb-1">
                 {isBangla ? 'প্রাণীর সংখ্যা *' : 'Number of Animals *'}
               </label>
-              <input id="livestock-3"
+              <input id="livestock-4"
                 type="number"
                 min={1}
                 value={animalCount}
@@ -347,10 +348,10 @@ function LivestockServicesPageDemo() {
           </div>
 
           <div>
-            <label htmlFor="livestock-4" className="block text-xs font-semibold text-content-secondary mb-1">
+            <label htmlFor="livestock-5" className="block text-xs font-semibold text-content-secondary mb-1">
               {isBangla ? 'খামার / বাড়ির পূর্ণাঙ্গ ঠিকানা ও ল্যান্ডমার্ক *' : 'Farm Address & Landmark *'}
             </label>
-            <input id="livestock-4"
+            <input id="livestock-5"
               type="text"
               value={address}
               onChange={(e) => setAddress(e.target.value)}
@@ -361,10 +362,10 @@ function LivestockServicesPageDemo() {
           </div>
 
           <div>
-            <label htmlFor="livestock-5" className="block text-xs font-semibold text-content-secondary mb-1">
+            <label htmlFor="livestock-6" className="block text-xs font-semibold text-content-secondary mb-1">
               {isBangla ? 'যোগাযোগের মোবাইল নম্বর *' : 'Contact Phone *'}
             </label>
-            <input id="livestock-5"
+            <input id="livestock-6"
               type="tel"
               value={phone}
               onChange={(e) => setPhone(e.target.value)}

@@ -1,3 +1,3 @@
 export * from './BookingFlowScreen';
 export * from './MyBookingsScreen';
-export * from './BookingRemindersScreen';
+export * from './BookingDetailsScreen';

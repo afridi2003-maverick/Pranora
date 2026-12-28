@@ -15,6 +15,8 @@ import { useLocale } from '@pranora/i18n';
 import {
   getNearbyClinicsWithFallback,
   getNearbyShopsWithFallback,
+  NO_PLACE_FILTERS,
+  searchPlaces,
   type NearbyClinicResult,
   buildBookingUrl,
   buildDirectionsUrl,
@@ -30,8 +32,12 @@ import {
   RADIUS_TIERS_KM,
   saveNearbyCache,
   getNearbyCache,
+  getNearbyRespondersWithFallback,
+  type NearbyResponder,
 } from '@pranora/api';
 import { Modal } from 'react-native';
+import { useSession } from '../../hooks/useSession';
+import { canShowMap } from '../../lib/maps';
 
 const { height: SCREEN_HEIGHT } = Dimensions.get('window');
 const DEFAULT_DHAKA_COORDS = { lat: 23.7465, lng: 90.3752 }; // Dhanmondi
@@ -53,8 +59,9 @@ function markerColor(c: NearbyClinicResult): string {
 
 export default function MobileMapScreen() {
   const router = useRouter();
-  const params = useLocalSearchParams<{ emergency?: string }>();
-  const { isBangla } = useLocale();
+  const params = useLocalSearchParams<{ emergency?: string; service?: string }>();
+  const { t, isBangla } = useLocale();
+  const { supabase, isAuthenticated } = useSession();
   const mapRef = useRef<MapView | null>(null);
 
   // Location & Filter state
@@ -69,7 +76,14 @@ export default function MobileMapScreen() {
   // MAP-8 & MAP-10
   const [radiusKm, setRadiusKm] = useState<number>(10);
   const [autoExpandNotice, setAutoExpandNotice] = useState<string | null>(null);
-  const [activeLayer, setActiveLayer] = useState<'all' | 'vet' | 'grooming' | 'boarding' | 'home_visit' | 'emergency' | 'shop'>('all');
+  const [activeLayer, setActiveLayer] = useState<'all' | 'vet' | 'grooming' | 'boarding' | 'home_visit' | 'emergency' | 'shop' | 'shelter'>('all');
+  // The map stays open behind other screens, so a link can arrive later
+  useEffect(() => {
+    if (params.service !== 'shelter') return;
+    setActiveLayer('shelter');
+    // Forgotten once used, so the same link works again
+    router.setParams({ service: undefined });
+  }, [params.service, router]);
 
   // Area Picker state (MAP-4)
   const [area, setArea] = useState({ nameBn: 'ধানমন্ডি, ঢাকা', nameEn: 'Dhanmondi, Dhaka' });
@@ -112,12 +126,16 @@ export default function MobileMapScreen() {
   const [bottomSheetExpanded, setBottomSheetExpanded] = useState(false);
   const [isOffline, setIsOffline] = useState(false);
 
+  // Rescue responder overlay (MAP P3) — authenticated only
+  const [showResponders, setShowResponders] = useState(false);
+  const [responders, setResponders] = useState<NearbyResponder[]>([]);
+
   useEffect(() => {
     let active = true;
     async function loadClinics() {
       setLoading(true);
       try {
-        const wantsVet = activeLayer !== 'shop';
+        const wantsVet = activeLayer !== 'shop' && activeLayer !== 'shelter';
         const wantsShop = activeLayer === 'shop' || activeLayer === 'all';
         const baseParams = {
           lat: userCoords.lat,
@@ -126,17 +144,31 @@ export default function MobileMapScreen() {
           openNow: filterOpenNow,
           limit: 50,
         };
-        const [vetResults, shopResults] = await Promise.all([
+        const [vetResults, shopResults, shelterResults] = await Promise.all([
           wantsVet
-            ? getNearbyClinicsWithFallback({
-                ...baseParams,
-                emergency: filterEmergency || activeLayer === 'emergency',
-                species: selectedSpecies !== 'all' ? selectedSpecies : undefined,
-              })
+            ? getNearbyClinicsWithFallback(
+                {
+                  ...baseParams,
+                  emergency: filterEmergency || activeLayer === 'emergency',
+                  species: selectedSpecies !== 'all' ? selectedSpecies : undefined,
+                },
+                supabase
+              )
             : Promise.resolve([]),
-          wantsShop ? getNearbyShopsWithFallback(baseParams) : Promise.resolve([]),
+          wantsShop ? getNearbyShopsWithFallback(baseParams, supabase) : Promise.resolve([]),
+          activeLayer === 'shelter'
+            ? searchPlaces(
+                {
+                  layer: 'shelter',
+                  emergency: false,
+                  filters: { ...NO_PLACE_FILTERS, openNow: filterOpenNow, radiusKm },
+                },
+                userCoords,
+                supabase
+              ).then((found) => found.places)
+            : Promise.resolve([]),
         ]);
-        const results = [...vetResults, ...shopResults].sort((a, b) => a.distanceM - b.distanceM);
+        const results = [...vetResults, ...shopResults, ...shelterResults].sort((a, b) => a.distanceM - b.distanceM);
         if (active) {
           // MAP-12: Cache results locally
           saveNearbyCache(results, userCoords, radiusKm * 1000);
@@ -177,7 +209,7 @@ export default function MobileMapScreen() {
     return () => {
       active = false;
     };
-  }, [userCoords, radiusKm, activeLayer, filterOpenNow, filterEmergency, selectedSpecies, isBangla]);
+  }, [userCoords, radiusKm, activeLayer, filterOpenNow, filterEmergency, selectedSpecies, isBangla, supabase]);
 
   const filteredClinics = useMemo(() => {
     return clinics.filter((c) => {
@@ -224,6 +256,30 @@ export default function MobileMapScreen() {
       active = false;
     };
   }, []);
+
+  // MAP P3: load opt-in rescue responders when the overlay is on (signed-in only).
+  useEffect(() => {
+    if (!showResponders || !isAuthenticated) {
+      setResponders([]);
+      return;
+    }
+    let active = true;
+    (async () => {
+      try {
+        const result = await getNearbyRespondersWithFallback(
+          { lat: userCoords.lat, lng: userCoords.lng, radiusM: radiusKm * 1000 },
+          supabase ?? null
+        );
+        if (active) setResponders(result);
+      } catch (err) {
+        console.error('Failed to load responders:', err);
+        if (active) setResponders([]);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [showResponders, isAuthenticated, userCoords, radiusKm, supabase]);
 
   // Keep the map centred on the active location / radius.
   useEffect(() => {
@@ -284,7 +340,7 @@ export default function MobileMapScreen() {
   return (
     <View className="flex-1 bg-slate-900">
       {/* Top Floating Search & Filter Card */}
-      <View className="absolute top-3 left-3 right-3 z-30 bg-white/95 rounded-2xl p-3 shadow-lg border border-gray-100">
+      <View className={`${canShowMap ? 'absolute top-3 left-3 right-3' : 'm-3'} z-30 bg-white/95 rounded-2xl p-3 shadow-lg border border-gray-100`}>
         {/* Current Location & Area Picker Button (MAP-4) */}
         <View className="flex-row items-center justify-between pb-1.5 mb-1.5 border-b border-gray-100">
           <View className="flex-row items-center gap-1">
@@ -361,6 +417,7 @@ export default function MobileMapScreen() {
             { id: 'shop', icon: '🛍️', labelBn: 'শপ', labelEn: 'Shop' },
             { id: 'grooming', icon: '✂️', labelBn: 'গ্রুমিং', labelEn: 'Grooming' },
             { id: 'boarding', icon: '🏨', labelBn: 'বোর্ডিং', labelEn: 'Boarding' },
+            { id: 'shelter', icon: '🏠', labelBn: 'শেল্টার', labelEn: 'Shelter' },
             { id: 'home_visit', icon: '🏡', labelBn: 'হোম ভিজিট', labelEn: 'Home Visit' },
             { id: 'emergency', icon: '🚨', labelBn: '২৪/৭ জরুরি', labelEn: '24/7' },
           ].map((layer) => (
@@ -377,6 +434,22 @@ export default function MobileMapScreen() {
               </Text>
             </TouchableOpacity>
           ))}
+
+          {/* MAP P3: Rescue responder overlay toggle (authenticated only) */}
+          {canShowMap && isAuthenticated && (
+            <TouchableOpacity
+              onPress={() => setShowResponders((p) => !p)}
+              className={`px-2.5 py-1 rounded-full border flex-row items-center gap-1 ${
+                showResponders ? 'bg-teal-600 border-teal-600' : 'bg-gray-100 border-gray-200'
+              }`}
+            >
+              <Text className="text-[10px]">🚑</Text>
+              <Text className={`text-[11px] ${showResponders ? 'text-white font-bold' : 'text-gray-700'}`}>
+                {isBangla ? 'উদ্ধারকারী' : 'Responders'}
+                {showResponders && responders.length > 0 ? ` (${responders.length})` : ''}
+              </Text>
+            </TouchableOpacity>
+          )}
 
           <TouchableOpacity
             onPress={() => setFilterOpenNow((p) => !p)}
@@ -451,8 +524,14 @@ export default function MobileMapScreen() {
         )}
       </View>
 
+      {!canShowMap && (
+        <View className="mx-3 mb-3 p-3 bg-amber-50 rounded-xl border border-amber-200">
+          <Text className="text-xs text-amber-800">{t('map:map.unavailable')}</Text>
+        </View>
+      )}
+
       {/* Real interactive map (react-native-maps) — MAP P0 */}
-      <View className="flex-1 relative overflow-hidden">
+      {canShowMap && <View className="flex-1 relative overflow-hidden">
         <MapView
           ref={mapRef}
           provider={PROVIDER_DEFAULT}
@@ -474,6 +553,18 @@ export default function MobileMapScreen() {
               />
             );
           })}
+
+          {/* MAP P3: responder markers — approximate (~1 km) area, no address/phone */}
+          {showResponders &&
+            responders.map((r) => (
+              <Marker
+                key={r.rescuer_id}
+                coordinate={{ latitude: r.lat, longitude: r.lng }}
+                pinColor="#0d9488"
+                title={r.display_name ?? (isBangla ? 'উদ্ধারকারী' : 'Responder')}
+                description={`${(r.distance_meters / 1000).toFixed(1)} ${isBangla ? 'কিমি (আনুমানিক)' : 'km (approx)'}`}
+              />
+            ))}
         </MapView>
 
         {/* GPS Re-center FAB */}
@@ -483,24 +574,29 @@ export default function MobileMapScreen() {
         >
           <Text className="text-lg">🎯</Text>
         </TouchableOpacity>
-      </View>
+      </View>}
 
       {/* Distance-Sorted Clinic List Bottom Sheet (MAP-2) */}
       <View
-        style={{ height: bottomSheetExpanded ? SCREEN_HEIGHT * 0.65 : 230 }}
+        style={canShowMap ? { height: bottomSheetExpanded ? SCREEN_HEIGHT * 0.65 : 230 } : { flex: 1 }}
         className="bg-white rounded-t-3xl shadow-2xl border-t border-gray-200 z-30"
       >
         {/* Drag Handle & Suggest Clinic Header (MAP-11) */}
         <View className="flex-row items-center justify-between px-4 py-2 border-b border-gray-100">
           <TouchableOpacity
             onPress={() => setBottomSheetExpanded((p) => !p)}
+            disabled={!canShowMap}
             className="flex-1 items-center"
           >
-            <View className="w-12 h-1.5 bg-gray-300 rounded-full mb-1" />
+            {canShowMap && <View className="w-12 h-1.5 bg-gray-300 rounded-full mb-1" />}
             <Text className="text-[11px] text-gray-500 font-bold">
               {isBangla
-                ? `${filteredClinics.length}টি ক্লিনিক পাওয়া গেছে (${bottomSheetExpanded ? 'সংক্ষিপ্ত করুন ▼' : 'সম্পূর্ণ তালিকা দেখুন ▲'})`
-                : `${filteredClinics.length} clinics nearby (${bottomSheetExpanded ? 'Collapse ▼' : 'Expand full list ▲'})`}
+                ? `${filteredClinics.length}টি ক্লিনিক পাওয়া গেছে`
+                : `${filteredClinics.length} clinics nearby`}
+              {canShowMap &&
+                (isBangla
+                  ? ` (${bottomSheetExpanded ? 'সংক্ষিপ্ত করুন ▼' : 'সম্পূর্ণ তালিকা দেখুন ▲'})`
+                  : ` (${bottomSheetExpanded ? 'Collapse ▼' : 'Expand full list ▲'})`)}
             </Text>
           </TouchableOpacity>
 
@@ -587,6 +683,7 @@ export default function MobileMapScreen() {
                       <Text className="text-[11px] text-gray-800 font-bold">{isBangla ? 'পথ' : 'Dir'}</Text>
                     </TouchableOpacity>
 
+                    {clinic.type !== 'shelter' && (
                     <TouchableOpacity
                       onPress={() =>
                         clinic.type === 'pet_shop'
@@ -606,6 +703,7 @@ export default function MobileMapScreen() {
                             : 'Book'}
                       </Text>
                     </TouchableOpacity>
+                    )}
 
                     <TouchableOpacity
                       onPress={() => router.push(`/clinics/${clinic.locationId}` as any)}

@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import type { AuthApiResponse } from '@pranora/api';
+import { SIGNIN_ROLES, signinPath, type AuthApiResponse, type SigninRole } from '@pranora/api';
 import { useLocale } from '@pranora/i18n';
 import { loginSchema } from '@pranora/validation';
 import { AuthButton, AuthField, AuthFooterLink, AuthScreen } from '../../features/auth/AuthForm';
 import { OtpStep } from '../../features/auth/OtpStep';
+import { Choices, Txt } from '../../features/payments/kit';
 import { safeNext } from '../../hooks/useOpenRoute';
 import { useSession } from '../../hooks/useSession';
 import { authApi } from '../../lib/auth-api';
@@ -18,14 +19,16 @@ export default function MobileLoginScreen() {
 
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
+  /** Null opens the dashboard used last. */
+  const [role, setRole] = useState<SigninRole | null>(null);
   const [fieldErrors, setFieldErrors] = useState<{ phone?: string; password?: string }>({});
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [otpSent, setOtpSent] = useState<AuthApiResponse | null>(null);
 
   useEffect(() => {
-    if (isAuthenticated) router.replace(safeNext(next) as never);
-  }, [isAuthenticated, next, router]);
+    if (isAuthenticated) router.replace(signinPath(role, next ? safeNext(next) : null, '/') as never);
+  }, [isAuthenticated, next, role, router]);
 
   const handleSubmit = async () => {
     setErrorMsg(null);
@@ -62,6 +65,15 @@ export default function MobileLoginScreen() {
       error={errorMsg}
       notice={next ? t('auth:login.needed') : undefined}
     >
+      <Txt bold>{t('auth:login.roleLabel')}</Txt>
+      <Choices
+        options={SIGNIN_ROLES.map((id) => ({ id, label: t(`dash-core:roles.${id}`) }))}
+        value={role ? [role] : []}
+        onChange={(id) => setRole((prev) => (prev === id ? null : id))}
+      />
+      <Txt size={13} tone="textSecondary">
+        {t('auth:login.roleHint')}
+      </Txt>
       <AuthField
         label={`${t('auth:signup.phoneLabel')} *`}
         icon={Phone}

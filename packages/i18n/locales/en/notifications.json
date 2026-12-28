@@ -22,10 +22,10 @@
     "subject": "Pranora OTP Verification Code"
   },
   "urgentRescue": {
-    "title": "🚨 Urgent Rescue Alert",
+    "title": "Urgent Rescue Alert",
     "body": "Endangered {{species}} in {{area}} — immediate action required.",
     "sms": "Pranora Urgent: Endangered {{species}} in {{area}}. Please open the app immediately to respond.",
-    "escalatedTitle": "🚨 Urgent Rescue Escalation (15 min pending)",
+    "escalatedTitle": "Urgent Rescue Escalation (15 min pending)",
     "escalated": "Case escalated to administrators — no response within {{minutes}} minutes.",
     "escalatedSms": "Pranora Urgent: Rescue case #{{caseId}} unassigned for {{minutes}} min. Immediate review needed."
   },
@@ -72,5 +72,19 @@
   "unread": "Unread ({{count}})",
   "markRead": "Mark as read",
   "isUnread": "Unread",
-  "emptyText": "New updates will show here."
+  "emptyText": "New updates will show here.",
+  "push": {
+    "title": "Push notifications",
+    "text": "Get told even when Pranora is closed.",
+    "thisDevice": "Notify me on this device",
+    "blocked": "Your browser is blocking notifications from Pranora. Allow them in the browser's site settings, then open this page again.",
+    "phoneBlocked": "Notifications from Pranora are switched off in your phone's settings.",
+    "openSettings": "Open phone settings",
+    "unsupported": "This browser cannot show push notifications. Try a recent version of Chrome, Edge or Firefox.",
+    "installFirst": "On an iPhone or iPad, first add Pranora to your home screen: tap Share, then Add to Home Screen. Open it from there and come back to this page.",
+    "always": "Bookings, calls and urgent rescues always arrive. Choose what else you want:",
+    "reminders": "Vaccine and medicine reminders",
+    "nearby": "Lost and found pets near me",
+    "announcements": "Announcements from Pranora"
+  }
 }

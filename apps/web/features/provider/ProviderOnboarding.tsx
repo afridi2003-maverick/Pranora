@@ -1,10 +1,9 @@
 'use client';
 
 import React, { useState } from 'react';
-import { useRouter } from 'next/navigation';
-import { useLocale } from '@pranora/i18n';
-import { Button, Card, Input, Textarea, ProgressBar } from '@pranora/ui';
-import { listSellableServices, registerProvider, type ServiceOption } from '@pranora/api';
+import { formatNumber, useLocale } from '@pranora/i18n';
+import { Button, Card, Input, Textarea, ProgressBar, Check, Clock } from '@pranora/ui';
+import { listSellableServices, registerProvider, storeDocuments, type ServiceOption } from '@pranora/api';
 import {
   bdPhoneRegex,
   normalizeBdPhoneInput,
@@ -13,7 +12,9 @@ import {
 } from '@pranora/validation';
 import { useLiveData } from '../../hooks/useLiveData';
 import { useSession } from '../../hooks/useSession';
-import { getCurrentCoords } from '../../lib/geolocation';
+import { DHAKA_CENTER } from '../../lib/geolocation';
+import { LocationPicker } from '../map/LocationPicker';
+import { DocumentField } from './DocumentField';
 
 const PROVIDER_TYPES: { id: ProviderType; labelEn: string; labelBn: string }[] = [
   { id: 'vet_clinic', labelEn: 'Veterinary Clinic', labelBn: 'ভেটেরিনারি ক্লিনিক' },
@@ -51,7 +52,6 @@ const SAMPLE_SERVICES: ServiceOption[] = [
 ];
 
 export function ProviderOnboarding() {
-  const router = useRouter();
   const { t, locale, isBangla } = useLocale();
   const { supabase, isLive, needsSignIn } = useSession();
 
@@ -72,8 +72,7 @@ export function ProviderOnboarding() {
   // Step 2: Location
   const [address, setAddress] = useState('');
   const [addressBn, setAddressBn] = useState('');
-  const [latitude, setLatitude] = useState('');
-  const [longitude, setLongitude] = useState('');
+  const [place, setPlace] = useState<{ lat: number; lng: number } | null>(null);
   const [is24h, setIs24h] = useState(false);
   const [hasEmergency, setHasEmergency] = useState(false);
   const [offersHomeVisit, setOffersHomeVisit] = useState(false);
@@ -100,8 +99,7 @@ export function ProviderOnboarding() {
   const [newServicePrice, setNewServicePrice] = useState('');
 
   // Step 5: Documents
-  const [docUrl, setDocUrl] = useState('');
-  const [documents, setDocuments] = useState<string[]>([]);
+  const [files, setFiles] = useState<File[]>([]);
 
   const toggleSpecies = (id: string) => {
     if (speciesTreated.includes(id)) {
@@ -129,24 +127,6 @@ export function ProviderOnboarding() {
     setNewServiceId('');
   };
 
-  const handleUseMyLocation = async () => {
-    const coords = await getCurrentCoords();
-    if (!coords) {
-      setErrorMessage(t('provider:onboarding.locationUnavailable'));
-      return;
-    }
-    setErrorMessage(null);
-    setLatitude(coords.lat.toFixed(6));
-    setLongitude(coords.lng.toFixed(6));
-  };
-
-  const handleAddDoc = () => {
-    if (docUrl.trim()) {
-      setDocuments([...documents, docUrl.trim()]);
-      setDocUrl('');
-    }
-  };
-
   const handleSubmit = async () => {
     setSubmitting(true);
     setErrorMessage(null);
@@ -161,13 +141,14 @@ export function ProviderOnboarding() {
       website: website.trim() || undefined,
       address: address.trim(),
       addressBn: addressBn.trim() || undefined,
-      latitude: parseFloat(latitude),
-      longitude: parseFloat(longitude),
+      // Step 2 does not let anyone past without a pin
+      latitude: place!.lat,
+      longitude: place!.lng,
       is24h,
       hasEmergency,
       offersHomeVisit,
       cancelCutoffHours: Number(cancelCutoffHours) || 2,
-      speciesTreated: speciesTreated as any,
+      speciesTreated: speciesTreated as ProviderOnboardingInput['speciesTreated'],
       hours: hours.map((h) => ({
         weekday: h.weekday,
         openTime: h.openTime,
@@ -175,7 +156,7 @@ export function ProviderOnboarding() {
         isClosed: h.isClosed,
       })),
       services,
-      documents,
+      documents: [],
     };
 
     try {
@@ -184,6 +165,12 @@ export function ProviderOnboarding() {
         return;
       }
       if (isLive) {
+        try {
+          payload.documents = await storeDocuments(supabase, files);
+        } catch {
+          setErrorMessage(t('provider:documents.uploadFailed'));
+          return;
+        }
         await registerProvider(supabase, payload);
       }
       setSubmitted(true);
@@ -199,7 +186,7 @@ export function ProviderOnboarding() {
       <div className="max-w-xl mx-auto py-12 px-4">
         <Card className="p-8 text-center space-y-6">
           <div className="w-16 h-16 bg-app-tinted text-accent rounded-full flex items-center justify-center mx-auto text-3xl font-bold">
-            ✓
+            <Check className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" />
           </div>
           <h2 className="text-2xl font-bold text-content-primary">
             {isBangla ? 'প্রতিষ্ঠান সফলভাবে নিবন্ধিত হয়েছে!' : 'Provider Registered Successfully!'}
@@ -212,9 +199,14 @@ export function ProviderOnboarding() {
           <div className="pt-4 flex justify-center gap-4">
             <Button
               variant="primary"
-              onClick={() => router.push(`/${locale}/provider/bookings`)}
+              // Loads the page anew, so the role that registering just added is known
+              onClick={() =>
+                window.location.assign(
+                  `/${locale}/${type === 'pet_shop' ? 'dashboard/vendor' : 'provider/bookings'}`
+                )
+              }
             >
-              {isBangla ? 'বুকিং ম্যানেজারে যান' : 'Go to Bookings Dashboard'}
+              {t('dash-core:openDashboard')}
             </Button>
           </div>
         </Card>
@@ -223,10 +215,6 @@ export function ProviderOnboarding() {
   }
 
   const stepProgress = step * 20;
-  // Bangladesh lies within these bounds; anything else is a typing mistake.
-  const lat = parseFloat(latitude);
-  const lng = parseFloat(longitude);
-  const hasValidCoords = lat > 20 && lat < 27 && lng > 88 && lng < 93;
 
   return (
     <div className="max-w-3xl mx-auto py-8 px-4 space-y-6">
@@ -237,7 +225,7 @@ export function ProviderOnboarding() {
         </h1>
         <p className="text-sm text-content-secondary">
           {isBangla
-            ? 'প্রানোরা পার্টনার নেটওয়ার্কে যুক্ত হয়ে আপনার রোগী ও অ্যাপয়েন্টমেন্ট পরিচালনা করুন।'
+            ? 'প্রাণোরা পার্টনার নেটওয়ার্কে যুক্ত হয়ে আপনার রোগী ও অ্যাপয়েন্টমেন্ট পরিচালনা করুন।'
             : 'Join the Pranora network to manage patient queues, appointments, and services.'}
         </p>
       </div>
@@ -245,8 +233,8 @@ export function ProviderOnboarding() {
       {/* Progress */}
       <div className="space-y-1.5">
         <div className="flex justify-between text-xs text-content-secondary font-medium">
-          <span>{isBangla ? `ধাপ ${step} এর ৫` : `Step ${step} of 5`}</span>
-          <span>{stepProgress}%</span>
+          <span>{isBangla ? `ধাপ ${formatNumber(step, 'bn')} এর ৫` : `Step ${step} of 5`}</span>
+          <span>{formatNumber(stepProgress, locale)}%</span>
         </div>
         <ProgressBar value={stepProgress} colorScheme="green" />
       </div>
@@ -345,24 +333,15 @@ export function ProviderOnboarding() {
               onChange={(e) => setAddressBn(e.target.value)}
             />
 
-            <div className="grid grid-cols-2 gap-4">
-              <Input
-                label={isBangla ? 'অক্ষাংশ (Latitude)' : 'Latitude (GPS)'}
-                placeholder="23.8103"
-                value={latitude}
-                onChange={(e) => setLatitude(e.target.value)}
-              />
-              <Input
-                label={isBangla ? 'দ্রাঘিমাংশ (Longitude)' : 'Longitude (GPS)'}
-                placeholder="90.4125"
-                value={longitude}
-                onChange={(e) => setLongitude(e.target.value)}
-              />
-            </div>
-
-            <Button type="button" variant="secondary" onClick={handleUseMyLocation}>
-              {t('provider:onboarding.useMyLocation')}
-            </Button>
+            <LocationPicker
+              label={t('provider:onboarding.pinLabel')}
+              value={place}
+              center={DHAKA_CENTER}
+              onChange={(coords) => {
+                setPlace(coords);
+                setErrorMessage(null);
+              }}
+            />
 
             <div className="space-y-3 pt-2">
               <div className="flex items-center gap-3">
@@ -387,7 +366,7 @@ export function ProviderOnboarding() {
                   className="w-4 h-4 text-accent rounded"
                 />
                 <label htmlFor="hasEmergency" className="text-sm text-content-primary">
-                  {isBangla ? 'জরুরি চিকিৎসা সেবা (Emergency Care) প্রস্তুত' : 'Emergency Critical Care Available'}
+                  {isBangla ? 'জরুরি চিকিৎসা সেবা প্রস্তুত' : 'Emergency Critical Care Available'}
                 </label>
               </div>
 
@@ -437,7 +416,7 @@ export function ProviderOnboarding() {
                           : 'border-stroke-subtle text-content-secondary'
                       }`}
                     >
-                      {checked ? '✓ ' : ''}{isBangla ? spec.labelBn : spec.labelEn}
+                      {checked ? <Check className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> : ''}{isBangla ? spec.labelBn : spec.labelEn}
                     </button>
                   );
                 })}
@@ -524,9 +503,9 @@ export function ProviderOnboarding() {
                 <div key={i} className="flex justify-between items-center p-3 bg-app-elevated rounded-lg text-sm">
                   <div>
                     <div className="font-semibold text-content-primary">{svc.serviceName}</div>
-                    <div className="text-xs text-content-secondary">⏱ {svc.durationMinutes} mins</div>
+                    <div className="text-xs text-content-secondary"><Clock className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {formatNumber(svc.durationMinutes, locale)} mins</div>
                   </div>
-                  <div className="font-bold text-accent">৳{svc.price}</div>
+                  <div className="font-bold text-accent">৳{formatNumber(svc.price, locale)}</div>
                 </div>
               ))}
             </div>
@@ -571,30 +550,11 @@ export function ProviderOnboarding() {
               {isBangla ? '৫. ডকুমেন্টস ও যাচাইকরণ' : '5. Verification Documents'}
             </h2>
 
-            <div className="space-y-2">
-              <label htmlFor="provider-onboarding-1" className="text-sm font-medium text-content-primary block">
-                {isBangla ? 'ট্রেড লাইসেন্স বা পেশাগত সার্টিফিকেটের লিংক:' : 'Trade License / BVC Certificate URLs:'}
-              </label>
-              <div className="flex gap-2">
-                <input id="provider-onboarding-1"
-                  type="url"
-                  placeholder="https://example.com/license.pdf"
-                  value={docUrl}
-                  onChange={(e) => setDocUrl(e.target.value)}
-                  className="flex-1 text-sm px-3 py-2 border rounded-md"
-                />
-                <Button variant="secondary" onClick={handleAddDoc}>
-                  {isBangla ? 'যোগ' : 'Add'}
-                </Button>
-              </div>
-              {documents.length > 0 && (
-                <ul className="text-xs text-content-secondary list-disc pl-5 space-y-1">
-                  {documents.map((d, i) => (
-                    <li key={i} className="truncate">{d}</li>
-                  ))}
-                </ul>
-              )}
-            </div>
+            <DocumentField
+              label={t('provider:documents.label')}
+              files={files}
+              onChange={setFiles}
+            />
 
             <div className="bg-app-elevated p-4 rounded-lg space-y-2 text-sm mt-4">
               <div className="flex justify-between">
@@ -611,7 +571,7 @@ export function ProviderOnboarding() {
               </div>
               <div className="flex justify-between">
                 <span className="text-content-secondary">{isBangla ? 'কাট-অফ:' : 'Cut-off:'}</span>
-                <span className="font-medium text-content-primary">{cancelCutoffHours}h</span>
+                <span className="font-medium text-content-primary">{formatNumber(cancelCutoffHours, locale)}h</span>
               </div>
             </div>
           </div>
@@ -622,7 +582,7 @@ export function ProviderOnboarding() {
           {step > 1 ? (
             <Button
               variant="secondary"
-              onClick={() => setStep((s) => (s - 1) as any)}
+              onClick={() => setStep((s) => (s - 1) as typeof step)}
               disabled={submitting}
             >
               {isBangla ? 'পূর্ববর্তী' : 'Back'}
@@ -647,7 +607,7 @@ export function ProviderOnboarding() {
                   setErrorMessage(isBangla ? 'ক্লিনিকের ঠিকানা লিখুন' : 'Please provide clinic address');
                   return;
                 }
-                if (step === 2 && !hasValidCoords) {
+                if (step === 2 && !place) {
                   setErrorMessage(t('provider:onboarding.locationRequired'));
                   return;
                 }
@@ -656,7 +616,7 @@ export function ProviderOnboarding() {
                   return;
                 }
                 setErrorMessage(null);
-                setStep((s) => (s + 1) as any);
+                setStep((s) => (s + 1) as typeof step);
               }}
             >
               {isBangla ? 'পরবর্তী' : 'Next'}

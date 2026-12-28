@@ -92,6 +92,7 @@ server.listen(PORT, '127.0.0.1', () => {
           'SMTP_PASS',
           'RESEND_API_KEY',
           'SMS_API_KEY',
+          'ANTHROPIC_API_KEY',
           'SSLCOMMERZ_STORE_ID',
           'SSLCOMMERZ_STORE_PASSWORD',
         ].map((name) => [name, ''])

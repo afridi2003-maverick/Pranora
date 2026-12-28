@@ -1,12 +1,20 @@
 'use client';
 
 import React, { useState } from 'react';
-import { useRouter } from 'next/navigation';
-import { useLocale } from '@pranora/i18n';
-import { Button, Card, Input, Textarea, ProgressBar } from '@pranora/ui';
-import { registerShelter } from '@pranora/api';
-import type { ShelterOnboardingInput } from '@pranora/validation';
+import { formatNumber, useLocale } from '@pranora/i18n';
+import { Button, Card, Input, Textarea, ProgressBar, Check } from '@pranora/ui';
+import {
+  canRegisterShelter,
+  getMyShelterProfile,
+  registerShelter,
+  storeDocuments,
+  type ShelterProviderRow,
+} from '@pranora/api';
+import { shelterOnboardingSchema } from '@pranora/validation';
+import { LoadGate } from '../../components/LoadGate';
+import { useLiveData } from '../../hooks/useLiveData';
 import { useSession } from '../../hooks/useSession';
+import { DocumentField } from '../provider/DocumentField';
 import { DHAKA_DISTRICT_ID, districtOptions, divisionOfDistrict } from '../../lib/districts';
 
 const ALL_SPECIES = [
@@ -21,11 +29,14 @@ const ALL_SPECIES = [
 ] as const;
 
 export function ShelterOnboarding() {
-  const router = useRouter();
   const { t, locale } = useLocale();
   const isBn = locale === 'bn';
   const { supabase, isLive, needsSignIn } = useSession();
 
+  const [own, , ownState] = useLiveData<ShelterProviderRow | null>(getMyShelterProfile, {
+    empty: null,
+    sample: null,
+  });
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
@@ -42,15 +53,7 @@ export function ShelterOnboarding() {
   const [capacity, setCapacity] = useState<number>(50);
   const [supportedSpecies, setSupportedSpecies] = useState<string[]>(['dog', 'cat']);
   const [emergencyIntake, setEmergencyIntake] = useState(true);
-  const [docUrl, setDocUrl] = useState('');
-  const [documents, setDocuments] = useState<string[]>([]);
-
-  const handleAddDoc = () => {
-    if (docUrl.trim()) {
-      setDocuments([...documents, docUrl.trim()]);
-      setDocUrl('');
-    }
-  };
+  const [files, setFiles] = useState<File[]>([]);
 
   const toggleSpecies = (speciesId: string) => {
     if (supportedSpecies.includes(speciesId)) {
@@ -62,30 +65,63 @@ export function ShelterOnboarding() {
     }
   };
 
+  /** Checks the fields of every step. */
+  const readForm = () =>
+    shelterOnboardingSchema.safeParse({
+      name,
+      nameBn: nameBn.trim() || undefined,
+      phone: phone.trim(),
+      email: email.trim() || undefined,
+      address,
+      addressBn: addressBn.trim() || undefined,
+      divisionId: divisionOfDistrict(districtId),
+      districtId,
+      capacity,
+      supportedSpecies,
+      emergencyIntake,
+      documents: [],
+    });
+
+  const next = () => {
+    const result = readForm();
+    const wrong = new Set(result.success ? [] : result.error.issues.map((issue) => issue.path[0]));
+    let problem: string | null = null;
+    if (step === 1) {
+      if (wrong.has('name')) problem = isBn ? 'শেল্টারের নাম কমপক্ষে ৩ অক্ষরে লিখুন।' : 'Enter a shelter name of at least 3 letters.';
+      else if (wrong.has('phone')) problem = isBn ? 'সঠিক মোবাইল নম্বর লিখুন।' : 'Enter a valid mobile number.';
+      else if (wrong.has('email')) problem = isBn ? 'সঠিক ইমেইল লিখুন।' : 'Enter a valid email address.';
+    } else if (step === 2) {
+      if (wrong.has('address')) problem = isBn ? 'পূর্ণ ঠিকানা লিখুন।' : 'Enter the full address.';
+    } else if (wrong.has('capacity')) {
+      problem = isBn ? 'ধারণক্ষমতা একটি পূর্ণ সংখ্যা হতে হবে।' : 'Capacity must be a whole number above zero.';
+    }
+    setErrorMessage(problem);
+    if (!problem) setStep((s) => (s + 1) as typeof step);
+  };
+
   const handleSubmit = async () => {
     if (needsSignIn) {
       setErrorMessage(t('common:signInNotice.message'));
       return;
     }
+    const result = readForm();
+    if (!result.success) {
+      setErrorMessage(t('common:load.actionFailed'));
+      return;
+    }
     setSubmitting(true);
     setErrorMessage(null);
     try {
-      const payload: ShelterOnboardingInput = {
-        name: name.trim(),
-        nameBn: nameBn.trim() || undefined,
-        phone: phone.trim(),
-        email: email.trim() || undefined,
-        address: address.trim(),
-        addressBn: addressBn.trim() || undefined,
-        divisionId: divisionOfDistrict(districtId),
-        districtId,
-        capacity: Number(capacity) || 50,
-        supportedSpecies: supportedSpecies as any,
-        emergencyIntake,
-        documents,
-      };
-
-      if (isLive) await registerShelter(supabase, payload);
+      if (isLive) {
+        let documents: string[];
+        try {
+          documents = await storeDocuments(supabase, files);
+        } catch {
+          setErrorMessage(t('provider:documents.uploadFailed'));
+          return;
+        }
+        await registerShelter(supabase, { ...result.data, documents });
+      }
       setSubmitted(true);
     } catch {
       setErrorMessage(t('common:load.actionFailed'));
@@ -99,7 +135,7 @@ export function ShelterOnboarding() {
       <div className="max-w-xl mx-auto py-12 px-4">
         <Card className="p-8 text-center space-y-6">
           <div className="w-16 h-16 bg-app-tinted text-accent rounded-full flex items-center justify-center mx-auto text-3xl font-bold">
-            ✓
+            <Check className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" />
           </div>
           <h2 className="text-2xl font-bold text-content-primary">
             {isBn ? 'শেল্টার সফলভাবে নিবন্ধিত হয়েছে!' : 'Shelter Registered Successfully!'}
@@ -112,12 +148,28 @@ export function ShelterOnboarding() {
           <div className="pt-4 flex justify-center gap-4">
             <Button
               variant="primary"
-              onClick={() => router.push(`/${locale}/shelter/dashboard`)}
+              // Loads the page anew, so the role that registering just added is known
+              onClick={() => window.location.assign(`/${locale}/shelter/dashboard`)}
             >
               {isBn ? 'শেল্টার ড্যাশবোর্ডে যান' : 'Go to Shelter Dashboard'}
             </Button>
           </div>
         </Card>
+      </div>
+    );
+  }
+
+  if (ownState.status !== 'ready' || !canRegisterShelter(own)) {
+    return (
+      <div className="max-w-2xl mx-auto py-8 px-4">
+        <LoadGate state={ownState}>
+          <Card className="p-8 text-center space-y-4">
+            <p className="text-content-primary">{t('rescue:shelter.already')}</p>
+            <Button variant="primary" onClick={() => window.location.assign(`/${locale}/shelter/dashboard`)}>
+              {t('rescue:shelter.dashboard')}
+            </Button>
+          </Card>
+        </LoadGate>
       </div>
     );
   }
@@ -132,21 +184,21 @@ export function ShelterOnboarding() {
         </h1>
         <p className="text-content-secondary">
           {isBn
-            ? 'প্রাণী উদ্ধার, জরুরি সেবা ও দত্তক কার্যক্রম পরিচালনার জন্য প্রানোরায় যোগ দিন।'
+            ? 'প্রাণী উদ্ধার, জরুরি সেবা ও দত্তক কার্যক্রম পরিচালনার জন্য প্রাণোরায় যোগ দিন।'
             : 'Join Pranora to manage animal rescues, emergency intakes, and adoption placements.'}
         </p>
       </div>
 
       <div className="space-y-1">
         <div className="flex justify-between text-xs text-content-secondary font-medium">
-          <span>{isBn ? `ধাপ ${step} এর ৪` : `Step ${step} of 4`}</span>
-          <span>{stepProgress}%</span>
+          <span>{isBn ? `ধাপ ${formatNumber(step, 'bn')} এর ৪` : `Step ${step} of 4`}</span>
+          <span>{formatNumber(stepProgress, locale)}%</span>
         </div>
         <ProgressBar value={stepProgress} colorScheme="green" />
       </div>
 
       {errorMessage && (
-        <div className="p-4 bg-danger-soft border border-danger-line rounded-lg text-sm text-danger">
+        <div role="alert" className="p-4 bg-danger-soft border border-danger-line rounded-lg text-sm text-danger">
           {errorMessage}
         </div>
       )}
@@ -262,7 +314,7 @@ export function ShelterOnboarding() {
                       }`}
                     >
                       <span className="w-4 h-4 rounded border flex items-center justify-center text-xs">
-                        {checked ? '✓' : ''}
+                        {checked ? <Check className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> : ''}
                       </span>
                       <span>{isBn ? spec.labelBn : spec.labelEn}</span>
                     </button>
@@ -286,34 +338,11 @@ export function ShelterOnboarding() {
               </label>
             </div>
 
-            <div className="space-y-2">
-              <label htmlFor="shelter-onboarding-2" className="text-sm font-medium text-content-primary block">
-                {isBn
-                  ? 'নিবন্ধন / অনুমোদন ডকুমেন্টস (লিংক)'
-                  : 'Registration / License Document URLs'}
-              </label>
-              <div className="flex gap-2">
-                <input id="shelter-onboarding-2"
-                  type="url"
-                  placeholder="https://example.com/shelter-license.pdf"
-                  value={docUrl}
-                  onChange={(e) => setDocUrl(e.target.value)}
-                  className="flex-1 px-3 py-2 border rounded-md text-sm"
-                />
-                <Button variant="secondary" onClick={handleAddDoc}>
-                  {isBn ? 'যোগ করুন' : 'Add'}
-                </Button>
-              </div>
-              {documents.length > 0 && (
-                <ul className="text-xs text-content-secondary list-disc pl-5 space-y-1">
-                  {documents.map((d, i) => (
-                    <li key={i} className="truncate">
-                      {d}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
+            <DocumentField
+              label={t('provider:documents.shelterLabel')}
+              files={files}
+              onChange={setFiles}
+            />
           </div>
         )}
 
@@ -337,15 +366,15 @@ export function ShelterOnboarding() {
               </div>
               <div className="flex justify-between">
                 <span className="text-content-secondary">{isBn ? 'ধারণক্ষমতা:' : 'Capacity:'}</span>
-                <span className="font-medium text-content-primary">{capacity} animals</span>
+                <span className="font-medium text-content-primary">{formatNumber(capacity, locale)} {locale === 'bn' ? 'টি প্রাণী' : 'animals'}</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-content-secondary">{isBn ? 'প্রাণীসমূহ:' : 'Species:'}</span>
-                <span className="font-medium text-content-primary">{supportedSpecies.join(', ')}</span>
+                <span className="font-medium text-content-primary">{supportedSpecies.map((species) => t(`pets:species.${species}`)).join(', ')}</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-content-secondary">{isBn ? 'জরুরি সেবা:' : '24/7 Emergency:'}</span>
-                <span className="font-medium text-content-primary">{emergencyIntake ? 'Yes' : 'No'}</span>
+                <span className="font-medium text-content-primary">{emergencyIntake ? (isBn ? 'হ্যাঁ' : 'Yes') : (isBn ? 'না' : 'No')}</span>
               </div>
             </div>
           </div>
@@ -355,7 +384,7 @@ export function ShelterOnboarding() {
           {step > 1 ? (
             <Button
               variant="secondary"
-              onClick={() => setStep((s) => (s - 1) as any)}
+              onClick={() => setStep((s) => (s - 1) as typeof step)}
               disabled={submitting}
             >
               {isBn ? 'পূর্ববর্তী' : 'Back'}
@@ -367,18 +396,7 @@ export function ShelterOnboarding() {
           {step < 4 ? (
             <Button
               variant="primary"
-              onClick={() => {
-                if (step === 1 && !name.trim()) {
-                  setErrorMessage(isBn ? 'দয়া করে শেল্টারের নাম লিখুন' : 'Please provide a shelter name');
-                  return;
-                }
-                if (step === 2 && !address.trim()) {
-                  setErrorMessage(isBn ? 'দয়া করে ঠিকানা লিখুন' : 'Please provide an address');
-                  return;
-                }
-                setErrorMessage(null);
-                setStep((s) => (s + 1) as any);
-              }}
+              onClick={next}
             >
               {isBn ? 'পরবর্তী' : 'Next'}
             </Button>
@@ -386,7 +404,7 @@ export function ShelterOnboarding() {
             <Button
               variant="primary"
               onClick={handleSubmit}
-              disabled={submitting || !name.trim() || !address.trim()}
+              disabled={submitting}
             >
               {submitting
                 ? (isBn ? 'জমা হচ্ছে...' : 'Submitting...')

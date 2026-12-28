@@ -96,6 +96,7 @@ export async function GET(req: NextRequest) {
     .from(kind.table)
     .select('*', { count: 'exact' })
     .order('created_at', { ascending: false })
+    .order('id')
     .range(from, to);
 
   // Asking for a page past the end is not an error; it is just empty.

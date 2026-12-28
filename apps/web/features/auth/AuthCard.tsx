@@ -1,7 +1,8 @@
 'use client';
 
 import React from 'react';
-import { AlertCircle, Card } from '@pranora/ui';
+import { AlertCircle, Card, PawPrint } from '@pranora/ui';
+import { HomeLink } from './HomeLink';
 
 interface AuthCardProps {
   title: string;
@@ -17,9 +18,10 @@ export function AuthCard({ title, subtitle, error, notice, children }: AuthCardP
   return (
     <main className="min-h-[calc(100vh-80px)] flex items-center justify-center p-4 py-8 sm:py-12">
       <div className="w-full max-w-md space-y-5">
+        <HomeLink />
         <div className="text-center">
           <span className="text-4xl mb-2 inline-block" aria-hidden="true">
-            🐾
+            <PawPrint className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" />
           </span>
           <h1 className="text-2xl sm:text-3xl font-bold text-accent">{title}</h1>
           <p className="text-sm text-content-secondary mt-1">{subtitle}</p>

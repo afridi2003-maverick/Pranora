@@ -1,8 +1,8 @@
 'use client';
 
 import React, { useState } from 'react';
-import { useLocale, formatCurrency } from '@pranora/i18n';
-import { Button, Card } from '@pranora/ui';
+import { dhakaDay, formatCurrency, formatNumber, useLocale } from '@pranora/i18n';
+import { Button, Modal, House, School } from '@pranora/ui';
 import {
   TrainerProfile,
   TrainingPackage,
@@ -50,8 +50,7 @@ export function BookTrainingModal({
   );
   const [bookingMode, setBookingMode] = useState<TrainingBookingMode>('package');
   const [trainingFormat, setTrainingFormat] = useState<TrainingFormat>('home_visit');
-  const tomorrow = new Date(Date.now() + 86400000).toISOString().split('T')[0]!;
-  const [startDate, setStartDate] = useState<string>(tomorrow);
+  const [startDate, setStartDate] = useState<string>(() => dhakaDay(1));
   const [preferredTime, setPreferredTime] = useState<string>('04:00 PM');
   const [address, setAddress] = useState<string>('');
   const [notes, setNotes] = useState<string>('');
@@ -108,29 +107,15 @@ export function BookTrainingModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 overflow-y-auto">
-      <Card className="w-full max-w-lg bg-app-card rounded-2xl p-6 shadow-2xl max-h-[92vh] overflow-y-auto">
-        <div className="flex items-center justify-between border-b border-stroke-subtle pb-4 mb-5">
-          <div>
-            <h2 className="text-xl font-bold text-content-primary">
-              🎓 {isBangla ? 'পেট ট্রেনিং বুকিং' : 'Book Pet Training'}
-            </h2>
-            <p className="text-xs text-content-secondary mt-0.5">
-              {isBangla ? 'নির্বাচিত ট্রেইনার:' : 'Trainer:'}{' '}
-              <span className="font-semibold text-accent">
-                {isBangla ? trainer.full_name_bn : trainer.full_name_en}
-              </span>
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="text-content-secondary hover:text-content-primary text-xl font-bold px-2"
-            aria-label="Close"
-          >
-            ✕
-          </button>
-        </div>
+    <Modal
+      isOpen
+      onClose={onClose}
+      title={isBangla ? 'পেট ট্রেনিং বুকিং' : 'Book Pet Training'}
+      description={`${isBangla ? 'নির্বাচিত ট্রেইনার:' : 'Trainer:'} ${
+        isBangla ? trainer.full_name_bn : trainer.full_name_en
+      }`}
+    >
+      <div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           {/* Package Type */}
@@ -145,7 +130,7 @@ export function BookTrainingModal({
             >
               {packages.map((p) => (
                 <option key={p.slug} value={p.slug}>
-                  {isBangla ? p.title_bn : p.title_en} ({p.sessions_count}{' '}
+                  {isBangla ? p.title_bn : p.title_en} ({formatNumber(p.sessions_count, isBangla ? 'bn' : 'en')}{' '}
                   {isBangla ? 'সেশন' : 'sessions'})
                 </option>
               ))}
@@ -203,7 +188,7 @@ export function BookTrainingModal({
                       : 'border-stroke-subtle text-content-secondary hover:bg-app-elevated'
                   }`}
                 >
-                  🏡 {isBangla ? 'বাসায়' : 'Home Visit'}
+                  <House className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {isBangla ? 'বাসায়' : 'Home Visit'}
                 </button>
                 <button
                   type="button"
@@ -214,7 +199,7 @@ export function BookTrainingModal({
                       : 'border-stroke-subtle text-content-secondary hover:bg-app-elevated'
                   }`}
                 >
-                  🏫 {isBangla ? 'সেন্টারে' : 'Center'}
+                  <School className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {isBangla ? 'সেন্টারে' : 'Center'}
                 </button>
               </div>
             </div>
@@ -229,7 +214,7 @@ export function BookTrainingModal({
               <input id="book-training-modal-2"
                 type="date"
                 value={startDate}
-                min={tomorrow}
+                min={dhakaDay(1)}
                 onChange={(e) => setStartDate(e.target.value)}
                 required
                 className="w-full rounded-xl border border-stroke-subtle px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-stroke-focus"
@@ -343,7 +328,7 @@ export function BookTrainingModal({
             </div>
           </div>
         </form>
-      </Card>
-    </div>
+      </div>
+    </Modal>
   );
 }

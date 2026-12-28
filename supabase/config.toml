@@ -51,7 +51,7 @@ allowed_mime_types = ["image/png", "image/jpeg", "image/webp", "application/pdf"
 
 [storage.buckets.documents]
 public = false
-file_size_limit = "25MiB"
+file_size_limit = "5MiB"
 allowed_mime_types = ["image/png", "image/jpeg", "image/webp", "application/pdf"]
 
 [storage.buckets.adoption-media]
@@ -90,14 +90,14 @@ enable_signup = true
 double_confirm_changes = true
 enable_confirmations = false
 
-# Production Gmail SMTP settings for pranora160@gmail.com (enable once SMTP_PASS is set):
+# Production Gmail SMTP settings (enable once SMTP_USER and SMTP_PASS are set):
 # [auth.email.smtp]
 # enabled = true
 # host = "smtp.gmail.com"
 # port = 465
-# user = "pranora160@gmail.com"
+# user = "env(SMTP_USER)"
 # pass = "env(SMTP_PASS)"
-# admin_email = "pranora160@gmail.com"
+# admin_email = "env(SMTP_USER)"
 # sender_name = "Pranora"
 
 [auth.sms]
@@ -108,6 +108,14 @@ template = "Your Pranora verification code is {{ .Code }}"
 # Supabase Auth calls this without a JWT. The function checks the signature or key itself.
 [functions.send-sms]
 verify_jwt = false
+
+# The database calls this with its own secret, which the function checks.
+[functions.send-push]
+verify_jwt = false
+
+# Supabase checks the key's signature before the function reads its role. Keep this on.
+[functions.send-reminders]
+verify_jwt = true
 
 [edge_runtime]
 enabled = true

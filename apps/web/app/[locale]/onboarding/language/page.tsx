@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useLocale } from '@pranora/i18n';
-import { Button, Card } from '@pranora/ui';
+import { Button, Card, Globe } from '@pranora/ui';
 import type { Locale } from '@pranora/types';
 
 export default function LanguageOnboardingPage() {
@@ -26,7 +26,7 @@ export default function LanguageOnboardingPage() {
         <div className="w-full max-w-lg">
           {/* Header */}
           <div className="text-center mb-8">
-            <span className="text-4xl mb-3 inline-block">🌐</span>
+            <span className="text-4xl mb-3 inline-block"><Globe className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span>
             <h1 className="text-2xl sm:text-3xl font-bold font-bangla text-accent">
               {isBangla ? 'ভাষা বেছে নিন' : 'Choose Your Language'}
             </h1>
@@ -38,71 +38,79 @@ export default function LanguageOnboardingPage() {
           </div>
 
           <Card className="p-6 sm:p-8 bg-app-card shadow-md rounded-2xl border border-stroke-subtle">
-            <div className="space-y-4 mb-8">
+            <div
+              role="group"
+              aria-label={isBangla ? 'ভাষা বেছে নিন' : 'Choose Your Language'}
+              className="space-y-4 mb-8"
+            >
               {/* Option 1: Bangla (Default) */}
-              <div
+              <button
+                type="button"
+                aria-pressed={selectedLocale === 'bn'}
                 onClick={() => handleSelect('bn')}
-                className={`p-5 rounded-2xl border-2 cursor-pointer transition-all flex items-center justify-between ${
+                className={`w-full text-left p-5 rounded-2xl border-2 cursor-pointer transition-all flex items-center justify-between ${
                   selectedLocale === 'bn'
                     ? 'border-stroke-active bg-app-tinted shadow-sm'
                     : 'border-stroke-subtle hover:border-stroke-medium bg-app-card'
                 }`}
               >
-                <div className="flex items-center gap-4">
-                  <div className="w-12 h-12 rounded-full bg-app-tinted flex items-center justify-center text-xl font-bold text-accent">
+                <span className="flex items-center gap-4">
+                  <span className="w-12 h-12 rounded-full bg-app-tinted flex items-center justify-center text-xl font-bold text-accent">
                     বাং
-                  </div>
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <h3 className="text-lg font-bold text-content-primary font-bangla">
+                  </span>
+                  <span className="block">
+                    <span className="flex items-center gap-2">
+                      <span className="text-lg font-bold text-content-primary font-bangla">
                         বাংলা
-                      </h3>
-                      <span className="text-xs bg-green-600 text-white px-2 py-0.5 rounded-full font-bangla">
-                        ডিফল্ট
                       </span>
-                    </div>
-                    <p className="text-xs text-content-secondary mt-0.5 font-bangla">
+                      <span className="text-xs bg-green-600 text-white px-2 py-0.5 rounded-full font-bangla">
+                        {isBangla ? 'ডিফল্ট' : 'Default'}
+                      </span>
+                    </span>
+                    <span className="block text-xs text-content-secondary mt-0.5 font-bangla">
                       আপনার পোষা প্রাণীর সম্পূর্ণ সেবা বাংলায়
-                    </p>
-                  </div>
-                </div>
+                    </span>
+                  </span>
+                </span>
 
-                <div className="w-6 h-6 rounded-full border-2 flex items-center justify-center transition-colors border-stroke-active">
+                <span className="w-6 h-6 rounded-full border-2 flex items-center justify-center transition-colors border-stroke-active">
                   {selectedLocale === 'bn' && (
-                    <div className="w-3.5 h-3.5 rounded-full bg-green-600" />
+                    <span className="block w-3.5 h-3.5 rounded-full bg-green-600" />
                   )}
-                </div>
-              </div>
+                </span>
+              </button>
 
               {/* Option 2: English */}
-              <div
+              <button
+                type="button"
+                aria-pressed={selectedLocale === 'en'}
                 onClick={() => handleSelect('en')}
-                className={`p-5 rounded-2xl border-2 cursor-pointer transition-all flex items-center justify-between ${
+                className={`w-full text-left p-5 rounded-2xl border-2 cursor-pointer transition-all flex items-center justify-between ${
                   selectedLocale === 'en'
                     ? 'border-stroke-active bg-app-tinted shadow-sm'
                     : 'border-stroke-subtle hover:border-stroke-medium bg-app-card'
                 }`}
               >
-                <div className="flex items-center gap-4">
-                  <div className="w-12 h-12 rounded-full bg-app-elevated flex items-center justify-center text-xl font-bold text-content-primary">
+                <span className="flex items-center gap-4">
+                  <span className="w-12 h-12 rounded-full bg-app-elevated flex items-center justify-center text-xl font-bold text-content-primary">
                     EN
-                  </div>
-                  <div>
-                    <h3 className="text-lg font-bold text-content-primary">
+                  </span>
+                  <span className="block">
+                    <span className="block text-lg font-bold text-content-primary">
                       English
-                    </h3>
-                    <p className="text-xs text-content-secondary mt-0.5">
+                    </span>
+                    <span className="block text-xs text-content-secondary mt-0.5">
                       Complete pet care services in English
-                    </p>
-                  </div>
-                </div>
+                    </span>
+                  </span>
+                </span>
 
-                <div className="w-6 h-6 rounded-full border-2 flex items-center justify-center transition-colors border-stroke-active">
+                <span className="w-6 h-6 rounded-full border-2 flex items-center justify-center transition-colors border-stroke-active">
                   {selectedLocale === 'en' && (
-                    <div className="w-3.5 h-3.5 rounded-full bg-green-600" />
+                    <span className="block w-3.5 h-3.5 rounded-full bg-green-600" />
                   )}
-                </div>
-              </div>
+                </span>
+              </button>
             </div>
 
             {/* Continue Button */}

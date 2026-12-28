@@ -10,15 +10,24 @@ import {
   SafeAreaView,
 } from '../../features/theme/primitives';
 import { useRouter } from 'expo-router';
-import { useLocale } from '@pranora/i18n';
+import { dhakaDay, useLocale } from '@pranora/i18n';
 import {
   getHomeVisitClinics,
   submitHomeVisitRequest,
   type HomeVisitProviderOption,
   type HomeVisitBookingResult,
 } from '@pranora/api';
+import { DemoOnly } from '../../components/DemoOnly';
 
 export default function MobileHomeVisitScreen() {
+  return (
+    <DemoOnly liveHref="/services/home_vet_visit/providers">
+      <MobileHomeVisitScreenDemo />
+    </DemoOnly>
+  );
+}
+
+function MobileHomeVisitScreenDemo() {
   const router = useRouter();
   const { isBangla } = useLocale();
 
@@ -31,11 +40,7 @@ export default function MobileHomeVisitScreen() {
 
   const [petName, setPetName] = useState('');
   const [petSpecies, setPetSpecies] = useState<'dog' | 'cat' | 'bird' | 'rabbit' | 'livestock'>('dog');
-  const [visitDate] = useState<string>(() => {
-    const tomorrow = new Date();
-    tomorrow.setDate(tomorrow.getDate() + 1);
-    return tomorrow.toISOString().split('T')[0]!;
-  });
+  const [visitDate] = useState<string>(() => dhakaDay(1));
   const [timeSlot, setTimeSlot] = useState<'morning' | 'afternoon' | 'evening'>('morning');
   const [symptoms, setSymptoms] = useState('');
   const [phone, setPhone] = useState('+880 1711223344');

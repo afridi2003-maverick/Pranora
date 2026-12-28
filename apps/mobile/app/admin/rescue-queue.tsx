@@ -14,8 +14,10 @@ import {
   SafeAreaView,
   ScrollView,
 } from '../../features/theme/primitives';
-import { useLocale } from '@pranora/i18n';
-import type { UrgentRescueReportItem } from '@pranora/api';
+import { formatNumber, useLocale } from '@pranora/i18n';
+import { listUrgentRescueReports, reviewRescueReport, type UrgentRescueReportItem } from '@pranora/api';
+import { LoadGate } from '../../components/LoadGate';
+import { useLiveData } from '../../hooks/useLiveData';
 import type { UrgencyLevel, AnimalReportKind, SpeciesType } from '@pranora/types';
 
 const MOCK_RESCUE_REPORTS: UrgentRescueReportItem[] = [
@@ -83,11 +85,22 @@ const URGENCY_CONFIG: Record<UrgencyLevel, { bn: string; en: string; color: stri
   low: { bn: 'স্বাভাবিক', en: 'Low', color: '#6B7280', bg: '#F3F4F6' },
 };
 
+const URGENCY_ORDER: UrgencyLevel[] = ['critical', 'high', 'medium', 'low'];
+
 export default function AdminRescueQueueScreen() {
   const { locale } = useLocale();
   const isBn = locale === 'bn';
 
-  const [reports, setReports] = useState<UrgentRescueReportItem[]>(MOCK_RESCUE_REPORTS);
+  // Only reports nobody has decided on yet; a reviewed one can not be reviewed again
+  const [reports, state] = useLiveData<UrgentRescueReportItem[]>(
+    async (client) => {
+      const found = await listUrgentRescueReports(client, { status: 'submitted' });
+      return found.sort((a, b) => URGENCY_ORDER.indexOf(a.urgency) - URGENCY_ORDER.indexOf(b.urgency));
+    },
+    { empty: [], sample: MOCK_RESCUE_REPORTS }
+  );
+  const [busy, setBusy] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
   const [urgencyFilter, setUrgencyFilter] = useState<UrgencyLevel | 'all'>('all');
   const [selectedReport, setSelectedReport] = useState<{ report: UrgentRescueReportItem; accept: boolean } | null>(null);
 
@@ -97,10 +110,21 @@ export default function AdminRescueQueueScreen() {
     ? reports
     : reports.filter((r) => r.urgency === urgencyFilter);
 
-  function handleAction(_accept: boolean) {
-    if (!selectedReport) return;
-    setReports((prev) => prev.filter((r) => r.id !== selectedReport.report.id));
+  const closeDialog = () => {
     setSelectedReport(null);
+    setActionError(null);
+  };
+
+  async function handleAction() {
+    if (!selectedReport) return;
+    const { report, accept } = selectedReport;
+    setBusy(true);
+    const { error } = await state.save(async (client) => {
+      await reviewRescueReport(client, { reportId: report.id, accept });
+    });
+    setBusy(false);
+    if (error) setActionError(error);
+    else closeDialog();
   }
 
   return (
@@ -113,7 +137,7 @@ export default function AdminRescueQueueScreen() {
           </Text>
           {criticalCount > 0 && (
             <View style={styles.criticalBadge}>
-              <Text style={styles.criticalBadgeText}>{criticalCount} Critical</Text>
+              <Text style={styles.criticalBadgeText}>{formatNumber(criticalCount, locale)} {isBn ? 'জীবনঝুঁকি' : 'critical'}</Text>
             </View>
           )}
         </View>
@@ -147,8 +171,16 @@ export default function AdminRescueQueueScreen() {
       </ScrollView>
 
       {/* Report List */}
+      <LoadGate state={state}>
       <FlatList
         data={filteredReports}
+        refreshing={state.refreshing}
+        onRefresh={state.refresh}
+        ListEmptyComponent={
+          <Text style={styles.modalDesc}>
+            {isBn ? 'কোনো অপেক্ষমাণ জরুরি রিপোর্ট নেই' : 'No urgent reports are waiting'}
+          </Text>
+        }
         keyExtractor={(item) => item.id}
         contentContainerStyle={styles.list}
         renderItem={({ item }) => {
@@ -184,10 +216,10 @@ export default function AdminRescueQueueScreen() {
                   </Text>
 
                   <Text style={styles.metaText}>
-                    📍 {item.area_text ?? 'Dhaka'}
+                    📍 {item.area_text ?? '—'}
                   </Text>
                   <Text style={styles.metaText}>
-                    👤 {item.reporter_name ?? 'Anonymous'} {item.contact_phone ? `(${item.contact_phone})` : ''}
+                    👤 {item.reporter_name ?? '—'} {item.contact_phone ? `(${item.contact_phone})` : ''}
                   </Text>
                 </View>
               </View>
@@ -210,10 +242,11 @@ export default function AdminRescueQueueScreen() {
           );
         }}
       />
+      </LoadGate>
 
       {/* Confirmation Modal */}
       {selectedReport && (
-        <Modal visible={true} transparent animationType="slide">
+        <Modal visible={true} transparent animationType="slide" onRequestClose={closeDialog}>
           <View style={styles.modalOverlay}>
             <View style={styles.modalContent}>
               <Text style={styles.modalTitle}>
@@ -231,16 +264,20 @@ export default function AdminRescueQueueScreen() {
                   : 'Are you sure you want to dismiss this report?'}
               </Text>
 
+              {actionError && <Text style={[styles.modalDesc, { color: '#DC2626' }]}>{actionError}</Text>}
+
               <View style={styles.modalActions}>
                 <TouchableOpacity
                   style={styles.cancelBtn}
-                  onPress={() => setSelectedReport(null)}
+                  disabled={busy}
+                  onPress={closeDialog}
                 >
                   <Text style={styles.cancelBtnText}>{isBn ? 'ফিরে যান' : 'Back'}</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
                   style={[styles.confirmBtn, selectedReport.accept ? styles.approveBtn : styles.rejectBtn]}
-                  onPress={() => handleAction(selectedReport.accept)}
+                  disabled={busy}
+                  onPress={() => void handleAction()}
                 >
                   <Text style={styles.actionBtnText}>{isBn ? 'নিশ্চিত করুন' : 'Confirm'}</Text>
                 </TouchableOpacity>

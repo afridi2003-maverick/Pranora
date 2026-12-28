@@ -18,9 +18,10 @@ select has_function('public', 'find_potential_duplicate_reports',
   array['uuid', 'integer'],
   'function public.find_potential_duplicate_reports exists');
 
-select has_function('public', 'find_potential_duplicate_reports',
-  array['uuid'],
-  'function public.find_potential_duplicate_reports with default radius exists');
+select is(
+  (select pronargdefaults::int from pg_proc where oid = 'public.find_potential_duplicate_reports(uuid, integer)'::regprocedure),
+  1,
+  'find_potential_duplicate_reports can be called without a radius');
 
 select has_function('public', 'merge_animal_reports',
   array['uuid', 'uuid'],

@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { useLocale } from '@pranora/i18n';
-import { Card, Button } from '@pranora/ui';
+import { Card, Button, Check, Handshake, MapPin, PawPrint, ShieldCheck } from '@pranora/ui';
 import type { AdoptionListingRow, CreateApplicationPayload } from '@pranora/api';
 import type { HomeType } from '@pranora/types';
 import { DISTRICT_MAP } from '../../lib/districts';
@@ -17,11 +17,11 @@ interface AdoptionApplicationFormProps {
 }
 
 const HOME_TYPES: { id: HomeType; bn: string; en: string }[] = [
-  { id: 'own_flat', bn: 'নিজের ফ্ল্যাট (Own Flat)', en: 'Own Flat' },
-  { id: 'rented_flat', bn: 'ভাড়া ফ্ল্যাট (Rented Flat)', en: 'Rented Flat' },
-  { id: 'own_house', bn: 'নিজের বাড়ি (Own House)', en: 'Own House' },
-  { id: 'rented_house', bn: 'ভাড়া বাড়ি (Rented House)', en: 'Rented House' },
-  { id: 'other', bn: 'অন্যান্য (Other)', en: 'Other' },
+  { id: 'own_flat', bn: 'নিজের ফ্ল্যাট', en: 'Own Flat' },
+  { id: 'rented_flat', bn: 'ভাড়া ফ্ল্যাট', en: 'Rented Flat' },
+  { id: 'own_house', bn: 'নিজের বাড়ি', en: 'Own House' },
+  { id: 'rented_house', bn: 'ভাড়া বাড়ি', en: 'Rented House' },
+  { id: 'other', bn: 'অন্যান্য', en: 'Other' },
 ];
 
 export function AdoptionApplicationForm({
@@ -31,7 +31,7 @@ export function AdoptionApplicationForm({
   onCancel,
   onSuccess,
 }: AdoptionApplicationFormProps) {
-  const { isBangla } = useLocale();
+  const { t, isBangla } = useLocale();
 
   const [homeType, setHomeType] = useState<HomeType>('own_flat');
   const [hasOtherPets, setHasOtherPets] = useState(false);
@@ -99,7 +99,7 @@ export function AdoptionApplicationForm({
     return (
       <Card className="p-8 text-center max-w-lg mx-auto bg-app-card border-stroke-subtle shadow-md space-y-4">
         <div className="w-16 h-16 bg-app-tinted text-accent rounded-full flex items-center justify-center text-3xl mx-auto">
-          ✓
+          <Check className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" />
         </div>
         <h2 className="text-xl font-bold text-content-primary">
           {isBangla ? 'আবেদন সফলভাবে জমা হয়েছে!' : 'Application Submitted Successfully!'}
@@ -111,7 +111,7 @@ export function AdoptionApplicationForm({
         </p>
 
         <div className="p-3 bg-app-elevated rounded-xl text-xs text-content-secondary">
-          🤝 {isBangla ? '১০০% মানবিক পর্যালোচনা — কোনো এআই সিদ্ধান্ত নয়।' : '100% Human decision — never automated by AI.'}
+          <Handshake className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {isBangla ? '১০০% মানবিক পর্যালোচনা — কোনো এআই সিদ্ধান্ত নয়।' : '100% Human decision — never automated by AI.'}
         </div>
 
         <div className="pt-4 flex justify-center gap-3">
@@ -137,18 +137,18 @@ export function AdoptionApplicationForm({
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2">
             <span className="text-xs px-2 py-0.5 rounded-full font-semibold uppercase bg-app-tinted text-accent">
-              {listing.species}
+              {t(`pets:species.${listing.species}`)}
             </span>
             <span className="text-xs text-content-secondary">
-              📍 {district}
+              <MapPin className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {district}
             </span>
           </div>
           <h3 className="text-base font-bold text-content-primary truncate mt-1">
             {title}
           </h3>
           <p className="text-xs text-content-secondary mt-0.5">
-            {formatAge(listing.age_months, isBangla)} · {listing.gender}
-            {listing.is_vaccinated && ' · 💉 ' + (isBangla ? 'ভ্যাকসিনেটেড' : 'Vaccinated')}
+            {formatAge(listing.age_months, isBangla)} · {t(`pets:gender.${listing.gender}`)}
+            {listing.is_vaccinated && ' · ' + (isBangla ? 'ভ্যাকসিনেটেড' : 'Vaccinated')}
           </p>
         </div>
       </Card>
@@ -208,7 +208,7 @@ export function AdoptionApplicationForm({
               className="w-4 h-4 text-accent rounded"
             />
             <span>
-              🐾 {isBangla
+              <PawPrint className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {isBangla
                 ? 'বাসায় বর্তমানে অন্য কোনো পোষা প্রাণী আছে'
                 : 'I currently have other pets in my household'}
             </span>
@@ -258,7 +258,7 @@ export function AdoptionApplicationForm({
 
         {/* Human Decision Guarantee Banner */}
         <div className="p-3 bg-warning-soft rounded-xl border border-warning-line text-xs text-warning flex items-start gap-2">
-          <span className="text-lg">🛡️</span>
+          <span className="text-lg"><ShieldCheck className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span>
           <div>
             <p className="font-semibold">
               {isBangla ? '১০০% মানবিক পর্যালোচনা নিশ্চিতকরণ' : '100% Human Review Guarantee'}

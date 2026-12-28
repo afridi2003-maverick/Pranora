@@ -19,8 +19,9 @@ import { EmptyState, FilterTabs, PageHeading } from '../../components/dashboard'
 import { LoadGate } from '../../components/LoadGate';
 import { useToast } from '../../components/ToastProvider';
 import { toDhakaDate } from '../../lib/booking';
+import { readBusinessChoice } from '../../lib/businessChoice';
 import { demoWork } from '../../lib/demoWork';
-import { dayProblem } from '../../lib/scheduleRules';
+import { dayProblem } from '@pranora/api';
 import { CheckField } from './CheckField';
 import { NoClinicNotice } from './NoClinicNotice';
 import { SelectField } from './SelectField';
@@ -56,7 +57,7 @@ export function VetScheduleManager() {
   const [tab, setTab] = useState<'weekly' | 'holidays'>('weekly');
   const [{ locationId, vetId, rules, exceptions }, setData, loadState] = useLiveData<ScheduleData>(
     async (client) => {
-      const clinic = await getMyClinic(client);
+      const clinic = await getMyClinic(client, readBusinessChoice('clinic'));
       const employed = clinic ? null : await getDoctorWorkplace(client, user!.id);
       const locationId = clinic?.location.id ?? employed?.locationId;
       if (!locationId) return { locationId: null, rules: [], exceptions: [] };
@@ -257,7 +258,7 @@ export function VetScheduleManager() {
                         <Card className="p-4 border-stroke-subtle flex flex-wrap items-center justify-between gap-3">
                           <div className="min-w-0">
                             <p className="text-base font-semibold text-content-primary">
-                              {formatDate(`${day.date}T00:00:00`, locale)}
+                              {formatDate(day.date, locale)}
                             </p>
                             <p className="text-sm text-content-secondary break-words">
                               {day.note || t('dash-work:doctor.schedule.noReason')}

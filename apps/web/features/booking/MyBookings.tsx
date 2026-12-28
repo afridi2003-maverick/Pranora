@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { formatCurrency, formatDuration, formatNumber, useLocale } from '@pranora/i18n';
 import { AlertTriangle, Button, Card, Chip, Clock, Modal } from '@pranora/ui';
 import {
+  bookingErrorKey,
   canJoinVisitCall,
   listUserBookings,
   cancelBooking,
@@ -22,7 +23,7 @@ import { useLiveData } from '../../hooks/useLiveData';
 import { useNow } from '../../hooks/useNow';
 import { LoadGate } from '../../components/LoadGate';
 import { EmptyState, FilterTabs, PageHeading } from '../../components/dashboard';
-import { bookingErrorKey, formatDateTime, formatTime, toDhakaDate } from '../../lib/booking';
+import { formatDateTime, formatTime, toDhakaDate } from '../../lib/booking';
 
 const STATUS_TYPE_MAP: Record<string, 'pending' | 'confirmed' | 'completed' | 'emergency' | 'neutral'> = {
   pending: 'pending',
@@ -422,6 +423,13 @@ export function MyBookings() {
                   )}
 
                   <div className="flex flex-wrap items-center gap-2 self-end sm:self-auto">
+                    <Link
+                      href={`/${locale}/bookings/reminders?booking=${booking.id}`}
+                      className="inline-flex min-h-[48px] items-center px-2 text-sm font-semibold text-accent underline"
+                    >
+                      {t('booking:bookingReminders.open')}
+                      <span className="sr-only">: {booking.code}</span>
+                    </Link>
                     {canPayOnline && booking.paymentStatus !== 'paid' && !!booking.price && (
                       <Button
                         variant="primary"

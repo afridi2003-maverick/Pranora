@@ -2,8 +2,8 @@
 
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { useLocale } from '@pranora/i18n';
-import { Card, Button } from '@pranora/ui';
+import { dhakaDay, formatNumber, useLocale } from '@pranora/i18n';
+import { Card, Button, Hotel, Bed, Check, Calendar, PawPrint, CreditCard } from '@pranora/ui';
 import {
   BOARDING_ROOM_TYPES,
   calculateBoardingCost,
@@ -27,7 +27,7 @@ function BoardingPageDemo() {
   const { t, isBangla, locale } = useLocale();
 
   // State
-  const [hostels, setHostels] = useState<any[]>([]);
+  const [hostels, setHostels] = useState<Awaited<ReturnType<typeof getBoardingHostels>>>([]);
   const [, setLoadingHostels] = useState(true);
   const [selectedClinicId, setSelectedClinicId] = useState<string>('');
 
@@ -36,16 +36,8 @@ function BoardingPageDemo() {
   const [petName, setPetName] = useState<string>('');
   const [petSpecies] = useState<'dog' | 'cat' | 'rabbit' | 'other'>('dog');
 
-  const [checkInDate, setCheckInDate] = useState<string>(() => {
-    const d = new Date();
-    d.setDate(d.getDate() + 1);
-    return d.toISOString().split('T')[0]!;
-  });
-  const [checkOutDate, setCheckOutDate] = useState<string>(() => {
-    const d = new Date();
-    d.setDate(d.getDate() + 4); // 3 nights
-    return d.toISOString().split('T')[0]!;
-  });
+  const [checkInDate, setCheckInDate] = useState<string>(() => dhakaDay(1));
+  const [checkOutDate, setCheckOutDate] = useState<string>(() => dhakaDay(4));
 
   const [vaccinationUpToDate, setVaccinationUpToDate] = useState<boolean>(true);
   const [dietaryInstructions, setDietaryInstructions] = useState<string>('');
@@ -120,7 +112,7 @@ function BoardingPageDemo() {
         paymentMethod,
       });
       setSubmittedBooking(res);
-    } catch (err: any) {
+    } catch (err) {
       console.error('Request failed', err);
       setErrorMsg(t('common:load.actionFailed'));
     } finally {
@@ -133,7 +125,7 @@ function BoardingPageDemo() {
       <div className="max-w-2xl mx-auto px-4 py-8">
         <Card className="p-8 text-center bg-app-card border border-warning-line shadow-md">
           <div className="w-16 h-16 bg-warning-soft text-warning rounded-full flex items-center justify-center mx-auto mb-4 text-3xl font-bold">
-            🏨
+            <Hotel className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" />
           </div>
           <h2 className="text-2xl font-bold text-content-primary mb-2">
             {isBangla ? 'বোর্ডিং বুকিং সংরক্ষিত হয়েছে!' : 'Boarding Reservation Confirmed!'}
@@ -156,7 +148,7 @@ function BoardingPageDemo() {
             <div className="flex justify-between border-b pb-2 border-stroke-subtle">
               <span className="text-content-secondary">{isBangla ? 'তারিখ পরিসীমা:' : 'Date Range:'}</span>
               <span className="font-semibold text-content-primary">
-                {submittedBooking.checkInDate} → {submittedBooking.checkOutDate} ({submittedBooking.nights} {isBangla ? 'রাত' : 'nights'})
+                {submittedBooking.checkInDate} → {submittedBooking.checkOutDate} ({formatNumber(submittedBooking.nights, locale)} {isBangla ? 'রাত' : 'nights'})
               </span>
             </div>
             <div className="flex justify-between border-b pb-2 border-stroke-subtle">
@@ -165,7 +157,7 @@ function BoardingPageDemo() {
             </div>
             <div className="flex justify-between pt-2 text-base font-bold">
               <span className="text-content-primary">{isBangla ? 'মোট প্রদেয় বিল:' : 'Total Bill:'}</span>
-              <span className="text-warning">৳ {submittedBooking.totalAmount}</span>
+              <span className="text-warning">৳ {formatNumber(submittedBooking.totalAmount, locale)}</span>
             </div>
           </div>
 
@@ -193,7 +185,7 @@ function BoardingPageDemo() {
       {/* Header */}
       <div className="mb-6">
         <div className="flex items-center gap-2 mb-2">
-          <span className="text-3xl">🏨</span>
+          <span className="text-3xl"><Hotel className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span>
           <h1 className="text-2xl sm:text-3xl font-bold text-content-primary">
             {isBangla ? 'পোষা প্রাণীর বোর্ডিং ও ডে-কেয়ার' : 'Pet Boarding & Hostel Reservation'}
           </h1>
@@ -215,7 +207,7 @@ function BoardingPageDemo() {
         {/* Step 1: Room Selection */}
         <Card className="p-5 border border-stroke-subtle shadow-sm">
           <h2 className="text-lg font-bold text-content-primary mb-3 flex items-center gap-2">
-            <span>🛏️</span> {isBangla ? '১. রুমের ধরন নির্বাচন' : '1. Select Room Tier'}
+            <span><Bed className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span> {isBangla ? '১. রুমের ধরন নির্বাচন' : '1. Select Room Tier'}
           </h2>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -237,7 +229,7 @@ function BoardingPageDemo() {
                     </h3>
                   </div>
                   <div className="font-bold text-warning text-sm mb-2">
-                    ৳ {room.nightlyRate} <span className="text-xs text-content-secondary font-normal">{isBangla ? '/ প্রতি রাত' : '/ night'}</span>
+                    ৳ {formatNumber(room.nightlyRate, locale)} <span className="text-xs text-content-secondary font-normal">{isBangla ? '/ প্রতি রাত' : '/ night'}</span>
                   </div>
                   <p className="text-xs text-content-secondary mb-3">
                     {isBangla ? room.descriptionBn : room.descriptionEn}
@@ -246,7 +238,7 @@ function BoardingPageDemo() {
                   <div className="space-y-1 pt-2 border-t border-stroke-subtle text-xs text-content-secondary">
                     {(isBangla ? room.featuresBn : room.featuresEn).map((f, i) => (
                       <div key={i} className="flex items-center gap-1.5">
-                        <span className="text-warning font-bold">✓</span>
+                        <span className="text-warning font-bold"><Check className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span>
                         <span>{f}</span>
                       </div>
                     ))}
@@ -260,7 +252,7 @@ function BoardingPageDemo() {
         {/* Step 2: Date Range */}
         <Card className="p-5 border border-stroke-subtle shadow-sm">
           <h2 className="text-lg font-bold text-content-primary mb-3 flex items-center gap-2">
-            <span>📅</span> {isBangla ? '২. থাকার সময়সীমা (তারিখ পরিসীমা)' : '2. Boarding Date Range'}
+            <span><Calendar className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span> {isBangla ? '২. থাকার সময়সীমা (তারিখ পরিসীমা)' : '2. Boarding Date Range'}
           </h2>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-3">
@@ -294,7 +286,7 @@ function BoardingPageDemo() {
           <div className="bg-app-elevated p-3 rounded-lg text-xs font-semibold text-content-primary flex items-center justify-between">
             <span>{isBangla ? 'মোট অবস্থানের মেয়াদ:' : 'Total Duration:'}</span>
             <span className="text-warning text-sm font-bold">
-              {cost.nights} {isBangla ? 'রাত' : 'Nights'}
+              {formatNumber(cost.nights, locale)} {isBangla ? 'রাত' : 'Nights'}
             </span>
           </div>
         </Card>
@@ -302,7 +294,7 @@ function BoardingPageDemo() {
         {/* Step 3: Pet Info & Vaccination Guarantee */}
         <Card className="p-5 border border-stroke-subtle shadow-sm">
           <h2 className="text-lg font-bold text-content-primary mb-3 flex items-center gap-2">
-            <span>🐾</span> {isBangla ? '৩. প্রাণীর তথ্য ও স্বাস্থ্য সুরক্ষা' : '3. Pet Info & Health Security'}
+            <span><PawPrint className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span> {isBangla ? '৩. প্রাণীর তথ্য ও স্বাস্থ্য সুরক্ষা' : '3. Pet Info & Health Security'}
           </h2>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
@@ -317,7 +309,7 @@ function BoardingPageDemo() {
               >
                 {hostels.map((h) => (
                   <option key={h.clinicId} value={h.clinicId}>
-                    {isBangla ? h.nameBn : h.nameEn} (★ {h.ratingAvg})
+                    {isBangla ? h.nameBn : h.nameEn} ({h.ratingAvg})
                   </option>
                 ))}
               </select>
@@ -372,7 +364,7 @@ function BoardingPageDemo() {
         {/* Step 4: Emergency Contact & Payment */}
         <Card className="p-5 border border-stroke-subtle shadow-sm">
           <h2 className="text-lg font-bold text-content-primary mb-3 flex items-center gap-2">
-            <span>💳</span> {isBangla ? '৪. জরুরি যোগাযোগ ও বিল' : '4. Emergency Contact & Bill'}
+            <span><CreditCard className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /></span> {isBangla ? '৪. জরুরি যোগাযোগ ও বিল' : '4. Emergency Contact & Bill'}
           </h2>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
@@ -391,10 +383,10 @@ function BoardingPageDemo() {
             </div>
 
             <div>
-              <label htmlFor="boarding-1" className="block text-sm font-medium text-content-secondary mb-1">
+              <label htmlFor="boarding-7" className="block text-sm font-medium text-content-secondary mb-1">
                 {isBangla ? 'জরুরি বিকল্প যোগাযোগ নম্বর *' : 'Emergency Alternative Contact *'}
               </label>
-              <input id="boarding-1"
+              <input id="boarding-7"
                 type="tel"
                 className="w-full border border-stroke-subtle rounded-lg px-3 py-2 text-content-primary focus:outline-none focus:ring-2 focus:ring-stroke-focus"
                 value={emergencyContact}
@@ -408,19 +400,19 @@ function BoardingPageDemo() {
           <div className="bg-warning-soft p-4 rounded-xl border border-warning-line space-y-2 text-sm">
             <div className="flex justify-between">
               <span className="text-content-secondary">
-                {isBangla ? `রুম ভাড়া (${cost.nights} রাত × ৳${cost.nightlyRate}):` : `Room (${cost.nights} nights × ৳${cost.nightlyRate}):`}
+                {isBangla ? `রুম ভাড়া (${formatNumber(cost.nights, 'bn')} রাত × ৳${formatNumber(cost.nightlyRate, 'bn')}):` : `Room (${formatNumber(cost.nights, 'en')} nights × ৳${formatNumber(cost.nightlyRate, 'en')}):`}
               </span>
-              <span className="font-semibold text-content-primary">৳ {cost.subtotal}</span>
+              <span className="font-semibold text-content-primary">৳ {formatNumber(cost.subtotal, locale)}</span>
             </div>
             <div className="flex justify-between">
               <span className="text-content-secondary">
-                {isBangla ? `খাবার ও যত্ন ভাতা (${cost.nights} রাত × ৳১৫০):` : `Food & Care (${cost.nights} nights × ৳150):`}
+                {isBangla ? `খাবার ও যত্ন ভাতা (${formatNumber(cost.nights, 'bn')} রাত × ৳১৫০):` : `Food & Care (${formatNumber(cost.nights, 'en')} nights × ৳150):`}
               </span>
-              <span className="font-semibold text-content-primary">৳ {cost.foodAndCareFee}</span>
+              <span className="font-semibold text-content-primary">৳ {formatNumber(cost.foodAndCareFee, locale)}</span>
             </div>
             <div className="flex justify-between pt-2 border-t border-warning-line font-bold text-base">
               <span className="text-warning">{isBangla ? 'সর্বমোট প্রদেয়:' : 'Total Payable:'}</span>
-              <span className="text-warning">৳ {cost.totalAmount}</span>
+              <span className="text-warning">৳ {formatNumber(cost.totalAmount, locale)}</span>
             </div>
           </div>
         </Card>
