@@ -10,12 +10,12 @@ import { ProductCard } from './ProductCard';
 import { ProductDetails } from './ProductDetails';
 import { CartDrawer } from './CartDrawer';
 import { CheckoutModal } from './CheckoutModal';
-import type { CartItem, CreateShopOrderInput } from '@pranora/validation';
+import type { CartItem, CreateShopOrderInput, GuestOrderProof } from '@pranora/validation';
 
 interface ProductListProps {
   products: Product[];
   shops: ShopName[];
-  onPlaceOrder?: (orderInput: CreateShopOrderInput) => Promise<{
+  onPlaceOrder?: (orderInput: CreateShopOrderInput, proof?: GuestOrderProof) => Promise<{
     order_id: string;
     order_code: string;
     total: number;
@@ -129,9 +129,9 @@ export function ProductList({ products, shops, onPlaceOrder, focusProviderId, fo
     return acc + price * it.quantity;
   }, 0);
 
-  const handleConfirmOrder = async (orderInput: CreateShopOrderInput) => {
+  const handleConfirmOrder = async (orderInput: CreateShopOrderInput, proof?: GuestOrderProof) => {
     if (onPlaceOrder) {
-      return await onPlaceOrder(orderInput);
+      return await onPlaceOrder(orderInput, proof);
     }
     // Fallback demo order
     return {

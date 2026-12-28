@@ -27,24 +27,34 @@ const headers = { 'access-control-allow-origin': '*', 'access-control-allow-head
 /** Opens the shop as a visitor and goes to the checkout with one product. */
 async function openCheckout(browser: Browser, answer: { status: number; json: object }) {
   const page = await openPage(browser, '/en/terms', {}, 360);
-  const orders: Array<Record<string, unknown>> = [];
+  const orders: Array<Record<string, any>> = [];
+  const payments: Array<Record<string, unknown>> = [];
   await page.route(`${SUPABASE_URL}/rest/v1/products*`, (route) => route.fulfill({ headers, json: [PRODUCT] }));
   await page.route('**/api/shop/guest-order', (route) => {
     orders.push(route.request().postDataJSON());
     return route.fulfill(answer);
   });
+  await page.route('**/api/shop/guest-order/code', (route) => route.fulfill({ json: { token: 'proof-token' } }));
+  await page.route('**/api/payments/session', (route) =>
+    route.request().method() === 'GET'
+      ? route.fulfill({ json: { available: true } })
+      : (payments.push(route.request().postDataJSON()), route.fulfill({ json: { gatewayUrl: `${BASE_URL}/en/terms?paid` } }))
+  );
   await page.goto('/en/shop');
   await page.getByRole('button', { name: 'Add', exact: true }).click();
   await page.getByRole('button', { name: /View Cart/ }).click();
   await page.getByRole('button', { name: /Checkout/i }).click();
   await page.getByText('You can order without an account.').waitFor();
-  return { page, orders };
+  return { page, orders, payments };
 }
 
 async function fillIn(page: Page) {
   await page.locator('#checkout-modal-1').fill('Test Person');
   await page.locator('#checkout-modal-2').fill('01712345678');
   await page.locator('#checkout-modal-3').fill('House 1, Road 2');
+  await page.getByLabel('Email *').fill('Guest@Example.com');
+  await page.getByRole('button', { name: 'Send code' }).click();
+  await page.getByLabel('Code from the email').fill('123456');
 }
 
 describe('Shop without an account', () => {
@@ -54,14 +64,36 @@ describe('Shop without an account', () => {
   });
   after(() => browser?.close());
 
-  test('a visitor places a cash order and gets its number', async () => {
+  test('a visitor verifies an email, orders, and is sent to pay the advance', async () => {
     const order = { order_id: 'x', order_code: 'PR-ORD-TEST', total: 560, payment_method: 'cash' };
-    const { page, orders } = await openCheckout(browser, { status: 200, json: { order } });
-    assert.equal(await page.getByText('Online Payment').count(), 0);
+    const { page, orders, payments } = await openCheckout(browser, { status: 200, json: { order } });
+    assert.equal(await page.getByText('Online Payment', { exact: true }).count(), 0);
+    // Without a checked email nothing is sent
+    await page.locator('#checkout-modal-1').fill('Test Person');
+    await page.locator('#checkout-modal-2').fill('01712345678');
+    await page.locator('#checkout-modal-3').fill('House 1, Road 2');
+    await page.getByRole('button', { name: 'Pay ৳60 advance' }).click();
+    await page.getByText('Verify your email first').waitFor();
+    assert.equal(orders.length, 0);
     await fillIn(page);
-    await page.getByRole('button', { name: /Place Order/ }).click();
-    await page.getByText('PR-ORD-TEST').waitFor();
-    await page.getByText('Write down the order number.').waitFor();
+    await page.getByRole('button', { name: 'Pay ৳60 advance' }).click();
+    await page.waitForURL('**/en/terms?paid');
+    assert.deepEqual(orders[0]!.proof, { email: 'guest@example.com', code: '123456', token: 'proof-token' });
+    assert.equal(payments.length, 1);
+    assert.equal(payments[0]!.advance, true);
+    assert.equal(payments[0]!.orderId, 'x');
+    assert.equal(payments[0]!.clientRef, orders[0]!.client_ref);
+
+    // After cancelling at the gateway the same person can try again
+    await page.route('**/api/payments/result?*', (route) =>
+      route.fulfill({
+        json: { payment: { status: 'pending', amount: 60, method: 'card', purpose: 'advance', order_id: 'x', orders: { code: 'PR-ORD-TEST' } } },
+      })
+    );
+    await page.goto('/en/checkout/callback?tran_id=PRN-ADV-1&result=cancelled');
+    await page.getByRole('button', { name: 'Try payment again' }).click();
+    await page.waitForURL('**/en/terms?paid');
+    assert.deepEqual(payments[1], payments[0]);
     assert.equal(orders.length, 1);
     assert.equal(orders[0]!.payment_method, 'cash');
     assert.equal(orders[0]!.notes, 'Customer: Test Person');
@@ -70,9 +102,11 @@ describe('Shop without an account', () => {
 
   test('a refused order says why, and the retry is the same order', async () => {
     const { page, orders } = await openCheckout(browser, { status: 409, json: { code: 'out_of_stock' } });
+    // Outside Dhaka the advance is half of 500 + 120
+    await page.getByText('Outside Dhaka', { exact: true }).click();
     await fillIn(page);
     for (let i = 1; i <= 2; i++) {
-      await page.getByRole('button', { name: /Place Order/ }).click();
+      await page.getByRole('button', { name: 'Pay ৳310 advance' }).click();
       await page.getByText('Something in your cart is out of stock.').waitFor();
       while (orders.length < i) await page.waitForTimeout(50);
     }

@@ -2,20 +2,41 @@
 
 import React, { useRef, useState } from 'react';
 import Link from 'next/link';
-import { GUEST_ORDER_MESSAGES, GuestOrderError } from '@pranora/api';
+import { GUEST_ORDER_MESSAGES, GuestOrderError, orderAdvance } from '@pranora/api';
 import { formatCurrency, formatNumber, useLocale } from '@pranora/i18n';
-import { Modal, Button, Input, Textarea, CheckCircle2, Smartphone, Truck, Wallet } from '@pranora/ui';
-import { useOnlinePayment } from '../../hooks/useOnlinePayment';
+import { Modal, Button, Input, Textarea, CheckCircle2, Hourglass, Smartphone, Truck, Wallet } from '@pranora/ui';
+import { rememberGuestOrder, useOnlinePayment } from '../../hooks/useOnlinePayment';
 import { useSession } from '../../hooks/useSession';
 import { loginHref } from '../../lib/auth-redirect';
-import { bdPhoneRegex, normalizeBdPhoneInput, type CartItem, type CreateShopOrderInput } from '@pranora/validation';
+import {
+  bdPhoneRegex,
+  GuestOrderProofSchema,
+  normalizeBdPhoneInput,
+  type CartItem,
+  type CreateShopOrderInput,
+  type GuestOrderProof,
+} from '@pranora/validation';
+import { AdvanceSummary } from './AdvanceSummary';
+import { EmailCheck } from './EmailCheck';
+
+interface CreatedOrder {
+  id: string;
+  code: string;
+  total: number;
+  advance: number;
+  /** False when everything was to be paid online at once. */
+  isAdvance: boolean;
+  clientRef: string;
+}
+
+const NO_PROOF: GuestOrderProof = { email: '', code: '', token: '' };
 
 interface CheckoutModalProps {
   isOpen: boolean;
   onClose: () => void;
   items: CartItem[];
   providerId: string;
-  onConfirmOrder: (orderInput: CreateShopOrderInput) => Promise<{
+  onConfirmOrder: (orderInput: CreateShopOrderInput, proof?: GuestOrderProof) => Promise<{
     order_id: string;
     order_code: string;
     total: number;
@@ -40,9 +61,10 @@ export function CheckoutModal({
   const [deliveryArea, setDeliveryArea] = useState<'dhaka' | 'outside'>('dhaka');
   const [paymentMethod, setPaymentMethod] = useState<'cash' | 'card'>('cash');
   const [notes, setNotes] = useState('');
-  const { needsSignIn: isGuest } = useSession();
-  const { available, pay } = useOnlinePayment();
-  // Online payment belongs to an account
+  const { needsSignIn: isGuest, isLive } = useSession();
+  const { available, isOff, pay } = useOnlinePayment();
+  const [proof, setProof] = useState(NO_PROOF);
+  // Without an account only the advance is paid online
   const canPayOnline = available && !isGuest;
   // The same number is sent when an order is retried, so it cannot be placed twice.
   // Another shop means another order, which needs its own number.
@@ -51,8 +73,9 @@ export function CheckoutModal({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [payNotice, setPayNotice] = useState<string | null>(null);
-  const [createdOrderCode, setCreatedOrderCode] = useState<string | null>(null);
-  const [createdOrderTotal, setCreatedOrderTotal] = useState<number | null>(null);
+  const [created, setCreated] = useState<CreatedOrder | null>(null);
+  // A demo sends nothing, so nothing waits there
+  const isAwaitingAdvance = isLive && created?.isAdvance === true;
 
   const subtotal = items.reduce((acc, item) => {
     const price = item.product.sale_price ?? item.product.price;
@@ -61,6 +84,21 @@ export function CheckoutModal({
 
   const deliveryFee = deliveryArea === 'dhaka' ? 60 : 120;
   const total = subtotal + deliveryFee;
+  const advance = orderAdvance(subtotal, deliveryFee);
+  const paysAdvance = isGuest || paymentMethod === 'cash';
+
+  /** Leaves for the payment page. The order is already saved when this fails. */
+  const payAdvance = async (order: CreatedOrder) => {
+    setPayNotice(null);
+    setIsSubmitting(true);
+    try {
+      await pay({ orderId: order.id, advance: true, ...(isGuest && { clientRef: order.clientRef }) }, 'card');
+    } catch (payErr) {
+      console.error('Advance could not be started', payErr);
+      setPayNotice(t('services:shop.advance.payFailed'));
+      setIsSubmitting(false);
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -88,6 +126,13 @@ export function CheckoutModal({
       return;
     }
 
+    const checkedProof = GuestOrderProofSchema.safeParse(proof);
+    if (isGuest && !checkedProof.success) {
+      setErrorMsg(t('services:shop.guest.codeNeeded'));
+      return;
+    }
+
+    let isLeaving = false;
     setIsSubmitting(true);
     try {
       const combinedNotes = [
@@ -115,14 +160,26 @@ export function CheckoutModal({
         client_ref: orderRef.current.id,
       };
 
-      const result = await onConfirmOrder(orderPayload);
-      setCreatedOrderTotal(result.total);
-      setCreatedOrderCode(result.order_code);
+      const result = await onConfirmOrder(orderPayload, isGuest ? checkedProof.data : undefined);
+      const order: CreatedOrder = {
+        id: result.order_id,
+        code: result.order_code,
+        total: Number(result.total),
+        // The database works out the real amount from the same total
+        advance: orderAdvance(Number(result.total) - deliveryFee, deliveryFee),
+        isAdvance: paysAdvance,
+        clientRef: orderRef.current.id,
+      };
+      if (isGuest) rememberGuestOrder(order.id, order.clientRef);
+      setCreated(order);
       orderRef.current = null;
-      onOrderSuccess(result.order_code);
-      if (paymentMethod === 'card' && canPayOnline) {
+      onOrderSuccess(order.code);
+      if (isLive && paysAdvance) {
+        isLeaving = true;
+        await payAdvance(order);
+      } else if (canPayOnline) {
         try {
-          await pay({ orderId: result.order_id }, 'card');
+          await pay({ orderId: order.id }, 'card');
         } catch (payErr) {
           console.error('Payment could not be started', payErr);
           setPayNotice(t('booking:online.orderSavedPayFailed'));
@@ -137,15 +194,14 @@ export function CheckoutModal({
       const outOfStock = err instanceof Error && /insufficient stock|not available/i.test(err.message);
       setErrorMsg(t(outOfStock ? 'services:shop.outOfStockNow' : 'services:shop.orderFailed'));
     } finally {
-      setIsSubmitting(false);
+      // payAdvance keeps the button busy until the payment page opens
+      if (!isLeaving) setIsSubmitting(false);
     }
   };
 
   const handleModalClose = () => {
-    if (createdOrderCode) {
-      setCreatedOrderCode(null);
-      setCreatedOrderTotal(null);
-    }
+    setCreated(null);
+    setPayNotice(null);
     onClose();
   };
 
@@ -154,68 +210,71 @@ export function CheckoutModal({
       isOpen={isOpen}
       onClose={handleModalClose}
       title={
-        createdOrderCode
-          ? isBangla ? 'অর্ডার সফল হয়েছে!' : 'Order Successful!'
+        created
+          ? isAwaitingAdvance
+            ? t('services:shop.advance.waitingTitle')
+            : isBangla ? 'অর্ডার সফল হয়েছে!' : 'Order Successful!'
           : isBangla ? 'চেকআউট ও পেমেন্ট' : 'Checkout & Payment'
       }
       variant="center"
       className="max-w-xl w-full"
     >
-      {createdOrderCode ? (
+      {created ? (
         <div className="py-6 flex flex-col items-center text-center gap-4">
-          <div className="w-16 h-16 rounded-full bg-app-tinted flex items-center justify-center text-accent">
-            <CheckCircle2 className="h-9 w-9" aria-hidden="true" />
+          <div
+            className={`w-16 h-16 rounded-full flex items-center justify-center ${
+              isAwaitingAdvance ? 'bg-warning-soft text-warning' : 'bg-app-tinted text-accent'
+            }`}
+          >
+            {isAwaitingAdvance ? (
+              <Hourglass className="h-8 w-8" aria-hidden="true" />
+            ) : (
+              <CheckCircle2 className="h-9 w-9" aria-hidden="true" />
+            )}
           </div>
 
           <div className="space-y-1">
-            <h3 className="text-xl font-bold text-content-primary">
-              {isBangla ? 'আপনার অর্ডার সফলভাবে গ্রহণ করা হয়েছে!' : 'Your Order Has Been Placed!'}
-            </h3>
-            <p className="text-sm text-content-secondary">
-              {isBangla ? 'ট্র্যাকিং কোড:' : 'Tracking Code:'}{' '}
-              <span className="font-mono font-bold text-primary">{createdOrderCode}</span>
+            <p className="text-base text-content-secondary">
+              {isBangla ? 'অর্ডার নম্বর:' : 'Order number:'}{' '}
+              <span className="font-mono font-bold text-accent">{created.code}</span>
             </p>
+            {isAwaitingAdvance && (
+              <p className="text-base text-content-primary">{t('services:shop.advance.waiting')}</p>
+            )}
           </div>
 
-          <div className="bg-app-elevated border border-stroke-subtle rounded-xl p-4 w-full text-left text-sm space-y-1.5">
-            <div className="flex justify-between">
-              <span className="text-content-secondary">{isBangla ? 'পেমেন্ট পদ্ধতি:' : 'Payment Method:'}</span>
-              <span className="font-semibold text-content-primary">
-                {paymentMethod === 'cash'
-                  ? isBangla ? 'ক্যাশ অন ডেলিভারি (COD)' : 'Cash on Delivery (COD)'
-                  : isBangla ? 'অনলাইন পেমেন্ট (SSLCommerz)' : 'Online Payment (SSLCommerz)'}
-              </span>
+          <div className="bg-app-elevated border border-stroke-subtle rounded-xl p-4 w-full text-left text-base space-y-1.5">
+            <div className="flex justify-between gap-3">
+              <span className="text-content-secondary">{isBangla ? 'সর্বমোট:' : 'Total:'}</span>
+              <span className="font-bold text-content-primary">{formatCurrency(created.total, locale)}</span>
             </div>
-            <div className="flex justify-between">
-              <span className="text-content-secondary">{isBangla ? 'সর্বমোট প্রদেয়:' : 'Total Amount:'}</span>
-              <span className="font-bold text-primary">{formatCurrency(createdOrderTotal ?? total, locale)}</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-content-secondary">{isBangla ? 'ডেলিভারি ঠিকানা:' : 'Delivery Address:'}</span>
-              <span className="font-medium text-content-primary break-words text-right">{shippingAddress}</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-content-secondary">{isBangla ? 'সম্ভাব্য ডেলিভারি:' : 'Estimated Delivery:'}</span>
-              <span className="font-medium text-content-primary">
-                {deliveryArea === 'dhaka'
-                  ? isBangla ? '১-২ কার্যদিবস' : '1-2 Business Days'
-                  : isBangla ? '২-৪ কার্যদিবস' : '2-4 Business Days'}
-              </span>
+            {created.isAdvance && <AdvanceSummary advance={created.advance} total={created.total} />}
+            <div className="flex justify-between gap-3">
+              <span className="shrink-0 text-content-secondary">{isBangla ? 'ডেলিভারি ঠিকানা:' : 'Delivery Address:'}</span>
+              <span className="min-w-0 font-medium text-content-primary break-words text-right">{shippingAddress}</span>
             </div>
           </div>
 
-          {isGuest && (
-            <p className="text-base text-content-primary">{t('services:shop.guest.keepCode')}</p>
-          )}
-
+          {isGuest && <p className="text-base text-content-primary">{t('services:shop.guest.keepCode')}</p>}
+          {!isLive && <p className="text-base text-content-secondary">{t('services:shop.advance.demo')}</p>}
           {payNotice && (
-            <p role="alert" className="text-sm text-danger">
+            <p role="alert" className="text-base text-danger">
               {payNotice}
             </p>
           )}
 
-          <Button variant="primary" size="md" onClick={handleModalClose} className="w-full">
-            {isBangla ? 'অর্ডার সমাপ্ত করুন' : 'Done'}
+          {isAwaitingAdvance && (
+            <Button size="md" isLoading={isSubmitting} onClick={() => void payAdvance(created)} className="w-full">
+              {t('services:shop.advance.pay', { amount: formatCurrency(created.advance, locale) })}
+            </Button>
+          )}
+          <Button
+            variant={isAwaitingAdvance ? 'ghost' : 'primary'}
+            size="md"
+            onClick={handleModalClose}
+            className="w-full"
+          >
+            {isBangla ? 'বন্ধ করুন' : 'Close'}
           </Button>
         </div>
       ) : (
@@ -224,6 +283,12 @@ export function CheckoutModal({
             <div role="alert" className="bg-danger-soft border border-danger-line text-danger text-sm p-3 rounded-lg">
               {errorMsg}
             </div>
+          )}
+
+          {isOff && (
+            <p role="alert" className="rounded-lg border border-warning-line bg-warning-soft p-3 text-base text-warning">
+              {t('services:shop.advance.shopOff')}
+            </p>
           )}
 
           {isGuest && (
@@ -269,6 +334,8 @@ export function CheckoutModal({
               </div>
             </div>
           </div>
+
+          {isGuest && <EmailCheck value={proof} onChange={setProof} />}
 
           {/* Delivery Area & Address */}
           <div className="space-y-3 pt-2 border-t border-stroke-subtle">
@@ -361,7 +428,7 @@ export function CheckoutModal({
                     {isBangla ? 'ক্যাশ অন ডেলিভারি' : 'Cash on Delivery (COD)'}
                   </div>
                   <div className="text-sm text-content-secondary mt-0.5">
-                    {isBangla ? 'পণ্য হাতে পেয়ে মূল্য পরিশোধ করুন' : 'Pay when you receive the package'}
+                    {t('services:shop.cashOnly')}
                   </div>
                 </div>
               </label>
@@ -423,6 +490,15 @@ export function CheckoutModal({
             </div>
           </div>
 
+          {paysAdvance && (
+            <section className="space-y-2 rounded-xl border border-stroke-active bg-app-tinted p-3">
+              <h4 className="text-base font-bold text-content-primary">{t('services:shop.advance.title')}</h4>
+              <p className="text-base text-content-primary">{t(`services:shop.advance.${deliveryArea}`)}</p>
+              <AdvanceSummary advance={advance} total={total} />
+              <p className="text-base text-content-secondary">{t('services:shop.advance.how')}</p>
+            </section>
+          )}
+
           <div className="flex items-center gap-2 pt-2">
             <Button type="button" variant="ghost" size="md" onClick={onClose} className="flex-1">
               {isBangla ? 'বাতিল' : 'Cancel'}
@@ -432,9 +508,14 @@ export function CheckoutModal({
               variant="primary"
               size="md"
               isLoading={isSubmitting}
+              disabled={isOff}
               className="flex-1 gap-1.5"
             >
-              <span>{isBangla ? 'অর্ডার নিশ্চিত করুন' : 'Place Order'} →</span>
+              <span>
+                {paysAdvance
+                  ? t('services:shop.advance.submit', { amount: formatCurrency(advance, locale) })
+                  : isBangla ? 'অর্ডার নিশ্চিত করুন' : 'Place Order'}
+              </span>
             </Button>
           </div>
         </form>

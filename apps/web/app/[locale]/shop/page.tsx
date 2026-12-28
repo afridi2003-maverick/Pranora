@@ -17,7 +17,7 @@ import {
   getShopNames,
   type ShopName,
 } from '@pranora/api';
-import type { Product, CreateShopOrderInput } from '@pranora/validation';
+import type { Product, CreateShopOrderInput, GuestOrderProof } from '@pranora/validation';
 
 interface Catalog {
   products: Product[];
@@ -53,8 +53,8 @@ export default function ShopCatalogPage() {
     }
   );
 
-  const handlePlaceOrder = async (orderInput: CreateShopOrderInput) => {
-    if (needsSignIn) return createGuestShopOrder(orderInput);
+  const handlePlaceOrder = async (orderInput: CreateShopOrderInput, proof?: GuestOrderProof) => {
+    if (needsSignIn) return createGuestShopOrder(orderInput, proof!);
     return createShopOrder(isLive ? supabase : null, orderInput);
   };
 

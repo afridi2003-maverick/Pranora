@@ -1,20 +1,39 @@
 'use client';
 
 import React, { useState } from 'react';
+import { needsAdvance } from '@pranora/api';
 import { formatCurrency, formatDate, formatNumber, useLocale } from '@pranora/i18n';
 import { AlertTriangle, Button, Card, Modal, Package, Textarea } from '@pranora/ui';
 import type { ShopOrder } from '@pranora/validation';
+import { AdvanceSummary } from './AdvanceSummary';
 
 interface OrderHistoryCardProps {
   order: ShopOrder;
   onCancelOrder?: (orderId: string, reason: string) => Promise<void>;
+  /** Opens the payment page. Throws when it cannot. */
+  onPayAdvance?: (orderId: string) => Promise<void>;
 }
 
-export function OrderHistoryCard({ order, onCancelOrder }: OrderHistoryCardProps) {
+export function OrderHistoryCard({ order, onCancelOrder, onPayAdvance }: OrderHistoryCardProps) {
   const { t, isBangla, locale } = useLocale();
   const [isCancelModalOpen, setIsCancelModalOpen] = useState(false);
   const [cancelReason, setCancelReason] = useState('');
   const [isCancelling, setIsCancelling] = useState(false);
+  const [isPaying, setIsPaying] = useState(false);
+  const [payFailed, setPayFailed] = useState(false);
+  const isAwaitingAdvance = needsAdvance(order);
+
+  const payAdvance = async () => {
+    setPayFailed(false);
+    setIsPaying(true);
+    try {
+      await onPayAdvance?.(order.id);
+    } catch (err) {
+      console.error('Advance could not be started', err);
+      setPayFailed(true);
+      setIsPaying(false);
+    }
+  };
 
   const statusConfig: Record<
     string,
@@ -118,6 +137,29 @@ export function OrderHistoryCard({ order, onCancelOrder }: OrderHistoryCardProps
           </p>
         )}
       </div>
+
+      {isAwaitingAdvance && (
+        <div className="mb-3 space-y-3 rounded-xl border border-warning-line bg-warning-soft p-3">
+          <p className="font-bold text-warning">{t('services:shop.advance.waitingTitle')}</p>
+          <p className="text-base text-content-primary">{t('services:shop.advance.waiting')}</p>
+          <AdvanceSummary advance={Number(order.advance_amount)} total={Number(order.total)} />
+          {payFailed && (
+            <p role="alert" className="text-base text-danger">
+              {t('services:shop.advance.payFailed')}
+            </p>
+          )}
+          {onPayAdvance && (
+            <Button isLoading={isPaying} onClick={payAdvance}>
+              {t('services:shop.advance.pay', { amount: formatCurrency(Number(order.advance_amount), locale) })}
+            </Button>
+          )}
+        </div>
+      )}
+      {order.advance_paid_at && (
+        <p className="pb-3 text-base text-accent">
+          {t('services:shop.advance.paid')}: {formatCurrency(Number(order.advance_amount), locale)}
+        </p>
+      )}
 
       {/* Footer & Total */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-stroke-subtle pt-3">
