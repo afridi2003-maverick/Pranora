@@ -49,6 +49,18 @@ describe('SSLCommerz', () => {
     assert.equal(sent.get('tran_id'), 'T1');
   });
 
+  test('a chosen wallet opens directly, and the full page is the fallback', async () => {
+    const page = 'https://sandbox.sslcommerz.com/pay/1';
+    const channel = (name: string) => ({ name, redirectGatewayURL: `${page}?channel=${name}` });
+    gateway({ status: 'SUCCESS', GatewayPageURL: page, desc: [channel('VISA'), channel('DBBL Mobile Banking'), channel('bKash')] });
+    const open = (method?: string) => initiateSSLCommerzSession(store, { ...params, method });
+    assert.equal(await open('bkash'), `${page}?channel=bKash`);
+    assert.equal(await open('rocket'), `${page}?channel=DBBL Mobile Banking`);
+    assert.equal(await open('nagad'), page);
+    assert.equal(await open('card'), page);
+    assert.equal(await open(), page);
+  });
+
   test('the real gateway is used only outside the sandbox', async () => {
     const calls = gateway(paid);
     await validateSSLCommerzPayment({ ...store, isSandbox: false }, 'V1');

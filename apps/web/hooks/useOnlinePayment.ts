@@ -2,9 +2,10 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { useLocale } from '@pranora/i18n';
+import type { OnlineMethod } from '@pranora/validation';
 import { useSession } from './useSession';
 
-export type OnlineMethod = 'bkash' | 'nagad' | 'rocket' | 'card';
+export type { OnlineMethod };
 
 /** The one thing being paid for. */
 export type PayTarget =

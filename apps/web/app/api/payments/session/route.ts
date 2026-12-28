@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import { NextRequest, NextResponse } from 'next/server';
+import { ONLINE_METHODS } from '@pranora/validation';
 import { initiateSSLCommerzSession, resolvePublicSupabaseConfig, type SslCommerzStore } from '@pranora/api';
 import {
   badRequest,
@@ -15,7 +16,7 @@ import { takeRequestSlot } from '../../../../lib/rateLimit';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-const METHODS = ['bkash', 'nagad', 'rocket', 'card'];
+const METHODS: readonly string[] = ONLINE_METHODS;
 
 /** Tells the app whether to offer online payment at all. */
 export function GET() {
@@ -103,7 +104,8 @@ export async function POST(req: NextRequest) {
       : isUuid(bookingId)
         ? 'Pranora booking'
         : 'Pranora online consultation',
-    body?.locale
+    body?.locale,
+    method
   );
 }
 
@@ -138,7 +140,8 @@ async function payGuestAdvance(req: NextRequest, body: Record<string, unknown>) 
     data,
     { phone: order?.phone, email: order?.guest_email },
     'Pranora shop order',
-    body.locale
+    body.locale,
+    body.method
   );
 }
 
@@ -148,7 +151,8 @@ async function openGateway(
   payment: { transactionId: string; amount: number | string },
   buyer: Buyer,
   productName: string,
-  lang: unknown
+  lang: unknown,
+  method: unknown
 ) {
   const baseUrl =
     process.env.NEXT_PUBLIC_APP_URL?.trim().replace(/\/+$/, '') || new URL(req.url).origin;
@@ -168,6 +172,7 @@ async function openGateway(
       failUrl: back('failed'),
       cancelUrl: back('cancelled'),
       ipnUrl: `${baseUrl}/api/payments/ipn`,
+      method: String(method),
     });
     return NextResponse.json({ gatewayUrl });
   } catch (err) {
