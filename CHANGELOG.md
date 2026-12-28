@@ -374,3 +374,10 @@ All bug fixes from [bug_report_by_Brehat.md](./bug_report_by_Brehat.md) are trac
 - What I changed: The check knows every animal the database knows.
 - How I verified: `packages/validation/src/__tests__/shelter.test.ts`
 - Date: 2026-12-28
+
+### Keep one shelter per account
+- Files changed: `packages/api/src/shelter`, the shelter registration and dashboard of the web and the app
+- What was wrong: The "Update Profile" button opened an empty registration form. Sending it made a second shelter, and with two the dashboard could not load any more.
+- What I changed: The button is gone, the form is closed for accounts that have a shelter, and the dashboard also works for accounts that already have two. The database itself still allows a second one.
+- How I verified: `packages/api/src/shelter/__tests__/ownShelter.test.ts` and `tests/browser/shelter.test.ts`
+- Date: 2026-12-28

@@ -3,8 +3,16 @@
 import React, { useState } from 'react';
 import { formatNumber, useLocale } from '@pranora/i18n';
 import { Button, Card, Input, Textarea, ProgressBar, Check } from '@pranora/ui';
-import { registerShelter, storeDocuments } from '@pranora/api';
+import {
+  canRegisterShelter,
+  getMyShelterProfile,
+  registerShelter,
+  storeDocuments,
+  type ShelterProviderRow,
+} from '@pranora/api';
 import { shelterOnboardingSchema } from '@pranora/validation';
+import { LoadGate } from '../../components/LoadGate';
+import { useLiveData } from '../../hooks/useLiveData';
 import { useSession } from '../../hooks/useSession';
 import { DocumentField } from '../provider/DocumentField';
 import { DHAKA_DISTRICT_ID, districtOptions, divisionOfDistrict } from '../../lib/districts';
@@ -25,6 +33,10 @@ export function ShelterOnboarding() {
   const isBn = locale === 'bn';
   const { supabase, isLive, needsSignIn } = useSession();
 
+  const [own, , ownState] = useLiveData<ShelterProviderRow | null>(getMyShelterProfile, {
+    empty: null,
+    sample: null,
+  });
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
@@ -143,6 +155,21 @@ export function ShelterOnboarding() {
             </Button>
           </div>
         </Card>
+      </div>
+    );
+  }
+
+  if (ownState.status !== 'ready' || !canRegisterShelter(own)) {
+    return (
+      <div className="max-w-2xl mx-auto py-8 px-4">
+        <LoadGate state={ownState}>
+          <Card className="p-8 text-center space-y-4">
+            <p className="text-content-primary">{t('rescue:shelter.already')}</p>
+            <Button variant="primary" onClick={() => window.location.assign(`/${locale}/shelter/dashboard`)}>
+              {t('rescue:shelter.dashboard')}
+            </Button>
+          </Card>
+        </LoadGate>
       </div>
     );
   }

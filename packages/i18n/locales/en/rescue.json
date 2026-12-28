@@ -79,7 +79,8 @@
   "shelter": {
     "dashboard": "Shelter dashboard",
     "none": "You have not registered a shelter yet.",
-    "register": "Register a shelter"
+    "register": "Register a shelter",
+    "already": "Your shelter is registered already."
   },
   "caseStatus": {
     "submitted": "Submitted",

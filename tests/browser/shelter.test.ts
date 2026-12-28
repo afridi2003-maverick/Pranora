@@ -36,4 +36,10 @@ describe('Shelter registration', () => {
     await next.click();
     await page.getByText('Step 2 of 4').waitFor();
   });
+
+  test('an account with a shelter is not asked to register again', async () => {
+    const page = await openForm(browser, { businesses: ['shelter'] });
+    await page.getByText('Your shelter is registered already.').waitFor();
+    assert.equal(await page.getByRole('button', { name: 'Next' }).count(), 0);
+  });
 });

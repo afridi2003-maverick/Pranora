@@ -326,12 +326,6 @@ export function ShelterDashboard() {
           >
             {isBn ? 'রিভিউ কিউ' : 'Review Queue'}
           </Button>
-          <Button
-            variant="secondary"
-            onClick={() => window.location.href = `/${locale}/shelter/onboarding`}
-          >
-            {isBn ? 'প্রোফাইল আপডেট' : 'Update Profile'}
-          </Button>
         </div>
       </div>
 

@@ -2,9 +2,19 @@ import React, { useState } from 'react';
 import { View, Text, ScrollView, TextInput, TouchableOpacity, ActivityIndicator } from '../theme/primitives';
 import { useRouter } from 'expo-router';
 import { toAsciiDigits, useLocale } from '@pranora/i18n';
-import { DISTRICTS, registerShelter, storeDocumentPhotos } from '@pranora/api';
+import {
+  DISTRICTS,
+  canRegisterShelter,
+  getMyShelterProfile,
+  registerShelter,
+  storeDocumentPhotos,
+  type ShelterProviderRow,
+} from '@pranora/api';
 import { shelterOnboardingSchema } from '@pranora/validation';
+import { LoadGate } from '../../components/LoadGate';
 import { PhotoField } from '../../components/PhotoField';
+import { AppStateView } from '../../components/ui';
+import { useLiveData } from '../../hooks/useLiveData';
 import { useSession } from '../../hooks/useSession';
 import { photosToSend } from '../../lib/photos';
 import { DistrictPicker } from '../adoption/common';
@@ -26,6 +36,10 @@ export function ShelterOnboardingScreen() {
   const { supabase, reloadRoles } = useSession();
   const isBn = locale === 'bn';
 
+  const [own, ownState] = useLiveData<ShelterProviderRow | null>(getMyShelterProfile, {
+    empty: null,
+    sample: null,
+  });
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
@@ -138,6 +152,18 @@ export function ShelterOnboardingScreen() {
           </Text>
         </TouchableOpacity>
       </View>
+    );
+  }
+
+  if (ownState.status !== 'ready' || !canRegisterShelter(own)) {
+    return (
+      <LoadGate state={ownState}>
+        <AppStateView
+          title={t('rescue:shelter.already')}
+          actionTitle={t('rescue:shelter.dashboard')}
+          onAction={() => router.replace('/shelter/dashboard' as never)}
+        />
+      </LoadGate>
     );
   }
 
