@@ -200,7 +200,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       pathname.includes('/shop') ||
       pathname.includes('/training') ||
       pathname.includes('/sitting') ||
-      pathname.includes('/online-consult') ||
       pathname.includes('/pet-taxi')
     ) {
       return 'services';
