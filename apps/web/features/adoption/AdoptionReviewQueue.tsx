@@ -422,7 +422,7 @@ export function AdoptionReviewQueue() {
                       </>
                     ) : (
                       <span className="text-xs font-semibold text-content-secondary uppercase">
-                        {isApproved ? (isBangla ? 'অনুমোদিত' : 'Approved') : (isBangla ? 'বাতিলকৃত' : 'Rejected')}
+                        {tr(`adoption:application.status.${app.status}`)}
                       </span>
                     )}
                   </div>
