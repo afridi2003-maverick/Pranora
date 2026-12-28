@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { deliveryAddress, deliveryFee } from '../../packages/api/src/shop/address.ts';
+import { DISTRICTS } from '../../packages/api/src/map/areas.ts';
 import { cashDue, needsAdvance, orderAdvance } from '../../packages/api/src/shop/advance.ts';
 import { checkGuestCode, issueGuestCode } from '../../apps/web/lib/guestOrderCode.ts';
 
@@ -7,6 +9,14 @@ test('the advance is the delivery fee in Dhaka and half of the total elsewhere',
   assert.equal(orderAdvance(9200, 60), 60);
   assert.equal(orderAdvance(500, 120), 310);
   assert.equal(orderAdvance(501, 120), 311);
+});
+
+test('the delivery fee and the written address follow the district', () => {
+  assert.deepEqual(DISTRICTS.filter((d) => deliveryFee(d.id) === 60).map((d) => d.nameEn), ['Dhaka']);
+  assert.equal(DISTRICTS.length, 64);
+  const sylhet = DISTRICTS.find((d) => d.nameEn === 'Sylhet')!;
+  assert.equal(deliveryAddress(' House 1 ', sylhet.id), 'House 1, District: Sylhet, Division: Sylhet (Outside Dhaka)');
+  assert.throws(() => deliveryAddress('House 1', 999));
 });
 
 test('an order waits only while it is new and unpaid', () => {
