@@ -43,6 +43,22 @@ export interface AIChatProps {
   initialMessages?: AIMessageRow[];
 }
 
+/** The part of the browser's speech recognition used here. TypeScript does not describe it. */
+interface SpeechRecognizer {
+  lang: string;
+  interimResults: boolean;
+  maxAlternatives: number;
+  onresult: ((event: { results?: ArrayLike<ArrayLike<{ transcript?: string }>> }) => void) | null;
+  onerror: ((event: { error?: string }) => void) | null;
+  onend: (() => void) | null;
+  start(): void;
+  stop(): void;
+}
+type SpeechWindow = Window & {
+  SpeechRecognition?: new () => SpeechRecognizer;
+  webkitSpeechRecognition?: new () => SpeechRecognizer;
+};
+
 export function AIChat({
   pets = [],
   selectedPet: initialSelectedPet = null,
@@ -85,7 +101,7 @@ export function AIChat({
   const chatNumberRef = useRef(0);
   const [isRecording, setIsRecording] = useState(false);
   const [recordingSeconds, setRecordingSeconds] = useState(0);
-  const recognitionRef = useRef<any>(null);
+  const recognitionRef = useRef<SpeechRecognizer | null>(null);
   const voiceTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const receivedTranscriptRef = useRef<boolean>(false);
   const messagesRef = useRef<AIMessageRow[]>(messages);
@@ -164,7 +180,7 @@ export function AIChat({
   const startVoiceRecording = () => {
     if (isRecording || isTyping) return;
     const SpeechRecognition =
-      (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+      (window as SpeechWindow).SpeechRecognition || (window as SpeechWindow).webkitSpeechRecognition;
     if (!SpeechRecognition) {
       showToast({ type: 'emergency', message: t('ai:voiceNotSupported') });
       return;
@@ -185,7 +201,7 @@ export function AIChat({
       recognition.interimResults = false;
       recognition.maxAlternatives = 1;
 
-      recognition.onresult = (event: any) => {
+      recognition.onresult = (event) => {
         const transcript = event.results?.[0]?.[0]?.transcript?.trim();
         if (transcript) {
           receivedTranscriptRef.current = true;
@@ -195,7 +211,7 @@ export function AIChat({
         }
       };
 
-      recognition.onerror = (event: any) => {
+      recognition.onerror = (event) => {
         if (receivedTranscriptRef.current) return;
         receivedTranscriptRef.current = true; // onend follows, and must not report again
         const reason = event?.error;
