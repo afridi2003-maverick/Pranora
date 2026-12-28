@@ -79,8 +79,11 @@ export default function MobileMapScreen() {
   const [activeLayer, setActiveLayer] = useState<'all' | 'vet' | 'grooming' | 'boarding' | 'home_visit' | 'emergency' | 'shop' | 'shelter'>('all');
   // The map stays open behind other screens, so a link can arrive later
   useEffect(() => {
-    if (params.service === 'shelter') setActiveLayer('shelter');
-  }, [params.service]);
+    if (params.service !== 'shelter') return;
+    setActiveLayer('shelter');
+    // Forgotten once used, so the same link works again
+    router.setParams({ service: undefined });
+  }, [params.service, router]);
 
   // Area Picker state (MAP-4)
   const [area, setArea] = useState({ nameBn: 'ধানমন্ডি, ঢাকা', nameEn: 'Dhanmondi, Dhaka' });
