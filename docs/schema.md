@@ -781,7 +781,7 @@ create table notifications (
   created_at timestamptz not null default now()
 );
 
--- Written by triggers: role and provider reviews, booking confirmed, booking cancelled by the provider.
+-- Written by triggers: role and provider reviews, a business waiting for review (to the admins), booking confirmed, booking cancelled by the provider.
 -- send_booking_reminders() adds the 24 h and 1 h appointment reminders (service role only).
 
 -- Push to browsers and phones. A trigger on notifications fills push_queue; the send-push function empties it.

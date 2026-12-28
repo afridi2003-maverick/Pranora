@@ -19,9 +19,10 @@ export const authApi = (token?: string | null) => createAuthApi({ baseUrl: apiBa
 type VerificationDecision = { action: 'approve' | 'reject'; note?: string } & (
   | { userId: string; role: VerifiableRole }
   | { documentId: string }
+  | { businessId: string }
 );
 
-/** Decides a role request or a document on the web server, which checks that the caller is an admin. */
+/** Decides a role request, a document or a business on the web server, which checks that the caller is an admin. */
 export async function decideVerification(client: TypedSupabaseClient, decision: VerificationDecision): Promise<void> {
   const { data } = await client.auth.getSession();
   const response = await fetch(`${apiBaseUrl()}/api/admin/verifications`, {
