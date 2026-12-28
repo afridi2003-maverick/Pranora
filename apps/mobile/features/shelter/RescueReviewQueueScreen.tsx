@@ -230,11 +230,11 @@ export function RescueReviewQueueScreen() {
               >
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
                   <Text style={{ fontSize: 15, fontWeight: 'bold', color: '#111827', textTransform: 'capitalize' }}>
-                    {item.species} • {item.kind}
+                    {t(`pets:species.${item.species}`)} • {t(`rescue:report.types.${item.kind}`)}
                   </Text>
                   <View style={{ backgroundColor: isCrit ? '#fee2e2' : '#f3f4f6', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4 }}>
                     <Text style={{ fontSize: 10, fontWeight: 'bold', color: isCrit ? '#dc2626' : '#4b5563' }}>
-                      {item.urgency.toUpperCase()}
+                      {t(`dash-work:rescuer.urgency.${item.urgency}`)}
                     </Text>
                   </View>
                 </View>

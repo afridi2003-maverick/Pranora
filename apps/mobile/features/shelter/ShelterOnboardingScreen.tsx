@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { View, Text, ScrollView, TextInput, TouchableOpacity, ActivityIndicator } from '../theme/primitives';
 import { useRouter } from 'expo-router';
-import { toAsciiDigits, useLocale } from '@pranora/i18n';
+import { formatNumber, toAsciiDigits, useLocale } from '@pranora/i18n';
 import {
   DISTRICTS,
   canRegisterShelter,
@@ -175,7 +175,7 @@ export function ShelterOnboardingScreen() {
           {isBn ? 'শেল্টার নিবন্ধন' : 'Register Your Shelter'}
         </Text>
         <Text style={{ fontSize: 13, color: '#6b7280', marginTop: 4 }}>
-          {isBn ? `ধাপ ${step} এর ৪` : `Step ${step} of 4`}
+          {isBn ? `ধাপ ${formatNumber(step, locale)} এর ৪` : `Step ${step} of 4`}
         </Text>
       </View>
 
