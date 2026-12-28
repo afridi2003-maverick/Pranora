@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useLocale } from '@pranora/i18n';
 import { Button, Input, Mail, Phone, User } from '@pranora/ui';
-import { createAuthApi, signupRolesPath, type AuthApiResponse, type SignupRole } from '@pranora/api';
+import { createAuthApi, signupRolePath, type AuthApiResponse, type SigninRole } from '@pranora/api';
 import { signUpSchema } from '@pranora/validation';
 import { AuthCard } from '../../../../features/auth/AuthCard';
 import { OtpStep } from '../../../../features/auth/OtpStep';
@@ -22,7 +22,7 @@ export default function SignUpPage() {
   const { locale, isBangla, t } = useLocale();
   const { isAuthenticated } = useSession();
 
-  const [roles, setRoles] = useState<SignupRole[]>([]);
+  const [role, setRole] = useState<SigninRole>('consumer');
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
@@ -43,8 +43,8 @@ export default function SignUpPage() {
   }, []);
 
   /** A chosen work role still needs its details, so that comes before the page the visitor wanted. */
-  const rolesPath = signupRolesPath(roles);
-  const continueTo = rolesPath ? `/${locale}${rolesPath}` : undefined;
+  const rolePath = signupRolePath(role);
+  const continueTo = rolePath ? `/${locale}${rolePath}` : undefined;
 
   useEffect(() => {
     if (isAuthenticated) {
@@ -148,7 +148,19 @@ export default function SignUpPage() {
   return (
     <AuthCard title={t('auth:signup.title')} subtitle={t('auth:signup.subtitle')} error={errorMsg} notice={next ? t('auth:login.needed') : undefined}>
       <form ref={formRef} onSubmit={handleSubmit} noValidate className="space-y-4">
-        <RoleChoices value={roles} onChange={setRoles} />
+        <div>
+          <RoleChoices
+            label={t('auth:signup.startLabel')}
+            hint={t('auth:signup.startHint')}
+            value={role}
+            onChange={(chosen) => setRole(chosen ?? 'consumer')}
+          />
+          {rolePath && (
+            <p role="status" className="mt-3 text-sm text-content-secondary">
+              {t('auth:signup.startNote')}
+            </p>
+          )}
+        </div>
 
         {/* Full Name */}
         <Input

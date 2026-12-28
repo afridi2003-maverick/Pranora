@@ -3,12 +3,12 @@
 import assert from 'node:assert/strict';
 import { after, before, describe, test } from 'node:test';
 import { chromium, type Browser, type Page } from 'playwright-core';
-import { BASE_URL, PASSWORD, openPage, type Person } from './app.ts';
+import { BASE_URL, PASSWORD, chooseRole, openPage, type Person } from './app.ts';
 
 async function openForm(browser: Browser, person: Person = {}): Promise<Page> {
   const page = await openPage(browser, '/en/login?next=/en/shelter/onboarding', person, 1280);
   // Opens once the page has started; what is typed before that would be lost
-  await page.locator('#login-role').selectOption('');
+  await chooseRole(page, '');
   await page.locator('#login-identifier').fill(`person-${crypto.randomUUID()}@example.test`);
   await page.locator('#login-password').fill(PASSWORD);
   await page.locator('form button[type=submit]').click();

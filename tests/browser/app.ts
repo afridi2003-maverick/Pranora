@@ -123,3 +123,8 @@ export async function openPage(
   await page.goto(address);
   return page;
 }
+
+/** Picks the account type. An empty role is the dashboard used last. */
+export async function chooseRole(page: Page, role: string): Promise<void> {
+  await page.locator(`fieldset input[type=radio][value="${role}"]`).check();
+}

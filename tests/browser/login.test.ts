@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { after, before, describe, test } from 'node:test';
 import { chromium, type Browser, type Page } from 'playwright-core';
-import { BASE_URL, PASSWORD, openPage, session, type Person } from './app.ts';
+import { BASE_URL, PASSWORD, chooseRole, openPage, session, type Person } from './app.ts';
 
 const text = (locale: 'bn' | 'en', file: string) =>
   JSON.parse(
@@ -36,7 +36,7 @@ const everyRole: Person = {
 };
 
 async function signIn(page: Page, role = '', password = PASSWORD): Promise<void> {
-  await page.locator('#login-role').selectOption(role);
+  await chooseRole(page, role);
   await page.locator('#login-identifier').fill(`person-${crypto.randomUUID()}@example.test`);
   await page.locator('#login-password').fill(password);
   await page.getByRole('button', { name: login.submit, exact: true }).click();
@@ -98,8 +98,8 @@ describe('Login', { concurrency: 4 }, () => {
   test('admin is not offered, and cannot be asked for in the address', async () => {
     const page = await openPage(browser, '/en/login');
     const offered = await page
-      .locator('#login-role option')
-      .evaluateAll((options) => options.map((option) => (option as HTMLOptionElement).value));
+      .locator('fieldset input[type=radio]')
+      .evaluateAll((options) => options.map((option) => (option as HTMLInputElement).value));
     assert.deepEqual(offered.sort(), ['', ...Object.keys(HOME)].sort());
 
     await signIn(page);
@@ -153,7 +153,7 @@ describe('Login', { concurrency: 4 }, () => {
     assert.equal(page.url(), `${BASE_URL}/en/login`);
 
     await page.goto('/en/dashboard/doctor');
-    await page.getByText(gate.signedOutTitle).or(page.locator('#login-role')).first().waitFor();
+    await page.getByText(gate.signedOutTitle).or(page.locator('fieldset')).first().waitFor();
   });
 
   test('an empty form is refused before anything is sent', async () => {
@@ -162,7 +162,7 @@ describe('Login', { concurrency: 4 }, () => {
     page.on('request', (request) => {
       if (/\/auth\/(v1\/token|login|rate-limit)/.test(request.url())) sent++;
     });
-    await page.locator('#login-role:enabled').waitFor();
+    await page.locator('fieldset:enabled').waitFor();
     await page.getByRole('button', { name: login.submit, exact: true }).click();
     await page.getByText(login.identifierInvalid).waitFor();
     await page.getByText(login.passwordRequired).waitFor();
@@ -174,7 +174,7 @@ describe('Login', { concurrency: 4 }, () => {
     await page.route('**/api/auth/login', (route) =>
       route.fulfill({ json: { success: true, session } })
     );
-    await page.locator('#login-role').selectOption('vendor');
+    await chooseRole(page, 'vendor');
     await page.locator('#login-identifier').fill('01712345678');
     await page.locator('#login-password').fill(PASSWORD);
     await page.getByRole('button', { name: login.submit, exact: true }).click();
@@ -189,7 +189,7 @@ describe('Login', { concurrency: 4 }, () => {
     await page.route('**/api/auth/verify-otp', (route) =>
       route.fulfill({ json: { success: true, session } })
     );
-    await page.locator('#login-role').selectOption('vendor');
+    await chooseRole(page, 'vendor');
     await page.locator('#login-identifier').fill('01712345678');
     await page.locator('#login-password').fill(PASSWORD);
     await page.getByRole('button', { name: login.submit, exact: true }).click();
@@ -211,7 +211,11 @@ describe('Login', { concurrency: 4 }, () => {
         route.fulfill({ json: { success: true, session } })
       );
       await page.waitForLoadState('networkidle');
-      if (role) await page.locator(`input[name=roles][value=${role}]`).check();
+      if (role) {
+        await chooseRole(page, 'rescuer');
+        await chooseRole(page, role);
+        assert.equal(await page.locator('fieldset input:checked').count(), 1);
+      }
       await page.getByLabel(/^Full Name/).fill('Test Person');
       await page.getByLabel(/^Phone Number/).fill('01712345678');
       await page.getByLabel(/^Email/).fill('person@example.test');
@@ -229,15 +233,28 @@ describe('Login', { concurrency: 4 }, () => {
 
   test('a demo button opens its own dashboard, whatever the list says', async () => {
     const page = await openPage(browser, '/en/login');
-    await page.locator('#login-role').selectOption('doctor');
+    await chooseRole(page, 'doctor');
     await page.getByRole('button', { name: roleNames.vendor, exact: true }).click();
     await assertLandsOn(page, HOME.vendor!);
+  });
+
+  test('a visitor orders from the home page without an account', async () => {
+    const page = await openPage(browser, '/en', {}, 1280);
+    const header = page.locator('header');
+    await header.getByRole('link', { name: 'Sign In' }).waitFor();
+    await header.getByRole('link', { name: 'Sign Up' }).waitFor();
+    assert.equal(await header.getByRole('link', { name: 'Get the app' }).count(), 0);
+    for (const link of [header.getByRole('link', { name: 'Pet Shop' }), page.getByRole('link', { name: 'Order now' })]) {
+      await link.click();
+      await page.waitForURL(`${BASE_URL}/en/shop`);
+      await page.goto('/en');
+    }
   });
 
   test('the Bangla page names every role and fits a small phone', async () => {
     const page = await openPage(browser, '/bn/login', {}, 360);
     const bn = text('bn', 'dash-core').roles;
-    const names = await page.locator('#login-role option').allInnerTexts();
+    const names = await page.locator('fieldset label').allInnerTexts();
     assert.deepEqual(names.slice(1).sort(), Object.keys(HOME).map((role) => bn[role]).sort());
     const sideways = await page.evaluate(
       () => document.documentElement.scrollWidth > document.documentElement.clientWidth

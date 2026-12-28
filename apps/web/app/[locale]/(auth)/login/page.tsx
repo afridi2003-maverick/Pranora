@@ -5,18 +5,17 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
   createAuthApi,
-  readSigninRole,
-  SIGNIN_ROLES,
   type AuthApiResponse,
   type SigninRole,
 } from '@pranora/api';
 import { useLocale } from '@pranora/i18n';
-import { Button, Input, Select, User } from '@pranora/ui';
+import { Button, Input, User } from '@pranora/ui';
 import { emailSchema, loginSchema } from '@pranora/validation';
 import { useToast } from '../../../../components/ToastProvider';
 import { AuthCard } from '../../../../features/auth/AuthCard';
 import { OtpStep } from '../../../../features/auth/OtpStep';
 import { PasswordField } from '../../../../features/auth/PasswordField';
+import { RoleChoices } from '../../../../features/auth/RoleChoices';
 import { DEMO_ROLE_LIST, useSession, type DemoRole } from '../../../../hooks/useSession';
 import { afterSignInPath, signupHref } from '../../../../lib/auth-redirect';
 import { authErrorMessage } from '../../../../lib/authErrors';
@@ -42,11 +41,8 @@ export default function LoginPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [otpSent, setOtpSent] = useState<AuthApiResponse | null>(null);
   const [next, setNext] = useState<string>();
-  /** A role picked before the page has started would be lost, so the list opens after that. */
-  const [isReady, setIsReady] = useState(false);
 
   useEffect(() => {
-    setIsReady(true);
     setNext(new URLSearchParams(window.location.search).get('next') ?? undefined);
   }, []);
 
@@ -148,17 +144,12 @@ export default function LoginPage() {
   return (
     <AuthCard title={t('auth:login.title')} subtitle={t('auth:login.eitherSubtitle')} error={errorMsg} notice={next ? t('auth:login.needed') : undefined}>
       <form ref={formRef} onSubmit={handleSubmit} noValidate className="space-y-4">
-        <Select
-          id="login-role"
-          disabled={!isReady}
+        <RoleChoices
           label={t('auth:login.roleLabel')}
-          helperText={t('auth:login.roleHint')}
-          value={role ?? ''}
-          onChange={(e) => setRole(readSigninRole(e.target.value))}
-          options={[
-            { value: '', label: t('auth:login.roleLast') },
-            ...SIGNIN_ROLES.map((key) => ({ value: key, label: t(`dash-core:roles.${key}`) })),
-          ]}
+          hint={t('auth:login.roleHint')}
+          value={role}
+          onChange={setRole}
+          offerLast
         />
         <Input
           id="login-identifier"
