@@ -210,6 +210,26 @@ export async function getMyAdoptionListings(
 }
 
 /**
+ * Publishes a draft or takes a listing down. One with an approved applicant stays as it is, because
+ * the handover still needs it. The database decides whose listing it is.
+ */
+export async function changeListingStatus(
+  client: TypedSupabaseClient,
+  listingId: string,
+  status: 'available' | 'withdrawn'
+): Promise<void> {
+  const { data, error } = await client
+    .from('adoption_listings')
+    .update({ status, updated_at: new Date().toISOString() })
+    .eq('id', listingId)
+    .in('status', status === 'available' ? ['draft'] : ['draft', 'available'])
+    .select('id');
+
+  if (error) throw error;
+  if (!data?.length) throw new Error('This listing can no longer be changed');
+}
+
+/**
  * Check whether a user is an approved adoption lister or verified shelter staff (ADP-2)
  */
 export async function checkAdoptionListerEligibility(
