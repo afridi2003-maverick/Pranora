@@ -209,6 +209,8 @@ create table pet_ownership_history (
 
 `providers` = any business (clinic, groomer, shop…). Each has one or more `provider_locations` (branches) that appear on the map.
 
+An account has at most one shelter that is not rejected. The trigger `trg_one_shelter_per_owner` refuses another with `shelter_already_registered`.
+
 ```sql
 create table providers (
   id uuid primary key default gen_random_uuid(),

@@ -381,3 +381,10 @@ All bug fixes from [bug_report_by_Brehat.md](./bug_report_by_Brehat.md) are trac
 - What I changed: The button is gone, the form is closed for accounts that have a shelter, and the dashboard also works for accounts that already have two. The database itself still allows a second one.
 - How I verified: `packages/api/src/shelter/__tests__/ownShelter.test.ts` and `tests/browser/shelter.test.ts`
 - Date: 2026-12-28
+
+### Refuse a second shelter in the database
+- Files changed: `supabase/migrations/20261228110000_providers_one_shelter_per_owner.sql`, `supabase/tests/one_shelter_per_owner.sql`, `docs/schema.md`
+- What was wrong: Only the form stopped an account from registering a second shelter.
+- What I changed: A trigger on `providers` refuses it, also for two requests at the same moment. A rejected shelter can be sent in again, and accounts that already have two can still be reviewed.
+- How I verified: All migrations and all database tests in a temporary local Postgres, with Supabase's own parts imitated. Two requests at the same moment were not tested. Not run on the live database.
+- Date: 2026-12-28
