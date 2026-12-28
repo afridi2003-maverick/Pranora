@@ -95,6 +95,11 @@ export function CreateAdoptionListingForm({
       return;
     }
 
+    if (!titleBn.trim() && !titleEn.trim()) {
+      setStatusMessage({ type: 'error', text: t('adoption:validation.title_required') });
+      return;
+    }
+
     if (!districtId) {
       setStatusMessage({
         type: 'error',
@@ -133,6 +138,8 @@ export function CreateAdoptionListingForm({
         }
       }
 
+      // The same pet cannot be listed twice
+      setSelectedPetId('');
       setStatusMessage({
         type: 'success',
         text:
@@ -406,6 +413,7 @@ export function CreateAdoptionListingForm({
       {/* Status Feedback */}
       {statusMessage && (
         <div
+          role={statusMessage.type === 'error' ? 'alert' : 'status'}
           className={`p-3 rounded-lg text-sm font-semibold ${
             statusMessage.type === 'success'
               ? 'bg-app-tinted text-accent border border-stroke-medium'
