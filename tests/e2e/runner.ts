@@ -22,6 +22,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 /** Every `*.test.ts` file in these folders runs, so a new file cannot be forgotten. */
 const SUITES = [
   { name: 'Critical flows', folder: 'tests/e2e' },
+  { name: 'Web helpers', folder: 'apps/web/lib' },
 ];
 
 interface Result {
