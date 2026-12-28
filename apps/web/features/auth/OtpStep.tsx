@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { createAuthApi, type AuthApiResponse } from '@pranora/api';
-import { formatNumber, useLocale } from '@pranora/i18n';
+import { formatNumber, toAsciiDigits, useLocale } from '@pranora/i18n';
 import { Button, Input } from '@pranora/ui';
 import { AUTH_CODE_MAX_LENGTH, authCodeSchema } from '@pranora/validation';
 import { useToast } from '../../components/ToastProvider';
@@ -99,7 +99,7 @@ export function OtpStep({ sent, password, fullName, email, onBack }: OtpStepProp
           placeholder="••••••"
           value={code}
           onChange={(e) => {
-            setCode(e.target.value.replace(/\D/g, ''));
+            setCode(toAsciiDigits(e.target.value).replace(/\D/g, ''));
             setError(null);
           }}
           className="text-center tracking-widest text-xl font-bold font-mono"
