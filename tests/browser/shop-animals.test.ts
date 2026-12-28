@@ -35,6 +35,27 @@ describe('Shop animals', () => {
     }
   });
 
+  test('an empty shop shows marked samples that nobody can buy', async () => {
+    const page = await openPage(browser, '/en/shop', {}, 360);
+    await page.getByRole('note').getByText(/sample products and cannot be ordered/).waitFor();
+    assert.equal(await page.getByText('Sample', { exact: true }).count(), MOCK_SHOP_PRODUCTS.length);
+    assert.equal(await page.getByRole('button', { name: 'Add', exact: true }).count(), 0);
+    await page.getByRole('button', { name: MOCK_SHOP_PRODUCTS[0]!.name_en }).click();
+    const details = page.getByRole('dialog');
+    await details.getByText('Sample', { exact: true }).waitFor();
+    assert.equal(await details.getByRole('button', { name: 'Add to cart' }).count(), 0);
+  });
+
+  test('a shop that could not be loaded shows an error, not samples', async () => {
+    const page = await openPage(browser, '/en/terms', {}, 360);
+    await page.route(`${SUPABASE_URL}/rest/v1/products*`, (route) =>
+      route.fulfill({ status: 400, headers: { 'access-control-allow-origin': '*' }, json: { message: 'no' } })
+    );
+    await page.goto('/en/shop');
+    await page.locator('main [role=alert]').waitFor();
+    assert.equal(await page.getByText('Sample', { exact: true }).count(), 0);
+  });
+
   test('a click on a product opens its details, and it can be bought there', async () => {
     const product = MOCK_SHOP_PRODUCTS.find((row) => row.requires_prescription)!;
     const page = await openPage(browser, '/en/terms', {}, 360);

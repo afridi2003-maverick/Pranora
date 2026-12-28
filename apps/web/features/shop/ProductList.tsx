@@ -15,6 +15,8 @@ import type { CartItem, CreateShopOrderInput } from '@pranora/validation';
 interface ProductListProps {
   products: Product[];
   shops: ShopName[];
+  /** Example products: marked as such, and without a buy button. */
+  areSamples?: boolean;
   onPlaceOrder?: (orderInput: CreateShopOrderInput, guestEmail?: string) => Promise<{
     order_id: string;
     order_code: string;
@@ -27,7 +29,7 @@ interface ProductListProps {
   focusShopName?: string | null;
 }
 
-export function ProductList({ products, shops, onPlaceOrder, focusProviderId, focusShopName }: ProductListProps) {
+export function ProductList({ products, shops, areSamples = false, onPlaceOrder, focusProviderId, focusShopName }: ProductListProps) {
   const { isBangla, locale, t } = useLocale();
 
   const [searchQuery, setSearchQuery] = useState('');
@@ -144,6 +146,12 @@ export function ProductList({ products, shops, onPlaceOrder, focusProviderId, fo
 
   return (
     <div className="space-y-6">
+      {areSamples && (
+        <p role="note" className="rounded-2xl border border-stroke-active bg-app-tinted px-4 py-3 text-base text-content-primary">
+          {t('services:shop.sampleNote')}
+        </p>
+      )}
+
       {/* MAP P1.5: shop focus banner when deep-linked from the map */}
       {activeFocusProvider && (
         <div className="flex items-center justify-between gap-3 bg-app-tinted border border-stroke-active rounded-2xl px-4 py-3 text-sm">
@@ -227,7 +235,7 @@ export function ProductList({ products, shops, onPlaceOrder, focusProviderId, fo
                 key={prod.id}
                 product={prod}
                 shopName={shopName(prod.provider_id)}
-                onAddToCart={handleAddToCart}
+                onAddToCart={areSamples ? undefined : handleAddToCart}
                 onOpen={setOpenProduct}
                 cartQuantity={inCart}
               />
@@ -267,7 +275,7 @@ export function ProductList({ products, shops, onPlaceOrder, focusProviderId, fo
           product={openProduct}
           shopName={shopName(openProduct.provider_id)}
           cartQuantity={cartItems.find((it) => it.product.id === openProduct.id)?.quantity ?? 0}
-          onAddToCart={handleAddToCart}
+          onAddToCart={areSamples ? undefined : handleAddToCart}
           onClose={() => setOpenProduct(null)}
         />
       )}
