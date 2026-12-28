@@ -52,6 +52,10 @@ function AppShell() {
   const locked =
     !isAuthenticated && !isPublicPath(pathname) && !(pathname === '/assistant' && offline.activeModel);
 
+  const statusBar = !showIntro && (isWelcome || theme === 'dark') ? 'light' : 'dark';
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+
   useEffect(() => {
     if (pathname !== '/') setIntroDone(true);
   }, [pathname]);
@@ -64,8 +68,9 @@ function AppShell() {
 
   return (
     <View style={[styles.fill, { backgroundColor: colors.bg }]}>
-      {/* The welcome screen is a dark photo in both themes */}
-      <StatusBar style={!showIntro && (isWelcome || theme === 'dark') ? 'light' : 'dark'} />
+      {/* The welcome screen is a dark photo in both themes. Expo Router adds its own status bar and
+          the last one added wins, so ours is added after it, and again on every change. */}
+      {mounted && <StatusBar key={statusBar} style={statusBar} />}
       <View style={styles.fill}>
         <Stack
           screenOptions={{

@@ -79,7 +79,10 @@ export function BottomBar() {
         accessibilityState={{ selected }}
         style={({ pressed }) => [styles.tab, { opacity: pressed ? 0.7 : 1 }]}
       >
-        <View style={[styles.mark, selected && { backgroundColor: colors.accentSoft }]}>
+        {/* Always a colour: Android squares the corners when one is added later */}
+        <View
+          style={[styles.mark, { backgroundColor: selected ? colors.accentSoft : 'transparent' }]}
+        >
           <AppIcon name={icon} size={22} color={color} />
         </View>
         <Text

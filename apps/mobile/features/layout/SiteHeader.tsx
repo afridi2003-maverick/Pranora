@@ -1,5 +1,5 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { formatNumber, useLocale } from '@pranora/i18n';
@@ -29,6 +29,10 @@ export function SiteHeader({ title, onBack }: SiteHeaderProps) {
   const openEmergency = useOpenEmergency();
   const round = [styles.round, { backgroundColor: colors.card, borderColor: colors.border }];
   const ThemeIcon = isDark ? Sun : Moon;
+  const { width, fontScale } = useWindowDimensions();
+  // Small phones and large text: a short language name leaves room for the title
+  const tight = width / fontScale < 360;
+  const language = isBangla ? 'English' : 'বাংলা';
 
   return (
     <View
@@ -63,6 +67,9 @@ export function SiteHeader({ title, onBack }: SiteHeaderProps) {
 
       <Text
         numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={0.7}
+        maxFontSizeMultiplier={1.3}
         accessibilityRole="header"
         style={[typography.h3, { flex: 1, minWidth: 0, color: colors.text }]}
       >
@@ -107,10 +114,14 @@ export function SiteHeader({ title, onBack }: SiteHeaderProps) {
           <Pressable
             onPress={() => void toggleLocale()}
             accessibilityRole="button"
+            accessibilityLabel={language}
             style={[round, styles.language]}
           >
-            <Text style={[typography.caption, { color: colors.text, fontWeight: '600' }]}>
-              {isBangla ? 'English' : 'বাংলা'}
+            <Text
+              maxFontSizeMultiplier={1.3}
+              style={[typography.caption, { color: colors.text, fontWeight: '600' }]}
+            >
+              {tight ? (isBangla ? 'EN' : 'বাং') : language}
             </Text>
           </Pressable>
           <Pressable
@@ -152,7 +163,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  language: { width: 'auto', paddingHorizontal: 12 },
+  language: { width: 'auto', minWidth: 44, paddingHorizontal: 12 },
   count: {
     position: 'absolute',
     top: -4,
