@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import { formatNumber, useLocale } from '@pranora/i18n';
 import { Button, Card, Input, Textarea, ProgressBar, Check } from '@pranora/ui';
 import { registerShelter, storeDocuments } from '@pranora/api';
-import type { ShelterOnboardingInput } from '@pranora/validation';
+import { shelterOnboardingSchema } from '@pranora/validation';
 import { useSession } from '../../hooks/useSession';
 import { DocumentField } from '../provider/DocumentField';
 import { DHAKA_DISTRICT_ID, districtOptions, divisionOfDistrict } from '../../lib/districts';
@@ -53,37 +53,62 @@ export function ShelterOnboarding() {
     }
   };
 
+  /** Checks the fields of every step. */
+  const readForm = () =>
+    shelterOnboardingSchema.safeParse({
+      name,
+      nameBn: nameBn.trim() || undefined,
+      phone: phone.trim(),
+      email: email.trim() || undefined,
+      address,
+      addressBn: addressBn.trim() || undefined,
+      divisionId: divisionOfDistrict(districtId),
+      districtId,
+      capacity,
+      supportedSpecies,
+      emergencyIntake,
+      documents: [],
+    });
+
+  const next = () => {
+    const result = readForm();
+    const wrong = new Set(result.success ? [] : result.error.issues.map((issue) => issue.path[0]));
+    let problem: string | null = null;
+    if (step === 1) {
+      if (wrong.has('name')) problem = isBn ? 'শেল্টারের নাম কমপক্ষে ৩ অক্ষরে লিখুন।' : 'Enter a shelter name of at least 3 letters.';
+      else if (wrong.has('phone')) problem = isBn ? 'সঠিক মোবাইল নম্বর লিখুন।' : 'Enter a valid mobile number.';
+      else if (wrong.has('email')) problem = isBn ? 'সঠিক ইমেইল লিখুন।' : 'Enter a valid email address.';
+    } else if (step === 2) {
+      if (wrong.has('address')) problem = isBn ? 'পূর্ণ ঠিকানা লিখুন।' : 'Enter the full address.';
+    } else if (wrong.has('capacity')) {
+      problem = isBn ? 'ধারণক্ষমতা একটি পূর্ণ সংখ্যা হতে হবে।' : 'Capacity must be a whole number above zero.';
+    }
+    setErrorMessage(problem);
+    if (!problem) setStep((s) => (s + 1) as typeof step);
+  };
+
   const handleSubmit = async () => {
     if (needsSignIn) {
       setErrorMessage(t('common:signInNotice.message'));
       return;
     }
+    const result = readForm();
+    if (!result.success) {
+      setErrorMessage(t('common:load.actionFailed'));
+      return;
+    }
     setSubmitting(true);
     setErrorMessage(null);
     try {
-      const payload: ShelterOnboardingInput = {
-        name: name.trim(),
-        nameBn: nameBn.trim() || undefined,
-        phone: phone.trim(),
-        email: email.trim() || undefined,
-        address: address.trim(),
-        addressBn: addressBn.trim() || undefined,
-        divisionId: divisionOfDistrict(districtId),
-        districtId,
-        capacity: Number(capacity) || 50,
-        supportedSpecies: supportedSpecies as ShelterOnboardingInput['supportedSpecies'],
-        emergencyIntake,
-        documents: [],
-      };
-
       if (isLive) {
+        let documents: string[];
         try {
-          payload.documents = await storeDocuments(supabase, files);
+          documents = await storeDocuments(supabase, files);
         } catch {
           setErrorMessage(t('provider:documents.uploadFailed'));
           return;
         }
-        await registerShelter(supabase, payload);
+        await registerShelter(supabase, { ...result.data, documents });
       }
       setSubmitted(true);
     } catch {
@@ -146,7 +171,7 @@ export function ShelterOnboarding() {
       </div>
 
       {errorMessage && (
-        <div className="p-4 bg-danger-soft border border-danger-line rounded-lg text-sm text-danger">
+        <div role="alert" className="p-4 bg-danger-soft border border-danger-line rounded-lg text-sm text-danger">
           {errorMessage}
         </div>
       )}
@@ -344,18 +369,7 @@ export function ShelterOnboarding() {
           {step < 4 ? (
             <Button
               variant="primary"
-              onClick={() => {
-                if (step === 1 && !name.trim()) {
-                  setErrorMessage(isBn ? 'দয়া করে শেল্টারের নাম লিখুন' : 'Please provide a shelter name');
-                  return;
-                }
-                if (step === 2 && !address.trim()) {
-                  setErrorMessage(isBn ? 'দয়া করে ঠিকানা লিখুন' : 'Please provide an address');
-                  return;
-                }
-                setErrorMessage(null);
-                setStep((s) => (s + 1) as typeof step);
-              }}
+              onClick={next}
             >
               {isBn ? 'পরবর্তী' : 'Next'}
             </Button>
@@ -363,7 +377,7 @@ export function ShelterOnboarding() {
             <Button
               variant="primary"
               onClick={handleSubmit}
-              disabled={submitting || !name.trim() || !address.trim()}
+              disabled={submitting}
             >
               {submitting
                 ? (isBn ? 'জমা হচ্ছে...' : 'Submitting...')
