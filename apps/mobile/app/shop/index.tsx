@@ -63,10 +63,10 @@ export default function ShopScreen() {
         phone={profile?.phone ?? user?.phone ?? ''}
         isGuest={isGuest}
         isPaymentOff={isPaymentOff}
-        onPayAdvance={async (orderId, clientRef) => {
+        onPayAdvance={async (orderId, clientRef, method) => {
           // The demo has nothing to pay
           if (!supabase) return;
-          await openAdvancePayment(supabase, { orderId, ...(isGuest && { clientRef }) }, locale);
+          await openAdvancePayment(supabase, { orderId, ...(isGuest && { clientRef }) }, method, locale);
         }}
         onPlaceOrder={async (input, guestEmail) => {
           if (isGuest) {

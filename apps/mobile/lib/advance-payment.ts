@@ -1,5 +1,6 @@
 import { Linking } from 'react-native';
 import type { TypedSupabaseClient } from '@pranora/api';
+import type { OnlineMethod } from '@pranora/validation';
 import { apiBaseUrl } from './auth-api';
 
 interface AdvanceTarget {
@@ -18,6 +19,7 @@ export async function isOnlinePaymentOn(): Promise<boolean> {
 export async function openAdvancePayment(
   client: TypedSupabaseClient,
   target: AdvanceTarget,
+  method: OnlineMethod,
   locale: string
 ): Promise<void> {
   const { data } = await client.auth.getSession();
@@ -25,7 +27,7 @@ export async function openAdvancePayment(
   const response = await fetch(`${apiBaseUrl()}/api/payments/session`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...(token && { Authorization: `Bearer ${token}` }) },
-    body: JSON.stringify({ ...target, advance: true, method: 'card', locale }),
+    body: JSON.stringify({ ...target, advance: true, method, locale }),
   });
   const body = (await response.json().catch(() => ({}))) as { gatewayUrl?: string };
   if (!response.ok || !body.gatewayUrl) throw new Error(`Payment could not be started (${response.status})`);

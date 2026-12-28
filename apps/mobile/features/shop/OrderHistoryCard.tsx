@@ -1,23 +1,25 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Alert, Text, View } from 'react-native';
 import { canCancelOrder, cashDue, needsAdvance } from '@pranora/api';
 import { formatCurrency, formatDate, formatNumber, pickLocale, useLocale } from '@pranora/i18n';
-import type { ShopOrder } from '@pranora/validation';
+import type { OnlineMethod, ShopOrder } from '@pranora/validation';
 import { AppButton, AppCard } from '../../components/ui';
 import { useTheme } from '../../theme/ThemeProvider';
 import { AmountRow } from './common';
+import { WalletPicker } from './WalletPicker';
 
 interface OrderHistoryCardProps {
   order: ShopOrder;
   isCancelling: boolean;
   onCancel: () => void;
   isPaying: boolean;
-  onPayAdvance: () => void;
+  onPayAdvance: (method: OnlineMethod) => void;
 }
 
 export function OrderHistoryCard({ order, isCancelling, onCancel, isPaying, onPayAdvance }: OrderHistoryCardProps) {
   const { t, locale } = useLocale();
   const { colors, spacing, typography } = useTheme();
+  const [wallet, setWallet] = useState<OnlineMethod>('bkash');
   const muted = { ...typography.caption, color: colors.textMuted };
   const method = order.payment_method === 'cash' ? 'services:shop.cash' : `booking:payment.${order.payment_method}`;
 
@@ -57,10 +59,11 @@ export function OrderHistoryCard({ order, isCancelling, onCancel, isPaying, onPa
         <>
           <AmountRow label={t('services:shop.advance.now')} amount={Number(order.advance_amount)} />
           <Text style={{ ...typography.body, color: colors.warning }}>{t('services:shop.advance.waiting')}</Text>
+          <WalletPicker value={wallet} onChange={setWallet} />
           <AppButton
             title={t('services:shop.advance.pay', { amount: formatCurrency(Number(order.advance_amount), locale) })}
             loading={isPaying}
-            onPress={onPayAdvance}
+            onPress={() => onPayAdvance(wallet)}
           />
         </>
       )}

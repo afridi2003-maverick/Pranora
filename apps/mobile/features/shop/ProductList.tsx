@@ -7,6 +7,7 @@ import {
   SHOP_ANIMALS,
   type CartItem,
   type CreateShopOrderInput,
+  type OnlineMethod,
   type Product,
   type ProductCategory,
   type ShopAnimal,
@@ -15,6 +16,7 @@ import { AppBottomSheet, AppButton, AppStateView, AppTextField } from '../../com
 import { useTheme } from '../../theme/ThemeProvider';
 import { ChoiceChip } from '../booking/ChoiceChip';
 import { CartView } from './CartView';
+import { WalletPicker } from './WalletPicker';
 import { CheckoutForm, type CheckoutDetails, type OrderDetails } from './CheckoutForm';
 import { AmountRow, cartSubtotal } from './common';
 import { ProductCard } from './ProductCard';
@@ -34,7 +36,7 @@ interface ProductListProps {
   /** Without an account there is no list of orders to open. */
   isGuest: boolean;
   isPaymentOff: boolean;
-  onPayAdvance: (orderId: string, clientRef: string) => Promise<void>;
+  onPayAdvance: (orderId: string, clientRef: string, method: OnlineMethod) => Promise<void>;
   onPlaceOrder: (order: CreateShopOrderInput, guestEmail?: string) => Promise<{ order?: PlacedOrder; error?: string }>;
   onOpenOrders: () => void;
   isRefreshing: boolean;
@@ -76,6 +78,7 @@ export function ProductList({
   const [step, setStep] = useState<'cart' | 'checkout' | 'done' | null>(null);
   const [typed, setTyped] = useState<CheckoutDetails | null>(null);
   const [placed, setPlaced] = useState<(PlacedOrder & { clientRef: string }) | null>(null);
+  const [wallet, setWallet] = useState<OnlineMethod>('bkash');
   const [payFailed, setPayFailed] = useState(false);
   const [isSending, setIsSending] = useState(false);
   const [error, setError] = useState<string>();
@@ -134,7 +137,7 @@ export function ProductList({
   const payAdvance = async (order: PlacedOrder & { clientRef: string }) => {
     setPayFailed(false);
     try {
-      await onPayAdvance(order.order_id, order.clientRef);
+      await onPayAdvance(order.order_id, order.clientRef, wallet);
     } catch {
       setPayFailed(true);
     }
@@ -291,6 +294,8 @@ export function ProductList({
               setStep('cart');
             }}
             isGuest={isGuest}
+            wallet={wallet}
+            onWalletChange={setWallet}
             isPaymentOff={isPaymentOff}
             isSending={isSending}
             error={error}
@@ -308,6 +313,7 @@ export function ProductList({
                 {t('services:shop.advance.payFailed')}
               </Text>
             )}
+            <WalletPicker value={wallet} onChange={setWallet} />
             <AppButton title={t('services:shop.advance.title')} onPress={() => void payAdvance(placed)} fullWidth />
             {isGuest ? (
               <Text style={{ ...typography.body, color: colors.text }}>{t('services:shop.guest.keepCode')}</Text>

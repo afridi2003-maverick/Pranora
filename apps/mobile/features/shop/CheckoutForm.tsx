@@ -15,11 +15,13 @@ import {
   normalizeBdPhoneInput,
   type CartItem,
   type CreateShopOrderInput,
+  type OnlineMethod,
 } from '@pranora/validation';
 import { AppButton, AppTextField } from '../../components/ui';
 import { useTheme } from '../../theme/ThemeProvider';
 import { ChoiceChip } from '../booking/ChoiceChip';
 import { AmountRow, cartSubtotal } from './common';
+import { WalletPicker } from './WalletPicker';
 
 type Step = 'details' | 'payment';
 const STEPS: Step[] = ['details', 'payment'];
@@ -44,13 +46,15 @@ interface CheckoutFormProps {
   onSubmit: (order: OrderDetails, guestEmail?: string) => void;
   onBack: () => void;
   isGuest: boolean;
+  wallet: OnlineMethod;
+  onWalletChange: (method: OnlineMethod) => void;
   isSending: boolean;
   /** Without online payment no advance can be paid, so nothing can be ordered. */
   isPaymentOff: boolean;
   error?: string;
 }
 
-export function CheckoutForm({ items, details, onChange, onSubmit, onBack, isGuest, isSending, isPaymentOff, error }: CheckoutFormProps) {
+export function CheckoutForm({ items, details, onChange, onSubmit, onBack, isGuest, wallet, onWalletChange, isSending, isPaymentOff, error }: CheckoutFormProps) {
   const { t, locale } = useLocale();
   const { colors, spacing, typography } = useTheme();
   const [showProblems, setShowProblems] = useState(false);
@@ -220,6 +224,7 @@ export function CheckoutForm({ items, details, onChange, onSubmit, onBack, isGue
             amount={subtotal + fee - orderAdvance(subtotal, fee)}
           />
           <Text style={{ ...typography.body, color: colors.textMuted }}>{t('services:shop.advance.how')}</Text>
+          <WalletPicker value={wallet} onChange={onWalletChange} />
         </>
       )}
       {isPaymentOff && (

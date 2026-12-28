@@ -3,7 +3,7 @@ import { Alert, FlatList, RefreshControl } from 'react-native';
 import { useRouter } from 'expo-router';
 import { cancelShopOrder, getMyOrders } from '@pranora/api';
 import { useLocale } from '@pranora/i18n';
-import type { ShopOrder } from '@pranora/validation';
+import type { OnlineMethod, ShopOrder } from '@pranora/validation';
 import { LoadGate } from '../../components/LoadGate';
 import { AppStateView } from '../../components/ui';
 import { OrderHistoryCard } from '../../features/shop';
@@ -33,11 +33,11 @@ export default function ShopOrdersScreen() {
     if (error) Alert.alert(error);
   };
 
-  const payAdvance = async (orderId: string) => {
+  const payAdvance = async (orderId: string, method: OnlineMethod) => {
     if (!supabase) return;
     setPayingId(orderId);
     try {
-      await openAdvancePayment(supabase, { orderId }, locale);
+      await openAdvancePayment(supabase, { orderId }, method, locale);
     } catch {
       Alert.alert(t('services:shop.advance.payFailed'));
     } finally {
@@ -70,7 +70,7 @@ export default function ShopOrdersScreen() {
             isCancelling={cancellingId === item.id}
             onCancel={() => void cancel(item.id)}
             isPaying={payingId === item.id}
-            onPayAdvance={() => void payAdvance(item.id)}
+            onPayAdvance={(method) => void payAdvance(item.id, method)}
           />
         )}
       />
