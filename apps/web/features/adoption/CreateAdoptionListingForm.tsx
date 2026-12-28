@@ -226,8 +226,11 @@ export function CreateAdoptionListingForm({
           {pets.map((pet) => {
             const isSelected = selectedPetId === pet.id;
             return (
-              <div
+              <button
                 key={pet.id}
+                type="button"
+                aria-pressed={isSelected}
+                disabled={pet.has_active_listing}
                 onClick={() => handleSelectPet(pet)}
                 className={`p-3 rounded-xl border text-left transition-all cursor-pointer relative ${
                   pet.has_active_listing
@@ -244,16 +247,16 @@ export function CreateAdoptionListingForm({
                     className="w-full h-28 object-cover rounded-lg mb-2"
                   />
                 )}
-                <div className="flex items-center justify-between">
-                  <h3 className="font-bold text-sm text-content-primary">{pet.name}</h3>
+                <span className="flex items-center justify-between">
+                  <span className="font-bold text-sm text-content-primary">{pet.name}</span>
                   <span className="text-xs capitalize font-medium text-content-secondary">
                     {t(`pets:species.${pet.species}`)}
                   </span>
-                </div>
-                <p className="text-xs text-content-secondary mt-0.5">
+                </span>
+                <span className="block text-xs text-content-secondary mt-0.5">
                   {pet.age_months !== null && <>{formatNumber(pet.age_months, isBangla ? 'bn' : 'en')} {isBangla ? 'মাস' : 'months'} · </>}
                   {t(`pets:gender.${pet.gender}`)}
-                </p>
+                </span>
                 {pet.has_active_listing && (
                   <span className="inline-block mt-1 text-[10px] font-bold text-warning">
                     {isBangla ? 'ইতিমধ্যে তালিকাভুক্ত' : 'Already Listed'}
@@ -264,7 +267,7 @@ export function CreateAdoptionListingForm({
                     <Check className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" />
                   </span>
                 )}
-              </div>
+              </button>
             );
           })}
         </div>
