@@ -18,6 +18,7 @@ import { CartView } from './CartView';
 import { CheckoutForm, type CheckoutDetails, type OrderDetails } from './CheckoutForm';
 import { AmountRow, cartSubtotal } from './common';
 import { ProductCard } from './ProductCard';
+import { ProductDetails } from './ProductDetails';
 
 export interface PlacedOrder {
   order_code: string;
@@ -65,6 +66,7 @@ export function ProductList({
   const [animal, setAnimal] = useState<ShopAnimal | null>(null);
   const [isFocused, setIsFocused] = useState(true);
 
+  const [openId, setOpenId] = useState<string | null>(null);
   const [quantities, setQuantities] = useState<Record<string, number>>({});
   const [step, setStep] = useState<'cart' | 'checkout' | 'done' | null>(null);
   const [typed, setTyped] = useState<CheckoutDetails | null>(null);
@@ -81,6 +83,7 @@ export function ProductList({
     const quantity = Math.min(quantities[product.id] ?? 0, product.stock);
     return quantity > 0 ? [{ product, quantity }] : [];
   });
+  const openProduct = products.find((product) => product.id === openId);
   const cartCount = cart.reduce((sum, item) => sum + item.quantity, 0);
 
   const shopName = (id: string) => {
@@ -214,6 +217,7 @@ export function ProductList({
             shopName={shopName(item.provider_id)}
             cartQuantity={cart.find((row) => row.product.id === item.id)?.quantity ?? 0}
             onAddToCart={addToCart}
+            onOpen={(product) => setOpenId(product.id)}
           />
         )}
       />
@@ -230,6 +234,21 @@ export function ProductList({
           />
         </View>
       )}
+
+      <AppBottomSheet
+        visible={!!openProduct}
+        onClose={() => setOpenId(null)}
+        title={openProduct && pickLocale(openProduct as Record<string, unknown>, 'name', locale)}
+      >
+        {!!openProduct && (
+          <ProductDetails
+            product={openProduct}
+            shopName={shopName(openProduct.provider_id)}
+            cartQuantity={cart.find((row) => row.product.id === openProduct.id)?.quantity ?? 0}
+            onAddToCart={addToCart}
+          />
+        )}
+      </AppBottomSheet>
 
       <AppBottomSheet
         visible={step !== null}
