@@ -119,6 +119,7 @@ People log in with **phone + password**. Codes and password links go by **email*
 - Sign up emails a code. The account opens when the code is entered.
 - "Forgot your password or number?" emails a one-time link and the login phone number.
 - Phone numbers are checked for format and uniqueness, but not that the person owns them.
+- An account without a number (for example, opened with a password link and not the code) can only log in by email. Its dashboard asks for the number once.
 
 Supabase makes the codes and links; `apps/web/lib/auth-email.ts` sends them. The hosted web app (Vercel) needs:
 
@@ -161,4 +162,4 @@ Without the SMTP values, sign up and password reset answer `NOT_CONFIGURED`. In 
      ```
    - This writes updated TypeScript definitions directly to `packages/types/src/database.types.ts`.
 4. **CI Integration**:
-   - GitHub Actions CI (`.github/workflows/ci.yml`) runs `supabase db reset` and `supabase test db` to ensure migrations apply cleanly without errors or policy violations before PR merge.
+   - GitHub Actions CI (`.github/workflows/ci.yml`) does not run migrations or pgTAP tests yet. Run both commands from step 2 before opening a pull request.
