@@ -297,3 +297,10 @@ All bug fixes from [bug_report_by_Brehat.md](./bug_report_by_Brehat.md) are trac
 - What I changed: Addresses with control characters are refused.
 - How I verified: `apps/web/lib/__tests__/safe-next-path.test.ts`
 - Date: 2026-12-28
+
+### Find Bangla words in every form in the assistant's search
+- Files changed: `packages/api/src/ai/kb/tokenize.ts`, `packages/api/src/ai/kb/kb-index.generated.ts`
+- What was wrong: "কুকুর" and "কুকুরের" became different words, and invisible joiners cut words in two.
+- What I changed: Endings are removed until none is left, and joiners go before the text is split. The index was rebuilt.
+- How I verified: `packages/api/src/ai/kb/__tests__/tokenize.test.ts`, which failed before the change.
+- Date: 2026-12-28
