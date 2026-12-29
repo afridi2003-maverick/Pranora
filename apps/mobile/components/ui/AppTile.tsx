@@ -51,7 +51,6 @@ function AppTile({
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={badge ? `${title}, ${badge}` : title}
-      android_ripple={{ color: look.bg }}
       style={({ pressed }) => ({
         width,
         minHeight: 108,

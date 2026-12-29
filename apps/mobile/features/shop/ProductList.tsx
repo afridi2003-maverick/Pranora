@@ -244,7 +244,15 @@ export function ProductList({
       />
 
       {cartCount > 0 && (
-        <View style={{ padding: spacing.md, borderTopWidth: 1, borderTopColor: colors.border }}>
+        <View
+          style={{
+            padding: spacing.md,
+            // Room for the raised emergency button of the bottom bar
+            paddingBottom: spacing.xl,
+            borderTopWidth: 1,
+            borderTopColor: colors.border,
+          }}
+        >
           <AppButton
             title={t('services:shop.openCart', {
               count: formatNumber(cartCount, locale),

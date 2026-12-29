@@ -26,7 +26,6 @@ export function AppCard({ children, onPress, style, accessibilityLabel }: AppCar
         onPress={onPress}
         accessibilityRole="button"
         accessibilityLabel={accessibilityLabel}
-        android_ripple={{ color: colors.accentSoft }}
         style={({ pressed }) => [
           baseStyle,
           {
