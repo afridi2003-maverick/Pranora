@@ -97,7 +97,11 @@ export function CheckoutModal({
   const address = districtId ? deliveryAddress(delivery.home, districtId) : '';
   const total = subtotal + deliveryFee;
   const advance = orderAdvance(subtotal, deliveryFee);
-  const paysAdvance = isGuest || paymentMethod === 'cash';
+  const paysOnline = canPayOnline && paymentMethod === 'card';
+  // No advance can be paid while the gateway is off, so an account pays everything on delivery
+  const isCashOnly = isOff && !isGuest;
+  const isClosed = isOff && isGuest;
+  const paysAdvance = !paysOnline && !isCashOnly;
 
   /** Leaves for the payment page. The order is already saved when this fails. */
   const payAdvance = async (order: CreatedOrder) => {
@@ -177,7 +181,7 @@ export function CheckoutModal({
           product_id: it.product.id,
           quantity: it.quantity,
         })),
-        payment_method: paysAdvance ? 'cash' : wallet,
+        payment_method: paysOnline ? wallet : 'cash',
         delivery_fee: deliveryFee,
         notes: combinedNotes || undefined,
         client_ref: orderRef.current.id,
@@ -200,7 +204,7 @@ export function CheckoutModal({
       if (isLive && paysAdvance) {
         isLeaving = true;
         await payAdvance(order);
-      } else if (canPayOnline) {
+      } else if (paysOnline) {
         try {
           await pay({ orderId: order.id }, wallet);
         } catch (payErr) {
@@ -321,7 +325,7 @@ export function CheckoutModal({
             </div>
           )}
 
-          {isOff && (
+          {isClosed && (
             <p role="alert" className="rounded-lg border border-warning-line bg-warning-soft p-3 text-base text-warning">
               {t('services:shop.advance.shopOff')}
             </p>
@@ -329,7 +333,7 @@ export function CheckoutModal({
 
           {isGuest && step === 'details' && (
             <div className="rounded-xl bg-app-tinted px-3 pt-3 text-base text-content-primary">
-              <p>{t('services:shop.guest.note')}</p>
+              {!isClosed && <p>{t('services:shop.guest.note')}</p>}
               <Link
                 href={loginHref(locale, `/${locale}/shop`)}
                 className="inline-flex min-h-[48px] items-center font-semibold text-accent underline"
@@ -384,7 +388,7 @@ export function CheckoutModal({
                         {isBangla ? 'ক্যাশ অন ডেলিভারি' : 'Cash on Delivery (COD)'}
                       </div>
                       <div className="text-sm text-content-secondary mt-0.5">
-                        {t('services:shop.cashOnly')}
+                        {t(isCashOnly ? 'services:shop.advance.notNeeded' : 'services:shop.cashOnly')}
                       </div>
                     </div>
                   </label>
@@ -418,7 +422,7 @@ export function CheckoutModal({
                 </div>
               </div>
 
-              <WalletPicker value={wallet} onChange={setWallet} />
+              {!isCashOnly && <WalletPicker value={wallet} onChange={setWallet} />}
 
               {/* Delivery Note */}
               <div>
@@ -472,7 +476,7 @@ export function CheckoutModal({
               variant="primary"
               size="md"
               isLoading={isSubmitting}
-              disabled={isOff}
+              disabled={isClosed}
               className="flex-1 gap-1.5"
             >
               <span>

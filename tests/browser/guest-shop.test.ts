@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { after, before, describe, test } from 'node:test';
 import { chromium, type Browser, type Page } from 'playwright-core';
-import { BASE_URL, SUPABASE_URL, openPage } from './app.ts';
+import { BASE_URL, PASSWORD, SUPABASE_URL, chooseRole, openPage } from './app.ts';
 
 const SHOP = 'bbbbbbbb-0000-4000-8000-000000000001';
 const PRODUCT = {
@@ -118,5 +118,73 @@ describe('Shop without an account', () => {
   test('the list of orders still needs an account', async () => {
     const page = await openPage(browser, '/en/shop/orders');
     await page.waitForURL(`${BASE_URL}/en/login**`);
+  });
+});
+
+describe('Shop while online payment is off', () => {
+  let browser: Browser;
+  before(async () => {
+    browser = await chromium.launch({ channel: 'chrome' });
+  });
+  after(() => browser?.close());
+
+  /** Opens the checkout with one product in the cart. */
+  async function checkout(page: Page) {
+    const orders: Array<Record<string, any>> = [];
+    let payments = 0;
+    await page.route(`${SUPABASE_URL}/rest/v1/products*`, (route) => route.fulfill({ headers, json: [PRODUCT] }));
+    await page.route(`${SUPABASE_URL}/rest/v1/rpc/create_shop_order`, (route) => {
+      if (route.request().method() === 'OPTIONS') return route.fulfill({ headers });
+      orders.push(route.request().postDataJSON());
+      const json = { order_id: 'x', order_code: 'PR-ORD-CASH', total: 560, payment_method: 'cash' };
+      return route.fulfill({ headers, json });
+    });
+    await page.route('**/api/payments/session', (route) => {
+      if (route.request().method() !== 'GET') payments += 1;
+      return route.fulfill({ json: { available: false } });
+    });
+    await page.goto('/en/shop');
+    await page.getByRole('button', { name: 'Add', exact: true }).click();
+    await page.getByRole('button', { name: /View Cart/ }).click();
+    await page.getByRole('button', { name: /Checkout/i }).click();
+    return { orders, paid: () => payments };
+  }
+
+  test('a signed-in buyer orders with cash on delivery and pays no advance', async () => {
+    const page = await openPage(browser, '/en/login?next=/en/terms', {}, 360);
+    await chooseRole(page, '');
+    await page.locator('#login-identifier').fill(`person-${crypto.randomUUID()}@example.test`);
+    await page.locator('#login-password').fill(PASSWORD);
+    await page.locator('form button[type=submit]').click();
+    await page.waitForURL(`${BASE_URL}/en/terms`);
+
+    const { orders, paid } = await checkout(page);
+    await page.getByLabel('Your name *').fill('Test Person');
+    await page.getByLabel('Mobile number *').fill('01712345678');
+    await page.getByLabel('Division *').selectOption({ label: 'Dhaka' });
+    await page.getByLabel('District *').selectOption({ label: 'Dhaka' });
+    await page.getByLabel('Home address *').fill('House 1, Road 2');
+    await page.getByRole('button', { name: 'Next', exact: true }).click();
+    await page.getByText('No advance is needed right now.').waitFor();
+    assert.equal(await page.getByText('Advance payment').count(), 0);
+    assert.equal(await page.getByLabel('Nagad').count(), 0);
+    if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
+
+    await page.getByRole('button', { name: 'Place Order' }).click();
+    await page.getByText('Order Successful!').waitFor();
+    await page.getByText('PR-ORD-CASH').first().waitFor();
+    assert.equal(orders.length, 1);
+    assert.equal(orders[0]!.p_payment_method, 'cash');
+    assert.equal(paid(), 0);
+  });
+
+  test('a visitor is asked to sign in', async () => {
+    const page = await openPage(browser, '/en/terms', {}, 360);
+    const { orders } = await checkout(page);
+    await page.getByText('Orders without an account are paused right now.').waitFor();
+    assert.equal(await page.getByRole('button', { name: 'Next', exact: true }).isDisabled(), true);
+    assert.equal(await page.getByText('You can order without an account.').count(), 0);
+    await page.getByRole('link', { name: 'Have an account? Sign in' }).waitFor();
+    assert.equal(orders.length, 0);
   });
 });

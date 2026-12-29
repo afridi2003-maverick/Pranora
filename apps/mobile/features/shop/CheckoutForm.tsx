@@ -49,7 +49,7 @@ interface CheckoutFormProps {
   wallet: OnlineMethod;
   onWalletChange: (method: OnlineMethod) => void;
   isSending: boolean;
-  /** Without online payment no advance can be paid, so nothing can be ordered. */
+  /** No advance can be paid then: an account pays everything on delivery, a guest cannot order. */
   isPaymentOff: boolean;
   error?: string;
 }
@@ -60,6 +60,8 @@ export function CheckoutForm({ items, details, onChange, onSubmit, onBack, isGue
   const [showProblems, setShowProblems] = useState(false);
 
   const [step, setStep] = useState<Step>('details');
+  const isCashOnly = isPaymentOff && !isGuest;
+  const isClosed = isPaymentOff && isGuest;
 
   const { divisionId, districtId } = details;
   const phone = normalizeBdPhoneInput(toAsciiDigits(details.phone));
@@ -121,7 +123,7 @@ export function CheckoutForm({ items, details, onChange, onSubmit, onBack, isGue
 
       {step === 'details' && (
         <>
-          {isGuest && <Text style={body}>{t('services:shop.guest.note')}</Text>}
+          {isGuest && !isClosed && <Text style={body}>{t('services:shop.guest.note')}</Text>}
           <AppTextField
             label={t('services:shop.guest.name')}
             value={details.name}
@@ -212,22 +214,26 @@ export function CheckoutForm({ items, details, onChange, onSubmit, onBack, isGue
             maxLength={400}
           />
           <Text style={heading}>{t('services:shop.cash')}</Text>
-          <Text style={{ ...typography.body, color: colors.textMuted }}>{t('services:shop.cashOnly')}</Text>
+          <Text style={{ ...typography.body, color: colors.textMuted }}>{t(isCashOnly ? 'services:shop.advance.notNeeded' : 'services:shop.cashOnly')}</Text>
           <AmountRow label={t('services:shop.subtotal')} amount={subtotal} />
           <AmountRow label={t('services:shop.delivery')} amount={fee} />
           <AmountRow label={t('services:shop.total')} amount={subtotal + fee} isTotal />
-          <Text style={heading}>{t('services:shop.advance.title')}</Text>
-          <Text style={body}>{t(`services:shop.advance.${deliveryArea(districtId)}`)}</Text>
-          <AmountRow label={t('services:shop.advance.now')} amount={orderAdvance(subtotal, fee)} isTotal />
-          <AmountRow
-            label={t('services:shop.advance.onDelivery')}
-            amount={subtotal + fee - orderAdvance(subtotal, fee)}
-          />
-          <Text style={{ ...typography.body, color: colors.textMuted }}>{t('services:shop.advance.how')}</Text>
-          <WalletPicker value={wallet} onChange={onWalletChange} />
+          {!isCashOnly && (
+            <>
+              <Text style={heading}>{t('services:shop.advance.title')}</Text>
+              <Text style={body}>{t(`services:shop.advance.${deliveryArea(districtId)}`)}</Text>
+              <AmountRow label={t('services:shop.advance.now')} amount={orderAdvance(subtotal, fee)} isTotal />
+              <AmountRow
+                label={t('services:shop.advance.onDelivery')}
+                amount={subtotal + fee - orderAdvance(subtotal, fee)}
+              />
+              <Text style={{ ...typography.body, color: colors.textMuted }}>{t('services:shop.advance.how')}</Text>
+              <WalletPicker value={wallet} onChange={onWalletChange} />
+            </>
+          )}
         </>
       )}
-      {isPaymentOff && (
+      {isClosed && (
         <Text accessibilityRole="alert" style={{ ...typography.body, color: colors.warning }}>
           {t('services:shop.advance.shopOff')}
         </Text>
@@ -242,7 +248,7 @@ export function CheckoutForm({ items, details, onChange, onSubmit, onBack, isGue
         title={t(step === 'payment' ? 'services:shop.placeOrder' : 'services:shop.form.next')}
         onPress={submit}
         loading={isSending}
-        disabled={items.length === 0 || isPaymentOff}
+        disabled={items.length === 0 || isClosed}
         fullWidth
       />
       <AppButton
