@@ -151,7 +151,9 @@
       "filter": "What to show",
       "visits": "Video visits",
       "consults": "Consultation bookings",
-      "noConsults": "Online consultations are for verified vets."
+      "noConsults": "Online consultations are for verified vets.",
+      "off": "Pet owners do not see you in the online list now. In your profile, set a fee and turn on “I take online visits”.",
+      "turnOn": "Turn on online consultations"
     },
     "bookings": {
       "title": "All appointments",
