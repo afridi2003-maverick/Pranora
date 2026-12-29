@@ -1042,6 +1042,7 @@ Pass a different `p_types` array to reuse it for groomers, pet shops, boarding a
 | `init_order_advance_payment(order_id, method)`, `init_guest_order_advance_payment(order_id, client_ref, method)` | Starts the payment of a shop order's advance, for its owner or (service key only) for a guest. `verify_and_complete_payment` then records it and the order waits for an admin; the rest is cash |
 | `approve_shop_order(order_id)` | Admin only: a paid order goes from placed to confirmed. A shop cannot confirm its own orders. `trg_notify_order_progress` tells the admins when an order is ready, and the buyer and the shop when it is approved |
 | `cancel_unpaid_shop_orders()` | pg_cron, every 10 minutes: cancels orders whose advance did not arrive within an hour and returns the stock |
+| `release_cash_orders()` | pg_cron, every minute: a signed-in buyer's cash order whose advance payment was never started after two minutes loses its advance, so an admin is told and can approve it |
 | `get_shop_overview(provider_id)` | New orders, products low on stock and this month's earnings for the shop's dashboard; runs as the caller |
 | `merge_animal_reports(duplicate_id, original_id)` | RSC-8 (P1) |
 | `nearby_rescuers(lat, lng, radius_m)` | RSC-9 (P1): available verified rescuers whose area covers the point; returns ids and distance only |
