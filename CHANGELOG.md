@@ -405,7 +405,7 @@ All bug fixes from [bug_report_by_Brehat.md](./bug_report_by_Brehat.md) are trac
 
 ### Open shop orders from the admin dashboard
 - Files changed: `apps/web/app/[locale]/admin/orders/page.tsx`, `apps/web/app/api/admin/orders/route.ts`, `apps/web/lib/adminOrders.ts`, the admin menu, sample data and texts
-- What was wrong: The Shop orders card opened the content page, which has no orders. Admins had no page for them.
-- What I changed: A read-only page lists the orders of every shop, with a filter by status. The card and the admin menu open it. The phone, address, email and notes of the customer are not sent.
+- What was wrong: The Shop orders card opened the content page, which has no orders. Admins had no page for them. Open rescues opened the adoption listings, and Pets and Bookings opened a page without pets or bookings.
+- What I changed: A read-only page lists the orders of every shop, with a filter by status. The card and the admin menu open it. The phone, address, email and notes of the customer are not sent. Open rescues opens the rescue reports. Pets and Bookings show only their number.
 - How I verified: `tests/browser/admin-orders.test.ts` and `apps/web/lib/__tests__/admin-orders.test.ts`. The query was not run against a database.
 - Date: 2026-12-29

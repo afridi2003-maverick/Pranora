@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { formatNumber, useLocale } from '@pranora/i18n';
 import { Button, Card, ConfirmModal } from '@pranora/ui';
 import { EmptyState, FilterTabs, PageHeading } from '../../../../components/dashboard';
@@ -8,7 +9,8 @@ import { AdminPager } from '../../../../components/AdminPager';
 import { useSession } from '../../../../hooks/useSession';
 import { useStepBack } from '../../../../hooks/useStepBack';
 
-type ContentTab = 'adoption' | 'rescue' | 'reviews' | 'providers' | 'suggestions';
+const CONTENT_TABS = ['adoption', 'rescue', 'reviews', 'providers', 'suggestions'] as const;
+type ContentTab = (typeof CONTENT_TABS)[number];
 type ContentAction = 'approve' | 'reject' | 'hide' | 'unhide';
 
 /** The columns this page reads. Each kind of content has only some of them. */
@@ -62,7 +64,10 @@ export default function AdminContentPage() {
   const { t, locale, isBangla } = useLocale();
   const { authFetch } = useSession();
 
-  const [tab, setTab] = useState<ContentTab>('adoption');
+  const tabInLink = useSearchParams()?.get('tab');
+  const [tab, setTab] = useState<ContentTab>(
+    CONTENT_TABS.find((value) => value === tabInLink) ?? 'adoption'
+  );
   const [items, setItems] = useState<ContentItem[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
