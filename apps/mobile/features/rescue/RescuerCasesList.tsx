@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { View, Text, TouchableOpacity } from '../theme/primitives';
 import { useLocale } from '@pranora/i18n';
 import { isOpenCase, type RescueAssignmentWithReport } from '@pranora/api';
+import { FinishedCases } from './FinishedCases';
 import { RescuerAssignmentCard } from './RescuerAssignmentCard';
 
 interface RescuerCasesListProps {
@@ -11,8 +12,8 @@ interface RescuerCasesListProps {
 }
 
 export function RescuerCasesList({ items, onRespond, onViewCase }: RescuerCasesListProps) {
-  const { isBangla } = useLocale();
-  const [activeTab, setActiveTab] = useState<'offered' | 'accepted' | 'all'>('offered');
+  const { t, isBangla } = useLocale();
+  const [activeTab, setActiveTab] = useState<'offered' | 'accepted' | 'past' | 'all'>('offered');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string>();
 
@@ -37,10 +38,10 @@ export function RescuerCasesList({ items, onRespond, onViewCase }: RescuerCasesL
   return (
     <View className="bg-white">
       {/* Tabs */}
-      <View className="flex-row border-b border-gray-200 mb-4 gap-2">
+      <View className="flex-row items-end border-b border-gray-200 mb-4">
         <TouchableOpacity
           onPress={() => setActiveTab('offered')}
-          className={`py-3.5 px-3 border-b-2 flex-row items-center gap-1.5 ${
+          className={`py-3.5 px-2 border-b-2 flex-row items-center gap-1.5 ${
             activeTab === 'offered' ? 'border-primary' : 'border-transparent'
           }`}
         >
@@ -60,7 +61,7 @@ export function RescuerCasesList({ items, onRespond, onViewCase }: RescuerCasesL
 
         <TouchableOpacity
           onPress={() => setActiveTab('accepted')}
-          className={`py-3.5 px-3 border-b-2 flex-row items-center gap-1.5 ${
+          className={`py-3.5 px-2 border-b-2 flex-row items-center gap-1.5 ${
             activeTab === 'accepted' ? 'border-primary' : 'border-transparent'
           }`}
         >
@@ -79,8 +80,23 @@ export function RescuerCasesList({ items, onRespond, onViewCase }: RescuerCasesL
         </TouchableOpacity>
 
         <TouchableOpacity
+          onPress={() => setActiveTab('past')}
+          className={`py-3.5 px-2 border-b-2 ${
+            activeTab === 'past' ? 'border-primary' : 'border-transparent'
+          }`}
+        >
+          <Text
+            className={`text-xs font-semibold ${
+              activeTab === 'past' ? 'text-primary font-bold' : 'text-gray-500'
+            }`}
+          >
+            {t('dash-work:rescuer.casesPage.past')}
+          </Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
           onPress={() => setActiveTab('all')}
-          className={`py-3.5 px-3 border-b-2 ${
+          className={`py-3.5 px-2 border-b-2 ${
             activeTab === 'all' ? 'border-primary' : 'border-transparent'
           }`}
         >
@@ -101,7 +117,9 @@ export function RescuerCasesList({ items, onRespond, onViewCase }: RescuerCasesL
       )}
 
       {/* Cards List */}
-      {filteredItems.length > 0 ? (
+      {activeTab === 'past' ? (
+        <FinishedCases />
+      ) : filteredItems.length > 0 ? (
         <View className="pb-8">
           {filteredItems.map((item) => (
             <RescuerAssignmentCard

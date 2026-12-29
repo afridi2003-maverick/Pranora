@@ -58,6 +58,7 @@ export const SCREEN_TITLES: Record<string, { bn: string; en: string }> = {
   'provider/payouts': { bn: 'আয় ও পেআউট', en: 'Earnings & Payouts' },
   'provider/prescription': { bn: 'প্রেসক্রিপশন', en: 'Prescription' },
   'provider/profile': { bn: 'আমার ডাক্তার প্রোফাইল', en: 'My Doctor Profile' },
+  'provider/visits': { bn: 'আমার রোগী ও ভিজিট', en: 'My Visits' },
   'provider/schedule': { bn: 'সময়সূচি', en: 'Schedule' },
   'reminders': { bn: 'রিমাইন্ডার', en: 'Reminders' },
   'rescue/assignments': { bn: 'উদ্ধারের দায়িত্ব', en: 'Rescue Assignments' },

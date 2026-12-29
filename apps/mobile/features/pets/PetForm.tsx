@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { View, Text, TextInput, TouchableOpacity, ScrollView, ActivityIndicator } from '../theme/primitives';
 import { toAsciiDigits, useLocale } from '@pranora/i18n';
+import { SwitchRow } from '../../components/SwitchRow';
 import { AddPetSchema, EditPetSchema, type AddPetInput } from '@pranora/validation';
 import type { PetRow, BreedRow, AddPetPayload } from '@pranora/api';
 import type { SpeciesType, PetGender } from '@pranora/types';
@@ -34,6 +35,10 @@ export function PetForm({
   const [gender, setGender] = useState<PetGender>(initialValues?.gender ?? 'unknown');
   const [dob, setDob] = useState(initialValues?.date_of_birth ?? '');
   const [weightKg, setWeightKg] = useState(initialValues?.weight_kg?.toString() ?? '');
+  const [birthApprox, setBirthApprox] = useState(initialValues?.birth_approx ?? false);
+  const [isNeutered, setIsNeutered] = useState<boolean | null>(initialValues?.is_neutered ?? null);
+  const [allergies, setAllergies] = useState(initialValues?.allergies ?? '');
+  const [photoUrl, setPhotoUrl] = useState(initialValues?.photo_url ?? '');
   const [color, setColor] = useState(initialValues?.color ?? '');
   const [microchip, setMicrochip] = useState(initialValues?.microchip_no ?? '');
   const [notes, setNotes] = useState(initialValues?.notes ?? '');
@@ -44,8 +49,6 @@ export function PetForm({
 
   const handleSave = async () => {
     const birthday = toAsciiDigits(dob.trim());
-    // An estimated birthday stays one until someone types a new date
-    const birthApprox = Boolean(initialValues?.birth_approx) && birthday === initialValues?.date_of_birth;
     const payloadToValidate = {
       ...(isEdit && { id: initialValues!.id }),
       name,
@@ -57,7 +60,10 @@ export function PetForm({
       birth_approx: birthApprox,
       weight_kg: weightKg ? parseFloat(toAsciiDigits(weightKg)) : null,
       color: color || null,
+      photo_url: photoUrl.trim() || null,
       microchip_no: microchip || null,
+      is_neutered: isNeutered,
+      allergies: allergies || null,
       notes: notes || null,
     };
 
@@ -84,7 +90,10 @@ export function PetForm({
       birth_approx: birthApprox,
       weight_kg: weightKg ? parseFloat(toAsciiDigits(weightKg)) : null,
       color: color || null,
+      photo_url: photoUrl.trim() || null,
       microchip_no: microchip || null,
+      is_neutered: isNeutered,
+      allergies: allergies || null,
       notes: notes || null,
     };
 
@@ -250,6 +259,14 @@ export function PetForm({
         </View>
       </View>
 
+      <View className="mb-4">
+        <SwitchRow
+          label={t('pets:fields.birthDateApprox')}
+          value={birthApprox}
+          onChange={setBirthApprox}
+        />
+      </View>
+
       {/* Color & Microchip */}
       <View className="flex-row gap-4 mb-4">
         <View className="flex-1">
@@ -275,6 +292,70 @@ export function PetForm({
             className="border border-gray-300 rounded-lg px-3 py-2 text-base text-gray-900 bg-gray-50"
           />
         </View>
+      </View>
+
+      {/* Neutered */}
+      <View className="mb-4">
+        <Text className="text-sm font-semibold text-gray-700 mb-1">
+          {t('pets:fields.isNeutered')}
+        </Text>
+        <View className="flex-row gap-3">
+          {([true, false, null] as const).map((value) => (
+            <TouchableOpacity
+              key={String(value)}
+              onPress={() => setIsNeutered(value)}
+              accessibilityRole="radio"
+              accessibilityState={{ checked: isNeutered === value }}
+              className={`flex-1 py-3 rounded-lg border items-center ${
+                isNeutered === value ? 'bg-primary/10 border-primary' : 'bg-white border-gray-300'
+              }`}
+            >
+              <Text
+                className={`text-sm ${isNeutered === value ? 'text-primary font-bold' : 'text-gray-700'}`}
+              >
+                {value === null
+                  ? t('pets:gender.unknown')
+                  : value
+                    ? isBangla ? 'হ্যাঁ' : 'Yes'
+                    : isBangla ? 'না' : 'No'}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+      </View>
+
+      {/* Allergies */}
+      <View className="mb-4">
+        <Text className="text-sm font-semibold text-gray-700 mb-1">
+          {isBangla ? 'অ্যালার্জি' : 'Allergies'}
+        </Text>
+        <TextInput
+          value={allergies}
+          onChangeText={setAllergies}
+          placeholder={
+            isBangla ? 'কোনো অ্যালার্জি বা ওষুধের সংবেদনশীলতা' : 'Known allergies or sensitivities'
+          }
+          multiline
+          className="border border-gray-300 rounded-lg px-3 py-2 text-base text-gray-900 bg-gray-50"
+        />
+        {errors.allergies && <Text className="text-red-600 text-xs mt-1">{errors.allergies}</Text>}
+      </View>
+
+      {/* Photo link, as on the website */}
+      <View className="mb-4">
+        <Text className="text-sm font-semibold text-gray-700 mb-1">
+          {t('pets:fields.photo')} (URL)
+        </Text>
+        <TextInput
+          value={photoUrl}
+          onChangeText={setPhotoUrl}
+          placeholder="https://..."
+          keyboardType="url"
+          autoCapitalize="none"
+          autoCorrect={false}
+          className="border border-gray-300 rounded-lg px-3 py-2 text-base text-gray-900 bg-gray-50"
+        />
+        {errors.photo_url && <Text className="text-red-600 text-xs mt-1">{errors.photo_url}</Text>}
       </View>
 
       {/* Notes */}

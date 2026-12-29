@@ -13,7 +13,12 @@ import {
 } from '@pranora/api';
 import { LoadGate } from '../../components/LoadGate';
 import { AppStateView } from '../../components/ui';
-import { MOCK_ASSIGNMENTS, RescuerCasesList, RescuerProfileCard } from '../../features/rescue';
+import {
+  MOCK_ASSIGNMENTS,
+  RescuerCasesList,
+  RescuerProfileCard,
+  RescuerTotals,
+} from '../../features/rescue';
 import { useLiveData } from '../../hooks/useLiveData';
 import { useSession } from '../../hooks/useSession';
 import { useTheme } from '../../theme/ThemeProvider';
@@ -74,6 +79,7 @@ export default function RescuerAssignmentsScreen() {
                 {t('dash-work:rescuer.casesPage.text')}
               </Text>
             </View>
+            <RescuerTotals />
             <RescuerCasesList
               items={work.assignments}
               onRespond={respond}

@@ -22,7 +22,8 @@
       "online": "Online visits",
       "clinic": "Clinic today",
       "profile": "My profile",
-      "doctors": "Clinic doctors"
+      "doctors": "Clinic doctors",
+      "visits": "My visits and patients"
     },
     "profile": {
       "title": "My doctor profile",

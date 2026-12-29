@@ -11,7 +11,10 @@ import {
   type TypedSupabaseClient,
 } from '@pranora/api';
 import { useRouter } from 'expo-router';
+import type { SpeciesType } from '@pranora/types';
+import { SpeciesSchema } from '@pranora/validation';
 import { LoadGate } from '../../components/LoadGate';
+import { PickField } from '../../components/PickField';
 import { AppStateView } from '../../components/ui';
 import { useLiveData } from '../../hooks/useLiveData';
 
@@ -102,12 +105,16 @@ export function RescueReviewQueueScreen() {
     { empty: { shelter: null, reports: [] }, sample: { shelter: null, reports: MOCK_REVIEW_REPORTS } }
   );
   const [urgencyFilter, setUrgencyFilter] = useState<string>('all');
+  const [speciesFilter, setSpeciesFilter] = useState<SpeciesType | 'all'>('all');
   const [busy, setBusy] = useState(false);
 
   const filteredReports = useMemo(() => {
-    if (urgencyFilter === 'all') return reports;
-    return reports.filter((r) => r.urgency === urgencyFilter);
-  }, [reports, urgencyFilter]);
+    return reports.filter(
+      (r) =>
+        (urgencyFilter === 'all' || r.urgency === urgencyFilter) &&
+        (speciesFilter === 'all' || r.species === speciesFilter)
+    );
+  }, [reports, urgencyFilter, speciesFilter]);
 
   const criticalCount = useMemo(
     () => reports.filter((r) => r.urgency === 'critical').length,
@@ -203,6 +210,18 @@ export function RescueReviewQueueScreen() {
           })}
         </View>
       </ScrollView>
+
+      <View style={{ marginBottom: 16 }}>
+        <PickField
+          label={t('pets:fields.species')}
+          value={speciesFilter}
+          onChange={setSpeciesFilter}
+          options={(['all', ...SpeciesSchema.options] as const).map((id) => ({
+            id,
+            label: id === 'all' ? (isBn ? 'সকল' : 'All') : t(`pets:species.${id}`),
+          }))}
+        />
+      </View>
 
       {/* Report Cards */}
       <View style={{ gap: 12 }}>
