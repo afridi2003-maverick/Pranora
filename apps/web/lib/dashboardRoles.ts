@@ -8,7 +8,6 @@ export {
   getDashboardAccess,
   pickDashboard,
   pickWorkRole,
-  readSigninRole,
   rolesForWorkPage,
 } from '@pranora/api';
 export type {
@@ -50,6 +49,15 @@ export function readDashboardChoice(userId: string): string | null {
     return window.localStorage.getItem(choiceKey(userId));
   } catch {
     return null;
+  }
+}
+
+/** After a new sign in, the dashboard of the account's own role opens first again. */
+export function forgetDashboardChoice(userId: string): void {
+  try {
+    window.localStorage.removeItem(choiceKey(userId));
+  } catch {
+    // Nothing was stored, so there is nothing to forget
   }
 }
 

@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { after, before, describe, test } from 'node:test';
 import { chromium, type Browser, type Page } from 'playwright-core';
-import { BASE_URL, PASSWORD, chooseRole, openPage, type Person } from './app.ts';
+import { BASE_URL, fillLogin, openPage, type Person } from './app.ts';
 
 const SERVICES = ['clinics', 'services', 'shop', 'adoption', 'map?service=shelter', 'rescue/report'];
 
@@ -15,11 +15,8 @@ async function openDashboard(
   width: number
 ): Promise<Page> {
   const page = await openPage(browser, `/${locale}/login`, person, width);
-  // Opens once the page has started; what is typed before that would be lost
-  await chooseRole(page, '');
   // A new address each time, because one address may only try a few times a minute
-  await page.locator('#login-identifier').fill(`person-${crypto.randomUUID()}@example.test`);
-  await page.locator('#login-password').fill(PASSWORD);
+  await fillLogin(page, `person-${crypto.randomUUID()}@example.test`);
   await page.locator('form button[type=submit]').click();
   await page.waitForURL(`${BASE_URL}/${locale}/${home}`);
   await page.locator('h1').first().waitFor();

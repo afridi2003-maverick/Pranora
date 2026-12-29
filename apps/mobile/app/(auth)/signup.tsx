@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { SIGNIN_ROLES, signupRolePath, type AuthApiResponse, type SigninRole } from '@pranora/api';
+import { ACCOUNT_TYPES, signupRolePath, type AuthApiResponse, type AccountType } from '@pranora/api';
 import { useLocale } from '@pranora/i18n';
 import { signUpSchema } from '@pranora/validation';
 import { AuthButton, AuthField, AuthFooterLink, AuthScreen } from '../../features/auth/AuthForm';
@@ -28,7 +28,7 @@ export default function MobileSignUpScreen() {
   const { locale, t } = useLocale();
   const { isAuthenticated } = useSession();
 
-  const [role, setRole] = useState<SigninRole>('consumer');
+  const [role, setRole] = useState<AccountType>('consumer');
   const rolePath = signupRolePath(role);
   const [form, setForm] = useState(EMPTY);
   const [fieldErrors, setFieldErrors] = useState<Partial<Record<Field, string>>>({});
@@ -105,7 +105,7 @@ export default function MobileSignUpScreen() {
         {t('auth:signup.startHint')}
       </Txt>
       <Choices
-        options={SIGNIN_ROLES.map((id) => ({ id, label: t(`dash-core:roles.${id}`) }))}
+        options={ACCOUNT_TYPES.map((id) => ({ id, label: t(`dash-core:roles.${id}`) }))}
         value={role}
         onChange={setRole}
       />
