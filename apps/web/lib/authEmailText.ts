@@ -43,6 +43,29 @@ export function buildOrderConfirmedEmail(order: { code: string; total: number; p
   };
 }
 
+/** In both languages, since we do not know which one the new admin reads. Never holds the password. */
+export function buildAdminAddedEmail(role: 'admin' | 'superadmin', isNewAccount: boolean, url: string) {
+  const isSuper = role === 'superadmin';
+  const lines = [
+    `আপনাকে প্রাণোরার ${isSuper ? 'সুপার অ্যাডমিন' : 'অ্যাডমিন'} করা হয়েছে। / You are now ${isSuper ? 'a super admin' : 'an admin'} of Pranora.`,
+    isNewAccount
+      ? 'এই ইমেইল দিয়ে লগইন করুন। পাসওয়ার্ড সুপার অ্যাডমিন আপনাকে জানাবেন। / Log in with this email. The super admin will give you the password.'
+      : 'আপনার আগের পাসওয়ার্ড দিয়েই লগইন করুন। / Log in with the password you already have.',
+  ];
+  const note =
+    'আপনি এটি আশা না করলে ইমেইলটি উপেক্ষা করুন। / If you did not expect this, ignore this email.';
+  return {
+    subject: 'প্রাণোরা: আপনি এখন অ্যাডমিন / You are now an admin',
+    html: layout(
+      'প্রাণোরা / Pranora',
+      `${lines.map((line) => `<p>${escapeHtml(line)}</p>`).join('\n  ')}
+  <p style="text-align: center; margin: 24px 0;"><a href="${escapeHtml(url)}" style="display: inline-block; background: #2f6b45; color: #ffffff; text-decoration: none; font-weight: bold; padding: 12px 24px; border-radius: 8px;">লগইন করুন / Log in</a></p>`,
+      note
+    ),
+    text: [...lines, url, note].join('\n'),
+  };
+}
+
 /** Also names the login phone number, for people who forgot which one they used. */
 export function buildResetEmail(lang: Lang, url: string, phone?: string | null) {
   const bn = lang === 'bn';

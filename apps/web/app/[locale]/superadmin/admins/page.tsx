@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { formatDate, useLocale } from '@pranora/i18n';
-import { Button, Input, Select } from '@pranora/ui';
+import { Button, ConfirmModal, Input, Select } from '@pranora/ui';
 import { emailSchema, passwordSchema } from '@pranora/validation';
 import { DashboardSection, EmptyState, PageHeading, ReasonDialog } from '@/components/dashboard';
 import { LoadGate } from '@/components/LoadGate';
@@ -60,13 +60,14 @@ export default function AdminManagementPage() {
     admins: [],
   });
   const [change, setChange] = useState<PendingChange | null>(null);
+  const [isAdding, setIsAdding] = useState(false);
   const text = (key: string, params?: Record<string, string>) =>
     t(`dash-admin:super.admins.${key}`, params);
 
   const nameOf = (person: { full_name: string | null; email: string | null; id: string }) =>
     person.full_name || person.email || person.id.slice(0, 8);
 
-  const save = async (reason: string): Promise<string | null> => {
+  const save = async (reason?: string): Promise<string | null> => {
     if (!change) return null;
     try {
       const res = await authFetch('/api/superadmin/admins', {
@@ -84,13 +85,27 @@ export default function AdminManagementPage() {
           ? t(`dash-admin:refused.${code}`)
           : t('common:load.actionFailed');
       }
+      const { emailed } = await res.json().catch(() => ({ emailed: undefined }));
+      const isAdded = change.action === 'grant';
+      showToast({
+        type: 'success',
+        message: text(isAdded ? (emailed ? 'addedEmailed' : 'addedNotEmailed') : 'saved'),
+      });
     } catch {
       return t('common:load.actionFailed');
     }
     setChange(null);
-    showToast({ type: 'success', message: text('saved') });
     state.reload();
     return null;
+  };
+
+  const add = async () => {
+    setIsAdding(true);
+    const problem = await save();
+    setIsAdding(false);
+    if (!problem) return;
+    setChange(null);
+    showToast({ type: 'warning', message: problem });
   };
 
   const roleName = (role?: AdminRole) => (role ? t(`admin:users.role.${role}`) : '');
@@ -165,7 +180,22 @@ export default function AdminManagementPage() {
         selfId={user?.id}
       />
 
-      {change && (
+      <ConfirmModal
+        isOpen={change?.action === 'grant'}
+        onClose={() => setChange(null)}
+        onConfirm={add}
+        loading={isAdding}
+        variant="primary"
+        title={text('confirm.grantTitle')}
+        message={text('confirm.grantText', {
+          name: change?.name ?? '',
+          role: roleName(change?.role),
+        })}
+        confirmLabel={text('confirm.grant')}
+        cancelLabel={t('dash-admin:reason.cancel')}
+      />
+
+      {change && change.action !== 'grant' && (
         <ReasonDialog
           title={text(`confirm.${change.action}Title`)}
           text={text(`confirm.${change.action}Text`, {
@@ -198,16 +228,18 @@ function NewAdmin({ onCreated }: { onCreated: () => void }) {
   const { showToast } = useToast();
   const [account, setAccount] = useState(EMPTY_ACCOUNT);
   const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
-  const [isConfirming, setIsConfirming] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
   const text = (key: string, params?: Record<string, string>) =>
     t(`dash-admin:super.admins.${key}`, params);
 
   const change = (values: Partial<NewAccount>) => {
     setAccount((current) => ({ ...current, ...values }));
     setErrors({});
+    setProblem(null);
   };
 
-  const submit = (event: React.FormEvent) => {
+  const submit = async (event: React.FormEvent) => {
     event.preventDefault();
     const found = {
       email: emailSchema.safeParse(account.email).success
@@ -220,14 +252,18 @@ function NewAdmin({ onCreated }: { onCreated: () => void }) {
     setErrors(found);
     if (found.email) document.getElementById('new-admin-email')?.focus();
     else if (found.password) document.getElementById('new-admin-password')?.focus();
-    else setIsConfirming(true);
+    else {
+      setIsSaving(true);
+      setProblem(await create());
+      setIsSaving(false);
+    }
   };
 
-  const create = async (reason: string): Promise<string | null> => {
+  const create = async (): Promise<string | null> => {
     try {
       const res = await authFetch('/api/superadmin/admins', {
         method: 'POST',
-        body: JSON.stringify({ action: 'create', ...account, reason }),
+        body: JSON.stringify({ action: 'create', ...account }),
       });
       if (!res.ok) {
         const { code } = await res.json().catch(() => ({ code: undefined }));
@@ -235,12 +271,12 @@ function NewAdmin({ onCreated }: { onCreated: () => void }) {
           ? t(`dash-admin:refused.${code}`)
           : t('common:load.actionFailed');
       }
+      const { emailed } = await res.json();
+      showToast({ type: 'success', message: text(emailed ? 'addedEmailed' : 'addedNotEmailed') });
     } catch {
       return t('common:load.actionFailed');
     }
-    setIsConfirming(false);
     setAccount(EMPTY_ACCOUNT);
-    showToast({ type: 'success', message: text('created') });
     onCreated();
     return null;
   };
@@ -287,22 +323,17 @@ function NewAdmin({ onCreated }: { onCreated: () => void }) {
           }
           options={ADMIN_ROLES.map((role) => ({ value: role, label: t(`admin:users.role.${role}`) }))}
         />
-        <div className="sm:col-span-2">
-          <Button type="submit">{text('createButton')}</Button>
+        <div className="space-y-3 sm:col-span-2">
+          {problem && (
+            <p role="alert" className="text-base text-danger">
+              {problem}
+            </p>
+          )}
+          <Button type="submit" disabled={isSaving}>
+            {text(isSaving ? 'creating' : 'createButton')}
+          </Button>
         </div>
       </form>
-      {isConfirming && (
-        <ReasonDialog
-          title={text('confirm.createTitle')}
-          text={text('confirm.grantText', {
-            name: account.fullName.trim() || account.email.trim(),
-            role: t(`admin:users.role.${account.role}`),
-          })}
-          confirmLabel={text('createButton')}
-          onConfirm={create}
-          onClose={() => setIsConfirming(false)}
-        />
-      )}
     </DashboardSection>
   );
 }

@@ -39,7 +39,6 @@ export const createAdminSchema = z.object({
   email: emailSchema.transform((val) => val.toLowerCase()),
   password: passwordSchema,
   role: z.enum(['admin', 'superadmin']),
-  reason: z.string().trim().min(10).max(500),
 });
 
 const bdPhoneInputSchema = z.string().trim().transform(normalizeBdPhoneInput).pipe(phoneSchema);

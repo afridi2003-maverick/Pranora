@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import { buildResetEmail, buildSignupCodeEmail } from '../authEmailText.ts';
+import { buildAdminAddedEmail, buildResetEmail, buildSignupCodeEmail } from '../authEmailText.ts';
 import { buildVerificationEmail } from '../verificationEmail.ts';
 
 const LANGS = ['bn', 'en'] as const;
@@ -27,6 +27,20 @@ describe('Account emails', () => {
         assert.doesNotMatch(without.html + without.text, /null|undefined|login phone number|লগইন মোবাইল নম্বর/);
       }
     }
+  });
+
+  test('a new admin is told how to log in, in both languages', () => {
+    const url = 'https://example.test/bn/staff-login';
+    for (const isNewAccount of [true, false]) {
+      const mail = buildAdminAddedEmail('admin', isNewAccount, url);
+      for (const part of [mail.html, mail.text]) {
+        assert.ok(part.includes(url));
+        assert.match(part, /You are now an admin of Pranora/);
+        assert.match(part, /অ্যাডমিন করা হয়েছে/);
+        assert.equal(part.includes('The super admin will give you the password'), isNewAccount);
+      }
+    }
+    assert.match(buildAdminAddedEmail('superadmin', true, url).text, /a super admin of Pranora/);
   });
 
   test('nothing a person typed can add its own HTML', () => {
