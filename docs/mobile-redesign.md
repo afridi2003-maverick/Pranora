@@ -8,6 +8,7 @@ Read from the code. Nothing here was checked on a phone yet.
 - **Easy**: in the app, one or two taps from Home, the bottom bar or its own list.
 - **Hidden**: in the app, but only inside another screen, only in the ☰ menu, or with no link at all.
 - **Missing**: on the website, not in the app.
+- **Built**: was missing, now in the app with the same calls and rules as the website.
 - **PR** is the step of the plan where it is handled. "Keep" means it stays and only gets the new look.
 
 ## 1. Option list
@@ -19,8 +20,8 @@ Read from the code. Nothing here was checked on a phone yet.
 | Sign up, log in with mobile number, role choice, email code, resend code | Easy | Keep |
 | Forgot password or number (the email link opens the website) | Easy | Keep |
 | Emergency first aid, offline AI, language, terms, privacy | Easy | Keep |
-| **Log in with email** (customers) | Missing | 2 |
-| **Staff sign-in with email** (admin, super admin) | Missing | 2 |
+| **Log in with email** (customers) | Built | 2 |
+| **Staff sign-in with email** (admin, super admin) | Built | 2 |
 | Add a mobile number to an email account | Missing | 2 |
 | Verify email screen | Hidden: no link | 2 |
 | Choose language, choose location (first-run screens) | Hidden: no link | 2 |
@@ -28,7 +29,7 @@ Read from the code. Nothing here was checked on a phone yet.
 | Light and dark theme, language, sign out | Hidden: ☰ only | 1 |
 | Work roles: apply, apply again, see request | Hidden: ☰, or a card for owners only | 2 |
 | Notifications: list, mark read, mark all read, phone alert settings | Hidden: small bell inside ☰ | 1 |
-| Notifications: filter, delete | Missing | 3 |
+| Notifications: filter, delete | Built | 3 |
 | Questions and answers (FAQ), contact email | Missing | 3 |
 
 ### Pet owner
@@ -36,13 +37,13 @@ Read from the code. Nothing here was checked on a phone yet.
 | Option | In the app | PR |
 |---|---|---|
 | Home: pets, coming visits, reminders | Easy | 2 |
-| Home: needs attention (today's visit, unpaid, overdue vaccine) | Missing | 2 |
-| Home: vaccines due, shop orders, adoption applications, my reports | Missing | 2 |
+| Home: needs attention (today's visit, unpaid, overdue vaccine) | Built | 2 |
+| Home: vaccines due, shop orders, adoption applications, my reports | Built | 2 |
 | Emergency (SOS) | Easy | Keep |
 | **Online consultation (video and audio)** | Hidden: Services only | 2 (link only) |
 | Call history | Hidden: no link | 2 (link only) |
 | Pets: add, edit, transfer, delete | Easy | 3 |
-| Pet form: neutered, allergies, photo | Missing | 3 |
+| Pet form: neutered, allergies, photo | Built | 3 |
 | Vaccines: schedule, auto-generate, record dose | Hidden: Services or ☰ | 2 |
 | **Medical history: records, documents, upload, delete** | Hidden: no link anywhere | 2 |
 | Reminders: add, repeat, done, delete | Easy | 3 |
@@ -85,8 +86,8 @@ Read from the code. Nothing here was checked on a phone yet.
 | Clinic day: serial queue, today's visits, clinic info | Easy | 4 |
 | Bookings: accept, decline, start, no-show, complete, collect cash | Easy (link under the tabs) | 4 |
 | Schedule, days off, prescription, clinic details, doctors, profile, payouts | Hidden: plain buttons at the bottom | 4 |
-| Doctor's own visits across clinics, with waiting requests | Missing | 4 |
-| View a patient (pet, history) | Missing | 4 |
+| Doctor's own visits across clinics, with waiting requests | Built | 4 |
+| View a patient (pet, history) | Built | 4 |
 | Online visits: list, accept, join | Missing | Tain. PR 4 leaves the place |
 | Register a clinic | Hidden: only inside work roles | 4 |
 
@@ -95,8 +96,8 @@ Read from the code. Nothing here was checked on a phone yet.
 | Option | In the app | PR |
 |---|---|---|
 | New orders, low stock, month's earnings | Easy, but the numbers open nothing | 5 |
-| **Orders: list, filter, details, next step, cash received, cancel, call buyer** | Missing | 5 |
-| **Products: list, search, add, edit, photos, on or off sale** | Missing | 5 |
+| **Orders: list, filter, details, next step, cash received, cancel, call buyer** | Built | 5 |
+| **Products: list, search, add, edit, photos, on or off sale** | Built | 5 |
 | Payouts, see my shop | Easy | 5 |
 
 ### Rescuer
@@ -106,7 +107,7 @@ Read from the code. Nothing here was checked on a phone yet.
 | Offers: accept, decline with reason, call, open case | Easy | 6 |
 | Free or busy, distance, animals, use my place | Easy | 6 |
 | Case: post an update, directions, call, assign a rescuer, close, merge duplicates | Easy | 6 |
-| Totals and finished cases as their own list | Missing | 6 |
+| Totals and finished cases as their own list | Built | 6 |
 | Lost and found, report an animal | Hidden: not on the rescuer's Home | 6 |
 
 ### Shelter
@@ -115,8 +116,8 @@ Read from the code. Nothing here was checked on a phone yet.
 |---|---|---|
 | Queue, cases, listings, applications | Easy | 6 |
 | Rescue queue with urgency filter, call reporter, accept, decline | Hidden: ☰ only | 6 |
-| Rescue queue: filter by animal | Missing | 6 |
-| Dashboard: free places (capacity), open a case, post an animal | Missing | 6 |
+| Rescue queue: filter by animal | Built | 6 |
+| Dashboard: free places (capacity), open a case, post an animal | Built | 6 |
 | Register a shelter | Hidden: only inside work roles | 6 |
 
 ### Admin
@@ -124,23 +125,23 @@ Read from the code. Nothing here was checked on a phone yet.
 | Option | In the app | PR |
 |---|---|---|
 | Verifications, rescue queue, moderation, refunds, payouts, audit | Easy | 7 |
-| Audit: filter by action | Missing | 7 |
-| **Numbers for the whole platform** | Missing | 7 |
-| **Users: search, filter, activate, suspend, block, delete** | Missing | 7 |
-| **Content: adoption, rescue, reviews, providers, suggestions** | Missing | 7 |
-| **Announcements** | Missing | 7 |
-| Articles: list, publish, unpublish, delete | Missing | 7 |
+| Audit: filter by action | Built | 7 |
+| **Numbers for the whole platform** | Built | 7 |
+| **Users: search, filter, activate, suspend, block, delete** | Built | 7 |
+| **Content: adoption, rescue, reviews, providers, suggestions** | Built | 7 |
+| **Announcements** | Built | 7 |
+| Articles: list, publish, unpublish, delete | Built | 7 |
 
 ### Super admin
 
-Today a super admin sees the same Home as an admin.
+A super admin has a Home of their own, with the admin's pages under it.
 
 | Option | In the app | PR |
 |---|---|---|
-| Overview | Missing | 7 |
-| Give and remove admin roles | Missing | 7 |
-| Full audit with filters | Missing | 7 |
-| Maintenance mode, switch features on and off | Missing | 7 |
+| Overview | Built | 7 |
+| Give and remove admin roles | Built | 7 |
+| Full audit with filters | Built | 7 |
+| Maintenance mode, switch features on and off | Built | 7 |
 
 ### After PR 1: where the moved options are
 

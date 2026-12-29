@@ -91,6 +91,20 @@ export const ADMIN: MenuItem[] = [
   adminPage('audit', 'history'),
 ];
 
+const superPage = (id: string, icon: AppIconName): MenuItem => ({
+  route: `/superadmin/${id}`,
+  icon,
+  label: `dash-admin:super.nav.${id}`,
+});
+
+/** Pages only a super admin can use. */
+export const SUPER_ADMIN: MenuItem[] = [
+  superPage('admins', 'user-plus'),
+  superPage('settings', 'settings'),
+  superPage('app-release', 'download'),
+  superPage('audit', 'history'),
+];
+
 /**
  * Every page of a person, grouped. This only decides what is shown; the database decides who may see the data.
  */
@@ -110,7 +124,11 @@ export function accountMenu({
   const add = (key: string, items: MenuItem[]) =>
     work.push({ title: `dash-core:roles.${key}`, tone: 'violet', items });
 
-  if (has('admin', 'superadmin')) add(has('superadmin') ? 'superadmin' : 'admin', ADMIN);
+  if (has('superadmin')) add('superadmin', SUPER_ADMIN);
+  if (has('admin', 'superadmin')) {
+    // A super admin has a fuller audit log of their own
+    add('admin', has('superadmin') ? ADMIN.filter((page) => page.route !== '/admin/audit') : ADMIN);
+  }
   if (has('doctor', 'provider')) {
     add(has('doctor') ? 'doctor' : 'provider', [...CLINIC, ...(isVet ? [PROFILE] : []), PAYOUTS]);
   }
