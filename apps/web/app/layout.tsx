@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import './globals.css';
 import { SessionProvider } from '../hooks/useSession';
 import { ToastProvider } from '../components/ToastProvider';
+import { APP_INTRO_SCRIPT } from '../lib/appIntroScript';
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://pranora.com.bd'),
@@ -29,6 +30,8 @@ export const metadata: Metadata = {
     locale: 'bn_BD',
     alternateLocale: ['en_US'],
   },
+  // The iPhone does not read the name and full screen setting from the manifest alone
+  appleWebApp: { capable: true, title: 'Pranora', statusBarStyle: 'default' },
   twitter: {
     card: 'summary_large_image',
   },
@@ -55,6 +58,7 @@ export default function RootLayout({
       <head>
         <meta name="color-scheme" content="dark light" />
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: APP_INTRO_SCRIPT }} />
       </head>
       <body>
         <SessionProvider>

@@ -171,7 +171,7 @@
   "getApp": {
     "link": "Get the mobile app",
     "title": "Pranora on your phone",
-    "text": "Add Pranora to your home screen and open it like any other app. It is free, takes almost no space and needs internet. The Google Play and App Store versions are still being made.",
+    "text": "Add Pranora to your home screen and open it like any other app. It is free, takes almost no space and needs internet.",
     "install": "Install on this phone",
     "installComputer": "Install on this computer",
     "installed": "Pranora is installed on this device.",
