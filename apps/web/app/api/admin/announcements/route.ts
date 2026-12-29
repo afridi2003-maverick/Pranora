@@ -6,6 +6,7 @@ import {
   requireAdmin,
   serverError,
 } from '../../../../lib/adminAuth';
+import { isInAudience, readAudience } from '../../../../lib/announcementAudience';
 
 const BATCH = 500;
 
@@ -32,6 +33,10 @@ export async function POST(req: NextRequest) {
     return badRequest('The message can be at most 1000 characters.');
   }
 
+  // Left out means everyone. A wrong list is refused rather than sent to everyone.
+  const audience = body.roles === undefined ? undefined : readAudience(body.roles);
+  if (audience === null) return badRequest('Choose at least one valid role.');
+
   // The API returns at most 1000 rows at a time, so walk through everyone in order of id.
   let recipients = 0;
   let lastId = '00000000-0000-0000-0000-000000000000';
@@ -40,15 +45,29 @@ export async function POST(req: NextRequest) {
   for (;;) {
     const { data: users, error } = await ctx.supabaseAdmin
       .from('profiles')
-      .select('id')
+      .select(
+        'id, user_roles!user_roles_user_id_fkey(role, status), providers!providers_owner_user_id_fkey(type)'
+      )
       .gt('id', lastId)
       .order('id', { ascending: true })
       .limit(BATCH);
     failure = error;
     if (error || !users?.length) break;
 
+    lastId = users[users.length - 1]!.id;
+    const chosen = audience
+      ? users.filter((u) =>
+          isInAudience(
+            audience,
+            u.user_roles,
+            u.providers.map((p) => p.type)
+          )
+        )
+      : users;
+    if (!chosen.length) continue;
+
     const { error: insertError } = await ctx.supabaseAdmin.from('notifications').insert(
-      users.map((u: { id: string }) => ({
+      chosen.map((u) => ({
         user_id: u.id,
         title_bn: titleBn || titleEn,
         title_en: titleEn || titleBn,
@@ -61,14 +80,14 @@ export async function POST(req: NextRequest) {
     failure = insertError;
     if (insertError) break;
 
-    recipients += users.length;
-    lastId = users[users.length - 1]!.id;
+    recipients += chosen.length;
   }
 
   if (recipients > 0) {
     await logAdminAudit(ctx, 'ANNOUNCEMENT_BROADCAST', 'notifications', null, null, {
       recipients,
       complete: !failure,
+      roles: audience ?? 'everyone',
       title_en: titleEn || titleBn,
     });
   }
