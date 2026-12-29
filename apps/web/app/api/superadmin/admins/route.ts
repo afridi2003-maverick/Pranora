@@ -9,8 +9,10 @@ import {
   serverError,
   type AdminAuthContext,
 } from '../../../../lib/adminAuth';
-import { ADMIN_ROLES, isAdminRole } from '../../../../lib/adminRoles';
+import { ADMIN_ROLES, isAdminRole, type AdminRole } from '../../../../lib/adminRoles';
+import { buildAdminAddedEmail } from '../../../../lib/authEmailText';
 import { takeRequestSlot } from '../../../../lib/rateLimit';
+import { readSmtpConfigFromEnv, sendMailViaSmtp } from '../../../../lib/smtp';
 
 export async function GET(req: NextRequest) {
   const ctx = await requireSuperAdmin(req);
@@ -58,20 +60,45 @@ export async function GET(req: NextRequest) {
   return NextResponse.json({ admins: [...admins.values()] });
 }
 
+/** The database keeps a reason with every change. Adding someone does not ask for one. */
+const ADD_REASON = 'Added by a super admin';
+
+/** Tells someone they are an admin now. The role stays when the email fails, so this only reports it. */
+async function emailNewAdmin(
+  req: NextRequest,
+  to: string | null | undefined,
+  role: AdminRole,
+  isNewAccount: boolean
+): Promise<boolean> {
+  const smtp = readSmtpConfigFromEnv();
+  if (!smtp || !to) return false;
+  const baseUrl =
+    process.env.NEXT_PUBLIC_APP_URL?.trim().replace(/\/+$/, '') || new URL(req.url).origin;
+  try {
+    await sendMailViaSmtp(smtp, {
+      to,
+      ...buildAdminAddedEmail(role, isNewAccount, `${baseUrl}/bn/staff-login`),
+    });
+    return true;
+  } catch (err) {
+    console.error('[admin] new admin email', err instanceof Error ? err.message : err);
+    return false;
+  }
+}
+
 const refuse = (code: string, status: number) =>
   NextResponse.json({ error: code, code }, { status });
 
-/** Makes a new account with an email and password and gives it the admin role. Sends no email. */
-async function createAdmin(ctx: AdminAuthContext, body: Record<string, unknown>) {
+/** Makes a new account with an email and password and gives it the admin role. */
+async function createAdmin(req: NextRequest, ctx: AdminAuthContext, body: Record<string, unknown>) {
   const parsed = createAdminSchema.safeParse(body);
   if (!parsed.success) {
     const field = parsed.error.issues[0]?.path[0];
     if (field === 'email') return refuse('email_invalid', 400);
     if (field === 'password') return refuse('password_weak', 400);
-    if (field === 'reason') return refuse('reason_required', 400);
     return badRequest('Invalid admin details.');
   }
-  const { fullName, email, password, role, reason } = parsed.data;
+  const { fullName, email, password, role } = parsed.data;
   if ((await takeRequestSlot('create-admin', ctx.adminUser.id, 20, 3600)) > 0) {
     return refuse('too_many', 429);
   }
@@ -101,7 +128,7 @@ async function createAdmin(ctx: AdminAuthContext, body: Record<string, unknown>)
     p_user_id: userId,
     p_role: role,
     p_action: 'grant',
-    p_reason: reason,
+    p_reason: ADD_REASON,
   });
   if (roleError) {
     // Without the role the account made above is of no use and would block the email
@@ -118,7 +145,8 @@ async function createAdmin(ctx: AdminAuthContext, body: Record<string, unknown>)
     .eq('role', 'owner');
   if (ownerError) console.error('[admin] owner role stayed on new admin', userId, ownerError.message);
 
-  return NextResponse.json({ success: true }, { status: 201 });
+  const emailed = await emailNewAdmin(req, email, role, true);
+  return NextResponse.json({ success: true, emailed }, { status: 201 });
 }
 
 /** Creates, adds, removes, suspends or restores an admin. The database decides whether it is allowed. */
@@ -128,8 +156,9 @@ export async function POST(req: NextRequest) {
 
   const body = await readJsonObject(req);
   if (!body) return badRequest('Invalid JSON body.');
-  if (body.action === 'create') return createAdmin(ctx, body);
-  const { user_id: userId, action, role, reason } = body;
+  if (body.action === 'create') return createAdmin(req, ctx, body);
+  const { user_id: userId, action, role } = body;
+  const reason = action === 'grant' ? ADD_REASON : body.reason;
   if (!isUuid(userId)) return badRequest('Invalid user ID.');
   if (typeof reason !== 'string') {
     return adminChangeError('change admin', { message: 'reason_required' });
@@ -144,6 +173,11 @@ export async function POST(req: NextRequest) {
       p_reason: reason,
     });
     if (error) return adminChangeError(`${action} admin role`, error);
+    if (action === 'grant') {
+      const { data } = await ctx.supabaseAdmin.auth.admin.getUserById(userId);
+      const emailed = await emailNewAdmin(req, data.user?.email, role, false);
+      return NextResponse.json({ success: true, emailed });
+    }
     return NextResponse.json({ success: true });
   }
 
