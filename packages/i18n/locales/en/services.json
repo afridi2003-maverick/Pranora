@@ -167,14 +167,13 @@
       "waitingTitle": "Advance not paid yet",
       "waiting": "The order is not confirmed until the advance is paid. It is cancelled after one hour without it.",
       "paid": "Advance received",
-      "notPaid": "The advance has not arrived yet. When it does, an admin checks and approves the order.",
+      "notPaid": "The advance has not arrived yet. When it does, the shop can approve the order.",
       "payFailed": "The payment page could not be opened. Please try again.",
-      "shopOff": "Orders without an account are paused right now. Sign in to order with cash on delivery.",
       "notNeeded": "No advance is needed right now. Pay the full amount in cash when the products arrive.",
-      "confirmed": "Order {{code}} waits for an admin's approval. The receipt is emailed to you after that.",
+      "confirmed": "Order {{code}} waits for the shop's approval. The receipt is emailed to you after that.",
       "demo": "This is a demo, so no payment was taken.",
       "approvalTitle": "Waiting for approval",
-      "approval": "The payment has arrived. When an admin approves the order, the receipt is emailed to you."
+      "approval": "The shop has your order. When it approves the order, the receipt is emailed to you."
     },
     "form": {
       "progress": "Step {{step}} of {{total}}",
@@ -183,23 +182,6 @@
       "next": "Next",
       "back": "Back",
       "deliverTo": "Deliver to"
-    },
-    "guest": {
-      "email": "Email",
-      "emailWhy": "We send your order number here once the order is confirmed.",
-      "emailNeeded": "Enter a valid email address",
-      "note": "You can order without an account. First give your details, then pay the advance.",
-      "login": "Have an account? Sign in",
-      "keepCode": "Write down the order number. We also email it. An order without an account does not appear under My orders.",
-      "nameNeeded": "Enter your name",
-      "name": "Your name",
-      "open": "Go to the shop",
-      "noAccount": "You do not need an account to shop.",
-      "invalid": "Some order details are not right. Check the number and address, then try again.",
-      "tooManyItems": "Without an account you can buy at most 10 of one product. Sign in to buy more.",
-      "tooManyOrders": "There are many orders from this number or connection already. Try again later, or sign in.",
-      "unavailable": "We cannot take orders without an account right now. Sign in to order.",
-      "failed": "We could not confirm your order. Press again; the same order is never placed twice."
     },
     "myOrders": "My orders",
     "search": "Search products",
@@ -286,6 +268,31 @@
       "paid": "Paid",
       "failed": "Payment failed",
       "refunded": "Refunded"
-    }
+    },
+    "hero": {
+      "title": "Food, medicine and care for your animals in one shop",
+      "text": "Sign up once, place your order, and see where it is until it reaches you.",
+      "signup": "Sign up to shop",
+      "track": "Track my orders",
+      "delivery": "Home delivery in Dhaka and nationwide",
+      "genuine": "Products from verified shops",
+      "payment": "Cash on delivery and online payment"
+    },
+    "signup": {
+      "title": "Sign up for Pranora Shop",
+      "text": "Give your details once. You can then order to this address and track every order. We will send a code to your email."
+    },
+    "track": {
+      "label": "Order progress",
+      "open": "Track my orders",
+      "placed": "Order placed",
+      "confirmed": "Approved by the shop",
+      "shipped": "On the way",
+      "delivered": "Delivered"
+    },
+    "yourName": "Your name",
+    "nameNeeded": "Enter your name",
+    "browseFree": "You can look around without an account. Sign up once to order.",
+    "openShop": "Go to the shop"
   }
 }

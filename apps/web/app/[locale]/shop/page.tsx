@@ -1,17 +1,14 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import Link from 'next/link';
 import { useLocale } from '@pranora/i18n';
-import { Button, Package, ShieldCheck, ShoppingBag, Truck, Wallet } from '@pranora/ui';
-import { ProductList } from '../../../features/shop';
+import { ProductList, ShopHero } from '../../../features/shop';
 import { useSession } from '../../../hooks/useSession';
 import { useLiveData } from '../../../hooks/useLiveData';
 import { LoadGate } from '../../../components/LoadGate';
 import { PageHeading, useWorkRole } from '../../../components/dashboard';
 import { demoWork } from '../../../lib/demoWork';
 import {
-  createGuestShopOrder,
   createShopOrder,
   getProducts,
   getShopNames,
@@ -27,8 +24,8 @@ interface Catalog {
 }
 
 export default function ShopCatalogPage() {
-  const { t, locale, isBangla } = useLocale();
-  const { supabase, isLive, needsSignIn } = useSession();
+  const { t } = useLocale();
+  const { supabase, isLive } = useSession();
   const isOwnShop = useWorkRole() !== null;
   const [{ products, shops, areSamples }, , loadState] = useLiveData<Catalog>(
     async (client) => {
@@ -59,10 +56,8 @@ export default function ShopCatalogPage() {
     }
   );
 
-  const handlePlaceOrder = async (orderInput: CreateShopOrderInput, guestEmail?: string) => {
-    if (needsSignIn) return createGuestShopOrder(orderInput, guestEmail!);
-    return createShopOrder(isLive ? supabase : null, orderInput);
-  };
+  const handlePlaceOrder = (orderInput: CreateShopOrderInput) =>
+    createShopOrder(isLive ? supabase : null, orderInput);
 
   // MAP P1.5: a shop card on the map deep-links here with ?provider=&shop= so the
   // catalog can focus on that shop. Read from the URL (not useSearchParams) to
@@ -103,56 +98,7 @@ export default function ShopCatalogPage() {
 
   return (
     <div className="space-y-8 text-content-primary">
-      {/* Hero Section */}
-      <div className="bg-gradient-to-r from-green-600 to-green-700 rounded-3xl p-6 sm:p-10 text-white shadow-md relative overflow-hidden">
-        <div className="relative z-10 max-w-xl space-y-3">
-          <div className="inline-flex items-center gap-1.5 bg-white/20 backdrop-blur-md px-3 py-1 rounded-full text-sm font-semibold">
-            <ShoppingBag className="h-5 w-5 shrink-0" aria-hidden="true" />
-            <span>{isBangla ? 'প্রাণোরা শপ' : 'Pranora Shop'}</span>
-          </div>
-          <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight">
-            {isBangla
-              ? 'পোষা ও খামারের প্রাণীর খাবার, ওষুধ ও যত্ন'
-              : 'Food, Care & Supplies for Pets and Farm Animals'}
-          </h1>
-          <p className="text-sm sm:text-base text-emerald-50 leading-relaxed">
-            {isBangla
-              ? 'ভেটেরিনারি অনুমোদিত খাদ্য ও ওষুধ সরাসরি আপনার দরজায়। ঢাকা সহ সারাদেশে দ্রুত হোম ডেলিভারি ও ক্যাশ অন ডেলিভারি সুবিধা।'
-              : 'Veterinarian verified nutrition, healthcare essentials and toys delivered right to your doorstep across Bangladesh with COD.'}
-          </p>
-
-          <div className="pt-2 flex flex-wrap items-center gap-3">
-            <Link href={`/${locale}/shop/orders`}>
-              <Button
-                variant="secondary"
-                size="sm"
-                className="bg-white/10 text-white border-white/40 hover:bg-white/20"
-              >
-                <Package className="h-4 w-4" aria-hidden="true" />
-                {isBangla ? 'আমার অর্ডারসমূহ' : 'My Orders'}
-              </Button>
-            </Link>
-          </div>
-        </div>
-
-        {/* Value props badges */}
-        <div className="mt-8 pt-6 border-t border-white/20 grid grid-cols-2 sm:grid-cols-3 gap-4 text-sm">
-          <div className="flex items-center gap-2">
-            <Truck className="h-5 w-5 shrink-0" aria-hidden="true" />
-            <span>
-              {isBangla ? 'দ্রুত হোম ডেলিভারি (১-২ দিন)' : 'Fast Home Delivery (1-2 days)'}
-            </span>
-          </div>
-          <div className="flex items-center gap-2">
-            <ShieldCheck className="h-5 w-5 shrink-0" aria-hidden="true" />
-            <span>{isBangla ? '১০০% অরিজিনাল পণ্য' : '100% Genuine Products'}</span>
-          </div>
-          <div className="flex items-center gap-2 col-span-2 sm:col-span-1">
-            <Wallet className="h-5 w-5 shrink-0" aria-hidden="true" />
-            <span>{isBangla ? 'ক্যাশ অন ডেলিভারি ও বিকাশ' : 'Cash on Delivery & bKash'}</span>
-          </div>
-        </div>
-      </div>
+      <ShopHero />
 
       {/* Product Catalog */}
       <section>{catalog}</section>

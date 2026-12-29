@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import type { ShopName } from '@pranora/api';
 import { formatCurrency, formatNumber, pickLocale, useLocale } from '@pranora/i18n';
 import { Button, Modal, Search, ShoppingBag } from '@pranora/ui';
@@ -11,13 +12,15 @@ import { ProductDetails } from './ProductDetails';
 import { CartDrawer } from './CartDrawer';
 import { CheckoutModal } from './CheckoutModal';
 import type { CartItem, CreateShopOrderInput } from '@pranora/validation';
+import { useSession } from '../../hooks/useSession';
+import { saveCart, takeCart } from '../../lib/shopCart';
 
 interface ProductListProps {
   products: Product[];
   shops: ShopName[];
   /** Example products: marked as such, and without a buy button. */
   areSamples?: boolean;
-  onPlaceOrder?: (orderInput: CreateShopOrderInput, guestEmail?: string) => Promise<{
+  onPlaceOrder?: (orderInput: CreateShopOrderInput) => Promise<{
     order_id: string;
     order_code: string;
     total: number;
@@ -31,6 +34,8 @@ interface ProductListProps {
 
 export function ProductList({ products, shops, areSamples = false, onPlaceOrder, focusProviderId, focusShopName }: ProductListProps) {
   const { isBangla, locale, t } = useLocale();
+  const router = useRouter();
+  const { isAuthenticated, needsSignIn } = useSession();
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
@@ -61,6 +66,19 @@ export function ProductList({ products, shops, areSamples = false, onPlaceOrder,
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
   const [_lastOrderCode, setLastOrderCode] = useState<string | null>(null);
+
+  // Back from signing up: the same cart, straight to the checkout
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    const kept = takeCart();
+    const items = products.flatMap((product) => {
+      const quantity = Math.min(kept?.[product.id] ?? 0, product.stock);
+      return quantity > 0 ? [{ product, quantity }] : [];
+    });
+    if (items.length === 0) return;
+    setCartItems(items);
+    setIsCheckoutOpen(true);
+  }, [isAuthenticated, products]);
 
   // Filter products
   const filteredProducts = sourceProducts.filter((p) => {
@@ -131,9 +149,9 @@ export function ProductList({ products, shops, areSamples = false, onPlaceOrder,
     return acc + price * it.quantity;
   }, 0);
 
-  const handleConfirmOrder = async (orderInput: CreateShopOrderInput, guestEmail?: string) => {
+  const handleConfirmOrder = async (orderInput: CreateShopOrderInput) => {
     if (onPlaceOrder) {
-      return await onPlaceOrder(orderInput, guestEmail);
+      return await onPlaceOrder(orderInput);
     }
     // Fallback demo order
     return {
@@ -289,6 +307,11 @@ export function ProductList({ products, shops, areSamples = false, onPlaceOrder,
         onRemoveItem={handleRemoveItem}
         onProceedToCheckout={() => {
           setIsCartOpen(false);
+          if (needsSignIn) {
+            saveCart(Object.fromEntries(cartItems.map((item) => [item.product.id, item.quantity])));
+            router.push(`/${locale}/shop/signup`);
+            return;
+          }
           setIsCheckoutOpen(true);
         }}
       />

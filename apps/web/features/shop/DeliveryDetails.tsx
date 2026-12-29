@@ -5,23 +5,30 @@ import { deliveryArea, deliveryFee, getDistrictsByDivision, getDivisions } from 
 import { formatCurrency, useLocale } from '@pranora/i18n';
 import { Input, Select, Textarea, Truck } from '@pranora/ui';
 
-export interface Delivery {
-  name: string;
-  phone: string;
+export interface DeliveryPlace {
   divisionId: number | null;
   districtId: number | null;
   home: string;
 }
 
-interface DeliveryDetailsProps {
-  value: Delivery;
-  onChange: (value: Delivery) => void;
-  /** Left out for a signed-in customer, whose address is already verified. */
-  email?: { value: string; onChange: (value: string) => void };
+export interface Delivery extends DeliveryPlace {
+  name: string;
+  phone: string;
 }
 
-/** Who gets the order, and where. */
-export function DeliveryDetails({ value, onChange, email }: DeliveryDetailsProps) {
+interface FieldsProps<T> {
+  value: T;
+  onChange: (value: T) => void;
+}
+
+/** What is still missing in the address, as a translation key. */
+export function missingPlace(place: DeliveryPlace): string | null {
+  if (!place.districtId) return 'services:shop.districtNeeded';
+  return place.home.trim().length < 5 ? 'services:shop.addressNeeded' : null;
+}
+
+/** Division, district and home address. The delivery price follows the district. */
+export function AddressFields<T extends DeliveryPlace>({ value, onChange }: FieldsProps<T>) {
   const { t, locale } = useLocale();
   const text = (key: string) => `${t(`services:shop.${key}`)} *`;
   const options = (items: Array<{ id: number; nameBn: string; nameEn: string }>, prompt: string) => [
@@ -32,21 +39,6 @@ export function DeliveryDetails({ value, onChange, email }: DeliveryDetailsProps
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <Input
-          autoComplete="name"
-          label={text('guest.name')}
-          maxLength={80}
-          value={value.name}
-          onChange={(e) => onChange({ ...value, name: e.target.value })}
-        />
-        <Input
-          type="tel"
-          autoComplete="tel"
-          label={text('phone')}
-          placeholder="017XXXXXXXX"
-          value={value.phone}
-          onChange={(e) => onChange({ ...value, phone: e.target.value })}
-        />
         <Select
           label={text('division')}
           options={options(getDivisions(), 'chooseDivision')}
@@ -77,19 +69,33 @@ export function DeliveryDetails({ value, onChange, email }: DeliveryDetailsProps
         value={value.home}
         onChange={(e) => onChange({ ...value, home: e.target.value })}
       />
-      {email && (
-        <div className="space-y-1.5">
-          <Input
-            type="email"
-            autoComplete="email"
-            label={text('guest.email')}
-            placeholder="name@example.com"
-            value={email.value}
-            onChange={(e) => email.onChange(e.target.value)}
-          />
-          <p className="text-base text-content-secondary">{t('services:shop.guest.emailWhy')}</p>
-        </div>
-      )}
+    </div>
+  );
+}
+
+/** Who gets the order, and where. */
+export function DeliveryDetails({ value, onChange }: FieldsProps<Delivery>) {
+  const { t } = useLocale();
+  return (
+    <div className="space-y-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <Input
+          autoComplete="name"
+          label={`${t('services:shop.yourName')} *`}
+          maxLength={80}
+          value={value.name}
+          onChange={(e) => onChange({ ...value, name: e.target.value })}
+        />
+        <Input
+          type="tel"
+          autoComplete="tel"
+          label={`${t('services:shop.phone')} *`}
+          placeholder="017XXXXXXXX"
+          value={value.phone}
+          onChange={(e) => onChange({ ...value, phone: e.target.value })}
+        />
+      </div>
+      <AddressFields value={value} onChange={onChange} />
     </div>
   );
 }

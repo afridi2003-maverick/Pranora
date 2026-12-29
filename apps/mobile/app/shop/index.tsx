@@ -1,12 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import {
-  createGuestShopOrder,
   createShopOrder,
   getProducts,
   getShopNames,
-  GUEST_ORDER_MESSAGES,
-  GuestOrderError,
   MOCK_SHOP_PRODUCTS,
   type ShopName,
 } from '@pranora/api';
@@ -17,7 +14,6 @@ import { ProductList, type PlacedOrder } from '../../features/shop';
 import { useLiveData } from '../../hooks/useLiveData';
 import { useSession } from '../../hooks/useSession';
 import { isOnlinePaymentOn, openAdvancePayment } from '../../lib/advance-payment';
-import { apiBaseUrl } from '../../lib/auth-api';
 
 interface Catalog {
   products: Product[];
@@ -62,22 +58,14 @@ export default function ShopScreen() {
         shops={shops}
         phone={profile?.phone ?? user?.phone ?? ''}
         isGuest={isGuest}
+        onSignUp={() => router.push({ pathname: '/signup', params: { next: '/shop' } } as never)}
         isPaymentOff={isPaymentOff}
-        onPayAdvance={async (orderId, clientRef, method) => {
+        onPayAdvance={async (orderId, method) => {
           // The demo has nothing to pay
           if (!supabase) return;
-          await openAdvancePayment(supabase, { orderId, ...(isGuest && { clientRef }) }, method, locale);
+          await openAdvancePayment(supabase, { orderId }, method, locale);
         }}
-        onPlaceOrder={async (input, guestEmail) => {
-          if (isGuest) {
-            try {
-              const order = await createGuestShopOrder(input, guestEmail!, apiBaseUrl());
-              state.refresh();
-              return { order };
-            } catch (error) {
-              return { error: t(GUEST_ORDER_MESSAGES[error instanceof GuestOrderError ? error.code : 'failed']) };
-            }
-          }
+        onPlaceOrder={async (input) => {
           const result: { order?: PlacedOrder } = {};
           const { error } = await state.save(async (client) => {
             result.order = await createShopOrder(client, input);

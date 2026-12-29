@@ -114,9 +114,6 @@ export const CreateShopOrderSchema = z.object({
 });
 export type CreateShopOrderInput = z.infer<typeof CreateShopOrderSchema>;
 
-/** Where a guest gets the order number. Not verified. */
-export const GuestEmailSchema = z.string().trim().toLowerCase().email().max(254);
-
 export const CancelShopOrderSchema = z.object({
   order_id: z.string().uuid('Valid order ID required'),
   reason: z.string().min(3, 'Cancellation reason is required').max(300),
@@ -151,6 +148,8 @@ export const ShopOrderSchema = z.object({
   /** Paid online before the order counts. Orders from before this rule have none. */
   advance_amount: z.number().optional(),
   advance_paid_at: z.string().nullable().optional(),
+  /** When the buyer was emailed the receipt. */
+  receipt_sent_at: z.string().nullable().optional(),
   notes: z.string().nullable().optional(),
   created_at: z.string(),
   updated_at: z.string().optional(),

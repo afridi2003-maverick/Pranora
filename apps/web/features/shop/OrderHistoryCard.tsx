@@ -6,6 +6,7 @@ import { formatCurrency, formatDate, formatNumber, useLocale } from '@pranora/i1
 import { AlertTriangle, Button, Card, Modal, Package, Textarea } from '@pranora/ui';
 import type { OnlineMethod, ShopOrder } from '@pranora/validation';
 import { AdvanceSummary } from './AdvanceSummary';
+import { OrderProgress } from './OrderProgress';
 import { WalletPicker } from './WalletPicker';
 
 interface OrderHistoryCardProps {
@@ -110,6 +111,8 @@ export function OrderHistoryCard({ order, onCancelOrder, onPayAdvance }: OrderHi
           </span>
         </div>
       </div>
+
+      <OrderProgress status={order.status} />
 
       {/* Items preview */}
       <div className="py-3 divide-y divide-stroke-subtle">
