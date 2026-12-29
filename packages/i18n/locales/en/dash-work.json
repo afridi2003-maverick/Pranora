@@ -312,11 +312,26 @@
       "cancelTitle": "Cancel this order?",
       "cancelText": "The stock goes back to your products and the customer is told.",
       "cancelReason": "Reason (the customer will see this)",
-      "text": "Send approved orders and track every payment.",
+      "text": "Approve new orders, send them and track every payment.",
       "updated": "Order updated",
       "cashTitle": "Record this cash payment?",
       "cashText": "{{amount}} received in cash for order {{code}}. This cannot be undone.",
-      "waitsForAdmin": "The money has arrived and an admin will approve the order. Do not send it before that."
+      "waitsForYou": "This order waits for your approval. Check what has been paid, then approve it.",
+      "approve": "Approve",
+      "approveTitle": "Approve this order?",
+      "approveText": "{{code}}: the buyer is told and gets the receipt by email. You can send the products after that.",
+      "approved": "Order approved.",
+      "refused": "Order cancelled.",
+      "sendReceipt": "Email the receipt",
+      "resendReceipt": "Email the receipt again",
+      "fromNotice": "See the order",
+      "email": {
+        "sent": "The buyer has been emailed.",
+        "off": "Email is not set up on this server, so none was sent.",
+        "no_address": "The buyer has no email address, so none was sent.",
+        "failed": "The email could not be sent. Send the receipt again later.",
+        "demo": "This is a demo, so no email was sent."
+      }
     },
     "status": {
       "placed": "New",

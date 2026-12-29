@@ -39,7 +39,7 @@ export interface OrderReceipt {
   paid: number;
 }
 
-/** Sent once an admin approves the order. A guest cannot see the order anywhere else. */
+/** Sent once the shop approves the order. */
 export function buildOrderReceiptEmail(order: OrderReceipt) {
   const items = order.items.map(
     (item) => [`${item.name} × ${item.quantity}`, taka(item.unitPrice * item.quantity)] as const
@@ -51,7 +51,7 @@ export function buildOrderReceiptEmail(order: OrderReceipt) {
     ['ডেলিভারির সময় নগদ দেবেন / Cash on delivery', taka(order.total - order.paid)],
   ] as const;
   const intro = [
-    'অ্যাডমিন আপনার অর্ডার অনুমোদন করেছেন। An admin approved your order.',
+    'দোকান আপনার অর্ডার অনুমোদন করেছে। The shop approved your order.',
     `অর্ডার নম্বর / Order number: ${order.code}`,
     `দোকান / Shop: ${order.shop}`,
   ];
@@ -70,7 +70,7 @@ export function buildOrderReceiptEmail(order: OrderReceipt) {
   };
 }
 
-/** A guest gets no notice in the app, so this is how anyone hears that the order was refused. */
+/** Sent when the shop refuses an order, with its reason. */
 export function buildOrderRefusedEmail(order: { code: string; paid: number; reason: string }) {
   const lines = [
     `আপনার অর্ডার ${order.code} নেওয়া যায়নি। Your order ${order.code} could not be accepted.`,

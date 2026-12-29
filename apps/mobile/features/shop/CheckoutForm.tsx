@@ -11,7 +11,6 @@ import {
 import { formatCurrency, formatNumber, toAsciiDigits, useLocale } from '@pranora/i18n';
 import {
   bdPhoneRegex,
-  GuestEmailSchema,
   normalizeBdPhoneInput,
   type CartItem,
   type CreateShopOrderInput,
@@ -32,8 +31,6 @@ export interface CheckoutDetails {
   divisionId: number | null;
   districtId: number | null;
   address: string;
-  /** Asked only without an account. */
-  email: string;
   notes: string;
 }
 
@@ -43,37 +40,32 @@ interface CheckoutFormProps {
   items: CartItem[];
   details: CheckoutDetails;
   onChange: (details: CheckoutDetails) => void;
-  onSubmit: (order: OrderDetails, guestEmail?: string) => void;
+  onSubmit: (order: OrderDetails) => void;
   onBack: () => void;
-  isGuest: boolean;
   wallet: OnlineMethod;
   onWalletChange: (method: OnlineMethod) => void;
   isSending: boolean;
-  /** No advance can be paid then: an account pays everything on delivery, a guest cannot order. */
+  /** No advance can be paid then, so everything is paid on delivery. */
   isPaymentOff: boolean;
   error?: string;
 }
 
-export function CheckoutForm({ items, details, onChange, onSubmit, onBack, isGuest, wallet, onWalletChange, isSending, isPaymentOff, error }: CheckoutFormProps) {
+export function CheckoutForm({ items, details, onChange, onSubmit, onBack, wallet, onWalletChange, isSending, isPaymentOff, error }: CheckoutFormProps) {
   const { t, locale } = useLocale();
   const { colors, spacing, typography } = useTheme();
   const [showProblems, setShowProblems] = useState(false);
 
   const [step, setStep] = useState<Step>('details');
-  const isCashOnly = isPaymentOff && !isGuest;
-  const isClosed = isPaymentOff && isGuest;
 
   const { divisionId, districtId } = details;
   const phone = normalizeBdPhoneInput(toAsciiDigits(details.phone));
   const address = details.address.trim();
   const name = details.name.trim();
-  const email = GuestEmailSchema.safeParse(details.email);
   const problems = {
-    name: name ? undefined : t('services:shop.guest.nameNeeded'),
+    name: name ? undefined : t('services:shop.nameNeeded'),
     phone: bdPhoneRegex.test(phone) ? undefined : t('common:errors.invalidPhone'),
     district: districtId ? undefined : t('services:shop.districtNeeded'),
     address: address.length >= 5 ? undefined : t('services:shop.addressNeeded'),
-    email: !isGuest || email.success ? undefined : t('services:shop.guest.emailNeeded'),
   };
   const shown: Partial<typeof problems> = showProblems ? problems : {};
   const fee = districtId ? deliveryFee(districtId) : 0;
@@ -106,7 +98,7 @@ export function CheckoutForm({ items, details, onChange, onSubmit, onBack, isGue
       // Written the same way as on the web
       notes: [`Customer: ${name}`, details.notes.trim()].filter(Boolean).join(' | ').slice(0, 500),
     };
-    onSubmit(order, isGuest ? email.data : undefined);
+    onSubmit(order);
   };
 
   return (
@@ -123,9 +115,8 @@ export function CheckoutForm({ items, details, onChange, onSubmit, onBack, isGue
 
       {step === 'details' && (
         <>
-          {isGuest && !isClosed && <Text style={body}>{t('services:shop.guest.note')}</Text>}
           <AppTextField
-            label={t('services:shop.guest.name')}
+            label={t('services:shop.yourName')}
             value={details.name}
             onChangeText={(value) => onChange({ ...details, name: value })}
             maxLength={80}
@@ -184,21 +175,6 @@ export function CheckoutForm({ items, details, onChange, onSubmit, onBack, isGue
             maxLength={400}
             error={shown.address}
           />
-          {isGuest && (
-            <>
-              <AppTextField
-                label={t('services:shop.guest.email')}
-                value={details.email}
-                onChangeText={(value) => onChange({ ...details, email: value })}
-                placeholder="name@example.com"
-                keyboardType="email-address"
-                autoCapitalize="none"
-                maxLength={254}
-                error={shown.email}
-              />
-              <Text style={{ ...typography.body, color: colors.textMuted }}>{t('services:shop.guest.emailWhy')}</Text>
-            </>
-          )}
         </>
       )}
 
@@ -214,11 +190,11 @@ export function CheckoutForm({ items, details, onChange, onSubmit, onBack, isGue
             maxLength={400}
           />
           <Text style={heading}>{t('services:shop.cash')}</Text>
-          <Text style={{ ...typography.body, color: colors.textMuted }}>{t(isCashOnly ? 'services:shop.advance.notNeeded' : 'services:shop.cashOnly')}</Text>
+          <Text style={{ ...typography.body, color: colors.textMuted }}>{t(isPaymentOff ? 'services:shop.advance.notNeeded' : 'services:shop.cashOnly')}</Text>
           <AmountRow label={t('services:shop.subtotal')} amount={subtotal} />
           <AmountRow label={t('services:shop.delivery')} amount={fee} />
           <AmountRow label={t('services:shop.total')} amount={subtotal + fee} isTotal />
-          {!isCashOnly && (
+          {!isPaymentOff && (
             <>
               <Text style={heading}>{t('services:shop.advance.title')}</Text>
               <Text style={body}>{t(`services:shop.advance.${deliveryArea(districtId)}`)}</Text>
@@ -233,12 +209,6 @@ export function CheckoutForm({ items, details, onChange, onSubmit, onBack, isGue
           )}
         </>
       )}
-      {isClosed && (
-        <Text accessibilityRole="alert" style={{ ...typography.body, color: colors.warning }}>
-          {t('services:shop.advance.shopOff')}
-        </Text>
-      )}
-
       {!!error && (
         <Text accessibilityRole="alert" style={{ ...typography.body, color: colors.emergency }}>
           {error}
@@ -248,7 +218,7 @@ export function CheckoutForm({ items, details, onChange, onSubmit, onBack, isGue
         title={t(step === 'payment' ? 'services:shop.placeOrder' : 'services:shop.form.next')}
         onPress={submit}
         loading={isSending}
-        disabled={items.length === 0 || isClosed}
+        disabled={items.length === 0}
         fullWidth
       />
       <AppButton

@@ -28,7 +28,6 @@ const QUEUES = [
   { key: 'urgentRescues', icon: Siren, page: 'rescue-queue', tone: 'danger' },
   { key: 'pendingVerifications', icon: ShieldCheck, page: 'verifications', tone: 'warning' },
   { key: 'openReports', icon: Flag, page: 'moderation', tone: 'warning' },
-  { key: 'waitingOrders', icon: Package, page: 'orders', tone: 'warning' },
   { key: 'refundRequests', icon: RotateCcw, page: 'refunds', tone: 'warning' },
   { key: 'pendingPayouts', icon: Wallet, page: 'payouts', tone: 'warning' },
 ] as const;

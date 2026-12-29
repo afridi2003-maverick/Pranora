@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import type { ShopName } from '@pranora/api';
 import { formatCurrency, formatNumber, pickLocale, useLocale } from '@pranora/i18n';
 import { Button, Modal, Search, ShoppingBag } from '@pranora/ui';
@@ -10,14 +11,16 @@ import { ProductCard } from './ProductCard';
 import { ProductDetails } from './ProductDetails';
 import { CartDrawer } from './CartDrawer';
 import { CheckoutModal } from './CheckoutModal';
-import type { CartItem, CreateShopOrderInput } from '@pranora/validation';
+import type { CartItem, CreateShopOrderInput, ProductCategory } from '@pranora/validation';
+import { useSession } from '../../hooks/useSession';
+import { saveCart, takeCart } from '../../lib/shopCart';
 
 interface ProductListProps {
   products: Product[];
   shops: ShopName[];
   /** Example products: marked as such, and without a buy button. */
   areSamples?: boolean;
-  onPlaceOrder?: (orderInput: CreateShopOrderInput, guestEmail?: string) => Promise<{
+  onPlaceOrder?: (orderInput: CreateShopOrderInput) => Promise<{
     order_id: string;
     order_code: string;
     total: number;
@@ -27,13 +30,16 @@ interface ProductListProps {
   focusProviderId?: string | null;
   /** Display name of the focused shop, for the banner. */
   focusShopName?: string | null;
+  category: ProductCategory | 'all';
+  onCategoryChange: (category: ProductCategory | 'all') => void;
 }
 
-export function ProductList({ products, shops, areSamples = false, onPlaceOrder, focusProviderId, focusShopName }: ProductListProps) {
+export function ProductList({ products, shops, areSamples = false, onPlaceOrder, focusProviderId, focusShopName, category, onCategoryChange }: ProductListProps) {
   const { isBangla, locale, t } = useLocale();
+  const router = useRouter();
+  const { isAuthenticated, needsSignIn } = useSession();
 
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [selectedSpecies, setSelectedSpecies] = useState<'all' | ShopAnimal>('all');
 
   // MAP P1.5: when deep-linked from a map shop card, focus the catalog on that
@@ -62,9 +68,22 @@ export function ProductList({ products, shops, areSamples = false, onPlaceOrder,
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
   const [_lastOrderCode, setLastOrderCode] = useState<string | null>(null);
 
+  // Back from signing up: the same cart, straight to the checkout
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    const kept = takeCart();
+    const items = products.flatMap((product) => {
+      const quantity = Math.min(kept?.[product.id] ?? 0, product.stock);
+      return quantity > 0 ? [{ product, quantity }] : [];
+    });
+    if (items.length === 0) return;
+    setCartItems(items);
+    setIsCheckoutOpen(true);
+  }, [isAuthenticated, products]);
+
   // Filter products
   const filteredProducts = sourceProducts.filter((p) => {
-    if (selectedCategory !== 'all' && p.category !== selectedCategory) return false;
+    if (category !== 'all' && p.category !== category) return false;
     if (selectedSpecies !== 'all' && !p.species.includes(selectedSpecies)) return false;
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase();
@@ -75,7 +94,7 @@ export function ProductList({ products, shops, areSamples = false, onPlaceOrder,
     return true;
   });
 
-  const categories: { id: string; labelBn: string; labelEn: string }[] = [
+  const categories: { id: ProductCategory | 'all'; labelBn: string; labelEn: string }[] = [
     { id: 'all', labelBn: 'সকল পণ্য', labelEn: 'All Products' },
     { id: 'food', labelBn: 'খাবার', labelEn: 'Food' },
     { id: 'medicine', labelBn: 'ওষুধ', labelEn: 'Medicine' },
@@ -131,9 +150,9 @@ export function ProductList({ products, shops, areSamples = false, onPlaceOrder,
     return acc + price * it.quantity;
   }, 0);
 
-  const handleConfirmOrder = async (orderInput: CreateShopOrderInput, guestEmail?: string) => {
+  const handleConfirmOrder = async (orderInput: CreateShopOrderInput) => {
     if (onPlaceOrder) {
-      return await onPlaceOrder(orderInput, guestEmail);
+      return await onPlaceOrder(orderInput);
     }
     // Fallback demo order
     return {
@@ -212,8 +231,8 @@ export function ProductList({ products, shops, areSamples = false, onPlaceOrder,
           value: cat.id,
           label: isBangla ? cat.labelBn : cat.labelEn,
         }))}
-        value={selectedCategory}
-        onChange={setSelectedCategory}
+        value={category}
+        onChange={onCategoryChange}
       />
 
       {/* Products Grid */}
@@ -289,6 +308,11 @@ export function ProductList({ products, shops, areSamples = false, onPlaceOrder,
         onRemoveItem={handleRemoveItem}
         onProceedToCheckout={() => {
           setIsCartOpen(false);
+          if (needsSignIn) {
+            saveCart(Object.fromEntries(cartItems.map((item) => [item.product.id, item.quantity])));
+            router.push(`/${locale}/shop/signup`);
+            return;
+          }
           setIsCheckoutOpen(true);
         }}
       />

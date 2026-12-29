@@ -24,7 +24,7 @@ export function needsAdvance(order: AdvanceFields): boolean {
   );
 }
 
-/** The money has arrived, and an admin has not approved the order yet. */
+/** The money has arrived, and the shop has not approved the order yet. */
 export function awaitsApproval(order: AdvanceFields): boolean {
   return order.status === 'placed' && !needsAdvance(order);
 }

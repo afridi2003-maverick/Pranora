@@ -7,7 +7,6 @@ export type AdminOrderView = (typeof ADMIN_ORDER_VIEWS)[number];
 
 export interface AdminOrder extends ShopOrder {
   guest_email?: string | null;
-  receipt_sent_at?: string | null;
   shop?: { name_bn: string | null; name_en: string | null } | null;
 }
 

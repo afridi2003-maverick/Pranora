@@ -1,4 +1,4 @@
--- A cash order whose advance was never started goes to an admin instead of being cancelled.
+-- A cash order whose advance was never started goes to the shop instead of being cancelled.
 begin;
 select no_plan();
 
@@ -32,7 +32,7 @@ $$;
 
 create function pg_temp.told() returns int language sql security definer as $$
   select count(*)::int from public.notifications
-  where user_id = 'b0000000-0000-0000-0000-000000000004' and data ->> 'type' = 'order_submitted';
+  where user_id = 'b0000000-0000-0000-0000-000000000002' and data ->> 'type' = 'order_to_approve';
 $$;
 
 select pg_temp.act_as('authenticated', 1);
@@ -59,16 +59,15 @@ select is((pg_temp.order_of('cash')).status::text, 'placed', 'and waits');
 select is((pg_temp.order_of('started')).advance_amount, 60.00, 'an advance that was started is still due');
 select is((pg_temp.order_of('new')).advance_amount, 60.00, 'a new order gets time to start it');
 select is((pg_temp.order_of('guest')).advance_amount, 60.00, 'an order without an account still needs one');
-select is(pg_temp.told(), 1, 'an admin is told once');
+select is(pg_temp.told(), 1, 'the shop is told once');
 
 update public.orders set created_at = now() - interval '2 hours' where id in (select id from made where label in ('cash', 'started'));
 select is(public.cancel_unpaid_shop_orders(), 1, 'an hour later only the started one is cancelled');
 select is((pg_temp.order_of('started')).status::text, 'cancelled', 'that one');
 
 select pg_temp.act_as('authenticated', 2);
-select throws_ok($$ update public.orders set status = 'confirmed' where id = (select id from made where label = 'cash') $$, 'P0001', null, 'the shop cannot confirm it');
-select pg_temp.act_as('authenticated', 4);
-select lives_ok($$ select public.approve_shop_order((select id from made where label = 'cash')) $$, 'an admin approves it');
+select throws_ok($$ update public.orders set status = 'confirmed' where id = (select id from made where label = 'cash') $$, 'P0001', null, 'the shop cannot confirm it directly');
+select lives_ok($$ select public.approve_shop_order((select id from made where label = 'cash')) $$, 'but approves it');
 select is((pg_temp.order_of('cash')).status::text, 'confirmed', 'and it is confirmed');
 
 select * from finish();

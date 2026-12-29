@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { formatCurrency, formatNumber, useLocale } from '@pranora/i18n';
-import { Button, Chip, ConfirmModal, Modal, Package } from '@pranora/ui';
+import { Button, Chip, Package } from '@pranora/ui';
 import {
   ADMIN_ORDER_VIEWS,
   awaitsApproval,
@@ -21,7 +21,6 @@ import { useStepBack } from '../../hooks/useStepBack';
 import { formatDateTime } from '../../lib/booking';
 import { demoAdminOrders } from '../../lib/demoAdmin';
 import { PagerButtons } from '../provider/PagerButtons';
-import { ReasonForm } from '../provider/ReasonForm';
 
 const CHIP = {
   placed: 'pending',
@@ -32,8 +31,6 @@ const CHIP = {
   returned: 'neutral',
 } as const;
 
-type Action = 'approve' | 'refuse' | 'receipt';
-
 /** What has arrived so far, whether it was the advance or the full price. */
 const received = (order: AdminOrder) =>
   order.payment_status === 'paid'
@@ -42,14 +39,13 @@ const received = (order: AdminOrder) =>
       ? Number(order.advance_amount ?? 0)
       : 0;
 
-/** Every shop order waits here for an admin. The database refuses the approval of an unpaid one. */
+/** Every shop order, for an admin to look at. The shop approves its own orders. */
 export function AdminOrders() {
   const { t, locale, isBangla } = useLocale();
   const { authFetch } = useSession();
   const { showToast } = useToast();
   const [view, setView] = useState<AdminOrderView>('waiting');
   const [page, setPage] = useState(0);
-  const [asking, setAsking] = useState<{ action: 'approve' | 'refuse'; order: AdminOrder } | null>(null);
   const [busy, setBusy] = useState(false);
 
   const [{ items, hasMore }, , loadState] = useLiveData<Page<AdminOrder>>(
@@ -62,12 +58,12 @@ export function AdminOrders() {
   );
   useStepBack(loadState.status, items.length, page, setPage);
 
-  async function decide(action: Action, order: AdminOrder, reason?: string) {
+  async function resendReceipt(order: AdminOrder) {
     setBusy(true);
     try {
       const res = await authFetch('/api/admin/orders', {
         method: 'POST',
-        body: JSON.stringify({ orderId: order.id, action, reason }),
+        body: JSON.stringify({ orderId: order.id }),
       });
       if (!res.ok) {
         const problem = res.status === 409 ? 'changed' : 'failed';
@@ -75,17 +71,14 @@ export function AdminOrders() {
         return;
       }
       const { email } = (await res.json()) as { email: string };
-      const mail = t(`dash-admin:orders.email.${email}`);
-      const done = { approve: 'approved', refuse: 'refused' } as const;
       showToast({
         type: email === 'sent' ? 'success' : 'warning',
-        message: action === 'receipt' ? mail : `${t(`dash-admin:orders.${done[action]}`)} ${mail}`,
+        message: t(`dash-work:vendor.orders.email.${email}`),
       });
     } catch {
       showToast({ type: 'warning', message: t('dash-admin:orders.failed') });
     } finally {
       setBusy(false);
-      setAsking(null);
       loadState.reload();
     }
   }
@@ -137,21 +130,8 @@ export function AdminOrders() {
                       />
                     }
                     actions={
-                      waits ? (
-                        <>
-                          <Button disabled={busy} onClick={() => setAsking({ action: 'approve', order })}>
-                            {t('dash-admin:orders.approve')}
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            disabled={busy}
-                            onClick={() => setAsking({ action: 'refuse', order })}
-                          >
-                            {t('dash-admin:orders.refuse')}
-                          </Button>
-                        </>
-                      ) : isApproved ? (
-                        <Button variant="secondary" disabled={busy} onClick={() => decide('receipt', order)}>
+                      isApproved ? (
+                        <Button variant="secondary" disabled={busy} onClick={() => resendReceipt(order)}>
                           {t('dash-admin:orders.resend')}
                         </Button>
                       ) : null
@@ -192,40 +172,6 @@ export function AdminOrders() {
         )}
         <PagerButtons page={page} hasMore={hasMore} onChange={setPage} />
       </LoadGate>
-
-      <ConfirmModal
-        isOpen={asking?.action === 'approve'}
-        onClose={() => setAsking(null)}
-        onConfirm={() => asking && decide('approve', asking.order)}
-        variant="primary"
-        title={t('dash-admin:orders.approveTitle')}
-        message={t('dash-admin:orders.approveText', { code: asking?.order.code ?? '' })}
-        confirmLabel={t('dash-admin:orders.approve')}
-        cancelLabel={t('dash-admin:orders.back')}
-        loading={busy}
-      />
-      {asking?.action === 'refuse' && (
-        <Modal
-          isOpen
-          onClose={() => !busy && setAsking(null)}
-          title={t('dash-admin:orders.refuseTitle')}
-        >
-          <div className="space-y-4">
-            <p className="text-content-primary">
-              {t('dash-admin:orders.refuseText', { code: asking.order.code })}
-            </p>
-            <ReasonForm
-              key={asking.order.id}
-              label={t('dash-work:vendor.orders.cancelReason')}
-              confirmLabel={t('dash-admin:orders.refuse')}
-              cancelLabel={t('dash-admin:orders.back')}
-              busy={busy}
-              onCancel={() => setAsking(null)}
-              onSubmit={(reason) => decide('refuse', asking.order, reason)}
-            />
-          </div>
-        </Modal>
-      )}
     </>
   );
 }

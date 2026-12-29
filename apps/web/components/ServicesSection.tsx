@@ -497,12 +497,12 @@ export function ServicesSection() {
                   <div className="relative z-10">
                     {isPublicPath(group.primaryHref) ? (
                       <div className="space-y-3">
-                        <p className="text-sm text-content-secondary">{t('services:shop.guest.noAccount')}</p>
+                        <p className="text-sm text-content-secondary">{t('services:shop.browseFree')}</p>
                         <Link
                           href={`/${locale}${group.primaryHref}`}
                           className="inline-flex min-h-[48px] items-center rounded-full bg-btn-primary px-5 text-sm font-semibold text-btn-primary-text transition-opacity hover:opacity-90"
                         >
-                          {t('services:shop.guest.open')}
+                          {t('services:shop.openShop')}
                         </Link>
                       </div>
                     ) : (

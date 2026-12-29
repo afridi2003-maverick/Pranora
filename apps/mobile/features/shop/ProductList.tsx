@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Alert, FlatList, RefreshControl, ScrollView, Text, View } from 'react-native';
 import type { ShopName } from '@pranora/api';
 import { formatCurrency, formatNumber, pickLocale, useLocale } from '@pranora/i18n';
@@ -33,11 +33,12 @@ interface ProductListProps {
   shops: ShopName[];
   /** The person's own number, to start the form with. */
   phone: string;
-  /** Without an account there is no list of orders to open. */
+  /** Ordering needs an account; looking does not. */
   isGuest: boolean;
+  onSignUp: () => void;
   isPaymentOff: boolean;
-  onPayAdvance: (orderId: string, clientRef: string, method: OnlineMethod) => Promise<void>;
-  onPlaceOrder: (order: CreateShopOrderInput, guestEmail?: string) => Promise<{ order?: PlacedOrder; error?: string }>;
+  onPayAdvance: (orderId: string, method: OnlineMethod) => Promise<void>;
+  onPlaceOrder: (order: CreateShopOrderInput) => Promise<{ order?: PlacedOrder; error?: string }>;
   onOpenOrders: () => void;
   isRefreshing: boolean;
   onRefresh: () => void;
@@ -45,6 +46,9 @@ interface ProductListProps {
   focusProviderId?: string;
   focusShopName?: string;
 }
+
+/** A visitor's cart, kept while they open an account: this screen starts again after that. */
+let waitingCart: Record<string, number> | null = null;
 
 /** Only has to differ between one person's orders, so this does not need secure random numbers. */
 function newOrderRef(): string {
@@ -56,6 +60,7 @@ export function ProductList({
   shops,
   phone,
   isGuest,
+  onSignUp,
   isPaymentOff,
   onPayAdvance,
   onPlaceOrder,
@@ -74,10 +79,13 @@ export function ProductList({
   const [isFocused, setIsFocused] = useState(true);
 
   const [openId, setOpenId] = useState<string | null>(null);
-  const [quantities, setQuantities] = useState<Record<string, number>>({});
+  const [quantities, setQuantities] = useState<Record<string, number>>(() => (!isGuest && waitingCart) || {});
+  useEffect(() => {
+    if (!isGuest) waitingCart = null;
+  }, [isGuest]);
   const [step, setStep] = useState<'cart' | 'checkout' | 'done' | null>(null);
   const [typed, setTyped] = useState<CheckoutDetails | null>(null);
-  const [placed, setPlaced] = useState<(PlacedOrder & { clientRef: string }) | null>(null);
+  const [placed, setPlaced] = useState<PlacedOrder | null>(null);
   const [wallet, setWallet] = useState<OnlineMethod>('bkash');
   const [payFailed, setPayFailed] = useState(false);
   const [isSending, setIsSending] = useState(false);
@@ -85,7 +93,7 @@ export function ProductList({
   // Sent again unchanged on a retry, so the same order is never placed twice
   const orderRef = useRef<string | null>(null);
 
-  const details = typed ?? { name: '', phone, divisionId: null, districtId: null, address: '', email: '', notes: '' };
+  const details = typed ?? { name: '', phone, divisionId: null, districtId: null, address: '', notes: '' };
 
   // Worked out from the products, so it always has the current price and stock
   const cart: CartItem[] = products.flatMap((product) => {
@@ -134,31 +142,30 @@ export function ProductList({
     ]);
   };
 
-  const payAdvance = async (order: PlacedOrder & { clientRef: string }) => {
+  const payAdvance = async (order: PlacedOrder) => {
     setPayFailed(false);
     try {
-      await onPayAdvance(order.order_id, order.clientRef, wallet);
+      await onPayAdvance(order.order_id, wallet);
     } catch {
       setPayFailed(true);
     }
   };
 
-  const placeOrder = async (order: OrderDetails, guestEmail?: string) => {
+  const placeOrder = async (order: OrderDetails) => {
     setError(undefined);
     setIsSending(true);
     const clientRef = (orderRef.current ??= newOrderRef());
-    const result = await onPlaceOrder({ ...order, client_ref: clientRef }, guestEmail);
+    const result = await onPlaceOrder({ ...order, client_ref: clientRef });
     setIsSending(false);
     if (!result.order) {
       setError(result.error ?? t('services:shop.orderFailed'));
       return;
     }
     orderRef.current = null;
-    const saved = { ...result.order, clientRef };
-    setPlaced(saved);
+    setPlaced(result.order);
     setQuantities({});
     setStep('done');
-    if (!isPaymentOff) await payAdvance(saved);
+    if (!isPaymentOff) await payAdvance(result.order);
   };
 
   const closeSheet = () => {
@@ -288,7 +295,15 @@ export function ProductList({
           <CartView
             items={cart}
             onChangeQuantity={(id, quantity) => setQuantities({ ...quantities, [id]: quantity })}
-            onCheckout={() => setStep('checkout')}
+            onCheckout={() => {
+              if (!isGuest) {
+                setStep('checkout');
+                return;
+              }
+              waitingCart = Object.fromEntries(cart.map((item) => [item.product.id, item.quantity]));
+              setStep(null);
+              onSignUp();
+            }}
           />
         )}
         {step === 'checkout' && (
@@ -296,12 +311,11 @@ export function ProductList({
             items={cart}
             details={details}
             onChange={setTyped}
-            onSubmit={(order, guestEmail) => void placeOrder(order, guestEmail)}
+            onSubmit={(order) => void placeOrder(order)}
             onBack={() => {
               setError(undefined);
               setStep('cart');
             }}
-            isGuest={isGuest}
             wallet={wallet}
             onWalletChange={setWallet}
             isPaymentOff={isPaymentOff}
@@ -329,18 +343,14 @@ export function ProductList({
                 <AppButton title={t('services:shop.advance.title')} onPress={() => void payAdvance(placed)} fullWidth />
               </>
             )}
-            {isGuest ? (
-              <Text style={{ ...typography.body, color: colors.text }}>{t('services:shop.guest.keepCode')}</Text>
-            ) : (
-              <AppButton
-                title={t('services:shop.myOrders')}
-                onPress={() => {
-                  closeSheet();
-                  onOpenOrders();
-                }}
-                fullWidth
-              />
-            )}
+            <AppButton
+              title={t('services:shop.myOrders')}
+              onPress={() => {
+                closeSheet();
+                onOpenOrders();
+              }}
+              fullWidth
+            />
             <AppButton title={t('services:shop.keepShopping')} onPress={closeSheet} variant="ghost" fullWidth />
           </View>
         )}

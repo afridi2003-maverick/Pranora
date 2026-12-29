@@ -411,6 +411,43 @@ body {
   }
 }
 
+/*
+ * Category boxes at the top of the shop. They take turns with five colours, each one step behind the
+ * box before it, so no two match. All are dark enough for white text. Orange never fades into pink:
+ * that would pass through the red of emergencies. Without motion the boxes stand still.
+ */
+.shop-tile {
+  animation: shop-tile 25s ease-in-out calc(var(--i) * -5s) infinite paused;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .shop-tile {
+    animation-play-state: running;
+  }
+}
+@keyframes shop-tile {
+  0%,
+  14%,
+  100% {
+    background-color: #15803d;
+  }
+  20%,
+  34% {
+    background-color: #b45309;
+  }
+  40%,
+  54% {
+    background-color: #6d28d9;
+  }
+  60%,
+  74% {
+    background-color: #be185d;
+  }
+  80%,
+  94% {
+    background-color: #0369a1;
+  }
+}
+
 /* Dashboards: the parts of a page rise into place one after another */
 @media (prefers-reduced-motion: no-preference) {
   .dash-rise > * {

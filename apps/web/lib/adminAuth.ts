@@ -65,7 +65,7 @@ export function getSupabaseAdminClient(): SupabaseClient {
   });
 }
 
-function getSupabaseUserClient(token: string): SupabaseClient {
+export function getSupabaseUserClient(token: string): SupabaseClient {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if (!url || !anonKey) throw new Error('Server Supabase configuration missing');
@@ -79,7 +79,7 @@ function getSupabaseUserClient(token: string): SupabaseClient {
   });
 }
 
-function extractBearerToken(req: NextRequest): string | null {
+export function extractBearerToken(req: NextRequest): string | null {
   const authHeader = req.headers.get('authorization');
   if (authHeader && authHeader.toLowerCase().startsWith('bearer ')) {
     const token = authHeader.slice(7).trim();

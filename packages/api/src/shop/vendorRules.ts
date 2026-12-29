@@ -9,7 +9,7 @@ const NEXT_STATUS: Partial<Record<OrderStatus, OrderStatus>> = {
   delivered: 'returned',
 };
 
-/** The one step a shop may take next, once an admin has approved the order, as guard_order_customer_update allows. */
+/** The one step a shop may take next, as guard_order_customer_update allows. The first step is the approval, which has its own request. */
 export function nextOrderStatus(status: OrderStatus): OrderStatus | null {
   return NEXT_STATUS[status] ?? null;
 }
