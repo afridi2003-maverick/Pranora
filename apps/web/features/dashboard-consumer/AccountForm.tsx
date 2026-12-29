@@ -73,6 +73,8 @@ function Form({ saved }: { saved: ProfileRow }) {
       }
       showToast({ type: 'success', message: t('dash-consumer:account.saved') });
     } catch (cause) {
+      // Not the whole error: its details can hold a phone number
+      console.error('Could not save the account:', (cause as Error | null)?.message);
       setProblem(t(`dash-consumer:account.${accountErrorKey(cause)}`));
     } finally {
       setSaving(false);
