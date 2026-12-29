@@ -28,6 +28,21 @@ export function buildSignupCodeEmail(lang: Lang, code: string) {
   };
 }
 
+/** A guest cannot see the order anywhere else, so this email is their record of it. */
+export function buildOrderConfirmedEmail(order: { code: string; total: number; paid: number }) {
+  const lines = [
+    `অর্ডার নম্বর / Order number: ${order.code}`,
+    `অগ্রিম পাওয়া গেছে / Advance received: ৳${order.paid}`,
+    `ডেলিভারির সময় নগদ দেবেন / Cash on delivery: ৳${order.total - order.paid}`,
+  ];
+  const note = 'ইমেইলটি রেখে দিন। Keep this email.';
+  return {
+    subject: `প্রাণোরা: অর্ডার নিশ্চিত / Order confirmed (${order.code})`,
+    html: layout('প্রাণোরা / Pranora', lines.map((line) => `<p>${escapeHtml(line)}</p>`).join('\n  '), note),
+    text: [...lines, note].join('\n'),
+  };
+}
+
 /** Also names the login phone number, for people who forgot which one they used. */
 export function buildResetEmail(lang: Lang, url: string, phone?: string | null) {
   const bn = lang === 'bn';

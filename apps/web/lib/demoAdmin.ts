@@ -7,6 +7,7 @@ import type {
   ContentReportItem,
   PendingRoleRequest,
   ProviderPayoutItem,
+  PendingBusiness,
   ProviderPendingDoc,
   RefundRequestItem,
   UrgentRescueReportItem,
@@ -111,6 +112,18 @@ function createState(bn: boolean) {
     phone: users[n - 1]!.phone,
     avatar_url: null,
   }));
+
+  const businesses: PendingBusiness[] = [
+    {
+      id: 'demo-business-1',
+      type: 'pet_shop',
+      name_en: 'Demo Farm and Pet Shop',
+      name_bn: 'ডেমো খামার ও পেট শপ',
+      phone: '+8801700000000',
+      trade_license_no: 'DEMO-LICENCE-1',
+      created_at: ago(2),
+    },
+  ];
 
   const providerDocs: ProviderPendingDoc[] = [
     {
@@ -257,7 +270,7 @@ function createState(bn: boolean) {
   return {
     users,
     rescue,
-    verifications: { roleRequests, providerDocs },
+    verifications: { roleRequests, providerDocs, businesses },
     reports,
     refunds,
     payouts,
@@ -355,7 +368,9 @@ function stats(state: DemoState) {
   return {
     urgentRescues: state.rescue.length,
     pendingVerifications:
-      state.verifications.roleRequests.length + state.verifications.providerDocs.length,
+      state.verifications.roleRequests.length +
+      state.verifications.providerDocs.length +
+      state.verifications.businesses.length,
     openReports: state.reports.filter((r) => r.status === 'open').length,
     refundRequests: state.refunds.filter((r) => r.refund_status === 'requested').length,
     pendingPayouts: state.payouts.filter((p) => p.status === 'pending').length,

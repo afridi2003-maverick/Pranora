@@ -11,7 +11,14 @@
     "adoption": "Adoption applications",
     "reports": "My rescue reports",
     "medical": "Health records",
-    "notifications": "Notifications"
+    "notifications": "Notifications",
+    "onlineConsult": "Online consultation",
+    "clinics": "Clinics",
+    "services": "Services",
+    "shop": "Shop",
+    "adopt": "Adoption",
+    "shelters": "Shelters",
+    "rescue": "Rescue"
   },
   "seeAll": "See all",
   "attention": {

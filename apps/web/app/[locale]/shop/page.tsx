@@ -10,21 +10,33 @@ import { useLiveData } from '../../../hooks/useLiveData';
 import { LoadGate } from '../../../components/LoadGate';
 import { PageHeading, useWorkRole } from '../../../components/dashboard';
 import { demoWork } from '../../../lib/demoWork';
-import { getProducts, getShopNames, createShopOrder, type ShopName } from '@pranora/api';
+import {
+  createGuestShopOrder,
+  createShopOrder,
+  getProducts,
+  getShopNames,
+  type ShopName,
+} from '@pranora/api';
 import type { Product, CreateShopOrderInput } from '@pranora/validation';
 
 interface Catalog {
   products: Product[];
   shops: ShopName[];
+  /** Example products, which nobody can order. */
+  areSamples?: boolean;
 }
 
 export default function ShopCatalogPage() {
   const { t, locale, isBangla } = useLocale();
   const { supabase, isLive, needsSignIn } = useSession();
   const isOwnShop = useWorkRole() !== null;
-  const [{ products, shops }, , loadState] = useLiveData<Catalog>(
+  const [{ products, shops, areSamples }, , loadState] = useLiveData<Catalog>(
     async (client) => {
       const products = await getProducts(client);
+      // Until a shop sells something, visitors see marked examples. The first real product replaces them.
+      if (products.length === 0 && !isOwnShop) {
+        return { products: await getProducts(null), shops: [], areSamples: true };
+      }
       return { products, shops: await getShopNames(client, products.map((product) => product.provider_id)) };
     },
     {
@@ -47,8 +59,8 @@ export default function ShopCatalogPage() {
     }
   );
 
-  const handlePlaceOrder = async (orderInput: CreateShopOrderInput) => {
-    if (needsSignIn) throw new Error(t('common:signInNotice.message'));
+  const handlePlaceOrder = async (orderInput: CreateShopOrderInput, guestEmail?: string) => {
+    if (needsSignIn) return createGuestShopOrder(orderInput, guestEmail!);
     return createShopOrder(isLive ? supabase : null, orderInput);
   };
 
@@ -69,6 +81,7 @@ export default function ShopCatalogPage() {
       <ProductList
         products={products}
         shops={shops}
+        areSamples={areSamples}
         onPlaceOrder={handlePlaceOrder}
         focusProviderId={focusProviderId}
         focusShopName={focusShopName}
@@ -99,8 +112,8 @@ export default function ShopCatalogPage() {
           </div>
           <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight">
             {isBangla
-              ? 'পোষা প্রাণীর সেরা খাবার, ওষুধ ও যত্ন'
-              : 'Premium Pet Food, Care & Supplies'}
+              ? 'পোষা ও খামারের প্রাণীর খাবার, ওষুধ ও যত্ন'
+              : 'Food, Care & Supplies for Pets and Farm Animals'}
           </h1>
           <p className="text-sm sm:text-base text-emerald-50 leading-relaxed">
             {isBangla

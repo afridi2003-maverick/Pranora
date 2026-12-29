@@ -10,7 +10,9 @@ import {
   Heart,
   HeartHandshake,
   History,
+  HousePlus,
   LayoutDashboard,
+  LayoutGrid,
   Megaphone,
   Package,
   Pencil,
@@ -52,6 +54,7 @@ const CONSUMER: Group[] = [
     'orders',
     [
       ['bookings', 'dash-consumer:links.bookings', ClipboardList],
+      ['online-consult', 'dash-consumer:links.onlineConsult', Video],
       ['shop/orders', 'dash-consumer:links.orders', Package],
     ],
   ],
@@ -72,6 +75,25 @@ const CONSUMER: Group[] = [
   ],
   ['work', [['onboarding/roles', 'dash-core:requests.title', UserPlus]]],
 ];
+
+/**
+ * Public pages the owner's menu also links to. They are not in CONSUMER, because these pages open
+ * without the owner's menu: vendors and rescuers have some of them in their own.
+ */
+const FIND_SERVICES: Group = [
+  'find',
+  [
+    ['clinics', 'dash-consumer:links.clinics', Stethoscope, true],
+    ['services', 'dash-consumer:links.services', LayoutGrid, true],
+    ['shop', 'dash-consumer:links.shop', ShoppingBag, true],
+    ['adoption', 'dash-consumer:links.adopt', PawPrint, true],
+    ['map?service=shelter', 'dash-consumer:links.shelters', HousePlus, true],
+    ['rescue/report', 'dash-consumer:links.rescue', Megaphone, true],
+  ],
+];
+
+const [OVERVIEW, ...OWN_PAGES] = CONSUMER;
+const CONSUMER_MENU: Group[] = [OVERVIEW!, FIND_SERVICES, ...OWN_PAGES];
 
 const ADMIN_WORK: Group[] = [
   [
@@ -218,7 +240,7 @@ function useMenu(groups: Group[]): DashboardNavGroup[] {
 }
 
 export function useConsumerMenu(): DashboardNavGroup[] {
-  return useMenu(CONSUMER);
+  return useMenu(CONSUMER_MENU);
 }
 
 export function useWorkMenu(role: WorkRole): DashboardNavGroup[] {

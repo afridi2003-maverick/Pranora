@@ -14,7 +14,7 @@ import {
   readSignupRoles,
   rolesForWorkPage,
   signinPath,
-  signupRolesPath,
+  signupRolePath,
 } from '../../packages/api/src/auth/dashboards.ts';
 import { canJoinVisitCall, isDoctorProviderType, pickBusiness, toPage } from '../../packages/api/src/provider/doctorRules.ts';
 import { requestRole } from '../../packages/api/src/auth/index.ts';
@@ -30,11 +30,10 @@ import { nextJobSteps } from '../../packages/api/src/services/jobs.ts';
 import { ProductInputSchema } from '../../packages/validation/src/shop.ts';
 
 test('Roles chosen at sign up: several are kept, and unknown ones cannot be asked for', () => {
-  assert.strictEqual(signupRolesPath([]), null);
-  assert.strictEqual(signupRolesPath(['vendor']), '/provider/onboarding');
-  assert.strictEqual(signupRolesPath(['shelter']), '/shelter/onboarding');
-  assert.strictEqual(signupRolesPath(['doctor']), '/onboarding/roles?apply=doctor');
-  assert.strictEqual(signupRolesPath(['vendor', 'doctor']), '/onboarding/roles?apply=doctor,vendor');
+  assert.strictEqual(signupRolePath('consumer'), null);
+  assert.strictEqual(signupRolePath('vendor'), '/provider/onboarding');
+  assert.strictEqual(signupRolePath('shelter'), '/shelter/onboarding');
+  assert.strictEqual(signupRolePath('doctor'), '/onboarding/roles?apply=doctor');
   assert.deepStrictEqual(readSignupRoles('vendor,doctor'), ['doctor', 'vendor']);
   assert.deepStrictEqual(readSignupRoles('admin,superadmin,doctor'), ['doctor']);
   assert.deepStrictEqual(readSignupRoles(null), []);

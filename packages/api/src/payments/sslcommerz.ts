@@ -19,6 +19,8 @@ export interface SSLCommerzInitParams {
   failUrl: string;
   cancelUrl: string;
   ipnUrl: string;
+  /** What the buyer chose. Opens that wallet directly when the store has it. */
+  method?: string;
 }
 
 export interface ConfirmedPayment {
@@ -32,6 +34,18 @@ export interface ConfirmedPayment {
 
 const host = (store: SslCommerzStore) =>
   store.isSandbox ? 'https://sandbox.sslcommerz.com' : 'https://securepay.sslcommerz.com';
+
+interface GatewayChannel {
+  name?: string;
+  redirectGatewayURL?: string;
+}
+
+/** SSLCommerz sells Rocket under the name of its bank. Cards have many channels, so they are chosen there. */
+const WALLETS: Record<string, RegExp> = {
+  bkash: /bkash/i,
+  nagad: /nagad/i,
+  rocket: /rocket|dbbl mobile/i,
+};
 
 /** Starts a payment and returns the address of the gateway page. */
 export async function initiateSSLCommerzSession(
@@ -65,11 +79,22 @@ export async function initiateSSLCommerzSession(
   });
   if (!res.ok) throw new Error(`SSLCommerz answered HTTP ${res.status}`);
 
-  const data = (await res.json()) as { status?: string; GatewayPageURL?: string; failedreason?: string };
+  const data = (await res.json()) as {
+    status?: string;
+    GatewayPageURL?: string;
+    failedreason?: string;
+    desc?: GatewayChannel[];
+  };
   if (data.status !== 'SUCCESS' || !data.GatewayPageURL) {
     throw new Error(`SSLCommerz refused the payment: ${data.failedreason || 'no reason given'}`);
   }
-  return data.GatewayPageURL;
+  const wallet = WALLETS[params.method ?? ''];
+  const channel =
+    wallet && Array.isArray(data.desc)
+      ? data.desc.find((item) => wallet.test(item.name ?? '') && item.redirectGatewayURL)
+      : undefined;
+  // Without a direct address the buyer picks the wallet on the gateway's own page
+  return channel?.redirectGatewayURL ?? data.GatewayPageURL;
 }
 
 /**

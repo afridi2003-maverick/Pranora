@@ -2,18 +2,48 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { useLocale } from '@pranora/i18n';
+import type { OnlineMethod } from '@pranora/validation';
 import { useSession } from './useSession';
 
-export type OnlineMethod = 'bkash' | 'nagad' | 'rocket' | 'card';
+export type { OnlineMethod };
 
 /** The one thing being paid for. */
-export type PayTarget = { bookingId: string } | { orderId: string } | { consultationId: string };
+export type PayTarget =
+  | { bookingId: string }
+  | { orderId: string }
+  | { consultationId: string }
+  /** Only the advance of a shop order. A guest also sends the reference made at checkout. */
+  | { orderId: string; advance: true; clientRef?: string };
+
+const GUEST_ORDER_KEY = 'pranora-guest-order';
+
+/**
+ * Keeps the latest guest order, so its buyer can try again after cancelling at the gateway. Not in
+ * sessionStorage, which useSession empties for everyone who is signed out. The reference can only
+ * be used to pay for the order.
+ */
+export function rememberGuestOrder(orderId: string, clientRef: string) {
+  try {
+    localStorage.setItem(GUEST_ORDER_KEY, JSON.stringify({ orderId, clientRef }));
+  } catch {
+    // Storage can be off; paying again is then not offered
+  }
+}
+
+export function guestOrderRef(orderId: string): string | null {
+  try {
+    const saved = JSON.parse(localStorage.getItem(GUEST_ORDER_KEY) ?? 'null');
+    return saved?.orderId === orderId ? saved.clientRef : null;
+  } catch {
+    return null;
+  }
+}
 
 /** Whether online payment can be offered, and how to start one. */
 export function useOnlinePayment() {
   const { isLive, authFetch } = useSession();
   const { locale } = useLocale();
-  const [available, setAvailable] = useState(false);
+  const [available, setAvailable] = useState<boolean | null>(null);
 
   useEffect(() => {
     if (!isLive) return;
@@ -41,5 +71,10 @@ export function useOnlinePayment() {
     [authFetch, locale]
   );
 
-  return { available: isLive && available, pay };
+  return {
+    available: isLive && available === true,
+    /** The server has no gateway account. Not known yet counts as false. */
+    isOff: isLive && available === false,
+    pay,
+  };
 }

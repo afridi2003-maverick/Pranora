@@ -96,3 +96,7 @@ export type RequestRefundInput = z.infer<typeof requestRefundSchema>;
 export type ProcessRefundInput = z.infer<typeof processRefundSchema>;
 export type RequestPayoutInput = z.infer<typeof requestPayoutSchema>;
 export type ProcessPayoutInput = z.infer<typeof processPayoutSchema>;
+
+/** What a customer can pay with online. */
+export const ONLINE_METHODS = ['bkash', 'nagad', 'rocket', 'card'] as const;
+export type OnlineMethod = (typeof ONLINE_METHODS)[number];

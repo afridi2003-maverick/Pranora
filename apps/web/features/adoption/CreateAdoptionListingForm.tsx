@@ -11,10 +11,10 @@ import {
   Check,
   Syringe,
   Scissors,
-  X,
 } from '@pranora/ui';
 import type { CreateListingPayload, EligiblePetItem } from '@pranora/api';
 import type { SpeciesType, PetGender } from '@pranora/types';
+import { PhotoField } from '../provider/PhotoField';
 import { districtOptions, DHAKA_DISTRICT_ID } from '../../lib/districts';
 
 interface CreateAdoptionListingFormProps {
@@ -25,6 +25,8 @@ interface CreateAdoptionListingFormProps {
   onSubmitListing?: (payload: CreateListingPayload) => Promise<{ success: boolean; error?: string }>;
   onCancel?: () => void;
 }
+
+const MAX_PHOTOS = 10;
 
 export function CreateAdoptionListingForm({
   isApprovedLister = true,
@@ -45,13 +47,15 @@ export function CreateAdoptionListingForm({
   const [descriptionBn, setDescriptionBn] = useState('');
   const [descriptionEn, setDescriptionEn] = useState('');
   const [districtId, setDistrictId] = useState<number>(DHAKA_DISTRICT_ID);
-  const [areaText, setAreaText] = useState('');
   const [isVaccinated, setIsVaccinated] = useState(false);
   const [isNeutered, setIsNeutered] = useState(false);
   const [photos, setPhotos] = useState<string[]>([]);
-  const [isStrippingExif, setIsStrippingExif] = useState(false);
+  const [isReadingPhotos, setIsReadingPhotos] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [statusMessage, setStatusMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+
+  /** What was filled in for the last pet, so choosing another one can replace it. */
+  const [suggested, setSuggested] = useState({ bn: '', en: '' });
 
   // Auto-populate when a pet profile is picked
   const handleSelectPet = (pet: EligiblePetItem) => {
@@ -61,57 +65,23 @@ export function CreateAdoptionListingForm({
     setSpecies(pet.species);
     setGender(pet.gender);
     setAgeMonths(pet.age_months ?? '');
+    // Not known from the profile, and it must not carry over from the last pet
+    setIsVaccinated(false);
     setIsNeutered(pet.is_neutered ?? false);
 
-    if (pet.photo_url) {
-      setPhotos((prev) => (prev.includes(pet.photo_url!) ? prev : [pet.photo_url!, ...prev]));
-    }
-
-    const speciesBn = pet.species === 'dog' ? 'কুকুর' : pet.species === 'cat' ? 'বিড়াল' : 'প্রাণী';
-    const speciesEn = pet.species.charAt(0).toUpperCase() + pet.species.slice(1);
-
-    if (!titleBn) {
-      setTitleBn(`${pet.name} - চমৎকার ${speciesBn} দত্তকের জন্য প্রস্তুত`);
-    }
-    if (!titleEn) {
-      setTitleEn(`${pet.name} - Loving ${speciesEn} looking for a forever home`);
-    }
-  };
-
-  // Canvas-based on-device EXIF stripper for privacy
-  const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = e.target.files;
-    if (!files || files.length === 0) return;
-
-    setIsStrippingExif(true);
-
-    Array.from(files).forEach((file) => {
-      const reader = new FileReader();
-      reader.onload = (loadEvent) => {
-        const img = new Image();
-        img.onload = () => {
-          const canvas = document.createElement('canvas');
-          canvas.width = img.width;
-          canvas.height = img.height;
-          const ctx = canvas.getContext('2d');
-          if (ctx) {
-            ctx.drawImage(img, 0, 0);
-            // Export pure image pixels without EXIF metadata
-            const cleanDataUrl = canvas.toDataURL('image/jpeg', 0.85);
-            setPhotos((prev) => [...prev, cleanDataUrl]);
-          }
-          setIsStrippingExif(false);
-        };
-        img.src = loadEvent.target?.result as string;
-      };
-      reader.readAsDataURL(file);
+    const lastPhoto = pets.find((p) => p.id === selectedPetId)?.photo_url;
+    setPhotos((prev) => {
+      const own = prev.filter((src) => src !== lastPhoto && src !== pet.photo_url);
+      return pet.photo_url && own.length < MAX_PHOTOS ? [pet.photo_url, ...own] : own;
     });
 
-    e.target.value = '';
-  };
-
-  const handleRemovePhoto = (index: number) => {
-    setPhotos((prev) => prev.filter((_, i) => i !== index));
+    const next = {
+      bn: `${pet.name} নতুন ঘর খুঁজছে`,
+      en: `${pet.name} is looking for a home`,
+    };
+    if (!titleBn || titleBn === suggested.bn) setTitleBn(next.bn);
+    if (!titleEn || titleEn === suggested.en) setTitleEn(next.en);
+    setSuggested(next);
   };
 
   const handleSubmit = async (targetStatus: 'available' | 'draft') => {
@@ -122,6 +92,11 @@ export function CreateAdoptionListingForm({
         type: 'error',
         text: isBangla ? 'অনুগ্রহ করে একটি পোষা প্রাণীর প্রোফাইল বেছে নিন' : 'Please select a pet profile',
       });
+      return;
+    }
+
+    if (!titleBn.trim() && !titleEn.trim()) {
+      setStatusMessage({ type: 'error', text: t('adoption:validation.title_required') });
       return;
     }
 
@@ -163,6 +138,8 @@ export function CreateAdoptionListingForm({
         }
       }
 
+      // The same pet cannot be listed twice
+      setSelectedPetId('');
       setStatusMessage({
         type: 'success',
         text:
@@ -249,8 +226,11 @@ export function CreateAdoptionListingForm({
           {pets.map((pet) => {
             const isSelected = selectedPetId === pet.id;
             return (
-              <div
+              <button
                 key={pet.id}
+                type="button"
+                aria-pressed={isSelected}
+                disabled={pet.has_active_listing}
                 onClick={() => handleSelectPet(pet)}
                 className={`p-3 rounded-xl border text-left transition-all cursor-pointer relative ${
                   pet.has_active_listing
@@ -267,16 +247,16 @@ export function CreateAdoptionListingForm({
                     className="w-full h-28 object-cover rounded-lg mb-2"
                   />
                 )}
-                <div className="flex items-center justify-between">
-                  <h3 className="font-bold text-sm text-content-primary">{pet.name}</h3>
+                <span className="flex items-center justify-between">
+                  <span className="font-bold text-sm text-content-primary">{pet.name}</span>
                   <span className="text-xs capitalize font-medium text-content-secondary">
                     {t(`pets:species.${pet.species}`)}
                   </span>
-                </div>
-                <p className="text-xs text-content-secondary mt-0.5">
+                </span>
+                <span className="block text-xs text-content-secondary mt-0.5">
                   {pet.age_months !== null && <>{formatNumber(pet.age_months, isBangla ? 'bn' : 'en')} {isBangla ? 'মাস' : 'months'} · </>}
                   {t(`pets:gender.${pet.gender}`)}
-                </p>
+                </span>
                 {pet.has_active_listing && (
                   <span className="inline-block mt-1 text-[10px] font-bold text-warning">
                     {isBangla ? 'ইতিমধ্যে তালিকাভুক্ত' : 'Already Listed'}
@@ -287,7 +267,7 @@ export function CreateAdoptionListingForm({
                     <Check className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" />
                   </span>
                 )}
-              </div>
+              </button>
             );
           })}
         </div>
@@ -365,8 +345,8 @@ export function CreateAdoptionListingForm({
           </h2>
           <p className="text-xs text-content-secondary">
             {isBangla
-              ? 'নিরাপত্তার স্বার্থে কেবল জেলা ও এলাকা উল্লেখ করুন (বাড়ির সুনির্দিষ্ট ঠিকানা প্রকাশ করবেন না)।'
-              : 'For animal safety, only mention district & general area. No exact street addresses.'}
+              ? 'নিরাপত্তার জন্য শুধু জেলা দেখানো হয়। বিবরণে বাড়ির ঠিকানা লিখবেন না।'
+              : 'For safety, only the district is shown. Do not write a home address in the description.'}
           </p>
         </div>
 
@@ -388,16 +368,6 @@ export function CreateAdoptionListingForm({
             </select>
           </div>
 
-          <div>
-            <label htmlFor="create-adoption-listing-form-6" className="block text-xs font-semibold text-content-primary mb-1">
-              {isBangla ? 'এলাকা / পাড়া (ঐচ্ছিক)' : 'Area / Neighborhood (Optional)'}
-            </label>
-            <Input id="create-adoption-listing-form-6"
-              value={areaText}
-              onChange={(e) => setAreaText(e.target.value)}
-              placeholder={isBangla ? 'যেমন: ধানমন্ডি, মিরপুর' : 'e.g. Dhanmondi, Mirpur'}
-            />
-          </div>
         </div>
 
         <div className="flex items-center gap-6 pt-2">
@@ -426,52 +396,27 @@ export function CreateAdoptionListingForm({
       {/* 5. Step 4: Photos with EXIF Stripping */}
       <Card className="p-6 bg-app-card border-stroke-subtle shadow-sm space-y-4">
         <div>
-          <h2 className="text-lg font-bold text-content-primary">
-            {isBangla ? '৪. ছবি (EXIF ডাটা স্বয়ংক্রিয়ভাবে অপসারিত)' : '4. Photos (EXIF Stripped)'}
-          </h2>
+          <h2 className="text-lg font-bold text-content-primary">{isBangla ? '৪. ছবি' : '4. Photos'}</h2>
           <p className="text-xs text-content-secondary">
             {isBangla
-              ? 'ক্যানভাস প্রক্রিয়াকরণের মাধ্যমে ডিভাইসেই ছবির জিপিএস ও মেটাডাটা মুছে ফেলা হয়।'
-              : 'GPS coordinates and device metadata are stripped on-device via Canvas before upload.'}
+              ? 'ছবির ভেতরের অবস্থান ও ডিভাইসের তথ্য স্বয়ংক্রিয়ভাবে মুছে ফেলা হয়।'
+              : 'Location and device details inside the photos are removed automatically.'}
           </p>
         </div>
 
-        <div className="flex flex-wrap gap-3">
-          {photos.map((src, idx) => (
-            <div key={idx} className="relative w-24 h-24 rounded-lg overflow-hidden border border-stroke-subtle">
-              <img src={src} alt="Pet photo" className="w-full h-full object-cover" />
-              <button
-                type="button"
-                onClick={() => handleRemovePhoto(idx)}
-                      aria-label={isBangla ? 'ছবি সরান' : 'Remove photo'}
-                className="absolute top-1 right-1 bg-black/70 hover:bg-black text-white rounded-full w-5 h-5 flex items-center justify-center text-xs"
-              >
-                <X className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" />
-              </button>
-            </div>
-          ))}
-
-          <label className="w-24 h-24 flex flex-col items-center justify-center border-2 border-dashed border-stroke-subtle rounded-lg cursor-pointer hover:border-stroke-active text-content-secondary hover:text-accent">
-            <span className="text-2xl">+</span>
-            <span className="text-[10px] mt-1 font-semibold">
-              {isStrippingExif
-                ? isBangla ? 'প্রসেসিং...' : 'Stripping...'
-                : isBangla ? 'ছবি যোগ করুন' : 'Add Photo'}
-            </span>
-            <input
-              type="file"
-              accept="image/*"
-              multiple
-              onChange={handlePhotoUpload}
-              className="hidden"
-            />
-          </label>
-        </div>
+        <PhotoField
+          label={isBangla ? 'ছবি যোগ করুন (সর্বোচ্চ ১০টি)' : 'Add photos (max 10)'}
+          photos={photos}
+          max={MAX_PHOTOS}
+          onChange={setPhotos}
+          onReading={setIsReadingPhotos}
+        />
       </Card>
 
       {/* Status Feedback */}
       {statusMessage && (
         <div
+          role={statusMessage.type === 'error' ? 'alert' : 'status'}
           className={`p-3 rounded-lg text-sm font-semibold ${
             statusMessage.type === 'success'
               ? 'bg-app-tinted text-accent border border-stroke-medium'
@@ -493,7 +438,7 @@ export function CreateAdoptionListingForm({
         <Button
           variant="secondary"
           onClick={() => handleSubmit('draft')}
-          disabled={isSubmitting || !isApprovedLister}
+          disabled={isSubmitting || isReadingPhotos || !isApprovedLister}
         >
           {isBangla ? 'খসড়া সংরক্ষণ করুন' : 'Save as Draft'}
         </Button>
@@ -501,7 +446,7 @@ export function CreateAdoptionListingForm({
         <Button
           variant="primary"
           onClick={() => handleSubmit('available')}
-          disabled={isSubmitting || !isApprovedLister}
+          disabled={isSubmitting || isReadingPhotos || !isApprovedLister}
         >
           {isSubmitting
             ? isBangla ? 'প্রকাশ করা হচ্ছে...' : 'Publishing...'

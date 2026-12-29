@@ -1,10 +1,11 @@
 'use client';
 
 import React, { useState } from 'react';
-import { formatNumber, readDhakaTime, useLocale } from '@pranora/i18n';
-import { Button, Card, Input, Lock, Textarea, X } from '@pranora/ui';
+import { readDhakaTime, useLocale } from '@pranora/i18n';
+import { Button, Card, Input, Lock, Textarea } from '@pranora/ui';
 import { DHAKA_DISTRICT_ID, districtOptions } from '../../lib/districts';
 import { LocationPicker } from '../map/LocationPicker';
+import { PhotoField } from '../provider/PhotoField';
 import {
   CreateAnimalReportSchema,
   type CreateAnimalReportInput,
@@ -48,13 +49,15 @@ const SPECIES_LIST: { id: SpeciesType; bn: string; en: string }[] = [
   { id: 'other', bn: 'অন্যান্য', en: 'Other' },
 ];
 
+const MAX_PHOTOS = 6;
+
 export function AnimalReportForm({
   userPets = [],
   onSubmit,
   onCancel,
   isSubmitting = false,
 }: AnimalReportFormProps) {
-  const { t, isBangla, locale } = useLocale();
+  const { t, isBangla } = useLocale();
 
   const [kind, setKind] = useState<AnimalReportKind>('injured');
   const [urgency, setUrgency] = useState<UrgencyLevel>('medium');
@@ -68,82 +71,21 @@ export function AnimalReportForm({
   // Empty until the person sets it: a made-up place would send rescuers the wrong way
   const [place, setPlace] = useState<{ lat: number; lng: number } | null>(null);
   const [photos, setPhotos] = useState<string[]>([]);
-  const [isStrippingExif, setIsStrippingExif] = useState(false);
+  const [isReadingPhotos, setIsReadingPhotos] = useState(false);
   const [errors, setErrors] = useState<Partial<Record<keyof CreateAnimalReportInput | 'root', string>>>({});
   const formRef = useFocusFirstError<HTMLFormElement>(errors);
 
   // Handle linking user's existing pet when report kind is 'lost'
   const handleSelectOwnPet = (selectedPetId: string) => {
-    setPetId(selectedPetId);
+    const lastPhoto = userPets.find((p) => p.id === petId)?.photo_url;
     const chosenPet = userPets.find((p) => p.id === selectedPetId);
-    if (chosenPet) {
-      setSpecies(chosenPet.species);
-      if (chosenPet.photo_url) {
-        setPhotos((prev) => (prev.includes(chosenPet.photo_url!) ? prev : [chosenPet.photo_url!, ...prev]));
-      }
-    }
-  };
-
-  // Strip EXIF / GPS metadata by re-encoding image through HTML Canvas
-  const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = e.target.files;
-    if (!files || files.length === 0) return;
-
-    setIsStrippingExif(true);
-    const cleanDataUrls: string[] = [];
-
-    for (let i = 0; i < Math.min(files.length, 6 - photos.length); i++) {
-      const file = files[i];
-      if (!file) continue;
-      try {
-        const cleanUrl = await new Promise<string>((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onload = (event) => {
-            const img = new Image();
-            img.onload = () => {
-              const canvas = document.createElement('canvas');
-              // Scale down image if larger than 1200px
-              const maxDim = 1200;
-              let width = img.width;
-              let height = img.height;
-              if (width > maxDim || height > maxDim) {
-                if (width > height) {
-                  height = Math.round((height * maxDim) / width);
-                  width = maxDim;
-                } else {
-                  width = Math.round((width * maxDim) / height);
-                  height = maxDim;
-                }
-              }
-              canvas.width = width;
-              canvas.height = height;
-              const ctx = canvas.getContext('2d');
-              if (!ctx) {
-                resolve(event.target?.result as string);
-                return;
-              }
-              // Drawing to canvas removes EXIF headers
-              ctx.drawImage(img, 0, 0, width, height);
-              resolve(canvas.toDataURL('image/jpeg', 0.82));
-            };
-            img.onerror = reject;
-            img.src = event.target?.result as string;
-          };
-          reader.onerror = reject;
-          reader.readAsDataURL(file);
-        });
-        cleanDataUrls.push(cleanUrl);
-      } catch (err) {
-        console.error('Error stripping EXIF from photo:', err);
-      }
-    }
-
-    setPhotos((prev) => [...prev, ...cleanDataUrls].slice(0, 6));
-    setIsStrippingExif(false);
-  };
-
-  const removePhoto = (index: number) => {
-    setPhotos((prev) => prev.filter((_, i) => i !== index));
+    setPetId(selectedPetId);
+    if (chosenPet) setSpecies(chosenPet.species);
+    // The photo of the pet chosen before would send people after the wrong animal
+    setPhotos((prev) => {
+      const own = prev.filter((src) => src !== lastPhoto && src !== chosenPet?.photo_url);
+      return chosenPet?.photo_url && own.length < MAX_PHOTOS ? [chosenPet.photo_url, ...own] : own;
+    });
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -153,13 +95,19 @@ export function AnimalReportForm({
       setErrors({ latitude: t('map:pin.required') });
       return;
     }
+    // The field is only shown for these two
+    const seenAt = kind === 'lost' || kind === 'found' ? readDhakaTime(lastSeenAt) : null;
+    if (seenAt && seenAt.getTime() > Date.now()) {
+      setErrors({ last_seen_at: t('rescue:report.lastSeenFuture') });
+      return;
+    }
 
     const payloadToValidate: CreateAnimalReportInput = {
       kind,
       urgency,
       species,
       pet_id: kind === 'lost' && petId ? petId : null,
-      last_seen_at: readDhakaTime(lastSeenAt)?.toISOString() ?? null,
+      last_seen_at: seenAt?.toISOString() ?? null,
       contact_phone: contactPhone || null,
       description: description || null,
       photos,
@@ -312,8 +260,15 @@ export function AnimalReportForm({
             type="datetime-local"
             value={lastSeenAt}
             onChange={(e) => setLastSeenAt(e.target.value)}
+            aria-invalid={Boolean(errors.last_seen_at)}
+            aria-describedby={errors.last_seen_at ? 'animal-report-form-1-error' : undefined}
             className="w-full min-h-[48px] px-3 py-2 border border-stroke-subtle rounded-lg bg-app-card text-content-primary text-sm"
           />
+          {errors.last_seen_at && (
+            <p id="animal-report-form-1-error" role="alert" className="mt-1 text-sm text-danger">
+              {errors.last_seen_at}
+            </p>
+          )}
         </div>
       )}
 
@@ -344,6 +299,7 @@ export function AnimalReportForm({
               {isBangla ? 'নির্দিষ্ট এলাকা / ল্যান্ডমার্ক' : 'Specific Area / Landmark'}
             </label>
             <Input id="animal-report-form-3"
+              maxLength={200}
               placeholder={isBangla ? 'যেমন: মিরপুর ১০, গোল চত্বরের উত্তর পাশে' : 'e.g. Mirpur 10, north of roundabout'}
               value={areaText}
               onChange={(e) => setAreaText(e.target.value)}
@@ -359,58 +315,21 @@ export function AnimalReportForm({
         />
       </div>
 
-      {/* Photo Upload with EXIF-Stripping Privacy Notice */}
+      {/* Photos */}
       <div>
-        <div className="mb-1 flex flex-wrap items-center justify-between gap-1">
-          <label className="block text-sm font-semibold text-content-primary">
-            {isBangla ? 'ছবি আপলোড করুন (সর্বোচ্চ ৬টি)' : 'Upload Photos (Max 6)'}
-          </label>
-          <span className="flex items-center gap-1 text-sm font-medium text-accent">
-            <Lock className="h-4 w-4 shrink-0" aria-hidden="true" />
-            {isBangla ? 'EXIF/GPS স্বয়ংক্রিয়ভাবে সরানো হয়' : 'EXIF/GPS metadata stripped'}
-          </span>
-        </div>
-        <p className="text-sm text-content-secondary mb-2">
-          {isBangla
-            ? 'প্রাণীর অবস্থান ও আপনার গোপনীয়তা রক্ষায় ছবির অভ্যন্তরীণ মেটাডেটা স্বয়ংক্রিয়ভাবে মুছে ফেলা হবে।'
-            : 'Images are re-encoded on-device to remove sensitive GPS and device metadata.'}
-        </p>
-
-        <input aria-label={isBangla ? 'ছবি যোগ করুন' : 'Add photos'}
-          type="file"
-          accept="image/*"
-          multiple
-          onChange={handlePhotoUpload}
-          disabled={photos.length >= 6 || isStrippingExif}
-          className="block w-full text-sm text-content-secondary file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-app-tinted file:text-accent hover:file:bg-app-tinted"
+        <PhotoField
+          label={isBangla ? 'ছবি আপলোড করুন (সর্বোচ্চ ৬টি)' : 'Upload Photos (Max 6)'}
+          photos={photos}
+          max={MAX_PHOTOS}
+          onChange={setPhotos}
+          onReading={setIsReadingPhotos}
         />
-
-        {isStrippingExif && (
-          <p className="text-sm text-warning mt-1">
-            {isBangla ? 'মেটাডেটা সরানো ও ছবি প্রসেসিং হচ্ছে...' : 'Processing and stripping metadata...'}
-          </p>
-        )}
-
-        {/* Thumbnail Preview */}
-        {photos.length > 0 && (
-          <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 mt-3">
-            {photos.map((src, idx) => (
-              <div key={idx} className="relative rounded-lg overflow-hidden border border-stroke-subtle aspect-square">
-                <img src={src} alt="Uploaded preview" className="w-full h-full object-cover" />
-                <button
-                  type="button"
-                  onClick={() => removePhoto(idx)}
-                  aria-label={t('dash-work:common.removePhoto', { number: formatNumber(idx + 1, locale) })}
-                  className="absolute right-0 top-0 flex h-12 w-12 items-center justify-center"
-                >
-                  <span className="flex h-7 w-7 items-center justify-center rounded-full bg-black/60 text-white">
-                    <X className="h-4 w-4" aria-hidden="true" />
-                  </span>
-                </button>
-              </div>
-            ))}
-          </div>
-        )}
+        <p className="mt-2 flex items-start gap-1.5 text-sm text-content-secondary">
+          <Lock className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+          {isBangla
+            ? 'ছবির ভেতরের অবস্থান ও ডিভাইসের তথ্য স্বয়ংক্রিয়ভাবে মুছে ফেলা হয়।'
+            : 'Location and device details inside the photos are removed automatically.'}
+        </p>
       </div>
 
       {/* Contact Phone (Never Public) */}
@@ -439,6 +358,7 @@ export function AnimalReportForm({
           {isBangla ? 'বিস্তারিত বিবরণ' : 'Detailed Description'}
         </label>
         <Textarea id="animal-report-form-4"
+          maxLength={1000}
           rows={4}
           error={errors.description && t(errors.description)}
           placeholder={
@@ -458,7 +378,7 @@ export function AnimalReportForm({
             {isBangla ? 'বাতিল' : 'Cancel'}
           </Button>
         )}
-        <Button type="submit" variant="primary" disabled={isSubmitting || isStrippingExif}>
+        <Button type="submit" variant="primary" disabled={isSubmitting || isReadingPhotos}>
           {isSubmitting
             ? isBangla ? 'জমা দেওয়া হচ্ছে...' : 'Submitting...'
             : isBangla ? 'রিপোর্ট জমা দিন' : 'Submit Report'}

@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { formatDateTime, useLocale } from '@pranora/i18n';
-import { Button, Card, Eye, Lock, MapPin } from '@pranora/ui';
+import { Button, Card, Clock, Eye, Lock, MapPin } from '@pranora/ui';
 import type { LostFoundBoardItem } from '@pranora/api';
 
 interface LostFoundCardProps {
@@ -65,6 +65,14 @@ export function LostFoundCard({ item, onOpenSightingModal }: LostFoundCardProps)
               {isBangla ? '~১ কিমি এলাকা' : '~1 km area'}
             </span>
           </div>
+
+          {item.last_seen_at && (
+            <p className="flex items-center gap-1.5 text-sm text-content-secondary">
+              <Clock className="h-4 w-4 shrink-0" aria-hidden="true" />
+              {isBangla ? 'সর্বশেষ দেখা: ' : 'Last seen: '}
+              {formatDateTime(item.last_seen_at, locale)}
+            </p>
+          )}
 
           {item.description && (
             <p className="text-sm text-content-primary line-clamp-3 leading-relaxed">

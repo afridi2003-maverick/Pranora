@@ -67,7 +67,7 @@ const STATUS: Partial<Record<AuthApiCode, number>> = {
 };
 
 /** The Expo web preview runs on another localhost port. Native apps need no CORS, and production allows none. */
-function corsHeaders(request: Request): Record<string, string> {
+export function corsHeaders(request: Request): Record<string, string> {
   const origin = request.headers.get('origin');
   if (process.env.NODE_ENV === 'production' || !origin || !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) {
     return {};

@@ -9,7 +9,6 @@ import { PawPrint, Bell, Sun, Moon, Menu, X, Siren, ArrowUpRight, Mail } from '@
 import { useActiveSection } from '../hooks/useActiveSection';
 import { useSession } from '../hooks/useSession';
 import {
-  dashboardLinks,
   LANDING_SECTIONS,
   landingLinks,
   serviceLinks,
@@ -82,22 +81,20 @@ export function LanguageHeader({ menu }: { menu: SiteMenu }) {
 
   const navLinks =
     menu === 'dashboard'
-      ? /^\/(bn|en)\/(admin|superadmin)(\/|$)/.test(pathname)
-        ? []
-        : dashboardLinks(locale)
+      ? []
       : menu === 'site' && isAuthenticated
         ? serviceLinks(locale)
         : landingLinks(locale);
+  // Full-size touch targets on phones. The other pages keep their smaller buttons
+  const tapSize = menu === 'dashboard' ? 'min-h-[48px] md:min-h-0' : '';
   // The service links are longer and stand beside more buttons, so they need a wider screen.
-  // Admin pages have no links here; their menu button is only for phones.
-  const isWide = menu === 'dashboard' || navLinks.length > 5;
+  // Dashboards have no links here; their menu button is only for phones.
+  const isWide = navLinks.length > 5;
   const showNav = isWide ? 'xl:flex' : 'lg:flex';
   const hideDrawer = !navLinks.length ? 'md:hidden' : isWide ? 'xl:hidden' : 'lg:hidden';
 
   // On the home page the highlight follows the section being read
   const isActiveLink = (item: SiteLink) => {
-    // On a dashboard the sidebar marks the page: "My orders" is not the shop
-    if (menu === 'dashboard') return false;
     if (isHome)
       return item.exact ? !activeSection : !!item.section && item.section === activeSection;
     return !item.exact && pathname.startsWith(item.href);
@@ -345,7 +342,7 @@ export function LanguageHeader({ menu }: { menu: SiteMenu }) {
           {/* Emergency SOS — always visible on mobile and desktop */}
           <Link
             href={isAuthenticated && !isHome ? `/${locale}/emergency` : `/${locale}#emergency-info`}
-            className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-emergency-600 hover:bg-emergency-700 text-white text-xs font-semibold whitespace-nowrap transition-colors"
+            className={`${tapSize} inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-emergency-600 hover:bg-emergency-700 text-white text-xs font-semibold whitespace-nowrap transition-colors`}
           >
             <Siren className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
             <span>
@@ -436,7 +433,7 @@ export function LanguageHeader({ menu }: { menu: SiteMenu }) {
                   key={item.href}
                   href={item.href}
                   aria-current={active ? (isHome && item.section ? 'location' : 'page') : undefined}
-                  className={`${item === dashboardLink ? 'md:hidden ' : ''}px-3 py-2.5 rounded-[12px] text-sm font-medium border transition-colors ${
+                  className={`${item === dashboardLink ? 'md:hidden ' : ''}${tapSize && `${tapSize} flex items-center `}px-3 py-2.5 rounded-[12px] text-sm font-medium border transition-colors ${
                     active
                       ? 'bg-btn-primary text-btn-primary-text border-transparent font-semibold'
                       : 'border-stroke-subtle text-content-primary hover:bg-app-elevated'
@@ -467,7 +464,7 @@ export function LanguageHeader({ menu }: { menu: SiteMenu }) {
               <button
                 type="button"
                 onClick={handleLanguageToggle}
-                className="px-3 py-1.5 rounded-full border border-stroke-subtle bg-app-elevated text-xs font-semibold text-content-primary cursor-pointer"
+                className={`${tapSize} px-3 py-1.5 rounded-full border border-stroke-subtle bg-app-elevated text-xs font-semibold text-content-primary cursor-pointer`}
               >
                 <BiText bn="English" en="বাংলা" />
               </button>
@@ -501,7 +498,7 @@ export function LanguageHeader({ menu }: { menu: SiteMenu }) {
                 <button
                   type="button"
                   onClick={handleSignOut}
-                  className="px-4 py-1.5 rounded-full border border-stroke-medium text-xs font-semibold text-content-primary cursor-pointer"
+                  className={`${tapSize} px-4 py-1.5 rounded-full border border-stroke-medium text-xs font-semibold text-content-primary cursor-pointer`}
                 >
                   <BiText bn="লগআউট" en="Sign Out" />
                 </button>

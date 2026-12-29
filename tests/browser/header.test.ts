@@ -1,9 +1,9 @@
-/** The service links in the header of the dashboards. */
+/** The dashboards have no site links in the header; the pet owner has them in the sidebar. */
 
 import assert from 'node:assert/strict';
 import { after, before, describe, test } from 'node:test';
 import { chromium, type Browser, type Page } from 'playwright-core';
-import { BASE_URL, PASSWORD, openPage, type Person } from './app.ts';
+import { BASE_URL, PASSWORD, chooseRole, openPage, type Person } from './app.ts';
 
 const SERVICES = ['clinics', 'services', 'shop', 'adoption', 'map?service=shelter', 'rescue/report'];
 
@@ -16,7 +16,7 @@ async function openDashboard(
 ): Promise<Page> {
   const page = await openPage(browser, `/${locale}/login`, person, width);
   // Opens once the page has started; what is typed before that would be lost
-  await page.locator('#login-role').selectOption('');
+  await chooseRole(page, '');
   // A new address each time, because one address may only try a few times a minute
   await page.locator('#login-identifier').fill(`person-${crypto.randomUUID()}@example.test`);
   await page.locator('#login-password').fill(PASSWORD);
@@ -56,39 +56,44 @@ describe('Header', { concurrency: 3 }, () => {
     ['bn', 'provider/dashboard', { roles: [['provider', 'verified']], businesses: ['groomer'] }],
     ['en', 'shelter/dashboard', { roles: [['shelter', 'verified']] }],
   ] as Array<['bn' | 'en', string, Person]>) {
-    test(`${locale} ${home} shows the services`, async () => {
+    test(`${locale} ${home} has no site links in the header`, async () => {
       const page = await openDashboard(browser, locale, home, person, 1280);
-      assert.deepEqual(await visibleLinks(page), SERVICES.map((path) => `/${locale}/${path}`));
+      assert.deepEqual(await visibleLinks(page), []);
+      assert.equal(await page.locator('header button[aria-expanded]').isVisible(), false);
+      assert.equal(await page.locator(`header a[href="/${locale}/dashboard"]`).isVisible(), true);
       assert.equal(await overflow(page), false);
-      await page.locator('header nav a').first().click();
-      await page.waitForURL(`${BASE_URL}/${locale}/clinics`);
+      const inSidebar = await page.locator(`nav a[href="/${locale}/map?service=shelter"]`).count();
+      assert.equal(inSidebar, home === 'dashboard/consumer' ? 1 : 0);
     });
   }
 
-  test('the shelter link shows shelters, also when the map is open already', async () => {
-    for (const locale of ['bn', 'en'] as const) {
-      const page = await openDashboard(browser, locale, 'dashboard/consumer', {}, 1280);
-      const shelters = page.locator(`header nav a[href="/${locale}/map?service=shelter"]`);
-      const layers = page.locator('[role=group] button');
-      await shelters.click();
-      await page.waitForURL(`**/${locale}/map?service=shelter`);
-      assert.equal(await overflow(page), false);
-      await layers.filter({ hasText: locale === 'bn' ? 'পেট শপ' : 'Pet shops' }).click();
-      await page.waitForURL(`**/${locale}/map?service=shop`);
-      await shelters.click();
-      await page.waitForURL(`**/${locale}/map?service=shelter`);
+  test('the owner opens every service from the sidebar', async () => {
+    const page = await openDashboard(browser, 'bn', 'dashboard/consumer', {}, 1280);
+    for (const path of [...SERVICES, 'online-consult']) {
+      await page.locator(`nav a[href="/bn/${path}"]`).click();
+      await page.waitForURL(`${BASE_URL}/bn/${path}`);
+      await page.goto('/bn/dashboard/consumer');
     }
   });
 
-  test('a phone and a tablet have them behind the menu button', async () => {
-    for (const width of [360, 820]) {
-      const page = await openDashboard(browser, 'bn', 'dashboard/consumer', {}, width);
-      assert.deepEqual(await visibleLinks(page), []);
-      await page.locator('header button[aria-expanded]').click();
-      const links = await visibleLinks(page);
-      for (const path of SERVICES) assert.ok(links.includes(`/bn/${path}`), `${path} at ${width}`);
-      assert.equal(await overflow(page), false);
+  test('only the page itself is marked in the sidebar', async () => {
+    const page = await openDashboard(browser, 'en', 'dashboard/consumer', {}, 1280);
+    for (const path of ['online-consult', 'shop/orders', 'adoption/applications']) {
+      await page.goto(`/en/${path}`);
+      const marked = page.locator('nav a[aria-current=page]');
+      await marked.waitFor();
+      assert.equal(await marked.getAttribute('href'), `/en/${path}`);
+      assert.equal(await page.locator('h1').count(), 1);
+      assert.equal(await page.locator('main').count(), 1);
     }
+  });
+
+  test('a phone has only the Dashboard link behind the header menu button', async () => {
+    const page = await openDashboard(browser, 'bn', 'dashboard/consumer', {}, 360);
+    assert.deepEqual(await visibleLinks(page), []);
+    await page.locator('header button[aria-expanded]').click();
+    assert.deepEqual(await visibleLinks(page), ['/bn/dashboard']);
+    assert.equal(await overflow(page), false);
   });
 
   test('admin pages stay without them', async () => {

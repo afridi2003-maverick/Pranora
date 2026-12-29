@@ -5,6 +5,7 @@ const PAGES: Record<string, string> = {
   call_waiting: '/bookings',
   role_reviewed: '/dashboard',
   provider_reviewed: '/dashboard',
+  provider_submitted: '/admin/verifications?tab=businesses',
   nearby_lost_found_alert: '/rescue/lost-found',
 };
 

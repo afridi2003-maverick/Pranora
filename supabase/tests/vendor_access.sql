@@ -68,6 +68,10 @@ select throws_ok($$ update public.orders set payment_status = 'paid' where payme
 select throws_ok($$ update public.orders set total = 1 where payment_method = 'cash' $$, 'Order details cannot be changed after checkout', 'a shop cannot change an order''s total');
 select throws_ok($$ update public.orders set status = 'delivered' where payment_method = 'cash' $$, 'P0001', null, 'a shop cannot skip steps');
 select throws_ok($$ update public.orders set status = 'cancelled' where payment_method = 'cash' $$, 'P0001', null, 'a shop cannot cancel without returning the stock');
+-- The gateway confirmed the advance (shop_order_advance.sql tests that part)
+reset role;
+update public.orders set advance_paid_at = now() where payment_method = 'cash';
+select pg_temp.act_as('ae000000-0000-0000-0000-000000000002');
 select lives_ok($$ update public.orders set status = 'confirmed' where payment_method = 'cash' $$, 'a shop confirms an order');
 select lives_ok($$ update public.orders set status = 'shipped' where payment_method = 'cash' $$, 'a shop ships an order');
 select lives_ok($$ update public.orders set status = 'delivered' where payment_method = 'cash' $$, 'a shop delivers an order');
