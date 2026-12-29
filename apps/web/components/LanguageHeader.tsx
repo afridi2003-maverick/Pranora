@@ -85,13 +85,13 @@ export function LanguageHeader({ menu }: { menu: SiteMenu }) {
       : menu === 'site' && isAuthenticated
         ? serviceLinks(locale)
         : landingLinks(locale);
+  // Signed-in people move between pages from their dashboard. On smaller screens the menu button
+  // still has these links
+  const showBar = navLinks.length > 0 && (isHome || (!isLoading && !isAuthenticated));
   // Full-size touch targets on phones. The other pages keep their smaller buttons
   const tapSize = menu === 'dashboard' ? 'min-h-[48px] md:min-h-0' : '';
-  // The service links are longer and stand beside more buttons, so they need a wider screen.
   // Dashboards have no links here; their menu button is only for phones.
-  const isWide = navLinks.length > 5;
-  const showNav = isWide ? 'xl:flex' : 'lg:flex';
-  const hideDrawer = !navLinks.length ? 'md:hidden' : isWide ? 'xl:hidden' : 'lg:hidden';
+  const hideDrawer = !navLinks.length ? 'md:hidden' : navLinks.length > 5 ? 'xl:hidden' : 'lg:hidden';
 
   // On the home page the highlight follows the section being read
   const isActiveLink = (item: SiteLink) => {
@@ -116,7 +116,7 @@ export function LanguageHeader({ menu }: { menu: SiteMenu }) {
     // The links change width as their text turns bold
     nav.querySelectorAll('a').forEach((link) => observer.observe(link));
     return () => observer.disconnect();
-  }, [activeHref, navLinks.length]);
+  }, [activeHref, showBar, navLinks.length]);
 
   const extraDrawerLinks = [
     { href: `/${locale}/bookings`, bn: 'আমার বুকিং', en: 'My Bookings' },
@@ -237,10 +237,10 @@ export function LanguageHeader({ menu }: { menu: SiteMenu }) {
         </Link>
 
         {/* Center: Glass Pill Navigation */}
-        {navLinks.length > 0 && (
+        {showBar && (
           <nav
             ref={navRef}
-            className={`relative hidden ${showNav} items-center gap-0.5 p-1 rounded-full backdrop-blur-md border transition-colors ${
+            className={`relative hidden items-center lg:flex gap-0.5 p-1 rounded-full backdrop-blur-md border transition-colors ${
               overHero ? 'bg-black/30 border-white/15' : 'bg-app-card/80 border-stroke-subtle'
             }`}
             aria-label="Main navigation"
