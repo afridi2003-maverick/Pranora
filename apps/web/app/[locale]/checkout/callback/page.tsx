@@ -26,6 +26,7 @@ interface PaymentResult {
   order_id: string | null;
   consultation_id?: string | null;
   purpose?: 'full' | 'advance';
+  refund_status?: string;
   /** Only when nobody is signed in here. */
   orders?: { code: string } | null;
 }
@@ -67,6 +68,10 @@ function PaymentResultContent() {
         : params.get('result') === 'cancelled'
           ? 'cancelled'
           : 'failed';
+
+  // For example, the vet accepted before the money arrived
+  const isReturned =
+    outcome === 'paid' && Boolean(payment?.consultation_id) && payment?.refund_status === 'requested';
 
   const [backTo, backLabel] = payment?.order_id
     ? ['shop', 'toShop']
@@ -112,10 +117,10 @@ function PaymentResultContent() {
               </div>
               <div role="status">
                 <h1 className="text-xl font-bold text-content-primary">
-                  {t(`booking:online.${outcome}Title`)}
+                  {t(`booking:online.${isReturned ? 'returned' : outcome}Title`)}
                 </h1>
                 <p className="text-sm text-content-secondary mt-1">
-                  {t(`booking:online.${outcome}Text`)}
+                  {t(`booking:online.${isReturned ? 'returned' : outcome}Text`)}
                 </p>
                 {outcome === 'paid' && payment.orders && (
                   <p className="mt-2 text-base font-semibold text-content-primary">

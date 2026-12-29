@@ -219,6 +219,8 @@
     "orderSavedPayFailed": "Your order is saved, but the payment page could not be opened. Pay within an hour from My orders.",
     "paidTitle": "Payment received",
     "paidText": "Thank you. Your payment is confirmed.",
+    "returnedTitle": "Payment received, refund requested",
+    "returnedText": "This consultation no longer needed this payment. We asked our team to review the refund.",
     "pendingTitle": "Checking your payment",
     "pendingText": "We have not received confirmation yet. This can take a minute. Please do not pay again.",
     "cancelledTitle": "Payment cancelled",
