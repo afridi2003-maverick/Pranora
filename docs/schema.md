@@ -1234,7 +1234,7 @@ Toggles saved/favorite status of an adoption listing for the authenticated user.
 | `medical_records`, `prescriptions` | Owner of pet (incl. new owner after adoption); vet who created; verified vet treating the pet (`can_treat_pet`); admins | **Vets only** (with a booking for that pet or a rescue case on it) — owners cannot write. Once medicines are issued, the vet can no longer change or delete them or the record |
 | `products` | Everyone, when on sale in a verified shop; the shop's owner sees all of their own; admins | Shop owner; only a verified shop can put a product on sale. An ordered product can be hidden, not deleted |
 | `orders`, `order_items` | Customer; owner of that shop; admins | Placed with `create_shop_order`, or `create_guest_order_with_email` without an account (verified shops only), cancelled with `cancel_shop_order`. The shop moves the status one step at a time and may mark cash as paid, nothing else |
-| `online_consultations` | Pet owner; the vet it is booked with (own rows only) | Via RPCs |
+| `online_consultations` | Pet owner; the vet it is booked with (own rows only) | Via RPCs. A paid online payment confirms one, or its vet with `accept_consultation`; the fee is then paid directly to the vet. `online_payment_until` (set by trigger, 30 minutes after a payment starts) keeps the vet from accepting while the owner pays. Money that arrives after the vet accepted becomes a refund request and the owner is told. The owner cancels with `cancel_online_consultation` |
 | `pet_documents` | Owner of pet; vet with a booking for that pet | Owner |
 | `providers`, `provider_locations`, `location_hours`, `provider_services`, `vets` | Public if `verified`; owner always | Owner of provider; admins |
 | `provider_documents` | Owner; admins | Owner insert; admins update status |
@@ -1250,7 +1250,7 @@ Toggles saved/favorite status of an adoption listing for the authenticated user.
 | `content_reports` | Reporter (own); admins | Any logged-in user inserts; admins update |
 | `articles` | Public | Admins |
 | `ai_conversations`, `ai_messages` | Own | Own (not used yet: the chat is not stored) |
-| `call_sessions` | Caller and callee; admins | Only through `join_call` and `leave_call`; recording consent only by each participant for their own flag |
+| `call_sessions` | Caller and callee; admins | Only through `join_call`, `touch_call` and `leave_call`. `owner_seen_at` and `vet_seen_at` say who is in the room, `waiting_notice_at` when the other was last told; recording consent only by each participant for their own flag |
 | `audit_logs` | Admins | Triggers and server only; update/delete revoked for every API role |
 | `app_settings` | Signed-in users | Super admins |
 | `app_config` | Signed-in users | Super admins |

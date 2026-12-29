@@ -1,5 +1,6 @@
-import { AudioCallScreen } from '../../features/calls';
+import { Redirect } from 'expo-router';
 
+/** An old address. A call is opened from its consultation. */
 export default function AudioCallRoute() {
-  return <AudioCallScreen />;
+  return <Redirect href={'/online-consult' as never} />;
 }

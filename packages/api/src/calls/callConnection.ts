@@ -1,4 +1,5 @@
-import type { TypedSupabaseClient } from '@pranora/api';
+import type { TypedSupabaseClient } from '../client';
+import { touchCall } from './room.ts';
 
 export type LinkState = 'waiting' | 'connecting' | 'connected' | 'reconnecting' | 'blocked';
 
@@ -18,7 +19,14 @@ type SignalBody =
 
 type Signal = SignalBody & { from: string; role: Role; to?: string };
 
-interface CallConnectionOptions {
+/** What a browser has built in and the phone app takes from a library. */
+export interface CallPlatform {
+  createPeer: (config: RTCConfiguration) => RTCPeerConnection;
+  createId: () => string;
+}
+
+export interface CallConnectionOptions {
+  platform: CallPlatform;
   client: TypedSupabaseClient;
   sessionId: string;
   role: Role;
@@ -41,31 +49,39 @@ const EVENT = 'signal';
 const MAX_FAILURES = 2;
 /** Some browsers never report a failure when no address of the other side can be reached. */
 const CONNECT_TIMEOUT_MS = 20_000;
+/** The database counts someone as gone after 90 seconds of silence. */
+const PRESENCE_MS = 30_000;
 
 /**
  * One side of a two-person WebRTC call.
  *
- * The two browsers find each other on a private Realtime channel, which the database opens
+ * The two devices find each other on a private Realtime channel, which the database opens
  * only to them. Whoever is already in the room answers a newcomer's "hello" with an offer.
  * If both offer at once, the pet owner's side gives way ("perfect negotiation").
  */
 export class CallConnection {
-  private id = crypto.randomUUID();
+  private readonly options: CallConnectionOptions;
+  private id: string;
   private peerId: string | null = null;
   private pc: RTCPeerConnection | null = null;
   private channel: ReturnType<TypedSupabaseClient['channel']> | null = null;
   private media: PeerMedia;
   private makingOffer = false;
   private ignoreOffer = false;
+  /** True until the other side's first offer is answered. */
+  private answering = false;
   private failures = 0;
   private wasConnected = false;
   private connectTimer: ReturnType<typeof setTimeout> | undefined;
+  private presenceTimer: ReturnType<typeof setInterval> | undefined;
   private entered = false;
   private closed = false;
   /** Messages are handled one at a time, so a candidate never overtakes its offer. */
   private queue: Promise<void> = Promise.resolve();
 
-  constructor(private readonly options: CallConnectionOptions) {
+  constructor(options: CallConnectionOptions) {
+    this.options = options;
+    this.id = options.platform.createId();
     this.media = options.media;
   }
 
@@ -73,6 +89,7 @@ export class CallConnection {
     const { client, sessionId } = this.options;
     await client.realtime.setAuth();
     if (this.closed) return;
+    this.presenceTimer = setInterval(() => this.reportPresence(), PRESENCE_MS);
 
     this.channel = client
       .channel(`call:${sessionId}`, { config: { private: true, broadcast: { self: false } } })
@@ -94,10 +111,25 @@ export class CallConnection {
     if (this.pc?.connectionState !== 'connected') this.lookForPeer();
   }
 
+  /** For an app that was in the background: starts over if the line was lost meanwhile. */
+  refresh() {
+    if (this.closed) return;
+    this.reportPresence();
+    if (!this.entered || !this.pc) return;
+    if (!['connected', 'connecting', 'new'].includes(this.pc.connectionState)) this.lookForPeer();
+  }
+
+  /** Lets the database know who is in the room, so the other person is told when nobody else is. */
+  private reportPresence() {
+    touchCall(this.options.client, this.options.sessionId).catch(() => {
+      // Offline for a moment; the next one follows soon
+    });
+  }
+
   /** Starts over with a new name, so whoever is in the room treats us as a newcomer. */
   private lookForPeer() {
     this.dropPeer();
-    this.id = crypto.randomUUID();
+    this.id = this.options.platform.createId();
     this.showLink('waiting');
     this.send({ type: 'hello' });
   }
@@ -144,6 +176,7 @@ export class CallConnection {
       // The other side heard our hello and calls us
       if (message.type !== 'description' || message.description.type !== 'offer') return;
       this.meet(message.from);
+      this.answering = true;
     }
 
     if (message.type === 'description') await this.receiveDescription(message.description);
@@ -164,7 +197,7 @@ export class CallConnection {
     this.peerId = peerId;
     this.showLink('connecting');
 
-    const pc = new RTCPeerConnection({ iceServers: this.options.iceServers });
+    const pc = this.options.platform.createPeer({ iceServers: this.options.iceServers });
     this.pc = pc;
     this.wasConnected = false;
     this.connectTimer = setTimeout(() => {
@@ -179,6 +212,8 @@ export class CallConnection {
       }
     };
     pc.onnegotiationneeded = async () => {
+      // Browsers wait for the answer themselves; the library in the phone app does not
+      if (this.answering) return;
       try {
         this.makingOffer = true;
         await pc.setLocalDescription();
@@ -222,7 +257,10 @@ export class CallConnection {
     await pc.setRemoteDescription(description);
     if (description.type === 'offer') {
       await pc.setLocalDescription();
-      if (pc === this.pc) this.sendDescription(pc);
+      if (pc === this.pc) {
+        this.answering = false;
+        this.sendDescription(pc);
+      }
     }
     // Sent again because the first one may have arrived before the other side knew us
     this.send({ type: 'media', media: this.media });
@@ -254,6 +292,7 @@ export class CallConnection {
     this.peerId = null;
     this.makingOffer = false;
     this.ignoreOffer = false;
+    this.answering = false;
     pc?.close();
     this.options.onRemoteStream(null);
   }
@@ -262,6 +301,7 @@ export class CallConnection {
     if (this.closed) return;
     if (goodbye && this.peerId) this.send({ type: 'bye', finished: goodbye.finished });
     this.closed = true;
+    clearInterval(this.presenceTimer);
     this.dropPeer();
     if (this.channel) void this.options.client.removeChannel(this.channel);
     this.channel = null;

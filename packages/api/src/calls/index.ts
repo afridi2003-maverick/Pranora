@@ -31,6 +31,7 @@ import type {
 import type { TypedSupabaseClient } from '../client';
 
 export * from './room';
+export * from './callConnection';
 
 // ─── Shapes ───────────────────────────────────────────────────────────────────
 

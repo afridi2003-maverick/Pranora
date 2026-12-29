@@ -186,7 +186,7 @@
     "needVisit": "You can review this clinic after a completed visit booked here."
   },
   "consult": {
-    "awaitingPayment": "The call opens after the fee is paid. Your request is waiting for payment.",
+    "awaitingPayment": "The call is confirmed when the vet accepts it, or when you pay the fee online.",
     "noVets": "No vets are offering online calls right now.",
     "when": "When should the call be?",
     "whenHint": "Bangladesh time. The call opens 10 minutes early.",
@@ -195,6 +195,11 @@
     "history": "Call history",
     "empty": "You have no online consultations yet.",
     "callName": "Consultation",
+    "awaitingVet": "Waiting for the vet's answer. Once accepted, you pay the {{amount}} fee directly to the vet.",
+    "payVet": "The {{amount}} fee is still to be paid. Pay it directly to the vet.",
+    "request": "Request consultation",
+    "requested": "Request sent. We will tell you when the vet answers.",
+    "fillAll": "Choose a pet and a time, and describe the problem in at least 5 characters.",
     "cancel": "Cancel consultation",
     "cancelTitle": "Cancel this consultation?",
     "cancelText": "The vet will not wait for you at this time.",
@@ -202,14 +207,7 @@
     "cancelled": "The consultation is cancelled.",
     "refundAsked": "The consultation is cancelled. Your refund request was sent.",
     "cancelFailed": "The consultation could not be cancelled. Its time may have passed. Refresh and try again.",
-    "keep": "Keep it",
-    "onWeb": "Pay the fee and join the call on the Pranora website, with this same account.",
-    "day": "Day (year-month-day)",
-    "time": "Time (24 hours)",
-    "request": "Request consultation",
-    "requested": "Your request is saved.",
-    "complaint": "What is wrong with the pet?",
-    "complaintShort": "Write at least 5 characters."
+    "keep": "Keep it"
   },
   "online": {
     "payNow": "Pay online",
@@ -221,6 +219,8 @@
     "orderSavedPayFailed": "Your order is saved, but the payment page could not be opened. Pay within an hour from My orders.",
     "paidTitle": "Payment received",
     "paidText": "Thank you. Your payment is confirmed.",
+    "returnedTitle": "Payment received, refund requested",
+    "returnedText": "This consultation no longer needed this payment. We asked our team to review the refund.",
     "pendingTitle": "Checking your payment",
     "pendingText": "We have not received confirmation yet. This can take a minute. Please do not pay again.",
     "cancelledTitle": "Payment cancelled",

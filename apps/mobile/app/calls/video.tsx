@@ -1,5 +1,6 @@
-import { VideoCallScreen } from '../../features/calls';
+import { Redirect } from 'expo-router';
 
+/** An old address. A call is opened from its consultation. */
 export default function VideoCallRoute() {
-  return <VideoCallScreen />;
+  return <Redirect href={'/online-consult' as never} />;
 }

@@ -1,13 +1,26 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { joinCall, leaveCall, type CallInfo, type CallTarget } from '@pranora/api';
+import {
+  CallConnection,
+  joinCall,
+  leaveCall,
+  type CallInfo,
+  type CallPlatform,
+  type CallTarget,
+  type LinkState,
+  type PeerMedia,
+} from '@pranora/api';
 import { useSession } from '../../hooks/useSession';
-import { CallConnection, type LinkState, type PeerMedia } from './callConnection';
 import { CallMediaError, cameraOptions, openCallMedia, type MediaErrorKey } from './callMedia';
 
 export type CallPhase = 'ready' | 'joining' | 'live' | 'left' | 'finished' | 'replaced';
 export type CallErrorKey = MediaErrorKey | 'failed';
+
+const BROWSER: CallPlatform = {
+  createPeer: (config) => new RTCPeerConnection(config),
+  createId: () => crypto.randomUUID(),
+};
 
 /** Joins, runs and leaves one call. The camera and microphone are on only while in the call. */
 export function useCallRoom(target: CallTarget, info: CallInfo | null) {
@@ -92,6 +105,7 @@ export function useCallRoom(target: CallTarget, info: CallInfo | null) {
         }
         sessionId.current = joined.sessionId;
         const call = new CallConnection({
+          platform: BROWSER,
           client: supabase,
           sessionId: joined.sessionId,
           role: joined.role,

@@ -46,9 +46,25 @@ export function toPage<T>(rows: T[], pageSize: number): Page<T> {
 const JOIN_BEFORE_MS = 10 * 60_000;
 const JOIN_AFTER_MS = 60 * 60_000;
 
+/**
+ * Whether the vet can accept a request, as accept_consultation decides it. Until half an hour after
+ * its time, but not while the owner is paying online: 'paying' means it opens at onlinePaymentUntil,
+ * unless the money arrives first.
+ */
+export function consultAcceptState(
+  consult: { status: string; scheduledAt: string; onlinePaymentUntil?: string | null },
+  now: number = Date.now()
+): 'open' | 'paying' | 'closed' {
+  const lastMoment = new Date(consult.scheduledAt).getTime() + 30 * 60_000;
+  if (consult.status !== 'pending_payment' || now > lastMoment) return 'closed';
+  const heldUntil = consult.onlinePaymentUntil ? new Date(consult.onlinePaymentUntil).getTime() : 0;
+  if (heldUntil <= now) return 'open';
+  return heldUntil <= lastMoment ? 'paying' : 'closed';
+}
+
 /** A call opens 10 minutes before the visit and closes an hour after it was due to start. */
 export function canJoinVisitCall(
-  visit: Pick<DoctorVisit, 'type' | 'status' | 'startsAt'>,
+  visit: Pick<DoctorVisit, 'type' | 'status'> & { startsAt?: string | null },
   now: number = Date.now()
 ): boolean {
   if (visit.type !== 'online' || !visit.startsAt) return false;

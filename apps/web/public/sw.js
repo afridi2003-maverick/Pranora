@@ -125,7 +125,11 @@ self.addEventListener('notificationclick', (event) => {
   event.waitUntil(
     (async () => {
       const pages = await self.clients.matchAll({ type: 'window' });
-      const open = pages.find((page) => new URL(page.url).pathname === url.pathname);
+      const open = pages.find((page) => {
+        const at = new URL(page.url);
+        // With the query: it says which call a call room belongs to
+        return at.pathname === url.pathname && at.search === url.search;
+      });
       return open ? open.focus() : self.clients.openWindow(url.href);
     })()
   );

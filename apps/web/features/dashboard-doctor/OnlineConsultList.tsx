@@ -2,9 +2,12 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { useLocale } from '@pranora/i18n';
-import { Card, Chip } from '@pranora/ui';
+import { formatCurrency, formatTime, useLocale } from '@pranora/i18n';
+import { Button, Card, Chip } from '@pranora/ui';
 import {
+  acceptConsultation,
+  acceptErrorKey,
+  consultAcceptState,
   canJoinVisitCall,
   listDoctorOnlineConsults,
   type DoctorOnlineConsult,
@@ -12,11 +15,13 @@ import {
 } from '@pranora/api';
 import { EmptyState } from '../../components/dashboard';
 import { LoadGate } from '../../components/LoadGate';
+import { useToast } from '../../components/ToastProvider';
 import { useLiveData } from '../../hooks/useLiveData';
 import { useNow } from '../../hooks/useNow';
+import { useSession } from '../../hooks/useSession';
 import { useStepBack } from '../../hooks/useStepBack';
 import { formatDateTime } from '../../lib/booking';
-import { demoWork } from '../../lib/demoWork';
+import { acceptDemoConsult, demoWork } from '../../lib/demoWork';
 import { PagerButtons } from '../provider/PagerButtons';
 
 const CHIP: Record<
@@ -33,10 +38,13 @@ const CHIP: Record<
 const consultCallOpen = (status: DoctorOnlineConsult['status']) =>
   status === 'confirmed' || status === 'in_call';
 
-/** Consultations booked with this vet. A confirmed one can be joined around its time. */
+/** Consultations booked with this vet. A waiting one can be accepted, and a confirmed one can be joined around its time. */
 export function OnlineConsultList({ vetId }: { vetId: string }) {
   const { t, locale, isBangla } = useLocale();
+  const { supabase, isLive } = useSession();
+  const { showToast } = useToast();
   const now = useNow();
+  const [busyId, setBusyId] = useState<string | null>(null);
   const [page, setPage] = useState(0);
   const [{ items, hasMore }, , loadState] = useLiveData<Page<DoctorOnlineConsult>>(
     (client) => listDoctorOnlineConsults(client, vetId, { page }),
@@ -47,6 +55,23 @@ export function OnlineConsultList({ vetId }: { vetId: string }) {
     }
   );
   useStepBack(loadState.status, items.length, page, setPage);
+
+  const accept = async (consult: DoctorOnlineConsult) => {
+    setBusyId(consult.id);
+    try {
+      if (isLive) await acceptConsultation(supabase, consult.id);
+      else acceptDemoConsult(consult.id);
+      showToast({ type: 'success', message: t('dash-work:doctor.accept.done') });
+    } catch (err) {
+      showToast({
+        type: 'warning',
+        message: t(`dash-work:doctor.accept.errors.${acceptErrorKey(err)}`),
+      });
+    } finally {
+      setBusyId(null);
+      loadState.reload();
+    }
+  };
 
   return (
     <LoadGate state={loadState}>
@@ -72,6 +97,37 @@ export function OnlineConsultList({ vetId }: { vetId: string }) {
                   label={t(`dash-work:doctor.consultStatus.${consult.status}`)}
                   className="shrink-0"
                 />
+                {consultAcceptState(consult, now) === 'paying' && consult.onlinePaymentUntil && (
+                  <p className="w-full text-sm text-content-secondary">
+                    {t('dash-work:doctor.accept.paying', {
+                      time: formatTime(consult.onlinePaymentUntil, locale),
+                    })}
+                  </p>
+                )}
+                {consultAcceptState(consult, now) === 'open' && (
+                  <div className="w-full space-y-3">
+                    <p className="text-sm text-content-secondary">
+                      {t('dash-work:doctor.accept.hint', {
+                        amount: formatCurrency(consult.feeBdt, locale),
+                      })}
+                    </p>
+                    <Button
+                      className="min-h-[48px]"
+                      disabled={busyId !== null}
+                      onClick={() => accept(consult)}
+                    >
+                      {t('dash-work:doctor.accept.action')}
+                      <span className="sr-only">: {consult.petName}</span>
+                    </Button>
+                  </div>
+                )}
+                {consultCallOpen(consult.status) && consult.paymentStatus === 'pending' && (
+                  <p className="w-full text-sm text-content-primary">
+                    {t('dash-work:doctor.accept.feeOwed', {
+                      amount: formatCurrency(consult.feeBdt, locale),
+                    })}
+                  </p>
+                )}
                 {consultCallOpen(consult.status) &&
                   (canJoinVisitCall(
                     { type: 'online', status: 'confirmed', startsAt: consult.scheduledAt },

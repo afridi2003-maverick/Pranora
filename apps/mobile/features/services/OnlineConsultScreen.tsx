@@ -1,7 +1,8 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
+import { formatCurrency, useLocale } from '@pranora/i18n';
 import {
-  canCancelConsult,
   cancelOnlineConsultation,
   createOnlineConsultation,
   getMyOnlineConsultations,
@@ -10,187 +11,275 @@ import {
   type OnlineConsultMode,
   type OnlineVetOption,
 } from '@pranora/api';
-import { dhakaDay, formatCurrency, formatDateTime, toAsciiDigits, useLocale } from '@pranora/i18n';
 import { LoadGate } from '../../components/LoadGate';
+import { AppButton, AppCard, AppScreen, AppTextField } from '../../components/ui';
 import { useLiveData } from '../../hooks/useLiveData';
 import { useMyPets } from '../../hooks/useMyPets';
-import { AuthField } from '../auth/AuthForm';
-import { Btn, Card, Choices, Dialog, Notice, Page, StatusTag, Txt } from '../payments/kit';
-import { PetPicker } from '../pets/PetPicker';
+import { useNow } from '../../hooks/useNow';
+import { formatVisitDay, formatVisitHour, toDhakaDate } from '../../lib/booking';
+import { useTheme } from '../../theme/ThemeProvider';
+import { ChoiceChip } from '../booking/ChoiceChip';
+import { Btn, Dialog, Notice, Txt } from '../payments/kit';
+import { ConsultCard } from './ConsultCard';
 
-interface ConsultData {
-  vets: OnlineVetOption[];
-  consults: OnlineConsultation[];
-}
+const DAY = 86_400_000;
+const HALF_HOUR = 30 * 60_000;
+const DAYS_AHEAD = 14;
+const HALF_HOURS = Array.from({ length: 48 }, (_, i) => i * HALF_HOUR);
 
-const EMPTY: ConsultData = { vets: [], consults: [] };
-
-/** Request an online consultation, and see or cancel the ones already asked for. */
+/** Books an online consultation, and lists the ones already booked, which can be cancelled here. */
 export function OnlineConsultScreen() {
-  const { t, locale } = useLocale();
+  const { t, locale, isBangla } = useLocale();
+  const { colors, radius, spacing, typography } = useTheme();
   const router = useRouter();
+  const now = useNow();
   const { pets, petsState, selectedPet, setSelectedPet } = useMyPets();
-  const [{ vets, consults }, state] = useLiveData<ConsultData>(
-    async (client) => {
-      const [vets, consults] = await Promise.all([
-        listOnlineConsultVets(client),
-        getMyOnlineConsultations(client),
-      ]);
-      return { vets, consults };
-    },
-    { empty: EMPTY, sample: EMPTY }
-  );
+  const [vets, vetsState] = useLiveData<OnlineVetOption[]>(listOnlineConsultVets, { empty: [], sample: [] });
+  const [consults, consultsState] = useLiveData<OnlineConsultation[]>(getMyOnlineConsultations, {
+    empty: [],
+    sample: [],
+  });
+
   const [vetId, setVetId] = useState('');
   const [mode, setMode] = useState<OnlineConsultMode>('video');
-  const [complaint, setComplaint] = useState('');
-  const [day, setDay] = useState(() => dhakaDay(1));
-  const [time, setTime] = useState('10:00');
-  const [invalid, setInvalid] = useState<'complaint' | 'time' | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [problem, setProblem] = useState('');
+  const [chosenDay, setChosenDay] = useState<string | null>(null);
+  const [chosenTime, setChosenTime] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
-  const [cancelling, setCancelling] = useState<OnlineConsultation | null>(null);
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 60_000);
-    return () => clearInterval(timer);
-  }, []);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [asking, setAsking] = useState<OnlineConsultation | null>(null);
+  const [cancelling, setCancelling] = useState(false);
 
-  const text = (key: string) => t(`booking:consult.${key}`);
   const vet = vets.find((v) => v.vetId === vetId) ?? vets[0];
-  const vetName = (v: OnlineVetOption) => (locale === 'bn' ? v.nameBn : v.nameEn);
+  // Bangladesh time, whatever the phone is set to
+  const timesOn = (day: string) =>
+    HALF_HOURS.map((offset) => Date.parse(`${day}T00:00:00+06:00`) + offset).filter((time) => time > now);
+  const days = Array.from({ length: DAYS_AHEAD }, (_, i) => toDhakaDate(now + i * DAY)).filter(
+    (day) => timesOn(day).length > 0
+  );
+  const day = chosenDay && days.includes(chosenDay) ? chosenDay : days[0]!;
+  const times = timesOn(day);
+  const time = chosenTime !== null && times.includes(chosenTime) ? chosenTime : null;
 
-  const request = async () => {
-    if (!vet || !selectedPet) return;
-    setNotice(null);
-    const typedDay = toAsciiDigits(day.trim());
-    const typedTime = toAsciiDigits(time.trim());
-    // The typed time is Bangladesh time, whatever the phone is set to
-    const at = new Date(`${typedDay}T${typedTime.padStart(5, '0')}:00+06:00`);
-    const wrong = complaint.trim().length < 5 ? 'complaint' : !(at.getTime() > Date.now()) ? 'time' : null;
-    setInvalid(wrong);
-    if (wrong) return;
+  const book = async () => {
+    if (!vet || !selectedPet || time === null) return;
     setBusy(true);
-    const { error } = await state.save(
-      async (client) => {
-        await createOnlineConsultation(client, {
-          vetId: vet.vetId,
-          petId: selectedPet.id,
-          callMode: mode,
-          chiefComplaint: complaint.trim(),
-          scheduledAt: at.toISOString(),
-          feeBdt: vet.feeBdt,
-        });
-      },
-      () => t('common:load.actionFailed')
-    );
+    setError(null);
+    setNotice(null);
+    let created: OnlineConsultation | null = null;
+    const result = await consultsState.save(async (client) => {
+      created = await createOnlineConsultation(client, {
+        vetId: vet.vetId,
+        petId: selectedPet.id,
+        callMode: mode,
+        chiefComplaint: problem.trim(),
+        scheduledAt: new Date(time).toISOString(),
+        feeBdt: vet.feeBdt,
+      });
+    });
     setBusy(false);
-    setNotice(error ?? `${text('requested')} ${text('onWeb')}`);
-    if (!error) setComplaint('');
+    if (result.error || !created) {
+      setError(result.error ?? t('common:load.actionFailed'));
+      return;
+    }
+    setNotice(t('booking:consult.requested'));
+    setProblem('');
+    setChosenTime(null);
   };
 
   const cancel = async (consult: OnlineConsultation) => {
     let refund = false;
-    setBusy(true);
-    const { error } = await state.save(
+    setCancelling(true);
+    setNotice(null);
+    const result = await consultsState.save(
       async (client) => {
         refund = await cancelOnlineConsultation(client, consult.id);
       },
-      () => text('cancelFailed')
+      () => t('booking:consult.cancelFailed')
     );
-    setBusy(false);
-    setCancelling(null);
-    setNotice(error ?? text(refund ? 'refundAsked' : 'cancelled'));
+    setCancelling(false);
+    setAsking(null);
+    setNotice(result.error ?? t(`booking:consult.${refund ? 'refundAsked' : 'cancelled'}`));
   };
 
-  if (state.status !== 'ready' || petsState.status !== 'ready') {
-    return <LoadGate state={state.status === 'ready' ? petsState : state}>{null}</LoadGate>;
-  }
+  const heading = { ...typography.h3, color: colors.text };
+  const label = { ...typography.body, fontWeight: '700' as const, color: colors.text };
+  const muted = { ...typography.body, color: colors.textMuted };
+  const ready = Boolean(vet && selectedPet && time !== null && problem.trim().length >= 5);
 
   return (
-    <Page title={text('callName')}>
-      <Notice text={notice} />
-      {pets.length === 0 ? (
-        <Card>
-          <Txt>{t('pets:needPet.message')}</Txt>
-          <Btn label={t('pets:needPet.action')} onPress={() => router.navigate('/pets' as never)} />
-        </Card>
-      ) : !vet ? (
-        <Card>
-          <Txt>{text('noVets')}</Txt>
-        </Card>
-      ) : (
-        <Card>
-          <Choices
-            value={vet.vetId}
-            onChange={setVetId}
-            options={vets.map((v) => ({
-              id: v.vetId,
-              label: `${vetName(v)} · ${formatCurrency(v.feeBdt, locale)}`,
-            }))}
-          />
-          <PetPicker pets={pets} selectedPetId={selectedPet?.id ?? null} onSelectPet={setSelectedPet} />
-          <Choices
-            value={mode}
-            onChange={setMode}
-            options={[
-              { id: 'video', label: t('calls:room.titleVideo') },
-              { id: 'audio', label: t('calls:room.titleAudio') },
-            ]}
-          />
-          <AuthField
-            label={text('complaint')}
-            autoCapitalize="sentences"
+    <AppScreen refreshing={consultsState.refreshing} onRefresh={consultsState.refresh}>
+      <View style={{ gap: spacing.xs }}>
+        <Text accessibilityRole="header" style={{ ...typography.h2, color: colors.text }}>
+          {t('services:onlineConsult.title')}
+        </Text>
+        <Text style={muted}>{t('services:onlineConsult.subtitle')}</Text>
+      </View>
+
+      <AppCard style={{ gap: spacing.md }}>
+        <Text style={heading}>{t('services:onlineConsult.selectVet')}</Text>
+        <LoadGate state={vetsState}>
+          {vets.length === 0 && <Text style={muted}>{t('booking:consult.noVets')}</Text>}
+          {vets.map((option) => {
+            const isSelected = option.vetId === vet?.vetId;
+            const specialty = isBangla ? option.specialtyBn : option.specialtyEn;
+            return (
+              <Pressable
+                key={option.vetId}
+                onPress={() => setVetId(option.vetId)}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: isSelected }}
+                style={{
+                  minHeight: 48,
+                  flexDirection: 'row',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  gap: spacing.md,
+                  padding: spacing.md,
+                  borderRadius: radius.md,
+                  borderWidth: 1,
+                  borderColor: isSelected ? colors.accent : colors.borderStrong,
+                  backgroundColor: isSelected ? colors.accentSoft : colors.card,
+                }}
+              >
+                <View style={{ flex: 1 }}>
+                  <Text style={label}>{isBangla ? option.nameBn : option.nameEn}</Text>
+                  {!!specialty && <Text style={muted}>{specialty}</Text>}
+                </View>
+                <Text style={label}>{formatCurrency(option.feeBdt, locale)}</Text>
+              </Pressable>
+            );
+          })}
+        </LoadGate>
+      </AppCard>
+
+      {vetsState.status === 'ready' && vets.length > 0 && (
+        <AppCard style={{ gap: spacing.md }}>
+          <Text style={label}>{t('booking:selectPet')}</Text>
+          <LoadGate state={petsState}>
+            {pets.length === 0 ? (
+              <>
+                <Text style={muted}>{t('pets:needPet.message')}</Text>
+                <AppButton
+                  variant="outline"
+                  title={t('pets:needPet.action')}
+                  onPress={() => router.navigate('/pets' as never)}
+                />
+              </>
+            ) : (
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
+                {pets.map((pet) => (
+                  <ChoiceChip
+                    key={pet.id}
+                    label={pet.name}
+                    isSelected={pet.id === selectedPet?.id}
+                    onPress={() => setSelectedPet(pet)}
+                  />
+                ))}
+              </View>
+            )}
+          </LoadGate>
+
+          <Text style={label}>{t('services:onlineConsult.callMode')}</Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
+            {(['video', 'audio'] as const).map((id) => (
+              <ChoiceChip
+                key={id}
+                label={t(`services:onlineConsult.${id}`)}
+                isSelected={id === mode}
+                onPress={() => setMode(id)}
+              />
+            ))}
+          </View>
+
+          <Text style={label}>{t('booking:consult.when')}</Text>
+          <Text style={muted}>{t('booking:consult.whenHint')}</Text>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing.sm }}>
+            {days.map((id) => (
+              <ChoiceChip
+                key={id}
+                label={formatVisitDay(`${id}T12:00:00+06:00`, locale)}
+                isSelected={id === day}
+                onPress={() => {
+                  setChosenDay(id);
+                  setChosenTime(null);
+                }}
+              />
+            ))}
+          </ScrollView>
+          <ScrollView
+            key={day}
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={{ gap: spacing.sm }}
+          >
+            {times.map((at) => (
+              <ChoiceChip
+                key={at}
+                label={formatVisitHour(new Date(at).toISOString(), locale)}
+                isSelected={at === time}
+                onPress={() => setChosenTime(at)}
+              />
+            ))}
+          </ScrollView>
+
+          <AppTextField
+            label={t('services:onlineConsult.symptoms')}
+            placeholder={t('services:onlineConsult.symptomsPlaceholder')}
+            value={problem}
+            onChangeText={setProblem}
+            maxLength={1000}
             multiline
-            value={complaint}
-            onChangeText={setComplaint}
-            error={invalid === 'complaint' ? text('complaintShort') : undefined}
           />
-          <AuthField label={text('day')} maxLength={10} value={day} onChangeText={setDay} />
-          <AuthField
-            label={text('time')}
-            maxLength={5}
-            value={time}
-            onChangeText={setTime}
-            error={invalid === 'time' ? text('badTime') : undefined}
+          {error && (
+            <Text accessibilityRole="alert" style={{ ...typography.body, color: colors.emergency }}>
+              {error}
+            </Text>
+          )}
+          {!ready && <Text style={muted}>{t('booking:consult.fillAll')}</Text>}
+          <AppButton
+            title={t('booking:consult.request')}
+            loading={busy}
+            disabled={!ready}
+            onPress={() => void book()}
           />
-          <Btn label={text('request')} disabled={busy} onPress={() => void request()} />
-        </Card>
+        </AppCard>
       )}
 
-      {consults.length === 0 && <Txt>{text('empty')}</Txt>}
-      {consults.map((consult) => (
-        <Card key={consult.id}>
-          <Txt size={16} bold>
-            {(locale === 'en' && consult.vetNameEn) || consult.vetName || text('callName')}
-          </Txt>
-          <StatusTag status={consult.status} label={t(`dash-work:doctor.consultStatus.${consult.status}`)} />
-          <Txt>
-            {[formatDateTime(consult.scheduledAt, locale), consult.petName, formatCurrency(consult.feeBdt, locale)]
-              .filter(Boolean)
-              .join(' · ')}
-          </Txt>
-          <Txt tone="textSecondary">{consult.chiefComplaint}</Txt>
-          {canCancelConsult(consult, now) && (
-            <>
-              {new Date(consult.scheduledAt).getTime() > now && <Txt>{text('onWeb')}</Txt>}
-              <Btn
-                kind="secondary"
-                label={text('cancel')}
-                disabled={busy}
-                onPress={() => setCancelling(consult)}
-              />
-            </>
-          )}
-        </Card>
-      ))}
+      <Notice text={notice} />
+      <Text accessibilityRole="header" style={heading}>
+        {t('services:onlineConsult.myConsultations')}
+      </Text>
+      <LoadGate state={consultsState}>
+        {consults.length === 0 && <Text style={muted}>{t('booking:consult.empty')}</Text>}
+        {consults.map((consult) => (
+          <ConsultCard key={consult.id} consult={consult} now={now} onCancel={() => setAsking(consult)} />
+        ))}
+      </LoadGate>
+      <AppButton
+        variant="outline"
+        title={t('booking:consult.history')}
+        onPress={() => router.navigate('/calls/history' as never)}
+      />
 
-      {cancelling && (
-        <Dialog title={text('cancelTitle')} onClose={() => setCancelling(null)}>
-          <Txt>{text(cancelling.paymentStatus === 'paid' ? 'cancelPaid' : 'cancelText')}</Txt>
-          <Btn kind="danger" label={text('cancel')} disabled={busy} onPress={() => void cancel(cancelling)} />
-          <Btn kind="secondary" label={text('keep')} disabled={busy} onPress={() => setCancelling(null)} />
+      {asking && (
+        <Dialog title={t('booking:consult.cancelTitle')} onClose={() => !cancelling && setAsking(null)}>
+          <Txt>{t(`booking:consult.${asking.paymentStatus === 'paid' ? 'cancelPaid' : 'cancelText'}`)}</Txt>
+          <Btn
+            kind="danger"
+            label={t('booking:consult.cancel')}
+            disabled={cancelling}
+            onPress={() => void cancel(asking)}
+          />
+          <Btn
+            kind="secondary"
+            label={t('booking:consult.keep')}
+            disabled={cancelling}
+            onPress={() => setAsking(null)}
+          />
         </Dialog>
       )}
-    </Page>
+    </AppScreen>
   );
 }

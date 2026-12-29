@@ -11,6 +11,7 @@ import { BottomBar } from '../features/layout/BottomBar';
 import { ClosedScreen } from '../features/layout/ClosedScreen';
 import { SCREEN_TITLES } from '../features/layout/screen-titles';
 import { SiteHeader } from '../features/layout/SiteHeader';
+import { IncomingCall } from '../features/calls/IncomingCall';
 import { PushTaps } from '../features/notifications/PushTaps';
 import { ThemeProvider, useTheme } from '../features/theme/theme';
 import { AppStatusProvider } from '../hooks/useAppStatus';
@@ -91,6 +92,7 @@ function AppShell() {
       </View>
       <BottomBar />
       {Platform.OS !== 'web' && <PushTaps />}
+      <IncomingCall />
       {showIntro && <AppIntro onDone={endIntro} />}
     </View>
   );
