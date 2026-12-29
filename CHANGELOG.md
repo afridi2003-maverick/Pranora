@@ -416,3 +416,10 @@ All bug fixes from [bug_report_by_Brehat.md](./bug_report_by_Brehat.md) are trac
 - What I changed: These pages and the pages below them keep the sidebar, and the menu at the top is gone there. Visitors and people working from another dashboard see them as before.
 - How I verified: `tests/browser/header.test.ts`
 - Date: 2026-12-29
+
+### Save an account even when its photo cannot be stored
+- Files changed: `packages/api/src/auth/account.ts`, `apps/web/features/dashboard-consumer/AccountForm.tsx`
+- What was wrong: My account stored the photo first. When that failed, the name, number and district were not saved either, and the message did not say that the photo was the problem.
+- What I changed: The details are saved first and the photo after them. A photo that cannot be stored has its own message.
+- How I verified: `tests/browser/account.test.ts`. Not run against a real database.
+- Date: 2026-12-29
