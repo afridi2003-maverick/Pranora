@@ -10,7 +10,7 @@ import { ArrowUpRight, Smartphone, Sparkles, HeartHandshake, Siren, CalendarChec
 import { ServicesSection } from './ServicesSection';
 import { ScrollStatement } from './ScrollStatement';
 import { AeoFaqSection } from './AeoFaqSection';
-import { AppDownloadBanner } from './AppDownloadBanner';
+import { HomeShopSlider } from './HomeShopSlider';
 import { Footer } from './Footer';
 import { useSession } from '../hooks/useSession';
 import { EmergencyInfo } from './VisitorAccess';
@@ -172,13 +172,13 @@ export function HomeDashboard() {
                   </Link>
 
                   {/* For phones and tablets, where the app can be installed */}
-                  <a
-                    href="#get-app"
+                  <Link
+                    href={`/${locale}/get-app`}
                     className="inline-flex min-h-[48px] items-center gap-2 px-2 text-sm font-semibold text-white underline underline-offset-4 lg:hidden"
                   >
                     <Smartphone className="h-5 w-5" aria-hidden="true" />
                     {t('common:getApp.link')}
-                  </a>
+                  </Link>
                 </div>
               </div>
             </div>
@@ -333,8 +333,8 @@ export function HomeDashboard() {
         <AeoFaqSection />
       </main>
 
-      {/* ── ADMIN-CONTROLLED APP DOWNLOAD BANNER (ABOVE FOOTER) ── */}
-      <AppDownloadBanner />
+      {/* ── PRANORA SHOP (SLIDING PRODUCTS, ABOVE FOOTER) ── */}
+      <HomeShopSlider />
 
       {/* ── E. FOOTER ── */}
       <Footer />

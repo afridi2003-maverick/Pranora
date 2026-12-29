@@ -141,6 +141,15 @@
     "submit": "Dispatch Emergency Livestock Call"
   },
   "shop": {
+    "home": {
+      "title": "Pranora Shop",
+      "text": "Food, medicine and care products for your animals.",
+      "all": "See all products",
+      "previous": "Previous products",
+      "next": "Next products",
+      "pause": "Stop sliding",
+      "play": "Start sliding"
+    },
     "sample": "Sample",
     "sampleNote": "These are sample products and cannot be ordered yet. Real products from our shops are coming soon.",
     "orderFailed": "Your order was not placed. Please try again.",
