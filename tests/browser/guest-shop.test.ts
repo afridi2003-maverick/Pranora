@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { after, before, describe, test } from 'node:test';
 import { chromium, type Browser, type Page } from 'playwright-core';
-import { BASE_URL, PASSWORD, SUPABASE_URL, chooseRole, openPage } from './app.ts';
+import { BASE_URL, SUPABASE_URL, fillLogin, openPage } from './app.ts';
 
 const SHOP = 'bbbbbbbb-0000-4000-8000-000000000001';
 const PRODUCT = {
@@ -152,9 +152,7 @@ describe('Shop while online payment is off', () => {
 
   test('a signed-in buyer orders with cash on delivery and pays no advance', async () => {
     const page = await openPage(browser, '/en/login?next=/en/terms', {}, 360);
-    await chooseRole(page, '');
-    await page.locator('#login-identifier').fill(`person-${crypto.randomUUID()}@example.test`);
-    await page.locator('#login-password').fill(PASSWORD);
+    await fillLogin(page, `person-${crypto.randomUUID()}@example.test`);
     await page.locator('form button[type=submit]').click();
     await page.waitForURL(`${BASE_URL}/en/terms`);
 
