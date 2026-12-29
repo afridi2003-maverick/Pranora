@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { needsAdvance } from '@pranora/api';
+import { awaitsApproval, needsAdvance } from '@pranora/api';
 import { formatCurrency, formatDate, formatNumber, useLocale } from '@pranora/i18n';
 import { AlertTriangle, Button, Card, Modal, Package, Textarea } from '@pranora/ui';
 import type { OnlineMethod, ShopOrder } from '@pranora/validation';
@@ -156,6 +156,12 @@ export function OrderHistoryCard({ order, onCancelOrder, onPayAdvance }: OrderHi
               {t('services:shop.advance.pay', { amount: formatCurrency(Number(order.advance_amount), locale) })}
             </Button>
           )}
+        </div>
+      )}
+      {awaitsApproval(order) && (
+        <div className="mb-3 rounded-xl border border-warning-line bg-warning-soft p-3">
+          <p className="font-bold text-warning">{t('services:shop.advance.approvalTitle')}</p>
+          <p className="text-base text-content-primary">{t('services:shop.advance.approval')}</p>
         </div>
       )}
       {order.advance_paid_at && (

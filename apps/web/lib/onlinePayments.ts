@@ -1,7 +1,5 @@
 import { validateSSLCommerzPayment, type SslCommerzStore } from '@pranora/api';
 import { getSupabaseAdminClient } from './adminAuth';
-import { buildOrderConfirmedEmail } from './authEmailText';
-import { readSmtpConfigFromEnv, sendMailViaSmtp } from './smtp';
 
 /** The gateway account, or null when online payment is not set up on this server. */
 export function getPaymentStore(): SslCommerzStore | null {
@@ -22,7 +20,7 @@ export async function confirmPayment(validationId: string): Promise<string | nul
   const confirmed = await validateSSLCommerzPayment(store, validationId);
   if (!confirmed) return null;
 
-  const { data, error } = await getSupabaseAdminClient().rpc('verify_and_complete_payment', {
+  const { error } = await getSupabaseAdminClient().rpc('verify_and_complete_payment', {
     p_gateway_tran_id: confirmed.transactionId,
     p_val_id: validationId,
     p_raw_response: {
@@ -34,26 +32,5 @@ export async function confirmPayment(validationId: string): Promise<string | nul
     },
   });
   if (error) throw new Error(error.message);
-  // Only the first confirmation names the order, so this is sent once
-  if (data?.orderId) await emailGuest(data.orderId, confirmed.amount);
   return confirmed.transactionId;
-}
-
-/** Tells a guest that the order is confirmed. The payment stands even when the email fails. */
-async function emailGuest(orderId: string, paid: number): Promise<void> {
-  try {
-    const smtp = readSmtpConfigFromEnv();
-    const { data: order } = await getSupabaseAdminClient()
-      .from('orders')
-      .select('code, total, status, guest_email')
-      .eq('id', orderId)
-      .maybeSingle();
-    if (!smtp || !order?.guest_email || order.status !== 'confirmed') return;
-    await sendMailViaSmtp(smtp, {
-      to: order.guest_email,
-      ...buildOrderConfirmedEmail({ code: order.code, total: Number(order.total), paid }),
-    });
-  } catch (err) {
-    console.error('[payments] order email', err instanceof Error ? err.message : err);
-  }
 }

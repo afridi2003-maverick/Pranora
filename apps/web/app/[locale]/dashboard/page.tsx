@@ -7,15 +7,12 @@ import { DashboardLoading, RoleGate } from '@/components/dashboard';
 import { useDashboardAccess } from '@/hooks/useDashboardAccess';
 import { useSession } from '@/hooks/useSession';
 import {
-  canOpenDashboard,
   dashboardHref,
   pickDashboard,
   readDashboardChoice,
-  readSigninRole,
-  saveDashboardChoice,
 } from '@/lib/dashboardRoles';
 
-/** Sends each person to their own dashboard, or to the one they chose at sign in (`?as=`). */
+/** Sends each person to their own dashboard, or to the one they opened last. */
 export default function DashboardPage() {
   const { locale } = useLocale();
   const { user } = useSession();
@@ -24,12 +21,7 @@ export default function DashboardPage() {
 
   useEffect(() => {
     if (status !== 'ready' || !user) return;
-    const chosen = readSigninRole(new URLSearchParams(window.location.search).get('as'));
-    if (chosen && canOpenDashboard(access, chosen)) saveDashboardChoice(user.id, chosen);
-    // Without the role, that dashboard itself says why it is closed and how to apply
-    router.replace(
-      dashboardHref(locale, chosen ?? pickDashboard(access, readDashboardChoice(user.id)))
-    );
+    router.replace(dashboardHref(locale, pickDashboard(access, readDashboardChoice(user.id))));
   }, [status, user, access, locale, router]);
 
   // Everyone may open the consumer dashboard, so this only stops signed-out and failed sessions

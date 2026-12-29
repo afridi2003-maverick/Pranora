@@ -124,7 +124,17 @@ export async function openPage(
   return page;
 }
 
-/** Picks the account type. An empty role is the dashboard used last. */
+/** Fills in the sign in form, once the page has started: what is typed before that would be lost. */
+export async function fillLogin(page: Page, identifier: string, password = PASSWORD): Promise<void> {
+  await page.locator('#login-identifier').waitFor();
+  await page.waitForFunction(() =>
+    Object.keys(document.querySelector('#login-identifier') ?? {}).some((key) => key.startsWith('__reactProps'))
+  );
+  await page.locator('#login-identifier').fill(identifier);
+  await page.locator('#login-password').fill(password);
+}
+
+/** Picks the account type at sign up. */
 export async function chooseRole(page: Page, role: string): Promise<void> {
   await page.locator(`fieldset input[type=radio][value="${role}"]`).check();
 }

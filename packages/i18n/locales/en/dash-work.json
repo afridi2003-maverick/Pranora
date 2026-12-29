@@ -299,7 +299,6 @@
       "details": "View details",
       "count": "Items: {{count}}",
       "next": {
-        "confirmed": "Confirm order",
         "shipped": "Mark as shipped",
         "delivered": "Mark as delivered",
         "returned": "Mark as returned"
@@ -313,10 +312,11 @@
       "cancelTitle": "Cancel this order?",
       "cancelText": "The stock goes back to your products and the customer is told.",
       "cancelReason": "Reason (the customer will see this)",
-      "text": "Confirm, send and track every order.",
+      "text": "Send approved orders and track every payment.",
       "updated": "Order updated",
       "cashTitle": "Record this cash payment?",
-      "cashText": "{{amount}} received in cash for order {{code}}. This cannot be undone."
+      "cashText": "{{amount}} received in cash for order {{code}}. This cannot be undone.",
+      "waitsForAdmin": "The money has arrived and an admin will approve the order. Do not send it before that."
     },
     "status": {
       "placed": "New",

@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { after, before, describe, test } from 'node:test';
 import { chromium, type Browser, type Page } from 'playwright-core';
-import { BASE_URL, PASSWORD, SUPABASE_URL, USER_ID, chooseRole, openPage } from './app.ts';
+import { BASE_URL, SUPABASE_URL, USER_ID, fillLogin, openPage } from './app.ts';
 
 const id = (n: number) => `aaaaaaaa-0000-4000-8000-00000000000${n}`;
 
@@ -71,10 +71,7 @@ describe('Adoption', () => {
   /** A page of someone who signed in, before anything about adoption is loaded. */
   async function signedIn(): Promise<Page> {
     const page = await openPage(browser, '/en/login?next=/en/terms');
-    // Opens once the page has started; what is typed before that would be lost
-    await chooseRole(page, '');
-    await page.locator('#login-identifier').fill(`person-${crypto.randomUUID()}@example.test`);
-    await page.locator('#login-password').fill(PASSWORD);
+    await fillLogin(page, `person-${crypto.randomUUID()}@example.test`);
     await page.locator('form button[type=submit]').click();
     await page.waitForURL(`${BASE_URL}/en/terms`);
     return page;

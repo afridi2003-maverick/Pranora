@@ -72,7 +72,11 @@ select throws_ok($$ update public.orders set status = 'cancelled' where payment_
 reset role;
 update public.orders set advance_paid_at = now() where payment_method = 'cash';
 select pg_temp.act_as('ae000000-0000-0000-0000-000000000002');
-select lives_ok($$ update public.orders set status = 'confirmed' where payment_method = 'cash' $$, 'a shop confirms an order');
+select throws_ok($$ update public.orders set status = 'confirmed' where payment_method = 'cash' $$, 'P0001', null, 'a shop cannot confirm an order itself');
+-- An admin approved it (shop_order_approval.sql tests that part)
+reset role;
+update public.orders set status = 'confirmed' where payment_method = 'cash';
+select pg_temp.act_as('ae000000-0000-0000-0000-000000000002');
 select lives_ok($$ update public.orders set status = 'shipped' where payment_method = 'cash' $$, 'a shop ships an order');
 select lives_ok($$ update public.orders set status = 'delivered' where payment_method = 'cash' $$, 'a shop delivers an order');
 select lives_ok($$ update public.orders set payment_status = 'paid' where payment_method = 'cash' $$, 'a shop marks cash as received');

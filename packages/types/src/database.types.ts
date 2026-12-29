@@ -1375,6 +1375,8 @@ export interface Database {
           advance_amount: number;
           advance_paid_at: string | null;
           guest_email: string | null;
+          approved_at: string | null;
+          receipt_sent_at: string | null;
           notes: string | null;
           created_at: string;
           updated_at: string;
@@ -1796,6 +1798,10 @@ export interface Database {
           p_client_ref: string;
           p_notes?: string | null;
         };
+      approve_shop_order: {
+        Args: { p_order_id: string };
+        Returns: { success: boolean; order_id: string; order_code: string };
+      };
       init_order_advance_payment: {
         Args: { p_order_id: string; p_method?: 'cash' | 'bkash' | 'nagad' | 'rocket' | 'card' };
         Returns: { paymentId: string; orderId: string; transactionId: string; amount: number; currency: string };

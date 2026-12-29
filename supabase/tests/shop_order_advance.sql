@@ -1,5 +1,5 @@
 -- ============================================================
--- The advance that confirms a shop order
+-- The advance of a shop order
 -- ============================================================
 
 begin;
@@ -76,12 +76,12 @@ update made set tran = public.init_order_advance_payment(id, 'bkash')->>'transac
 select pg_temp.act_as('service_role');
 select throws_ok($$ select pg_temp.gateway('dhaka', 1) $$, 'P0001', null, 'a different amount is refused');
 select lives_ok($$ select pg_temp.gateway('dhaka', 60) $$, 'the gateway confirms the advance');
-select is((pg_temp.order_of('dhaka')).status::text, 'confirmed', 'which confirms the order');
+select is((pg_temp.order_of('dhaka')).status::text, 'placed', 'the order still waits for an admin');
 select is((pg_temp.order_of('dhaka')).payment_status::text, 'pending', 'the rest is still due');
 select is((pg_temp.order_of('dhaka')).payment_method::text, 'cash', 'in cash');
 select lives_ok($$ select pg_temp.gateway('dhaka', 60) $$, 'a repeated callback is harmless');
 reset role;
-select is((select count(*)::int from public.notifications where title_en like 'Order confirmed%'), 2, 'the buyer and the shop are told once');
+select is((select count(*)::int from public.notifications where title_en like 'Payment received%'), 1, 'the buyer is told once');
 select pg_temp.act_as('authenticated', 'ad000000-0000-0000-0000-000000000001');
 select throws_ok($$ select public.init_order_advance_payment((select id from made where label = 'dhaka'), 'bkash') $$, 'This order has no advance to pay', 'it is not paid twice');
 select throws_ok($$ select public.init_order_online_payment((select id from made where label = 'dhaka'), 'bkash') $$, 'The advance is paid. The rest is due in cash', 'and the full price is not charged on top');
@@ -90,9 +90,11 @@ select throws_ok($$ select public.init_order_online_payment((select id from made
 update made set tran = public.init_order_online_payment(id, 'bkash')->>'transactionId' where label = 'full';
 select pg_temp.act_as('service_role');
 select lives_ok($$ select pg_temp.gateway('full', 561) $$, 'the full price can be paid instead');
-select is((pg_temp.order_of('full')).status::text, 'confirmed', 'and confirms the order too');
+select is((pg_temp.order_of('full')).status::text, 'placed', 'and waits for an admin too');
 
 -- ---------- What the shop earns and gives back ----------
+reset role;
+update public.orders set status = 'confirmed' where id = (select id from made where label = 'dhaka');
 select pg_temp.act_as('authenticated', 'ad000000-0000-0000-0000-000000000002');
 update public.orders set status = 'shipped' where id = (select id from made where label = 'dhaka');
 update public.orders set status = 'delivered', payment_status = 'paid' where id = (select id from made where label = 'dhaka');
@@ -105,7 +107,7 @@ update public.orders set created_at = now() - interval '2 hours' where id in (se
 create temporary table stock_before as select stock from public.products where id = 'ad200000-0000-0000-0000-000000000002';
 select is(public.cancel_unpaid_shop_orders(), 1, 'an order without its advance is cancelled after an hour');
 select is((pg_temp.order_of('late')).status::text, 'cancelled', 'the late one');
-select is((pg_temp.order_of('full')).status::text, 'confirmed', 'not the paid one');
+select is((pg_temp.order_of('full')).status::text, 'placed', 'not the paid one');
 select is((select stock from public.products where id = 'ad200000-0000-0000-0000-000000000002'), (select stock + 1 from stock_before), 'its product is back in stock');
 select pg_temp.act_as('service_role');
 select lives_ok($$ select pg_temp.gateway('late', 60) $$, 'money that arrives after that is recorded');
@@ -122,7 +124,7 @@ select 'guest', (public.create_guest_order_with_email('a@example.com', 'ad100000
 select throws_ok($$ select public.init_guest_order_advance_payment((select id from made where label = 'guest'), gen_random_uuid(), 'bkash') $$, 'Unauthorized to pay for this order', 'the reference must match');
 update made set tran = public.init_guest_order_advance_payment(id, 'ad300000-0000-0000-0000-000000000001', 'bkash')->>'transactionId' where label = 'guest';
 select lives_ok($$ select pg_temp.gateway('guest', 311) $$, 'a guest pays the advance');
-select is((pg_temp.order_of('guest')).status::text, 'confirmed', 'and the order is confirmed');
+select is((pg_temp.order_of('guest')).status::text, 'placed', 'and the order waits for an admin');
 select pg_temp.act_as('authenticated', 'ad000000-0000-0000-0000-000000000003');
 select is_empty($$ select id from public.payments $$, 'another person cannot read the payment');
 select throws_ok($$ select public.request_payment_refund(pg_temp.payment_of('guest'), 'mine') $$, 'Unauthorized: Payment does not belong to caller', 'or ask for the money');

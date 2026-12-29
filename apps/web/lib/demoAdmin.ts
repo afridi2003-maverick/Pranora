@@ -2,7 +2,17 @@
  * Sample data for the admin and super admin demos. It lives in this browser tab only: a demo has no
  * access token, so nothing here can reach the server or the database.
  */
+import {
+  MOCK_ARTICLES,
+  MOCK_SHOP_PRODUCTS,
+  awaitsApproval,
+  needsAdvance,
+  toPage,
+  type Page,
+} from '@pranora/api';
 import type {
+  AdminOrder,
+  AdminOrderView,
   AuditLogEntry,
   ContentReportItem,
   PendingRoleRequest,
@@ -12,7 +22,6 @@ import type {
   RefundRequestItem,
   UrgentRescueReportItem,
 } from '@pranora/api';
-import { MOCK_ARTICLES } from '@pranora/api';
 import type { Article } from '@pranora/validation';
 import type { AdminRole } from './adminRoles';
 import { DEFAULT_FEATURE_FLAGS, DEFAULT_MAINTENANCE } from './appSettings';
@@ -221,6 +230,42 @@ function createState(bn: boolean) {
     customer_phone: users[index]!.phone,
   }));
 
+  const orders = (
+    [
+      [1, 'placed', true, 1],
+      [2, 'placed', true, 3],
+      [3, 'placed', false, 0.4],
+      [4, 'confirmed', true, 26],
+    ] as const
+  ).map(([n, status, isPaid, hours]): AdminOrder => {
+    const product = MOCK_SHOP_PRODUCTS[n]!;
+    const price = product.sale_price ?? product.price;
+    const id = `demo-admin-order-${n}`;
+    return {
+      id,
+      code: `ORD-DEMO1${n}`,
+      owner_id: n === 2 ? null : users[n - 1]!.id,
+      guest_email: n === 2 ? 'guest@example.com' : null,
+      provider_id: 'demo-shop-1',
+      shop: { name_bn: 'ডেমো পেট শপ', name_en: 'Demo Pet Shop' },
+      shipping_address: tx('বাসা ০, রোড ০, ঢাকা', 'House 0, Road 0, Dhaka'),
+      phone: phone(n),
+      status,
+      subtotal: price,
+      delivery_fee: 60,
+      total: price + 60,
+      payment_method: 'cash',
+      payment_status: 'pending',
+      advance_amount: 60,
+      advance_paid_at: isPaid ? ago(hours) : null,
+      receipt_sent_at: status === 'confirmed' ? ago(hours - 1) : null,
+      created_at: ago(hours),
+      items: [
+        { id: `${id}-item`, order_id: id, product_id: product.id, quantity: 1, unit_price: price, product },
+      ],
+    };
+  });
+
   const payouts = (
     [
       ['demo-payout-1', 12500, 'pending', 10],
@@ -273,6 +318,7 @@ function createState(bn: boolean) {
     verifications: { roleRequests, providerDocs, businesses },
     reports,
     refunds,
+    orders,
     payouts,
     audit,
     articles: MOCK_ARTICLES.slice(0, 3).map((article) => ({ ...article })) as Article[],
@@ -337,6 +383,17 @@ export function demoState(): DemoState {
   return (states[locale] ??= createState(locale === 'bn'));
 }
 
+export function demoAdminOrders(view: AdminOrderView, page: number): Page<AdminOrder> {
+  const shown: Record<AdminOrderView, (order: AdminOrder) => boolean> = {
+    waiting: awaitsApproval,
+    unpaid: needsAdvance,
+    approved: (order) => !['placed', 'cancelled'].includes(order.status),
+    all: () => true,
+  };
+  const found = demoState().orders.filter(shown[view]);
+  return toPage(found.slice(page * 20).map((order) => ({ ...order })), 20);
+}
+
 export function demoAuditLogs(table: string, action: string): AuditLogEntry[] {
   return demoState().audit.filter(
     (log) =>
@@ -373,6 +430,7 @@ function stats(state: DemoState) {
       state.verifications.businesses.length,
     openReports: state.reports.filter((r) => r.status === 'open').length,
     refundRequests: state.refunds.filter((r) => r.refund_status === 'requested').length,
+    waitingOrders: state.orders.filter(awaitsApproval).length,
     pendingPayouts: state.payouts.filter((p) => p.status === 'pending').length,
     totalUsers: state.users.length,
     newUsersToday: 1,
@@ -407,6 +465,7 @@ function overview(state: DemoState) {
 
 /** What the admin pages send. Each address uses only some of it. */
 interface DemoBody extends Partial<DemoUser> {
+  orderId?: string;
   user_id?: string;
   role?: string;
   action?: string;
@@ -498,6 +557,13 @@ function answer(url: URL, method: string, body: DemoBody): unknown {
       state.articles.unshift(article);
     }
     return {};
+  }
+
+  if (area === 'admin' && page === 'orders') {
+    if (body.action === 'refuse') updateDemoRow(state.orders, body.orderId!, { status: 'cancelled' });
+    if (body.action === 'approve') updateDemoRow(state.orders, body.orderId!, { status: 'confirmed' });
+    // A demo sends no email
+    return { success: true, email: 'off' };
   }
 
   if (area === 'admin' && page === 'announcements') return { recipients: state.users.length };
