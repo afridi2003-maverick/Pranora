@@ -528,8 +528,10 @@ create table orders (
   payment_method payment_method not null default 'cash',
   payment_status payment_status not null default 'pending',
   advance_amount numeric(10,2) not null default 0, -- set by trigger: the delivery fee (60) in Dhaka, half of the total elsewhere
-  advance_paid_at timestamptz,                     -- set when the gateway confirms it; no order is confirmed before
-  guest_email text,                                -- where the confirmation goes; not verified
+  advance_paid_at timestamptz,                     -- set when the gateway confirms it; no order is approved before
+  guest_email text,                                -- where the receipt goes; not verified
+  approved_at timestamptz,                         -- set by approve_shop_order
+  receipt_sent_at timestamptz,                     -- set by the web server after the receipt was emailed
   created_at timestamptz not null default now()
 );
 
@@ -1037,7 +1039,8 @@ Pass a different `p_types` array to reuse it for groomers, pet shops, boarding a
 | `close_rescue_case(case_id, outcome, note)` | Requires an outcome; optionally creates/links the animal's `pets` profile (custodian = rescuer or shelter) |
 | `my_report_status(report_id)` | Reporter-only; returns just the simplified status (জমা · দেখা হচ্ছে · উদ্ধার চলছে · শেষ), no notes or other people's data |
 | `create_guest_order_with_email(...)` | Service key only, through `POST /api/shop/guest-order` with an email address: an order without an account. At most 10 of one product and 5 orders waiting per mobile number. Calls `create_guest_shop_order`, which nobody else may run |
-| `init_order_advance_payment(order_id, method)`, `init_guest_order_advance_payment(order_id, client_ref, method)` | Starts the payment of a shop order's advance, for its owner or (service key only) for a guest. `verify_and_complete_payment` then confirms the order; the rest is cash |
+| `init_order_advance_payment(order_id, method)`, `init_guest_order_advance_payment(order_id, client_ref, method)` | Starts the payment of a shop order's advance, for its owner or (service key only) for a guest. `verify_and_complete_payment` then records it and the order waits for an admin; the rest is cash |
+| `approve_shop_order(order_id)` | Admin only: a paid order goes from placed to confirmed. A shop cannot confirm its own orders. `trg_notify_order_progress` tells the admins when an order is ready, and the buyer and the shop when it is approved |
 | `cancel_unpaid_shop_orders()` | pg_cron, every 10 minutes: cancels orders whose advance did not arrive within an hour and returns the stock |
 | `get_shop_overview(provider_id)` | New orders, products low on stock and this month's earnings for the shop's dashboard; runs as the caller |
 | `merge_animal_reports(duplicate_id, original_id)` | RSC-8 (P1) |
