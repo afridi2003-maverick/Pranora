@@ -409,3 +409,10 @@ All bug fixes from [bug_report_by_Brehat.md](./bug_report_by_Brehat.md) are trac
 - What I changed: Shop orders opens the shop orders and Open rescues opens the rescue reports. Pets and Bookings have no list, so they show only their number.
 - How I verified: `tests/browser/admin-totals.test.ts`
 - Date: 2026-12-29
+
+### Keep the pet owner menu beside the services
+- Files changed: `apps/web/components/AppShell.tsx`, `apps/web/components/dashboard/`, `apps/web/features/map/NearbyMap.tsx`
+- What was wrong: Opening clinics, services, the shop, adoption, shelters or rescue from the pet owner dashboard lost its sidebar and showed a second menu at the top.
+- What I changed: These pages and the pages below them keep the sidebar, and the menu at the top is gone there. Visitors and people working from another dashboard see them as before.
+- How I verified: `tests/browser/header.test.ts`
+- Date: 2026-12-29

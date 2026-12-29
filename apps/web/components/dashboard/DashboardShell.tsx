@@ -2,7 +2,7 @@
 
 import React, { useEffect, useId, useRef, useState } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useSearchParams } from 'next/navigation';
 import { useLocale } from '@pranora/i18n';
 import { AlertCircle, Menu, type LucideIcon } from '@pranora/ui';
 import { AddPhoneCard } from '../../features/auth/AddPhoneCard';
@@ -34,6 +34,8 @@ export interface DashboardShellProps {
   hideTitle?: boolean;
   /** A plain list of links, or links under headings. */
   navItems: DashboardNavItem[] | DashboardNavGroup[];
+  /** Set when the page inside brings its own main element and margins. */
+  pageHasMain?: boolean;
   children: React.ReactNode;
 }
 
@@ -46,11 +48,13 @@ export function DashboardShell({
   title,
   hideTitle = false,
   navItems,
+  pageHasMain = false,
   children,
 }: DashboardShellProps) {
   const { t } = useLocale();
   const { isDemo } = useSession();
   const pathname = (usePathname() || '/').replace(/\/$/, '');
+  const searchParams = useSearchParams();
   const [open, setOpen] = useState(false);
   const menuId = useId();
 
@@ -80,12 +84,23 @@ export function DashboardShell({
 
   const links = navItems.filter((entry): entry is DashboardNavItem => !isGroup(entry));
   const groups = links.length ? [{ items: links }] : (navItems as DashboardNavGroup[]);
-  const isActive = (item: DashboardNavItem) =>
-    pathname === item.href || (!item.exact && pathname.startsWith(`${item.href}/`));
+  const isActive = (item: DashboardNavItem) => {
+    const [address = '', query] = item.href.split('?');
+    if (pathname !== address && (item.exact || !pathname.startsWith(`${address}/`))) return false;
+    return [...new URLSearchParams(query)].every(([key, value]) => searchParams?.get(key) === value);
+  };
   const items = groups.flatMap((group) => group.items);
-  const current = items.find(isActive);
+  // The closest one: "My orders" rather than the shop above it
+  const current = items
+    .filter(isActive)
+    .reduce<DashboardNavItem | undefined>(
+      (best, item) => (best && best.href.length >= item.href.length ? best : item),
+      undefined
+    );
   // The overview stands for the whole dashboard; the pages below it have their own icon
   const pageIcon = (current === items[0] ? undefined : current?.icon) ?? ROLE_ICONS[role];
+
+  const Content = pageHasMain ? 'div' : 'main';
 
   return (
     <div className="mx-auto max-w-[1280px] px-4 py-6 lg:flex lg:gap-8">
@@ -159,7 +174,7 @@ export function DashboardShell({
           </div>
         </nav>
       </div>
-      <main className="dash-rise min-w-0 flex-1 space-y-6">
+      <Content className="dash-rise min-w-0 flex-1 space-y-6">
         {isDemo && (
           <p className="flex items-start gap-2 rounded-xl border border-warning-line bg-warning-soft px-3 py-2 text-sm text-warning">
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
@@ -170,8 +185,20 @@ export function DashboardShell({
           <h1 className="text-2xl font-bold text-content-primary sm:text-3xl">{title}</h1>
         )}
         {role !== 'admin' && role !== 'superadmin' && <AddPhoneCard />}
-        <PageIconContext.Provider value={pageIcon}>{children}</PageIconContext.Provider>
-      </main>
+        <PageIconContext.Provider value={pageIcon}>
+          {pageHasMain ? (
+            // Takes back the margins of this frame, because the page has its own. A page as tall as
+            // the screen, such as the map, leaves out the height this frame takes.
+            <div>
+              <div className="-mx-4 -mt-5 [--frame-height:6rem] lg:-mt-6 lg:[--frame-height:1.5rem]">
+                {children}
+              </div>
+            </div>
+          ) : (
+            children
+          )}
+        </PageIconContext.Provider>
+      </Content>
     </div>
   );
 }
