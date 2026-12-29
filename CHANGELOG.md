@@ -402,3 +402,10 @@ All bug fixes from [bug_report_by_Brehat.md](./bug_report_by_Brehat.md) are trac
 - What I changed: Each problem is fixed in its own commit. The filters, texts and photo limits now match what the database accepts.
 - How I verified: `tests/browser/adoption.test.ts`, `apps/web/lib/__tests__/age-group.test.ts` and `packages/api/src/adoption/__tests__/age.test.ts`. The app was not run on a phone.
 - Date: 2026-12-28
+
+### Open shop orders from the admin dashboard
+- Files changed: `apps/web/app/[locale]/admin/orders/page.tsx`, `apps/web/app/api/admin/orders/route.ts`, `apps/web/lib/adminOrders.ts`, the admin menu, sample data and texts
+- What was wrong: The Shop orders card opened the content page, which has no orders. Admins had no page for them.
+- What I changed: A read-only page lists the orders of every shop, with a filter by status. The card and the admin menu open it. The phone, address, email and notes of the customer are not sent.
+- How I verified: `tests/browser/admin-orders.test.ts` and `apps/web/lib/__tests__/admin-orders.test.ts`. The query was not run against a database.
+- Date: 2026-12-29

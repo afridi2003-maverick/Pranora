@@ -39,7 +39,7 @@ const TOTALS = [
   { key: 'activeUsers', icon: TrendingUp, page: 'users' },
   { key: 'totalPets', icon: PawPrint, page: 'content' },
   { key: 'totalBookings', icon: CalendarCheck, page: 'content' },
-  { key: 'totalOrders', icon: Package, page: 'content' },
+  { key: 'totalOrders', icon: Package, page: 'orders' },
   { key: 'openRescues', icon: LifeBuoy, page: 'content' },
   { key: 'adoptionListings', icon: Heart, page: 'content' },
 ] as const;
