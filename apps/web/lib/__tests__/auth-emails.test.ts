@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import { buildAdminAddedEmail, buildResetEmail, buildSignupCodeEmail } from '../authEmailText.ts';
+import { buildResetEmail, buildSignupCodeEmail } from '../authEmailText.ts';
 import { buildVerificationEmail } from '../verificationEmail.ts';
+import { buildAdminAddedEmail } from '../authEmailText.ts';
 
 const LANGS = ['bn', 'en'] as const;
 
