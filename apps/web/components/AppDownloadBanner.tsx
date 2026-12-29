@@ -47,9 +47,8 @@ export function AppDownloadBanner() {
 
   return (
     <section
-      id="get-app"
       aria-labelledby="get-app-title"
-      className="mx-auto max-w-[1280px] scroll-mt-24 px-4 pt-6 sm:px-6 lg:px-8"
+      className="mx-auto max-w-[1280px] px-4 pt-6 sm:px-6 lg:px-8"
     >
       <div className="grid gap-6 rounded-3xl border border-stroke-subtle bg-app-card p-6 sm:p-8 lg:grid-cols-[1fr_minmax(320px,420px)] lg:items-center lg:gap-10 lg:p-10">
         <div className="flex items-start gap-4">
@@ -57,9 +56,9 @@ export function AppDownloadBanner() {
             <Smartphone className="h-7 w-7" aria-hidden="true" />
           </span>
           <div>
-            <h2 id="get-app-title" className="text-2xl font-bold text-content-primary sm:text-3xl">
+            <h1 id="get-app-title" className="text-2xl font-bold text-content-primary sm:text-3xl">
               {t('common:getApp.title')}
-            </h2>
+            </h1>
             <p className="mt-2 text-base text-content-secondary">
               {hasDownloads
                 ? `${config.version_label} · ${isBangla ? config.release_note_bn : config.release_note_en}`
