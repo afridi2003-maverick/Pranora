@@ -12,9 +12,11 @@ Apply the new migrations to staging first, then to the live project:
 | `20261227110000_consult_vet_accepts.sql` | The vet accepts a consultation; the vet is told of a new request |
 | `20261227120000_call_waiting_presence.sql` | Who is in the room now; the other person is told again |
 | `20261227130000_push_opens_call.sql` | A push knows which call it is about |
+| `20261230130000_consult_abandoned_payment.sql` | An online payment that was never finished stops blocking the vet |
 
 Earlier migrations that are not on the live project yet go first (`supabase migration list`
-shows them). On a local or staging project, run `supabase test db`.
+shows them). The first three are dated before migrations that may already be on a project. There
+`supabase db push` stops and asks for `--include-all`; read its list with `--dry-run` first. On a local or staging project, run `supabase test db`.
 
 ## 2. Push
 
@@ -52,7 +54,13 @@ The call library is native code, so an update over the air is not enough. Make a
 `eas build --platform android --profile preview`. `EXPO_PUBLIC_API_URL` must be the website's
 address in that build, because the app gets the relay from there.
 
-## Before online payment is switched on
+## Online payment and accepting
 
-A payment that was started and never finished stays `pending`. The vet then cannot accept that
-consultation. Such payments have to expire first.
+- Starting an online payment holds the consultation for 30 minutes. The vet sees until when, on the
+  website and in the app, and cannot accept before that. A new attempt starts the 30 minutes again.
+- After that the vet can accept, even if the payment still says `pending`.
+- Money that arrives late confirms the consultation if nobody accepted it. If the vet did, it becomes
+  a refund request for an admin (`Paid online after the vet accepted`), the owner gets a notice, and
+  the fee is still paid directly to the vet.
+
+The 30 minutes are ours, not a limit given by SSLCommerz. They are written in the migration only.
