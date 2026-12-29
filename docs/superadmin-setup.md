@@ -28,6 +28,7 @@ If they signed up by phone and have no email, use `where phone = '8801XXXXXXXXX'
 ## After that
 
 - Add a second super admin in **Super admin → Admins**, so that one lost account does not lock everyone out.
+- **Create a new admin account** on that page makes an admin with an email and password you choose, without sign-up. No email is sent, so give the person both yourself and ask them to change the password.
 - Add and remove all other admins there too. Every change needs a reason and is kept in the audit log.
 - Never write a person's email or ID into a migration or the code.
 
