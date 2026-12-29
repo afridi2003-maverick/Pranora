@@ -5,7 +5,7 @@ import { after, before, describe, test } from 'node:test';
 import { chromium, type Browser, type Page } from 'playwright-core';
 import { BASE_URL, fillLogin, openPage, type Person } from './app.ts';
 
-const SERVICES = ['clinics', 'services', 'shop', 'adoption', 'map?service=shelter', 'rescue/report'];
+const SERVICES = ['clinics', 'shop', 'adoption', 'map?service=shelter', 'rescue/report'];
 
 async function openDashboard(
   browser: Browser,
@@ -83,12 +83,18 @@ describe('Header', { concurrency: 3 }, () => {
     for (const [path, item] of [
       ['adoption/create', 'adoption'],
       ['clinics/suggest', 'clinics'],
-      ['services/boarding', 'services'],
     ]) {
       await page.goto(`/en/${path}`);
       await page.locator(`nav a[aria-current=page][href="/en/${item}"]`).waitFor();
       assert.deepEqual(await visibleLinks(page), [], path);
     }
+  });
+
+  test('the list of services is not in the sidebar, but its pages keep it', async () => {
+    const page = await openDashboard(browser, 'en', 'dashboard/consumer', {}, 1280);
+    await page.goto('/en/services/boarding');
+    await page.locator('nav a[href="/en/clinics"]').waitFor();
+    assert.equal(await page.locator('nav a[href="/en/services"]').count(), 0);
   });
 
   test('a doctor sees the services without the owner menu until they open that dashboard', async () => {

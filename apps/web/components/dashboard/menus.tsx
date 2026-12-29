@@ -12,7 +12,6 @@ import {
   History,
   HousePlus,
   LayoutDashboard,
-  LayoutGrid,
   Megaphone,
   Package,
   Pencil,
@@ -84,7 +83,6 @@ const FIND_SERVICES: Group = [
   'find',
   [
     ['clinics', 'dash-consumer:links.clinics', Stethoscope],
-    ['services', 'dash-consumer:links.services', LayoutGrid],
     ['shop', 'dash-consumer:links.shop', ShoppingBag],
     ['adoption', 'dash-consumer:links.adopt', PawPrint],
     ['map?service=shelter', 'dash-consumer:links.shelters', HousePlus, true],
