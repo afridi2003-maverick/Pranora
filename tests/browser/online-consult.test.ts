@@ -82,6 +82,22 @@ describe('Online consultations', () => {
     assert.deepEqual(accepted, [{ p_consultation_id: id(3) }]);
   });
 
+  test('a vet that owners cannot find is told how to turn it on', async () => {
+    const page = await signedIn({ roles: [['vet', 'verified']] });
+    await answer(page, 'online_consultations', []);
+    const turnOn = page.getByRole('link', { name: 'Turn on online consultations' });
+
+    await answer(page, 'vets', [{ id: id(9), online_consult: false, consultation_fee: 500 }]);
+    await page.goto('/en/dashboard/doctor/online');
+    await turnOn.waitFor();
+    assert.equal(await turnOn.getAttribute('href'), '/en/dashboard/doctor/profile');
+
+    await answer(page, 'vets', [{ id: id(9), online_consult: true, consultation_fee: 500 }]);
+    await page.reload();
+    await page.getByText('Nobody has booked an online consultation with you yet.').waitFor();
+    assert.equal(await turnOn.count(), 0);
+  });
+
   test('the owner cancels, and is told about the refund of a paid one', async () => {
     const page = await signedIn();
     await answer(page, 'online_consultations', [

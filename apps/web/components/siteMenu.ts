@@ -12,7 +12,7 @@ export interface SiteLink {
  * Which links the header and the phone bottom bar show:
  * - landing: the sections of the landing page and the open pet shop, the same for visitors and signed-in people
  * - dashboard: none, because the sidebar has the links
- * - site: the public pages, for moving between them
+ * - site: the public pages. Signed-in people have these links only behind the menu button
  */
 export type SiteMenu = 'landing' | 'dashboard' | 'site';
 
