@@ -204,6 +204,17 @@
     "back": "Go back"
   },
   "announce": {
+    "subtitle": "Send an in-app announcement to everyone, or only to the roles you choose.",
+    "audience": "Who gets it",
+    "audienceHelp": "Pet owner means people without any work role. Someone with several chosen roles gets it once.",
+    "everyone": "Everyone",
+    "choose": "Choose roles",
+    "chooseRole": "Choose at least one role, or everyone.",
+    "noOne": "No one has the chosen role yet, so nothing was sent.",
+    "confirmRolesTitle": "Send to chosen roles?",
+    "confirmRoles": "Send this now to: {{roles}}? It cannot be taken back.",
+    "sendRoles": "Send to chosen roles",
+    "sending": "Sending…",
     "required": "Write a title and a message.",
     "confirm": "Send this to every registered user now? It cannot be taken back.",
     "titleBn": "Title (Bangla)",

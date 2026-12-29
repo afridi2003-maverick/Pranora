@@ -1,23 +1,45 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { formatNumber, useLocale } from '@pranora/i18n';
-import { Button, Card, ConfirmModal, Input } from '@pranora/ui';
+import { Button, Card, Checkbox, ChevronDown, ConfirmModal, Input } from '@pranora/ui';
 import { PageHeading } from '../../../../components/dashboard';
 import { useSession } from '../../../../hooks/useSession';
+import { AUDIENCE_ROLES, type AudienceRole } from '../../../../lib/announcementAudience';
 
 export default function AdminAnnouncementsPage() {
-  const { t, locale, isBangla } = useLocale();
+  const { t, locale } = useLocale();
   const { authFetch } = useSession();
 
   const [titleBn, setTitleBn] = useState('');
   const [titleEn, setTitleEn] = useState('');
   const [bodyBn, setBodyBn] = useState('');
   const [bodyEn, setBodyEn] = useState('');
+  const [isForEveryone, setIsForEveryone] = useState(true);
+  const [roles, setRoles] = useState<AudienceRole[]>([]);
+  const [isListOpen, setIsListOpen] = useState(false);
+  const audienceBox = useRef<HTMLDivElement>(null);
+  const audienceButton = useRef<HTMLButtonElement>(null);
   const [isConfirming, setIsConfirming] = useState(false);
   const [sending, setSending] = useState(false);
   const [resultMsg, setResultMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!isListOpen) return;
+    const closeOutside = (event: PointerEvent) => {
+      if (!audienceBox.current?.contains(event.target as Node)) setIsListOpen(false);
+    };
+    document.addEventListener('pointerdown', closeOutside);
+    return () => document.removeEventListener('pointerdown', closeOutside);
+  }, [isListOpen]);
+
+  const toggleRole = (role: AudienceRole) => {
+    setIsForEveryone(false);
+    setRoles((current) =>
+      AUDIENCE_ROLES.filter((other) => (other === role) !== current.includes(other))
+    );
+  };
 
   const askToSend = (e: React.FormEvent) => {
     e.preventDefault();
@@ -25,6 +47,10 @@ export default function AdminAnnouncementsPage() {
     setErrorMsg(null);
     if (!(titleBn.trim() || titleEn.trim()) || !(bodyBn.trim() || bodyEn.trim())) {
       setErrorMsg(t('admin:announce.required'));
+      return;
+    }
+    if (!isForEveryone && !roles.length) {
+      setErrorMsg(t('admin:announce.chooseRole'));
       return;
     }
     setIsConfirming(true);
@@ -40,6 +66,7 @@ export default function AdminAnnouncementsPage() {
           title_en: titleEn,
           body_bn: bodyBn,
           body_en: bodyEn,
+          ...(!isForEveryone && { roles }),
         }),
       });
       const data = await res.json();
@@ -50,9 +77,12 @@ export default function AdminAnnouncementsPage() {
         );
         return;
       }
-      setResultMsg(
-        t('admin:announce.sent', { count: formatNumber(Number(data.recipients) || 0, locale) })
-      );
+      const count = Number(data.recipients) || 0;
+      if (!count) {
+        setErrorMsg(t('admin:announce.noOne'));
+        return;
+      }
+      setResultMsg(t('admin:announce.sent', { count: formatNumber(count, locale) }));
       setTitleBn('');
       setTitleEn('');
       setBodyBn('');
@@ -71,19 +101,88 @@ export default function AdminAnnouncementsPage() {
     `${titleEn.trim() || titleBn.trim()}\n${bodyEn.trim() || bodyBn.trim()}`,
   ].filter((text, index, all) => all.indexOf(text) === index);
 
+  const audienceNames = roles.map((role) => t(`dash-core:roles.${role}`)).join(', ');
+
   return (
     <>
       <PageHeading
         title={t('dash-admin:nav.announcements')}
-        text={
-          isBangla
-            ? 'নিবন্ধিত সব ব্যবহারকারীর ইনবক্সে একসাথে ঘোষণা পাঠান।'
-            : 'Send an in-app announcement to all registered users.'
-        }
+        text={t('admin:announce.subtitle')}
       />
 
       <Card className="max-w-2xl p-6 border border-stroke-subtle bg-app-card">
         <form onSubmit={askToSend} className="space-y-4">
+          <div className="space-y-1.5">
+            <span id="audience-label" className="text-sm font-semibold text-content-primary">
+              {t('admin:announce.audience')}
+            </span>
+            <div
+              ref={audienceBox}
+              className="relative"
+              onKeyDown={(event) => {
+                if (event.key !== 'Escape' || !isListOpen) return;
+                setIsListOpen(false);
+                audienceButton.current?.focus();
+              }}
+              onBlur={(event) => {
+                // Tab moved on to the next field
+                if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) {
+                  setIsListOpen(false);
+                }
+              }}
+            >
+              <button
+                ref={audienceButton}
+                type="button"
+                aria-expanded={isListOpen}
+                aria-controls="audience-list"
+                aria-labelledby="audience-label audience-value"
+                onClick={() => setIsListOpen(!isListOpen)}
+                className="flex min-h-[48px] w-full items-center justify-between gap-3 rounded-md border border-stroke-subtle bg-app-card px-3.5 py-2.5 text-left text-base text-content-primary hover:border-stroke-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+              >
+                <span id="audience-value">
+                  {isForEveryone
+                    ? t('admin:announce.everyone')
+                    : audienceNames || t('admin:announce.choose')}
+                </span>
+                <ChevronDown
+                  aria-hidden="true"
+                  className={`h-5 w-5 shrink-0 text-content-secondary transition-transform motion-reduce:transition-none ${isListOpen ? 'rotate-180' : ''}`}
+                />
+              </button>
+              <div
+                id="audience-list"
+                role="group"
+                aria-labelledby="audience-label"
+                hidden={!isListOpen}
+                className="absolute inset-x-0 top-full z-20 mt-1 max-h-80 overflow-y-auto rounded-xl border border-stroke-medium bg-app-card p-2 shadow-lg"
+              >
+                <Checkbox
+                  className="w-full items-center rounded-lg px-2 hover:bg-app-elevated"
+                  label={t('admin:announce.everyone')}
+                  checked={isForEveryone}
+                  onChange={() => {
+                    setIsForEveryone(!isForEveryone);
+                    setRoles([]);
+                  }}
+                />
+                {AUDIENCE_ROLES.map((role) => (
+                  <Checkbox
+                    key={role}
+                    className="w-full items-center rounded-lg px-2 hover:bg-app-elevated"
+                    label={t(`dash-core:roles.${role}`)}
+                    checked={roles.includes(role)}
+                    onChange={() => toggleRole(role)}
+                    aria-describedby="audience-help"
+                  />
+                ))}
+              </div>
+            </div>
+            <p id="audience-help" className="text-sm text-content-secondary">
+              {t('admin:announce.audienceHelp')}
+            </p>
+          </div>
+
           <Input
             label={t('admin:announce.titleBn')}
             value={titleBn}
@@ -141,13 +240,7 @@ export default function AdminAnnouncementsPage() {
           )}
 
           <Button type="submit" variant="primary" disabled={sending}>
-            {sending
-              ? isBangla
-                ? 'পাঠানো হচ্ছে...'
-                : 'Sending...'
-              : isBangla
-                ? 'সব ব্যবহারকারীকে পাঠান'
-                : 'Broadcast to All Users'}
+            {t(`admin:announce.${sending ? 'sending' : isForEveryone ? 'send' : 'sendRoles'}`)}
           </Button>
         </form>
       </Card>
@@ -156,9 +249,14 @@ export default function AdminAnnouncementsPage() {
         isOpen={isConfirming}
         onClose={() => !sending && setIsConfirming(false)}
         onConfirm={handleBroadcast}
-        title={t('admin:announce.confirmTitle')}
-        message={[t('admin:announce.confirm'), ...preview].join('\n\n')}
-        confirmLabel={t('admin:announce.send')}
+        title={t(`admin:announce.${isForEveryone ? 'confirmTitle' : 'confirmRolesTitle'}`)}
+        message={[
+          isForEveryone
+            ? t('admin:announce.confirm')
+            : t('admin:announce.confirmRoles', { roles: audienceNames }),
+          ...preview,
+        ].join('\n\n')}
+        confirmLabel={t(`admin:announce.${isForEveryone ? 'send' : 'sendRoles'}`)}
         cancelLabel={t('common:actions.cancel')}
         variant="primary"
         loading={sending}
