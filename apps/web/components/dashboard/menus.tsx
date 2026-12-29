@@ -12,7 +12,6 @@ import {
   History,
   HousePlus,
   LayoutDashboard,
-  LayoutGrid,
   Megaphone,
   Package,
   Pencil,
@@ -77,16 +76,15 @@ const CONSUMER: Group[] = [
 ];
 
 /**
- * Public pages the owner's menu also links to. They are not in CONSUMER, because these pages open
- * without the owner's menu: vendors and rescuers have some of them in their own.
+ * Services the owner's menu also links to. They are not in CONSUMER, because visitors and people
+ * working from another dashboard open them too: see isOwnerServicePage.
  */
 const FIND_SERVICES: Group = [
   'find',
   [
-    ['clinics', 'dash-consumer:links.clinics', Stethoscope, true],
-    ['services', 'dash-consumer:links.services', LayoutGrid, true],
-    ['shop', 'dash-consumer:links.shop', ShoppingBag, true],
-    ['adoption', 'dash-consumer:links.adopt', PawPrint, true],
+    ['clinics', 'dash-consumer:links.clinics', Stethoscope],
+    ['shop', 'dash-consumer:links.shop', ShoppingBag],
+    ['adoption', 'dash-consumer:links.adopt', PawPrint],
     ['map?service=shelter', 'dash-consumer:links.shelters', HousePlus, true],
     ['rescue/report', 'dash-consumer:links.rescue', Megaphone, true],
   ],
@@ -216,6 +214,14 @@ const CONSUMER_PAGES = new Set(
 
 export function isConsumerPage(path: string): boolean {
   return CONSUMER_PAGES.has(path.replace(/\/$/, ''));
+}
+
+/** The services and the pages below them, which keep the menu of a pet owner. */
+const OWNER_SERVICES =
+  /^\/(clinics|services|shop|adoption|map|book|pet-taxi|sitting|training|rescue\/(report|lost-found))(\/|$)/;
+
+export function isOwnerServicePage(path: string): boolean {
+  return OWNER_SERVICES.test(path);
 }
 
 /** Pages that belong to a dashboard for everyone, even while the roles are still loading. */

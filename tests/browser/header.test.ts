@@ -5,7 +5,7 @@ import { after, before, describe, test } from 'node:test';
 import { chromium, type Browser, type Page } from 'playwright-core';
 import { BASE_URL, fillLogin, openPage, type Person } from './app.ts';
 
-const SERVICES = ['clinics', 'services', 'shop', 'adoption', 'map?service=shelter', 'rescue/report'];
+const SERVICES = ['clinics', 'shop', 'adoption', 'map?service=shelter', 'rescue/report'];
 
 async function openDashboard(
   browser: Browser,
@@ -64,13 +64,56 @@ describe('Header', { concurrency: 3 }, () => {
     });
   }
 
-  test('the owner opens every service from the sidebar', async () => {
+  test('the owner goes from service to service in the sidebar', async () => {
     const page = await openDashboard(browser, 'bn', 'dashboard/consumer', {}, 1280);
     for (const path of [...SERVICES, 'online-consult']) {
       await page.locator(`nav a[href="/bn/${path}"]`).click();
       await page.waitForURL(`${BASE_URL}/bn/${path}`);
-      await page.goto('/bn/dashboard/consumer');
+      await page.locator(`nav a[aria-current=page][href="/bn/${path}"]`).waitFor();
+      await page.locator('h1').first().waitFor();
+      assert.deepEqual(await visibleLinks(page), [], path);
+      assert.equal(await page.locator('nav a[aria-current=page]').count(), 1, path);
+      assert.equal(await page.locator('main').count(), 1, path);
+      assert.equal(await overflow(page), false, path);
     }
+  });
+
+  test('the pages below a service keep the sidebar too', async () => {
+    const page = await openDashboard(browser, 'en', 'dashboard/consumer', {}, 1280);
+    for (const [path, item] of [
+      ['adoption/create', 'adoption'],
+      ['clinics/suggest', 'clinics'],
+    ]) {
+      await page.goto(`/en/${path}`);
+      await page.locator(`nav a[aria-current=page][href="/en/${item}"]`).waitFor();
+      assert.deepEqual(await visibleLinks(page), [], path);
+    }
+  });
+
+  test('the list of services is not in the sidebar, but its pages keep it', async () => {
+    const page = await openDashboard(browser, 'en', 'dashboard/consumer', {}, 1280);
+    await page.goto('/en/services/boarding');
+    await page.locator('nav a[href="/en/clinics"]').waitFor();
+    assert.equal(await page.locator('nav a[href="/en/services"]').count(), 0);
+  });
+
+  test('a doctor sees the services without the owner menu until they open that dashboard', async () => {
+    const doctor: Person = { roles: [['vet', 'verified']] };
+    const page = await openDashboard(browser, 'en', 'dashboard/doctor', doctor, 1280);
+    await page.goto('/en/clinics');
+    await page.locator('header nav a:visible').first().waitFor();
+    assert.equal(await page.locator('nav a[href="/en/vaccination"]').count(), 0);
+
+    await page.goto('/en/dashboard/consumer');
+    await page.locator('nav a[href="/en/clinics"]').click();
+    await page.locator('nav a[aria-current=page][href="/en/clinics"]').waitFor();
+    assert.deepEqual(await visibleLinks(page), []);
+  });
+
+  test('a visitor sees the shop without the owner menu', async () => {
+    const page = await openPage(browser, '/en/shop', {}, 1280);
+    await page.locator('header nav a:visible').first().waitFor();
+    assert.equal(await page.locator('nav a[href="/en/vaccination"]').count(), 0);
   });
 
   test('only the page itself is marked in the sidebar', async () => {

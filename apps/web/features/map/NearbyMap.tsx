@@ -183,7 +183,7 @@ export function NearbyMap() {
           });
 
   return (
-    <main className="flex h-[calc(100dvh-10.5rem)] min-h-[520px] flex-col md:h-[calc(100dvh-6.5rem)]">
+    <main className="flex h-[calc(100dvh-10.5rem-var(--frame-height,0rem))] min-h-[520px] flex-col md:h-[calc(100dvh-6.5rem-var(--frame-height,0rem))]">
       {emergency ? (
         <div className="flex items-center gap-3 bg-emergency-600 px-4 py-2 text-white">
           <Siren className="h-7 w-7 shrink-0" aria-hidden="true" />
@@ -204,8 +204,8 @@ export function NearbyMap() {
         <h1 className="sr-only">{t('map:pageTitle')}</h1>
       )}
 
-      <div className="space-y-2 border-b border-stroke-subtle bg-app-card px-3 py-2 md:flex md:items-center md:gap-3 md:space-y-0 md:px-4">
-        <div className="flex items-center gap-2 md:w-[40%] md:shrink-0">
+      <div className="space-y-2 border-b border-stroke-subtle bg-app-card px-3 py-2 xl:flex xl:items-center xl:gap-3 xl:space-y-0 xl:px-4">
+        <div className="flex items-center gap-2 xl:w-[40%] xl:shrink-0">
           <div className="relative min-w-0 flex-1">
             <SearchBar
               value={text}
@@ -284,7 +284,7 @@ export function NearbyMap() {
           <div
             role="group"
             aria-label={t('map:layers.label')}
-            className="-mx-3 flex gap-2 overflow-x-auto px-3 [scrollbar-width:none] md:mx-0 md:px-1"
+            className="-mx-3 flex gap-2 overflow-x-auto px-3 [scrollbar-width:none] xl:mx-0 xl:px-1"
           >
             {MAP_LAYERS.map((id) => {
               const Icon = LAYER_ICONS[id];

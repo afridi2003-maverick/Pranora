@@ -4,7 +4,7 @@ export {
   type DashboardNavItem,
   type DashboardShellProps,
 } from './DashboardShell';
-export { ConsumerFrame } from './ConsumerFrame';
+export { ConsumerFrame, useIsOwnerFrame } from './ConsumerFrame';
 export { FilterTabs } from './FilterTabs';
 export { isConsumerPage, isDashboardPage, useAdminMenu, workRolesForPage } from './menus';
 export { PageHeading } from './PageHeading';
