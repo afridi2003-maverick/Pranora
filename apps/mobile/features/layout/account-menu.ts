@@ -111,6 +111,16 @@ export function accountMenu({
   }
   if (has('vendor')) {
     add('vendor', [
+      {
+        route: '/dashboard/vendor/orders',
+        icon: 'clipboard',
+        label: 'dash-work:vendor.links.orders',
+      },
+      {
+        route: '/dashboard/vendor/products',
+        icon: 'package',
+        label: 'dash-work:vendor.links.products',
+      },
       // Already listed for a person who also has a clinic
       ...(has('doctor', 'provider') ? [] : [PAYOUTS]),
       { route: '/shop', icon: 'shop', label: 'dash-work:vendor.links.shop' },

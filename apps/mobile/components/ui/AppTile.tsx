@@ -57,7 +57,7 @@ function AppTile({
         alignItems: 'center',
         justifyContent: 'center',
         gap: 8,
-        paddingHorizontal: 6,
+        paddingHorizontal: 3,
         paddingVertical: 12,
         borderRadius: radius.card,
         borderWidth: 1,
@@ -80,7 +80,12 @@ function AppTile({
         <AppIcon name={icon} size={24} color={look.fg} />
       </View>
       <Text
-        style={[typography.caption, { color: colors.text, fontWeight: '600', textAlign: 'center' }]}
+        style={[
+          typography.caption,
+          { color: colors.text, fontWeight: '600', textAlign: 'center' },
+          // A long word such as "Announcements" would break in the middle on a small phone
+          title.split(' ').some((word) => word.length > 12) && { fontSize: 12 },
+        ]}
       >
         {title}
       </Text>

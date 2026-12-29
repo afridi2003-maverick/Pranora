@@ -10,6 +10,8 @@ export const SCREEN_TITLES: Record<string, { bn: string; en: string }> = {
   'admin/refunds': { bn: 'রিফান্ড তালিকা', en: 'Refund Queue' },
   'admin/rescue-queue': { bn: 'উদ্ধার তালিকা', en: 'Rescue Queue' },
   'admin/verifications': { bn: 'যাচাইকরণ', en: 'Verifications' },
+  'dashboard/vendor/orders': { bn: 'শপের অর্ডার', en: 'Shop Orders' },
+  'dashboard/vendor/products': { bn: 'পণ্য', en: 'Products' },
   'account': { bn: 'আমার অ্যাকাউন্ট', en: 'My Account' },
   'adoption/index': { bn: 'দত্তক পোর্টাল', en: 'Adoption Portal' },
   'adoption/applications': { bn: 'দত্তকের আবেদন', en: 'Adoption Applications' },
