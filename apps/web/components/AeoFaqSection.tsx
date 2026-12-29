@@ -27,8 +27,8 @@ export function AeoFaqSection() {
       href: `/${locale}/vaccination`,
     },
     {
-      titleBn: 'পেট শপ ও খাদ্য ডেলিভারি',
-      titleEn: 'Pet Food & Supplies',
+      titleBn: 'প্রাণোরা শপ ও খাদ্য ডেলিভারি',
+      titleEn: 'Pranora Shop & Pet Food',
       summaryBn: 'ক্যাট/ডগ ফুড, লিটার ও আনুষঙ্গিক — bKash, Nagad ও ক্যাশ অন ডেলিভারিতে অর্ডার।',
       summaryEn: 'Authentic cat/dog food, litter & gear with SSLCommerz (bKash/Nagad) and COD.',
       href: `/${locale}/shop`,

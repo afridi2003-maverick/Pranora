@@ -965,8 +965,8 @@ export function generateAssistantReply(
   // Default friendly advice
   const fallback =
     locale === 'bn'
-      ? `${petPrefix}আপনার প্রশ্নের জন্য ধন্যবাদ! এই প্রশ্নের সঠিক উত্তর আমার জানা নেই। ভেট বুকিং, পেট শপ, দত্তক, উদ্ধার বা প্রাণীর যত্ন নিয়ে প্রশ্ন করলে সাহায্য করতে পারব। প্রাণী অসুস্থ মনে হলে সরাসরি একজন ভেটের সঙ্গে কথা বলুন।${allergyNotice}${disclaimerBn}`
-      : `${petPrefix}Thank you for your question! I do not have a reliable answer to that. I can help with booking a vet, the pet shop, adoption, rescue and caring for your pet. If your pet seems unwell, please talk to a vet directly.${allergyNotice}${disclaimerEn}`;
+      ? `${petPrefix}আপনার প্রশ্নের জন্য ধন্যবাদ! এই প্রশ্নের সঠিক উত্তর আমার জানা নেই। ভেট বুকিং, প্রাণোরা শপ, দত্তক, উদ্ধার বা প্রাণীর যত্ন নিয়ে প্রশ্ন করলে সাহায্য করতে পারব। প্রাণী অসুস্থ মনে হলে সরাসরি একজন ভেটের সঙ্গে কথা বলুন।${allergyNotice}${disclaimerBn}`
+      : `${petPrefix}Thank you for your question! I do not have a reliable answer to that. I can help with booking a vet, Pranora Shop, adoption, rescue and caring for your pet. If your pet seems unwell, please talk to a vet directly.${allergyNotice}${disclaimerEn}`;
 
   return {
     content: fallback,

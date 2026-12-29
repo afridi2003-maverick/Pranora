@@ -244,7 +244,7 @@ describe('Login', { concurrency: 4 }, () => {
     await header.getByRole('link', { name: 'Sign In' }).waitFor();
     await header.getByRole('link', { name: 'Sign Up' }).waitFor();
     assert.equal(await header.getByRole('link', { name: 'Get the app' }).count(), 0);
-    for (const link of [header.getByRole('link', { name: 'Pet Shop' }), page.getByRole('link', { name: 'Order now' })]) {
+    for (const link of [header.getByRole('link', { name: 'Pranora Shop' }), page.getByRole('link', { name: 'Order now' })]) {
       await link.click();
       await page.waitForURL(`${BASE_URL}/en/shop`);
       await page.goto('/en');

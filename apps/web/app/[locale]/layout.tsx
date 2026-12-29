@@ -19,8 +19,8 @@ export async function generateMetadata({
   return buildPageMetadata({
     locale: activeLocale,
     path: '/',
-    titleBn: 'প্রাণোরা — খামারি, ভেটেরিনারি চিকিৎসা, পোষা প্রাণীর যত্ন ও পেট শপ',
-    titleEn: 'Pranora — Khamari Livestock, Veterinary Care, Pet Care & Pet Shop Bangladesh',
+    titleBn: 'প্রাণোরা — খামারি, ভেটেরিনারি চিকিৎসা, পোষা প্রাণীর যত্ন ও প্রাণোরা শপ',
+    titleEn: 'Pranora — Khamari Livestock, Veterinary Care, Pet Care & Pranora Shop Bangladesh',
     descriptionBn:
       'বাংলাদেশে খামারি (ডেইরি, পোল্ট্রি, গবাদি পশু), যাচাইকৃত পশু চিকিৎসক, ২৪/৭ জরুরি ভেট, অনলাইন পরামর্শ, টিকা, গ্রুমিং, পেট ফুড ও পেট শপের বিশ্বস্ত প্ল্যাটফর্ম।',
     descriptionEn:

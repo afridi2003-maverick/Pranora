@@ -15,7 +15,7 @@
     "onlineConsult": "Online consultation",
     "clinics": "Clinics",
     "services": "Services",
-    "shop": "Shop",
+    "shop": "Pranora Shop",
     "adopt": "Adoption",
     "shelters": "Shelters",
     "rescue": "Rescue"
@@ -40,7 +40,7 @@
     "title": "Quick actions",
     "vet": "Book a vet",
     "rescue": "Report a rescue",
-    "shop": "Pet shop",
+    "shop": "Pranora Shop",
     "assistant": "AI assistant",
     "emergency": "Emergency"
   },

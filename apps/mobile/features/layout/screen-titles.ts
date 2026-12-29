@@ -73,7 +73,7 @@ export const SCREEN_TITLES: Record<string, { bn: string; en: string }> = {
   'shelter/dashboard': { bn: 'শেল্টার ড্যাশবোর্ড', en: 'Shelter Dashboard' },
   'shelter/onboarding': { bn: 'শেল্টার নিবন্ধন', en: 'Shelter Registration' },
   'shelter/rescue-queue': { bn: 'উদ্ধার তালিকা', en: 'Rescue Queue' },
-  'shop/index': { bn: 'পেট শপ', en: 'Pet Shop' },
+  'shop/index': { bn: 'প্রাণোরা শপ', en: 'Pranora Shop' },
   'shop/orders': { bn: 'আমার অর্ডার', en: 'My Orders' },
   'sitting/index': { bn: 'সিটিং ও ওয়াকিং', en: 'Sitting & Walking' },
   'terms': { bn: 'ব্যবহারের শর্তাবলী', en: 'Terms of Service' },

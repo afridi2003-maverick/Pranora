@@ -13,6 +13,7 @@ const PUBLIC_PATHS = [
   '/privacy',
   '/terms',
   '/shop',
+  '/get-app',
   // The payment page sends a buyer without an account back here
   '/checkout/callback',
 ];

@@ -29,7 +29,7 @@ export function Footer() {
         { href: `/${locale}/clinics`, labelBn: 'ভেট ক্লিনিক', labelEn: 'Vet Clinics' },
         { href: `/${locale}/assistant`, labelBn: 'AI ভেট সহায়ক', labelEn: 'AI Vet Assistant' },
         { href: `/${locale}/vaccination`, labelBn: 'টিকা ও চিকিৎসা', labelEn: 'Vaccines & Health' },
-        { href: `/${locale}/shop`, labelBn: 'পেট শপ', labelEn: 'Pet Shop' },
+        { href: `/${locale}/shop`, labelBn: 'প্রাণোরা শপ', labelEn: 'Pranora Shop' },
       ],
     },
     {
@@ -39,7 +39,7 @@ export function Footer() {
         { href: `/${locale}/tips`, labelBn: 'যত্ন ও পরামর্শ', labelEn: 'Care Tips' },
         { href: `/${locale}/emergency`, labelBn: 'জরুরি সেবা', labelEn: 'Emergency SOS' },
         { href: `/${locale}/notifications`, labelBn: 'নোটিফিকেশন', labelEn: 'Notifications' },
-        { href: `/${locale}#get-app`, labelBn: 'মোবাইল অ্যাপ', labelEn: 'Mobile App' },
+        { href: `/${locale}/get-app`, labelBn: 'মোবাইল অ্যাপ', labelEn: 'Mobile App' },
       ],
     },
   ];
