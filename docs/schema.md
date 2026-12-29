@@ -1038,11 +1038,11 @@ Pass a different `p_types` array to reuse it for groomers, pet shops, boarding a
 | `my_rescue_offer_previews()` | What a rescuer may know before accepting: animal, urgency, photos and a ~1 km area; no phone, reporter or exact place |
 | `close_rescue_case(case_id, outcome, note)` | Requires an outcome; optionally creates/links the animal's `pets` profile (custodian = rescuer or shelter) |
 | `my_report_status(report_id)` | Reporter-only; returns just the simplified status (জমা · দেখা হচ্ছে · উদ্ধার চলছে · শেষ), no notes or other people's data |
-| `create_guest_order_with_email(...)` | Service key only, through `POST /api/shop/guest-order` with an email address: an order without an account. At most 10 of one product and 5 orders waiting per mobile number. Calls `create_guest_shop_order`, which nobody else may run |
+| `create_guest_order_with_email(...)` | Not used now: ordering needs an account, and `POST /api/shop/guest-order` refuses. Service key only, with an email address: an order without an account. At most 10 of one product and 5 orders waiting per mobile number. Calls `create_guest_shop_order`, which nobody else may run |
 | `init_order_advance_payment(order_id, method)`, `init_guest_order_advance_payment(order_id, client_ref, method)` | Starts the payment of a shop order's advance, for its owner or (service key only) for a guest. `verify_and_complete_payment` then records it and the order waits for an admin; the rest is cash |
-| `approve_shop_order(order_id)` | Admin only: a paid order goes from placed to confirmed. A shop cannot confirm its own orders. `trg_notify_order_progress` tells the admins when an order is ready, and the buyer and the shop when it is approved |
+| `approve_shop_order(order_id)` | The active owner of the shop only: a paid order goes from placed to confirmed. A shop cannot write that status itself, and an admin cannot approve. `trg_notify_order_progress` tells the shop when an order is ready, and the buyer when it is approved |
 | `cancel_unpaid_shop_orders()` | pg_cron, every 10 minutes: cancels orders whose advance did not arrive within an hour and returns the stock |
-| `release_cash_orders()` | pg_cron, every minute: a signed-in buyer's cash order whose advance payment was never started after two minutes loses its advance, so an admin is told and can approve it |
+| `release_cash_orders()` | pg_cron, every minute: a signed-in buyer's cash order whose advance payment was never started after two minutes loses its advance, so the shop is told and can approve it |
 | `get_shop_overview(provider_id)` | New orders, products low on stock and this month's earnings for the shop's dashboard; runs as the caller |
 | `merge_animal_reports(duplicate_id, original_id)` | RSC-8 (P1) |
 | `nearby_rescuers(lat, lng, radius_m)` | RSC-9 (P1): available verified rescuers whose area covers the point; returns ids and distance only |
