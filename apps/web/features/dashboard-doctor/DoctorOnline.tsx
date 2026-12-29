@@ -5,6 +5,7 @@ import { useLocale } from '@pranora/i18n';
 import { EmptyState, FilterTabs } from '../../components/dashboard';
 import { DoctorPage } from './DoctorPage';
 import { OnlineConsultList } from './OnlineConsultList';
+import { OnlineOffNotice } from './OnlineOffNotice';
 import { VisitList } from './VisitList';
 
 /** Video visits, and consultations booked online with this vet. */
@@ -39,7 +40,10 @@ export function DoctorOnline() {
               emptyText={t('dash-work:doctor.empty.online')}
             />
           ) : context.workplace.vetId ? (
-            <OnlineConsultList vetId={context.workplace.vetId} />
+            <>
+              <OnlineOffNotice />
+              <OnlineConsultList vetId={context.workplace.vetId} />
+            </>
           ) : (
             <EmptyState title={t('dash-work:doctor.onlinePage.noConsults')} />
           )}
