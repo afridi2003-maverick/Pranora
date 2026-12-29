@@ -396,6 +396,7 @@ function overview(state: DemoState) {
 /** What the admin pages send. Each address uses only some of it. */
 interface DemoBody extends Partial<DemoUser> {
   user_id?: string;
+  fullName?: string;
   role?: string;
   action?: string;
   type?: string;
@@ -404,6 +405,19 @@ interface DemoBody extends Partial<DemoUser> {
 }
 
 function changeAdmin(state: DemoState, body: DemoBody) {
+  if (body.action === 'create') {
+    state.users.push({
+      id: crypto.randomUUID(),
+      full_name: body.fullName ?? '',
+      email: body.email ?? '',
+      phone: '',
+      locale: 'bn',
+      account_status: 'active',
+      created_at: new Date().toISOString(),
+      roles: [{ role: body.role!, status: 'verified' }],
+    });
+    return;
+  }
   const user = state.users.find((entry) => entry.id === body.user_id);
   if (!user) return;
   if (body.action === 'grant') user.roles.push({ role: body.role!, status: 'verified' });

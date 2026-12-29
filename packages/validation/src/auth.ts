@@ -33,6 +33,15 @@ export const signUpSchema = z
     path: ['confirmPassword'],
   });
 
+/** An account a super admin makes for someone else, who then logs in with this email and password. */
+export const createAdminSchema = z.object({
+  fullName: z.string().trim().max(100).default(''),
+  email: emailSchema.transform((val) => val.toLowerCase()),
+  password: passwordSchema,
+  role: z.enum(['admin', 'superadmin']),
+  reason: z.string().trim().min(10).max(500),
+});
+
 const bdPhoneInputSchema = z.string().trim().transform(normalizeBdPhoneInput).pipe(phoneSchema);
 
 /** Login needs the phone and password chosen at sign up; there is no other way in. */

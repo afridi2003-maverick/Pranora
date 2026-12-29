@@ -2,12 +2,14 @@
 
 import React, { useState } from 'react';
 import { formatDate, useLocale } from '@pranora/i18n';
-import { Button, Input } from '@pranora/ui';
+import { Button, Input, Select } from '@pranora/ui';
+import { emailSchema, passwordSchema } from '@pranora/validation';
 import { DashboardSection, EmptyState, PageHeading, ReasonDialog } from '@/components/dashboard';
 import { LoadGate } from '@/components/LoadGate';
 import { useToast } from '@/components/ToastProvider';
 import { useAdminApi } from '@/hooks/useAdminApi';
 import { useSession } from '@/hooks/useSession';
+import { PasswordField } from '@/features/auth/PasswordField';
 import { ADMIN_ROLES, isAdminRole, type AdminRole } from '@/lib/adminRoles';
 
 interface AdminAccount {
@@ -44,6 +46,10 @@ const KNOWN_REFUSALS = [
   'user_not_found',
   'role_not_found',
   'account_not_active',
+  'email_invalid',
+  'email_taken',
+  'password_weak',
+  'too_many',
 ];
 
 export default function AdminManagementPage() {
@@ -150,6 +156,8 @@ export default function AdminManagementPage() {
         </DashboardSection>
       </LoadGate>
 
+      <NewAdmin onCreated={state.reload} />
+
       <AddAdmin
         onChoose={(person, role) =>
           setChange({ action: 'grant', userId: person.id, name: nameOf(person), role })
@@ -171,6 +179,131 @@ export default function AdminManagementPage() {
         />
       )}
     </>
+  );
+}
+
+interface NewAccount {
+  fullName: string;
+  email: string;
+  password: string;
+  role: AdminRole;
+}
+
+const EMPTY_ACCOUNT: NewAccount = { fullName: '', email: '', password: '', role: 'admin' };
+
+/** Makes an account for someone who never signed up. */
+function NewAdmin({ onCreated }: { onCreated: () => void }) {
+  const { t } = useLocale();
+  const { authFetch } = useSession();
+  const { showToast } = useToast();
+  const [account, setAccount] = useState(EMPTY_ACCOUNT);
+  const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
+  const [isConfirming, setIsConfirming] = useState(false);
+  const text = (key: string, params?: Record<string, string>) =>
+    t(`dash-admin:super.admins.${key}`, params);
+
+  const change = (values: Partial<NewAccount>) => {
+    setAccount((current) => ({ ...current, ...values }));
+    setErrors({});
+  };
+
+  const submit = (event: React.FormEvent) => {
+    event.preventDefault();
+    const found = {
+      email: emailSchema.safeParse(account.email).success
+        ? undefined
+        : t('dash-admin:refused.email_invalid'),
+      password: passwordSchema.safeParse(account.password).success
+        ? undefined
+        : t('dash-admin:refused.password_weak'),
+    };
+    setErrors(found);
+    if (found.email) document.getElementById('new-admin-email')?.focus();
+    else if (found.password) document.getElementById('new-admin-password')?.focus();
+    else setIsConfirming(true);
+  };
+
+  const create = async (reason: string): Promise<string | null> => {
+    try {
+      const res = await authFetch('/api/superadmin/admins', {
+        method: 'POST',
+        body: JSON.stringify({ action: 'create', ...account, reason }),
+      });
+      if (!res.ok) {
+        const { code } = await res.json().catch(() => ({ code: undefined }));
+        return KNOWN_REFUSALS.includes(code)
+          ? t(`dash-admin:refused.${code}`)
+          : t('common:load.actionFailed');
+      }
+    } catch {
+      return t('common:load.actionFailed');
+    }
+    setIsConfirming(false);
+    setAccount(EMPTY_ACCOUNT);
+    showToast({ type: 'success', message: text('created') });
+    onCreated();
+    return null;
+  };
+
+  return (
+    <DashboardSection title={text('create')}>
+      <p className="text-base text-content-secondary">{text('createHelp')}</p>
+      <form onSubmit={submit} noValidate className="grid max-w-3xl gap-4 sm:grid-cols-2">
+        <Input
+          id="new-admin-email"
+          type="email"
+          label={text('emailLabel')}
+          value={account.email}
+          onChange={(event: React.ChangeEvent<HTMLInputElement>) =>
+            change({ email: event.target.value })
+          }
+          error={errors.email}
+          required
+          autoComplete="off"
+        />
+        <PasswordField
+          id="new-admin-password"
+          label={text('passwordLabel')}
+          placeholder={t('auth:signup.passwordPlaceholder')}
+          autoComplete="new-password"
+          value={account.password}
+          onChange={(password) => change({ password })}
+          error={errors.password}
+        />
+        <Input
+          label={text('nameLabel')}
+          value={account.fullName}
+          onChange={(event: React.ChangeEvent<HTMLInputElement>) =>
+            change({ fullName: event.target.value })
+          }
+          maxLength={100}
+          autoComplete="off"
+        />
+        <Select
+          label={text('roleLabel')}
+          value={account.role}
+          onChange={(event: React.ChangeEvent<HTMLSelectElement>) =>
+            change({ role: event.target.value as AdminRole })
+          }
+          options={ADMIN_ROLES.map((role) => ({ value: role, label: t(`admin:users.role.${role}`) }))}
+        />
+        <div className="sm:col-span-2">
+          <Button type="submit">{text('createButton')}</Button>
+        </div>
+      </form>
+      {isConfirming && (
+        <ReasonDialog
+          title={text('confirm.createTitle')}
+          text={text('confirm.grantText', {
+            name: account.fullName.trim() || account.email.trim(),
+            role: t(`admin:users.role.${account.role}`),
+          })}
+          confirmLabel={text('createButton')}
+          onConfirm={create}
+          onClose={() => setIsConfirming(false)}
+        />
+      )}
+    </DashboardSection>
   );
 }
 

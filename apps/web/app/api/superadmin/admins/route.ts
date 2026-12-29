@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { createAdminSchema } from '@pranora/validation';
 import {
   adminChangeError,
   badRequest,
@@ -6,8 +7,10 @@ import {
   readJsonObject,
   requireSuperAdmin,
   serverError,
+  type AdminAuthContext,
 } from '../../../../lib/adminAuth';
 import { ADMIN_ROLES, isAdminRole } from '../../../../lib/adminRoles';
+import { takeRequestSlot } from '../../../../lib/rateLimit';
 
 export async function GET(req: NextRequest) {
   const ctx = await requireSuperAdmin(req);
@@ -55,13 +58,77 @@ export async function GET(req: NextRequest) {
   return NextResponse.json({ admins: [...admins.values()] });
 }
 
-/** Adds, removes, suspends or restores an admin. The database decides whether it is allowed. */
+const refuse = (code: string, status: number) =>
+  NextResponse.json({ error: code, code }, { status });
+
+/** Makes a new account with an email and password and gives it the admin role. Sends no email. */
+async function createAdmin(ctx: AdminAuthContext, body: Record<string, unknown>) {
+  const parsed = createAdminSchema.safeParse(body);
+  if (!parsed.success) {
+    const field = parsed.error.issues[0]?.path[0];
+    if (field === 'email') return refuse('email_invalid', 400);
+    if (field === 'password') return refuse('password_weak', 400);
+    if (field === 'reason') return refuse('reason_required', 400);
+    return badRequest('Invalid admin details.');
+  }
+  const { fullName, email, password, role, reason } = parsed.data;
+  if ((await takeRequestSlot('create-admin', ctx.adminUser.id, 20, 3600)) > 0) {
+    return refuse('too_many', 429);
+  }
+
+  // An existing account keeps its own password. It gets the role through the search instead.
+  const { data: taken, error: takenError } = await ctx.supabaseAdmin.rpc('check_signup_duplicates', {
+    p_phone: null,
+    p_email: email,
+  });
+  if (takenError) return serverError('check admin email', takenError);
+  if (taken?.email_exists) return refuse('email_taken', 409);
+
+  const { data, error } = await ctx.supabaseAdmin.auth.admin.createUser({
+    email,
+    password,
+    email_confirm: true,
+    user_metadata: fullName ? { full_name: fullName } : {},
+  });
+  if (error) {
+    if (error.code === 'email_exists') return refuse('email_taken', 409);
+    if (error.code === 'weak_password') return refuse('password_weak', 400);
+    return serverError('create admin account', error);
+  }
+
+  const userId = data.user.id;
+  const { error: roleError } = await ctx.asUser.rpc('change_admin_role', {
+    p_user_id: userId,
+    p_role: role,
+    p_action: 'grant',
+    p_reason: reason,
+  });
+  if (roleError) {
+    // Without the role the account made above is of no use and would block the email
+    const { error: undoError } = await ctx.supabaseAdmin.auth.admin.deleteUser(userId);
+    if (undoError) console.error('[admin] unused admin account left behind', userId, undoError.message);
+    return adminChangeError('grant new admin role', roleError);
+  }
+
+  // Every new account starts as a pet owner. This one was made only to be an admin.
+  const { error: ownerError } = await ctx.supabaseAdmin
+    .from('user_roles')
+    .delete()
+    .eq('user_id', userId)
+    .eq('role', 'owner');
+  if (ownerError) console.error('[admin] owner role stayed on new admin', userId, ownerError.message);
+
+  return NextResponse.json({ success: true }, { status: 201 });
+}
+
+/** Creates, adds, removes, suspends or restores an admin. The database decides whether it is allowed. */
 export async function POST(req: NextRequest) {
   const ctx = await requireSuperAdmin(req);
   if (ctx instanceof NextResponse) return ctx;
 
   const body = await readJsonObject(req);
   if (!body) return badRequest('Invalid JSON body.');
+  if (body.action === 'create') return createAdmin(ctx, body);
   const { user_id: userId, action, role, reason } = body;
   if (!isUuid(userId)) return badRequest('Invalid user ID.');
   if (typeof reason !== 'string') {
