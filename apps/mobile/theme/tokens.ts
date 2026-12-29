@@ -10,20 +10,43 @@ export const spacing = {
 export const radius = {
   sm: 8,
   md: 12,
-  card: 16,
+  card: 18,
   sheet: 24,
   pill: 999,
 } as const;
 
+/** Line heights leave room for the marks above and below Bangla letters. */
 export const typography = {
-  hero: { fontSize: 28, fontWeight: '700' as const, lineHeight: 36 },
-  h1: { fontSize: 24, fontWeight: '700' as const, lineHeight: 32 },
-  h2: { fontSize: 20, fontWeight: '700' as const, lineHeight: 28 },
-  h3: { fontSize: 16, fontWeight: '600' as const, lineHeight: 22 },
-  body: { fontSize: 14, fontWeight: '400' as const, lineHeight: 21 },
-  caption: { fontSize: 12, fontWeight: '500' as const, lineHeight: 17 },
-  label: { fontSize: 11, fontWeight: '700' as const, lineHeight: 15 },
+  hero: { fontSize: 28, fontWeight: '700' as const, lineHeight: 42 },
+  h1: { fontSize: 24, fontWeight: '700' as const, lineHeight: 36 },
+  h2: { fontSize: 20, fontWeight: '700' as const, lineHeight: 30 },
+  h3: { fontSize: 17, fontWeight: '700' as const, lineHeight: 26 },
+  body: { fontSize: 15, fontWeight: '400' as const, lineHeight: 23 },
+  caption: { fontSize: 13, fontWeight: '500' as const, lineHeight: 19 },
+  label: { fontSize: 12, fontWeight: '700' as const, lineHeight: 18 },
 } as const;
+
+/** The colour of a group of options. Always shown with an icon and a name, never alone. */
+export type Tone = 'green' | 'blue' | 'violet' | 'amber' | 'rose' | 'red';
+export type Tones = Record<Tone, { bg: string; fg: string }>;
+
+export const lightTones: Tones = {
+  green: { bg: '#E4EFE6', fg: '#2F6B45' },
+  blue: { bg: '#E1EEF8', fg: '#1F6394' },
+  violet: { bg: '#ECE8F8', fg: '#5E4B9C' },
+  amber: { bg: '#FBEFD6', fg: '#8A5300' },
+  rose: { bg: '#FBE6EA', fg: '#A63D57' },
+  red: { bg: '#FBE4E2', fg: '#B52F27' },
+};
+
+export const darkTones: Tones = {
+  green: { bg: '#26382A', fg: '#8CC796' },
+  blue: { bg: '#1D3242', fg: '#8CC4EC' },
+  violet: { bg: '#2E2944', fg: '#BBAAF0' },
+  amber: { bg: '#3C301A', fg: '#EDBB62' },
+  rose: { bg: '#40262D', fg: '#F2A0B3' },
+  red: { bg: '#42231F', fg: '#FF9C95' },
+};
 
 export interface ThemeColors {
   bg: string;
@@ -47,6 +70,11 @@ export interface ThemeColors {
   headerBg: string;
   headerText: string;
   overlay: string;
+  /** Behind the header, over the page. */
+  glass: string;
+  dangerText: string;
+  noticeText: string;
+  noticeSoft: string;
 }
 
 export const lightColors: ThemeColors = {
@@ -71,6 +99,10 @@ export const lightColors: ThemeColors = {
   headerBg: '#2F6B45',
   headerText: '#FFFFFF',
   overlay: 'rgba(16, 20, 15, 0.45)',
+  glass: 'rgba(246, 247, 242, 0.96)',
+  dangerText: '#B52F27',
+  noticeText: '#78350F',
+  noticeSoft: '#FFFBEB',
 };
 
 export const darkColors: ThemeColors = {
@@ -95,4 +127,8 @@ export const darkColors: ThemeColors = {
   headerBg: '#141913',
   headerText: '#FFFFFF',
   overlay: 'rgba(0, 0, 0, 0.65)',
+  glass: 'rgba(16, 20, 15, 0.94)',
+  dangerText: '#FF8B84',
+  noticeText: '#FDE68A',
+  noticeSoft: 'rgba(120, 53, 15, 0.35)',
 };

@@ -26,6 +26,7 @@ import {
   nextOrderStatus,
   productSearchFilter,
 } from '../../packages/api/src/shop/vendorRules.ts';
+import { nextJobSteps } from '../../packages/api/src/services/jobs.ts';
 import { ProductInputSchema } from '../../packages/validation/src/shop.ts';
 
 test('Roles chosen at sign up: several are kept, and unknown ones cannot be asked for', () => {
@@ -269,4 +270,15 @@ test('Rescuer: closed, rejected and merged cases need no more work', () => {
   assert.strictEqual(isOpenCase('closed'), false);
   assert.strictEqual(isOpenCase('rejected'), false);
   assert.strictEqual(isOpenCase('duplicate'), false);
+});
+
+test('Sitter and trainer: a job starts on its day, not before, and an ended one has no next step', () => {
+  const steps = (status: Parameters<typeof nextJobSteps>[0]['status'], startDate = '2026-01-10') =>
+    nextJobSteps({ status, startDate }, '2026-01-10');
+  assert.deepStrictEqual(steps('pending'), ['confirmed', 'cancelled']);
+  assert.deepStrictEqual(steps('confirmed'), ['in_progress', 'cancelled']);
+  assert.deepStrictEqual(steps('confirmed', '2026-01-11'), ['cancelled']);
+  assert.deepStrictEqual(steps('in_progress'), ['completed']);
+  assert.deepStrictEqual(steps('completed'), []);
+  assert.deepStrictEqual(steps('cancelled'), []);
 });

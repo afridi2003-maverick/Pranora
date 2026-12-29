@@ -172,5 +172,45 @@
     },
     "vaccinated": "Must be vaccinated",
     "neutered": "Must be neutered"
+  },
+  "mine": {
+    "title": "My adoption posts",
+    "text": "Edit a post, or take it down when the animal is no longer available.",
+    "empty": "You have not posted an animal yet.",
+    "create": "Post an animal",
+    "locked": "This post can no longer be changed.",
+    "removed": "An admin removed this post.",
+    "edit": "Edit",
+    "withdraw": "Take down",
+    "publish": "Publish",
+    "withdrawTitle": "Take this post down?",
+    "withdrawText": "People will not see it any more. You can publish it again later.",
+    "saved": "The post is saved.",
+    "withdrawn": "The post is taken down.",
+    "published": "The post is published.",
+    "failed": "That did not work. The post may have changed. Please try again.",
+    "titleBn": "Title (Bangla)",
+    "titleEn": "Title (English)",
+    "descriptionBn": "Description (Bangla)",
+    "descriptionEn": "Description (English)",
+    "age": "Age in months",
+    "district": "District",
+    "vaccinated": "Vaccinated",
+    "neutered": "Neutered",
+    "photos": "Photos",
+    "save": "Save",
+    "status": {
+      "draft": "Draft",
+      "available": "Published",
+      "reserved": "Reserved",
+      "adopted": "Adopted",
+      "withdrawn": "Taken down",
+      "removed": "Removed"
+    },
+    "errors": {
+      "title": "Write a title in Bangla or English, up to 100 letters.",
+      "description": "Use at most 2,000 letters.",
+      "age": "Write whole months from 0 to 360."
+    }
   }
 }

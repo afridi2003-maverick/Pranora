@@ -1,264 +1,196 @@
 import React, { useEffect, useState } from 'react';
-import { StyleSheet } from 'react-native';
-import { View, Text, ScrollView, TouchableOpacity, TextInput } from '../theme/primitives';
-import { useLocale } from '@pranora/i18n';
+import { useRouter } from 'expo-router';
 import {
-  listOnlineConsultVets,
+  canCancelConsult,
+  cancelOnlineConsultation,
   createOnlineConsultation,
   getMyOnlineConsultations,
-  createSupabaseClient,
-  resolvePublicSupabaseConfig,
-  type OnlineVetOption,
+  listOnlineConsultVets,
   type OnlineConsultation,
   type OnlineConsultMode,
+  type OnlineVetOption,
 } from '@pranora/api';
+import { dhakaDay, formatCurrency, formatDateTime, toAsciiDigits, useLocale } from '@pranora/i18n';
+import { LoadGate } from '../../components/LoadGate';
+import { useLiveData } from '../../hooks/useLiveData';
+import { useMyPets } from '../../hooks/useMyPets';
+import { AuthField } from '../auth/AuthForm';
+import { Btn, Card, Choices, Dialog, Notice, Page, StatusTag, Txt } from '../payments/kit';
+import { PetPicker } from '../pets/PetPicker';
 
-export function OnlineConsultScreen() {
-  const { locale } = useLocale();
-  const isBangla = locale === 'bn';
-
-  const [vets, setVets] = useState<OnlineVetOption[]>([]);
-  const [selectedVetId, setSelectedVetId] = useState('');
-  const [callMode, setCallMode] = useState<OnlineConsultMode>('video');
-  const [chiefComplaint, setChiefComplaint] = useState('');
-  const [consultations, setConsultations] = useState<OnlineConsultation[]>([]);
-  const [lastBooked, setLastBooked] = useState<OnlineConsultation | null>(null);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
-
-  useEffect(() => {
-    let active = true;
-    const { url, key } = resolvePublicSupabaseConfig();
-    const supabase = createSupabaseClient(url, key);
-    listOnlineConsultVets(supabase)
-      .then((list) => {
-        if (!active) return;
-        setVets(list);
-        if (list[0]) setSelectedVetId(list[0].vetId);
-      })
-      .catch(() => {
-        if (active) setErrorMsg(isBangla ? 'চিকিৎসক তালিকা লোড করা যায়নি।' : 'Could not load vets.');
-      });
-    getMyOnlineConsultations(supabase)
-      .then((list) => {
-        if (active) setConsultations(list);
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
-  }, [isBangla]);
-
-  const selectedVet = vets.find((v) => v.vetId === selectedVetId) ?? vets[0];
-
-  const handleBook = async () => {
-    setErrorMsg(null);
-    if (!selectedVet) return;
-    if (chiefComplaint.trim().length < 5) {
-      setErrorMsg(
-        isBangla
-          ? 'অনুগ্রহ করে পোষ্যের লক্ষণ অন্তত ৫ অক্ষরে লিখুন।'
-          : 'Please describe symptoms (at least 5 characters).'
-      );
-      return;
-    }
-    try {
-      const { url, key } = resolvePublicSupabaseConfig();
-      const supabase = createSupabaseClient(url, key);
-      const created = await createOnlineConsultation(
-        supabase,
-        {
-          vetId: selectedVet.vetId,
-          petId: '550e8400-e29b-41d4-a716-446655440201',
-          callMode,
-          chiefComplaint: chiefComplaint.trim(),
-          scheduledAt: new Date(Date.now() + 1800 * 1000).toISOString(),
-          feeBdt: selectedVet.feeBdt,
-        },
-        {
-          vetName: isBangla ? selectedVet.nameBn : selectedVet.nameEn,
-        }
-      );
-      setLastBooked(created);
-      setConsultations((prev) => [created, ...prev]);
-      setChiefComplaint('');
-    } catch {
-      setErrorMsg(isBangla ? 'বুকিং সম্পন্ন করা যায়নি।' : 'Failed to book consultation.');
-    }
-  };
-
-  return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-      <Text style={styles.title}>
-        {isBangla ? 'অনলাইন ভেট পরামর্শ' : 'Online Vet Consultation'}
-      </Text>
-      <Text style={styles.subtitle}>
-        {isBangla
-          ? 'যাচাইকৃত পশু চিকিৎসকের সাথে অডিও বা ভিডিও পরামর্শ বুক করুন'
-          : 'Book a paid audio or video consultation with a verified vet'}
-      </Text>
-
-      {errorMsg && (
-        <View style={[styles.banner, { backgroundColor: '#fee2e2' }]}>
-          <Text style={[styles.bannerText, { color: '#b91c1c' }]}>{errorMsg}</Text>
-        </View>
-      )}
-
-      {lastBooked && (
-        <View style={styles.banner}>
-          <Text style={styles.bannerText}>
-            {isBangla
-              ? `পরামর্শ নিশ্চিত হয়েছে (${lastBooked.transactionId}) — ৳${lastBooked.feeBdt}`
-              : `Consultation booked (${lastBooked.transactionId}) — ৳${lastBooked.feeBdt}`}
-          </Text>
-        </View>
-      )}
-
-      <Text style={styles.sectionTitle}>
-        {isBangla ? 'পশু চিকিৎসক বেছে নিন' : 'Choose an Online Vet'}
-      </Text>
-
-      {vets.map((vet) => {
-        const selected = vet.vetId === selectedVetId;
-        return (
-          <TouchableOpacity
-            key={vet.vetId}
-            style={[styles.vetCard, selected && styles.vetCardSelected]}
-            onPress={() => setSelectedVetId(vet.vetId)}
-          >
-            <View style={styles.vetRow}>
-              <Text style={styles.vetName}>
-                {isBangla ? vet.nameBn : vet.nameEn}
-              </Text>
-              <Text style={styles.vetFee}>৳{vet.feeBdt}</Text>
-            </View>
-            <Text style={styles.vetSpec}>
-              {isBangla ? vet.specialtyBn : vet.specialtyEn}
-            </Text>
-          </TouchableOpacity>
-        );
-      })}
-
-      <Text style={styles.sectionTitle}>
-        {isBangla ? 'পরামর্শের মাধ্যম' : 'Consultation Mode'}
-      </Text>
-      <View style={styles.modeRow}>
-        {(['video', 'audio'] as const).map((mode) => (
-          <TouchableOpacity
-            key={mode}
-            style={[styles.modeBtn, callMode === mode && styles.modeBtnActive]}
-            onPress={() => setCallMode(mode)}
-          >
-            <Text
-              style={[
-                styles.modeText,
-                callMode === mode && styles.modeTextActive,
-              ]}
-            >
-              {mode === 'video'
-                ? isBangla
-                  ? 'ভিডিও কল'
-                  : 'Video Call'
-                : isBangla
-                  ? 'অডিও কল'
-                  : 'Audio Call'}
-            </Text>
-          </TouchableOpacity>
-        ))}
-      </View>
-
-      <Text style={styles.sectionTitle}>
-        {isBangla ? 'পোষ্যের লক্ষণ' : 'Pet Symptoms'}
-      </Text>
-      <TextInput
-        style={styles.input}
-        multiline
-        numberOfLines={3}
-        value={chiefComplaint}
-        onChangeText={setChiefComplaint}
-        placeholder={
-          isBangla
-            ? 'লক্ষণ ও সাম্প্রতিক পরিবর্তন লিখুন...'
-            : 'Describe symptoms and recent changes...'
-        }
-      />
-
-      <TouchableOpacity style={styles.bookBtn} onPress={handleBook}>
-        <Text style={styles.bookBtnText}>
-          {isBangla
-            ? `পেমেন্ট করে কনফার্ম করুন (৳${selectedVet?.feeBdt ?? 500})`
-            : `Pay & Confirm (৳${selectedVet?.feeBdt ?? 500})`}
-        </Text>
-      </TouchableOpacity>
-
-      <Text style={styles.sectionTitle}>
-        {isBangla ? 'আমার অনলাইন পরামর্শসমূহ' : 'My Online Consultations'}
-      </Text>
-      {consultations.map((c) => (
-        <View key={c.id} style={styles.consultCard}>
-          <Text style={styles.vetName}>{c.vetName}</Text>
-          <Text style={styles.vetSpec}>
-            {c.callMode.toUpperCase()} • ৳{c.feeBdt} • {c.chiefComplaint}
-          </Text>
-        </View>
-      ))}
-    </ScrollView>
-  );
+interface ConsultData {
+  vets: OnlineVetOption[];
+  consults: OnlineConsultation[];
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#f8fafc' },
-  content: { padding: 16, gap: 10 },
-  title: { fontSize: 22, fontWeight: '700', color: '#0f172a' },
-  subtitle: { fontSize: 13, color: '#64748b', marginBottom: 4 },
-  banner: { backgroundColor: '#d1fae5', padding: 12, borderRadius: 10 },
-  bannerText: { color: '#065f46', fontSize: 13, fontWeight: '600' },
-  sectionTitle: { fontSize: 15, fontWeight: '600', color: '#0f172a', marginTop: 6 },
-  vetCard: {
-    backgroundColor: '#ffffff',
-    borderRadius: 12,
-    padding: 14,
-    borderWidth: 1,
-    borderColor: '#e2e8f0',
-  },
-  vetCardSelected: { borderColor: '#2F7B53', backgroundColor: '#ecfdf5' },
-  vetRow: { flexDirection: 'row', justifyContent: 'space-between' },
-  vetName: { fontSize: 15, fontWeight: '600', color: '#0f172a' },
-  vetFee: { fontSize: 15, fontWeight: '700', color: '#2F7B53' },
-  vetSpec: { fontSize: 12, color: '#64748b', marginTop: 3 },
-  modeRow: { flexDirection: 'row', gap: 10 },
-  modeBtn: {
-    flex: 1,
-    paddingVertical: 12,
-    borderRadius: 10,
-    backgroundColor: '#e2e8f0',
-    alignItems: 'center',
-  },
-  modeBtnActive: { backgroundColor: '#2F7B53' },
-  modeText: { fontSize: 14, fontWeight: '600', color: '#334155' },
-  modeTextActive: { color: '#ffffff' },
-  input: {
-    backgroundColor: '#ffffff',
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: '#cbd5e1',
-    padding: 12,
-    minHeight: 80,
-    textAlignVertical: 'top',
-    fontSize: 14,
-  },
-  bookBtn: {
-    backgroundColor: '#2F7B53',
-    paddingVertical: 14,
-    borderRadius: 12,
-    alignItems: 'center',
-    marginTop: 4,
-  },
-  bookBtnText: { color: '#ffffff', fontSize: 15, fontWeight: '600' },
-  consultCard: {
-    backgroundColor: '#ffffff',
-    borderRadius: 12,
-    padding: 14,
-    borderWidth: 1,
-    borderColor: '#e2e8f0',
-  },
-});
+const EMPTY: ConsultData = { vets: [], consults: [] };
+
+/** Request an online consultation, and see or cancel the ones already asked for. */
+export function OnlineConsultScreen() {
+  const { t, locale } = useLocale();
+  const router = useRouter();
+  const { pets, petsState, selectedPet, setSelectedPet } = useMyPets();
+  const [{ vets, consults }, state] = useLiveData<ConsultData>(
+    async (client) => {
+      const [vets, consults] = await Promise.all([
+        listOnlineConsultVets(client),
+        getMyOnlineConsultations(client),
+      ]);
+      return { vets, consults };
+    },
+    { empty: EMPTY, sample: EMPTY }
+  );
+  const [vetId, setVetId] = useState('');
+  const [mode, setMode] = useState<OnlineConsultMode>('video');
+  const [complaint, setComplaint] = useState('');
+  const [day, setDay] = useState(() => dhakaDay(1));
+  const [time, setTime] = useState('10:00');
+  const [invalid, setInvalid] = useState<'complaint' | 'time' | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [cancelling, setCancelling] = useState<OnlineConsultation | null>(null);
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 60_000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const text = (key: string) => t(`booking:consult.${key}`);
+  const vet = vets.find((v) => v.vetId === vetId) ?? vets[0];
+  const vetName = (v: OnlineVetOption) => (locale === 'bn' ? v.nameBn : v.nameEn);
+
+  const request = async () => {
+    if (!vet || !selectedPet) return;
+    setNotice(null);
+    const typedDay = toAsciiDigits(day.trim());
+    const typedTime = toAsciiDigits(time.trim());
+    // The typed time is Bangladesh time, whatever the phone is set to
+    const at = new Date(`${typedDay}T${typedTime.padStart(5, '0')}:00+06:00`);
+    const wrong = complaint.trim().length < 5 ? 'complaint' : !(at.getTime() > Date.now()) ? 'time' : null;
+    setInvalid(wrong);
+    if (wrong) return;
+    setBusy(true);
+    const { error } = await state.save(
+      async (client) => {
+        await createOnlineConsultation(client, {
+          vetId: vet.vetId,
+          petId: selectedPet.id,
+          callMode: mode,
+          chiefComplaint: complaint.trim(),
+          scheduledAt: at.toISOString(),
+          feeBdt: vet.feeBdt,
+        });
+      },
+      () => t('common:load.actionFailed')
+    );
+    setBusy(false);
+    setNotice(error ?? `${text('requested')} ${text('onWeb')}`);
+    if (!error) setComplaint('');
+  };
+
+  const cancel = async (consult: OnlineConsultation) => {
+    let refund = false;
+    setBusy(true);
+    const { error } = await state.save(
+      async (client) => {
+        refund = await cancelOnlineConsultation(client, consult.id);
+      },
+      () => text('cancelFailed')
+    );
+    setBusy(false);
+    setCancelling(null);
+    setNotice(error ?? text(refund ? 'refundAsked' : 'cancelled'));
+  };
+
+  if (state.status !== 'ready' || petsState.status !== 'ready') {
+    return <LoadGate state={state.status === 'ready' ? petsState : state}>{null}</LoadGate>;
+  }
+
+  return (
+    <Page title={text('callName')}>
+      <Notice text={notice} />
+      {pets.length === 0 ? (
+        <Card>
+          <Txt>{t('pets:needPet.message')}</Txt>
+          <Btn label={t('pets:needPet.action')} onPress={() => router.navigate('/pets' as never)} />
+        </Card>
+      ) : !vet ? (
+        <Card>
+          <Txt>{text('noVets')}</Txt>
+        </Card>
+      ) : (
+        <Card>
+          <Choices
+            value={vet.vetId}
+            onChange={setVetId}
+            options={vets.map((v) => ({
+              id: v.vetId,
+              label: `${vetName(v)} · ${formatCurrency(v.feeBdt, locale)}`,
+            }))}
+          />
+          <PetPicker pets={pets} selectedPetId={selectedPet?.id ?? null} onSelectPet={setSelectedPet} />
+          <Choices
+            value={mode}
+            onChange={setMode}
+            options={[
+              { id: 'video', label: t('calls:room.titleVideo') },
+              { id: 'audio', label: t('calls:room.titleAudio') },
+            ]}
+          />
+          <AuthField
+            label={text('complaint')}
+            autoCapitalize="sentences"
+            multiline
+            value={complaint}
+            onChangeText={setComplaint}
+            error={invalid === 'complaint' ? text('complaintShort') : undefined}
+          />
+          <AuthField label={text('day')} maxLength={10} value={day} onChangeText={setDay} />
+          <AuthField
+            label={text('time')}
+            maxLength={5}
+            value={time}
+            onChangeText={setTime}
+            error={invalid === 'time' ? text('badTime') : undefined}
+          />
+          <Btn label={text('request')} disabled={busy} onPress={() => void request()} />
+        </Card>
+      )}
+
+      {consults.length === 0 && <Txt>{text('empty')}</Txt>}
+      {consults.map((consult) => (
+        <Card key={consult.id}>
+          <Txt size={16} bold>
+            {(locale === 'en' && consult.vetNameEn) || consult.vetName || text('callName')}
+          </Txt>
+          <StatusTag status={consult.status} label={t(`dash-work:doctor.consultStatus.${consult.status}`)} />
+          <Txt>
+            {[formatDateTime(consult.scheduledAt, locale), consult.petName, formatCurrency(consult.feeBdt, locale)]
+              .filter(Boolean)
+              .join(' · ')}
+          </Txt>
+          <Txt tone="textSecondary">{consult.chiefComplaint}</Txt>
+          {canCancelConsult(consult, now) && (
+            <>
+              {new Date(consult.scheduledAt).getTime() > now && <Txt>{text('onWeb')}</Txt>}
+              <Btn
+                kind="secondary"
+                label={text('cancel')}
+                disabled={busy}
+                onPress={() => setCancelling(consult)}
+              />
+            </>
+          )}
+        </Card>
+      ))}
+
+      {cancelling && (
+        <Dialog title={text('cancelTitle')} onClose={() => setCancelling(null)}>
+          <Txt>{text(cancelling.paymentStatus === 'paid' ? 'cancelPaid' : 'cancelText')}</Txt>
+          <Btn kind="danger" label={text('cancel')} disabled={busy} onPress={() => void cancel(cancelling)} />
+          <Btn kind="secondary" label={text('keep')} disabled={busy} onPress={() => setCancelling(null)} />
+        </Dialog>
+      )}
+    </Page>
+  );
+}

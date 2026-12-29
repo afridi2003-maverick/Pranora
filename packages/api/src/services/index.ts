@@ -1,4 +1,5 @@
 import type { TypedSupabaseClient } from '../client';
+export * from './jobs';
 export * from './online-consult';
 export * from './pet-taxi';
 

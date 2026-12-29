@@ -229,3 +229,24 @@ export async function getMyOnlineConsultations(
     },
   ];
 }
+
+/** Unpaid requests any time, paid ones until the call time. Keep in step with cancel_online_consultation. */
+export function canCancelConsult(
+  consult: Pick<OnlineConsultation, 'status' | 'scheduledAt'>,
+  now: number
+): boolean {
+  if (consult.status === 'pending_payment') return true;
+  return consult.status === 'confirmed' && new Date(consult.scheduledAt).getTime() > now;
+}
+
+/** True when the fee was paid and an admin now has a refund request. */
+export async function cancelOnlineConsultation(
+  client: TypedSupabaseClient,
+  consultationId: string
+): Promise<boolean> {
+  const { data, error } = await (client as any).rpc('cancel_online_consultation', {
+    p_consultation_id: consultationId,
+  });
+  if (error) throw error;
+  return Boolean(data);
+}

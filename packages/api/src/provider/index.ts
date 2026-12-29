@@ -11,6 +11,7 @@ export type { ProviderDashboardStats, SerialQueueItem };
 export * from './doctor';
 export * from './doctorRules';
 export * from './vetProfile';
+export * from './clinicSetup';
 
 // ── Types ───────────────────────────────────────────────────────────────────
 

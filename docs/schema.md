@@ -1026,6 +1026,9 @@ Pass a different `p_types` array to reuse it for groomers, pet shops, boarding a
 | `get_superadmin_overview()` | Super admin only: users by role, bookings, orders and confirmed revenue |
 | `sync_vet_profile()` | Trigger on `user_roles`: an approved vet gets a `vets` row with their name and BVC number; any other status hides it. Refuses a number that another vet holds (`vet_number_taken`) |
 | `save_my_vet_profile(...)` | A verified vet edits their own degrees, fee, photo and online visits. The BVC number and an existing name stay with admins |
+| `get_my_service_jobs()` | A sitter's or trainer's own bookings. The owner's phone is included only while a job is accepted or running |
+| `update_service_job(kind, booking_id, status)` | The verified sitter or trainer of a booking: accept, decline, start (from its day on), finish. The owner is notified |
+| `cancel_online_consultation(consultation_id)` | Owner: unpaid any time, paid until the call time. A paid one also becomes a refund request |
 | `protect_admin_roles()`, `protect_admin_accounts()` | Triggers on `user_roles` and `profiles` that refuse admin changes from anyone but a super admin, including the service key. See [superadmin-setup.md](superadmin-setup.md) |
 | `audit_admin_change()` | Trigger that logs the columns an admin changes on settings, payouts, refunds, content reports and account status |
 | `review_animal_report(report_id, accept, shelter_id)` | Reviewer (admin / verified shelter) accepts → creates `rescue_cases`, or rejects / marks duplicate |

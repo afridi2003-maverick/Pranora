@@ -38,6 +38,8 @@ interface SessionContextValue {
   signOut: () => Promise<void>;
   /** Call after a registration that gives the person a new role. */
   reloadRoles: () => Promise<void>;
+  /** After the person changed their own name or photo. */
+  reloadProfile: () => Promise<void>;
 }
 
 type RolesStatus = 'loading' | 'ready' | 'error';
@@ -168,6 +170,12 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     setRolesStatus('ready');
   }, [userId]);
 
+  const reloadProfile = useCallback(async () => {
+    if (!supabase || !userId) return;
+    const next = await getProfile(supabase, userId).catch(() => null);
+    if (next && currentUser.current === userId) setProfile(next);
+  }, [userId]);
+
   const value = useMemo(
     () => ({
       supabase,
@@ -181,8 +189,9 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       startSession,
       signOut,
       reloadRoles,
+      reloadProfile,
     }),
-    [user, profile, roles, providerTypes, rolesStatus, isLoading, startSession, signOut, reloadRoles]
+    [user, profile, roles, providerTypes, rolesStatus, isLoading, startSession, signOut, reloadRoles, reloadProfile]
   );
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;

@@ -3,6 +3,7 @@ import { View, Text, TouchableOpacity, ScrollView, ActivityIndicator } from '../
 import { formatDateTime, useLocale } from '@pranora/i18n';
 import type { MyReportStatusResponse } from '@pranora/api';
 import type { RescueStatus } from '@pranora/types';
+import { ReportSightings } from './ReportSightings';
 
 interface ReportStatusTrackerProps {
   report: MyReportStatusResponse;
@@ -230,6 +231,7 @@ export function ReportStatusTracker({ report, onRefresh, isRefreshing }: ReportS
             )}
           </TouchableOpacity>
         </View>
+      {(report.kind === 'lost' || report.kind === 'found') && <ReportSightings reportId={report.reportId} />}
     </ScrollView>
   );
 }

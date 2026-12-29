@@ -1,52 +1,34 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { darkColors, lightColors, type ThemeColors } from '../../theme/tokens';
 
-/** Same values as the CSS variables in apps/web/app/globals.css. */
-const dark = {
-  bg: '#10140F',
-  card: '#1A1F18',
-  elevated: '#222820',
-  tinted: 'rgba(111,175,122,0.14)',
-  glass: 'rgba(16,20,15,0.94)',
-  text: '#FFFFFF',
-  textSecondary: '#A3A89F',
-  textDisabled: '#5C6159',
-  borderSubtle: 'rgba(255,255,255,0.07)',
-  borderMedium: 'rgba(255,255,255,0.14)',
-  accent: '#6FAF7A',
-  onAccent: '#10140F',
-  button: '#FFFFFF',
-  buttonText: '#10140F',
-  danger: '#D13B32',
-  dangerText: '#FF8B84',
-  dangerSoft: 'rgba(209,59,50,0.15)',
-  noticeText: '#FDE68A',
-  noticeSoft: 'rgba(120,53,15,0.35)',
-};
+/** The colours of theme/tokens.ts under the names the older screens use, so both sets always match. */
+const palette = (c: ThemeColors) => ({
+  bg: c.bg,
+  card: c.card,
+  elevated: c.elevated,
+  tinted: c.accentSoft,
+  glass: c.glass,
+  text: c.text,
+  textSecondary: c.textMuted,
+  textDisabled: c.textDisabled,
+  borderSubtle: c.border,
+  borderMedium: c.borderStrong,
+  accent: c.accent,
+  onAccent: c.accentText,
+  button: c.accent,
+  buttonText: c.accentText,
+  danger: c.emergency,
+  dangerText: c.dangerText,
+  dangerSoft: c.emergencySoft,
+  noticeText: c.noticeText,
+  noticeSoft: c.noticeSoft,
+});
 
-export type Palette = typeof dark;
+export type Palette = ReturnType<typeof palette>;
 
-const light: Palette = {
-  bg: '#F6F7F2',
-  card: '#FFFFFF',
-  elevated: '#EDF0E8',
-  tinted: '#E4EFE6',
-  glass: 'rgba(246,247,242,0.96)',
-  text: '#141812',
-  textSecondary: '#5F665B',
-  textDisabled: '#8B9286',
-  borderSubtle: 'rgba(20,24,18,0.08)',
-  borderMedium: 'rgba(20,24,18,0.16)',
-  accent: '#2F6B45',
-  onAccent: '#FFFFFF',
-  button: '#2F6B45',
-  buttonText: '#FFFFFF',
-  danger: '#D13B32',
-  dangerText: '#B52F27',
-  dangerSoft: 'rgba(209,59,50,0.12)',
-  noticeText: '#78350F',
-  noticeSoft: '#FFFBEB',
-};
+const dark = palette(darkColors);
+const light = palette(lightColors);
 
 type ThemeName = 'dark' | 'light';
 const STORAGE_KEY = 'pranora-theme';

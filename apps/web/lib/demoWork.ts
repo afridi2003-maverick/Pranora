@@ -43,6 +43,7 @@ import {
 } from '@pranora/api';
 import type { RescueOutcome, RescueStatus, SpeciesType } from '@pranora/types';
 import type { OrderStatus, Product, ProductInput, ShopOrder } from '@pranora/validation';
+import type { ClinicSetupData } from '../features/dashboard-doctor/ClinicSetup';
 import { toDhakaDate } from './booking';
 import { updateDemoRow } from './demoAdmin';
 
@@ -254,6 +255,39 @@ function createState(bn: boolean) {
       specialization: vetProfile.specialization,
     },
   ];
+
+  const setup: ClinicSetupData = {
+    locationId: LOCATION_ID,
+    contact: {
+      phone: phone(1),
+      address_en: 'House 0, Road 0, Dhanmondi, Dhaka',
+      address_bn: 'বাসা ০, রোড ০, ধানমন্ডি, ঢাকা',
+      is_24h: false,
+      has_emergency: true,
+      offers_home_visit: false,
+    },
+    periods: [0, 1, 2, 3, 4, 5, 6].map((weekday) => ({
+      id: `demo-hours-${weekday}`,
+      weekday,
+      openTime: '09:00',
+      closeTime: '18:00',
+      isOpen: weekday !== 5,
+    })),
+    services: [
+      {
+        serviceId: 1,
+        nameEn: 'Checkup',
+        nameBn: 'চেকআপ',
+        price: 500,
+        durationMin: 20,
+        isActive: true,
+      },
+    ],
+    catalogue: [
+      { id: 1, name_en: 'Checkup', name_bn: 'চেকআপ' },
+      { id: 2, name_en: 'Vaccination', name_bn: 'টিকা' },
+    ],
+  };
 
   const clinic: { profile: ProviderRow; location: ProviderLocationRow } = {
     profile: {
@@ -591,6 +625,7 @@ function createState(bn: boolean) {
     vet,
     vetProfile,
     doctors,
+    setup,
     clinic,
     rules,
     exceptions,

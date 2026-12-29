@@ -79,5 +79,30 @@
     },
     "cancelBtn": "Cancel Booking",
     "cancelledSuccess": "Booking cancelled successfully"
+  },
+  "jobs": {
+    "title": "My jobs",
+    "text": "Bookings people made with you as a sitter or trainer.",
+    "link": "My jobs",
+    "empty": "You have no bookings yet.",
+    "notWorker": "This page is for sitters and trainers. Your account is not linked to one.",
+    "sitting": "Sitting",
+    "training": "Training",
+    "hours": "{{count}} hours",
+    "sessions": "{{count}} sessions",
+    "pet": "Pet: {{name}}",
+    "customer": "Customer: {{name}}",
+    "address": "Address: {{address}}",
+    "notes": "Notes: {{notes}}",
+    "call": "Call {{phone}}",
+    "phoneLater": "You see the phone number after you accept.",
+    "confirmed": "Accept",
+    "cancelled": "Decline",
+    "in_progress": "Start",
+    "completed": "Finish",
+    "cancelTitle": "Decline this booking?",
+    "cancelText": "The customer will be told. You cannot accept it again.",
+    "saved": "The booking is updated.",
+    "failed": "The booking could not be updated. Refresh the page and try again."
   }
 }

@@ -15,6 +15,7 @@ import {
   LayoutGrid,
   Megaphone,
   Package,
+  Pencil,
   PawPrint,
   RotateCcw,
   Settings,
@@ -61,10 +62,17 @@ const CONSUMER: Group[] = [
     'community',
     [
       ['adoption/applications', 'dash-consumer:links.adoption', Heart],
+      ['adoption/mine', 'dash-consumer:links.listings', PawPrint],
       ['rescue/status', 'dash-consumer:links.reports', HeartHandshake],
     ],
   ],
-  ['messages', [['notifications', 'dash-consumer:links.notifications', Bell]]],
+  [
+    'messages',
+    [
+      ['notifications', 'dash-consumer:links.notifications', Bell],
+      ['account', 'dash-consumer:links.account', User],
+    ],
+  ],
   ['work', [['onboarding/roles', 'dash-core:requests.title', UserPlus]]],
 ];
 
@@ -103,6 +111,7 @@ const ADMIN_WORK: Group[] = [
     [
       ['admin/users', 'dash-admin:nav.users', Users],
       ['admin/content', 'dash-admin:nav.content', FileText],
+      ['admin/articles', 'dash-admin:nav.articles', ClipboardList],
       ['admin/announcements', 'dash-admin:nav.announcements', Megaphone],
     ],
   ],
@@ -151,6 +160,7 @@ const WORK: Record<WorkRole, Group[]> = {
       'clinic',
       [
         ['provider/dashboard', 'dash-work:doctor.links.clinic', Stethoscope],
+        ['provider/clinic', 'dash-work:doctor.links.clinicSetup', Pencil],
         ['provider/doctors', 'dash-work:doctor.links.doctors', Users],
         ['dashboard/doctor/profile', 'dash-work:doctor.links.profile', User],
         ['provider/payouts', 'dash-work:doctor.links.payouts', Wallet],

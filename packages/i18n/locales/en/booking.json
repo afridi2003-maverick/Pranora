@@ -194,7 +194,22 @@
     "payNow": "Pay {{amount}} and confirm",
     "history": "Call history",
     "empty": "You have no online consultations yet.",
-    "callName": "Consultation"
+    "callName": "Consultation",
+    "cancel": "Cancel consultation",
+    "cancelTitle": "Cancel this consultation?",
+    "cancelText": "The vet will not wait for you at this time.",
+    "cancelPaid": "You paid the fee. A refund request goes to our team, who will review it.",
+    "cancelled": "The consultation is cancelled.",
+    "refundAsked": "The consultation is cancelled. Your refund request was sent.",
+    "cancelFailed": "The consultation could not be cancelled. Its time may have passed. Refresh and try again.",
+    "keep": "Keep it",
+    "onWeb": "Pay the fee and join the call on the Pranora website, with this same account.",
+    "day": "Day (year-month-day)",
+    "time": "Time (24 hours)",
+    "request": "Request consultation",
+    "requested": "Your request is saved.",
+    "complaint": "What is wrong with the pet?",
+    "complaintShort": "Write at least 5 characters."
   },
   "online": {
     "payNow": "Pay online",

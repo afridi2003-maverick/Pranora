@@ -8,12 +8,12 @@ import { useLiveData } from '../../hooks/useLiveData';
 import { Page } from '../payments/kit';
 
 const PAGES: { id: string; icon: AppIconName }[] = [
-  { id: 'verifications', icon: 'check' },
+  { id: 'verifications', icon: 'shield' },
   { id: 'rescue-queue', icon: 'emergency' },
-  { id: 'moderation', icon: 'warning' },
-  { id: 'refunds', icon: 'shop' },
-  { id: 'payouts', icon: 'shop' },
-  { id: 'audit', icon: 'book' },
+  { id: 'moderation', icon: 'flag' },
+  { id: 'refunds', icon: 'undo' },
+  { id: 'payouts', icon: 'wallet' },
+  { id: 'audit', icon: 'history' },
 ];
 
 /** The admin's start page: the work lists, with how much is waiting in each. */

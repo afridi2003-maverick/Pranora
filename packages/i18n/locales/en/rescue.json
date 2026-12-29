@@ -102,5 +102,17 @@
   "validation": {
     "invalid_phone": "Enter a Bangladeshi mobile number, like 01712345678.",
     "message_too_short": "Please write a little more."
+  },
+  "sightings": {
+    "title": "People who saw this animal",
+    "empty": "No one has reported seeing this animal yet.",
+    "place": "Where: {{place}}",
+    "call": "Call {{phone}}",
+    "noPhone": "No phone number was given.",
+    "share": "Send them my number",
+    "shared": "Your number was sent",
+    "shareText": "This person will get the phone number from your report.",
+    "failed": "That did not work. Please try again.",
+    "photo": "Photo {{number}} from this person"
   }
 }

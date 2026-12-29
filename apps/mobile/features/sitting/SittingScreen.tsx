@@ -12,9 +12,12 @@ import {
   createSittingBooking,
   cancelSittingBooking,
 } from '@pranora/api';
+import { useSession } from '../../hooks/useSession';
+import { WorkerJobsButton } from './WorkerJobsButton';
 
 export function SittingScreen() {
   const { t, isBangla } = useLocale();
+  const { supabase } = useSession();
 
   const [activeTab, setActiveTab] = useState<'sitters' | 'myBookings'>('sitters');
   const [sitters, setSitters] = useState<SitterProfile[]>([]);
@@ -40,15 +43,17 @@ export function SittingScreen() {
     setIsLoading(true);
     try {
       const [sittersList, bookingsList] = await Promise.all([
-        listSitters(null, {
+        listSitters(supabase, {
           service_type: selectedService === 'all' ? undefined : selectedService,
           area: selectedArea === 'all' ? undefined : selectedArea,
           search: searchQuery.trim() || undefined,
         }),
-        listMySittingBookings(null),
+        listMySittingBookings(supabase),
       ]);
       setSitters(sittersList);
       setMyBookings(bookingsList);
+    } catch {
+      Alert.alert(t('common:load.failed'));
     } finally {
       setIsLoading(false);
     }
@@ -56,7 +61,7 @@ export function SittingScreen() {
 
   useEffect(() => {
     loadData();
-  }, [selectedService, selectedArea, searchQuery]);
+  }, [supabase, selectedService, selectedArea, searchQuery]);
 
   const handleOpenBooking = (sitter: SitterProfile) => {
     setBookingSitter(sitter);
@@ -78,7 +83,7 @@ export function SittingScreen() {
 
     setIsSubmitting(true);
     try {
-      const res = await createSittingBooking(null, {
+      const res = await createSittingBooking(supabase, {
         sitter_id: bookingSitter.id,
         service_type: bookingServiceType,
         start_date: bookingDate,
@@ -97,9 +102,11 @@ export function SittingScreen() {
         );
         setActiveTab('myBookings');
         loadData();
+      } else {
+        Alert.alert(t('common:load.actionFailed'));
       }
-    } catch (err: any) {
-      Alert.alert('Error', err.message || 'Booking submission failed');
+    } catch {
+      Alert.alert(t('common:load.actionFailed'));
     } finally {
       setIsSubmitting(false);
     }
@@ -115,9 +122,11 @@ export function SittingScreen() {
           text: isBangla ? 'হ্যাঁ, বাতিল করুন' : 'Yes, Cancel',
           style: 'destructive',
           onPress: async () => {
-            const res = await cancelSittingBooking(null, id);
+            const res = await cancelSittingBooking(supabase, id);
             if (res.success) {
               loadData();
+            } else {
+              Alert.alert(t('common:load.actionFailed'));
             }
           },
         },
@@ -155,6 +164,7 @@ export function SittingScreen() {
             </Text>
           </TouchableOpacity>
         </View>
+        <WorkerJobsButton />
       </View>
 
       {/* Main Content */}
@@ -213,7 +223,7 @@ export function SittingScreen() {
 
                 {b.notes ? <Text style={styles.notesText}>নোট: {b.notes}</Text> : null}
 
-                {b.status === 'pending' && (
+                {(b.status === 'pending' || b.status === 'confirmed') && (
                   <TouchableOpacity
                     style={styles.cancelBookingButton}
                     onPress={() => handleCancelBooking(b.id)}

@@ -69,7 +69,7 @@ export function AppListTile({
 
       <View style={{ flex: 1, gap: 2 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-          <Text style={{ fontSize: 15, fontWeight: '600', color: colors.text }}>{title}</Text>
+          <Text style={{ fontSize: 15, lineHeight: 23, fontWeight: '600', color: colors.text }}>{title}</Text>
           {badge ? (
             <View
               style={{
@@ -79,14 +79,14 @@ export function AppListTile({
                 backgroundColor: badgeColors.bg,
               }}
             >
-              <Text style={{ fontSize: 11, fontWeight: '700', color: badgeColors.text }}>
+              <Text style={{ fontSize: 12, lineHeight: 18, fontWeight: '700', color: badgeColors.text }}>
                 {badge}
               </Text>
             </View>
           ) : null}
         </View>
         {subtitle ? (
-          <Text style={{ fontSize: 12.5, color: colors.textMuted }} numberOfLines={2}>
+          <Text style={{ fontSize: 13, lineHeight: 19, color: colors.textMuted }}>
             {subtitle}
           </Text>
         ) : null}
