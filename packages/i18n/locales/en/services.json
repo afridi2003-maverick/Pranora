@@ -160,7 +160,8 @@
       "paid": "Advance received",
       "notPaid": "The advance has not arrived yet. The order confirms itself when it does.",
       "payFailed": "The payment page could not be opened. Please try again.",
-      "shopOff": "We cannot take orders right now because online payment is off. Please try again later.",
+      "shopOff": "Orders without an account are paused right now. Sign in to order with cash on delivery.",
+      "notNeeded": "No advance is needed right now. Pay the full amount in cash when the products arrive.",
       "confirmed": "Your order is confirmed. Order number: {{code}}",
       "demo": "This is a demo, so no payment was taken."
     },
