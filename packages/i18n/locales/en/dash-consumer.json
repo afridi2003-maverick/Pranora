@@ -109,6 +109,7 @@
     "saving": "Saving…",
     "saved": "Your account is saved.",
     "failed": "Your account was not saved. Please try again.",
+    "photoFailed": "Your details are saved, but the photo could not be uploaded. Try the photo again later.",
     "phoneLocked": "This number was confirmed by code, so it cannot be changed here.",
     "phoneTaken": "Another account already uses this number.",
     "errors": {
