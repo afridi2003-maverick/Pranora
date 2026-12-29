@@ -28,18 +28,61 @@ export function buildSignupCodeEmail(lang: Lang, code: string) {
   };
 }
 
-/** A guest cannot see the order anywhere else, so this email is their record of it. */
-export function buildOrderConfirmedEmail(order: { code: string; total: number; paid: number }) {
-  const lines = [
+const taka = (amount: number) => `৳${amount.toLocaleString('en-US', { maximumFractionDigits: 2 })}`;
+
+export interface OrderReceipt {
+  code: string;
+  shop: string;
+  items: Array<{ name: string; quantity: number; unitPrice: number }>;
+  deliveryFee: number;
+  total: number;
+  paid: number;
+}
+
+/** Sent once an admin approves the order. A guest cannot see the order anywhere else. */
+export function buildOrderReceiptEmail(order: OrderReceipt) {
+  const items = order.items.map(
+    (item) => [`${item.name} × ${item.quantity}`, taka(item.unitPrice * item.quantity)] as const
+  );
+  const sums = [
+    ['ডেলিভারি / Delivery', taka(order.deliveryFee)],
+    ['মোট / Total', taka(order.total)],
+    ['পাওয়া গেছে / Received', taka(order.paid)],
+    ['ডেলিভারির সময় নগদ দেবেন / Cash on delivery', taka(order.total - order.paid)],
+  ] as const;
+  const intro = [
+    'অ্যাডমিন আপনার অর্ডার অনুমোদন করেছেন। An admin approved your order.',
     `অর্ডার নম্বর / Order number: ${order.code}`,
-    `অগ্রিম পাওয়া গেছে / Advance received: ৳${order.paid}`,
-    `ডেলিভারির সময় নগদ দেবেন / Cash on delivery: ৳${order.total - order.paid}`,
+    `দোকান / Shop: ${order.shop}`,
   ];
-  const note = 'ইমেইলটি রেখে দিন। Keep this email.';
+  const note = 'এটি আপনার রসিদ, রেখে দিন। This is your receipt, please keep it.';
+  const row = ([label, amount]: readonly [string, string]) =>
+    `<tr><td style="padding: 8px 0; border-bottom: 1px solid #d9e5dc;">${escapeHtml(label)}</td><td style="padding: 8px 0 8px 12px; border-bottom: 1px solid #d9e5dc; text-align: right; white-space: nowrap;">${amount}</td></tr>`;
   return {
-    subject: `প্রাণোরা: অর্ডার নিশ্চিত / Order confirmed (${order.code})`,
-    html: layout('প্রাণোরা / Pranora', lines.map((line) => `<p>${escapeHtml(line)}</p>`).join('\n  '), note),
-    text: [...lines, note].join('\n'),
+    subject: `প্রাণোরা রসিদ / Pranora receipt (${order.code})`,
+    html: layout(
+      'প্রাণোরা রসিদ / Pranora receipt',
+      `${intro.map((line) => `<p>${escapeHtml(line)}</p>`).join('\n  ')}
+  <table style="width: 100%; border-collapse: collapse;">${[...items, ...sums].map(row).join('')}</table>`,
+      note
+    ),
+    text: [...intro, '', ...[...items, ...sums].map(([label, amount]) => `${label}: ${amount}`), '', note].join('\n'),
+  };
+}
+
+/** A guest gets no notice in the app, so this is how anyone hears that the order was refused. */
+export function buildOrderRefusedEmail(order: { code: string; paid: number; reason: string }) {
+  const lines = [
+    `আপনার অর্ডার ${order.code} নেওয়া যায়নি। Your order ${order.code} could not be accepted.`,
+    `কারণ / Reason: ${order.reason}`,
+    ...(order.paid > 0
+      ? [`${taka(order.paid)} ফেরতের অনুরোধ জমা হয়েছে। A refund of ${taka(order.paid)} has been requested.`]
+      : []),
+  ];
+  return {
+    subject: `প্রাণোরা: অর্ডার বাতিল / Order cancelled (${order.code})`,
+    html: layout('প্রাণোরা / Pranora', lines.map((line) => `<p>${escapeHtml(line)}</p>`).join('\n  '), ''),
+    text: lines.join('\n'),
   };
 }
 

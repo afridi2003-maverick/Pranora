@@ -10,7 +10,6 @@ import {
   canOpenWorkPage,
   getDashboardAccess,
   pickWorkRole,
-  readSigninRole,
   readSignupRoles,
   rolesForWorkPage,
   signinPath,
@@ -39,17 +38,12 @@ test('Roles chosen at sign up: several are kept, and unknown ones cannot be aske
   assert.deepStrictEqual(readSignupRoles(null), []);
 });
 
-test('Role chosen at sign in: opens that dashboard, and admin cannot be asked for', () => {
+test('After sign in: the page the person came from, or their own dashboard', () => {
   const home = '/bn/dashboard';
-  assert.strictEqual(readSigninRole('doctor'), 'doctor');
-  assert.strictEqual(readSigninRole('superadmin'), null);
-  assert.strictEqual(readSigninRole(undefined), null);
-  assert.strictEqual(signinPath(null, null, home), home);
-  assert.strictEqual(signinPath(null, '/bn/pets', home), '/bn/pets');
-  assert.strictEqual(signinPath('doctor', '/bn/pets', home), '/bn/dashboard?as=doctor');
-  assert.strictEqual(signinPath('consumer', '/bn/pets', home), '/bn/pets');
-  assert.strictEqual(signinPath('consumer', '/bn/dashboard/doctor', home), '/bn/dashboard?as=consumer');
-  assert.strictEqual(signinPath('vendor', null, '/'), '/?as=vendor');
+  assert.strictEqual(signinPath(null, home), home);
+  assert.strictEqual(signinPath('/bn/pets', home), '/bn/pets');
+  assert.strictEqual(signinPath('/bn/dashboard/doctor', home), home);
+  assert.strictEqual(signinPath('/bn/shelter/dashboard?x=1', '/'), '/');
 });
 
 test('Someone with a clinic and a shop: each page uses its own business', () => {
@@ -196,7 +190,7 @@ test('Rescuer: an offer shows its preview, an accepted case its full report', ()
 });
 
 test('Vendor: an order moves one step at a time and is cancelled only before it is sent', () => {
-  assert.strictEqual(nextOrderStatus('placed'), 'confirmed');
+  assert.strictEqual(nextOrderStatus('placed'), null);
   assert.strictEqual(nextOrderStatus('confirmed'), 'shipped');
   assert.strictEqual(nextOrderStatus('shipped'), 'delivered');
   assert.strictEqual(nextOrderStatus('delivered'), 'returned');

@@ -123,31 +123,23 @@ export function rolesForWorkPage(path: string): DashboardKey[] | null {
 export const SIGNUP_ROLES = ['doctor', 'rescuer', 'vendor', 'provider', 'shelter'] as const;
 export type SignupRole = (typeof SIGNUP_ROLES)[number];
 
-/** Roles offered at sign in. Choosing one only decides which dashboard opens first. */
-export const SIGNIN_ROLES = ['consumer', ...SIGNUP_ROLES] as const;
-export type SigninRole = (typeof SIGNIN_ROLES)[number];
-
-/** Reads a role chosen at sign in from an address. Anything else, admin included, is ignored. */
-export function readSigninRole(value: unknown): SigninRole | null {
-  return SIGNIN_ROLES.find((role) => role === value) ?? null;
-}
+/** Account types offered at sign up. A pet owner needs no approval. */
+export const ACCOUNT_TYPES = ['consumer', ...SIGNUP_ROLES] as const;
+export type AccountType = (typeof ACCOUNT_TYPES)[number];
 
 /**
- * Where to go after signing in. A chosen work role wins over the page the visitor came from.
- * A pet owner goes back to that page, unless it was a dashboard.
+ * Where to go after signing in: the page the visitor came from, or their own dashboard.
+ * A dashboard address is not followed, because it may belong to another account's role.
  */
-export function signinPath(role: SigninRole | null, next: string | null, dashboard: string): string {
-  if (role && (role !== 'consumer' || !next || /\/dashboard(\/|\?|$)/.test(next))) {
-    return `${dashboard}?as=${role}`;
-  }
-  return next ?? dashboard;
+export function signinPath(next: string | null, dashboard: string): string {
+  return next && !/\/dashboard(\/|\?|$)/.test(next) ? next : dashboard;
 }
 
 /**
  * Where a new account sends the details of the role chosen at sign up, or null for a pet owner.
  * Choosing gives no rights: the role opens only after an admin approves it.
  */
-export function signupRolePath(role: SigninRole): string | null {
+export function signupRolePath(role: AccountType): string | null {
   if (role === 'consumer') return null;
   if (role === 'shelter') return '/shelter/onboarding';
   if (role === 'vendor' || role === 'provider') return '/provider/onboarding';

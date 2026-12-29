@@ -1,37 +1,71 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { OrderStatusSchema } from '@pranora/validation';
-import { badRequest, readPaging, requireAdmin, serverError } from '../../../../lib/adminAuth';
-import { toAdminOrder, type AdminOrderRow } from '../../../../lib/adminOrders';
+import {
+  badRequest,
+  isUuid,
+  logAdminAudit,
+  readJsonObject,
+  requireAdmin,
+  serverError,
+} from '../../../../lib/adminAuth';
+import { sendOrderEmail } from '../../../../lib/orderEmail';
 
-/** Shop orders of every shop, newest first. Read only: a shop handles its own orders. */
-export async function GET(req: NextRequest) {
+export const runtime = 'nodejs';
+
+/** What the database says when an order cannot be decided any more. */
+const CHANGED = /order_not_waiting|order_not_found|advance has not been paid|Cannot cancel order/;
+
+/** Approves or refuses a shop order, or emails the receipt of an approved one again. */
+export async function POST(req: NextRequest) {
   const ctx = await requireAdmin(req);
   if (ctx instanceof NextResponse) return ctx;
 
-  const { searchParams } = new URL(req.url);
-  const status = OrderStatusSchema.nullable().safeParse(searchParams.get('status'));
-  if (!status.success) return badRequest('Invalid order status.');
+  const body = await readJsonObject(req);
+  if (!body) return badRequest('Invalid JSON body.');
+  const { orderId, action } = body;
+  const reason = typeof body.reason === 'string' ? body.reason.trim().slice(0, 500) : '';
+  if (!isUuid(orderId)) return badRequest('Invalid order ID.');
+  if (action !== 'approve' && action !== 'refuse' && action !== 'receipt') {
+    return badRequest('Invalid action.');
+  }
+  if (action === 'refuse' && !reason) return badRequest('reason_required');
 
-  const { page, pageSize, from, to } = readPaging(searchParams, 15, 50);
-  let query = ctx.supabaseAdmin
+  const { data: order, error: readError } = await ctx.supabaseAdmin
     .from('orders')
-    .select(
-      '*, shop:providers(name_bn, name_en), items:order_items(quantity, product:products(name_bn, name_en))',
-      { count: 'exact' }
+    .select('status')
+    .eq('id', orderId)
+    .maybeSingle();
+  if (readError) return serverError('read order', readError);
+  if (!order) return badRequest('order_changed', 409);
+  const waits = order.status === 'placed';
+  if (waits === (action === 'receipt') || order.status === 'cancelled') {
+    return badRequest('order_changed', 409);
+  }
+
+  if (action !== 'receipt') {
+    // As the admin, so the database checks their rights itself
+    const { error } =
+      action === 'approve'
+        ? await ctx.asUser.rpc('approve_shop_order', { p_order_id: orderId })
+        : await ctx.asUser.rpc('cancel_shop_order', { p_order_id: orderId, p_reason: reason });
+    if (error) {
+      return CHANGED.test(error.message)
+        ? badRequest('order_changed', 409)
+        : serverError(`${action} order`, error);
+    }
+    await logAdminAudit(
+      ctx,
+      action === 'approve' ? 'ORDER_APPROVE' : 'ORDER_REFUSE',
+      'orders',
+      orderId,
+      { status: order.status },
+      action === 'approve' ? { status: 'confirmed' } : { status: 'cancelled', reason }
     );
-  if (status.data) query = query.eq('status', status.data);
-  const { data, count, error } = await query
-    .order('created_at', { ascending: false })
-    .order('id')
-    .range(from, to);
+  }
 
-  // Asking for a page past the end is not an error; it is just empty.
-  if (error && error.code !== 'PGRST103') return serverError('list orders', error);
-
-  return NextResponse.json({
-    items: ((data ?? []) as unknown as AdminOrderRow[]).map(toAdminOrder),
-    total: count ?? 0,
-    page,
-    pageSize,
-  });
+  const email = await sendOrderEmail(
+    ctx.supabaseAdmin,
+    orderId,
+    action === 'refuse' ? reason : undefined
+  );
+  return NextResponse.json({ success: true, email });
 }

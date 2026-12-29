@@ -28,6 +28,7 @@ const QUEUES = [
   { key: 'urgentRescues', icon: Siren, page: 'rescue-queue', tone: 'danger' },
   { key: 'pendingVerifications', icon: ShieldCheck, page: 'verifications', tone: 'warning' },
   { key: 'openReports', icon: Flag, page: 'moderation', tone: 'warning' },
+  { key: 'waitingOrders', icon: Package, page: 'orders', tone: 'warning' },
   { key: 'refundRequests', icon: RotateCcw, page: 'refunds', tone: 'warning' },
   { key: 'pendingPayouts', icon: Wallet, page: 'payouts', tone: 'warning' },
 ] as const;
@@ -55,7 +56,7 @@ export default function AdminDashboardPage() {
       <PageHeading title={t('dash-admin:title')} text={t('dash-admin:subtitle')} />
       <LoadGate state={state}>
         <DashboardSection title={t('dash-admin:queues.title')}>
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5 [&>:first-child]:col-span-2 md:[&>:first-child]:col-span-1">
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
             {QUEUES.map(({ key, icon, page, tone }) => (
               <StatCard
                 key={key}

@@ -5,6 +5,7 @@ import { useSearchParams } from 'next/navigation';
 import { formatCurrency, formatNumber, useLocale } from '@pranora/i18n';
 import { Button, Chip, ConfirmModal, Modal, Package } from '@pranora/ui';
 import {
+  awaitsApproval,
   cancelShopOrder,
   canCancelOrder,
   canMarkCashReceived,
@@ -28,8 +29,16 @@ import { formatDateTime } from '../../lib/booking';
 import { changeDemoOrder, demoOrders } from '../../lib/demoWork';
 import { PagerButtons } from '../provider/PagerButtons';
 import { ReasonForm } from '../provider/ReasonForm';
-import { ORDER_CHIP } from './orderChip';
 import type { VendorPageContext } from './VendorPage';
+
+const CHIP: Record<OrderStatus, 'pending' | 'confirmed' | 'completed' | 'neutral'> = {
+  placed: 'pending',
+  confirmed: 'confirmed',
+  shipped: 'confirmed',
+  delivered: 'completed',
+  cancelled: 'neutral',
+  returned: 'neutral',
+};
 
 interface OrderManagerProps extends VendorPageContext {
   /** Shows the orders with this status, without the filter. */
@@ -94,8 +103,7 @@ export function OrderManager({ shop, version, onChanged, only }: OrderManagerPro
     change(order, { status: next }, (client) => moveShopOrder(client, order, next));
 
   function actions(order: ShopOrder) {
-    // The database refuses to confirm an order before its advance arrives
-    const next = needsAdvance(order) ? null : nextOrderStatus(order.status);
+    const next = nextOrderStatus(order.status);
     return (
       <div className="flex flex-wrap gap-2">
         {next && (
@@ -145,7 +153,9 @@ export function OrderManager({ shop, version, onChanged, only }: OrderManagerPro
   const paymentText = (order: ShopOrder) =>
     needsAdvance(order)
       ? t('services:shop.advance.waitingTitle')
-      : `${t(`dash-work:vendor.orders.${order.payment_method === 'cash' ? 'cash' : 'online'}`)} · ${t(
+      : awaitsApproval(order)
+        ? t('services:shop.advance.approvalTitle')
+        : `${t(`dash-work:vendor.orders.${order.payment_method === 'cash' ? 'cash' : 'online'}`)} · ${t(
       `dash-work:vendor.payment.${order.payment_status}`
     )}`;
 
@@ -191,7 +201,7 @@ export function OrderManager({ shop, version, onChanged, only }: OrderManagerPro
                   chip={
                     <Chip
                       variant="status"
-                      statusType={ORDER_CHIP[order.status]}
+                      statusType={CHIP[order.status]}
                       label={t(`dash-work:vendor.status.${order.status}`)}
                       className="shrink-0"
                     />
@@ -230,7 +240,7 @@ export function OrderManager({ shop, version, onChanged, only }: OrderManagerPro
           <div className="space-y-5 text-base text-content-primary">
             <Chip
               variant="status"
-              statusType={ORDER_CHIP[open.status]}
+              statusType={CHIP[open.status]}
               label={t(`dash-work:vendor.status.${open.status}`)}
             />
             <section className="space-y-1">
@@ -299,6 +309,11 @@ export function OrderManager({ shop, version, onChanged, only }: OrderManagerPro
               {needsAdvance(open) && (
                 <p className="p-3 rounded-xl border border-warning-line bg-warning-soft text-warning">
                   {t('services:shop.advance.notPaid')}
+                </p>
+              )}
+              {awaitsApproval(open) && (
+                <p className="p-3 rounded-xl border border-warning-line bg-warning-soft text-warning">
+                  {t('dash-work:vendor.orders.waitsForAdmin')}
                 </p>
               )}
               {!needsAdvance(open) &&

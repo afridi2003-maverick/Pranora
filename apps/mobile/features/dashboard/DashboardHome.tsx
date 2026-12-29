@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useLocalSearchParams, useRouter } from 'expo-router';
-import { canOpenDashboard, pickDashboard, readSigninRole, type DashboardKey } from '@pranora/api';
+import { useRouter } from 'expo-router';
+import { pickDashboard, type DashboardKey } from '@pranora/api';
 import { useLocale } from '@pranora/i18n';
 import { useDashboardAccess } from '../../hooks/useDashboardAccess';
 import { useSession } from '../../hooks/useSession';
@@ -33,8 +33,6 @@ const SCREENS: Record<DashboardKey, React.ComponentType> = {
 export function DashboardHome() {
   const { t } = useLocale();
   const router = useRouter();
-  /** The role chosen at sign in. */
-  const asked = readSigninRole(useLocalSearchParams<{ as?: string }>().as);
   const { user, reloadRoles } = useSession();
   const { status, access } = useDashboardAccess();
   const [choice, setChoice] = useState<string | null>(null);
@@ -56,15 +54,6 @@ export function DashboardHome() {
       current = false;
     };
   }, [storageKey]);
-
-  const askedOpens = asked !== null && canOpenDashboard(access, asked);
-  useEffect(() => {
-    if (status !== 'ready' || !choiceRead || !asked || !askedOpens) return;
-    setChoice(asked);
-    void AsyncStorage.setItem(storageKey, asked).catch(() => undefined);
-    // Used once, so the switch below keeps working
-    router.setParams({ as: '' });
-  }, [status, choiceRead, asked, askedOpens, storageKey, router]);
 
   if (status === 'error') {
     return (
@@ -89,9 +78,7 @@ export function DashboardHome() {
   }
   if (status === 'loading' || !choiceRead) return <Loading />;
 
-  const open = pickDashboard(access, askedOpens ? asked : choice);
-  const refused = asked && !askedOpens && !access.pending.includes(asked) ? asked : null;
-  const refusedState = refused && access.rejected.includes(refused) ? 'rejected' : 'noRole';
+  const open = pickDashboard(access, choice);
   const Screen = SCREENS[open];
   const select = (key: DashboardKey) => {
     setChoice(key);
@@ -100,7 +87,7 @@ export function DashboardHome() {
 
   return (
     <View style={{ flex: 1 }}>
-      {(access.allowed.length > 1 || access.pending.length > 0 || refused) && (
+      {(access.allowed.length > 1 || access.pending.length > 0) && (
         <View style={{ padding: 12, gap: 8 }}>
           {access.allowed.length > 1 && (
             <Choices
@@ -108,19 +95,6 @@ export function DashboardHome() {
               value={open}
               onChange={select}
             />
-          )}
-          {refused && (
-            <Card>
-              <Txt bold>{t(`dash-core:gate.${refusedState}Title`)}</Txt>
-              <Txt size={13} tone="textSecondary">
-                {t(`dash-core:gate.${refusedState}Text`, { role: t(`dash-core:roles.${refused}`) })}
-              </Txt>
-              <Btn
-                kind="secondary"
-                label={t('dash-core:gate.requestRole')}
-                onPress={() => router.push('/onboarding/roles' as never)}
-              />
-            </Card>
           )}
           {access.pending.map((key) => (
             <Card key={key}>

@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useLocale } from '@pranora/i18n';
 import { Button, Input, Mail, Phone, User } from '@pranora/ui';
-import { createAuthApi, signupRolePath, type AuthApiResponse, type SigninRole } from '@pranora/api';
+import { createAuthApi, signupRolePath, type AuthApiResponse, type AccountType } from '@pranora/api';
 import { signUpSchema } from '@pranora/validation';
 import { AuthCard } from '../../../../features/auth/AuthCard';
 import { OtpStep } from '../../../../features/auth/OtpStep';
@@ -22,7 +22,7 @@ export default function SignUpPage() {
   const { locale, isBangla, t } = useLocale();
   const { isAuthenticated } = useSession();
 
-  const [role, setRole] = useState<SigninRole>('consumer');
+  const [role, setRole] = useState<AccountType>('consumer');
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Alert, Text, View } from 'react-native';
-import { canCancelOrder, cashDue, needsAdvance } from '@pranora/api';
+import { awaitsApproval, canCancelOrder, cashDue, needsAdvance } from '@pranora/api';
 import { formatCurrency, formatDate, formatNumber, pickLocale, useLocale } from '@pranora/i18n';
 import type { OnlineMethod, ShopOrder } from '@pranora/validation';
 import { AppButton, AppCard } from '../../components/ui';
@@ -66,6 +66,9 @@ export function OrderHistoryCard({ order, isCancelling, onCancel, isPaying, onPa
             onPress={() => onPayAdvance(wallet)}
           />
         </>
+      )}
+      {awaitsApproval(order) && (
+        <Text style={{ ...typography.body, color: colors.warning }}>{t('services:shop.advance.approval')}</Text>
       )}
       {!!order.advance_paid_at && (
         <>

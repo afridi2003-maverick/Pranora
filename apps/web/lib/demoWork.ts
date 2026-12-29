@@ -472,7 +472,7 @@ function createState(bn: boolean) {
       advance_paid_at: null,
       notes: tx('বিকেলের পর পাঠাবেন', 'Please send after the afternoon'),
     }),
-    order(2, 1, 0.8, { advance_paid_at: null }),
+    order(2, 1, 0.8, {}),
     order(3, 2, 20, {
       status: 'confirmed',
       payment_method: 'bkash',

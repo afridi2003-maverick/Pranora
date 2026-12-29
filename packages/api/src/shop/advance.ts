@@ -24,6 +24,11 @@ export function needsAdvance(order: AdvanceFields): boolean {
   );
 }
 
+/** The money has arrived, and an admin has not approved the order yet. */
+export function awaitsApproval(order: AdvanceFields): boolean {
+  return order.status === 'placed' && !needsAdvance(order);
+}
+
 /** What the customer hands over on delivery. */
 export function cashDue(order: AdvanceFields): number {
   if (order.payment_method !== 'cash') return 0;

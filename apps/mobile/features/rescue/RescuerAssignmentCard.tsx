@@ -156,7 +156,7 @@ export function RescuerAssignmentCard({
       )}
 
       {/* Action Buttons */}
-      <View className="flex-row justify-end gap-2 pt-2 border-t border-gray-100">
+      <View className="flex-row justify-end pt-2 border-t border-gray-100" style={{ gap: 8 }}>
         {isOffered && (
           <>
             <TouchableOpacity
