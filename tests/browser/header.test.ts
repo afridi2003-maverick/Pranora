@@ -1,4 +1,4 @@
-/** The dashboards have no site links in the header; the pet owner has them in the sidebar. */
+/** Signed-in people have no site links in the header; the pet owner has them in the sidebar. */
 
 import assert from 'node:assert/strict';
 import { after, before, describe, test } from 'node:test';
@@ -30,7 +30,8 @@ const visibleLinks = (page: Page) =>
 
 const overflow = (page: Page) =>
   page.evaluate(() => {
-    const parts = [...document.querySelectorAll('header > div:first-of-type > *')]
+    // The first header is the site's own; a page such as the AI chat can have another
+    const parts = [...document.querySelector('header > div:first-of-type')!.children]
       .map((part) => part.getBoundingClientRect())
       .filter((box) => box.width > 0);
     const overlaps = parts.some((box, i) => i > 0 && box.left < parts[i - 1]!.right - 1);
@@ -101,13 +102,24 @@ describe('Header', { concurrency: 3 }, () => {
     const doctor: Person = { roles: [['vet', 'verified']] };
     const page = await openDashboard(browser, 'en', 'dashboard/doctor', doctor, 1280);
     await page.goto('/en/clinics');
-    await page.locator('header nav a:visible').first().waitFor();
+    await page.locator('h1').first().waitFor();
+    assert.deepEqual(await visibleLinks(page), []);
     assert.equal(await page.locator('nav a[href="/en/vaccination"]').count(), 0);
 
     await page.goto('/en/dashboard/consumer');
     await page.locator('nav a[href="/en/clinics"]').click();
     await page.locator('nav a[aria-current=page][href="/en/clinics"]').waitFor();
     assert.deepEqual(await visibleLinks(page), []);
+  });
+
+  test('the pages beside a dashboard have none either', async () => {
+    const page = await openDashboard(browser, 'bn', 'dashboard/consumer', {}, 1280);
+    for (const path of ['tips', 'assistant', 'emergency', 'calls/history', 'verify-email']) {
+      await page.goto(`/bn/${path}`);
+      await page.locator('header a[href="/bn/dashboard"]').waitFor();
+      assert.deepEqual(await visibleLinks(page), [], path);
+      assert.equal(await overflow(page), false, path);
+    }
   });
 
   test('a visitor sees the shop without the owner menu', async () => {
