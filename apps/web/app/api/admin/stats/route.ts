@@ -43,7 +43,6 @@ export async function GET(req: NextRequest) {
     openReports,
     refundRequests,
     pendingPayouts,
-    waitingOrders,
   ] = await Promise.all([
     count('profiles'),
     count('profiles', (q) => q.gte('created_at', startOfToday)),
@@ -65,12 +64,6 @@ export async function GET(req: NextRequest) {
     count('content_reports', (q) => q.eq('status', 'open')),
     count('payments', (q) => q.eq('refund_status', 'requested')),
     count('provider_payouts', (q) => q.in('status', ['pending', 'processing'])),
-    // As the first tab of the orders page
-    count('orders', (q) =>
-      q
-        .eq('status', 'placed')
-        .or('advance_amount.lte.0,advance_paid_at.not.is.null,payment_status.eq.paid')
-    ),
   ]);
 
   return NextResponse.json({
@@ -91,6 +84,5 @@ export async function GET(req: NextRequest) {
     openReports,
     refundRequests,
     pendingPayouts,
-    waitingOrders,
   });
 }

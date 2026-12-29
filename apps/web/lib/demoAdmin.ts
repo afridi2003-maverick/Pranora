@@ -430,7 +430,6 @@ function stats(state: DemoState) {
       state.verifications.businesses.length,
     openReports: state.reports.filter((r) => r.status === 'open').length,
     refundRequests: state.refunds.filter((r) => r.refund_status === 'requested').length,
-    waitingOrders: state.orders.filter(awaitsApproval).length,
     pendingPayouts: state.payouts.filter((p) => p.status === 'pending').length,
     totalUsers: state.users.length,
     newUsersToday: 1,
@@ -560,8 +559,6 @@ function answer(url: URL, method: string, body: DemoBody): unknown {
   }
 
   if (area === 'admin' && page === 'orders') {
-    if (body.action === 'refuse') updateDemoRow(state.orders, body.orderId!, { status: 'cancelled' });
-    if (body.action === 'approve') updateDemoRow(state.orders, body.orderId!, { status: 'confirmed' });
     // A demo sends no email
     return { success: true, email: 'off' };
   }
