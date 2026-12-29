@@ -108,7 +108,7 @@ export default function ShopCatalogPage() {
         <div className="relative z-10 max-w-xl space-y-3">
           <div className="inline-flex items-center gap-1.5 bg-white/20 backdrop-blur-md px-3 py-1 rounded-full text-sm font-semibold">
             <ShoppingBag className="h-5 w-5 shrink-0" aria-hidden="true" />
-            <span>{isBangla ? 'প্রাণোরা পেট শপ' : 'Pranora Pet Shop'}</span>
+            <span>{isBangla ? 'প্রাণোরা শপ' : 'Pranora Shop'}</span>
           </div>
           <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight">
             {isBangla

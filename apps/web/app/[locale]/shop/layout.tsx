@@ -17,8 +17,8 @@ export async function generateMetadata({
   return buildPageMetadata({
     locale,
     path: '/shop',
-    titleBn: 'প্রাণোরা পেট শপ — বিড়াল ও কুকুরের খাবার, ক্যাট লিটার ও আনুষঙ্গিক',
-    titleEn: 'Pranora Pet Shop — Pet Food, Cat Litter, Grooming & Supplies Bangladesh',
+    titleBn: 'প্রাণোরা শপ — বিড়াল ও কুকুরের খাবার, ক্যাট লিটার ও আনুষঙ্গিক',
+    titleEn: 'Pranora Shop — Pet Food, Cat Litter, Grooming & Supplies Bangladesh',
     descriptionBn:
       'বাংলাদেশে বিড়াল ও কুকুরের আসল ড্রাই ও ওয়েট ফুড, ক্যাট লিটার, খেলনা, ক্যারিয়ার ও স্বাস্থ্য সাপ্লিমেন্ট। bKash, Nagad ও ক্যাশ অন ডেলিভারি।',
     descriptionEn:
@@ -46,7 +46,7 @@ export default async function ShopLayout({
   const storeJsonLd = buildStoreJsonLd(locale);
   const breadcrumbJsonLd = buildBreadcrumbJsonLd([
     { name: locale === 'bn' ? 'হোম' : 'Home', url: `/${locale}` },
-    { name: locale === 'bn' ? 'পেট শপ' : 'Pet Shop', url: `/${locale}/shop` },
+    { name: locale === 'bn' ? 'প্রাণোরা শপ' : 'Pranora Shop', url: `/${locale}/shop` },
   ]);
 
   return (

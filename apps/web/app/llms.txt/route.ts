@@ -22,7 +22,7 @@ Anyone can read about the services on the home page (/bn, /en). The pages below 
   - /bn/emergency | /en/emergency
 - Online Tele-Vet Consultation (Audio & Video) + Digital Prescriptions:
   - /bn/online-consult | /en/online-consult
-- Pet Shop, Pet Food & Supplies (bKash/Nagad/SSLCommerz + Cash on Delivery):
+- Pranora Shop, Pet Food & Supplies (bKash/Nagad/SSLCommerz + Cash on Delivery):
   - /bn/shop | /en/shop
 - Pet Care Services (Grooming, Boarding, Home Vet Visit, Pet Sitting, Training):
   - /bn/services/grooming | /en/services/grooming

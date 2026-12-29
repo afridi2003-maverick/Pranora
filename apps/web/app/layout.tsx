@@ -6,7 +6,7 @@ import { ToastProvider } from '../components/ToastProvider';
 export const metadata: Metadata = {
   metadataBase: new URL('https://pranora.com.bd'),
   title: {
-    default: 'Pranora · প্রাণোরা — Khamari, Veterinary Care & Pet Shop Bangladesh',
+    default: 'Pranora · প্রাণোরা — Khamari, Veterinary Care & Pranora Shop Bangladesh',
     template: '%s | Pranora · প্রাণোরা',
   },
   description:

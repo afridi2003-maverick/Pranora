@@ -44,12 +44,12 @@ export const PRANORA_CORE_FAQS: FaqEntry[] = [
   },
   {
     category: 'shop',
-    questionBn: 'প্রাণোরা পেট শপে পোষা প্রাণীর খাবার, লিটার ও আনুষঙ্গিক কী কী পাওয়া যায়?',
-    questionEn: 'What pet food, litter, and supplies are available in Pranora Pet Shop?',
+    questionBn: 'প্রাণোরা শপে পোষা প্রাণীর খাবার, লিটার ও আনুষঙ্গিক কী কী পাওয়া যায়?',
+    questionEn: 'What pet food, litter, and supplies are available in Pranora Shop?',
     answerBn:
-      'প্রাণোরা পেট শপে (/bn/shop) বিড়াল ও কুকুরের ড্রাই ও ওয়েট ফুড, বেন্টোনাইট/টোফু ক্যাট লিটার, গ্রুমিং সামগ্রী, ক্যারিয়ার এবং স্বাস্থ্য সাপ্লিমেন্ট পাওয়া যায়—bKash, Nagad, Rocket, কার্ড (SSLCommerz) ও ক্যাশ অন ডেলিভারিতে অর্ডার করা যায়।',
+      'প্রাণোরা শপে (/bn/shop) বিড়াল ও কুকুরের ড্রাই ও ওয়েট ফুড, বেন্টোনাইট/টোফু ক্যাট লিটার, গ্রুমিং সামগ্রী, ক্যারিয়ার এবং স্বাস্থ্য সাপ্লিমেন্ট পাওয়া যায়—bKash, Nagad, Rocket, কার্ড (SSLCommerz) ও ক্যাশ অন ডেলিভারিতে অর্ডার করা যায়। ডেলিভারি চার্জ ঢাকায় ৳৬০, ঢাকার বাইরে ৳১২০।',
     answerEn:
-      'Pranora Pet Shop (/en/shop) carries cat and dog dry/wet food, bentonite/tofu cat litter, grooming supplies, carriers, and supplements with SSLCommerz (bKash, Nagad, Rocket, cards) and Cash on Delivery.',
+      'Pranora Shop (/en/shop) carries cat and dog dry/wet food, bentonite/tofu cat litter, grooming supplies, carriers, and supplements with SSLCommerz (bKash, Nagad, Rocket, cards) and Cash on Delivery. Delivery is ৳60 in Dhaka and ৳120 outside.',
   },
   {
     category: 'adoption',

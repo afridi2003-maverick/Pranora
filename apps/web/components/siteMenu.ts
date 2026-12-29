@@ -25,7 +25,7 @@ export function landingLinks(locale: string): SiteLink[] {
     { href: `/${locale}#emergency-info`, bn: 'জরুরি তথ্য', en: 'Emergency Info', section: 'emergency-info' },
     { href: `/${locale}#all-services`, bn: 'সেবাসমূহ', en: 'Services', section: 'all-services' },
     { href: `/${locale}#faq`, bn: 'প্রশ্নোত্তর', en: 'FAQ', section: 'faq' },
-    { href: `/${locale}/shop`, bn: 'পেট শপ', en: 'Pet Shop' },
+    { href: `/${locale}/shop`, bn: 'প্রাণোরা শপ', en: 'Pranora Shop' },
   ];
 }
 
@@ -38,7 +38,7 @@ export function serviceLinks(locale: string): SiteLink[] {
     { href: `/${locale}`, bn: 'হোম', en: 'Home', exact: true },
     { href: `/${locale}/clinics`, bn: 'ক্লিনিক', en: 'Clinics' },
     { href: `/${locale}/services`, bn: 'সেবাসমূহ', en: 'Services' },
-    { href: `/${locale}/shop`, bn: 'পেট শপ', en: 'Shop' },
+    { href: `/${locale}/shop`, bn: 'প্রাণোরা শপ', en: 'Pranora Shop' },
     { href: `/${locale}/adoption`, bn: 'দত্তক', en: 'Adoption' },
     { href: `/${locale}/map?service=shelter`, bn: 'শেল্টার', en: 'Shelters' },
     { href: `/${locale}/rescue/report`, bn: 'উদ্ধার', en: 'Rescue' },

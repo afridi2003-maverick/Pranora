@@ -44,7 +44,7 @@ export default function ShopOrdersPage() {
           text={
             isBangla
               ? 'আপনার সকল অর্ডারের অগ্রগতি, ট্র্যাকিং ও হিস্ট্রি দেখুন।'
-              : 'Track, view, and manage your pet store orders.'
+              : 'Track, view, and manage your Pranora Shop orders.'
           }
         />
         <Link href={`/${locale}/shop`}>
@@ -66,7 +66,7 @@ export default function ShopOrdersPage() {
             title={isBangla ? 'কোনো অর্ডার পাওয়া যায়নি' : 'No orders found'}
             text={
               isBangla
-                ? 'আপনি এখনও কোনো পণ্য অর্ডার করেননি। পেট শপ থেকে পছন্দের সামগ্রী কিনুন।'
+                ? 'আপনি এখনও কোনো পণ্য অর্ডার করেননি। প্রাণোরা শপ থেকে পছন্দের সামগ্রী কিনুন।'
                 : 'You have not placed any orders yet. Visit our shop to order pet food and supplies.'
             }
             action={
