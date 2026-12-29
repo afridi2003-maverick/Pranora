@@ -13,8 +13,14 @@ const BUTTON =
 const MAIN_BUTTON = `${BUTTON} bg-btn-primary text-btn-primary-text hover:opacity-90`;
 const SECOND_BUTTON = `${BUTTON} border border-stroke-medium text-content-primary hover:bg-app-elevated`;
 
+interface AppDownloadBannerProps {
+  /** On a page that already has its own h1 */
+  isSection?: boolean;
+}
+
 /** Store and APK links once a super admin publishes them. The website can be installed at any time. */
-export function AppDownloadBanner() {
+export function AppDownloadBanner({ isSection = false }: AppDownloadBannerProps) {
+  const Heading = isSection ? 'h2' : 'h1';
   const { t, locale, isBangla } = useLocale();
   const { supabase, isConfigured, roles } = useSession();
   const { device, isInstalled, canAsk, install } = useInstallApp();
@@ -40,15 +46,17 @@ export function AppDownloadBanner() {
       ? [
           { url: config.android_url, label: t('common:getApp.googlePlay') },
           { url: config.ios_url, label: t('common:getApp.appStore') },
-          { url: config.apk_url, label: t('common:getApp.apk') },
+          // An iPhone cannot open an APK
+          { url: device === 'ios' ? null : config.apk_url, label: t('common:getApp.apk') },
         ].filter((d) => d.url)
       : [];
   const hasDownloads = downloads.length > 0;
+  const hasApk = downloads.some((d) => d.url === config.apk_url);
 
   return (
     <section
       aria-labelledby="get-app-title"
-      className="mx-auto max-w-[1280px] px-4 pt-6 sm:px-6 lg:px-8"
+      className={`mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8 ${isSection ? 'pb-16 lg:pb-[120px]' : 'pt-6'}`}
     >
       <div className="grid gap-6 rounded-3xl border border-stroke-subtle bg-app-card p-6 sm:p-8 lg:grid-cols-[1fr_minmax(320px,420px)] lg:items-center lg:gap-10 lg:p-10">
         <div className="flex items-start gap-4">
@@ -56,9 +64,9 @@ export function AppDownloadBanner() {
             <Smartphone className="h-7 w-7" aria-hidden="true" />
           </span>
           <div>
-            <h1 id="get-app-title" className="text-2xl font-bold text-content-primary sm:text-3xl">
+            <Heading id="get-app-title" className="text-2xl font-bold text-content-primary sm:text-3xl">
               {t('common:getApp.title')}
-            </h1>
+            </Heading>
             <p className="mt-2 text-base text-content-secondary">
               {hasDownloads
                 ? `${config.version_label} · ${isBangla ? config.release_note_bn : config.release_note_en}`
@@ -89,6 +97,9 @@ export function AppDownloadBanner() {
               {label}
             </a>
           ))}
+          {hasApk && (
+            <p className="text-sm text-content-secondary">{t('common:getApp.apkHelp')}</p>
+          )}
 
           {isInstalled ? (
             <p className="flex items-center gap-2 text-base font-medium text-accent" role="status">
