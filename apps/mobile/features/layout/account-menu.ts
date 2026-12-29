@@ -77,12 +77,17 @@ const adminPage = (id: string, icon: AppIconName): MenuItem => ({
   label: `dash-admin:nav.${id}`,
 });
 
-const ADMIN: MenuItem[] = [
+export const ADMIN: MenuItem[] = [
   adminPage('verifications', 'shield'),
   adminPage('rescue-queue', 'emergency'),
   adminPage('moderation', 'flag'),
   adminPage('refunds', 'undo'),
   adminPage('payouts', 'wallet'),
+  adminPage('orders', 'package'),
+  adminPage('users', 'users'),
+  adminPage('content', 'file'),
+  adminPage('articles', 'book'),
+  adminPage('announcements', 'megaphone'),
   adminPage('audit', 'history'),
 ];
 

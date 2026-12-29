@@ -276,7 +276,8 @@
       "body_en": "Write the article, up to 50,000 letters.",
       "read_time_minutes": "Write whole minutes from 1 to 60.",
       "cover_url": "Write an address that starts with https://"
-    }
+    },
+    "discardText": "Your changes to this article are not saved yet."
   },
   "suggestions": "Suggested clinics",
   "orders": {
