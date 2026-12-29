@@ -513,3 +513,145 @@ body {
     }
   }
 }
+
+/* Loading screen of the installed app. The colours are the same in both themes:
+   the paper colour is also background_color in manifest.ts, so the two run together. */
+.app-intro {
+  display: none;
+}
+
+[data-intro] .app-intro {
+  --logo: 112px;
+  --cover: 14;
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: block;
+  overflow: hidden;
+  background: #f6f7f2;
+  color: #2f6b45;
+  animation: app-intro-exit 260ms ease-in-out 2450ms forwards;
+}
+
+.app-intro-prints {
+  animation: app-intro-fade 200ms linear 850ms forwards;
+}
+
+.app-intro-print {
+  position: absolute;
+  animation: app-intro-print 200ms ease-in-out calc(var(--step) * 130ms) backwards;
+}
+
+.app-intro-words {
+  position: absolute;
+  top: calc(42vh + 80px);
+  left: 24px;
+  right: 24px;
+  text-align: center;
+  animation:
+    app-intro-words 380ms ease-in-out 1070ms backwards,
+    app-intro-fade 120ms linear 1970ms forwards;
+}
+
+.app-intro-name,
+.app-intro-line {
+  display: block;
+}
+
+.app-intro-name {
+  color: #141812;
+  font-size: 34px;
+  font-weight: 700;
+  line-height: 50px;
+}
+
+.app-intro-line {
+  margin-top: 6px;
+  color: #5f665b;
+  font-size: 16px;
+  line-height: 25px;
+}
+
+.app-intro-logo {
+  position: absolute;
+  top: calc(42vh - var(--logo) / 2);
+  left: calc(50% - var(--logo) / 2);
+  display: flex;
+  width: var(--logo);
+  height: var(--logo);
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  animation: app-intro-logo 450ms cubic-bezier(0.34, 1.56, 0.64, 1) 850ms backwards;
+}
+
+/* The green circle grows until it reaches the far corners */
+.app-intro-disc {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: #2f6b45;
+  animation: app-intro-fill 480ms ease-in-out 1970ms forwards;
+}
+
+@media (min-width: 600px) {
+  [data-intro] .app-intro {
+    --cover: 40;
+  }
+}
+
+@keyframes app-intro-print {
+  from {
+    opacity: 0;
+    transform: scale(1.5);
+  }
+}
+
+@keyframes app-intro-logo {
+  from {
+    transform: scale(0);
+  }
+}
+
+@keyframes app-intro-words {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}
+
+@keyframes app-intro-fade {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes app-intro-fill {
+  to {
+    transform: scale(var(--cover));
+  }
+}
+
+/* Also hides it when the script that removes it does not run */
+@keyframes app-intro-exit {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-intro] .app-intro {
+    animation-delay: 900ms;
+  }
+
+  .app-intro-prints {
+    display: none;
+  }
+
+  .app-intro-words,
+  .app-intro-logo,
+  .app-intro-disc {
+    animation: none;
+  }
+}
