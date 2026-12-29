@@ -180,7 +180,7 @@ export function SittingBookings({ onRefreshTrigger = 0 }: SittingBookingsProps) 
             </div>
           )}
 
-          {b.status === 'pending' && (
+          {(b.status === 'pending' || b.status === 'confirmed') && (
             <div className="pt-2 flex justify-end">
               <Button
                 variant="secondary"

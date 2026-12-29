@@ -32,16 +32,17 @@ const QUEUES = [
   { key: 'pendingPayouts', icon: Wallet, page: 'payouts', tone: 'warning' },
 ] as const;
 
+/** A total without a page has no list to open. */
 const TOTALS = [
   { key: 'totalUsers', icon: Users, page: 'users' },
   { key: 'newUsersToday', icon: UserPlus, page: 'users' },
   { key: 'newUsersWeek', icon: UserPlus, page: 'users' },
   { key: 'activeUsers', icon: TrendingUp, page: 'users' },
-  { key: 'totalPets', icon: PawPrint, page: 'content' },
-  { key: 'totalBookings', icon: CalendarCheck, page: 'content' },
-  { key: 'totalOrders', icon: Package, page: 'content' },
-  { key: 'openRescues', icon: LifeBuoy, page: 'content' },
-  { key: 'adoptionListings', icon: Heart, page: 'content' },
+  { key: 'totalPets', icon: PawPrint, page: null },
+  { key: 'totalBookings', icon: CalendarCheck, page: null },
+  { key: 'totalOrders', icon: Package, page: 'orders' },
+  { key: 'openRescues', icon: LifeBuoy, page: 'content?tab=rescue' },
+  { key: 'adoptionListings', icon: Heart, page: 'content?tab=adoption' },
 ] as const;
 
 export default function AdminDashboardPage() {
@@ -54,7 +55,7 @@ export default function AdminDashboardPage() {
       <PageHeading title={t('dash-admin:title')} text={t('dash-admin:subtitle')} />
       <LoadGate state={state}>
         <DashboardSection title={t('dash-admin:queues.title')}>
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5 [&>:first-child]:col-span-2 md:[&>:first-child]:col-span-1">
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
             {QUEUES.map(({ key, icon, page, tone }) => (
               <StatCard
                 key={key}
@@ -75,7 +76,7 @@ export default function AdminDashboardPage() {
                 label={t(`dash-admin:totals.${key}`)}
                 value={stats[key] ?? null}
                 icon={icon}
-                href={href(page)}
+                href={page ? href(page) : undefined}
               />
             ))}
           </div>

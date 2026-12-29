@@ -6,3 +6,4 @@ export * from './OnlineConsultsScreen';
 export * from './VetScheduleScreen';
 export * from './DoctorProfileScreen';
 export * from './ClinicDoctorsScreen';
+export * from './ClinicSetupScreen';

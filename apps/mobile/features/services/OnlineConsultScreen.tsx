@@ -3,6 +3,7 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { formatCurrency, useLocale } from '@pranora/i18n';
 import {
+  cancelOnlineConsultation,
   createOnlineConsultation,
   getMyOnlineConsultations,
   listOnlineConsultVets,
@@ -18,7 +19,7 @@ import { useNow } from '../../hooks/useNow';
 import { formatVisitDay, formatVisitHour, toDhakaDate } from '../../lib/booking';
 import { useTheme } from '../../theme/ThemeProvider';
 import { ChoiceChip } from '../booking/ChoiceChip';
-import { Notice } from '../payments/kit';
+import { Btn, Dialog, Notice, Txt } from '../payments/kit';
 import { ConsultCard } from './ConsultCard';
 
 const DAY = 86_400_000;
@@ -26,7 +27,7 @@ const HALF_HOUR = 30 * 60_000;
 const DAYS_AHEAD = 14;
 const HALF_HOURS = Array.from({ length: 48 }, (_, i) => i * HALF_HOUR);
 
-/** Books an online consultation, and lists the ones already booked. */
+/** Books an online consultation, and lists the ones already booked, which can be cancelled here. */
 export function OnlineConsultScreen() {
   const { t, locale, isBangla } = useLocale();
   const { colors, radius, spacing, typography } = useTheme();
@@ -46,7 +47,9 @@ export function OnlineConsultScreen() {
   const [chosenTime, setChosenTime] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [createdId, setCreatedId] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [asking, setAsking] = useState<OnlineConsultation | null>(null);
+  const [cancelling, setCancelling] = useState(false);
 
   const vet = vets.find((v) => v.vetId === vetId) ?? vets[0];
   // Bangladesh time, whatever the phone is set to
@@ -63,7 +66,7 @@ export function OnlineConsultScreen() {
     if (!vet || !selectedPet || time === null) return;
     setBusy(true);
     setError(null);
-    setCreatedId(null);
+    setNotice(null);
     let created: OnlineConsultation | null = null;
     const result = await consultsState.save(async (client) => {
       created = await createOnlineConsultation(client, {
@@ -80,9 +83,24 @@ export function OnlineConsultScreen() {
       setError(result.error ?? t('common:load.actionFailed'));
       return;
     }
-    setCreatedId((created as OnlineConsultation).id);
+    setNotice(t('booking:consult.requested'));
     setProblem('');
     setChosenTime(null);
+  };
+
+  const cancel = async (consult: OnlineConsultation) => {
+    let refund = false;
+    setCancelling(true);
+    setNotice(null);
+    const result = await consultsState.save(
+      async (client) => {
+        refund = await cancelOnlineConsultation(client, consult.id);
+      },
+      () => t('booking:consult.cancelFailed')
+    );
+    setCancelling(false);
+    setAsking(null);
+    setNotice(result.error ?? t(`booking:consult.${refund ? 'refundAsked' : 'cancelled'}`));
   };
 
   const heading = { ...typography.h3, color: colors.text };
@@ -229,14 +247,14 @@ export function OnlineConsultScreen() {
         </AppCard>
       )}
 
-      <Notice text={createdId ? t('booking:consult.requested') : null} />
+      <Notice text={notice} />
       <Text accessibilityRole="header" style={heading}>
         {t('services:onlineConsult.myConsultations')}
       </Text>
       <LoadGate state={consultsState}>
         {consults.length === 0 && <Text style={muted}>{t('booking:consult.empty')}</Text>}
         {consults.map((consult) => (
-          <ConsultCard key={consult.id} consult={consult} now={now} />
+          <ConsultCard key={consult.id} consult={consult} now={now} onCancel={() => setAsking(consult)} />
         ))}
       </LoadGate>
       <AppButton
@@ -244,6 +262,24 @@ export function OnlineConsultScreen() {
         title={t('booking:consult.history')}
         onPress={() => router.navigate('/calls/history' as never)}
       />
+
+      {asking && (
+        <Dialog title={t('booking:consult.cancelTitle')} onClose={() => !cancelling && setAsking(null)}>
+          <Txt>{t(`booking:consult.${asking.paymentStatus === 'paid' ? 'cancelPaid' : 'cancelText'}`)}</Txt>
+          <Btn
+            kind="danger"
+            label={t('booking:consult.cancel')}
+            disabled={cancelling}
+            onPress={() => void cancel(asking)}
+          />
+          <Btn
+            kind="secondary"
+            label={t('booking:consult.keep')}
+            disabled={cancelling}
+            onPress={() => setAsking(null)}
+          />
+        </Dialog>
+      )}
     </AppScreen>
   );
 }

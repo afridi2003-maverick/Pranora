@@ -1,15 +1,21 @@
 import React from 'react';
 import { Text, View } from 'react-native';
 import { formatCurrency, useLocale } from '@pranora/i18n';
-import { canJoinVisitCall, type OnlineConsultation } from '@pranora/api';
+import { canCancelConsult, canJoinVisitCall, type OnlineConsultation } from '@pranora/api';
 import { AppCard } from '../../components/ui';
 import { formatVisitTime } from '../../lib/booking';
 import { useTheme } from '../../theme/ThemeProvider';
 import { JoinCallButton } from '../calls/JoinCallButton';
-import { StatusTag } from '../payments/kit';
+import { Btn, StatusTag } from '../payments/kit';
 
-/** One of the owner's consultations, with the next thing to do: wait for the vet, or join. */
-export function ConsultCard({ consult, now }: { consult: OnlineConsultation; now: number }) {
+interface ConsultCardProps {
+  consult: OnlineConsultation;
+  now: number;
+  onCancel: () => void;
+}
+
+/** One of the owner's consultations, with the next thing to do: wait for the vet, join, or cancel. */
+export function ConsultCard({ consult, now, onCancel }: ConsultCardProps) {
   const { t, locale, isBangla } = useLocale();
   const { colors, spacing, typography } = useTheme();
   const vetName = (!isBangla && consult.vetNameEn) || consult.vetName;
@@ -47,6 +53,9 @@ export function ConsultCard({ consult, now }: { consult: OnlineConsultation; now
       )}
       {canJoin && <JoinCallButton kind="consult" id={consult.id} who={vetName} />}
       {isConfirmed && !canJoin && isUpcoming && <Text style={muted}>{t('calls:room.early')}</Text>}
+      {canCancelConsult(consult, now) && (
+        <Btn kind="secondary" label={t('booking:consult.cancel')} onPress={onCancel} />
+      )}
     </AppCard>
   );
 }

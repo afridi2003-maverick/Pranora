@@ -16,3 +16,4 @@ export * from './lostFoundMockData';
 export * from './LostFoundCard';
 export * from './ReportSightingModal';
 export * from './LostFoundBoard';
+export * from './ReportSightings';

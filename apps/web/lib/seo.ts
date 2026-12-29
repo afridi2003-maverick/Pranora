@@ -147,7 +147,7 @@ export function buildStoreJsonLd(locale: 'bn' | 'en') {
   return {
     '@context': 'https://schema.org',
     '@type': 'PetStore',
-    name: isBn ? 'প্রাণোরা পেট শপ' : 'Pranora Pet Shop',
+    name: isBn ? 'প্রাণোরা শপ' : 'Pranora Shop',
     description: isBn
       ? 'বাংলাদেশে বিড়াল ও কুকুরের খাবার, ক্যাট লিটার, গ্রুমিং সামগ্রী ও পোষ্য আনুষঙ্গিক।'
       : 'Pet food, cat litter, grooming supplies, and accessories across Bangladesh.',

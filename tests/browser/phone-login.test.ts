@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import http from 'node:http';
 import { after, before, beforeEach, describe, test } from 'node:test';
 import { chromium, type Browser } from 'playwright-core';
-import { BASE_URL, PASSWORD, SUPABASE_URL, USER_ID, openPage, session } from './app.ts';
+import { BASE_URL, PASSWORD, SUPABASE_URL, USER_ID, fillLogin, openPage, session } from './app.ts';
 
 const EMAIL = session.user.email;
 const OTHER_ID = '00000000-0000-4000-8000-000000000009';
@@ -107,10 +107,7 @@ describe('Phone login', () => {
     assert.equal((await logIn('01712345678')).code, 'INVALID_CREDENTIALS');
 
     const page = await openPage(browser, '/en/login', { phone: null }, 360);
-    // Opens once the page has started; what is typed before that would be lost
-    await page.locator('#login-role').selectOption('');
-    await page.locator('#login-identifier').fill(EMAIL);
-    await page.locator('#login-password').fill(PASSWORD);
+    await fillLogin(page, EMAIL);
     await page.locator('form button[type=submit]').click();
     await page.waitForURL(`${BASE_URL}/en/dashboard/consumer`);
 
@@ -130,9 +127,7 @@ describe('Phone login', () => {
 
   test('dashboards with their own frame ask for the number too', async () => {
     const page = await openPage(browser, '/en/login', { phone: null, roles: [['shelter', 'verified']] });
-    await page.locator('#login-role').selectOption('shelter');
-    await page.locator('#login-identifier').fill(EMAIL);
-    await page.locator('#login-password').fill(PASSWORD);
+    await fillLogin(page, EMAIL);
     await page.locator('form button[type=submit]').click();
     await page.waitForURL(`${BASE_URL}/en/shelter/dashboard`);
     await page.locator('#add-phone').waitFor();
@@ -141,10 +136,7 @@ describe('Phone login', () => {
 
   test('the card stays away from an account that has a number', async () => {
     const page = await openPage(browser, '/en/login');
-    // Opens once the page has started; what is typed before that would be lost
-    await page.locator('#login-role').selectOption('');
-    await page.locator('#login-identifier').fill(EMAIL);
-    await page.locator('#login-password').fill(PASSWORD);
+    await fillLogin(page, EMAIL);
     await page.locator('form button[type=submit]').click();
     await page.waitForURL(`${BASE_URL}/en/dashboard/consumer`);
     await page.waitForTimeout(1000);

@@ -40,7 +40,7 @@ const LINK = {
   sitting: { bn: 'পেট সিটিং', en: 'Pet sitting', path: '/sitting' },
   training: { bn: 'ট্রেনিং', en: 'Training', path: '/training' },
   taxi: { bn: 'পেট ট্যাক্সি', en: 'Pet taxi', path: '/pet-taxi' },
-  shop: { bn: 'পেট শপ', en: 'Pet shop', path: '/shop' },
+  shop: { bn: 'প্রাণোরা শপ', en: 'Pranora Shop', path: '/shop' },
   orders: { bn: 'আমার অর্ডার', en: 'My orders', path: '/shop/orders' },
   bookings: { bn: 'আমার বুকিং', en: 'My bookings', path: '/bookings' },
   adoption: { bn: 'দত্তক', en: 'Adoption', path: '/adoption' },
@@ -86,8 +86,8 @@ const TOPICS: ServiceTopic[] = [
     id: 'delivery',
     match: /ডেলিভারি.{0,25}(চার্জ|খরচ|ফি|কত|দিন|সময়|কবে)|(কত|খরচ).{0,20}ডেলিভারি|(delivery|shipping).{0,25}(charge|fee|cost|time|days?|long|koto)|(cost|long|much).{0,25}(delivery|shipping|deliver)/,
     unless: /বাচ্চা|গর্ভ|প্রসব|গাভী|pregnan|birth|kitten|pupp|calv|labou?r|bacch?a/,
-    bn: 'পেট শপের ডেলিভারি চার্জ:\n• ঢাকার ভেতরে ৳৬০, সময় ১–২ দিন\n• ঢাকার বাইরে ৳১২০, সময় ২–৪ দিন\n\nচেকআউটে এলাকা বেছে নিলে মোট খরচ দেখা যাবে।',
-    en: 'Pet shop delivery:\n• Inside Dhaka: ৳60, 1–2 days\n• Outside Dhaka: ৳120, 2–4 days\n\nChoose your area at checkout to see the total.',
+    bn: 'প্রাণোরা শপের ডেলিভারি চার্জ:\n• ঢাকার ভেতরে ৳৬০, সময় ১–২ দিন\n• ঢাকার বাইরে ৳১২০, সময় ২–৪ দিন\n\nচেকআউটে এলাকা বেছে নিলে মোট খরচ দেখা যাবে।',
+    en: 'Pranora Shop delivery:\n• Inside Dhaka: ৳60, 1–2 days\n• Outside Dhaka: ৳120, 2–4 days\n\nChoose your area at checkout to see the total.',
     links: [LINK.shop],
   },
   {
@@ -225,8 +225,8 @@ const TOPICS: ServiceTopic[] = [
   {
     id: 'shop',
     match: /পেট\s*শপ|দোকান|কিনব|কিনতে|কেনা|\bshops?\b|\bbuy\b|purchase|\bstore\b|kinbo|kinte|dokan/,
-    bn: 'প্রাণোরা পেট শপে খাবার, ক্যাট লিটার, গ্রুমিংয়ের জিনিস ও অন্যান্য সামগ্রী অর্ডার করা যায়। কাছের দোকান ম্যাপে দেখা যায়।\n\nডেলিভারি ঢাকায় ৳৬০, ঢাকার বাইরে ৳১২০।',
-    en: 'Order food, cat litter, grooming items and other supplies from the Pranora Pet Shop. Shops near you are on the map.\n\nDelivery is ৳60 in Dhaka and ৳120 outside.',
+    bn: 'প্রাণোরা শপে খাবার, ক্যাট লিটার, গ্রুমিংয়ের জিনিস ও অন্যান্য সামগ্রী অর্ডার করা যায়। কাছের দোকান ম্যাপে দেখা যায়।\n\nডেলিভারি ঢাকায় ৳৬০, ঢাকার বাইরে ৳১২০।',
+    en: 'Order food, cat litter, grooming items and other supplies from Pranora Shop. Shops near you are on the map.\n\nDelivery is ৳60 in Dhaka and ৳120 outside.',
     links: [LINK.shop, LINK.map],
   },
   {
@@ -240,8 +240,8 @@ const TOPICS: ServiceTopic[] = [
   {
     id: 'overview',
     match: /সেবা|সার্ভিস|প্রাণোরা\s*(কী|কি)(\s|$|\?)|\bservices?\b|what\s*(can|do)\s*you\s*(do|offer|have)|what\s*is\s*pranora|(pranora|account).{0,15}free|প্রাণোরা.{0,20}(ফ্রি|বিনামূল্যে)|\bki\s*ki\b.{0,20}(seba|service|koro|koren)/,
-    bn: 'প্রাণোরায় যা যা করতে পারেন:\n• ভেট: ক্লিনিক বুকিং, হোম ভিজিট, অনলাইন অডিও ও ভিডিও পরামর্শ\n• যত্ন: গ্রুমিং, বোর্ডিং, পেট সিটিং, ট্রেনিং, পেট ট্যাক্সি\n• স্বাস্থ্য: টিকার রেকর্ড ও রিমাইন্ডার\n• দত্তক, উদ্ধার রিপোর্ট, হারানো ও প্রাপ্তি\n• পেট শপ\n\nঅ্যাকাউন্ট খোলা ফ্রি। কোনটি নিয়ে জানতে চান?',
-    en: 'What you can do on Pranora:\n• Vets: book a clinic, a home visit, or an online audio or video consultation\n• Care: grooming, boarding, pet sitting, training, pet taxi\n• Health: vaccine records and reminders\n• Adoption, rescue reports, lost & found\n• Pet shop\n\nAn account is free. Which one would you like to know about?',
+    bn: 'প্রাণোরায় যা যা করতে পারেন:\n• ভেট: ক্লিনিক বুকিং, হোম ভিজিট, অনলাইন অডিও ও ভিডিও পরামর্শ\n• যত্ন: গ্রুমিং, বোর্ডিং, পেট সিটিং, ট্রেনিং, পেট ট্যাক্সি\n• স্বাস্থ্য: টিকার রেকর্ড ও রিমাইন্ডার\n• দত্তক, উদ্ধার রিপোর্ট, হারানো ও প্রাপ্তি\n• প্রাণোরা শপ\n\nঅ্যাকাউন্ট খোলা ফ্রি। কোনটি নিয়ে জানতে চান?',
+    en: 'What you can do on Pranora:\n• Vets: book a clinic, a home visit, or an online audio or video consultation\n• Care: grooming, boarding, pet sitting, training, pet taxi\n• Health: vaccine records and reminders\n• Adoption, rescue reports, lost & found\n• Pranora Shop\n\nAn account is free. Which one would you like to know about?',
     links: [LINK.services, LINK.clinics, LINK.shop, LINK.adoption],
   },
 ];
@@ -285,8 +285,8 @@ export function answerServiceQuestion(prompt: string, locale: 'bn' | 'en'): Serv
       id: 'greeting',
       content:
         locale === 'bn'
-          ? 'হ্যালো! আমি প্রাণোরার AI সহকারী। ভেট বুকিং, পেট শপ, দত্তক, উদ্ধার বা প্রাণীর যত্ন নিয়ে প্রশ্ন করতে পারেন।'
-          : 'Hello! I am the Pranora AI assistant. Ask me about booking a vet, the pet shop, adoption, rescue or caring for your pet.',
+          ? 'হ্যালো! আমি প্রাণোরার AI সহকারী। ভেট বুকিং, প্রাণোরা শপ, দত্তক, উদ্ধার বা প্রাণীর যত্ন নিয়ে প্রশ্ন করতে পারেন।'
+          : 'Hello! I am the Pranora AI assistant. Ask me about booking a vet, Pranora Shop, adoption, rescue or caring for your pet.',
       links: getDefaultServiceLinks(locale),
       showClinics: false,
     };

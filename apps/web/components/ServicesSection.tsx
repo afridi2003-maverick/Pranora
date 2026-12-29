@@ -3,6 +3,7 @@
 import React, { useRef } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
+import { isPublicPath } from '@pranora/api';
 import { SERVICE_INFO, formatNumber, useLocale } from '@pranora/i18n';
 import { useSession } from '../hooks/useSession';
 import { BiText } from './BiText';
@@ -25,6 +26,7 @@ import {
   MapPin,
   type LucideIcon,
 } from '@pranora/ui';
+import { isPageOpen, useAppSettings } from '../hooks/useAppSettings';
 import { useServiceStack } from '../hooks/useServiceStack';
 
 type GroupTone = 'health' | 'care' | 'community' | 'shopping';
@@ -289,8 +291,8 @@ export const SERVICE_GROUPS: ServiceGroup[] = [
         id: 'pet-shop',
         href: '/shop',
         icon: ShoppingBag,
-        titleBn: 'পেট শপ',
-        titleEn: 'Pet Shop',
+        titleBn: 'প্রাণোরা শপ',
+        titleEn: 'Pranora Shop',
         subtitleBn: 'খাবার, ওষুধ ও এক্সেসরিজ',
         subtitleEn: 'Food, medicine & accessories',
       },
@@ -299,10 +301,15 @@ export const SERVICE_GROUPS: ServiceGroup[] = [
 ];
 
 export function ServicesSection() {
-  const { locale, isBangla } = useLocale();
+  const { t, locale, isBangla } = useLocale();
   const { isAuthenticated } = useSession();
   const listRef = useRef<HTMLDivElement>(null);
   useServiceStack(listRef);
+  const { feature_flags: flags } = useAppSettings('home');
+  const groups = SERVICE_GROUPS.map((group) => ({
+    ...group,
+    items: group.items.filter((item) => isPageOpen(item.href, flags)),
+  }));
 
   return (
     <section
@@ -336,7 +343,7 @@ export function ServicesSection() {
 
       {/* Checkerboard cards: on wide screens each one pins and the next slides over it */}
       <div ref={listRef} className="space-y-3">
-        {SERVICE_GROUPS.map((group, rowIndex) => {
+        {groups.map((group, rowIndex) => {
           const isEvenRow = rowIndex % 2 === 0;
           const HeroIcon = group.heroIcon;
 
@@ -488,7 +495,19 @@ export function ServicesSection() {
                     })}
                   </ul>
                   <div className="relative z-10">
-                    <JoinButtons next={`/${locale}${group.primaryHref}`} />
+                    {isPublicPath(group.primaryHref) ? (
+                      <div className="space-y-3">
+                        <p className="text-sm text-content-secondary">{t('services:shop.browseFree')}</p>
+                        <Link
+                          href={`/${locale}${group.primaryHref}`}
+                          className="inline-flex min-h-[48px] items-center rounded-full bg-btn-primary px-5 text-sm font-semibold text-btn-primary-text transition-opacity hover:opacity-90"
+                        >
+                          {t('services:shop.openShop')}
+                        </Link>
+                      </div>
+                    ) : (
+                      <JoinButtons next={`/${locale}${group.primaryHref}`} />
+                    )}
                   </div>
                 </>
               )}

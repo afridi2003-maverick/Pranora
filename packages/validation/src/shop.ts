@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { SpeciesSchema } from './pets.ts';
+import { SpeciesSchema, type Species } from './pets.ts';
 import { paymentMethodSchema } from './booking.ts';
 
 // ── Product Categories ────────────────────────────────────────────────────────
@@ -12,6 +12,10 @@ export const ProductCategorySchema = z.enum([
   'hygiene',
 ]);
 export type ProductCategory = z.infer<typeof ProductCategorySchema>;
+
+/** The animals people can choose between in the shop. Poultry is both chickens and ducks. */
+export const SHOP_ANIMALS = ['dog', 'cat', 'cow', 'goat', 'poultry'] as const satisfies readonly Species[];
+export type ShopAnimal = (typeof SHOP_ANIMALS)[number];
 
 export const OrderStatusSchema = z.enum([
   'placed',
@@ -129,7 +133,8 @@ export type OrderItem = z.infer<typeof OrderItemSchema>;
 export const ShopOrderSchema = z.object({
   id: z.string().uuid(),
   code: z.string(),
-  owner_id: z.string().uuid(),
+  /** Null for an order placed without an account. */
+  owner_id: z.string().uuid().nullable(),
   provider_id: z.string().uuid(),
   address_id: z.string().uuid().nullable().optional(),
   shipping_address: z.string(),
@@ -140,6 +145,11 @@ export const ShopOrderSchema = z.object({
   total: z.number(),
   payment_method: paymentMethodSchema,
   payment_status: z.enum(['pending', 'paid', 'failed', 'refunded']),
+  /** Paid online before the order counts. Orders from before this rule have none. */
+  advance_amount: z.number().optional(),
+  advance_paid_at: z.string().nullable().optional(),
+  /** When the buyer was emailed the receipt. */
+  receipt_sent_at: z.string().nullable().optional(),
   notes: z.string().nullable().optional(),
   created_at: z.string(),
   updated_at: z.string().optional(),

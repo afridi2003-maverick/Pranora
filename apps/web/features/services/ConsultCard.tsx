@@ -3,9 +3,15 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { formatCurrency, useLocale } from '@pranora/i18n';
-import { Button, Card, Chip } from '@pranora/ui';
-import { canJoinVisitCall, type OnlineConsultation } from '@pranora/api';
+import { Button, Card, Chip, ConfirmModal } from '@pranora/ui';
+import {
+  cancelOnlineConsultation,
+  canCancelConsult,
+  canJoinVisitCall,
+  type OnlineConsultation,
+} from '@pranora/api';
 import { useToast } from '../../components/ToastProvider';
+import { useSession } from '../../hooks/useSession';
 import type { useOnlinePayment } from '../../hooks/useOnlinePayment';
 import { formatDateTime } from '../../lib/booking';
 
@@ -24,13 +30,17 @@ interface ConsultCardProps {
   consult: OnlineConsultation;
   payment: ReturnType<typeof useOnlinePayment>;
   now: number;
+  onCancelled: (id: string) => void;
 }
 
 /** One of the owner's consultations, with the next thing to do: wait, pay, or join. */
-export function ConsultCard({ consult, payment, now }: ConsultCardProps) {
+export function ConsultCard({ consult, payment, now, onCancelled }: ConsultCardProps) {
   const { t, locale, isBangla } = useLocale();
   const { showToast } = useToast();
+  const { supabase, isLive } = useSession();
   const [opening, setOpening] = useState(false);
+  const [asking, setAsking] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
   const vetName = (!isBangla && consult.vetNameEn) || consult.vetName;
   const fee = formatCurrency(consult.feeBdt, locale);
   const isConfirmed = consult.status === 'confirmed' || consult.status === 'in_call';
@@ -46,6 +56,25 @@ export function ConsultCard({ consult, payment, now }: ConsultCardProps) {
     } catch {
       showToast({ type: 'warning', message: t('booking:online.startFailed') });
       setOpening(false);
+    }
+  };
+
+  const cancel = async () => {
+    setCancelling(true);
+    try {
+      const refund = isLive
+        ? await cancelOnlineConsultation(supabase, consult.id)
+        : consult.paymentStatus === 'paid';
+      onCancelled(consult.id);
+      showToast({
+        type: 'success',
+        message: t(`booking:consult.${refund ? 'refundAsked' : 'cancelled'}`),
+      });
+    } catch {
+      showToast({ type: 'warning', message: t('booking:consult.cancelFailed') });
+    } finally {
+      setCancelling(false);
+      setAsking(false);
     }
   };
 
@@ -109,6 +138,24 @@ export function ConsultCard({ consult, payment, now }: ConsultCardProps) {
       {isConfirmed && !canJoin && isUpcoming && (
         <p className="text-sm text-content-secondary">{t('calls:room.early')}</p>
       )}
+      {canCancelConsult(consult, now) && (
+        <Button variant="ghost" className="text-danger" onClick={() => setAsking(true)}>
+          {t('booking:consult.cancel')}
+        </Button>
+      )}
+      <ConfirmModal
+        isOpen={asking}
+        variant="danger"
+        loading={cancelling}
+        onClose={() => setAsking(false)}
+        onConfirm={cancel}
+        title={t('booking:consult.cancelTitle')}
+        message={t(
+          `booking:consult.${consult.paymentStatus === 'paid' ? 'cancelPaid' : 'cancelText'}`
+        )}
+        confirmLabel={t('booking:consult.cancel')}
+        cancelLabel={t('booking:consult.keep')}
+      />
     </Card>
   );
 }

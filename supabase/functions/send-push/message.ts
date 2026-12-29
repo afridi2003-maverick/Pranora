@@ -7,6 +7,7 @@ const PAGES: Record<string, string> = {
   consult_requested: '/dashboard/doctor/online',
   role_reviewed: '/dashboard',
   provider_reviewed: '/dashboard',
+  provider_submitted: '/admin/verifications?tab=businesses',
   nearby_lost_found_alert: '/rescue/lost-found',
 };
 

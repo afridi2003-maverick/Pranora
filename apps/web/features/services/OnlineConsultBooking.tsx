@@ -109,6 +109,13 @@ export function OnlineConsultBooking() {
     }
   };
 
+  const markCancelled = (id: string) => {
+    const change = (c: OnlineConsultation): OnlineConsultation =>
+      c.id === id ? { ...c, status: 'cancelled' } : c;
+    setConsultations((prev) => prev.map(change));
+    setLastCreated((prev) => prev && change(prev));
+  };
+
   return (
     <div className="space-y-6">
       <div>
@@ -130,7 +137,7 @@ export function OnlineConsultBooking() {
 
       {lastCreated && (
         <section role="status" aria-label={t('booking:consult.callName')}>
-          <ConsultCard consult={lastCreated} payment={payment} now={now} />
+          <ConsultCard consult={lastCreated} payment={payment} now={now} onCancelled={markCancelled} />
         </section>
       )}
 
@@ -295,7 +302,7 @@ export function OnlineConsultBooking() {
         {consultations
           .filter((c) => c.id !== lastCreated?.id)
           .map((c) => (
-            <ConsultCard key={c.id} consult={c} payment={payment} now={now} />
+            <ConsultCard key={c.id} consult={c} payment={payment} now={now} onCancelled={markCancelled} />
           ))}
       </div>
     </div>

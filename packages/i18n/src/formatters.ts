@@ -159,6 +159,25 @@ export function formatDateTime(date: Date | string, locale: Locale = 'bn'): stri
   }).format(d);
 }
 
+const RELATIVE_UNITS_BN = {
+  minute: 'মিনিট',
+  hour: 'ঘণ্টা',
+  day: 'দিন',
+  month: 'মাস',
+  year: 'বছর',
+} as const;
+
+/** For Hermes, the engine of the Android app, which has no Intl.RelativeTimeFormat. */
+function plainRelative(
+  count: number,
+  unit: 'second' | keyof typeof RELATIVE_UNITS_BN,
+  locale: Locale
+): string {
+  if (unit === 'second') return locale === 'bn' ? 'এইমাত্র' : 'just now';
+  if (locale === 'bn') return `${toBanglaDigits(String(count))} ${RELATIVE_UNITS_BN[unit]} আগে`;
+  return `${count} ${unit}${count === 1 ? '' : 's'} ago`;
+}
+
 /**
  * Relative time: "২ মিনিট আগে" / "2 minutes ago".
  * Falls back gracefully when RelativeTimeFormat is unavailable.
@@ -169,14 +188,19 @@ export function formatRelativeDate(date: Date | string, locale: Locale = 'bn'): 
   const diffSec = Math.floor(diffMs / 1000);
 
   const intlLocale = locale === 'bn' ? 'bn-BD' : 'en-US';
-  const rtf = new Intl.RelativeTimeFormat(intlLocale, { numeric: 'auto' });
+  const rtf =
+    typeof Intl.RelativeTimeFormat === 'function'
+      ? new Intl.RelativeTimeFormat(intlLocale, { numeric: 'auto' })
+      : null;
+  const ago = (count: number, unit: 'second' | keyof typeof RELATIVE_UNITS_BN) =>
+    rtf ? rtf.format(-count, unit) : plainRelative(count, unit, locale);
 
-  if (diffSec < 60) return rtf.format(-diffSec, 'second');
-  if (diffSec < 3600) return rtf.format(-Math.floor(diffSec / 60), 'minute');
-  if (diffSec < 86400) return rtf.format(-Math.floor(diffSec / 3600), 'hour');
-  if (diffSec < 2592000) return rtf.format(-Math.floor(diffSec / 86400), 'day');
-  if (diffSec < 31536000) return rtf.format(-Math.floor(diffSec / 2592000), 'month');
-  return rtf.format(-Math.floor(diffSec / 31536000), 'year');
+  if (diffSec < 60) return ago(diffSec, 'second');
+  if (diffSec < 3600) return ago(Math.floor(diffSec / 60), 'minute');
+  if (diffSec < 86400) return ago(Math.floor(diffSec / 3600), 'hour');
+  if (diffSec < 2592000) return ago(Math.floor(diffSec / 86400), 'day');
+  if (diffSec < 31536000) return ago(Math.floor(diffSec / 2592000), 'month');
+  return ago(Math.floor(diffSec / 31536000), 'year');
 }
 
 // ─── Duration ────────────────────────────────────────────────────────────────

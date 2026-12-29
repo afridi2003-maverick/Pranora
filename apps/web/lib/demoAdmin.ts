@@ -2,15 +2,27 @@
  * Sample data for the admin and super admin demos. It lives in this browser tab only: a demo has no
  * access token, so nothing here can reach the server or the database.
  */
+import {
+  MOCK_ARTICLES,
+  MOCK_SHOP_PRODUCTS,
+  awaitsApproval,
+  needsAdvance,
+  toPage,
+  type Page,
+} from '@pranora/api';
 import type {
+  AdminOrder,
+  AdminOrderView,
   AuditLogEntry,
   ContentReportItem,
   PendingRoleRequest,
   ProviderPayoutItem,
+  PendingBusiness,
   ProviderPendingDoc,
   RefundRequestItem,
   UrgentRescueReportItem,
 } from '@pranora/api';
+import type { Article } from '@pranora/validation';
 import type { AdminRole } from './adminRoles';
 import { DEFAULT_FEATURE_FLAGS, DEFAULT_MAINTENANCE } from './appSettings';
 
@@ -110,6 +122,18 @@ function createState(bn: boolean) {
     avatar_url: null,
   }));
 
+  const businesses: PendingBusiness[] = [
+    {
+      id: 'demo-business-1',
+      type: 'pet_shop',
+      name_en: 'Demo Farm and Pet Shop',
+      name_bn: 'ডেমো খামার ও পেট শপ',
+      phone: '+8801700000000',
+      trade_license_no: 'DEMO-LICENCE-1',
+      created_at: ago(2),
+    },
+  ];
+
   const providerDocs: ProviderPendingDoc[] = [
     {
       id: 'demo-doc-1',
@@ -206,6 +230,42 @@ function createState(bn: boolean) {
     customer_phone: users[index]!.phone,
   }));
 
+  const orders = (
+    [
+      [1, 'placed', true, 1],
+      [2, 'placed', true, 3],
+      [3, 'placed', false, 0.4],
+      [4, 'confirmed', true, 26],
+    ] as const
+  ).map(([n, status, isPaid, hours]): AdminOrder => {
+    const product = MOCK_SHOP_PRODUCTS[n]!;
+    const price = product.sale_price ?? product.price;
+    const id = `demo-admin-order-${n}`;
+    return {
+      id,
+      code: `ORD-DEMO1${n}`,
+      owner_id: n === 2 ? null : users[n - 1]!.id,
+      guest_email: n === 2 ? 'guest@example.com' : null,
+      provider_id: 'demo-shop-1',
+      shop: { name_bn: 'ডেমো পেট শপ', name_en: 'Demo Pet Shop' },
+      shipping_address: tx('বাসা ০, রোড ০, ঢাকা', 'House 0, Road 0, Dhaka'),
+      phone: phone(n),
+      status,
+      subtotal: price,
+      delivery_fee: 60,
+      total: price + 60,
+      payment_method: 'cash',
+      payment_status: 'pending',
+      advance_amount: 60,
+      advance_paid_at: isPaid ? ago(hours) : null,
+      receipt_sent_at: status === 'confirmed' ? ago(hours - 1) : null,
+      created_at: ago(hours),
+      items: [
+        { id: `${id}-item`, order_id: id, product_id: product.id, quantity: 1, unit_price: price, product },
+      ],
+    };
+  });
+
   const payouts = (
     [
       ['demo-payout-1', 12500, 'pending', 10],
@@ -255,12 +315,23 @@ function createState(bn: boolean) {
   return {
     users,
     rescue,
-    verifications: { roleRequests, providerDocs },
+    verifications: { roleRequests, providerDocs, businesses },
     reports,
     refunds,
+    orders,
     payouts,
     audit,
+    articles: MOCK_ARTICLES.slice(0, 3).map((article) => ({ ...article })) as Article[],
     content: {
+      suggestions: [
+        {
+          id: 'demo-suggestion-1',
+          status: 'draft',
+          name: 'Demo Animal Clinic',
+          address: 'Road 0, Mirpur, Dhaka',
+          phone: phone(9),
+        },
+      ],
       adoption: [
         {
           id: 'demo-adoption-1',
@@ -312,6 +383,17 @@ export function demoState(): DemoState {
   return (states[locale] ??= createState(locale === 'bn'));
 }
 
+export function demoAdminOrders(view: AdminOrderView, page: number): Page<AdminOrder> {
+  const shown: Record<AdminOrderView, (order: AdminOrder) => boolean> = {
+    waiting: awaitsApproval,
+    unpaid: needsAdvance,
+    approved: (order) => !['placed', 'cancelled'].includes(order.status),
+    all: () => true,
+  };
+  const found = demoState().orders.filter(shown[view]);
+  return toPage(found.slice(page * 20).map((order) => ({ ...order })), 20);
+}
+
 export function demoAuditLogs(table: string, action: string): AuditLogEntry[] {
   return demoState().audit.filter(
     (log) =>
@@ -343,7 +425,9 @@ function stats(state: DemoState) {
   return {
     urgentRescues: state.rescue.length,
     pendingVerifications:
-      state.verifications.roleRequests.length + state.verifications.providerDocs.length,
+      state.verifications.roleRequests.length +
+      state.verifications.providerDocs.length +
+      state.verifications.businesses.length,
     openReports: state.reports.filter((r) => r.status === 'open').length,
     refundRequests: state.refunds.filter((r) => r.refund_status === 'requested').length,
     pendingPayouts: state.payouts.filter((p) => p.status === 'pending').length,
@@ -380,15 +464,32 @@ function overview(state: DemoState) {
 
 /** What the admin pages send. Each address uses only some of it. */
 interface DemoBody extends Partial<DemoUser> {
+  orderId?: string;
   user_id?: string;
+  fullName?: string;
   role?: string;
   action?: string;
   type?: string;
   key?: string;
   value?: DemoState['settings'][number]['value'];
+  published?: boolean;
+  article?: Article;
 }
 
 function changeAdmin(state: DemoState, body: DemoBody) {
+  if (body.action === 'create') {
+    state.users.push({
+      id: crypto.randomUUID(),
+      full_name: body.fullName ?? '',
+      email: body.email ?? '',
+      phone: '',
+      locale: 'bn',
+      account_status: 'active',
+      created_at: new Date().toISOString(),
+      roles: [{ role: body.role!, status: 'verified' }],
+    });
+    return;
+  }
   const user = state.users.find((entry) => entry.id === body.user_id);
   if (!user) return;
   if (body.action === 'grant') user.roles.push({ role: body.role!, status: 'verified' });
@@ -427,8 +528,18 @@ function answer(url: URL, method: string, body: DemoBody): unknown {
     const type = (body.type ?? params.get('type')) as string;
     const rows = state.content[type] ?? [];
     if (method === 'GET') return { items: pageOf(rows, params), total: rows.length };
-    const approved = { adoption: 'available', rescue: 'under_review', providers: 'verified' }[type];
-    const denied = { adoption: 'removed', rescue: 'rejected', providers: 'rejected' }[type];
+    const approved = {
+      adoption: 'available',
+      rescue: 'under_review',
+      providers: 'verified',
+      suggestions: 'verified',
+    }[type];
+    const denied = {
+      adoption: 'removed',
+      rescue: 'rejected',
+      providers: 'rejected',
+      suggestions: 'rejected',
+    }[type];
     updateDemoRow(
       rows,
       (body.id ?? params.get('id'))!,
@@ -442,6 +553,28 @@ function answer(url: URL, method: string, body: DemoBody): unknown {
             }
     );
     return {};
+  }
+
+  if (area === 'admin' && page === 'articles') {
+    const id = (body.id ?? params.get('id'))!;
+    if (method === 'GET') {
+      return { items: pageOf(state.articles, params), total: state.articles.length };
+    }
+    if (method === 'DELETE') updateDemoRow(state.articles, id, null);
+    else if (method === 'PATCH') {
+      const published_at = body.published ? new Date().toISOString() : null;
+      updateDemoRow(state.articles, id, { published_at });
+    } else if (id) updateDemoRow(state.articles, id, body.article!);
+    else {
+      const article = { ...body.article!, id: `demo-article-${Date.now()}`, published_at: null };
+      state.articles.unshift(article);
+    }
+    return {};
+  }
+
+  if (area === 'admin' && page === 'orders') {
+    // A demo sends no email
+    return { success: true, email: 'off' };
   }
 
   if (area === 'admin' && page === 'announcements') return { recipients: state.users.length };

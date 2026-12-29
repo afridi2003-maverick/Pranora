@@ -5,6 +5,7 @@ import { listReminders, listUserBookings, type BookingDetails, type ReminderItem
 import { formatDateTime, useLocale } from '@pranora/i18n';
 import { LoadGate } from '../../components/LoadGate';
 import { AppListTile, type AppIconName } from '../../components/ui';
+import { useAppStatus } from '../../hooks/useAppStatus';
 import { useLiveData, type LiveState } from '../../hooks/useLiveData';
 import { useMyPets } from '../../hooks/useMyPets';
 import { useSession } from '../../hooks/useSession';
@@ -30,6 +31,7 @@ export function OwnerHome() {
   const router = useRouter();
   const { user, profile, roles } = useSession();
   const text = (key: string) => t(`dash-consumer:${key}`);
+  const { isOpen: isScreenOpen } = useAppStatus();
   const go = (route: string) => () => router.navigate(route as never);
 
   // Separate requests: one failure leaves the others alone
@@ -97,7 +99,7 @@ export function OwnerHome() {
         <Txt size={16} bold>
           {text('quick.title')}
         </Txt>
-        {QUICK.map(({ route, icon, label }) => (
+        {QUICK.filter(({ route }) => isScreenOpen(route)).map(({ route, icon, label }) => (
           <AppListTile key={route} icon={icon} title={text(label)} onPress={go(route)} />
         ))}
       </View>

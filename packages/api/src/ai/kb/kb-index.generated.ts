@@ -4,7 +4,7 @@
 import type { KbIndex } from './types.ts';
 
 export const KB_INDEX: KbIndex = {
-  "sourceHash": "3538acd9",
+  "sourceHash": "286c8612",
   "byLocale": {
     "bn": {
       "entries": [
@@ -287,8 +287,8 @@ export const KB_INDEX: KbIndex = {
             "docId": "faq-shop-3",
             "kind": "faq",
             "locale": "bn",
-            "title": "প্রাণোরা পেট শপে পোষা প্রাণীর খাবার, লিটার ও আনুষঙ্গিক কী কী পাওয়া যায়?",
-            "text": "প্রাণোরা পেট শপে (/bn/shop) বিড়াল ও কুকুরের ড্রাই ও ওয়েট ফুড, বেন্টোনাইট/টোফু ক্যাট লিটার, গ্রুমিং সামগ্রী, ক্যারিয়ার এবং স্বাস্থ্য সাপ্লিমেন্ট পাওয়া যায়—bKash, Nagad, Rocket, কার্ড (SSLCommerz) ও ক্যাশ অন ডেলিভারিতে অর্ডার করা যায়।",
+            "title": "প্রাণোরা শপে পোষা প্রাণীর খাবার, লিটার ও আনুষঙ্গিক কী কী পাওয়া যায়?",
+            "text": "প্রাণোরা শপে (/bn/shop) বিড়াল ও কুকুরের ড্রাই ও ওয়েট ফুড, বেন্টোনাইট/টোফু ক্যাট লিটার, গ্রুমিং সামগ্রী, ক্যারিয়ার এবং স্বাস্থ্য সাপ্লিমেন্ট পাওয়া যায়—bKash, Nagad, Rocket, কার্ড (SSLCommerz) ও ক্যাশ অন ডেলিভারিতে অর্ডার করা যায়। ডেলিভারি চার্জ ঢাকায় ৳৬০, ঢাকার বাইরে ৳১২০।",
             "category": "faq_shop",
             "species": [
               "all"
@@ -300,7 +300,6 @@ export const KB_INDEX: KbIndex = {
           },
           "termFreq": {
             "প্রাণো": 3,
-            "পেট": 3,
             "শপে": 3,
             "bn": 1,
             "shop": 1,
@@ -327,12 +326,17 @@ export const KB_INDEX: KbIndex = {
             "sslcommerz": 1,
             "ক্যাশ": 1,
             "অন": 1,
-            "ডেলিভারি": 1,
+            "ডেলিভারি": 2,
             "অর্ডা": 1,
+            "চার্জ": 1,
+            "ঢাকা": 2,
+            "৳৬০": 1,
+            "বাই": 1,
+            "৳১২০": 1,
             "খাবা": 2,
             "আনুষঙ্গিক": 2
           },
-          "length": 47
+          "length": 51
         },
         {
           "passage": {
@@ -1103,7 +1107,7 @@ export const KB_INDEX: KbIndex = {
         "সপ্তাহ": 3,
         "একবা": 2,
         "বিশেষ": 1,
-        "পেট": 4,
+        "পেট": 3,
         "নেইল": 1,
         "ক্লিপা": 1,
         "দিয়": 4,
@@ -1220,6 +1224,11 @@ export const KB_INDEX: KbIndex = {
         "অন": 1,
         "ডেলিভারি": 1,
         "অর্ডা": 1,
+        "চার্জ": 1,
+        "ঢাকা": 1,
+        "৳৬০": 1,
+        "বাই": 2,
+        "৳১২০": 1,
         "খাবা": 4,
         "আনুষঙ্গিক": 1,
         "হ্যাঁ": 1,
@@ -1353,7 +1362,6 @@ export const KB_INDEX: KbIndex = {
         "শুকনা": 1,
         "বৃষ্টি": 1,
         "ভিজল": 1,
-        "বাই": 1,
         "এলে": 1,
         "তোয়াল": 1,
         "আঙুল": 1,
@@ -1486,7 +1494,7 @@ export const KB_INDEX: KbIndex = {
         "তাৎক্ষণিক": 1
       },
       "passageCount": 19,
-      "avgLength": 40.94736842105263
+      "avgLength": 41.1578947368421
     },
     "en": {
       "entries": [
@@ -1755,8 +1763,8 @@ export const KB_INDEX: KbIndex = {
             "docId": "faq-shop-3",
             "kind": "faq",
             "locale": "en",
-            "title": "What pet food, litter, and supplies are available in Pranora Pet Shop?",
-            "text": "Pranora Pet Shop (/en/shop) carries cat and dog dry/wet food, bentonite/tofu cat litter, grooming supplies, carriers, and supplements with SSLCommerz (bKash, Nagad, Rocket, cards) and Cash on Delivery.",
+            "title": "What pet food, litter, and supplies are available in Pranora Shop?",
+            "text": "Pranora Shop (/en/shop) carries cat and dog dry/wet food, bentonite/tofu cat litter, grooming supplies, carriers, and supplements with SSLCommerz (bKash, Nagad, Rocket, cards) and Cash on Delivery. Delivery is ৳60 in Dhaka and ৳120 outside.",
             "category": "faq_shop",
             "species": [
               "all"
@@ -1767,6 +1775,8 @@ export const KB_INDEX: KbIndex = {
             "routeHint": "none"
           },
           "termFreq": {
+            "60": 1,
+            "120": 1,
             "pranora": 3,
             "shop": 4,
             "en": 1,
@@ -1789,10 +1799,12 @@ export const KB_INDEX: KbIndex = {
             "rocket": 1,
             "card": 1,
             "cash": 1,
-            "delivery": 1,
+            "delivery": 2,
+            "dhaka": 1,
+            "outside": 1,
             "available": 2
           },
-          "length": 37
+          "length": 42
         },
         {
           "passage": {
@@ -2444,7 +2456,9 @@ export const KB_INDEX: KbIndex = {
         "12": 2,
         "16": 1,
         "24": 2,
+        "60": 1,
         "80": 1,
+        "120": 1,
         "scratching": 3,
         "vital": 1,
         "feline": 3,
@@ -2593,6 +2607,8 @@ export const KB_INDEX: KbIndex = {
         "card": 1,
         "cash": 1,
         "delivery": 1,
+        "dhaka": 1,
+        "outside": 1,
         "available": 1,
         "yes": 1,
         "book": 1,
@@ -2844,7 +2860,7 @@ export const KB_INDEX: KbIndex = {
         "response": 1
       },
       "passageCount": 19,
-      "avgLength": 34.05263157894737
+      "avgLength": 34.31578947368421
     }
   }
 };

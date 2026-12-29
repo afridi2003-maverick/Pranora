@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { after, describe, test } from 'node:test';
-import { formatDate, formatDateTime, formatShortDate, formatTime } from '../../packages/i18n/src/formatters.ts';
+import { formatDate, formatDateTime, formatRelativeDate, formatShortDate, formatTime } from '../../packages/i18n/src/formatters.ts';
 
 const ZONES = ['UTC', 'America/New_York', 'Asia/Dhaka', 'Pacific/Auckland'];
 const before = process.env.TZ;
@@ -28,4 +28,18 @@ describe('Dates and times on every page', () => {
       assert.match(formatTime('2026-12-25T15:00:00+06:00', 'en'), /^3:00\sPM$/, zone);
     }
   });
+});
+
+test('relative times work without Intl.RelativeTimeFormat, as in the Android app', () => {
+  const original = Object.getOwnPropertyDescriptor(Intl, 'RelativeTimeFormat')!;
+  const ago = (seconds: number) => new Date(Date.now() - seconds * 1000);
+  Object.defineProperty(Intl, 'RelativeTimeFormat', { ...original, value: undefined });
+  try {
+    assert.equal(formatRelativeDate(ago(5), 'bn'), 'এইমাত্র');
+    assert.equal(formatRelativeDate(ago(150), 'bn'), '২ মিনিট আগে');
+    assert.equal(formatRelativeDate(ago(3700), 'en'), '1 hour ago');
+    assert.equal(formatRelativeDate(ago(3 * 86400 + 60), 'en'), '3 days ago');
+  } finally {
+    Object.defineProperty(Intl, 'RelativeTimeFormat', original);
+  }
 });

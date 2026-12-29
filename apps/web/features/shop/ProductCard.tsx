@@ -4,14 +4,33 @@ import React from 'react';
 import { formatCurrency, formatNumber, useLocale } from '@pranora/i18n';
 import { AlertTriangle, Button, Card, CheckCircle2, ShoppingCart } from '@pranora/ui';
 import type { Product } from '@pranora/validation';
+
+/** Stands where the buy button would be. */
+export function SampleLabel() {
+  const { t } = useLocale();
+  return (
+    <span className="rounded-full border border-stroke-medium bg-app-elevated px-3 py-1 text-sm font-semibold text-content-secondary">
+      {t('services:shop.sample')}
+    </span>
+  );
+}
+
 interface ProductCardProps {
   product: Product;
   shopName?: string;
-  onAddToCart: (product: Product) => void;
+  /** Left out for an example product, which cannot be bought. */
+  onAddToCart?: (product: Product) => void;
+  onOpen: (product: Product) => void;
   cartQuantity?: number;
 }
 
-export function ProductCard({ product, shopName, onAddToCart, cartQuantity = 0 }: ProductCardProps) {
+export function ProductCard({
+  product,
+  shopName,
+  onAddToCart,
+  onOpen,
+  cartQuantity = 0,
+}: ProductCardProps) {
   const { t, isBangla, locale } = useLocale();
 
   const title = isBangla ? product.name_bn : product.name_en;
@@ -20,7 +39,10 @@ export function ProductCard({ product, shopName, onAddToCart, cartQuantity = 0 }
     : product.description_en || product.description_bn;
 
   const currentPrice = product.sale_price ?? product.price;
-  const hasDiscount = product.sale_price !== null && product.sale_price !== undefined && product.sale_price < product.price;
+  const hasDiscount =
+    product.sale_price !== null &&
+    product.sale_price !== undefined &&
+    product.sale_price < product.price;
   const discountPercent = hasDiscount
     ? Math.round(((product.price - product.sale_price!) / product.price) * 100)
     : 0;
@@ -36,7 +58,7 @@ export function ProductCard({ product, shopName, onAddToCart, cartQuantity = 0 }
   const isOutOfStock = product.stock <= 0;
 
   return (
-    <Card className="flex flex-col h-full overflow-hidden border border-stroke-subtle hover:shadow-md transition-shadow duration-200">
+    <Card className="relative flex flex-col h-full overflow-hidden border border-stroke-subtle hover:shadow-md transition-shadow duration-200">
       {/* Image container */}
       <div className="relative aspect-square w-full bg-app-elevated overflow-hidden">
         <img
@@ -49,7 +71,9 @@ export function ProductCard({ product, shopName, onAddToCart, cartQuantity = 0 }
         <div className="absolute top-2.5 left-2.5 flex flex-col gap-1.5 items-start">
           {hasDiscount && (
             <span className="border border-stroke-medium bg-app-tinted text-accent text-sm font-bold px-2 py-0.5 rounded-full shadow-sm">
-              {isBangla ? `${formatNumber(discountPercent, locale)}% ছাড়` : `${formatNumber(discountPercent, locale)}% OFF`}
+              {isBangla
+                ? `${formatNumber(discountPercent, locale)}% ছাড়`
+                : `${formatNumber(discountPercent, locale)}% OFF`}
             </span>
           )}
           {product.requires_prescription && (
@@ -77,7 +101,7 @@ export function ProductCard({ product, shopName, onAddToCart, cartQuantity = 0 }
             </span>
           ))}
           <span className="ml-auto text-sm flex items-center gap-1">
-            {!isOutOfStock ? (
+            {!onAddToCart ? null : !isOutOfStock ? (
               <span className="text-accent font-medium flex items-center gap-0.5">
                 <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
                 {isBangla ? 'স্টকে আছে' : 'In Stock'}
@@ -91,11 +115,21 @@ export function ProductCard({ product, shopName, onAddToCart, cartQuantity = 0 }
         </div>
 
         <h3 className="font-semibold text-base line-clamp-1 text-content-primary" title={title}>
-          {title}
+          {/* Covers the whole card, so a click anywhere but on the buy button opens the details */}
+          <button
+            type="button"
+            aria-haspopup="dialog"
+            onClick={() => onOpen(product)}
+            className="cursor-pointer text-left hover:text-accent after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-primary"
+          >
+            {title}
+          </button>
         </h3>
 
         {shopName && (
-          <p className="text-sm text-content-secondary">{t('services:shop.soldBy', { shop: shopName })}</p>
+          <p className="text-sm text-content-secondary">
+            {t('services:shop.soldBy', { shop: shopName })}
+          </p>
         )}
 
         {description && (
@@ -119,20 +153,28 @@ export function ProductCard({ product, shopName, onAddToCart, cartQuantity = 0 }
             </div>
           </div>
 
-          <Button
-            size="sm"
-            variant={cartQuantity > 0 ? 'secondary' : 'primary'}
-            disabled={cartQuantity >= product.stock}
-            onClick={() => onAddToCart(product)}
-            className="gap-1.5"
-          >
-            <ShoppingCart className="h-4 w-4" aria-hidden="true" />
-            {cartQuantity > 0 ? (
-              <span>{isBangla ? `কার্টে (${formatNumber(cartQuantity, locale)})` : `In Cart (${formatNumber(cartQuantity, locale)})`}</span>
-            ) : (
-              <span>{isBangla ? 'কিনুন' : 'Add'}</span>
-            )}
-          </Button>
+          {onAddToCart ? (
+            <Button
+              size="sm"
+              variant={cartQuantity > 0 ? 'secondary' : 'primary'}
+              disabled={cartQuantity >= product.stock}
+              onClick={() => onAddToCart(product)}
+              className="relative z-10 gap-1.5"
+            >
+              <ShoppingCart className="h-4 w-4" aria-hidden="true" />
+              {cartQuantity > 0 ? (
+                <span>
+                  {isBangla
+                    ? `কার্টে (${formatNumber(cartQuantity, locale)})`
+                    : `In Cart (${formatNumber(cartQuantity, locale)})`}
+                </span>
+              ) : (
+                <span>{isBangla ? 'কিনুন' : 'Add'}</span>
+              )}
+            </Button>
+          ) : (
+            <SampleLabel />
+          )}
         </div>
       </div>
     </Card>

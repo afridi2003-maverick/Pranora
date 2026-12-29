@@ -65,6 +65,22 @@ const CONTENT = new Map<string, ContentKind>([
     },
   ],
   [
+    'suggestions',
+    {
+      table: 'clinic_suggestions',
+      actions: {
+        approve: {
+          set: { status: 'verified' },
+          when: { column: 'status', values: ['draft', 'pending', 'rejected'] },
+        },
+        reject: {
+          set: { status: 'rejected' },
+          when: { column: 'status', values: ['draft', 'pending', 'verified'] },
+        },
+      },
+    },
+  ],
+  [
     'providers',
     {
       table: 'providers',

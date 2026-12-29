@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { formatNumber, useLocale } from '@pranora/i18n';
 import { Button, Card, ConfirmModal } from '@pranora/ui';
 import { EmptyState, FilterTabs, PageHeading } from '../../../../components/dashboard';
@@ -8,7 +9,8 @@ import { AdminPager } from '../../../../components/AdminPager';
 import { useSession } from '../../../../hooks/useSession';
 import { useStepBack } from '../../../../hooks/useStepBack';
 
-type ContentTab = 'adoption' | 'rescue' | 'reviews' | 'providers';
+const CONTENT_TABS = ['adoption', 'rescue', 'reviews', 'providers', 'suggestions'] as const;
+type ContentTab = (typeof CONTENT_TABS)[number];
 type ContentAction = 'approve' | 'reject' | 'hide' | 'unhide';
 
 /** The columns this page reads. Each kind of content has only some of them. */
@@ -21,6 +23,9 @@ interface ContentItem {
   title_en?: string | null;
   name_bn?: string | null;
   name_en?: string | null;
+  name?: string | null;
+  address?: string | null;
+  phone?: string | null;
   comment?: string | null;
   description?: string | null;
   species?: string | null;
@@ -40,6 +45,10 @@ function describe(tab: ContentTab, item: ContentItem): { state: string; actions:
       reject: ['draft', 'available', 'withdrawn'],
     },
     rescue: { approve: ['submitted', 'rejected'], reject: ['submitted', 'under_review'] },
+    suggestions: {
+      approve: ['draft', 'pending', 'rejected'],
+      reject: ['draft', 'pending', 'verified'],
+    },
     providers: {
       approve: ['draft', 'pending', 'rejected', 'suspended'],
       reject: ['draft', 'pending', 'verified', 'suspended'],
@@ -55,7 +64,10 @@ export default function AdminContentPage() {
   const { t, locale, isBangla } = useLocale();
   const { authFetch } = useSession();
 
-  const [tab, setTab] = useState<ContentTab>('adoption');
+  const tabInLink = useSearchParams()?.get('tab');
+  const [tab, setTab] = useState<ContentTab>(
+    CONTENT_TABS.find((value) => value === tabInLink) ?? 'adoption'
+  );
   const [items, setItems] = useState<ContentItem[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
@@ -136,6 +148,11 @@ export default function AdminContentPage() {
     { id: 'rescue', labelBn: 'উদ্ধার রিপোর্ট', labelEn: 'Rescue Reports' },
     { id: 'reviews', labelBn: 'রিভিউ', labelEn: 'Reviews' },
     { id: 'providers', labelBn: 'ক্লিনিক/প্রোভাইডার', labelEn: 'Providers' },
+    {
+      id: 'suggestions',
+      labelBn: t('dash-admin:suggestions'),
+      labelEn: t('dash-admin:suggestions'),
+    },
   ];
 
   const totalPages = Math.max(1, Math.ceil(total / 15));
@@ -192,11 +209,17 @@ export default function AdminContentPage() {
                     item.title_bn ||
                     item.name_en ||
                     item.name_bn ||
+                    item.name ||
                     item.comment ||
                     item.description ||
                     item.species ||
                     item.id}
                 </p>
+                {tab === 'suggestions' && (
+                  <p className="break-words text-sm text-content-secondary">
+                    {[item.address, item.phone].filter(Boolean).join(' · ')}
+                  </p>
+                )}
                 <p className="text-sm text-content-secondary">
                   {t(
                     `admin:content.state.${describe(tab, item).state}` as 'admin:content.state.pending'

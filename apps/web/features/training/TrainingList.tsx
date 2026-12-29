@@ -16,6 +16,7 @@ import {
 } from '@pranora/api';
 import { BookTrainingModal } from './BookTrainingModal';
 import { useSession } from '../../hooks/useSession';
+import { WorkerJobsLink } from '../sitting/WorkerJobsLink';
 import { useLiveData } from '../../hooks/useLiveData';
 import { LoadGate } from '../../components/LoadGate';
 import { pickLanguage } from '../../lib/bilingual';
@@ -180,6 +181,7 @@ export function TrainingList() {
             </button>
           </div>
         </div>
+        <WorkerJobsLink />
       </div>
 
       {activeTab === 'trainers' ? (

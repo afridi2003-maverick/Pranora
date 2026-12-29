@@ -56,6 +56,23 @@ export type CreateAdoptionListingInput = z.infer<
   typeof CreateAdoptionListingSchema
 >;
 
+/** What the poster may still change. The animal itself stays the same. */
+export const EditAdoptionListingSchema = z
+  .object({
+    title_bn: z.string().trim().max(100).nullable(),
+    title_en: z.string().trim().max(100).nullable(),
+    description_bn: z.string().trim().max(2000).nullable(),
+    description_en: z.string().trim().max(2000).nullable(),
+    age_months: z.number().int().min(0).max(360).nullable(),
+    district_id: z.number().int().positive(),
+    is_vaccinated: z.boolean(),
+    is_neutered: z.boolean(),
+    /** Addresses of stored photos, or new photos as data URLs. */
+    photos: z.array(z.string()).max(10),
+  })
+  .refine((v) => v.title_bn || v.title_en, { message: 'A title is needed', path: ['title_en'] });
+export type EditAdoptionListingInput = z.infer<typeof EditAdoptionListingSchema>;
+
 export const CreateAdoptionApplicationSchema = z.object({
   listing_id: z.string().uuid('adoption:validation.invalid_listing_id'),
   home_type: HomeTypeSchema.default('own_flat'),
@@ -151,7 +168,9 @@ export const adoptionReviewItemSchema = z.object({
   petName: z.string(),
   petSpecies: z.string(),
   petPhotoUrl: z.string().nullable().optional(),
+  /** In English when there is one. */
   listingTitle: z.string(),
+  listingTitleBn: z.string().nullable().optional(),
   homeType: HomeTypeSchema,
   hasOtherPets: z.boolean(),
   experience: z.string().nullable().optional(),

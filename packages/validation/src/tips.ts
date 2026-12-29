@@ -44,3 +44,24 @@ export const ArticleListQuerySchema = z.object({
   offset: z.number().int().min(0).optional(),
 });
 export type ArticleListQuery = z.infer<typeof ArticleListQuerySchema>;
+
+/** What an admin fills in for an article. */
+export const ArticleInputSchema = z.object({
+  slug: z
+    .string()
+    .trim()
+    .min(3)
+    .max(100)
+    .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/),
+  title_bn: z.string().trim().min(1).max(200),
+  title_en: z.string().trim().min(1).max(200),
+  excerpt_bn: z.string().trim().max(500).nullable(),
+  excerpt_en: z.string().trim().max(500).nullable(),
+  body_bn: z.string().trim().min(1).max(50_000),
+  body_en: z.string().trim().min(1).max(50_000),
+  category: ArticleCategorySchema.exclude(['all']),
+  read_time_minutes: z.number().int().min(1).max(60),
+  cover_url: z.string().trim().url().startsWith('https://').max(500).nullable(),
+  is_featured: z.boolean(),
+});
+export type ArticleInput = z.infer<typeof ArticleInputSchema>;

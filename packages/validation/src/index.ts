@@ -25,3 +25,5 @@ export * from './calls.ts';
 export * from './shop.ts';
 export * from './app-release.ts';
 export * from './vet.ts';
+export * from './clinic-setup.ts';
+export * from './account.ts';

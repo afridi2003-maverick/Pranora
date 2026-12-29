@@ -6,6 +6,10 @@ import { toDhakaDate } from '../../apps/web/lib/booking.ts';
 import { dhakaDay } from '../../packages/i18n/src/formatters.ts';
 import { isEmptyMedicine, missingFromMedicine } from '../../packages/api/src/health/prescriptionRules.ts';
 import { dayProblem } from '../../packages/api/src/booking/scheduleRules.ts';
+import { AccountInputSchema } from '../../packages/validation/src/account.ts';
+import { EditAdoptionListingSchema } from '../../packages/validation/src/adoption.ts';
+import { wrongOpeningDay } from '../../packages/validation/src/clinic-setup.ts';
+import { ArticleInputSchema } from '../../packages/validation/src/tips.ts';
 import { VetProfileInputSchema } from '../../packages/validation/src/vet.ts';
 
 test('Prescription: a started row needs a medicine and a dosage, an unused row nothing', () => {
@@ -75,4 +79,62 @@ test('Doctor profile: online visits need a fee, and numbers stay within the data
   assert.deepStrictEqual(wrong({ consultation_fee: NaN }), ['consultation_fee']);
   assert.deepStrictEqual(wrong({ experience_years: 71 }), ['experience_years']);
   assert.deepStrictEqual(wrong({ photo_url: 'javascript:alert(1)' }), ['photo_url']);
+});
+
+test('Clinic hours: an open day must close after it opens, a closed day needs nothing', () => {
+  const day = { id: null, weekday: 3, openTime: '09:00', closeTime: '18:00', isOpen: true };
+  assert.strictEqual(wrongOpeningDay([day]), null);
+  assert.strictEqual(wrongOpeningDay([day, { ...day, weekday: 4, closeTime: '09:00' }]), 4);
+  assert.strictEqual(wrongOpeningDay([{ ...day, openTime: '9' }]), 3);
+  assert.strictEqual(wrongOpeningDay([{ ...day, closeTime: '', isOpen: false }]), null);
+});
+
+test('Account: a typed number is stored with +880, and a wrong one is refused', () => {
+  const account = {
+    full_name: 'Nadia',
+    phone: '01712345678',
+    district_id: null,
+    sms_opt_in: false,
+    avatar_url: null,
+  };
+  assert.strictEqual(AccountInputSchema.parse(account).phone, '+8801712345678');
+  assert.strictEqual(AccountInputSchema.parse({ ...account, phone: null }).phone, null);
+  assert.ok(!AccountInputSchema.safeParse({ ...account, phone: '' }).success);
+  assert.ok(!AccountInputSchema.safeParse({ ...account, full_name: ' ' }).success);
+});
+
+test('Adoption post: one title in either language is enough', () => {
+  const post = {
+    title_bn: 'বিড়াল',
+    title_en: null,
+    description_bn: null,
+    description_en: null,
+    age_months: null,
+    district_id: 1,
+    is_vaccinated: false,
+    is_neutered: false,
+    photos: [],
+  };
+  assert.ok(EditAdoptionListingSchema.safeParse(post).success);
+  assert.ok(!EditAdoptionListingSchema.safeParse({ ...post, title_bn: null }).success);
+});
+
+test('Article: the web address is plain and the cover is a safe link', () => {
+  const article = {
+    slug: 'cat-diet-2',
+    title_bn: 'ক',
+    title_en: 'A',
+    excerpt_bn: null,
+    excerpt_en: null,
+    body_bn: 'ক',
+    body_en: 'A',
+    category: 'diet',
+    read_time_minutes: 3,
+    cover_url: null,
+    is_featured: false,
+  };
+  assert.ok(ArticleInputSchema.safeParse(article).success);
+  assert.ok(!ArticleInputSchema.safeParse({ ...article, slug: 'Cat Diet' }).success);
+  assert.ok(!ArticleInputSchema.safeParse({ ...article, category: 'all' }).success);
+  assert.ok(!ArticleInputSchema.safeParse({ ...article, cover_url: 'http://x.test/a.jpg' }).success);
 });

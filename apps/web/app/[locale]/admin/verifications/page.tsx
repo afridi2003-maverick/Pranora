@@ -6,14 +6,16 @@
  * Owner: Afridi | Sprint: S4
  */
 
-import React, { useState } from 'react';
-import { formatNumber, formatRelativeDate, useLocale, type Locale } from '@pranora/i18n';
-import { Button, Card, Chip, FileText, Modal, Textarea, User } from '@pranora/ui';
+import React, { useEffect, useState } from 'react';
+import { formatNumber, formatRelativeDate, pickLocale, useLocale, type Locale } from '@pranora/i18n';
+import { Button, Card, Chip, FileText, House, Modal, Textarea, User } from '@pranora/ui';
 import {
   getDocumentLink,
   isStoredDocument,
+  listPendingBusinesses,
   listPendingProviders,
   listPendingRoleRequests,
+  type PendingBusiness,
   type VerifiableRole,
   type PendingRoleRequest,
   type ProviderPendingDoc,
@@ -41,7 +43,7 @@ const DOC_TYPE_LABEL: Record<string, { bn: string; en: string }> = {
 
 interface ConfirmModalProps {
   isOpen: boolean;
-  type: 'role' | 'provider';
+  type: 'role' | 'provider' | 'business';
   action: 'approve' | 'reject' | null;
   targetName: string;
   locale: Locale;
@@ -85,11 +87,11 @@ function ConfirmModal({
       <div className="space-y-4">
         <p id="verify-text" className="text-base text-content-secondary">
           {translate(
-            `dash-admin:verify.${action ?? 'approve'}${type === 'role' ? 'Role' : 'Document'}`,
+            `dash-admin:verify.${action ?? 'approve'}${{ role: 'Role', provider: 'Document', business: 'Business' }[type]}`,
             { name: targetName }
           )}
         </p>
-        {!isApprove && (
+        {!isApprove && type !== 'business' && (
           <Textarea
             aria-labelledby="verify-text"
             placeholder={t.notePlaceholder}
@@ -290,6 +292,51 @@ function ProviderDocCard({ doc, locale, onAction }: ProviderDocCardProps) {
 }
 
 // ─────────────────────────────────────────────
+// Business Card
+// ─────────────────────────────────────────────
+
+interface BusinessCardProps {
+  business: PendingBusiness;
+  locale: Locale;
+  onAction: (business: PendingBusiness, action: 'approve' | 'reject') => void;
+}
+
+const businessName = (business: PendingBusiness, locale: Locale) =>
+  pickLocale(business, 'name', locale) || '—';
+
+function BusinessCard({ business, locale, onAction }: BusinessCardProps) {
+  const { t } = useLocale();
+  return (
+    <Card className="p-4">
+      <div className="flex flex-wrap items-start gap-4">
+        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-app-elevated">
+          <House className="h-6 w-6 text-content-secondary" aria-hidden="true" />
+        </div>
+        <div className="min-w-0 flex-1 basis-40 space-y-1 text-sm text-content-secondary">
+          <h2 className="text-base font-semibold text-content-primary">{businessName(business, locale)}</h2>
+          <p>{t(`provider:onboarding.types.${business.type}`)}</p>
+          {business.phone && <p>{business.phone}</p>}
+          <p>
+            {business.trade_license_no
+              ? t('dash-admin:verify.license', { number: business.trade_license_no })
+              : t('dash-admin:verify.noLicense')}
+          </p>
+          <p>{formatRelativeDate(business.created_at, locale)}</p>
+        </div>
+        <div className="flex w-full flex-wrap gap-2 sm:w-auto">
+          <Button variant="primary" onClick={() => onAction(business, 'approve')}>
+            {locale === 'bn' ? 'অনুমোদন' : 'Approve'}
+          </Button>
+          <Button variant="danger" onClick={() => onAction(business, 'reject')}>
+            {locale === 'bn' ? 'প্রত্যাখ্যান' : 'Reject'}
+          </Button>
+        </div>
+      </div>
+    </Card>
+  );
+}
+
+// ─────────────────────────────────────────────
 // Main Page
 // ─────────────────────────────────────────────
 
@@ -307,29 +354,38 @@ export default function AdminVerificationsPage() {
   const isBn = locale === 'bn';
   const { authFetch, user, isLive } = useSession();
 
-  const [activeTab, setActiveTab] = useState<'roles' | 'providers'>('roles');
+  const [activeTab, setActiveTab] = useState<'roles' | 'businesses' | 'providers'>('roles');
+  // A notice about a new business opens its tab
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('tab') === 'businesses') setActiveTab('businesses');
+  }, []);
   const [roleFilter, setRoleFilter] = useState<VerifiableRole | 'all'>('all');
   const [actionLoading, setActionLoading] = useState(false);
 
-  const [{ roleRequests, providerDocs }, setQueues, loadState] = useLiveData(
+  const [{ roleRequests, providerDocs, businesses }, setQueues, loadState] = useLiveData(
     async (client) => {
-      const [roles, docs] = await Promise.all([
+      const [roles, docs, waiting] = await Promise.all([
         listPendingRoleRequests(client),
         listPendingProviders(client),
+        listPendingBusinesses(client),
       ]);
-      return { roleRequests: roles, providerDocs: docs };
+      return { roleRequests: roles, providerDocs: docs, businesses: waiting };
     },
     {
-      empty: { roleRequests: [] as PendingRoleRequest[], providerDocs: [] as ProviderPendingDoc[] },
+      empty: {
+        roleRequests: [] as PendingRoleRequest[],
+        providerDocs: [] as ProviderPendingDoc[],
+        businesses: [] as PendingBusiness[],
+      },
       sample: () => ({ ...demoState().verifications }),
     }
   );
 
   const [modalOpen, setModalOpen] = useState(false);
   const [pendingAction, setPendingAction] = useState<{
-    type: 'role' | 'provider';
+    type: 'role' | 'provider' | 'business';
     action: 'approve' | 'reject';
-    target: PendingRoleRequest | ProviderPendingDoc;
+    target: PendingRoleRequest | ProviderPendingDoc | PendingBusiness;
   } | null>(null);
 
   const { showToast: addToast } = useToast();
@@ -346,6 +402,11 @@ export default function AdminVerificationsPage() {
 
   function handleProviderAction(doc: ProviderPendingDoc, action: 'approve' | 'reject') {
     setPendingAction({ type: 'provider', action, target: doc });
+    setModalOpen(true);
+  }
+
+  function handleBusinessAction(business: PendingBusiness, action: 'approve' | 'reject') {
+    setPendingAction({ type: 'business', action, target: business });
     setModalOpen(true);
   }
 
@@ -371,6 +432,17 @@ export default function AdminVerificationsPage() {
         );
         if (!isLive) demoState().verifications.roleRequests = others;
         setQueues((prev) => ({ ...prev, roleRequests: others }));
+      } else if (pendingAction.type === 'business') {
+        const business = pendingAction.target as PendingBusiness;
+        await decide({ businessId: business.id });
+        if (isLive) {
+          // Also takes away the owner's role request and the documents decided with it
+          loadState.reload();
+        } else {
+          const others = businesses.filter((b) => b.id !== business.id);
+          demoState().verifications.businesses = others;
+          setQueues((prev) => ({ ...prev, businesses: others }));
+        }
       } else {
         const doc = pendingAction.target as ProviderPendingDoc;
         await decide({ documentId: doc.id, note });
@@ -409,6 +481,7 @@ export default function AdminVerificationsPage() {
       const req = pendingAction.target as PendingRoleRequest;
       return req.full_name ?? '—';
     }
+    if (pendingAction.type === 'business') return businessName(pendingAction.target as PendingBusiness, locale);
     const doc = pendingAction.target as ProviderPendingDoc;
     return isBn
       ? (doc.provider_name_bn ?? doc.provider_name_en ?? '—')
@@ -420,7 +493,7 @@ export default function AdminVerificationsPage() {
       <PageHeading
         title={isBn ? 'যাচাই' : 'Verifications'}
         text={
-          isBn ? 'অপেক্ষমাণ আবেদন ও কাগজপত্র দেখুন।' : 'Review waiting role requests and documents.'
+          isBn ? 'অপেক্ষমাণ আবেদন, প্রতিষ্ঠান ও কাগজপত্র দেখুন।' : 'Review waiting role requests, businesses and documents.'
         }
       />
       <FilterTabs
@@ -431,6 +504,10 @@ export default function AdminVerificationsPage() {
           {
             value: 'roles',
             label: `${isBn ? 'রোলের আবেদন' : 'Role requests'} (${formatNumber(roleRequests.length, locale)})`,
+          },
+          {
+            value: 'businesses',
+            label: `${t('dash-admin:verify.businesses')} (${formatNumber(businesses.length, locale)})`,
           },
           {
             value: 'providers',
@@ -473,6 +550,19 @@ export default function AdminVerificationsPage() {
                 ))
               )}
             </>
+          ) : activeTab === 'businesses' ? (
+            businesses.length === 0 ? (
+              <EmptyState title={t('dash-admin:verify.noBusinesses')} />
+            ) : (
+              businesses.map((business) => (
+                <BusinessCard
+                  key={business.id}
+                  business={business}
+                  locale={locale}
+                  onAction={handleBusinessAction}
+                />
+              ))
+            )
           ) : (
             <>
               {providerDocs.length === 0 ? (

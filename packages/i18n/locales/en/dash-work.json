@@ -14,6 +14,7 @@
   "doctor": {
     "title": "Doctor dashboard",
     "links": {
+      "clinicSetup": "Clinic details",
       "bookings": "All appointments",
       "schedule": "Schedule",
       "prescription": "Write a prescription",
@@ -310,7 +311,6 @@
       "details": "View details",
       "count": "Items: {{count}}",
       "next": {
-        "confirmed": "Confirm order",
         "shipped": "Mark as shipped",
         "delivered": "Mark as delivered",
         "returned": "Mark as returned"
@@ -324,10 +324,26 @@
       "cancelTitle": "Cancel this order?",
       "cancelText": "The stock goes back to your products and the customer is told.",
       "cancelReason": "Reason (the customer will see this)",
-      "text": "Confirm, send and track every order.",
+      "text": "Approve new orders, send them and track every payment.",
       "updated": "Order updated",
       "cashTitle": "Record this cash payment?",
-      "cashText": "{{amount}} received in cash for order {{code}}. This cannot be undone."
+      "cashText": "{{amount}} received in cash for order {{code}}. This cannot be undone.",
+      "waitsForYou": "This order waits for your approval. Check what has been paid, then approve it.",
+      "approve": "Approve",
+      "approveTitle": "Approve this order?",
+      "approveText": "{{code}}: the buyer is told and gets the receipt by email. You can send the products after that.",
+      "approved": "Order approved.",
+      "refused": "Order cancelled.",
+      "sendReceipt": "Email the receipt",
+      "resendReceipt": "Email the receipt again",
+      "fromNotice": "See the order",
+      "email": {
+        "sent": "The buyer has been emailed.",
+        "off": "Email is not set up on this server, so none was sent.",
+        "no_address": "The buyer has no email address, so none was sent.",
+        "failed": "The email could not be sent. Send the receipt again later.",
+        "demo": "This is a demo, so no email was sent."
+      }
     },
     "status": {
       "placed": "New",
@@ -585,5 +601,42 @@
     "all": "All",
     "filter": "Which payouts to show",
     "needBank": "Enter the bank name."
+  },
+  "clinicSetup": {
+    "title": "Clinic details",
+    "text": "Pet owners see this on your clinic page. Only the owner can change it.",
+    "saved": "Saved.",
+    "failed": "That was not saved. Please try again.",
+    "save": "Save",
+    "contact": "Contact",
+    "phone": "Clinic phone",
+    "address": "Address (English)",
+    "addressBn": "Address (Bangla)",
+    "is24h": "Open 24 hours",
+    "emergency": "Takes emergencies",
+    "homeVisit": "Offers home visits",
+    "hours": "Opening hours",
+    "hoursNote": "These hours are shown to pet owners. The times people can book are set on the Schedule page.",
+    "open": "Open",
+    "openTime": "Opens",
+    "closeTime": "Closes",
+    "closedDay": "Closed",
+    "services": "Services and prices",
+    "noServices": "No services added yet.",
+    "service": "Service",
+    "price": "Price (৳)",
+    "duration": "Minutes (optional)",
+    "active": "Offered now",
+    "add": "Add service",
+    "addTitle": "Add a service",
+    "allAdded": "Every service in the list is already added.",
+    "errors": {
+      "phone": "Write a Bangladeshi mobile number, like 01712345678.",
+      "address": "The address needs 5 to 300 letters.",
+      "addressBn": "Use at most 300 letters.",
+      "hours": "{{day}}: closing time must be later than opening time.",
+      "price": "Write a price from 0 to 1,000,000.",
+      "duration": "Write whole minutes from 5 to 600, or leave it empty."
+    }
   }
 }

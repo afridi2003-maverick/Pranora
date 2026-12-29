@@ -1,14 +1,13 @@
 import React, { useState } from 'react';
-import { Switch, View } from 'react-native';
 import { getMyVetProfile, saveMyVetProfile, type MyVetProfile } from '@pranora/api';
 import { toAsciiDigits, useLocale } from '@pranora/i18n';
 import { VetProfileInputSchema } from '@pranora/validation';
 import { LoadGate } from '../../components/LoadGate';
 import { PhotoField } from '../../components/PhotoField';
+import { SwitchRow } from '../../components/SwitchRow';
 import { useLiveData, type LiveState } from '../../hooks/useLiveData';
 import { useSession } from '../../hooks/useSession';
 import { photosToSend } from '../../lib/photos';
-import { useTheme } from '../theme/theme';
 import { AuthField } from '../auth/AuthForm';
 import { Btn, Card, Notice, Page, Row, Txt } from '../payments/kit';
 
@@ -43,7 +42,6 @@ export function DoctorProfileScreen() {
 
 function ProfileForm({ profile, save }: { profile: MyVetProfile; save: LiveState['save'] }) {
   const { t } = useLocale();
-  const { colors } = useTheme();
   const [values, setValues] = useState({
     full_name_bn: toText(profile.nameBn),
     degrees: toText(profile.degrees),
@@ -111,17 +109,7 @@ function ProfileForm({ profile, save }: { profile: MyVetProfile; save: LiveState
         {field('specialization', 'specialization')}
         {field('experience_years', 'experience', 'number-pad')}
         {field('consultation_fee', 'fee', 'decimal-pad')}
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48 }}>
-          <View style={{ flex: 1 }}>
-            <Txt bold>{text('online')}</Txt>
-          </View>
-          <Switch
-            accessibilityLabel={text('online')}
-            value={online}
-            onValueChange={setOnline}
-            trackColor={{ true: colors.button }}
-          />
-        </View>
+        <SwitchRow label={text('online')} value={online} onChange={setOnline} />
         <PhotoField
           photos={photos}
           setPhotos={setPhotos}

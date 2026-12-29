@@ -3,6 +3,7 @@
   "subtitle": "Start with the work waiting for you.",
   "adminTargetNote": "This person is an admin. Only a super admin can suspend, remove or delete them.",
   "nav": {
+    "articles": "Health tips",
     "users": "Users",
     "content": "Content",
     "moderation": "Moderation",
@@ -11,7 +12,8 @@
     "payouts": "Payouts",
     "refunds": "Refunds",
     "announcements": "Announcements",
-    "audit": "Audit log"
+    "audit": "Audit log",
+    "orders": "Orders"
   },
   "queues": {
     "title": "Needs action",
@@ -41,6 +43,10 @@
     "saving": "Saving…"
   },
   "refused": {
+    "email_invalid": "Enter a correct email address.",
+    "email_taken": "This email already has an account. Find it in the search on this page and give it the role.",
+    "password_weak": "Use at least 8 characters with a letter and a number.",
+    "too_many": "Too many new accounts in a short time. Try again in an hour.",
     "only_superadmin": "Only a super admin can do this.",
     "cannot_change_self": "You cannot change your own admin rights.",
     "last_superadmin": "There must always be one active super admin.",
@@ -76,7 +82,7 @@
     },
     "admins": {
       "title": "Admins",
-      "subtitle": "Add, suspend or remove admins. Every change needs a reason and is recorded.",
+      "subtitle": "Add, suspend or remove admins. Every change is recorded; suspending or removing needs a reason.",
       "current": "Current admins",
       "since": "since {{date}}",
       "suspended": "Suspended",
@@ -85,7 +91,17 @@
       "restore": "Restore",
       "removeRole": "Remove {{role}} role",
       "giveRole": "Make {{role}}",
-      "add": "Add an admin",
+      "create": "Create a new admin account",
+      "createHelp": "They do not need to sign up. Pranora emails them that they are an admin. Give them the password yourself, because the email does not contain it.",
+      "emailLabel": "Email *",
+      "passwordLabel": "Password",
+      "nameLabel": "Name (optional)",
+      "roleLabel": "Role",
+      "createButton": "Create account",
+      "creating": "Creating…",
+      "addedEmailed": "Admin added. An email was sent to them.",
+      "addedNotEmailed": "Admin added, but the email could not be sent. Tell them yourself.",
+      "add": "Make an existing user an admin",
       "searchLabel": "Name, email or phone of a registered user",
       "search": "Search",
       "searching": "Searching…",
@@ -162,7 +178,14 @@
         "CONTENT_REJECT": "Content rejected",
         "CONTENT_HIDE": "Content hidden",
         "CONTENT_UNHIDE": "Content shown again",
-        "CONTENT_DELETE": "Content deleted"
+        "CONTENT_DELETE": "Content deleted",
+        "ARTICLE_ADD": "Article added",
+        "ARTICLE_EDIT": "Article changed",
+        "ARTICLE_PUBLISH": "Article published",
+        "ARTICLE_UNPUBLISH": "Article hidden",
+        "ARTICLE_DELETE": "Article deleted",
+        "ORDER_APPROVE": "Order approved",
+        "ORDER_REFUSE": "Order refused"
       },
       "tables": {
         "user_roles": "Roles",
@@ -179,7 +202,10 @@
         "adoption_listings": "Adoption listings",
         "adoption_applications": "Adoption applications",
         "reviews": "Reviews",
-        "notifications": "Notifications"
+        "notifications": "Notifications",
+        "articles": "Health tips",
+        "clinic_suggestions": "Suggested clinics",
+        "orders": "Orders"
       }
     }
   },
@@ -189,6 +215,12 @@
     "openFailed": "The document could not be opened. Please try again."
   },
   "verify": {
+    "businesses": "Businesses",
+    "noBusinesses": "No business is waiting",
+    "license": "Trade licence: {{number}}",
+    "noLicense": "No trade licence number given.",
+    "approveBusiness": "Everyone will see {{name}} on Pranora. The owner's dashboard opens, and the submitted documents are approved too.",
+    "rejectBusiness": "{{name}} will not be shown on Pranora. The owner gets a notice.",
     "approveRole": "{{name}} will get the requested role on Pranora.",
     "approveDocument": "Only this document of {{name}} will be approved. It does not verify the business.",
     "rejectRole": "Reason for rejection (optional). The person will see it.",
@@ -204,5 +236,68 @@
     "dismissed": "Dismissed",
     "warning_issued": "Warned",
     "clinic_updated": "Clinic details corrected"
+  },
+  "articles": {
+    "title": "Health tips",
+    "text": "Write, edit and publish the articles on the Tips page.",
+    "new": "New article",
+    "edit": "Edit",
+    "empty": "No articles yet.",
+    "published": "Published",
+    "draft": "Not published",
+    "publish": "Publish",
+    "unpublish": "Unpublish",
+    "delete": "Delete",
+    "deleteTitle": "Delete this article?",
+    "deleteText": "It will be deleted permanently. To only hide it, unpublish it.",
+    "titleBn": "Title (Bangla)",
+    "titleEn": "Title (English)",
+    "slug": "Web address (small English letters, numbers and dashes)",
+    "slugTaken": "Another article already uses this web address.",
+    "excerptBn": "Short summary (Bangla)",
+    "excerptEn": "Short summary (English)",
+    "bodyBn": "Article (Bangla)",
+    "bodyEn": "Article (English)",
+    "category": "Category",
+    "minutes": "Reading time (minutes)",
+    "cover": "Cover photo address (https, optional)",
+    "featured": "Show at the top",
+    "save": "Save",
+    "saved": "The article is saved.",
+    "failed": "That was not saved. Please try again.",
+    "back": "Back to the list",
+    "errors": {
+      "title_bn": "Write a title of up to 200 letters.",
+      "title_en": "Write a title of up to 200 letters.",
+      "slug": "Use 3 to 100 small English letters, numbers and dashes.",
+      "excerpt_bn": "Use at most 500 letters.",
+      "excerpt_en": "Use at most 500 letters.",
+      "body_bn": "Write the article, up to 50,000 letters.",
+      "body_en": "Write the article, up to 50,000 letters.",
+      "read_time_minutes": "Write whole minutes from 1 to 60.",
+      "cover_url": "Write an address that starts with https://"
+    }
+  },
+  "suggestions": "Suggested clinics",
+  "orders": {
+    "title": "Shop orders",
+    "text": "Orders of every shop. Each shop approves its own.",
+    "filter": "Show orders",
+    "views": {
+      "waiting": "Waiting for the shop",
+      "unpaid": "Advance not paid",
+      "approved": "Approved",
+      "all": "All"
+    },
+    "empty": "No orders here.",
+    "shop": "Shop",
+    "guest": "Ordered without an account",
+    "received": "Received",
+    "due": "Cash on delivery",
+    "receiptSent": "Receipt sent",
+    "receiptMissing": "Receipt not sent yet",
+    "resend": "Send receipt again",
+    "changed": "This order has changed. Look at the list again.",
+    "failed": "That did not work. Please try again."
   }
 }

@@ -1,33 +1,67 @@
 import React from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { usePathname, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLocale } from '@pranora/i18n';
+import { AppIcon, type AppIconName } from '../../components/ui';
 import { useOpenEmergency } from '../../hooks/useOpenRoute';
 import { useSession } from '../../hooks/useSession';
-import { BiText } from '../home/BiText';
-import { useTheme } from '../theme/theme';
+import { useTheme } from '../../theme/ThemeProvider';
 
-const TABS = [
-  { id: 'home', route: '/', icon: '🏠', bn: 'হোম', en: 'Home' },
-  { id: 'pets', route: '/pets', icon: '🐾', bn: 'প্রাণী', en: 'Pets' },
-  { id: 'clinics', route: '/clinics', icon: '🏥', bn: 'ক্লিনিক', en: 'Clinics' },
-  { id: 'services', route: '/services', icon: '✨', bn: 'সেবা', en: 'Services' },
+type Tab = 'home' | 'pets' | 'services' | 'account';
+
+// Five labels share the width of a small phone, so they grow less than other text
+const LABEL_SCALE = 1.15;
+
+const TABS: { id: Tab; route: string; icon: AppIconName }[] = [
+  { id: 'home', route: '/', icon: 'home' },
+  { id: 'pets', route: '/pets', icon: 'paw' },
+  { id: 'services', route: '/services', icon: 'services' },
+  { id: 'account', route: '/me', icon: 'user' },
 ];
 
-const SERVICE_PATHS = ['/services', '/bookings', '/shop', '/training', '/sitting', '/online-consult', '/pet-taxi'];
+/** The screens each tab leads to. Work screens belong to Home, which is the person's dashboard. */
+const PATHS: [Tab, string[]][] = [
+  ['pets', ['/pets', '/medical', '/vaccination', '/reminders']],
+  [
+    'services',
+    [
+      '/services',
+      '/clinics',
+      '/map',
+      '/book',
+      '/shop',
+      '/training',
+      '/sitting',
+      '/online-consult',
+      '/adoption',
+      '/tips',
+    ],
+  ],
+  [
+    'account',
+    [
+      '/me',
+      '/account',
+      '/bookings',
+      '/notifications',
+      '/offline-ai',
+      '/onboarding',
+      '/calls',
+      '/invoices',
+    ],
+  ],
+];
 
-function activeTab(pathname: string) {
-  if (pathname.startsWith('/pets')) return 'pets';
-  if (pathname.startsWith('/clinics') || pathname.startsWith('/map')) return 'clinics';
-  if (SERVICE_PATHS.some((path) => pathname.startsWith(path))) return 'services';
-  return 'home';
+function activeTab(pathname: string): Tab {
+  const isUnder = (path: string) => pathname === path || pathname.startsWith(`${path}/`);
+  return PATHS.find(([, paths]) => paths.some(isUnder))?.[0] ?? 'home';
 }
 
-/** Same as the web BottomNav. Visitors have no menu: they sign in first. */
+/** The same for every role; Home changes with the role. Visitors have no menu: they sign in first. */
 export function BottomBar() {
-  const { isBangla } = useLocale();
-  const { colors } = useTheme();
+  const { t } = useLocale();
+  const { colors, typography } = useTheme();
   const insets = useSafeAreaInsets();
   const pathname = usePathname() || '/';
   const router = useRouter();
@@ -38,71 +72,85 @@ export function BottomBar() {
   // A tap on a tab by accident would end the call
   if (!isAuthenticated || pathname === '/calls/room') return null;
 
-  const renderTab = (tab: (typeof TABS)[number]) => (
-    <TouchableOpacity
-      key={tab.id}
-      onPress={() => router.navigate(tab.route as never)}
-      accessibilityRole="tab"
-      accessibilityState={{ selected: active === tab.id }}
-      style={styles.tab}
-      activeOpacity={0.75}
-    >
-      <Text style={styles.icon}>{tab.icon}</Text>
-      <BiText
-        style={[
-          styles.label,
-          { color: active === tab.id ? colors.accent : colors.textSecondary },
-          active === tab.id && styles.labelActive,
-        ]}
-        bn={tab.bn}
-        en={tab.en}
-      />
-    </TouchableOpacity>
-  );
+  const renderTab = ({ id, route, icon }: (typeof TABS)[number]) => {
+    const selected = active === id;
+    const color = selected ? colors.accent : colors.textMuted;
+    return (
+      <Pressable
+        key={id}
+        onPress={() => router.navigate(route as never)}
+        accessibilityRole="tab"
+        accessibilityState={{ selected }}
+        style={({ pressed }) => [styles.tab, { opacity: pressed ? 0.7 : 1 }]}
+      >
+        {/* Always a colour: Android squares the corners when one is added later */}
+        <View
+          style={[styles.mark, { backgroundColor: selected ? colors.accentSoft : 'transparent' }]}
+        >
+          <AppIcon name={icon} size={22} color={color} />
+        </View>
+        <Text
+          numberOfLines={1}
+          maxFontSizeMultiplier={LABEL_SCALE}
+          style={[typography.label, { color, fontWeight: selected ? '700' : '500' }]}
+        >
+          {t(`dash-core:menu.${id}`)}
+        </Text>
+      </Pressable>
+    );
+  };
 
   return (
     <View
       style={[
         styles.bar,
-        { backgroundColor: colors.card, borderTopColor: colors.borderSubtle, paddingBottom: Math.max(insets.bottom, 8) },
+        {
+          backgroundColor: colors.card,
+          borderTopColor: colors.border,
+          paddingBottom: Math.max(insets.bottom, 8),
+        },
       ]}
     >
       {TABS.slice(0, 2).map(renderTab)}
-      <TouchableOpacity
+      <Pressable
         onPress={openEmergency}
         accessibilityRole="button"
-        accessibilityLabel={isBangla ? 'জরুরি সেবা' : 'Emergency Help'}
-        style={[styles.fab, { borderColor: colors.bg }]}
-        activeOpacity={0.85}
+        accessibilityLabel={t('common:closed.emergency')}
+        style={({ pressed }) => [styles.tab, { opacity: pressed ? 0.8 : 1 }]}
       >
-        <Text style={styles.fabIcon}>🚨</Text>
-      </TouchableOpacity>
+        <View style={[styles.sos, { backgroundColor: colors.emergency, borderColor: colors.card }]}>
+          <AppIcon name="emergency" size={26} color="#FFFFFF" />
+        </View>
+        <Text
+          numberOfLines={1}
+          maxFontSizeMultiplier={LABEL_SCALE}
+          style={[typography.label, { color: colors.dangerText }]}
+        >
+          {t('dash-core:menu.sos')}
+        </Text>
+      </Pressable>
       {TABS.slice(2).map(renderTab)}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  bar: { flexDirection: 'row', alignItems: 'center', borderTopWidth: 1, paddingHorizontal: 12, paddingTop: 8 },
-  tab: { flex: 1, minHeight: 48, alignItems: 'center', justifyContent: 'center', gap: 3 },
-  icon: { fontSize: 18, lineHeight: 24 },
-  label: { fontSize: 11, lineHeight: 17, textAlign: 'center' },
-  labelActive: { fontWeight: '600' },
-  fab: {
-    width: 62,
-    height: 62,
-    borderRadius: 31,
-    borderWidth: 4,
-    backgroundColor: '#2F6B45',
+  bar: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    borderTopWidth: 1,
+    paddingHorizontal: 6,
+    paddingTop: 6,
+  },
+  tab: { flex: 1, minHeight: 50, alignItems: 'center', justifyContent: 'flex-end', gap: 2 },
+  mark: { paddingHorizontal: 16, paddingVertical: 3, borderRadius: 999 },
+  sos: {
+    width: 54,
+    height: 54,
+    borderRadius: 27,
+    borderWidth: 3,
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: -40,
-    marginHorizontal: 6,
-    elevation: 5,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.2,
-    shadowRadius: 5,
+    marginTop: -28,
   },
-  fabIcon: { fontSize: 20, lineHeight: 28 },
 });

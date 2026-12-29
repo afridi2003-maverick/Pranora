@@ -43,6 +43,7 @@ import {
 } from '@pranora/api';
 import type { RescueOutcome, RescueStatus, SpeciesType } from '@pranora/types';
 import type { OrderStatus, Product, ProductInput, ShopOrder } from '@pranora/validation';
+import type { ClinicSetupData } from '../features/dashboard-doctor/ClinicSetup';
 import { toDhakaDate } from './booking';
 import { updateDemoRow } from './demoAdmin';
 
@@ -261,6 +262,39 @@ function createState(bn: boolean) {
     },
   ];
 
+  const setup: ClinicSetupData = {
+    locationId: LOCATION_ID,
+    contact: {
+      phone: phone(1),
+      address_en: 'House 0, Road 0, Dhanmondi, Dhaka',
+      address_bn: 'বাসা ০, রোড ০, ধানমন্ডি, ঢাকা',
+      is_24h: false,
+      has_emergency: true,
+      offers_home_visit: false,
+    },
+    periods: [0, 1, 2, 3, 4, 5, 6].map((weekday) => ({
+      id: `demo-hours-${weekday}`,
+      weekday,
+      openTime: '09:00',
+      closeTime: '18:00',
+      isOpen: weekday !== 5,
+    })),
+    services: [
+      {
+        serviceId: 1,
+        nameEn: 'Checkup',
+        nameBn: 'চেকআপ',
+        price: 500,
+        durationMin: 20,
+        isActive: true,
+      },
+    ],
+    catalogue: [
+      { id: 1, name_en: 'Checkup', name_bn: 'চেকআপ' },
+      { id: 2, name_en: 'Vaccination', name_bn: 'টিকা' },
+    ],
+  };
+
   const clinic: { profile: ProviderRow; location: ProviderLocationRow } = {
     profile: {
       id: PROVIDER_ID,
@@ -423,6 +457,8 @@ function createState(bn: boolean) {
       total: unitPrice + 60,
       payment_method: 'cash',
       payment_status: 'pending',
+      advance_amount: 60,
+      advance_paid_at: ago(hours),
       created_at: ago(hours),
       items: [
         {
@@ -438,14 +474,16 @@ function createState(bn: boolean) {
     };
   };
   const orders = [
-    order(1, 0, 1, {
+    order(1, 0, 0.5, {
+      advance_paid_at: null,
       notes: tx('বিকেলের পর পাঠাবেন', 'Please send after the afternoon'),
     }),
-    order(2, 1, 3, {}),
+    order(2, 1, 0.8, {}),
     order(3, 2, 20, {
       status: 'confirmed',
       payment_method: 'bkash',
       payment_status: 'paid',
+      advance_paid_at: null,
     }),
     order(4, 4, 50, { status: 'shipped' }),
     order(5, 5, 90, { status: 'delivered', payment_status: 'paid' }),
@@ -593,6 +631,7 @@ function createState(bn: boolean) {
     vet,
     vetProfile,
     doctors,
+    setup,
     clinic,
     rules,
     exceptions,

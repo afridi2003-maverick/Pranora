@@ -28,6 +28,87 @@ export function buildSignupCodeEmail(lang: Lang, code: string) {
   };
 }
 
+const taka = (amount: number) => `৳${amount.toLocaleString('en-US', { maximumFractionDigits: 2 })}`;
+
+export interface OrderReceipt {
+  code: string;
+  shop: string;
+  items: Array<{ name: string; quantity: number; unitPrice: number }>;
+  deliveryFee: number;
+  total: number;
+  paid: number;
+}
+
+/** Sent once the shop approves the order. */
+export function buildOrderReceiptEmail(order: OrderReceipt) {
+  const items = order.items.map(
+    (item) => [`${item.name} × ${item.quantity}`, taka(item.unitPrice * item.quantity)] as const
+  );
+  const sums = [
+    ['ডেলিভারি / Delivery', taka(order.deliveryFee)],
+    ['মোট / Total', taka(order.total)],
+    ['পাওয়া গেছে / Received', taka(order.paid)],
+    ['ডেলিভারির সময় নগদ দেবেন / Cash on delivery', taka(order.total - order.paid)],
+  ] as const;
+  const intro = [
+    'দোকান আপনার অর্ডার অনুমোদন করেছে। The shop approved your order.',
+    `অর্ডার নম্বর / Order number: ${order.code}`,
+    `দোকান / Shop: ${order.shop}`,
+  ];
+  const note = 'এটি আপনার রসিদ, রেখে দিন। This is your receipt, please keep it.';
+  const row = ([label, amount]: readonly [string, string]) =>
+    `<tr><td style="padding: 8px 0; border-bottom: 1px solid #d9e5dc;">${escapeHtml(label)}</td><td style="padding: 8px 0 8px 12px; border-bottom: 1px solid #d9e5dc; text-align: right; white-space: nowrap;">${amount}</td></tr>`;
+  return {
+    subject: `প্রাণোরা রসিদ / Pranora receipt (${order.code})`,
+    html: layout(
+      'প্রাণোরা রসিদ / Pranora receipt',
+      `${intro.map((line) => `<p>${escapeHtml(line)}</p>`).join('\n  ')}
+  <table style="width: 100%; border-collapse: collapse;">${[...items, ...sums].map(row).join('')}</table>`,
+      note
+    ),
+    text: [...intro, '', ...[...items, ...sums].map(([label, amount]) => `${label}: ${amount}`), '', note].join('\n'),
+  };
+}
+
+/** Sent when the shop refuses an order, with its reason. */
+export function buildOrderRefusedEmail(order: { code: string; paid: number; reason: string }) {
+  const lines = [
+    `আপনার অর্ডার ${order.code} নেওয়া যায়নি। Your order ${order.code} could not be accepted.`,
+    `কারণ / Reason: ${order.reason}`,
+    ...(order.paid > 0
+      ? [`${taka(order.paid)} ফেরতের অনুরোধ জমা হয়েছে। A refund of ${taka(order.paid)} has been requested.`]
+      : []),
+  ];
+  return {
+    subject: `প্রাণোরা: অর্ডার বাতিল / Order cancelled (${order.code})`,
+    html: layout('প্রাণোরা / Pranora', lines.map((line) => `<p>${escapeHtml(line)}</p>`).join('\n  '), ''),
+    text: lines.join('\n'),
+  };
+}
+
+/** In both languages, since we do not know which one the new admin reads. Never holds the password. */
+export function buildAdminAddedEmail(role: 'admin' | 'superadmin', isNewAccount: boolean, url: string) {
+  const isSuper = role === 'superadmin';
+  const lines = [
+    `আপনাকে প্রাণোরার ${isSuper ? 'সুপার অ্যাডমিন' : 'অ্যাডমিন'} করা হয়েছে। / You are now ${isSuper ? 'a super admin' : 'an admin'} of Pranora.`,
+    isNewAccount
+      ? 'এই ইমেইল দিয়ে লগইন করুন। পাসওয়ার্ড সুপার অ্যাডমিন আপনাকে জানাবেন। / Log in with this email. The super admin will give you the password.'
+      : 'আপনার আগের পাসওয়ার্ড দিয়েই লগইন করুন। / Log in with the password you already have.',
+  ];
+  const note =
+    'আপনি এটি আশা না করলে ইমেইলটি উপেক্ষা করুন। / If you did not expect this, ignore this email.';
+  return {
+    subject: 'প্রাণোরা: আপনি এখন অ্যাডমিন / You are now an admin',
+    html: layout(
+      'প্রাণোরা / Pranora',
+      `${lines.map((line) => `<p>${escapeHtml(line)}</p>`).join('\n  ')}
+  <p style="text-align: center; margin: 24px 0;"><a href="${escapeHtml(url)}" style="display: inline-block; background: #2f6b45; color: #ffffff; text-decoration: none; font-weight: bold; padding: 12px 24px; border-radius: 8px;">লগইন করুন / Log in</a></p>`,
+      note
+    ),
+    text: [...lines, url, note].join('\n'),
+  };
+}
+
 /** Also names the login phone number, for people who forgot which one they used. */
 export function buildResetEmail(lang: Lang, url: string, phone?: string | null) {
   const bn = lang === 'bn';

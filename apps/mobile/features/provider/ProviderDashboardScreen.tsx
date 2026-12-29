@@ -43,7 +43,7 @@ const NEXT: Partial<Record<BookingStatus, { status: NextStatus; action: string }
   confirmed: { status: 'in_progress', action: 'start' },
   in_progress: { status: 'completed', action: 'complete' },
 };
-const LINKS = ['bookings', 'schedule', 'prescription', 'payouts', 'doctors'] as const;
+const LINKS = ['bookings', 'schedule', 'prescription', 'payouts', 'clinicSetup', 'doctors'] as const;
 
 /** Today at the clinic: the serial queue, the day's visits and what customers see about it. */
 export function ProviderDashboardScreen() {
@@ -231,7 +231,7 @@ export function ProviderDashboardScreen() {
                   key={link}
                   kind="secondary"
                   label={t(`dash-work:doctor.links.${link}`)}
-                  onPress={() => router.navigate(`/provider/${link}` as never)}
+                  onPress={() => router.navigate(`/provider/${link === 'clinicSetup' ? 'clinic' : link}` as never)}
                 />
               ))}
             </View>

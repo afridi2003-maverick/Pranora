@@ -1,19 +1,25 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import type { ShopName } from '@pranora/api';
 import { formatCurrency, formatNumber, pickLocale, useLocale } from '@pranora/i18n';
 import { Button, Modal, Search, ShoppingBag } from '@pranora/ui';
 import { EmptyState, FilterTabs } from '../../components/dashboard';
-import type { Product } from '@pranora/validation';
+import { SHOP_ANIMALS, type Product, type ShopAnimal } from '@pranora/validation';
 import { ProductCard } from './ProductCard';
+import { ProductDetails } from './ProductDetails';
 import { CartDrawer } from './CartDrawer';
 import { CheckoutModal } from './CheckoutModal';
-import type { CartItem, CreateShopOrderInput } from '@pranora/validation';
+import type { CartItem, CreateShopOrderInput, ProductCategory } from '@pranora/validation';
+import { useSession } from '../../hooks/useSession';
+import { saveCart, takeCart } from '../../lib/shopCart';
 
 interface ProductListProps {
   products: Product[];
   shops: ShopName[];
+  /** Example products: marked as such, and without a buy button. */
+  areSamples?: boolean;
   onPlaceOrder?: (orderInput: CreateShopOrderInput) => Promise<{
     order_id: string;
     order_code: string;
@@ -24,14 +30,17 @@ interface ProductListProps {
   focusProviderId?: string | null;
   /** Display name of the focused shop, for the banner. */
   focusShopName?: string | null;
+  category: ProductCategory | 'all';
+  onCategoryChange: (category: ProductCategory | 'all') => void;
 }
 
-export function ProductList({ products, shops, onPlaceOrder, focusProviderId, focusShopName }: ProductListProps) {
+export function ProductList({ products, shops, areSamples = false, onPlaceOrder, focusProviderId, focusShopName, category, onCategoryChange }: ProductListProps) {
   const { isBangla, locale, t } = useLocale();
+  const router = useRouter();
+  const { isAuthenticated, needsSignIn } = useSession();
 
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState<string>('all');
-  const [selectedSpecies, setSelectedSpecies] = useState<'all' | 'dog' | 'cat'>('all');
+  const [selectedSpecies, setSelectedSpecies] = useState<'all' | ShopAnimal>('all');
 
   // MAP P1.5: when deep-linked from a map shop card, focus the catalog on that
   // provider so the cart + checkout target the right shop. The user can clear it.
@@ -54,13 +63,27 @@ export function ProductList({ products, shops, onPlaceOrder, focusProviderId, fo
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
   /** A product from another shop, waiting for the person to choose. */
   const [otherShopProduct, setOtherShopProduct] = useState<Product | null>(null);
+  const [openProduct, setOpenProduct] = useState<Product | null>(null);
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
   const [_lastOrderCode, setLastOrderCode] = useState<string | null>(null);
 
+  // Back from signing up: the same cart, straight to the checkout
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    const kept = takeCart();
+    const items = products.flatMap((product) => {
+      const quantity = Math.min(kept?.[product.id] ?? 0, product.stock);
+      return quantity > 0 ? [{ product, quantity }] : [];
+    });
+    if (items.length === 0) return;
+    setCartItems(items);
+    setIsCheckoutOpen(true);
+  }, [isAuthenticated, products]);
+
   // Filter products
   const filteredProducts = sourceProducts.filter((p) => {
-    if (selectedCategory !== 'all' && p.category !== selectedCategory) return false;
+    if (category !== 'all' && p.category !== category) return false;
     if (selectedSpecies !== 'all' && !p.species.includes(selectedSpecies)) return false;
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase();
@@ -71,7 +94,7 @@ export function ProductList({ products, shops, onPlaceOrder, focusProviderId, fo
     return true;
   });
 
-  const categories: { id: string; labelBn: string; labelEn: string }[] = [
+  const categories: { id: ProductCategory | 'all'; labelBn: string; labelEn: string }[] = [
     { id: 'all', labelBn: 'সকল পণ্য', labelEn: 'All Products' },
     { id: 'food', labelBn: 'খাবার', labelEn: 'Food' },
     { id: 'medicine', labelBn: 'ওষুধ', labelEn: 'Medicine' },
@@ -88,6 +111,7 @@ export function ProductList({ products, shops, onPlaceOrder, focusProviderId, fo
   const handleAddToCart = (product: Product) => {
     // An order goes to one shop, and the database refuses products from another
     if (cartItems.some((item) => item.product.provider_id !== product.provider_id)) {
+      setOpenProduct(null);
       setOtherShopProduct(product);
       return;
     }
@@ -141,6 +165,12 @@ export function ProductList({ products, shops, onPlaceOrder, focusProviderId, fo
 
   return (
     <div className="space-y-6">
+      {areSamples && (
+        <p role="note" className="rounded-2xl border border-stroke-active bg-app-tinted px-4 py-3 text-base text-content-primary">
+          {t('services:shop.sampleNote')}
+        </p>
+      )}
+
       {/* MAP P1.5: shop focus banner when deep-linked from the map */}
       {activeFocusProvider && (
         <div className="flex items-center justify-between gap-3 bg-app-tinted border border-stroke-active rounded-2xl px-4 py-3 text-sm">
@@ -167,7 +197,7 @@ export function ProductList({ products, shops, onPlaceOrder, focusProviderId, fo
       )}
 
       {/* Search and Filters Bar */}
-      <div className="bg-app-card border border-stroke-subtle rounded-2xl p-4 shadow-sm flex flex-col md:flex-row gap-3 items-center justify-between">
+      <div className="bg-app-card border border-stroke-subtle rounded-2xl p-4 shadow-sm flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         {/* Search input */}
         <div className="relative w-full md:w-80">
           <span className="absolute left-3 top-1/2 -translate-y-1/2 text-content-secondary">
@@ -178,18 +208,17 @@ export function ProductList({ products, shops, onPlaceOrder, focusProviderId, fo
             aria-label={isBangla ? 'পণ্য খুঁজুন' : 'Search products'}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder={isBangla ? 'খাবার, ওষুধ বা খেলনা খুঁজুন...' : 'Search pet food, toys, supplies...'}
+            placeholder={isBangla ? 'খাবার, ওষুধ বা খেলনা খুঁজুন...' : 'Search feed, medicine, supplies...'}
             className="w-full min-h-[48px] pl-9 pr-3 py-2 text-base bg-app-elevated border border-stroke-subtle rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary text-content-primary"
           />
         </div>
 
         {/* Species selector buttons */}
         <FilterTabs
-          label={isBangla ? 'প্রাণী' : 'Pet'}
+          label={t('services:shop.animal')}
           options={[
-            { value: 'all', label: isBangla ? 'সকল প্রাণী' : 'All Pets' },
-            { value: 'dog', label: t('pets:species.dog') },
-            { value: 'cat', label: t('pets:species.cat') },
+            { value: 'all', label: t('services:shop.allAnimals') },
+            ...SHOP_ANIMALS.map((animal) => ({ value: animal, label: t(`pets:species.${animal}`) })),
           ]}
           value={selectedSpecies}
           onChange={setSelectedSpecies}
@@ -202,8 +231,8 @@ export function ProductList({ products, shops, onPlaceOrder, focusProviderId, fo
           value: cat.id,
           label: isBangla ? cat.labelBn : cat.labelEn,
         }))}
-        value={selectedCategory}
-        onChange={setSelectedCategory}
+        value={category}
+        onChange={onCategoryChange}
       />
 
       {/* Products Grid */}
@@ -217,7 +246,7 @@ export function ProductList({ products, shops, onPlaceOrder, focusProviderId, fo
           }
         />
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4">
           {filteredProducts.map((prod) => {
             const inCart = cartItems.find((it) => it.product.id === prod.id)?.quantity ?? 0;
             return (
@@ -225,7 +254,8 @@ export function ProductList({ products, shops, onPlaceOrder, focusProviderId, fo
                 key={prod.id}
                 product={prod}
                 shopName={shopName(prod.provider_id)}
-                onAddToCart={handleAddToCart}
+                onAddToCart={areSamples ? undefined : handleAddToCart}
+                onOpen={setOpenProduct}
                 cartQuantity={inCart}
               />
             );
@@ -235,7 +265,7 @@ export function ProductList({ products, shops, onPlaceOrder, focusProviderId, fo
 
       {/* Floating Cart Trigger Pill */}
       {totalCartCount > 0 && (
-        <div className="fixed bottom-6 right-6 z-40 animate-bounce-short">
+        <div className="fixed bottom-24 left-4 z-40 md:bottom-6 md:left-auto md:right-6">
           <button
             type="button"
             onClick={() => setIsCartOpen(true)}
@@ -259,6 +289,16 @@ export function ProductList({ products, shops, onPlaceOrder, focusProviderId, fo
         </div>
       )}
 
+      {openProduct && (
+        <ProductDetails
+          product={openProduct}
+          shopName={shopName(openProduct.provider_id)}
+          cartQuantity={cartItems.find((it) => it.product.id === openProduct.id)?.quantity ?? 0}
+          onAddToCart={areSamples ? undefined : handleAddToCart}
+          onClose={() => setOpenProduct(null)}
+        />
+      )}
+
       {/* Cart Drawer */}
       <CartDrawer
         isOpen={isCartOpen}
@@ -268,6 +308,11 @@ export function ProductList({ products, shops, onPlaceOrder, focusProviderId, fo
         onRemoveItem={handleRemoveItem}
         onProceedToCheckout={() => {
           setIsCartOpen(false);
+          if (needsSignIn) {
+            saveCart(Object.fromEntries(cartItems.map((item) => [item.product.id, item.quantity])));
+            router.push(`/${locale}/shop/signup`);
+            return;
+          }
           setIsCheckoutOpen(true);
         }}
       />

@@ -29,6 +29,8 @@ interface LiveDataOptions<T> {
   sample: T;
   /** Load again when any of these change. */
   deps?: DependencyList;
+  /** Set to false for data anyone can read. */
+  requireAuth?: boolean;
 }
 
 /**
@@ -37,7 +39,7 @@ interface LiveDataOptions<T> {
  */
 export function useLiveData<T>(
   load: (client: TypedSupabaseClient) => Promise<T>,
-  { empty, sample, deps = [] }: LiveDataOptions<T>
+  { empty, sample, deps = [], requireAuth = true }: LiveDataOptions<T>
 ): [T, LiveState] {
   const { supabase, user, isLoading } = useSession();
   const { t } = useLocale();
@@ -60,7 +62,7 @@ export function useLiveData<T>(
       setData(latest.current.empty);
       setStatus('loading');
     }
-    if (isLoading || (supabase && !userId)) return true;
+    if (isLoading || (supabase && requireAuth && !userId)) return true;
     try {
       const result = supabase ? await latest.current.load(supabase) : latest.current.sample;
       if (!isLatest()) return true;

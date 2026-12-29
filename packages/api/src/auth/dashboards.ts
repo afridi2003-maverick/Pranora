@@ -107,6 +107,7 @@ const WORK_PAGES: Record<string, DashboardKey[]> = {
   '/provider/bookings': PROVIDER_PAGE,
   '/provider/schedule': PROVIDER_PAGE,
   '/provider/doctors': PROVIDER_PAGE,
+  '/provider/clinic': PROVIDER_PAGE,
   '/provider/prescription': PROVIDER_PAGE,
   '/provider/payouts': [...PROVIDER_PAGE, 'vendor'],
   '/shelter/dashboard': ['shelter'],
@@ -118,40 +119,31 @@ export function rolesForWorkPage(path: string): DashboardKey[] | null {
   return WORK_PAGES[path] ?? null;
 }
 
-/** Work roles a person can choose at sign up, one or several. Every account is also a pet owner. */
+/** Work roles a person can choose at sign up, one at a time. Every account is also a pet owner. */
 export const SIGNUP_ROLES = ['doctor', 'rescuer', 'vendor', 'provider', 'shelter'] as const;
 export type SignupRole = (typeof SIGNUP_ROLES)[number];
 
-/** Roles offered at sign in. Choosing one only decides which dashboard opens first. */
-export const SIGNIN_ROLES = ['consumer', ...SIGNUP_ROLES] as const;
-export type SigninRole = (typeof SIGNIN_ROLES)[number];
+/** Account types offered at sign up. A pet owner needs no approval. */
+export const ACCOUNT_TYPES = ['consumer', ...SIGNUP_ROLES] as const;
+export type AccountType = (typeof ACCOUNT_TYPES)[number];
 
-/** Reads a role chosen at sign in from an address. Anything else, admin included, is ignored. */
-export function readSigninRole(value: unknown): SigninRole | null {
-  return SIGNIN_ROLES.find((role) => role === value) ?? null;
+/**
+ * Where to go after signing in: the page the visitor came from, or their own dashboard.
+ * A dashboard address is not followed, because it may belong to another account's role.
+ */
+export function signinPath(next: string | null, dashboard: string): string {
+  return next && !/\/dashboard(\/|\?|$)/.test(next) ? next : dashboard;
 }
 
 /**
- * Where to go after signing in. A chosen work role wins over the page the visitor came from.
- * A pet owner goes back to that page, unless it was a dashboard.
+ * Where a new account sends the details of the role chosen at sign up, or null for a pet owner.
+ * Choosing gives no rights: the role opens only after an admin approves it.
  */
-export function signinPath(role: SigninRole | null, next: string | null, dashboard: string): string {
-  if (role && (role !== 'consumer' || !next || /\/dashboard(\/|\?|$)/.test(next))) {
-    return `${dashboard}?as=${role}`;
-  }
-  return next ?? dashboard;
-}
-
-/**
- * Where a new account sends the details of the roles chosen at sign up, or null for a pet owner.
- * Choosing gives no rights: each role opens only after an admin approves it.
- */
-export function signupRolesPath(roles: readonly SignupRole[]): string | null {
-  const chosen = SIGNUP_ROLES.filter((role) => roles.includes(role));
-  if (chosen.length === 0) return null;
-  if (chosen.length === 1 && chosen[0] === 'shelter') return '/shelter/onboarding';
-  if (chosen.length === 1 && (chosen[0] === 'vendor' || chosen[0] === 'provider')) return '/provider/onboarding';
-  return `/onboarding/roles?apply=${chosen.join(',')}`;
+export function signupRolePath(role: AccountType): string | null {
+  if (role === 'consumer') return null;
+  if (role === 'shelter') return '/shelter/onboarding';
+  if (role === 'vendor' || role === 'provider') return '/provider/onboarding';
+  return `/onboarding/roles?apply=${role}`;
 }
 
 /** Reads the `apply` part of that address. Anything unknown is left out. */

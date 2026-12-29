@@ -5,12 +5,15 @@ import { useSearchParams } from 'next/navigation';
 import { formatCurrency, formatNumber, useLocale } from '@pranora/i18n';
 import { Button, Chip, ConfirmModal, Modal, Package } from '@pranora/ui';
 import {
+  awaitsApproval,
   cancelShopOrder,
   canCancelOrder,
   canMarkCashReceived,
+  cashDue,
   listShopOrders,
   markCashReceived,
   moveShopOrder,
+  needsAdvance,
   nextOrderStatus,
   type Page,
   type TypedSupabaseClient,
@@ -44,7 +47,7 @@ interface OrderManagerProps extends VendorPageContext {
 
 export function OrderManager({ shop, version, onChanged, only }: OrderManagerProps) {
   const { t, locale, isBangla } = useLocale();
-  const { supabase, isLive } = useSession();
+  const { supabase, isLive, authFetch } = useSession();
   const { showToast } = useToast();
   const wantedInLink = OrderStatusSchema.safeParse(useSearchParams()?.get('status'));
   const [status, setStatus] = useState<OrderStatus | 'all'>(
@@ -52,6 +55,7 @@ export function OrderManager({ shop, version, onChanged, only }: OrderManagerPro
   );
   const [page, setPage] = useState(0);
   const [openId, setOpenId] = useState<string | null>(null);
+  const [approving, setApproving] = useState<ShopOrder | null>(null);
   const [cancelling, setCancelling] = useState<ShopOrder | null>(null);
   const [returning, setReturning] = useState<ShopOrder | null>(null);
   const [collecting, setCollecting] = useState<ShopOrder | null>(null);
@@ -96,13 +100,64 @@ export function OrderManager({ shop, version, onChanged, only }: OrderManagerPro
     }
   }
 
+  /** The server also emails the buyer: the receipt, or why the order was refused. */
+  async function decide(action: 'approve' | 'refuse' | 'receipt', order: ShopOrder, reason?: string) {
+    setBusy(true);
+    try {
+      let email = 'demo';
+      if (isLive) {
+        const res = await authFetch('/api/shop/orders', {
+          method: 'POST',
+          body: JSON.stringify({ orderId: order.id, action, reason }),
+        });
+        if (!res.ok) {
+          const problem = res.status === 409 ? 'changed' : 'failed';
+          showToast({ type: 'warning', message: t(`dash-work:vendor.${problem}`) });
+          return;
+        }
+        ({ email } = (await res.json()) as { email: string });
+      } else if (action !== 'receipt') {
+        changeDemoOrder(order.id, { status: action === 'approve' ? 'confirmed' : 'cancelled' });
+      }
+      const mail = t(`dash-work:vendor.orders.email.${email}`);
+      showToast({
+        type: email === 'sent' || email === 'demo' ? 'success' : 'warning',
+        message:
+          action === 'receipt'
+            ? mail
+            : `${t(`dash-work:vendor.orders.${action === 'approve' ? 'approved' : 'refused'}`)} ${mail}`,
+      });
+    } catch {
+      showToast({ type: 'warning', message: t('dash-work:vendor.failed') });
+    } finally {
+      setBusy(false);
+      setApproving(null);
+      setCancelling(null);
+      setOpenId(null);
+      onChanged();
+    }
+  }
+
   const move = (order: ShopOrder, next: OrderStatus) =>
     change(order, { status: next }, (client) => moveShopOrder(client, order, next));
+
+  const approveButton = (order: ShopOrder) => (
+    <Button
+      disabled={busy}
+      onClick={() => {
+        setOpenId(null);
+        setApproving(order);
+      }}
+    >
+      {t('dash-work:vendor.orders.approve')}
+    </Button>
+  );
 
   function actions(order: ShopOrder) {
     const next = nextOrderStatus(order.status);
     return (
       <div className="flex flex-wrap gap-2">
+        {awaitsApproval(order) && approveButton(order)}
         {next && (
           <Button
             variant={next === 'returned' ? 'ghost' : 'primary'}
@@ -143,12 +198,21 @@ export function OrderManager({ shop, version, onChanged, only }: OrderManagerPro
             {t('dash-work:vendor.orders.cancel')}
           </Button>
         )}
+        {next && (
+          <Button variant="ghost" disabled={busy} onClick={() => void decide('receipt', order)}>
+            {t(`dash-work:vendor.orders.${order.receipt_sent_at ? 'resendReceipt' : 'sendReceipt'}`)}
+          </Button>
+        )}
       </div>
     );
   }
 
   const paymentText = (order: ShopOrder) =>
-    `${t(`dash-work:vendor.orders.${order.payment_method === 'cash' ? 'cash' : 'online'}`)} · ${t(
+    needsAdvance(order)
+      ? t('services:shop.advance.waitingTitle')
+      : awaitsApproval(order)
+        ? t('services:shop.advance.approvalTitle')
+        : `${t(`dash-work:vendor.orders.${order.payment_method === 'cash' ? 'cash' : 'online'}`)} · ${t(
       `dash-work:vendor.payment.${order.payment_status}`
     )}`;
 
@@ -204,6 +268,7 @@ export function OrderManager({ shop, version, onChanged, only }: OrderManagerPro
                       <p className="flex-1 text-xl font-bold tabular-nums text-content-primary xl:mr-4">
                         {formatCurrency(order.total, locale)}
                       </p>
+                      {awaitsApproval(order) && approveButton(order)}
                       <Button variant="secondary" onClick={() => setOpenId(order.id)}>
                         {t('dash-work:vendor.orders.details')}
                       </Button>
@@ -282,9 +347,35 @@ export function OrderManager({ shop, version, onChanged, only }: OrderManagerPro
                   value={formatCurrency(open.total, locale)}
                   strong
                 />
+                {Number(open.advance_amount ?? 0) > 0 && (open.advance_paid_at || needsAdvance(open)) && (
+                  <>
+                    <Amount
+                      label={t(`services:shop.advance.${open.advance_paid_at ? 'paid' : 'title'}`)}
+                      value={formatCurrency(Number(open.advance_amount), locale)}
+                    />
+                    {open.advance_paid_at && open.payment_status === 'pending' && (
+                      <Amount
+                        label={t('services:shop.advance.onDelivery')}
+                        value={formatCurrency(cashDue(open), locale)}
+                        strong
+                      />
+                    )}
+                  </>
+                )}
                 <Amount label={t('dash-work:vendor.orders.payment')} value={paymentText(open)} />
               </dl>
-              {open.payment_method !== 'cash' &&
+              {needsAdvance(open) && (
+                <p className="p-3 rounded-xl border border-warning-line bg-warning-soft text-warning">
+                  {t('services:shop.advance.notPaid')}
+                </p>
+              )}
+              {awaitsApproval(open) && (
+                <p className="p-3 rounded-xl border border-warning-line bg-warning-soft text-warning">
+                  {t('dash-work:vendor.orders.waitsForYou')}
+                </p>
+              )}
+              {!needsAdvance(open) &&
+                open.payment_method !== 'cash' &&
                 open.payment_status === 'pending' &&
                 nextOrderStatus(open.status) && (
                   <p className="p-3 rounded-xl border border-warning-line bg-warning-soft text-warning">
@@ -313,14 +404,28 @@ export function OrderManager({ shop, version, onChanged, only }: OrderManagerPro
               busy={busy}
               onCancel={() => setCancelling(null)}
               onSubmit={(reason) =>
-                change(cancelling, { status: 'cancelled' }, (client) =>
-                  cancelShopOrder(client, cancelling.id, reason)
-                )
+                cancelling.status === 'placed'
+                  ? decide('refuse', cancelling, reason)
+                  : change(cancelling, { status: 'cancelled' }, (client) =>
+                      cancelShopOrder(client, cancelling.id, reason)
+                    )
               }
             />
           </div>
         )}
       </Modal>
+
+      <ConfirmModal
+        isOpen={Boolean(approving)}
+        onClose={() => setApproving(null)}
+        onConfirm={() => approving && decide('approve', approving)}
+        variant="primary"
+        title={t('dash-work:vendor.orders.approveTitle')}
+        message={t('dash-work:vendor.orders.approveText', { code: approving?.code ?? '' })}
+        confirmLabel={t('dash-work:vendor.orders.approve')}
+        cancelLabel={t('dash-work:vendor.orders.keep')}
+        loading={busy}
+      />
 
       <ConfirmModal
         isOpen={Boolean(returning)}
@@ -348,7 +453,7 @@ export function OrderManager({ shop, version, onChanged, only }: OrderManagerPro
           collecting
             ? t('dash-work:vendor.orders.cashText', {
                 code: collecting.code,
-                amount: formatCurrency(collecting.total, locale),
+                amount: formatCurrency(cashDue(collecting), locale),
               })
             : ''
         }

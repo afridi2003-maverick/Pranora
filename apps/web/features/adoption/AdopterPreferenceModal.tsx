@@ -2,9 +2,20 @@
 
 import React, { useEffect, useState } from 'react';
 import { useLocale } from '@pranora/i18n';
-import { Modal, Button, PawPrint, Dog, Cat } from '@pranora/ui';
+import { Modal, Button, PawPrint, Dog, Cat, Bird, Rabbit, Sparkles } from '@pranora/ui';
 import type { AdopterPreference } from '@pranora/validation';
 import { districtOptions } from '../../lib/districts';
+
+const SPECIES = [
+  ['any', PawPrint],
+  ['dog', Dog],
+  ['cat', Cat],
+  ['bird', Bird],
+  ['rabbit', Rabbit],
+  ['other', Sparkles],
+] as const;
+
+const AGE_GROUPS = ['any', 'baby', 'young', 'adult', 'senior'] as const;
 
 interface AdopterPreferenceModalProps {
   isOpen: boolean;
@@ -51,6 +62,7 @@ export function AdopterPreferenceModal({
 
   useEffect(() => {
     if (!isOpen) return;
+    setSaveFailed(false);
     setSpecies(currentPreferences?.species || 'any');
     setPreferredGender(currentPreferences?.preferred_gender || 'any');
     setAgeGroup(currentPreferences?.age_group || 'any');
@@ -110,23 +122,20 @@ export function AdopterPreferenceModal({
             {isBangla ? 'প্রাণীর ধরন' : 'Species Preference'}
           </label>
           <div className="grid grid-cols-3 gap-2">
-            {([
-              { id: 'any', labelBn: 'যেকোনো', labelEn: 'Any', emoji: <PawPrint className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> },
-              { id: 'dog', labelBn: 'কুকুর', labelEn: 'Dog', emoji: <Dog className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> },
-              { id: 'cat', labelBn: 'বিড়াল', labelEn: 'Cat', emoji: <Cat className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> },
-            ] as const).map((sp) => (
+            {SPECIES.map(([id, Icon]) => (
               <button
-                key={sp.id}
+                key={id}
                 type="button"
-                onClick={() => setSpecies(sp.id)}
+                aria-pressed={species === id}
+                onClick={() => setSpecies(id)}
                 className={`p-2.5 rounded-xl border text-xs font-medium flex items-center justify-center gap-1.5 transition-colors ${
-                  species === sp.id
+                  species === id
                     ? 'border-primary bg-primary/10 text-primary font-bold'
                     : 'border-stroke-subtle bg-app-card text-content-primary hover:border-primary/40'
                 }`}
               >
-                <span>{sp.emoji}</span>
-                <span>{isBangla ? sp.labelBn : sp.labelEn}</span>
+                <Icon className="h-4 w-4" aria-hidden="true" />
+                <span>{id === 'any' ? t('adoption:matches.any') : t(`pets:species.${id}`)}</span>
               </button>
             ))}
           </div>
@@ -164,24 +173,20 @@ export function AdopterPreferenceModal({
           <label className="text-xs font-semibold text-content-primary block mb-1.5">
             {isBangla ? 'বয়সসীমা' : 'Age Group'}
           </label>
-          <div className="grid grid-cols-4 gap-1.5">
-            {([
-              { id: 'any', labelBn: 'সকল', labelEn: 'All' },
-              { id: 'baby', labelBn: 'ছানা (<৬ মাস)', labelEn: 'Baby (<6m)' },
-              { id: 'young', labelBn: 'তরুণ (৬-২৩ মাস)', labelEn: 'Young (6-23m)' },
-              { id: 'adult', labelBn: 'প্রাপ্তবয়স্ক (২+ বছর)', labelEn: 'Adult (2+ yrs)' },
-            ] as const).map((ag) => (
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+            {AGE_GROUPS.map((id) => (
               <button
-                key={ag.id}
+                key={id}
                 type="button"
-                onClick={() => setAgeGroup(ag.id)}
+                aria-pressed={ageGroup === id}
+                onClick={() => setAgeGroup(id)}
                 className={`p-2 rounded-xl border text-[11px] font-medium text-center transition-colors ${
-                  ageGroup === ag.id
+                  ageGroup === id
                     ? 'border-primary bg-primary/10 text-primary font-bold'
                     : 'border-stroke-subtle bg-app-card text-content-primary hover:border-primary/40'
                 }`}
               >
-                {isBangla ? ag.labelBn : ag.labelEn}
+                {t(id === 'any' ? 'adoption:matches.any' : `adoption:matches.age.${id}`)}
               </button>
             ))}
           </div>

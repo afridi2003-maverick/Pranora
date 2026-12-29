@@ -10,7 +10,7 @@ import { ArrowUpRight, Smartphone, Sparkles, HeartHandshake, Siren, CalendarChec
 import { ServicesSection } from './ServicesSection';
 import { ScrollStatement } from './ScrollStatement';
 import { AeoFaqSection } from './AeoFaqSection';
-import { AppDownloadBanner } from './AppDownloadBanner';
+import { HomeShopSlider } from './HomeShopSlider';
 import { Footer } from './Footer';
 import { useSession } from '../hooks/useSession';
 import { EmergencyInfo } from './VisitorAccess';
@@ -153,13 +153,13 @@ export function HomeDashboard() {
 
                 <div className="flex flex-wrap items-center gap-3">
                   <Link
-                    href={isAuthenticated ? `/${locale}/clinics` : `/${locale}/signup`}
+                    href={isAuthenticated ? `/${locale}/clinics` : `/${locale}/shop`}
                     className="group inline-flex items-center gap-2 px-6 py-3 rounded-full bg-white text-green-ink hover:bg-white/90 text-sm font-semibold transition-colors"
                   >
                     <span>{isAuthenticated ? (
                         <BiText bn="ভেট খুঁজুন" en="Find a Vet" />
                       ) : (
-                        <BiText bn="সাইন আপ করুন" en="Sign Up" />
+                        t('common:orderNow')
                       )}</span>
                     <ArrowUpRight className="w-4 h-4 arrow-nudge" aria-hidden="true" />
                   </Link>
@@ -171,14 +171,14 @@ export function HomeDashboard() {
                     <span><BiText bn="সেবাসমূহ দেখুন" en="Explore Services" /></span>
                   </Link>
 
-                  {/* On larger screens the header has this link */}
-                  <a
-                    href="#get-app"
+                  {/* For phones and tablets, where the app can be installed */}
+                  <Link
+                    href={`/${locale}/get-app`}
                     className="inline-flex min-h-[48px] items-center gap-2 px-2 text-sm font-semibold text-white underline underline-offset-4 lg:hidden"
                   >
                     <Smartphone className="h-5 w-5" aria-hidden="true" />
                     {t('common:getApp.link')}
-                  </a>
+                  </Link>
                 </div>
               </div>
             </div>
@@ -333,8 +333,8 @@ export function HomeDashboard() {
         <AeoFaqSection />
       </main>
 
-      {/* ── ADMIN-CONTROLLED APP DOWNLOAD BANNER (ABOVE FOOTER) ── */}
-      <AppDownloadBanner />
+      {/* ── PRANORA SHOP (SLIDING PRODUCTS, ABOVE FOOTER) ── */}
+      <HomeShopSlider />
 
       {/* ── E. FOOTER ── */}
       <Footer />

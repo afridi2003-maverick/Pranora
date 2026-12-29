@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import React, { useState } from 'react';
 import { formatDate, formatNumber, useLocale } from '@pranora/i18n';
 import {
@@ -79,6 +80,13 @@ const SCREEN_ICONS: Record<string, LucideIcon> = {
   rescue: Siren,
   booking: CalendarCheck,
   health: Syringe,
+};
+
+/** The page where a notice about an order can be acted on. */
+const ORDER_PAGES: Record<string, string> = {
+  order_to_approve: 'dashboard/vendor/orders?status=placed',
+  order_waiting: 'shop/orders',
+  order_confirmed: 'shop/orders',
 };
 
 export default function NotificationsPage() {
@@ -213,6 +221,14 @@ export default function NotificationsPage() {
                   <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-sm text-content-secondary">
                     <span>{formatDate(item.createdAt, locale)}</span>
                     <div className="flex items-center gap-1">
+                      {ORDER_PAGES[String(item.data?.type)] && (
+                        <Link
+                          href={`/${locale}/${ORDER_PAGES[String(item.data?.type)]}`}
+                          className="inline-flex min-h-[48px] items-center px-3 text-base font-semibold text-accent"
+                        >
+                          {t('dash-work:vendor.orders.fromNotice')}
+                        </Link>
+                      )}
                       {!item.isRead && (
                         <Button
                           variant="ghost"

@@ -1,12 +1,19 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { createShopOrder, getProducts, getShopNames, MOCK_SHOP_PRODUCTS, type ShopName } from '@pranora/api';
+import {
+  createShopOrder,
+  getProducts,
+  getShopNames,
+  MOCK_SHOP_PRODUCTS,
+  type ShopName,
+} from '@pranora/api';
 import { useLocale } from '@pranora/i18n';
 import type { Product } from '@pranora/validation';
 import { LoadGate } from '../../components/LoadGate';
 import { ProductList, type PlacedOrder } from '../../features/shop';
 import { useLiveData } from '../../hooks/useLiveData';
 import { useSession } from '../../hooks/useSession';
+import { isOnlinePaymentOn, openAdvancePayment } from '../../lib/advance-payment';
 
 interface Catalog {
   products: Product[];
@@ -15,8 +22,16 @@ interface Catalog {
 
 export default function ShopScreen() {
   const router = useRouter();
-  const { t } = useLocale();
-  const { user, profile } = useSession();
+  const { t, locale } = useLocale();
+  const { supabase, user, profile } = useSession();
+  const isGuest = !!supabase && !user;
+  const [isPaymentOff, setIsPaymentOff] = useState(false);
+  useEffect(() => {
+    if (!supabase) return;
+    isOnlinePaymentOn()
+      .then((on) => setIsPaymentOff(!on))
+      .catch((error) => console.error('Could not check online payment', error));
+  }, [supabase]);
   // A link can open one shop with ?provider=&shop=
   const { provider, shop } = useLocalSearchParams<{ provider?: string; shop?: string }>();
 
@@ -25,7 +40,7 @@ export default function ShopScreen() {
       const products = await getProducts(client);
       return { products, shops: await getShopNames(client, products.map((product) => product.provider_id)) };
     },
-    { empty: { products: [], shops: [] }, sample: { products: MOCK_SHOP_PRODUCTS, shops: [] } }
+    { empty: { products: [], shops: [] }, sample: { products: MOCK_SHOP_PRODUCTS, shops: [] }, requireAuth: false }
   );
 
   const explain = (error: unknown) => {
@@ -42,6 +57,14 @@ export default function ShopScreen() {
         products={products}
         shops={shops}
         phone={profile?.phone ?? user?.phone ?? ''}
+        isGuest={isGuest}
+        onSignUp={() => router.push({ pathname: '/signup', params: { next: '/shop' } } as never)}
+        isPaymentOff={isPaymentOff}
+        onPayAdvance={async (orderId, method) => {
+          // The demo has nothing to pay
+          if (!supabase) return;
+          await openAdvancePayment(supabase, { orderId }, method, locale);
+        }}
         onPlaceOrder={async (input) => {
           const result: { order?: PlacedOrder } = {};
           const { error } = await state.save(async (client) => {

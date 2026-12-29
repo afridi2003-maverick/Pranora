@@ -25,6 +25,7 @@ import {
   DashboardSwitcher,
   isConsumerPage,
   isDashboardPage,
+  useIsOwnerFrame,
   useWorkRoleFor,
   WorkFrame,
   WorkPageGate,
@@ -96,7 +97,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const { isLoading, isAuthenticated, isAdmin, signOut } = useSession();
   const settings = useAppSettings(pathname);
   const path = pathname.replace(/^\/(bn|en)(?=\/|$)/, '').replace(/\/$/, '') || '/';
-  const workRole = useWorkRoleFor(path);
+  const isOwnerFrame = useIsOwnerFrame(path);
+  const heldWorkRole = useWorkRoleFor(path);
+  const workRole = isOwnerFrame ? null : heldWorkRole;
   const activeSection = useActiveSection(BAR_SECTIONS, path === '/');
 
   // The address decides the language, also after the browser's back and forward buttons
@@ -188,19 +191,29 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }
 
   const menu: SiteMenu =
-    path === '/' ? 'landing' : isDashboardPage(path, workRole) ? 'dashboard' : 'site';
+    path === '/'
+      ? 'landing'
+      : isOwnerFrame || isDashboardPage(path, workRole)
+        ? 'dashboard'
+        : 'site';
 
   const getActiveId = () => {
     if (path === '/notifications') return 'notifications';
     if (activeSection) return 'services';
-    if (workRole || isConsumerPage(path) || /^\/(dashboard|admin|superadmin)(\/|$)/.test(path)) return 'mine';
+    if (
+      workRole ||
+      isOwnerFrame ||
+      isConsumerPage(path) ||
+      /^\/(dashboard|admin|superadmin)(\/|$)/.test(path)
+    ) {
+      return 'mine';
+    }
     if (pathname.includes('/clinics') || pathname.includes('/map')) return 'clinics';
     if (
       pathname.includes('/services') ||
       pathname.includes('/shop') ||
       pathname.includes('/training') ||
       pathname.includes('/sitting') ||
-      pathname.includes('/online-consult') ||
       pathname.includes('/pet-taxi')
     ) {
       return 'services';
@@ -303,6 +316,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       )}
       {isConsumerPage(path) ? (
         <ConsumerFrame>{children}</ConsumerFrame>
+      ) : isOwnerFrame ? (
+        // WorkFrame gives the pages it can hold their main element, the others have their own
+        <ConsumerFrame pageHasMain={!workRolesForPage(path).length}>{children}</ConsumerFrame>
       ) : workRolesForPage(path).length ? (
         <WorkFrame path={path} role={workRole}>
           {children}

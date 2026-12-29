@@ -1,4 +1,7 @@
+import type { EditAdoptionListingInput } from '@pranora/validation';
 import { storePhotos } from '../photos';
+import { pickShelter } from '../shelter/ownShelter';
+import { ageInMonths } from './age';
 import type { TypedSupabaseClient } from '../client';
 import type {
   SpeciesType,
@@ -208,6 +211,26 @@ export async function getMyAdoptionListings(
 }
 
 /**
+ * Publishes a draft or takes a listing down. One with an approved applicant stays as it is, because
+ * the handover still needs it. The database decides whose listing it is.
+ */
+export async function changeListingStatus(
+  client: TypedSupabaseClient,
+  listingId: string,
+  status: 'available' | 'withdrawn'
+): Promise<void> {
+  const { data, error } = await client
+    .from('adoption_listings')
+    .update({ status, updated_at: new Date().toISOString() })
+    .eq('id', listingId)
+    .in('status', status === 'available' ? ['draft'] : ['draft', 'available'])
+    .select('id');
+
+  if (error) throw error;
+  if (!data?.length) throw new Error('This listing can no longer be changed');
+}
+
+/**
  * Check whether a user is an approved adoption lister or verified shelter staff (ADP-2)
  */
 export async function checkAdoptionListerEligibility(
@@ -232,18 +255,20 @@ export async function checkAdoptionListerEligibility(
   const shelterRole = rolesList.find((r) => r.role === 'shelter');
   if (shelterRole?.status === 'verified') {
     // Lookup associated shelter provider id
-    const { data: prov } = await client
+    const { data: shelters, error: sheltersError } = await client
       .from('providers')
-      .select('id')
+      .select('id, verification')
       .eq('owner_user_id', userId)
       .eq('type', 'shelter')
-      .maybeSingle();
+      .order('created_at', { ascending: false });
+
+    if (sheltersError) throw sheltersError;
 
     return {
       isEligible: true,
       role: 'shelter',
       status: 'verified',
-      shelterId: prov?.id ?? null,
+      shelterId: pickShelter(shelters ?? [])?.id ?? null,
     };
   }
 
@@ -303,20 +328,13 @@ export async function getEligiblePetsForAdoption(
   const activePetIdSet = new Set((activeListings || []).map((l) => l.pet_id));
 
   return pets.map((p) => {
-    let ageMonths: number | null = null;
-    if (p.date_of_birth) {
-      const birth = new Date(p.date_of_birth).getTime();
-      const diffMs = Date.now() - birth;
-      ageMonths = Math.max(0, Math.floor(diffMs / (1000 * 60 * 60 * 24 * 30.4375)));
-    }
-
     return {
       id: p.id,
       name: p.name,
       species: p.species,
       gender: p.gender,
       date_of_birth: p.date_of_birth,
-      age_months: ageMonths,
+      age_months: p.date_of_birth ? ageInMonths(p.date_of_birth) : null,
       photo_url: p.photo_url,
       is_neutered: p.is_neutered,
       has_active_listing: activePetIdSet.has(p.id),
@@ -355,6 +373,58 @@ export async function createAdoptionListing(
 
   if (error) throw error;
   return data as unknown as AdoptionListingRow;
+}
+
+/** A post the poster may still change; a reserved, adopted or removed one is closed. */
+export const isEditableListing = (status: AdoptionListingStatus) =>
+  status === 'draft' || status === 'available' || status === 'withdrawn';
+
+/** Changes only the caller's own post, and only while it may still be changed. */
+async function changeMyListing(
+  client: TypedSupabaseClient,
+  userId: string,
+  listingId: string,
+  from: AdoptionListingStatus[],
+  change: Record<string, unknown>
+): Promise<void> {
+  const { data, error } = await (client as any)
+    .from('adoption_listings')
+    .update({ ...change, updated_at: new Date().toISOString() })
+    .eq('id', listingId)
+    .eq('posted_by', userId)
+    .in('status', from)
+    .select('id');
+  if (error) throw error;
+  if (!data?.length) throw new Error('This post can no longer be changed');
+}
+
+export async function editAdoptionListing(
+  client: TypedSupabaseClient,
+  userId: string,
+  listingId: string,
+  input: EditAdoptionListingInput
+): Promise<void> {
+  const photos = await storePhotos(client, input.photos);
+  await changeMyListing(client, userId, listingId, ['draft', 'available', 'withdrawn'], {
+    ...input,
+    photos,
+  });
+}
+
+/** Takes a post down, or publishes a draft or a withdrawn one. */
+export async function setAdoptionListingPublished(
+  client: TypedSupabaseClient,
+  userId: string,
+  listingId: string,
+  published: boolean
+): Promise<void> {
+  await changeMyListing(
+    client,
+    userId,
+    listingId,
+    published ? ['draft', 'withdrawn'] : ['draft', 'available'],
+    { status: published ? 'available' : 'withdrawn' }
+  );
 }
 
 /** Submit an adoption application */
@@ -775,9 +845,10 @@ export async function getReviewableAdoptionApplications(
     applicantPhone: row.applicant?.phone || null,
     applicantEmail: row.applicant?.email || null,
     petName: row.listing?.pet?.name || 'Pet',
-    petSpecies: row.listing?.pet?.species || 'Animal',
+    petSpecies: row.listing?.pet?.species || 'other',
     petPhotoUrl: row.listing?.photos?.[0] || null,
-    listingTitle: row.listing?.title_en || row.listing?.title_bn || 'Adoption Listing',
+    listingTitle: row.listing?.title_en || row.listing?.title_bn || '',
+    listingTitleBn: row.listing?.title_bn || null,
     homeType: row.home_type,
     hasOtherPets: Boolean(row.has_other_pets),
     experience: row.experience || null,

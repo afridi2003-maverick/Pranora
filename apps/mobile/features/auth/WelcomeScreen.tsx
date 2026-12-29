@@ -57,21 +57,26 @@ export function WelcomeScreen() {
           <Text style={styles.text}>{t('auth:welcome.text')}</Text>
 
           <TouchableOpacity
-            onPress={() => router.navigate('/signup' as never)}
+            onPress={() => router.navigate('/shop' as never)}
             accessibilityRole="button"
             activeOpacity={0.85}
             style={[styles.button, styles.primary]}
           >
-            <Text style={styles.primaryText}>{t('auth:signup.submit')}</Text>
+            <Text style={styles.primaryText}>{t('common:orderNow')}</Text>
           </TouchableOpacity>
-          <TouchableOpacity
-            onPress={() => router.navigate('/login' as never)}
-            accessibilityRole="button"
-            activeOpacity={0.85}
-            style={[styles.button, styles.secondary]}
-          >
-            <Text style={styles.secondaryText}>{t('auth:login.submit')}</Text>
-          </TouchableOpacity>
+          <View style={styles.account}>
+            {(['login', 'signup'] as const).map((page) => (
+              <TouchableOpacity
+                key={page}
+                onPress={() => router.navigate(`/${page}` as never)}
+                accessibilityRole="button"
+                activeOpacity={0.85}
+                style={[styles.button, styles.secondary]}
+              >
+                <Text style={styles.secondaryText}>{t(`auth:${page}.submit`)}</Text>
+              </TouchableOpacity>
+            ))}
+          </View>
           <OfflineAiLink />
 
           <TouchableOpacity onPress={() => setShowHelp(true)} accessibilityRole="button" style={styles.help}>
@@ -131,8 +136,9 @@ const styles = StyleSheet.create({
   button: { minHeight: 52, borderRadius: 999, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20 },
   primary: { backgroundColor: '#2F6B45' },
   primaryText: { color: '#FFFFFF', fontSize: 16, lineHeight: 24, fontWeight: '700' },
-  secondary: { backgroundColor: '#FFFFFF' },
-  secondaryText: { color: '#10140F', fontSize: 16, lineHeight: 24, fontWeight: '700' },
+  account: { flexDirection: 'row', gap: 12 },
+  secondary: { flex: 1, backgroundColor: '#FFFFFF' },
+  secondaryText: { color: '#10140F', fontSize: 16, lineHeight: 24, fontWeight: '700', textAlign: 'center' },
   help: { minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   helpText: { color: '#FFFFFF', fontSize: 14, lineHeight: 21, fontWeight: '600' },
   legal: { flexDirection: 'row', justifyContent: 'center', gap: 24 },

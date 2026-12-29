@@ -13,3 +13,4 @@ export * from './mockData';
 export * from './SmartMatchCard';
 export * from './AdopterPreferenceModal';
 export * from './SmartMatchList';
+export * from './MyListings';

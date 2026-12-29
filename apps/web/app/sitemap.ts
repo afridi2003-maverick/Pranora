@@ -4,8 +4,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const baseUrl = 'https://pranora.com.bd';
   const locales = ['bn', 'en'] as const;
 
-  // Services need an account, so search engines only get the open pages
-  const coreRoutes = ['', '/terms', '/privacy'];
+  // Most services need an account, so search engines only get the open pages
+  const coreRoutes = ['', '/shop', '/terms', '/privacy'];
 
   const now = new Date();
   const entries: MetadataRoute.Sitemap = [

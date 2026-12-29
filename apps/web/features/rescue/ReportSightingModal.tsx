@@ -4,6 +4,9 @@ import React, { useState } from 'react';
 import { useLocale } from '@pranora/i18n';
 import { Modal, Button, Input, Mail } from '@pranora/ui';
 import type { LostFoundBoardItem } from '@pranora/api';
+import { SubmitLostFoundSightingSchema } from '@pranora/validation';
+
+const SightingFormSchema = SubmitLostFoundSightingSchema.omit({ report_id: true });
 
 interface ReportSightingModalProps {
   item: LostFoundBoardItem | null;
@@ -45,8 +48,13 @@ export function ReportSightingModal({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!message.trim()) {
-      setError(isBangla ? 'অনুগ্রহ করে বিস্তারিত বার্তা লিখুন।' : 'Please describe what you saw.');
+    const checked = SightingFormSchema.safeParse({
+      message: message.trim(),
+      location_text: locationText.trim() || undefined,
+      contact_phone: contactPhone.trim() || undefined,
+    });
+    if (!checked.success) {
+      setError(t(checked.error.errors[0]!.message));
       return;
     }
 
@@ -56,15 +64,15 @@ export function ReportSightingModal({
     try {
       const res = await onSubmitSighting({
         reportId: item.id,
-        message: message.trim(),
-        locationText: locationText.trim() || undefined,
-        contactPhone: contactPhone.trim() || undefined,
+        message: checked.data.message,
+        locationText: checked.data.location_text,
+        contactPhone: checked.data.contact_phone,
       });
 
       if (res.success) {
         setIsSuccess(true);
       } else {
-        setError(t('common:load.actionFailed'));
+        setError(res.error || t('common:load.actionFailed'));
       }
     } catch (err) {
       console.error('Sighting report failed', err);
@@ -133,6 +141,7 @@ export function ReportSightingModal({
             </label>
             <textarea id="report-sighting-modal-1"
               required
+              maxLength={1000}
               rows={3}
               value={message}
               onChange={(e) => setMessage(e.target.value)}
@@ -151,6 +160,7 @@ export function ReportSightingModal({
               {isBangla ? 'নির্দিষ্ট ল্যান্ডমার্ক / অবস্থান' : 'Specific Landmark / Location'}
             </label>
             <Input id="report-sighting-modal-2"
+              maxLength={200}
               value={locationText}
               onChange={(e) => setLocationText(e.target.value)}
               placeholder={
@@ -167,6 +177,7 @@ export function ReportSightingModal({
               {isBangla ? 'আপনার যোগাযোগের ফোন নম্বর (ঐচ্ছিক)' : 'Your Contact Phone (Optional)'}
             </label>
             <Input id="report-sighting-modal-3"
+              type="tel"
               value={contactPhone}
               onChange={(e) => setContactPhone(e.target.value)}
               placeholder="+88017XXXXXXXX"

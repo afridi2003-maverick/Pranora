@@ -10,9 +10,11 @@ import {
   Heart,
   HeartHandshake,
   History,
+  HousePlus,
   LayoutDashboard,
   Megaphone,
   Package,
+  Pencil,
   PawPrint,
   RotateCcw,
   Settings,
@@ -51,6 +53,7 @@ const CONSUMER: Group[] = [
     'orders',
     [
       ['bookings', 'dash-consumer:links.bookings', ClipboardList],
+      ['online-consult', 'dash-consumer:links.onlineConsult', Video],
       ['shop/orders', 'dash-consumer:links.orders', Package],
     ],
   ],
@@ -58,12 +61,37 @@ const CONSUMER: Group[] = [
     'community',
     [
       ['adoption/applications', 'dash-consumer:links.adoption', Heart],
+      ['adoption/mine', 'dash-consumer:links.listings', PawPrint],
       ['rescue/status', 'dash-consumer:links.reports', HeartHandshake],
     ],
   ],
-  ['messages', [['notifications', 'dash-consumer:links.notifications', Bell]]],
+  [
+    'messages',
+    [
+      ['notifications', 'dash-consumer:links.notifications', Bell],
+      ['account', 'dash-consumer:links.account', User],
+    ],
+  ],
   ['work', [['onboarding/roles', 'dash-core:requests.title', UserPlus]]],
 ];
+
+/**
+ * Services the owner's menu also links to. They are not in CONSUMER, because visitors and people
+ * working from another dashboard open them too: see isOwnerServicePage.
+ */
+const FIND_SERVICES: Group = [
+  'find',
+  [
+    ['clinics', 'dash-consumer:links.clinics', Stethoscope],
+    ['shop', 'dash-consumer:links.shop', ShoppingBag],
+    ['adoption', 'dash-consumer:links.adopt', PawPrint],
+    ['map?service=shelter', 'dash-consumer:links.shelters', HousePlus, true],
+    ['rescue/report', 'dash-consumer:links.rescue', Megaphone, true],
+  ],
+];
+
+const [OVERVIEW, ...OWN_PAGES] = CONSUMER;
+const CONSUMER_MENU: Group[] = [OVERVIEW!, FIND_SERVICES, ...OWN_PAGES];
 
 const ADMIN_WORK: Group[] = [
   [
@@ -72,6 +100,7 @@ const ADMIN_WORK: Group[] = [
       ['admin/rescue-queue', 'dash-admin:nav.rescue-queue', Siren],
       ['admin/verifications', 'dash-admin:nav.verifications', ShieldCheck],
       ['admin/moderation', 'dash-admin:nav.moderation', Flag],
+      ['admin/orders', 'dash-admin:nav.orders', Package],
       ['admin/refunds', 'dash-admin:nav.refunds', RotateCcw],
       ['admin/payouts', 'dash-admin:nav.payouts', Wallet],
     ],
@@ -81,6 +110,7 @@ const ADMIN_WORK: Group[] = [
     [
       ['admin/users', 'dash-admin:nav.users', Users],
       ['admin/content', 'dash-admin:nav.content', FileText],
+      ['admin/articles', 'dash-admin:nav.articles', ClipboardList],
       ['admin/announcements', 'dash-admin:nav.announcements', Megaphone],
     ],
   ],
@@ -129,6 +159,7 @@ const WORK: Record<WorkRole, Group[]> = {
       'clinic',
       [
         ['provider/dashboard', 'dash-work:doctor.links.clinic', Stethoscope],
+        ['provider/clinic', 'dash-work:doctor.links.clinicSetup', Pencil],
         ['provider/doctors', 'dash-work:doctor.links.doctors', Users],
         ['dashboard/doctor/profile', 'dash-work:doctor.links.profile', User],
         ['provider/payouts', 'dash-work:doctor.links.payouts', Wallet],
@@ -185,6 +216,14 @@ export function isConsumerPage(path: string): boolean {
   return CONSUMER_PAGES.has(path.replace(/\/$/, ''));
 }
 
+/** The services and the pages below them, which keep the menu of a pet owner. */
+const OWNER_SERVICES =
+  /^\/(clinics|services|shop|adoption|map|book|pet-taxi|sitting|training|rescue\/(report|lost-found))(\/|$)/;
+
+export function isOwnerServicePage(path: string): boolean {
+  return OWNER_SERVICES.test(path);
+}
+
 /** Pages that belong to a dashboard for everyone, even while the roles are still loading. */
 const DASHBOARD_AREA =
   /^\/(dashboard|admin|superadmin|provider\/(?!onboarding)|shelter\/(?!onboarding))/;
@@ -208,7 +247,7 @@ function useMenu(groups: Group[]): DashboardNavGroup[] {
 }
 
 export function useConsumerMenu(): DashboardNavGroup[] {
-  return useMenu(CONSUMER);
+  return useMenu(CONSUMER_MENU);
 }
 
 export function useWorkMenu(role: WorkRole): DashboardNavGroup[] {

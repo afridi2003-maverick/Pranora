@@ -518,7 +518,7 @@ create table products (
 create table orders (
   id uuid primary key default gen_random_uuid(),
   code text unique not null,
-  owner_id uuid not null references profiles(id),
+  owner_id uuid references profiles(id), -- null for a guest order, which is cash only
   provider_id uuid not null references providers(id),
   address_id uuid not null references addresses(id),
   status order_status not null default 'placed',
@@ -527,6 +527,11 @@ create table orders (
   total numeric(10,2) not null,
   payment_method payment_method not null default 'cash',
   payment_status payment_status not null default 'pending',
+  advance_amount numeric(10,2) not null default 0, -- set by trigger: the delivery fee (60) in Dhaka, half of the total elsewhere
+  advance_paid_at timestamptz,                     -- set when the gateway confirms it; no order is approved before
+  guest_email text,                                -- where the receipt goes; not verified
+  approved_at timestamptz,                         -- set by approve_shop_order
+  receipt_sent_at timestamptz,                     -- set by the web server after the receipt was emailed
   created_at timestamptz not null default now()
 );
 
@@ -546,7 +551,8 @@ create table payments (
   id uuid primary key default gen_random_uuid(),
   booking_id uuid references bookings(id),
   order_id uuid references orders(id),
-  user_id uuid not null references profiles(id),
+  user_id uuid references profiles(id), -- null for a guest's advance
+  purpose text not null default 'full', -- full, advance
   amount numeric(10,2) not null,
   method payment_method not null,
   status payment_status not null default 'pending',
@@ -777,7 +783,7 @@ create table notifications (
   created_at timestamptz not null default now()
 );
 
--- Written by triggers: role and provider reviews, booking confirmed, booking cancelled by the provider.
+-- Written by triggers: role and provider reviews, a business waiting for review (to the admins), booking confirmed, booking cancelled by the provider.
 -- send_booking_reminders() adds the 24 h and 1 h appointment reminders (service role only).
 
 -- Push to browsers and phones. A trigger on notifications fills push_queue; the send-push function empties it.
@@ -1022,6 +1028,9 @@ Pass a different `p_types` array to reuse it for groomers, pet shops, boarding a
 | `get_superadmin_overview()` | Super admin only: users by role, bookings, orders and confirmed revenue |
 | `sync_vet_profile()` | Trigger on `user_roles`: an approved vet gets a `vets` row with their name and BVC number; any other status hides it. Refuses a number that another vet holds (`vet_number_taken`) |
 | `save_my_vet_profile(...)` | A verified vet edits their own degrees, fee, photo and online visits. The BVC number and an existing name stay with admins |
+| `get_my_service_jobs()` | A sitter's or trainer's own bookings. The owner's phone is included only while a job is accepted or running |
+| `update_service_job(kind, booking_id, status)` | The verified sitter or trainer of a booking: accept, decline, start (from its day on), finish. The owner is notified |
+| `cancel_online_consultation(consultation_id)` | Owner: unpaid any time, paid until the call time. A paid one also becomes a refund request |
 | `protect_admin_roles()`, `protect_admin_accounts()` | Triggers on `user_roles` and `profiles` that refuse admin changes from anyone but a super admin, including the service key. See [superadmin-setup.md](superadmin-setup.md) |
 | `audit_admin_change()` | Trigger that logs the columns an admin changes on settings, payouts, refunds, content reports and account status |
 | `review_animal_report(report_id, accept, shelter_id)` | Reviewer (admin / verified shelter) accepts → creates `rescue_cases`, or rejects / marks duplicate |
@@ -1029,6 +1038,11 @@ Pass a different `p_types` array to reuse it for groomers, pet shops, boarding a
 | `my_rescue_offer_previews()` | What a rescuer may know before accepting: animal, urgency, photos and a ~1 km area; no phone, reporter or exact place |
 | `close_rescue_case(case_id, outcome, note)` | Requires an outcome; optionally creates/links the animal's `pets` profile (custodian = rescuer or shelter) |
 | `my_report_status(report_id)` | Reporter-only; returns just the simplified status (জমা · দেখা হচ্ছে · উদ্ধার চলছে · শেষ), no notes or other people's data |
+| `create_guest_order_with_email(...)` | Not used now: ordering needs an account, and `POST /api/shop/guest-order` refuses. Service key only, with an email address: an order without an account. At most 10 of one product and 5 orders waiting per mobile number. Calls `create_guest_shop_order`, which nobody else may run |
+| `init_order_advance_payment(order_id, method)`, `init_guest_order_advance_payment(order_id, client_ref, method)` | Starts the payment of a shop order's advance, for its owner or (service key only) for a guest. `verify_and_complete_payment` then records it and the order waits for an admin; the rest is cash |
+| `approve_shop_order(order_id)` | The active owner of the shop only: a paid order goes from placed to confirmed. A shop cannot write that status itself, and an admin cannot approve. `trg_notify_order_progress` tells the shop when an order is ready, and the buyer when it is approved |
+| `cancel_unpaid_shop_orders()` | pg_cron, every 10 minutes: cancels orders whose advance did not arrive within an hour and returns the stock |
+| `release_cash_orders()` | pg_cron, every minute: a signed-in buyer's cash order whose advance payment was never started after two minutes loses its advance, so the shop is told and can approve it |
 | `get_shop_overview(provider_id)` | New orders, products low on stock and this month's earnings for the shop's dashboard; runs as the caller |
 | `merge_animal_reports(duplicate_id, original_id)` | RSC-8 (P1) |
 | `nearby_rescuers(lat, lng, radius_m)` | RSC-9 (P1): available verified rescuers whose area covers the point; returns ids and distance only |
@@ -1219,8 +1233,8 @@ Toggles saved/favorite status of an adoption listing for the authenticated user.
 | `pet_ownership_history` | Current owner; admins | Security-definer functions only |
 | `medical_records`, `prescriptions` | Owner of pet (incl. new owner after adoption); vet who created; verified vet treating the pet (`can_treat_pet`); admins | **Vets only** (with a booking for that pet or a rescue case on it) — owners cannot write. Once medicines are issued, the vet can no longer change or delete them or the record |
 | `products` | Everyone, when on sale in a verified shop; the shop's owner sees all of their own; admins | Shop owner; only a verified shop can put a product on sale. An ordered product can be hidden, not deleted |
-| `orders`, `order_items` | Customer; owner of that shop; admins | Placed with `create_shop_order` (verified shops only), cancelled with `cancel_shop_order`. The shop moves the status one step at a time and may mark cash as paid, nothing else |
-| `online_consultations` | Pet owner; the vet it is booked with (own rows only) | Via RPCs. A paid online payment confirms one, or its vet with `accept_consultation`; the fee is then paid directly to the vet |
+| `orders`, `order_items` | Customer; owner of that shop; admins | Placed with `create_shop_order`, or `create_guest_order_with_email` without an account (verified shops only), cancelled with `cancel_shop_order`. The shop moves the status one step at a time and may mark cash as paid, nothing else |
+| `online_consultations` | Pet owner; the vet it is booked with (own rows only) | Via RPCs. A paid online payment confirms one, or its vet with `accept_consultation`; the fee is then paid directly to the vet. The owner cancels with `cancel_online_consultation` |
 | `pet_documents` | Owner of pet; vet with a booking for that pet | Owner |
 | `providers`, `provider_locations`, `location_hours`, `provider_services`, `vets` | Public if `verified`; owner always | Owner of provider; admins |
 | `provider_documents` | Owner; admins | Owner insert; admins update status |

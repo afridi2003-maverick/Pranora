@@ -65,7 +65,6 @@ export function AppButton({
       disabled={disabled || loading}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? title}
-      android_ripple={{ color: 'rgba(255,255,255,0.18)' }}
       style={({ pressed }) => [
         {
           minHeight: 48,
@@ -95,6 +94,7 @@ export function AppButton({
             style={{
               color: textMap[variant],
               fontSize: 15,
+              lineHeight: 23,
               fontWeight: '600',
               textAlign: 'center',
             }}

@@ -10,11 +10,10 @@ import {
   canOpenWorkPage,
   getDashboardAccess,
   pickWorkRole,
-  readSigninRole,
   readSignupRoles,
   rolesForWorkPage,
   signinPath,
-  signupRolesPath,
+  signupRolePath,
 } from '../../packages/api/src/auth/dashboards.ts';
 import { canAcceptConsult, canJoinVisitCall, isDoctorProviderType, pickBusiness, toPage } from '../../packages/api/src/provider/doctorRules.ts';
 import { requestRole } from '../../packages/api/src/auth/index.ts';
@@ -26,30 +25,25 @@ import {
   nextOrderStatus,
   productSearchFilter,
 } from '../../packages/api/src/shop/vendorRules.ts';
+import { nextJobSteps } from '../../packages/api/src/services/jobs.ts';
 import { ProductInputSchema } from '../../packages/validation/src/shop.ts';
 
 test('Roles chosen at sign up: several are kept, and unknown ones cannot be asked for', () => {
-  assert.strictEqual(signupRolesPath([]), null);
-  assert.strictEqual(signupRolesPath(['vendor']), '/provider/onboarding');
-  assert.strictEqual(signupRolesPath(['shelter']), '/shelter/onboarding');
-  assert.strictEqual(signupRolesPath(['doctor']), '/onboarding/roles?apply=doctor');
-  assert.strictEqual(signupRolesPath(['vendor', 'doctor']), '/onboarding/roles?apply=doctor,vendor');
+  assert.strictEqual(signupRolePath('consumer'), null);
+  assert.strictEqual(signupRolePath('vendor'), '/provider/onboarding');
+  assert.strictEqual(signupRolePath('shelter'), '/shelter/onboarding');
+  assert.strictEqual(signupRolePath('doctor'), '/onboarding/roles?apply=doctor');
   assert.deepStrictEqual(readSignupRoles('vendor,doctor'), ['doctor', 'vendor']);
   assert.deepStrictEqual(readSignupRoles('admin,superadmin,doctor'), ['doctor']);
   assert.deepStrictEqual(readSignupRoles(null), []);
 });
 
-test('Role chosen at sign in: opens that dashboard, and admin cannot be asked for', () => {
+test('After sign in: the page the person came from, or their own dashboard', () => {
   const home = '/bn/dashboard';
-  assert.strictEqual(readSigninRole('doctor'), 'doctor');
-  assert.strictEqual(readSigninRole('superadmin'), null);
-  assert.strictEqual(readSigninRole(undefined), null);
-  assert.strictEqual(signinPath(null, null, home), home);
-  assert.strictEqual(signinPath(null, '/bn/pets', home), '/bn/pets');
-  assert.strictEqual(signinPath('doctor', '/bn/pets', home), '/bn/dashboard?as=doctor');
-  assert.strictEqual(signinPath('consumer', '/bn/pets', home), '/bn/pets');
-  assert.strictEqual(signinPath('consumer', '/bn/dashboard/doctor', home), '/bn/dashboard?as=consumer');
-  assert.strictEqual(signinPath('vendor', null, '/'), '/?as=vendor');
+  assert.strictEqual(signinPath(null, home), home);
+  assert.strictEqual(signinPath('/bn/pets', home), '/bn/pets');
+  assert.strictEqual(signinPath('/bn/dashboard/doctor', home), home);
+  assert.strictEqual(signinPath('/bn/shelter/dashboard?x=1', '/'), '/');
 });
 
 test('Someone with a clinic and a shop: each page uses its own business', () => {
@@ -208,7 +202,7 @@ test('Rescuer: an offer shows its preview, an accepted case its full report', ()
 });
 
 test('Vendor: an order moves one step at a time and is cancelled only before it is sent', () => {
-  assert.strictEqual(nextOrderStatus('placed'), 'confirmed');
+  assert.strictEqual(nextOrderStatus('placed'), null);
   assert.strictEqual(nextOrderStatus('confirmed'), 'shipped');
   assert.strictEqual(nextOrderStatus('shipped'), 'delivered');
   assert.strictEqual(nextOrderStatus('delivered'), 'returned');
@@ -282,4 +276,15 @@ test('Rescuer: closed, rejected and merged cases need no more work', () => {
   assert.strictEqual(isOpenCase('closed'), false);
   assert.strictEqual(isOpenCase('rejected'), false);
   assert.strictEqual(isOpenCase('duplicate'), false);
+});
+
+test('Sitter and trainer: a job starts on its day, not before, and an ended one has no next step', () => {
+  const steps = (status: Parameters<typeof nextJobSteps>[0]['status'], startDate = '2026-01-10') =>
+    nextJobSteps({ status, startDate }, '2026-01-10');
+  assert.deepStrictEqual(steps('pending'), ['confirmed', 'cancelled']);
+  assert.deepStrictEqual(steps('confirmed'), ['in_progress', 'cancelled']);
+  assert.deepStrictEqual(steps('confirmed', '2026-01-11'), ['cancelled']);
+  assert.deepStrictEqual(steps('in_progress'), ['completed']);
+  assert.deepStrictEqual(steps('completed'), []);
+  assert.deepStrictEqual(steps('cancelled'), []);
 });
