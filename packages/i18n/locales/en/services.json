@@ -167,11 +167,13 @@
       "waitingTitle": "Advance not paid yet",
       "waiting": "The order is not confirmed until the advance is paid. It is cancelled after one hour without it.",
       "paid": "Advance received",
-      "notPaid": "The advance has not arrived yet. The order confirms itself when it does.",
+      "notPaid": "The advance has not arrived yet. When it does, an admin checks and approves the order.",
       "payFailed": "The payment page could not be opened. Please try again.",
       "shopOff": "We cannot take orders right now because online payment is off. Please try again later.",
-      "confirmed": "Your order is confirmed. Order number: {{code}}",
-      "demo": "This is a demo, so no payment was taken."
+      "confirmed": "Order {{code}} waits for an admin's approval. The receipt is emailed to you after that.",
+      "demo": "This is a demo, so no payment was taken.",
+      "approvalTitle": "Waiting for approval",
+      "approval": "The payment has arrived. When an admin approves the order, the receipt is emailed to you."
     },
     "form": {
       "progress": "Step {{step}} of {{total}}",

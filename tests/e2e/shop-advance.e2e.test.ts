@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { deliveryAddress, deliveryFee } from '../../packages/api/src/shop/address.ts';
 import { DISTRICTS } from '../../packages/api/src/map/areas.ts';
-import { cashDue, needsAdvance, orderAdvance } from '../../packages/api/src/shop/advance.ts';
+import { awaitsApproval, cashDue, needsAdvance, orderAdvance } from '../../packages/api/src/shop/advance.ts';
 
 test('the advance is the delivery fee in Dhaka and half of the total elsewhere', () => {
   assert.equal(orderAdvance(9200, 60), 60);
@@ -25,6 +25,9 @@ test('an order waits only while it is new and unpaid', () => {
   } as const;
   assert.equal(needsAdvance(order), true);
   assert.equal(needsAdvance({ ...order, advance_paid_at: '2026-12-28' }), false);
+  assert.equal(awaitsApproval(order), false);
+  assert.equal(awaitsApproval({ ...order, advance_paid_at: '2026-12-28' }), true);
+  assert.equal(awaitsApproval({ ...order, status: 'confirmed', advance_paid_at: '2026-12-28' }), false);
   assert.equal(needsAdvance({ ...order, status: 'cancelled' }), false);
   assert.equal(needsAdvance({ ...order, payment_status: 'paid' }), false);
   assert.equal(needsAdvance({ ...order, advance_amount: undefined }), false);

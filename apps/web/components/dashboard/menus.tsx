@@ -102,6 +102,7 @@ const ADMIN_WORK: Group[] = [
       ['admin/rescue-queue', 'dash-admin:nav.rescue-queue', Siren],
       ['admin/verifications', 'dash-admin:nav.verifications', ShieldCheck],
       ['admin/moderation', 'dash-admin:nav.moderation', Flag],
+      ['admin/orders', 'dash-admin:nav.orders', Package],
       ['admin/refunds', 'dash-admin:nav.refunds', RotateCcw],
       ['admin/payouts', 'dash-admin:nav.payouts', Wallet],
     ],

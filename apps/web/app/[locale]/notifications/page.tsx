@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import React, { useState } from 'react';
 import { formatDate, formatNumber, useLocale } from '@pranora/i18n';
 import {
@@ -213,6 +214,14 @@ export default function NotificationsPage() {
                   <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-sm text-content-secondary">
                     <span>{formatDate(item.createdAt, locale)}</span>
                     <div className="flex items-center gap-1">
+                      {item.data?.type === 'order_submitted' && (
+                        <Link
+                          href={`/${locale}/admin/orders`}
+                          className="inline-flex min-h-[48px] items-center px-3 text-base font-semibold text-accent"
+                        >
+                          {t('dash-admin:orders.fromNotice')}
+                        </Link>
+                      )}
                       {!item.isRead && (
                         <Button
                           variant="ghost"

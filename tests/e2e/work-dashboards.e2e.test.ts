@@ -190,7 +190,7 @@ test('Rescuer: an offer shows its preview, an accepted case its full report', ()
 });
 
 test('Vendor: an order moves one step at a time and is cancelled only before it is sent', () => {
-  assert.strictEqual(nextOrderStatus('placed'), 'confirmed');
+  assert.strictEqual(nextOrderStatus('placed'), null);
   assert.strictEqual(nextOrderStatus('confirmed'), 'shipped');
   assert.strictEqual(nextOrderStatus('shipped'), 'delivered');
   assert.strictEqual(nextOrderStatus('delivered'), 'returned');
