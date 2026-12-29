@@ -1,0 +1,66 @@
+/** The app download card above the footer of the landing page. */
+
+import assert from 'node:assert/strict';
+import { after, before, describe, test } from 'node:test';
+import { chromium, type Browser } from 'playwright-core';
+import { SUPABASE_URL, openPage } from './app.ts';
+
+const APK = 'https://downloads.example.test/pranora.apk';
+const release = {
+  id: 'default',
+  status: 'public',
+  version_label: 'v1.0.0',
+  android_url: null,
+  ios_url: null,
+  apk_url: APK,
+  release_note_en: 'First release',
+  release_note_bn: 'প্রথম রিলিজ',
+};
+
+describe('App download on the landing page', () => {
+  let browser: Browser;
+  before(async () => {
+    browser = await chromium.launch({ channel: 'chrome' });
+  });
+  after(() => browser?.close());
+
+  async function openHome(config: object, width: number, path = '/en') {
+    const page = await openPage(browser, '/en/terms', {}, width);
+    await page.route(`${SUPABASE_URL}/rest/v1/app_release_config*`, (route) =>
+      route.fulfill({ headers: { 'access-control-allow-origin': '*' }, json: config })
+    );
+    await page.goto(path);
+    return page;
+  }
+
+  test('a published APK can be downloaded from the card, right above the footer', async () => {
+    for (const width of [360, 768, 1440]) {
+      const page = await openHome(release, width);
+      const card = page.locator('section[aria-labelledby="get-app-title"]');
+      const link = card.getByRole('link', { name: 'Download the APK' });
+      await link.waitFor();
+      assert.equal(await link.getAttribute('href'), APK);
+      assert.equal(await page.locator('h1').count(), 1);
+      const [cardBox, footerBox] = [await card.boundingBox(), await page.locator('footer').last().boundingBox()];
+      assert.ok(cardBox && footerBox && cardBox.y + cardBox.height <= footerBox.y + 1);
+      const extra = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth
+      );
+      assert.ok(extra <= 0, `sideways scroll at ${width}`);
+      if (process.env.SHOTS) {
+        await card.scrollIntoViewIfNeeded();
+        await page.waitForTimeout(800);
+        await page.screenshot({ path: `${process.env.SHOTS}/get-app-${width}.png` });
+      }
+      await page.context().close();
+    }
+  });
+
+  test('an unpublished APK is not offered', async () => {
+    const page = await openHome({ ...release, status: 'in_progress' }, 360);
+    const card = page.locator('section[aria-labelledby="get-app-title"]');
+    await card.getByRole('button', { name: /Install on this/ }).waitFor();
+    assert.equal(await card.getByRole('link', { name: 'Download the APK' }).count(), 0);
+    await page.context().close();
+  });
+});

@@ -4,6 +4,7 @@ import React from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useLocale } from '@pranora/i18n';
+import { AppDownloadBanner } from './AppDownloadBanner';
 import { BiText } from './BiText';
 import { HeroHeadline } from './HeroHeadline';
 import { ArrowUpRight, Smartphone, Sparkles, HeartHandshake, Siren, CalendarCheck, FileText } from '@pranora/ui';
@@ -333,8 +334,13 @@ export function HomeDashboard() {
         <AeoFaqSection />
       </main>
 
-      {/* ── PRANORA SHOP (SLIDING PRODUCTS, ABOVE FOOTER) ── */}
-      <HomeShopSlider />
+      <div className="space-y-16 lg:space-y-20">
+        {/* ── PRANORA SHOP (SLIDING PRODUCTS) ── */}
+        <HomeShopSlider />
+
+        {/* ── GET THE APP (ABOVE FOOTER) ── */}
+        <AppDownloadBanner isSection />
+      </div>
 
       {/* ── E. FOOTER ── */}
       <Footer />
