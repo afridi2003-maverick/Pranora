@@ -22,7 +22,8 @@
       "online": "Online visits",
       "clinic": "Clinic today",
       "profile": "My profile",
-      "doctors": "Clinic doctors"
+      "doctors": "Clinic doctors",
+      "visits": "My visits and patients"
     },
     "profile": {
       "title": "My doctor profile",
@@ -428,8 +429,7 @@
     "shopPage": {
       "title": "What customers see",
       "text": "Every product in the shop, as a customer sees it."
-    },
-    "shopOnWeb": "Manage orders and products on the website. This page shows the numbers."
+    }
   },
   "rescuer": {
     "title": "Rescuer dashboard",

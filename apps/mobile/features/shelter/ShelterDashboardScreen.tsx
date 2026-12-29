@@ -5,6 +5,7 @@ import { View, Text, ScrollView, TouchableOpacity } from '../theme/primitives';
 import { formatDate, formatNumber, useLocale } from '@pranora/i18n';
 import {
   getMyShelterProfile,
+  getShelterCapacity,
   getShelterRescueQueue,
   getShelterActiveCases,
   getShelterAdoptionListings,
@@ -123,6 +124,7 @@ const MOCK_APPLICATIONS: AdoptionApplicationRow[] = [
 
 interface ShelterData {
   shelter: ShelterProviderRow;
+  capacity: number | null;
   queue: AnimalReportRow[];
   cases: RescueCaseRow[];
   listings: AdoptionListingRow[];
@@ -144,18 +146,20 @@ export function ShelterDashboardScreen() {
     async (client) => {
       const shelter = await getMyShelterProfile(client);
       if (!shelter) return null;
-      const [queue, cases, listings, applications] = await Promise.all([
+      const [capacity, queue, cases, listings, applications] = await Promise.all([
+        getShelterCapacity(client, shelter.id),
         getShelterRescueQueue(client, shelter.id),
         getShelterActiveCases(client, shelter.id),
         getShelterAdoptionListings(client, shelter.id),
         getShelterPendingApplications(client, shelter.id),
       ]);
-      return { shelter, queue, cases, listings, applications };
+      return { shelter, capacity, queue, cases, listings, applications };
     },
     {
       empty: null,
       sample: {
         shelter: MOCK_SHELTER,
+        capacity: 50,
         queue: MOCK_QUEUE,
         cases: MOCK_CASES,
         listings: MOCK_LISTINGS,
@@ -175,7 +179,7 @@ export function ShelterDashboardScreen() {
       </LoadGate>
     );
   }
-  const { shelter, queue, cases, listings, applications } = data;
+  const { shelter, capacity, queue, cases, listings, applications } = data;
 
   /** Saves a change and loads everything again. */
   const run = async (change: (client: TypedSupabaseClient) => Promise<unknown>) => {
@@ -228,6 +232,12 @@ export function ShelterDashboardScreen() {
 
         {/* Stats Grid */}
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 16, paddingTop: 12, borderTopWidth: 1, borderTopColor: '#f3f4f6' }}>
+          <View style={{ alignItems: 'center' }}>
+            <Text style={{ fontSize: 11, color: '#6b7280' }}>{isBn ? 'ধারণক্ষমতা' : 'Capacity'}</Text>
+            <Text style={{ fontSize: 16, fontWeight: 'bold', color: '#111827', marginTop: 2 }}>
+              {capacity == null ? '—' : formatNumber(capacity, locale)}
+            </Text>
+          </View>
           <View style={{ alignItems: 'center' }}>
             <Text style={{ fontSize: 11, color: '#6b7280' }}>{isBn ? 'রিপোর্ট' : 'Queue'}</Text>
             <Text style={{ fontSize: 16, fontWeight: 'bold', color: '#ef4444', marginTop: 2 }}>{formatNumber(queue.length, locale)}</Text>
@@ -346,15 +356,23 @@ export function ShelterDashboardScreen() {
                 <Text style={{ fontSize: 12, color: '#6b7280', marginBottom: 12 }}>
                   {locale === 'bn' ? 'শুরু:' : 'Started:'} {formatDate(c.created_at, locale)}
                 </Text>
-                <TouchableOpacity
-                  disabled={busy}
-                  onPress={() => setClosingCaseId(c.id)}
-                  style={{ alignSelf: 'flex-end', backgroundColor: '#10b981', paddingVertical: 8, paddingHorizontal: 14, borderRadius: 6 }}
-                >
-                  <Text style={{ fontSize: 12, color: '#ffffff', fontWeight: 'bold' }}>
-                    {isBn ? 'কেস সম্পন্ন করুন' : 'Close Case'}
-                  </Text>
-                </TouchableOpacity>
+                <View style={{ flexDirection: 'row', gap: 8, justifyContent: 'flex-end' }}>
+                  <TouchableOpacity
+                    onPress={() => router.push(`/rescue/cases/${c.id}` as never)}
+                    style={{ paddingVertical: 8, paddingHorizontal: 12, borderRadius: 6, borderWidth: 1, borderColor: '#d1d5db' }}
+                  >
+                    <Text style={{ fontSize: 12, color: '#374151' }}>{t('rescue:case.open')}</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    disabled={busy}
+                    onPress={() => setClosingCaseId(c.id)}
+                    style={{ backgroundColor: '#10b981', paddingVertical: 8, paddingHorizontal: 14, borderRadius: 6 }}
+                  >
+                    <Text style={{ fontSize: 12, color: '#ffffff', fontWeight: 'bold' }}>
+                      {isBn ? 'কেস সম্পন্ন করুন' : 'Close Case'}
+                    </Text>
+                  </TouchableOpacity>
+                </View>
               </View>
             ))
           )}
@@ -364,6 +382,14 @@ export function ShelterDashboardScreen() {
       {/* Tab 3: Listings */}
       {activeTab === 'listings' && (
         <View style={{ gap: 12 }}>
+          <TouchableOpacity
+            onPress={() => router.push('/adoption/create' as never)}
+            style={{ alignSelf: 'flex-end', backgroundColor: '#10b981', paddingVertical: 12, paddingHorizontal: 16, borderRadius: 6 }}
+          >
+            <Text style={{ fontSize: 13, color: '#ffffff', fontWeight: 'bold' }}>
+              {isBn ? '+ নতুন লিস্টিং' : '+ Add Listing'}
+            </Text>
+          </TouchableOpacity>
           {listings.length === 0 ? (
             <View style={{ backgroundColor: '#ffffff', padding: 24, borderRadius: 12, alignItems: 'center' }}>
               <Text style={{ color: '#6b7280', fontSize: 14 }}>

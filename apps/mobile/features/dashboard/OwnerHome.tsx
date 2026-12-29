@@ -1,19 +1,38 @@
 import React from 'react';
 import { TouchableOpacity, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { listReminders, listUserBookings, type BookingDetails, type ReminderItem } from '@pranora/api';
-import { formatDateTime, useLocale } from '@pranora/i18n';
+import { listReminders, type ReminderItem } from '@pranora/api';
+import {
+  formatCurrency,
+  formatDate,
+  formatDateTime,
+  formatNumber,
+  useLocale,
+} from '@pranora/i18n';
 import { LoadGate } from '../../components/LoadGate';
 import { AppListTile, type AppIconName } from '../../components/ui';
 import { useAppStatus } from '../../hooks/useAppStatus';
 import { useLiveData, type LiveState } from '../../hooks/useLiveData';
 import { useMyPets } from '../../hooks/useMyPets';
 import { useSession } from '../../hooks/useSession';
-import { formatVisitTime } from '../../lib/booking';
-import { SAMPLE_BOOKINGS, SAMPLE_REMINDERS } from '../../lib/samples';
+import { formatVisitHour, formatVisitTime } from '../../lib/booking';
+import { SAMPLE_REMINDERS } from '../../lib/samples';
 import { Btn, Card, Page, Txt } from '../payments/kit';
-
-const ROWS = 3;
+import {
+  findAttention,
+  isOverdue,
+  loadApplications,
+  loadBookings,
+  loadOrders,
+  loadReports,
+  loadVaccines,
+  ROWS,
+  type ApplicationItem,
+  type BookingItem,
+  type OrderItem,
+  type ReportItem,
+  type VaccineItem,
+} from './ownerData';
 
 const QUICK: { route: string; icon: AppIconName; label: string }[] = [
   { route: '/clinics', icon: 'clinic', label: 'quick.vet' },
@@ -23,31 +42,91 @@ const QUICK: { route: string; icon: AppIconName; label: string }[] = [
   { route: '/adoption', icon: 'heart', label: 'adoption.browse' },
 ];
 
-const isOpen = (booking: BookingDetails) => ['pending', 'confirmed', 'in_progress'].includes(booking.status);
-
 /** The pet owner's dashboard: pets, coming visits, reminders and the most used services. */
 export function OwnerHome() {
   const { t, locale, isBangla } = useLocale();
   const router = useRouter();
   const { user, profile, roles } = useSession();
-  const text = (key: string) => t(`dash-consumer:${key}`);
+  const text = (key: string, params?: Record<string, string>) => t(`dash-consumer:${key}`, params);
   const { isOpen: isScreenOpen } = useAppStatus();
   const go = (route: string) => () => router.navigate(route as never);
 
   // Separate requests: one failure leaves the others alone
   const { pets, petsState } = useMyPets();
-  const [bookings, bookingsState] = useLiveData<BookingDetails[]>(
-    // Newest first from the server; the nearest visit matters most here
-    async (client) => (await listUserBookings(client)).filter(isOpen).reverse().slice(0, ROWS),
-    { empty: [], sample: SAMPLE_BOOKINGS.filter(isOpen).slice(0, ROWS) }
+  const [bookings, bookingsState] = useLiveData<BookingItem[]>(
+    (client) => loadBookings(client, user!.id),
+    { empty: [], sample: [] }
+  );
+  const [vaccines, vaccinesState] = useLiveData<VaccineItem[]>(
+    (client) => loadVaccines(client, user!.id),
+    { empty: [], sample: [] }
+  );
+  const [orders, ordersState] = useLiveData<OrderItem[]>((client) => loadOrders(client, user!.id), {
+    empty: [],
+    sample: [],
+  });
+  const [applications, applicationsState] = useLiveData<ApplicationItem[]>(
+    (client) => loadApplications(client, user!.id),
+    { empty: [], sample: [] }
+  );
+  const [reports, reportsState] = useLiveData<ReportItem[]>(
+    (client) => loadReports(client, user!.id),
+    { empty: [], sample: [] }
   );
   const [reminders, remindersState] = useLiveData<ReminderItem[]>(
     (client) => listReminders(client, { ownerId: user!.id, limit: ROWS }),
     { empty: [], sample: SAMPLE_REMINDERS.slice(0, ROWS) }
   );
 
+  const clinicOf = ({ location, code }: BookingItem) =>
+    (isBangla && location?.name_bn) || location?.name_en || code;
+  const attention = findAttention(bookings, vaccines);
+  const urgent = [
+    ...attention.today.map((b) => ({
+      key: `today-${b.id}`,
+      route: `/bookings/${b.id}`,
+      title: text('attention.today', {
+        time: formatVisitHour(b.starts_at!, locale),
+        clinic: clinicOf(b),
+      }),
+    })),
+    ...(attention.overdueVaccines
+      ? [
+          {
+            key: 'vaccines',
+            route: '/vaccination',
+            title: text('attention.vaccines', {
+              count: formatNumber(attention.overdueVaccines, locale),
+            }),
+          },
+        ]
+      : []),
+    ...attention.unpaid.map((b) => ({
+      key: `unpaid-${b.id}`,
+      route: `/bookings/${b.id}`,
+      title: text('attention.unpaid', { clinic: clinicOf(b), code: b.code }),
+    })),
+  ];
+  const isIncomplete = [bookingsState, vaccinesState].some(({ status }) => status === 'error');
+
   return (
     <Page title={profile?.full_name || text('title')} subtitle={text('subtitle')}>
+      {(urgent.length > 0 || isIncomplete) && (
+        <View style={{ gap: 8 }}>
+          <Txt size={16} bold>
+            {text('attention.title')}
+          </Txt>
+          {urgent.map(({ key, route, title }) => (
+            <AppListTile
+              key={key}
+              icon="emergency"
+              title={title}
+              onPress={() => router.push(route as never)}
+            />
+          ))}
+          {isIncomplete && <Txt tone="textSecondary">{text('attention.incomplete')}</Txt>}
+        </View>
+      )}
       <Section title={text('pets.title')} state={petsState} empty={!pets.length && text('start.text')}>
         {pets.slice(0, ROWS).map((pet) => (
           <Line key={pet.id} title={pet.name} detail={t(`pets:species.${pet.species}`)} onPress={go('/pets')} />
@@ -60,11 +139,11 @@ export function OwnerHome() {
       </Section>
 
       <Section title={text('bookings.title')} state={bookingsState} empty={!bookings.length && text('bookings.empty')}>
-        {bookings.map((booking) => (
+        {bookings.slice(0, ROWS).map((booking) => (
           <Line
             key={booking.id}
-            title={(isBangla ? booking.clinicNameBn : booking.clinicNameEn) || booking.clinicNameEn || booking.code}
-            detail={booking.startsAt ? formatVisitTime(booking.startsAt, locale) : text('bookings.noTime')}
+            title={clinicOf(booking)}
+            detail={booking.starts_at ? formatVisitTime(booking.starts_at, locale) : text('bookings.noTime')}
             onPress={() => router.push(`/bookings/${booking.id}` as never)}
           />
         ))}
@@ -73,6 +152,23 @@ export function OwnerHome() {
           label={text(bookings.length ? 'seeAll' : 'quick.vet')}
           onPress={go(bookings.length ? '/bookings' : '/clinics')}
         />
+      </Section>
+
+      <Section
+        title={text('vaccines.title')}
+        state={vaccinesState}
+        empty={!vaccines.length && text('vaccines.empty')}
+      >
+        {vaccines.slice(0, ROWS).map((vaccine) => (
+          <Line
+            key={vaccine.id}
+            title={vaccine.name}
+            // Read at noon, so no time zone moves it to another day
+            detail={`${vaccine.petName} · ${formatDate(`${vaccine.due_date}T12:00:00`, locale)} · ${text(isOverdue(vaccine) ? 'vaccines.overdue' : 'vaccines.due')}`}
+            onPress={go('/vaccination')}
+          />
+        ))}
+        <Btn kind="secondary" label={text('seeAll')} onPress={go('/vaccination')} />
       </Section>
 
       <Section
@@ -94,6 +190,77 @@ export function OwnerHome() {
           onPress={go('/reminders')}
         />
       </Section>
+
+      {isScreenOpen('/shop') && (
+        <Section
+          title={text('orders.title')}
+          state={ordersState}
+          empty={!orders.length && text('orders.empty')}
+        >
+          {orders.map((order) => (
+            <Line
+              key={order.id}
+              title={order.code}
+              detail={`${formatDate(order.created_at, locale)} · ${formatCurrency(Number(order.total), locale)} · ${text(`orders.status.${order.status}`)}`}
+              onPress={go('/shop/orders')}
+            />
+          ))}
+          <Btn
+            kind="secondary"
+            label={text(orders.length ? 'seeAll' : 'quick.shop')}
+            onPress={go(orders.length ? '/shop/orders' : '/shop')}
+          />
+        </Section>
+      )}
+
+      {isScreenOpen('/adoption') && (
+        <Section
+          title={text('adoption.title')}
+          state={applicationsState}
+          empty={!applications.length && text('adoption.empty')}
+        >
+          {applications.map(({ id, listing, created_at, status }) => (
+            <Line
+              key={id}
+              title={
+                (isBangla && listing?.title_bn) ||
+                listing?.title_en ||
+                listing?.title_bn ||
+                text('adoption.closedListing')
+              }
+              detail={`${formatDate(created_at, locale)} · ${t(`adoption:application.status.${status === 'under_review' ? 'underReview' : status}`)}`}
+              onPress={go('/adoption/applications')}
+            />
+          ))}
+          <Btn
+            kind="secondary"
+            label={text(applications.length ? 'seeAll' : 'adoption.browse')}
+            onPress={go(applications.length ? '/adoption/applications' : '/adoption')}
+          />
+        </Section>
+      )}
+
+      {isScreenOpen('/rescue/report') && (
+        <Section
+          title={text('reports.title')}
+          state={reportsState}
+          empty={!reports.length && text('reports.empty')}
+        >
+          {reports.map((report) => (
+            <Line
+              key={report.id}
+              title={`${t(`rescue:report.types.${report.kind}`)} · ${t(`pets:species.${report.species}`)}`}
+              detail={`${formatDate(report.created_at, locale)} · ${text(`reports.status.${report.status}`)}`}
+              onPress={() => router.push(`/rescue/status?id=${report.id}` as never)}
+            />
+          ))}
+          <Btn
+            kind="secondary"
+            label={text(reports.length ? 'seeAll' : 'quick.rescue')}
+            onPress={go(reports.length ? '/rescue/status' : '/rescue/report')}
+          />
+        </Section>
+      )}
 
       <View style={{ gap: 8 }}>
         <Txt size={16} bold>

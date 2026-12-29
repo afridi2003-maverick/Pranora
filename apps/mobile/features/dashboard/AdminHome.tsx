@@ -1,51 +1,77 @@
 import React from 'react';
-import { useRouter } from 'expo-router';
-import { getModerationQueueCount, getPendingVerificationCount, getUrgentRescueQueueCount } from '@pranora/api';
 import { formatNumber, useLocale } from '@pranora/i18n';
 import { LoadGate } from '../../components/LoadGate';
-import { AppListTile, type AppIconName } from '../../components/ui';
+import { AppSection } from '../../components/ui';
 import { useLiveData } from '../../hooks/useLiveData';
-import { Page } from '../payments/kit';
+import { webApi } from '../../lib/web-api';
+import { ADMIN } from '../layout/account-menu';
+import { Card, Page, Row } from '../payments/kit';
+import { AdminTiles } from './AdminTiles';
 
-const PAGES: { id: string; icon: AppIconName }[] = [
-  { id: 'verifications', icon: 'shield' },
-  { id: 'rescue-queue', icon: 'emergency' },
-  { id: 'moderation', icon: 'flag' },
-  { id: 'refunds', icon: 'undo' },
-  { id: 'payouts', icon: 'wallet' },
-  { id: 'audit', icon: 'history' },
-];
+type AdminStats = Partial<Record<string, number | null>>;
 
-/** The admin's start page: the work lists, with how much is waiting in each. */
+/** Work waiting for an admin, and the page where it is done. */
+const QUEUES: Record<string, string> = {
+  '/admin/rescue-queue': 'urgentRescues',
+  '/admin/verifications': 'pendingVerifications',
+  '/admin/moderation': 'openReports',
+  '/admin/refunds': 'refundRequests',
+  '/admin/payouts': 'pendingPayouts',
+};
+const WORK = ADMIN.filter(({ route }) => QUEUES[route]);
+const OTHER = ADMIN.filter(({ route }) => !QUEUES[route]);
+
+const TOTALS = [
+  'totalUsers',
+  'newUsersToday',
+  'newUsersWeek',
+  'activeUsers',
+  'totalPets',
+  'totalBookings',
+  'totalOrders',
+  'openRescues',
+  'adoptionListings',
+] as const;
+
+/** The admin's Home: the waiting work with its counts, the other pages, then the totals. */
 export function AdminHome() {
   const { t, locale } = useLocale();
-  const router = useRouter();
-  const [counts, state] = useLiveData<Record<string, number>>(
-    async (client) => {
-      const [verifications, rescues, moderation] = await Promise.all([
-        getPendingVerificationCount(client),
-        getUrgentRescueQueueCount(client),
-        getModerationQueueCount(client),
-      ]);
-      return { verifications, 'rescue-queue': rescues, moderation: moderation.open };
-    },
-    { empty: {}, sample: {} }
+  const [stats, state] = useLiveData<AdminStats>((client) => webApi(client, '/api/admin/stats'), {
+    empty: {},
+    sample: {},
+  });
+  const badges = Object.fromEntries(
+    Object.entries(QUEUES).map(([route, key]) => {
+      const count = stats[key];
+      return [route, count ? formatNumber(count, locale) : undefined];
+    })
   );
 
   return (
-    <LoadGate state={state}>
-      <Page title={t('dash-admin:title')} subtitle={t('dash-admin:subtitle')}>
-        {PAGES.map(({ id, icon }) => (
-          <AppListTile
-            key={id}
-            icon={icon}
-            title={t(`dash-admin:nav.${id}`)}
-            badge={counts[id] ? formatNumber(counts[id], locale) : undefined}
-            badgeTone="danger"
-            onPress={() => router.push(`/admin/${id}` as never)}
-          />
-        ))}
-      </Page>
-    </LoadGate>
+    <Page title={t('dash-admin:title')} subtitle={t('dash-admin:subtitle')}>
+      <AppSection title={t('dash-admin:queues.title')}>
+        <AdminTiles pages={WORK} tone="amber" badges={badges} />
+      </AppSection>
+      <AppSection title={t('dash-core:menu.manage')}>
+        <AdminTiles pages={OTHER} />
+      </AppSection>
+      <AppSection title={t('dash-admin:totals.title')}>
+        <LoadGate state={state}>
+          <Card>
+            {TOTALS.map((key) => {
+              const count = stats[key];
+              return (
+                <Row
+                  key={key}
+                  label={t(`dash-admin:totals.${key}`)}
+                  // A number that could not be counted must not look like zero
+                  value={count == null ? '—' : formatNumber(count, locale)}
+                />
+              );
+            })}
+          </Card>
+        </LoadGate>
+      </AppSection>
+    </Page>
   );
 }

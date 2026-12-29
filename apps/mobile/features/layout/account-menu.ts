@@ -77,13 +77,32 @@ const adminPage = (id: string, icon: AppIconName): MenuItem => ({
   label: `dash-admin:nav.${id}`,
 });
 
-const ADMIN: MenuItem[] = [
+export const ADMIN: MenuItem[] = [
   adminPage('verifications', 'shield'),
   adminPage('rescue-queue', 'emergency'),
   adminPage('moderation', 'flag'),
   adminPage('refunds', 'undo'),
   adminPage('payouts', 'wallet'),
+  adminPage('orders', 'package'),
+  adminPage('users', 'users'),
+  adminPage('content', 'file'),
+  adminPage('articles', 'book'),
+  adminPage('announcements', 'megaphone'),
   adminPage('audit', 'history'),
+];
+
+const superPage = (id: string, icon: AppIconName): MenuItem => ({
+  route: `/superadmin/${id}`,
+  icon,
+  label: `dash-admin:super.nav.${id}`,
+});
+
+/** Pages only a super admin can use. */
+export const SUPER_ADMIN: MenuItem[] = [
+  superPage('admins', 'user-plus'),
+  superPage('settings', 'settings'),
+  superPage('app-release', 'download'),
+  superPage('audit', 'history'),
 ];
 
 /**
@@ -105,12 +124,26 @@ export function accountMenu({
   const add = (key: string, items: MenuItem[]) =>
     work.push({ title: `dash-core:roles.${key}`, tone: 'violet', items });
 
-  if (has('admin', 'superadmin')) add(has('superadmin') ? 'superadmin' : 'admin', ADMIN);
+  if (has('superadmin')) add('superadmin', SUPER_ADMIN);
+  if (has('admin', 'superadmin')) {
+    // A super admin has a fuller audit log of their own
+    add('admin', has('superadmin') ? ADMIN.filter((page) => page.route !== '/admin/audit') : ADMIN);
+  }
   if (has('doctor', 'provider')) {
     add(has('doctor') ? 'doctor' : 'provider', [...CLINIC, ...(isVet ? [PROFILE] : []), PAYOUTS]);
   }
   if (has('vendor')) {
     add('vendor', [
+      {
+        route: '/dashboard/vendor/orders',
+        icon: 'clipboard',
+        label: 'dash-work:vendor.links.orders',
+      },
+      {
+        route: '/dashboard/vendor/products',
+        icon: 'package',
+        label: 'dash-work:vendor.links.products',
+      },
       // Already listed for a person who also has a clinic
       ...(has('doctor', 'provider') ? [] : [PAYOUTS]),
       { route: '/shop', icon: 'shop', label: 'dash-work:vendor.links.shop' },

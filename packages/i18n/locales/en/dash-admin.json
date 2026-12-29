@@ -139,7 +139,20 @@
     },
     "release": {
       "title": "App release",
-      "subtitle": "Set when the mobile app can be downloaded, and from where."
+      "subtitle": "Set when the mobile app can be downloaded, and from where.",
+      "status": "Status",
+      "in_progress": "In progress",
+      "public": "Public",
+      "version": "Version",
+      "android": "Google Play link",
+      "ios": "App Store link",
+      "apk": "Direct APK link",
+      "noteEn": "Release note (English)",
+      "noteBn": "Release note (Bangla)",
+      "save": "Save",
+      "saved": "The app release details are saved.",
+      "needsLink": "Give at least one download link before you make it public.",
+      "badLink": "Give a correct link that starts with https://."
     },
     "audit": {
       "title": "Audit log",
@@ -206,7 +219,8 @@
         "articles": "Health tips",
         "clinic_suggestions": "Suggested clinics",
         "orders": "Orders"
-      }
+      },
+      "dateHelp": "Year-month-day, such as 2026-12-29"
     }
   },
   "documents": {
@@ -276,7 +290,8 @@
       "body_en": "Write the article, up to 50,000 letters.",
       "read_time_minutes": "Write whole minutes from 1 to 60.",
       "cover_url": "Write an address that starts with https://"
-    }
+    },
+    "discardText": "Your changes to this article are not saved yet."
   },
   "suggestions": "Suggested clinics",
   "orders": {

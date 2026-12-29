@@ -106,7 +106,8 @@
     "dark": "Dark",
     "help": "Help",
     "contact": "Email us",
-    "unread": "Notifications, {{count}} unread"
+    "unread": "Notifications, {{count}} unread",
+    "manage": "Manage"
   },
   "demoNote": "Demo with sample data. Your changes stay on this screen and are not saved.",
   "demo": {

@@ -14,9 +14,10 @@ import { ShelterDashboardScreen } from '../shelter';
 import { AdminHome } from './AdminHome';
 import { OwnerHome } from './OwnerHome';
 import { ShopHome } from './ShopHome';
+import { SuperAdminHome } from './SuperAdminHome';
 
 const SCREENS: Record<DashboardKey, React.ComponentType> = {
-  superadmin: AdminHome,
+  superadmin: SuperAdminHome,
   admin: AdminHome,
   doctor: ProviderDashboardScreen,
   provider: ProviderDashboardScreen,
@@ -91,7 +92,10 @@ export function DashboardHome() {
         <View style={{ padding: 12, gap: 8 }}>
           {access.allowed.length > 1 && (
             <Choices
-              options={access.allowed.map((key) => ({ id: key, label: t(`dash-core:roles.${key}`) }))}
+              options={access.allowed.map((key) => ({
+                id: key,
+                label: t(`dash-core:roles.${key}`),
+              }))}
               value={open}
               onChange={select}
             />

@@ -173,7 +173,17 @@
       "visible": "Visible"
     },
     "deleteTitle": "Delete this record?",
-    "deleteText": "It will be deleted permanently. This cannot be undone."
+    "deleteText": "It will be deleted permanently. This cannot be undone.",
+    "total": "Records: {{count}}",
+    "empty": "No records found",
+    "saved": "The change was saved.",
+    "tabs": {
+      "adoption": "Adoption listings",
+      "rescue": "Rescue reports",
+      "reviews": "Reviews",
+      "providers": "Clinics and providers",
+      "suggestions": "Suggested clinics"
+    }
   },
   "users": {
     "you": "you",
@@ -201,7 +211,17 @@
     },
     "confirmSuspend": "Suspend {{name}}? They cannot sign in until you activate the account again.",
     "confirmBlock": "Block {{name}}? They cannot sign in until you activate the account again.",
-    "back": "Go back"
+    "back": "Go back",
+    "total": "{{count}} users in total",
+    "search": "Search by name, email or phone",
+    "allStatuses": "All statuses",
+    "allRoles": "All roles",
+    "roleLabel": "Role",
+    "details": "Details",
+    "unnamed": "No name",
+    "empty": "No users found",
+    "deleteTitle": "Delete this user permanently?",
+    "saved": "The change was saved."
   },
   "announce": {
     "subtitle": "Send an in-app announcement to everyone, or only to the roles you choose.",

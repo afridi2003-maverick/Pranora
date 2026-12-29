@@ -214,11 +214,18 @@ export function ProviderDashboardScreen() {
         onPress={() => router.navigate('/provider/online' as never)}
       />
       {isVet && (
-        <Btn
-          kind="secondary"
-          label={t('dash-work:doctor.links.profile')}
-          onPress={() => router.navigate('/provider/profile' as never)}
-        />
+        <>
+          <Btn
+            kind="secondary"
+            label={t('dash-work:doctor.links.visits')}
+            onPress={() => router.navigate('/provider/visits' as never)}
+          />
+          <Btn
+            kind="secondary"
+            label={t('dash-work:doctor.links.profile')}
+            onPress={() => router.navigate('/provider/profile' as never)}
+          />
+        </>
       )}
       <LoadGate state={state}>
         {!day ? (

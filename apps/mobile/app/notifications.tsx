@@ -1,13 +1,15 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Alert, FlatList, Pressable, RefreshControl, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { formatDateTime, formatNumber, useLocale } from '@pranora/i18n';
 import {
+  deleteNotification,
   listNotifications,
   markAllNotificationsAsRead,
   markNotificationAsRead,
   type NotificationItem,
 } from '@pranora/api';
+import { useRouter } from 'expo-router';
 import { useTheme } from '../theme/ThemeProvider';
 import { LoadGate } from '../components/LoadGate';
 import { useLiveData, type LiveState } from '../hooks/useLiveData';
@@ -15,9 +17,19 @@ import { useSession } from '../hooks/useSession';
 import { SAMPLE_NOTIFICATIONS } from '../lib/samples';
 import { PushSettingsCard } from '../features/notifications/PushSettingsCard';
 import { AppCard, AppStateView } from '../components/ui';
+import { Btn, Choices } from '../features/payments/kit';
+
+/** Notices about shop orders, and the page each one is about. The same as on the website. */
+const ORDER_PAGES: Record<string, string> = {
+  order_to_approve: '/dashboard/vendor/orders?status=placed',
+  order_waiting: '/shop/orders',
+  order_confirmed: '/shop/orders',
+};
 
 export default function NotificationsScreen() {
-  const { isBangla, locale } = useLocale();
+  const { t, isBangla, locale } = useLocale();
+  const router = useRouter();
+  const [filter, setFilter] = useState<'all' | 'unread'>('all');
   const { user } = useSession();
   const { colors, spacing, radius } = useTheme();
   const [items, state] = useLiveData<NotificationItem[]>(
@@ -32,6 +44,7 @@ export default function NotificationsScreen() {
     if (error) Alert.alert(error);
   };
   const handleMarkAsRead = (id: string) => change((client) => markNotificationAsRead(client, id));
+  const handleDelete = (id: string) => change((client) => deleteNotification(client, id));
   const handleMarkAllRead = () => change((client) => markAllNotificationsAsRead(client, user!.id));
 
   return (
@@ -85,7 +98,7 @@ export default function NotificationsScreen() {
 
       <LoadGate state={state}>
       <FlatList
-        data={items}
+        data={filter === 'unread' ? items.filter((item) => !item.isRead) : items}
         keyExtractor={(item) => item.id}
         refreshControl={
           <RefreshControl
@@ -96,7 +109,22 @@ export default function NotificationsScreen() {
           />
         }
         contentContainerStyle={{ padding: spacing.lg, gap: spacing.md }}
-        ListHeaderComponent={<PushSettingsCard />}
+        ListHeaderComponent={
+          <View style={{ gap: spacing.md }}>
+            <PushSettingsCard />
+            <Choices
+              value={filter}
+              onChange={setFilter}
+              options={[
+                { id: 'all', label: t('notifications:all') },
+                {
+                  id: 'unread',
+                  label: t('notifications:unread', { count: formatNumber(unreadCount, locale) }),
+                },
+              ]}
+            />
+          </View>
+        }
         ListEmptyComponent={
           <AppStateView
             icon="bell"
@@ -109,6 +137,7 @@ export default function NotificationsScreen() {
           />
         }
         renderItem={({ item }) => {
+          const orderPage = ORDER_PAGES[String(item.data?.type)];
           const title = isBangla ? item.titleBn ?? item.titleEn : item.titleEn ?? item.titleBn;
           const body = isBangla ? item.bodyBn ?? item.bodyEn : item.bodyEn ?? item.bodyBn;
 
@@ -152,6 +181,19 @@ export default function NotificationsScreen() {
               <Text style={{ fontSize: 11.5, color: colors.textDisabled }}>
                 {formatDateTime(item.createdAt, locale)}
               </Text>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
+                {orderPage && (
+                  <Btn
+                    label={t('dash-work:vendor.orders.fromNotice')}
+                    onPress={() => router.push(orderPage as never)}
+                  />
+                )}
+                <Btn
+                  kind="secondary"
+                  label={t('common:actions.delete')}
+                  onPress={() => void handleDelete(item.id)}
+                />
+              </View>
             </AppCard>
           );
         }}

@@ -17,7 +17,9 @@ import {
 import { formatDateTime, useLocale } from '@pranora/i18n';
 import { listAuditLogs, type AuditLogEntry } from '@pranora/api';
 import { LoadGate } from '../../components/LoadGate';
+import { PickField } from '../../components/PickField';
 import { useLiveData } from '../../hooks/useLiveData';
+import { AUDIT_ACTIONS } from '../../lib/adminLists';
 
 const MOCK_AUDIT_LOGS: AuditLogEntry[] = [
   {
@@ -73,14 +75,19 @@ export default function AdminAuditScreen() {
   const isBn = locale === 'bn';
 
   const [tableFilter, setTableFilter] = useState('all');
+  const [actionFilter, setActionFilter] = useState<string>('');
   const [selectedLog, setSelectedLog] = useState<AuditLogEntry | null>(null);
 
   const [logs, state] = useLiveData<AuditLogEntry[]>(
-    (client) => listAuditLogs(client, { tableName: tableFilter === 'all' ? undefined : tableFilter }),
+    (client) =>
+      listAuditLogs(client, {
+        tableName: tableFilter === 'all' ? undefined : tableFilter,
+        action: actionFilter || undefined,
+      }),
     {
       empty: [],
       sample: MOCK_AUDIT_LOGS.filter((log) => tableFilter === 'all' || log.table_name === tableFilter),
-      deps: [tableFilter],
+      deps: [tableFilter, actionFilter],
     }
   );
   const nameOf = (group: 'actions' | 'tables', value: string) => {
@@ -125,6 +132,18 @@ export default function AdminAuditScreen() {
           </TouchableOpacity>
         ))}
       </ScrollView>
+
+      <View style={{ padding: 12 }}>
+        <PickField
+          label={t('dash-admin:super.audit.what')}
+          value={actionFilter}
+          onChange={setActionFilter}
+          options={[
+            { id: '', label: t('dash-admin:super.audit.anyAction') },
+            ...AUDIT_ACTIONS.map((id) => ({ id: id as string, label: nameOf('actions', id) })),
+          ]}
+        />
+      </View>
 
       {/* List */}
       <LoadGate state={state}>

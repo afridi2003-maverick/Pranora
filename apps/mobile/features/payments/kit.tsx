@@ -20,7 +20,12 @@ import { useTheme } from '../theme/theme';
 export function Page({ title, subtitle, children }: { title?: string; subtitle?: string; children: React.ReactNode }) {
   const { colors } = useTheme();
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} contentContainerStyle={styles.page}>
+    <ScrollView
+      style={{ flex: 1, backgroundColor: colors.bg }}
+      contentContainerStyle={styles.page}
+      // Without it the first tap only closes the keyboard, also in a dialog opened from the page
+      keyboardShouldPersistTaps="handled"
+    >
       {title && (
         <View style={styles.heading}>
           <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>

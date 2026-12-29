@@ -127,6 +127,8 @@ export function PetListScreen({
       <View
         style={{
           flexDirection: 'row',
+          flexWrap: 'wrap',
+          gap: spacing.sm,
           justifyContent: 'space-between',
           alignItems: 'center',
           paddingHorizontal: spacing.lg,
