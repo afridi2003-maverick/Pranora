@@ -158,7 +158,7 @@ export function ProductList({
     setPlaced(saved);
     setQuantities({});
     setStep('done');
-    await payAdvance(saved);
+    if (!isPaymentOff) await payAdvance(saved);
   };
 
   const closeSheet = () => {
@@ -307,14 +307,20 @@ export function ProductList({
               {t('services:shop.placedText', { code: placed.order_code })}
             </Text>
             <AmountRow label={t('services:shop.total')} amount={Number(placed.total)} isTotal />
-            <Text style={{ ...typography.body, color: colors.text }}>{t('services:shop.advance.waiting')}</Text>
+            <Text style={{ ...typography.body, color: colors.text }}>
+              {t(isPaymentOff ? 'services:shop.advance.notNeeded' : 'services:shop.advance.waiting')}
+            </Text>
             {payFailed && (
               <Text accessibilityRole="alert" style={{ ...typography.body, color: colors.emergency }}>
                 {t('services:shop.advance.payFailed')}
               </Text>
             )}
-            <WalletPicker value={wallet} onChange={setWallet} />
-            <AppButton title={t('services:shop.advance.title')} onPress={() => void payAdvance(placed)} fullWidth />
+            {!isPaymentOff && (
+              <>
+                <WalletPicker value={wallet} onChange={setWallet} />
+                <AppButton title={t('services:shop.advance.title')} onPress={() => void payAdvance(placed)} fullWidth />
+              </>
+            )}
             {isGuest ? (
               <Text style={{ ...typography.body, color: colors.text }}>{t('services:shop.guest.keepCode')}</Text>
             ) : (
