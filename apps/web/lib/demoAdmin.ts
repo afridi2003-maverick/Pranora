@@ -14,6 +14,7 @@ import type {
 } from '@pranora/api';
 import type { AdminRole } from './adminRoles';
 import { DEFAULT_FEATURE_FLAGS, DEFAULT_MAINTENANCE } from './appSettings';
+import { isInAudience, readAudience } from './announcementAudience';
 
 const ago = (hours: number) => new Date(Date.now() - hours * 3_600_000).toISOString();
 const phone = (n: number) => `+880170000000${n}`;
@@ -432,6 +433,12 @@ function answer(url: URL, method: string, body: DemoBody): unknown {
   const [area, page, id] = url.pathname.replace('/api/', '').split('/');
 
   if (area === 'admin' && page === 'stats') return stats(state);
+
+  // Only the chosen roles. Further down is the answer for everyone.
+  const audience = page === 'announcements' ? readAudience(body.roles) : null;
+  if (audience) {
+    return { recipients: state.users.filter((user) => isInAudience(audience, user.roles, [])).length };
+  }
 
   if (area === 'admin' && page === 'users') {
     if (method !== 'GET') {
