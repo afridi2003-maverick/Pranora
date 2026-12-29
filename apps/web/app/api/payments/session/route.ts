@@ -89,6 +89,10 @@ export async function POST(req: NextRequest) {
     .select('full_name, phone, email')
     .eq('id', auth.user.id)
     .maybeSingle();
+  // SSLCommerz refuses a payment without a number, and an account may have none
+  const { data: order } = isUuid(orderId)
+    ? await auth.supabaseAdmin.from('orders').select('phone').eq('id', orderId).maybeSingle()
+    : { data: null };
 
   return openGateway(
     req,
@@ -96,7 +100,7 @@ export async function POST(req: NextRequest) {
     data,
     {
       name: buyer?.full_name,
-      phone: buyer?.phone || auth.user.phone,
+      phone: order?.phone || buyer?.phone || auth.user.phone,
       email: buyer?.email || auth.user.email,
     },
     isUuid(orderId)
