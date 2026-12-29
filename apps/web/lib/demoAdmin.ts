@@ -14,6 +14,7 @@ import type {
 } from '@pranora/api';
 import { MOCK_ARTICLES } from '@pranora/api';
 import type { Article } from '@pranora/validation';
+import type { AdminOrder } from './adminOrders';
 import type { AdminRole } from './adminRoles';
 import { DEFAULT_FEATURE_FLAGS, DEFAULT_MAINTENANCE } from './appSettings';
 
@@ -243,6 +244,24 @@ function createState(bn: boolean) {
     created_at: ago(hours),
   })) as ProviderPayoutItem[];
 
+  const orders = (
+    ['placed', 'confirmed', 'shipped', 'delivered', 'cancelled', 'delivered'] as const
+  ).map((status, index): AdminOrder => ({
+    id: `demo-order-${index + 1}`,
+    code: `DEMO-ORD-${index + 1}`,
+    status,
+    total: 650 + index * 120,
+    payment_method: 'cash',
+    payment_status: status === 'delivered' ? 'paid' : 'pending',
+    created_at: ago(3 + index * 20),
+    advance_amount: 0,
+    advance_paid_at: null,
+    shop: { name_bn: 'ডেমো পেট শপ', name_en: 'Demo Pet Shop' },
+    items: [
+      { quantity: 1 + (index % 2), product: { name_bn: 'বিড়ালের খাবার', name_en: 'Cat food' } },
+    ],
+  }));
+
   const audit = (
     [
       [
@@ -274,6 +293,7 @@ function createState(bn: boolean) {
     reports,
     refunds,
     payouts,
+    orders,
     audit,
     articles: MOCK_ARTICLES.slice(0, 3).map((article) => ({ ...article })) as Article[],
     content: {
@@ -380,7 +400,7 @@ function stats(state: DemoState) {
     activeUsers: 6,
     totalPets: 14,
     totalBookings: 23,
-    totalOrders: 11,
+    totalOrders: state.orders.length,
     openRescues: 3,
     adoptionListings: state.content.adoption!.length,
   };
@@ -397,7 +417,7 @@ function overview(state: DemoState) {
     users_by_role,
     bookings: 23,
     bookings_month: 9,
-    orders: 11,
+    orders: state.orders.length,
     orders_month: 4,
     revenue: 184500,
     revenue_month: 42300,
@@ -481,6 +501,12 @@ function answer(url: URL, method: string, body: DemoBody): unknown {
             }
     );
     return {};
+  }
+
+  if (area === 'admin' && page === 'orders') {
+    const status = params.get('status');
+    const rows = state.orders.filter((order) => !status || order.status === status);
+    return { items: pageOf(rows, params), total: rows.length };
   }
 
   if (area === 'admin' && page === 'articles') {

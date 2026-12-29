@@ -28,16 +28,8 @@ import { formatDateTime } from '../../lib/booking';
 import { changeDemoOrder, demoOrders } from '../../lib/demoWork';
 import { PagerButtons } from '../provider/PagerButtons';
 import { ReasonForm } from '../provider/ReasonForm';
+import { ORDER_CHIP } from './orderChip';
 import type { VendorPageContext } from './VendorPage';
-
-const CHIP: Record<OrderStatus, 'pending' | 'confirmed' | 'completed' | 'neutral'> = {
-  placed: 'pending',
-  confirmed: 'confirmed',
-  shipped: 'confirmed',
-  delivered: 'completed',
-  cancelled: 'neutral',
-  returned: 'neutral',
-};
 
 interface OrderManagerProps extends VendorPageContext {
   /** Shows the orders with this status, without the filter. */
@@ -199,7 +191,7 @@ export function OrderManager({ shop, version, onChanged, only }: OrderManagerPro
                   chip={
                     <Chip
                       variant="status"
-                      statusType={CHIP[order.status]}
+                      statusType={ORDER_CHIP[order.status]}
                       label={t(`dash-work:vendor.status.${order.status}`)}
                       className="shrink-0"
                     />
@@ -238,7 +230,7 @@ export function OrderManager({ shop, version, onChanged, only }: OrderManagerPro
           <div className="space-y-5 text-base text-content-primary">
             <Chip
               variant="status"
-              statusType={CHIP[open.status]}
+              statusType={ORDER_CHIP[open.status]}
               label={t(`dash-work:vendor.status.${open.status}`)}
             />
             <section className="space-y-1">

@@ -110,6 +110,7 @@ const ADMIN_WORK: Group[] = [
     'manage',
     [
       ['admin/users', 'dash-admin:nav.users', Users],
+      ['admin/orders', 'dash-admin:nav.orders', Package],
       ['admin/content', 'dash-admin:nav.content', FileText],
       ['admin/articles', 'dash-admin:nav.articles', ClipboardList],
       ['admin/announcements', 'dash-admin:nav.announcements', Megaphone],

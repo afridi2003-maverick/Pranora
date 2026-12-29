@@ -5,6 +5,7 @@
   "nav": {
     "articles": "Health tips",
     "users": "Users",
+    "orders": "Shop orders",
     "content": "Content",
     "moderation": "Moderation",
     "verifications": "Verifications",
@@ -260,5 +261,8 @@
       "cover_url": "Write an address that starts with https://"
     }
   },
-  "suggestions": "Suggested clinics"
+  "suggestions": "Suggested clinics",
+  "orders": {
+    "text": "Orders of every shop, newest first. Each shop handles its own orders."
+  }
 }
