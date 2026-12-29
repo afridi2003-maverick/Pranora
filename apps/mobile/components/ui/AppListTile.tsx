@@ -105,7 +105,6 @@ export function AppListTile({
         onPress={onPress}
         accessibilityRole="button"
         accessibilityLabel={title}
-        android_ripple={{ color: colors.accentSoft }}
         style={({ pressed }) => ({
           opacity: pressed ? 0.9 : 1,
           transform: [{ scale: pressed ? 0.985 : 1 }],
