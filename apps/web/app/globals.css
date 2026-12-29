@@ -411,6 +411,29 @@ body {
   }
 }
 
+/* Top of the shop: a wide band of colours that drifts sideways. All are dark enough for white text. */
+.shop-hero {
+  background: #166534;
+}
+.shop-hero::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  z-index: -1;
+  width: 400%;
+  background: linear-gradient(100deg, #166534, #0f766e, #1d4ed8, #7e22ce, #a21caf, #b45309, #166534);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .shop-hero::before {
+    animation: shop-colours 24s ease-in-out infinite alternate;
+  }
+  @keyframes shop-colours {
+    to {
+      transform: translateX(-75%);
+    }
+  }
+}
+
 /* Dashboards: the parts of a page rise into place one after another */
 @media (prefers-reduced-motion: no-preference) {
   .dash-rise > * {
