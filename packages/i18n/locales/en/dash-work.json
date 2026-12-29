@@ -259,10 +259,11 @@
       "hint": "If you accept, the owner pays the {{amount}} fee directly to you.",
       "done": "Consultation accepted",
       "feeOwed": "Collect the {{amount}} fee from the owner.",
+      "paying": "The owner is paying online. If the payment is not finished by {{time}}, you can accept the request.",
       "errors": {
         "consult_not_waiting": "This request is no longer waiting.",
         "consult_time_passed": "The time of this consultation has passed.",
-        "consult_payment_started": "The owner has started paying online. It is confirmed on its own once the payment is done.",
+        "consult_payment_started": "The owner is paying online. It is confirmed on its own once the payment is done. If it is not finished, you can accept after half an hour.",
         "failed": "Could not accept it. Please try again."
       }
     }

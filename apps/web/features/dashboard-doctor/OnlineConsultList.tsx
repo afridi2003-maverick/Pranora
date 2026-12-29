@@ -2,12 +2,12 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { formatCurrency, useLocale } from '@pranora/i18n';
+import { formatCurrency, formatTime, useLocale } from '@pranora/i18n';
 import { Button, Card, Chip } from '@pranora/ui';
 import {
   acceptConsultation,
   acceptErrorKey,
-  canAcceptConsult,
+  consultAcceptState,
   canJoinVisitCall,
   listDoctorOnlineConsults,
   type DoctorOnlineConsult,
@@ -97,7 +97,14 @@ export function OnlineConsultList({ vetId }: { vetId: string }) {
                   label={t(`dash-work:doctor.consultStatus.${consult.status}`)}
                   className="shrink-0"
                 />
-                {canAcceptConsult(consult, now) && (
+                {consultAcceptState(consult, now) === 'paying' && consult.onlinePaymentUntil && (
+                  <p className="w-full text-sm text-content-secondary">
+                    {t('dash-work:doctor.accept.paying', {
+                      time: formatTime(consult.onlinePaymentUntil, locale),
+                    })}
+                  </p>
+                )}
+                {consultAcceptState(consult, now) === 'open' && (
                   <div className="w-full space-y-3">
                     <p className="text-sm text-content-secondary">
                       {t('dash-work:doctor.accept.hint', {

@@ -4,7 +4,7 @@ import { formatCurrency, useLocale } from '@pranora/i18n';
 import {
   acceptConsultation,
   acceptErrorKey,
-  canAcceptConsult,
+  consultAcceptState,
   canJoinVisitCall,
   getDoctorWorkplace,
   listDoctorOnlineConsults,
@@ -16,7 +16,7 @@ import { AppButton } from '../../components/ui';
 import { useLiveData } from '../../hooks/useLiveData';
 import { useNow } from '../../hooks/useNow';
 import { useSession } from '../../hooks/useSession';
-import { formatVisitTime } from '../../lib/booking';
+import { formatVisitHour, formatVisitTime } from '../../lib/booking';
 import { JoinCallButton } from '../calls/JoinCallButton';
 import { Btn, Card, Notice, Page, StatusTag, Txt } from '../payments/kit';
 
@@ -84,7 +84,12 @@ export function OnlineConsultsScreen() {
                 )}`}
               </Txt>
               <Txt tone="textSecondary">{consult.complaint}</Txt>
-              {canAcceptConsult(consult, now) && (
+              {consultAcceptState(consult, now) === 'paying' && consult.onlinePaymentUntil && (
+                <Txt tone="textSecondary">
+                  {t('dash-work:doctor.accept.paying', { time: formatVisitHour(consult.onlinePaymentUntil, locale) })}
+                </Txt>
+              )}
+              {consultAcceptState(consult, now) === 'open' && (
                 <>
                   <Txt tone="textSecondary">{t('dash-work:doctor.accept.hint', { amount })}</Txt>
                   <AppButton

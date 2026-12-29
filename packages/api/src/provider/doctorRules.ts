@@ -46,15 +46,20 @@ export function toPage<T>(rows: T[], pageSize: number): Page<T> {
 const JOIN_BEFORE_MS = 10 * 60_000;
 const JOIN_AFTER_MS = 60 * 60_000;
 
-/** A vet can accept a request until half an hour after its time, as accept_consultation does. */
-export function canAcceptConsult(
-  consult: { status: string; scheduledAt: string },
+/**
+ * Whether the vet can accept a request, as accept_consultation decides it. Until half an hour after
+ * its time, but not while the owner is paying online: 'paying' means it opens at onlinePaymentUntil,
+ * unless the money arrives first.
+ */
+export function consultAcceptState(
+  consult: { status: string; scheduledAt: string; onlinePaymentUntil?: string | null },
   now: number = Date.now()
-): boolean {
-  return (
-    consult.status === 'pending_payment' &&
-    now <= new Date(consult.scheduledAt).getTime() + 30 * 60_000
-  );
+): 'open' | 'paying' | 'closed' {
+  const lastMoment = new Date(consult.scheduledAt).getTime() + 30 * 60_000;
+  if (consult.status !== 'pending_payment' || now > lastMoment) return 'closed';
+  const heldUntil = consult.onlinePaymentUntil ? new Date(consult.onlinePaymentUntil).getTime() : 0;
+  if (heldUntil <= now) return 'open';
+  return heldUntil <= lastMoment ? 'paying' : 'closed';
 }
 
 /** A call opens 10 minutes before the visit and closes an hour after it was due to start. */
