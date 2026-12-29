@@ -411,26 +411,40 @@ body {
   }
 }
 
-/* Top of the shop: a wide band of colours that drifts sideways. All are dark enough for white text. */
-.shop-hero {
-  background: #166534;
-}
-.shop-hero::before {
-  content: '';
-  position: absolute;
-  inset: 0 auto 0 0;
-  z-index: -1;
-  width: 400%;
-  background: linear-gradient(100deg, #166534, #0f766e, #1d4ed8, #7e22ce, #a21caf, #b45309, #166534);
+/*
+ * Category boxes at the top of the shop. They take turns with five colours, each one step behind the
+ * box before it, so no two match. All are dark enough for white text. Orange never fades into pink:
+ * that would pass through the red of emergencies. Without motion the boxes stand still.
+ */
+.shop-tile {
+  animation: shop-tile 25s ease-in-out calc(var(--i) * -5s) infinite paused;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .shop-hero::before {
-    animation: shop-colours 24s ease-in-out infinite alternate;
+  .shop-tile {
+    animation-play-state: running;
   }
-  @keyframes shop-colours {
-    to {
-      transform: translateX(-75%);
-    }
+}
+@keyframes shop-tile {
+  0%,
+  14%,
+  100% {
+    background-color: #15803d;
+  }
+  20%,
+  34% {
+    background-color: #b45309;
+  }
+  40%,
+  54% {
+    background-color: #6d28d9;
+  }
+  60%,
+  74% {
+    background-color: #be185d;
+  }
+  80%,
+  94% {
+    background-color: #0369a1;
   }
 }
 

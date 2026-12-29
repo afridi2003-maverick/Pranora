@@ -11,7 +11,7 @@ import { ProductCard } from './ProductCard';
 import { ProductDetails } from './ProductDetails';
 import { CartDrawer } from './CartDrawer';
 import { CheckoutModal } from './CheckoutModal';
-import type { CartItem, CreateShopOrderInput } from '@pranora/validation';
+import type { CartItem, CreateShopOrderInput, ProductCategory } from '@pranora/validation';
 import { useSession } from '../../hooks/useSession';
 import { saveCart, takeCart } from '../../lib/shopCart';
 
@@ -30,15 +30,16 @@ interface ProductListProps {
   focusProviderId?: string | null;
   /** Display name of the focused shop, for the banner. */
   focusShopName?: string | null;
+  category: ProductCategory | 'all';
+  onCategoryChange: (category: ProductCategory | 'all') => void;
 }
 
-export function ProductList({ products, shops, areSamples = false, onPlaceOrder, focusProviderId, focusShopName }: ProductListProps) {
+export function ProductList({ products, shops, areSamples = false, onPlaceOrder, focusProviderId, focusShopName, category, onCategoryChange }: ProductListProps) {
   const { isBangla, locale, t } = useLocale();
   const router = useRouter();
   const { isAuthenticated, needsSignIn } = useSession();
 
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [selectedSpecies, setSelectedSpecies] = useState<'all' | ShopAnimal>('all');
 
   // MAP P1.5: when deep-linked from a map shop card, focus the catalog on that
@@ -82,7 +83,7 @@ export function ProductList({ products, shops, areSamples = false, onPlaceOrder,
 
   // Filter products
   const filteredProducts = sourceProducts.filter((p) => {
-    if (selectedCategory !== 'all' && p.category !== selectedCategory) return false;
+    if (category !== 'all' && p.category !== category) return false;
     if (selectedSpecies !== 'all' && !p.species.includes(selectedSpecies)) return false;
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase();
@@ -93,7 +94,7 @@ export function ProductList({ products, shops, areSamples = false, onPlaceOrder,
     return true;
   });
 
-  const categories: { id: string; labelBn: string; labelEn: string }[] = [
+  const categories: { id: ProductCategory | 'all'; labelBn: string; labelEn: string }[] = [
     { id: 'all', labelBn: 'সকল পণ্য', labelEn: 'All Products' },
     { id: 'food', labelBn: 'খাবার', labelEn: 'Food' },
     { id: 'medicine', labelBn: 'ওষুধ', labelEn: 'Medicine' },
@@ -230,8 +231,8 @@ export function ProductList({ products, shops, areSamples = false, onPlaceOrder,
           value: cat.id,
           label: isBangla ? cat.labelBn : cat.labelEn,
         }))}
-        value={selectedCategory}
-        onChange={setSelectedCategory}
+        value={category}
+        onChange={onCategoryChange}
       />
 
       {/* Products Grid */}

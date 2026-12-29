@@ -276,7 +276,8 @@
       "track": "Track my orders",
       "delivery": "Home delivery in Dhaka and nationwide",
       "genuine": "Products from verified shops",
-      "payment": "Cash on delivery and online payment"
+      "payment": "Cash on delivery and online payment",
+      "categories": "Choose a kind of product"
     },
     "signup": {
       "title": "Sign up for Pranora Shop",

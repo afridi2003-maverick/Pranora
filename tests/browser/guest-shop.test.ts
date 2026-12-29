@@ -99,6 +99,18 @@ describe('Shop as a visitor', () => {
     await page.getByText('House 1, Road 2, District: Dhaka').waitFor();
   });
 
+  test('a coloured box shows the products of its category', async () => {
+    const page = await openPage(browser, '/en/terms', {}, 360);
+    await page.route(`${SUPABASE_URL}/rest/v1/products*`, (route) => route.fulfill({ headers, json: [PRODUCT] }));
+    await page.goto('/en/shop');
+    await page.getByRole('img', { name: 'Cat food' }).or(page.getByText('Cat food')).first().waitFor();
+    const boxes = page.getByRole('group', { name: 'Choose a kind of product' });
+    await boxes.getByRole('button', { name: 'Medicine' }).click();
+    await page.getByText('No products found').waitFor();
+    await boxes.getByRole('button', { name: 'Food' }).click();
+    await page.getByText('Cat food').first().waitFor();
+  });
+
   test('ordering without an account is closed on the server too', async () => {
     const page = await openPage(browser, '/en/shop');
     const answer = await page.request.post(`${BASE_URL}/api/shop/guest-order`, { data: {} });

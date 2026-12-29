@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useLocale } from '@pranora/i18n';
 import { ProductList, ShopHero } from '../../../features/shop';
 import { useSession } from '../../../hooks/useSession';
@@ -14,7 +14,7 @@ import {
   getShopNames,
   type ShopName,
 } from '@pranora/api';
-import type { Product, CreateShopOrderInput } from '@pranora/validation';
+import type { Product, CreateShopOrderInput, ProductCategory } from '@pranora/validation';
 
 interface Catalog {
   products: Product[];
@@ -27,6 +27,8 @@ export default function ShopCatalogPage() {
   const { t } = useLocale();
   const { supabase, isLive } = useSession();
   const isOwnShop = useWorkRole() !== null;
+  const [category, setCategory] = useState<ProductCategory | 'all'>('all');
+  const catalogRef = useRef<HTMLElement>(null);
   const [{ products, shops, areSamples }, , loadState] = useLiveData<Catalog>(
     async (client) => {
       const products = await getProducts(client);
@@ -80,6 +82,8 @@ export default function ShopCatalogPage() {
         onPlaceOrder={handlePlaceOrder}
         focusProviderId={focusProviderId}
         focusShopName={focusShopName}
+        category={category}
+        onCategoryChange={setCategory}
       />
     </LoadGate>
   );
@@ -98,10 +102,16 @@ export default function ShopCatalogPage() {
 
   return (
     <div className="space-y-8 text-content-primary">
-      <ShopHero />
+      <ShopHero
+        onChoose={(chosen) => {
+          setCategory(chosen);
+          // The page's own scroll-behavior decides whether this is smooth
+          catalogRef.current?.scrollIntoView();
+        }}
+      />
 
       {/* Product Catalog */}
-      <section>{catalog}</section>
+      <section ref={catalogRef} className="scroll-mt-28">{catalog}</section>
     </div>
   );
 }

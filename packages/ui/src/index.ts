@@ -124,6 +124,8 @@ export {
   Link2,
   Bone,
   Bandage,
+  Tag,
+  Volleyball,
   School,
   Camera,
   type LucideIcon,
