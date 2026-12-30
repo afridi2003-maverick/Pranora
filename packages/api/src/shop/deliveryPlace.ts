@@ -8,20 +8,6 @@ export interface SavedDelivery {
   home: string;
 }
 
-/** Keeps the address given at sign up. Row security lets people write only their own. */
-export async function saveDeliveryPlace(
-  client: TypedSupabaseClient,
-  userId: string,
-  { districtId, home }: Pick<SavedDelivery, 'districtId' | 'home'>
-): Promise<void> {
-  const district = await client.from('profiles').update({ district_id: districtId }).eq('id', userId);
-  if (district.error) throw district.error;
-  const address = await client
-    .from('addresses')
-    .insert({ user_id: userId, address_line: home.trim(), is_default: true });
-  if (address.error) throw address.error;
-}
-
 /** What the checkout can fill in already. */
 export async function getSavedDelivery(client: TypedSupabaseClient, userId: string): Promise<SavedDelivery> {
   const [profile, address] = await Promise.all([

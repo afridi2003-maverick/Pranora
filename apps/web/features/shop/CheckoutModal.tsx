@@ -8,14 +8,17 @@ import {
   deliveryFee as feeFor,
   DISTRICTS,
   getSavedDelivery,
+  GUEST_ORDER_MESSAGES,
+  GuestOrderError,
   orderAdvance,
 } from '@pranora/api';
 import { formatCurrency, formatNumber, useLocale } from '@pranora/i18n';
 import { Modal, Button, Input, CheckCircle2, Hourglass, Smartphone, Wallet } from '@pranora/ui';
-import { useOnlinePayment } from '../../hooks/useOnlinePayment';
+import { rememberGuestOrder, useOnlinePayment } from '../../hooks/useOnlinePayment';
 import { useSession } from '../../hooks/useSession';
 import {
   bdPhoneRegex,
+  GuestEmailSchema,
   normalizeBdPhoneInput,
   type CartItem,
   type CreateShopOrderInput,
@@ -32,6 +35,7 @@ interface CreatedOrder {
   advance: number;
   /** False when everything was to be paid online at once. */
   isAdvance: boolean;
+  clientRef: string;
 }
 
 type Step = 'details' | 'payment';
@@ -44,7 +48,7 @@ interface CheckoutModalProps {
   onClose: () => void;
   items: CartItem[];
   providerId: string;
-  onConfirmOrder: (orderInput: CreateShopOrderInput) => Promise<{
+  onConfirmOrder: (orderInput: CreateShopOrderInput, guestEmail?: string) => Promise<{
     order_id: string;
     order_code: string;
     total: number;
@@ -68,13 +72,16 @@ export function CheckoutModal({
   const [paymentMethod, setPaymentMethod] = useState<'cash' | 'card'>('cash');
   const [wallet, setWallet] = useState<OnlineMethod>('bkash');
   const [notes, setNotes] = useState('');
-  const { supabase, user, isLive } = useSession();
+  const { supabase, user, isLive, needsSignIn: isGuest } = useSession();
   const { available, isOff, pay } = useOnlinePayment();
+  const [email, setEmail] = useState('');
+  // Without an account only the advance is paid online
+  const canPayAll = available && !isGuest;
   // The same number is sent when an order is retried, so it cannot be placed twice.
   // Another shop means another order, which needs its own number.
   const orderRef = useRef<{ id: string; shop: string } | null>(null);
 
-  // The address given at sign up, unless the person is already typing another one
+  // The address of the account, unless the person is already typing another one
   const userId = isLive ? user?.id : undefined;
   useEffect(() => {
     if (!isOpen || !userId) return;
@@ -113,7 +120,7 @@ export function CheckoutModal({
   const address = districtId ? deliveryAddress(delivery.home, districtId) : '';
   const total = subtotal + deliveryFee;
   const advance = orderAdvance(subtotal, deliveryFee);
-  const paysOnline = available && paymentMethod === 'card';
+  const paysOnline = canPayAll && paymentMethod === 'card';
   // No advance can be paid while the gateway is off, so everything is paid on delivery
   const paysAdvance = !paysOnline && !isOff;
 
@@ -122,7 +129,7 @@ export function CheckoutModal({
     setPayNotice(null);
     setIsSubmitting(true);
     try {
-      await pay({ orderId: order.id, advance: true }, wallet);
+      await pay({ orderId: order.id, advance: true, ...(isGuest && { clientRef: order.clientRef }) }, wallet);
     } catch (payErr) {
       console.error('Advance could not be started', payErr);
       setPayNotice(t('services:shop.advance.payFailed'));
@@ -149,7 +156,8 @@ export function CheckoutModal({
     if (!delivery.name.trim()) return t('services:shop.nameNeeded');
     if (!bdPhoneRegex.test(normalizeBdPhoneInput(delivery.phone))) return t('common:errors.invalidPhone');
     const problem = missingPlace(delivery);
-    return problem && t(problem);
+    if (problem) return t(problem);
+    return isGuest && !GuestEmailSchema.safeParse(email).success ? t('services:shop.guest.emailNeeded') : null;
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -197,7 +205,10 @@ export function CheckoutModal({
         client_ref: orderRef.current.id,
       };
 
-      const result = await onConfirmOrder(orderPayload);
+      const result = await onConfirmOrder(
+        orderPayload,
+        isGuest ? GuestEmailSchema.parse(email) : undefined
+      );
       const order: CreatedOrder = {
         id: result.order_id,
         code: result.order_code,
@@ -205,7 +216,9 @@ export function CheckoutModal({
         // The database works out the real amount from the same total
         advance: orderAdvance(Number(result.total) - deliveryFee, deliveryFee),
         isAdvance: paysAdvance,
+        clientRef: orderRef.current.id,
       };
+      if (isGuest) rememberGuestOrder(order.id, order.clientRef);
       setCreated(order);
       orderRef.current = null;
       onOrderSuccess(order.code);
@@ -222,6 +235,10 @@ export function CheckoutModal({
       }
     } catch (err) {
       console.error('Order failed', err);
+      if (err instanceof GuestOrderError) {
+        setErrorMsg(t(GUEST_ORDER_MESSAGES[err.code]));
+        return;
+      }
       const outOfStock = err instanceof Error && /insufficient stock|not available/i.test(err.message);
       setErrorMsg(t(outOfStock ? 'services:shop.outOfStockNow' : 'services:shop.orderFailed'));
     } finally {
@@ -299,8 +316,13 @@ export function CheckoutModal({
               {t('services:shop.advance.pay', { amount: formatCurrency(created.advance, locale) })}
             </Button>
           )}
+          {isGuest && <p className="text-base text-content-primary">{t('services:shop.guest.keepCode')}</p>}
           <Link
-            href={`/${locale}/shop/orders`}
+            href={
+              isGuest
+                ? `/${locale}/shop/track?code=${encodeURIComponent(created.code)}`
+                : `/${locale}/shop/orders`
+            }
             className="inline-flex min-h-[48px] items-center font-semibold text-accent underline"
           >
             {t('services:shop.track.open')}
@@ -335,7 +357,11 @@ export function CheckoutModal({
           )}
 
           {step === 'details' && (
-            <DeliveryDetails value={delivery} onChange={setDelivery} />
+            <DeliveryDetails
+              value={delivery}
+              onChange={setDelivery}
+              email={isGuest ? { value: email, onChange: setEmail } : undefined}
+            />
           )}
 
           {step === 'payment' && districtId && (
@@ -380,7 +406,7 @@ export function CheckoutModal({
                     </div>
                   </label>
 
-                  {available && (
+                  {canPayAll && (
                   <label
                     className={`flex items-start gap-2.5 p-3 rounded-xl border cursor-pointer text-sm transition-all ${
                       paymentMethod === 'card'

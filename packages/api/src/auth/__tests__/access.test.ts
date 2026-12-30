@@ -3,7 +3,7 @@ import assert from 'node:assert';
 import { isPublicPath } from '../access.ts';
 
 test('home, the shop, sign-in and legal pages are open to everyone', () => {
-  for (const path of ['/', '/bn', '/en/', '/bn/login', '/signup', '/en/reset-password', '/privacy', '/bn/terms', '/?section=services', '/en/shop', '/shop?provider=1', '/bn/get-app']) {
+  for (const path of ['/', '/bn', '/en/', '/bn/login', '/signup', '/en/reset-password', '/privacy', '/bn/terms', '/?section=services', '/en/shop', '/shop?provider=1', '/bn/shop/track', '/bn/get-app']) {
     assert.equal(isPublicPath(path), true, path);
   }
 });

@@ -9,6 +9,7 @@ import { LoadGate } from '../../../components/LoadGate';
 import { PageHeading, useWorkRole } from '../../../components/dashboard';
 import { demoWork } from '../../../lib/demoWork';
 import {
+  createGuestShopOrder,
   createShopOrder,
   getProducts,
   getShopNames,
@@ -25,7 +26,7 @@ interface Catalog {
 
 export default function ShopCatalogPage() {
   const { t } = useLocale();
-  const { supabase, isLive } = useSession();
+  const { supabase, isLive, needsSignIn } = useSession();
   const isOwnShop = useWorkRole() !== null;
   const [category, setCategory] = useState<ProductCategory | 'all'>('all');
   const catalogRef = useRef<HTMLElement>(null);
@@ -58,8 +59,10 @@ export default function ShopCatalogPage() {
     }
   );
 
-  const handlePlaceOrder = (orderInput: CreateShopOrderInput) =>
-    createShopOrder(isLive ? supabase : null, orderInput);
+  const handlePlaceOrder = (orderInput: CreateShopOrderInput, guestEmail?: string) =>
+    needsSignIn
+      ? createGuestShopOrder(orderInput, guestEmail!)
+      : createShopOrder(isLive ? supabase : null, orderInput);
 
   // MAP P1.5: a shop card on the map deep-links here with ?provider=&shop= so the
   // catalog can focus on that shop. Read from the URL (not useSearchParams) to

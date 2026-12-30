@@ -74,7 +74,14 @@ export function AddressFields<T extends DeliveryPlace>({ value, onChange }: Fiel
 }
 
 /** Who gets the order, and where. */
-export function DeliveryDetails({ value, onChange }: FieldsProps<Delivery>) {
+export function DeliveryDetails({
+  value,
+  onChange,
+  email,
+}: FieldsProps<Delivery> & {
+  /** Asked only without an account: where the receipt goes. */
+  email?: { value: string; onChange: (email: string) => void };
+}) {
   const { t } = useLocale();
   return (
     <div className="space-y-4">
@@ -95,6 +102,18 @@ export function DeliveryDetails({ value, onChange }: FieldsProps<Delivery>) {
           onChange={(e) => onChange({ ...value, phone: e.target.value })}
         />
       </div>
+      {email && (
+        <Input
+          type="email"
+          autoComplete="email"
+          label={`${t('services:shop.guest.email')} *`}
+          helperText={t('services:shop.guest.emailWhy')}
+          placeholder="name@example.com"
+          maxLength={254}
+          value={email.value}
+          onChange={(e) => email.onChange(e.target.value)}
+        />
+      )}
       <AddressFields value={value} onChange={onChange} />
     </div>
   );

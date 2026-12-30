@@ -22,14 +22,10 @@ interface SignUpFormProps {
   next?: string;
   /** Asked before the name. */
   before?: React.ReactNode;
-  /** Asked after the email address. */
-  after?: React.ReactNode;
-  /** What is wrong with the extra questions, if anything. */
-  checkExtra?: () => string | null;
 }
 
 /** Opens an account with an emailed code. The page around it moves on once the person is signed in. */
-export function SignUpForm({ title, subtitle, notice, next, before, after, checkExtra }: SignUpFormProps) {
+export function SignUpForm({ title, subtitle, notice, next, before }: SignUpFormProps) {
   const { locale, isBangla, t } = useLocale();
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
@@ -107,11 +103,6 @@ export function SignUpForm({ title, subtitle, notice, next, before, after, check
     }
 
     setFieldErrors({});
-    const extraProblem = checkExtra?.();
-    if (extraProblem) {
-      setErrorMsg(extraProblem);
-      return;
-    }
     setIsLoading(true);
 
     try {
@@ -209,8 +200,6 @@ export function SignUpForm({ title, subtitle, notice, next, before, after, check
           leftIcon={<Mail className="w-4 h-4" />}
           error={fieldErrors.email}
         />
-
-        {after}
 
         <PasswordField
           id="signup-password"
