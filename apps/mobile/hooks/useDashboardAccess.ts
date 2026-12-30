@@ -9,7 +9,7 @@ export function useDashboardAccess() {
   return { status: rolesStatus, access };
 }
 
-/** False for pet shop owners. The server refuses them too. */
+/** False for doctors and pet shop owners. The server refuses them too. */
 export function useCanUseAssistant(): boolean {
   return canUseAssistant(useDashboardAccess().access);
 }

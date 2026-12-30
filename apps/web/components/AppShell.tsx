@@ -143,7 +143,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           title={t('common:closed.featureTitle')}
           text={t(
             feature === 'ai_vet' && !canUseAssistant(access)
-              ? 'common:closed.notForShops'
+              ? 'common:closed.notForWork'
               : 'common:closed.featureText'
           )}
           homeHref={`/${locale}`}

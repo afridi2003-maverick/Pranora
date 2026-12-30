@@ -51,7 +51,7 @@ export function ClosedScreen() {
         title={t(enabled ? 'common:closed.maintenanceTitle' : 'common:closed.featureTitle')}
         description={
           (enabled && (isBangla ? message_bn : message_en)) ||
-          t(isAi && !canUseAssistant ? 'common:closed.notForShops' : 'common:closed.featureText')
+          t(isAi && !canUseAssistant ? 'common:closed.notForWork' : 'common:closed.featureText')
         }
         actionTitle={enabled ? undefined : t('common:closed.home')}
         onAction={() => router.navigate('/')}
