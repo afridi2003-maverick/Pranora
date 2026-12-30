@@ -14,7 +14,7 @@ export function useDashboardAccess(): { status: DashboardAccessStatus; access: D
   return { status, access };
 }
 
-/** False for pet shop owners, so links to the AI can be left out. The server refuses them too. */
+/** False for doctors and pet shop owners, so links to the AI can be left out. The server refuses them too. */
 export function useCanUseAssistant(): boolean {
   return canUseAssistant(useDashboardAccess().access);
 }
