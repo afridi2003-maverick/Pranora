@@ -86,6 +86,38 @@ export function buildOrderRefusedEmail(order: { code: string; paid: number; reas
   };
 }
 
+const PAYOUT_METHODS: Record<string, string> = {
+  bkash: 'বিকাশ / bKash',
+  nagad: 'নগদ / Nagad',
+  rocket: 'রকেট / Rocket',
+  bank_transfer: 'ব্যাংক / Bank',
+};
+
+export interface PayoutSent {
+  business: string;
+  amount: number;
+  method: string;
+  accountNumber: string;
+  reference: string;
+}
+
+/** Sent to the doctor or shop owner once an admin has sent their money. Shows only the end of the account. */
+export function buildPayoutSentEmail(payout: PayoutSent) {
+  const lines = [
+    `আপনার ${taka(payout.amount)} পাঠানো হয়েছে। / Your ${taka(payout.amount)} has been sent.`,
+    `প্রতিষ্ঠান / Business: ${payout.business}`,
+    `মাধ্যম / Sent to: ${PAYOUT_METHODS[payout.method] ?? payout.method}${payout.accountNumber ? ` (…${payout.accountNumber.slice(-4)})` : ''}`,
+    `লেনদেন নম্বর / Transaction: ${payout.reference}`,
+  ];
+  const note =
+    'টাকা না পেলে লেনদেন নম্বরটি নিয়ে প্রাণোরার সাথে যোগাযোগ করুন। / If the money has not arrived, contact Pranora with the transaction number.';
+  return {
+    subject: `প্রাণোরা: ${taka(payout.amount)} পাঠানো হয়েছে / Payout sent`,
+    html: layout('প্রাণোরা / Pranora', lines.map((line) => `<p>${escapeHtml(line)}</p>`).join('\n  '), note),
+    text: [...lines, note].join('\n'),
+  };
+}
+
 /** In both languages, since we do not know which one the new admin reads. Never holds the password. */
 export function buildAdminAddedEmail(role: 'admin' | 'superadmin', isNewAccount: boolean, url: string) {
   const isSuper = role === 'superadmin';

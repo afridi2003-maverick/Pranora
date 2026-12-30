@@ -17,6 +17,7 @@ import type {
   AuditLogEntry,
   ContentReportItem,
   PendingRoleRequest,
+  ProviderEarningsSummary,
   ProviderPayoutItem,
   PendingBusiness,
   ProviderPendingDoc,
@@ -270,13 +271,19 @@ function createState(bn: boolean) {
 
   const payouts = (
     [
-      ['demo-payout-1', 12500, 'pending', 10],
-      ['demo-payout-2', 8200, 'completed', 120],
+      // Together with demoSales() these make up the sample accounts
+      ['demo-payout-1', 'shop', 14450, 'pending', 10],
+      ['demo-payout-2', 'clinic', 1775, 'pending', 30],
+      ['demo-payout-3', 'shop', 15000, 'completed', 120],
+      ['demo-payout-4', 'clinic', 1000, 'completed', 200],
     ] as const
-  ).map(([id, amount, status, hours]) => ({
+  ).map(([id, business, amount, status, hours]) => ({
     id,
-    provider_id: 'demo-clinic-1',
-    provider_name: tx('ডেমো পেট ক্লিনিক', 'Demo Pet Clinic'),
+    provider_id: `demo-${business}-1`,
+    provider_name:
+      business === 'shop'
+        ? tx('ডেমো পেট শপ', 'Demo Pet Shop')
+        : tx('ডেমো পেট ক্লিনিক', 'Demo Pet Clinic'),
     amount,
     commission_deducted: 0,
     net_amount: amount,
@@ -499,7 +506,7 @@ function demoSales(accountId: string): Sale[] {
   });
 }
 
-function accounts(params: URLSearchParams) {
+function accounts(state: DemoState, params: URLSearchParams) {
   const kind = params.get('kind');
   const rows = [
     {
@@ -507,14 +514,12 @@ function accounts(params: URLSearchParams) {
       name_bn: 'ডেমো পেট শপ',
       name_en: 'Demo Pet Shop',
       type: 'pet_shop',
-      paid_out: 15000,
     },
     {
       id: 'demo-clinic-1',
       name_bn: 'ডেমো পেট ক্লিনিক',
       name_en: 'Demo Pet Clinic',
       type: 'vet_clinic',
-      paid_out: 1000,
     },
   ]
     .filter(({ type }) => kind === 'all' || (type === 'pet_shop') === (kind === 'shop'))
@@ -523,13 +528,17 @@ function accounts(params: URLSearchParams) {
         demoSales(row.id).reduce((total, sale) => total + sale[key], 0);
       const online = add('online');
       const fee = add('fee');
+      const paid_out = state.payouts
+        .filter((payout) => payout.provider_id === row.id && payout.status === 'completed')
+        .reduce((total, payout) => total + payout.net_amount, 0);
       return {
         ...row,
+        paid_out,
         sold: add('amount'),
         online,
         cash: add('cash'),
         fee,
-        balance: online - fee - row.paid_out,
+        balance: online - fee - paid_out,
       };
     });
   const sum = (key: 'sold' | 'fee' | 'balance') =>
@@ -542,6 +551,49 @@ function accounts(params: URLSearchParams) {
     receivable: 0,
     accounts: rows,
   };
+}
+
+/** What the owner of a sample business sees. The admin's sample pages use the same payouts. */
+export function demoEarnings(business: 'shop' | 'clinic') {
+  const state = demoState();
+  const account = accounts(state, new URLSearchParams({ kind: business })).accounts[0]!;
+  const payouts = state.payouts.filter((payout) => payout.provider_id === account.id);
+  const pendingPayout = payouts
+    .filter((payout) => payout.status === 'pending')
+    .reduce((total, payout) => total + payout.net_amount, 0);
+  const summary: ProviderEarningsSummary = {
+    providerId: account.id,
+    grossEarnings: account.online,
+    platformCommission: account.fee,
+    netEarnings: account.online - account.fee,
+    paidOut: account.paid_out,
+    pendingPayout,
+    availableBalance: account.balance - pendingPayout,
+    commissionRate: 0.05,
+    currency: 'BDT',
+  };
+  return { summary, payouts };
+}
+
+export function requestDemoPayout(
+  business: 'shop' | 'clinic',
+  amount: number,
+  method: ProviderPayoutItem['payout_method'],
+  accountNumber: string
+): void {
+  const { payouts } = demoEarnings(business);
+  demoState().payouts.unshift({
+    ...payouts[0]!,
+    id: `demo-payout-${Date.now()}`,
+    amount,
+    net_amount: amount,
+    status: 'pending',
+    payout_method: method,
+    account_details: { accountNumber },
+    transaction_reference: null,
+    processed_at: null,
+    created_at: new Date().toISOString(),
+  });
 }
 
 /** What the admin pages send. Each address uses only some of it. */
@@ -670,7 +722,7 @@ function answer(url: URL, method: string, body: DemoBody): unknown {
   if (area === 'superadmin' && page === 'overview') return overview(state);
 
   if (area === 'admin' && page === 'accounts') {
-    if (!id) return accounts(params);
+    if (!id) return accounts(state, params);
     const sales = demoSales(id);
     return { sales: pageOf(sales, params), total: sales.length };
   }

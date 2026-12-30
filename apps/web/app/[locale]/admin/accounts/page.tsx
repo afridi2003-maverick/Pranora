@@ -6,31 +6,8 @@ import { ChevronDown, Clock, ShoppingBag, TrendingUp, Wallet } from '@pranora/ui
 import { AdminPager } from '@/components/AdminPager';
 import { EmptyState, FilterTabs, PageHeading, StatCard } from '@/components/dashboard';
 import { LoadGate } from '@/components/LoadGate';
-import { AccountSales } from '@/features/admin-accounts';
+import { AccountSales, type Accounts } from '@/features/admin-accounts';
 import { useAdminApi } from '@/hooks/useAdminApi';
-
-type Account = {
-  id: string;
-  name_bn: string | null;
-  name_en: string | null;
-  type: string;
-  sold: number;
-  online: number;
-  cash: number;
-  fee: number;
-  paid_out: number;
-  /** Below zero, the clinic owes us: the commission on its cash is more than what came online. */
-  balance: number;
-};
-
-interface Accounts {
-  total: number;
-  sold: number;
-  fee: number;
-  balance: number;
-  receivable: number;
-  accounts: Account[];
-}
 
 const PAGE_SIZE = 20;
 const KINDS = ['all', 'shop', 'clinic'] as const;

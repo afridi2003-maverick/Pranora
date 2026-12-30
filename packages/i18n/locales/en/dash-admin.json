@@ -385,5 +385,30 @@
       "unclear": "Speak quickly, in your own dialect, or with noise around you.",
       "interrupt": "Interrupt it while it is talking. It should stop and listen."
     }
+  },
+  "payouts": {
+    "total": "Total still to pay",
+    "asked": "Asked for {{amount}}",
+    "notAsked": "The owner has not asked for the money yet. The request will show here with the number to send it to.",
+    "reference": "Transaction {{code}}",
+    "kind": "Who to pay",
+    "kinds": {
+      "all": "All",
+      "clinic": "Doctors",
+      "shop": "Shop owners"
+    },
+    "due": "Due",
+    "completed": "Completed",
+    "record": "Mark completed",
+    "emptyDue": "No one is waiting for money.",
+    "emptyCompleted": "No payout is completed yet.",
+    "done": "Payout completed.",
+    "doneEmailed": "Payout completed. The owner was emailed.",
+    "doneNotEmailed": "Payout completed, but the email was not sent. Tell the owner yourself.",
+    "rejected": "The request was rejected.",
+    "tooMuch": "They are no longer owed this much. If you have not sent it yet, reject the request.",
+    "changed": "This payout was already handled.",
+    "failed": "That did not work. Try again.",
+    "emailNote": "Send the money first, then mark it completed. The doctor or shop owner gets an email."
   }
 }

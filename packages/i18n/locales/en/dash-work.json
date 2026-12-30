@@ -570,6 +570,7 @@
     "fee": "Platform fee ({{rate}}%)",
     "paidOut": "Already withdrawn",
     "available": "Ready to withdraw",
+    "waiting": "You asked for {{amount}}, and it has not been sent yet.",
     "request": "Withdraw money",
     "minimum": "You can withdraw once you have at least {{amount}}.",
     "history": "Past payouts",

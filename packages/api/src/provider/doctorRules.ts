@@ -1,6 +1,6 @@
 import type { DoctorVisit } from './doctor';
 
-const DOCTOR_PROVIDER_TYPES = ['vet_clinic', 'pet_hospital', 'govt_vet_hospital', 'freelance_vet'];
+export const DOCTOR_PROVIDER_TYPES = ['vet_clinic', 'pet_hospital', 'govt_vet_hospital', 'freelance_vet'];
 
 /** Whether a business of this type is run by doctors, and so belongs on the doctor dashboard. */
 export function isDoctorProviderType(type: string | null | undefined): boolean {
