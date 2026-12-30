@@ -21,6 +21,21 @@ function answerWith(status: number, body: unknown) {
   );
 }
 
+/** Runs the waits between tries without really waiting. */
+async function withoutWaiting<T>(run: () => Promise<T>): Promise<T> {
+  mock.timers.enable({ apis: ['setTimeout'] });
+  let done = false;
+  const result = run().finally(() => {
+    done = true;
+  });
+  while (!done) {
+    await new Promise((resolve) => setImmediate(resolve));
+    mock.timers.tick(500);
+  }
+  mock.timers.reset();
+  return result;
+}
+
 describe('Gemini answers for the assistant', () => {
   afterEach(() => mock.restoreAll());
 
@@ -117,13 +132,32 @@ describe('Gemini answers for the assistant', () => {
     mock.timers.reset();
   });
 
-  test('names both reasons when both models fail', async () => {
-    mock.method(console, 'error', () => {});
-    const fetchMock = answerWith(429, { error: { status: 'RESOURCE_EXHAUSTED' } });
-    assert.deepEqual(await askGemini(question, 'test-key'), {
-      failure:
-        'gemini-3.5-flash-lite 429 RESOURCE_EXHAUSTED; gemini-3.8-flash 429 RESOURCE_EXHAUSTED',
+  test('tries again when both models are busy at first', async () => {
+    let calls = 0;
+    mock.method(globalThis, 'fetch', async () => {
+      calls += 1;
+      return calls > 3
+        ? new Response(JSON.stringify(good))
+        : new Response(JSON.stringify({ error: { status: 'UNAVAILABLE' } }), { status: 503 });
     });
+    const result = await withoutWaiting(() => askGemini(question, 'test-key'));
+    assert.deepEqual(result, { answer: { a: 1 } });
+    assert.equal(calls, 4);
+  });
+
+  test('stops after three tries per model and names both reasons', async () => {
+    mock.method(console, 'error', () => {});
+    const fetchMock = answerWith(503, { error: { status: 'UNAVAILABLE' } });
+    assert.deepEqual(await withoutWaiting(() => askGemini(question, 'test-key')), {
+      failure: 'gemini-3.5-flash-lite 503 UNAVAILABLE; gemini-3.8-flash 503 UNAVAILABLE',
+    });
+    assert.equal(fetchMock.mock.callCount(), 6);
+  });
+
+  test('does not repeat a request that Google calls wrong', async () => {
+    mock.method(console, 'error', () => {});
+    const fetchMock = answerWith(400, { error: { status: 'INVALID_ARGUMENT' } });
+    await withoutWaiting(() => askGemini(question, 'test-key'));
     assert.equal(fetchMock.mock.callCount(), 2);
   });
 });
