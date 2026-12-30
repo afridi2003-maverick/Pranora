@@ -11,6 +11,7 @@ import {
 import { formatCurrency, formatNumber, toAsciiDigits, useLocale } from '@pranora/i18n';
 import {
   bdPhoneRegex,
+  GuestEmailSchema,
   normalizeBdPhoneInput,
   type CartItem,
   type CreateShopOrderInput,
@@ -31,6 +32,8 @@ export interface CheckoutDetails {
   divisionId: number | null;
   districtId: number | null;
   address: string;
+  /** Asked only without an account. */
+  email: string;
   notes: string;
 }
 
@@ -40,8 +43,9 @@ interface CheckoutFormProps {
   items: CartItem[];
   details: CheckoutDetails;
   onChange: (details: CheckoutDetails) => void;
-  onSubmit: (order: OrderDetails) => void;
+  onSubmit: (order: OrderDetails, guestEmail?: string) => void;
   onBack: () => void;
+  isGuest: boolean;
   wallet: OnlineMethod;
   onWalletChange: (method: OnlineMethod) => void;
   isSending: boolean;
@@ -50,7 +54,7 @@ interface CheckoutFormProps {
   error?: string;
 }
 
-export function CheckoutForm({ items, details, onChange, onSubmit, onBack, wallet, onWalletChange, isSending, isPaymentOff, error }: CheckoutFormProps) {
+export function CheckoutForm({ items, details, onChange, onSubmit, onBack, isGuest, wallet, onWalletChange, isSending, isPaymentOff, error }: CheckoutFormProps) {
   const { t, locale } = useLocale();
   const { colors, spacing, typography } = useTheme();
   const [showProblems, setShowProblems] = useState(false);
@@ -61,11 +65,13 @@ export function CheckoutForm({ items, details, onChange, onSubmit, onBack, walle
   const phone = normalizeBdPhoneInput(toAsciiDigits(details.phone));
   const address = details.address.trim();
   const name = details.name.trim();
+  const email = GuestEmailSchema.safeParse(details.email);
   const problems = {
     name: name ? undefined : t('services:shop.nameNeeded'),
     phone: bdPhoneRegex.test(phone) ? undefined : t('common:errors.invalidPhone'),
     district: districtId ? undefined : t('services:shop.districtNeeded'),
     address: address.length >= 5 ? undefined : t('services:shop.addressNeeded'),
+    email: !isGuest || email.success ? undefined : t('services:shop.guest.emailNeeded'),
   };
   const shown: Partial<typeof problems> = showProblems ? problems : {};
   const fee = districtId ? deliveryFee(districtId) : 0;
@@ -98,7 +104,7 @@ export function CheckoutForm({ items, details, onChange, onSubmit, onBack, walle
       // Written the same way as on the web
       notes: [`Customer: ${name}`, details.notes.trim()].filter(Boolean).join(' | ').slice(0, 500),
     };
-    onSubmit(order);
+    onSubmit(order, isGuest ? email.data : undefined);
   };
 
   return (
@@ -175,6 +181,21 @@ export function CheckoutForm({ items, details, onChange, onSubmit, onBack, walle
             maxLength={400}
             error={shown.address}
           />
+          {isGuest && (
+            <>
+              <AppTextField
+                label={t('services:shop.guest.email')}
+                value={details.email}
+                onChangeText={(value) => onChange({ ...details, email: value })}
+                placeholder="name@example.com"
+                keyboardType="email-address"
+                autoCapitalize="none"
+                maxLength={254}
+                error={shown.email}
+              />
+              <Text style={{ ...typography.body, color: colors.textMuted }}>{t('services:shop.guest.emailWhy')}</Text>
+            </>
+          )}
         </>
       )}
 
