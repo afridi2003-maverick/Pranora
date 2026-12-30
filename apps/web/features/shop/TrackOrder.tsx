@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { trackShopOrder } from '@pranora/api';
 import { useLocale } from '@pranora/i18n';
 import { Button, Card, Input } from '@pranora/ui';
@@ -13,16 +14,13 @@ import { OrderHistoryCard } from './OrderHistoryCard';
 export function TrackOrder() {
   const { t } = useLocale();
   const { available, pay } = useOnlinePayment();
-  const [code, setCode] = useState('');
+  // The checkout passes the order number on. The mobile number never goes in an address.
+  const passedCode = useSearchParams().get('code') ?? '';
+  const [code, setCode] = useState(passedCode);
   const [phone, setPhone] = useState('');
   const [order, setOrder] = useState<TrackedOrder | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
-
-  // The checkout passes the order number on. The mobile number never goes in an address.
-  useEffect(() => {
-    setCode(new URLSearchParams(window.location.search).get('code') ?? '');
-  }, []);
 
   const find = async (e: React.FormEvent) => {
     e.preventDefault();
