@@ -13,11 +13,13 @@ import { formatNumber, useLocale } from '@pranora/i18n';
 import type { Article, ArticleCategory } from '@pranora/api';
 import { listArticles, MOCK_ARTICLES } from '@pranora/api';
 import { LoadGate } from '../../components/LoadGate';
+import { useAppStatus } from '../../hooks/useAppStatus';
 import { useLiveData } from '../../hooks/useLiveData';
 
 export function TipsScreen() {
   const router = useRouter();
   const { t, isBangla, locale } = useLocale();
+  const { isOpen } = useAppStatus();
 
   const [articles, state] = useLiveData<Article[]>(
     async (client) => {
@@ -108,12 +110,14 @@ export function TipsScreen() {
           </Text>
         </View>
 
-        <TouchableOpacity
-          onPress={() => router.push('/assistant')}
-          className="bg-green-50 border border-green-200 px-3 py-1.5 rounded-lg flex-row items-center gap-1"
-        >
-          <Text className="text-xs font-bold text-green-700">🤖 AI</Text>
-        </TouchableOpacity>
+        {isOpen('/assistant') && (
+          <TouchableOpacity
+            onPress={() => router.push('/assistant')}
+            className="bg-green-50 border border-green-200 px-3 py-1.5 rounded-lg flex-row items-center gap-1"
+          >
+            <Text className="text-xs font-bold text-green-700">🤖 AI</Text>
+          </TouchableOpacity>
+        )}
       </View>
 
       {/* Search Bar */}

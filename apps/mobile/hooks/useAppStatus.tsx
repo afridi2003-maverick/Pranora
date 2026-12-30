@@ -13,16 +13,19 @@ import { getUnreadNotificationCount } from '@pranora/api';
 import { DEFAULT_SETTINGS, isScreenOpen, readSettings, type AppSettings } from '../lib/appSettings';
 import { apiBaseUrl } from '../lib/auth-api';
 import { SAMPLE_NOTIFICATIONS } from '../lib/samples';
+import { useCanUseAssistant } from './useDashboardAccess';
 import { useSession } from './useSession';
 
 /** Moving between screens asks again after this long. */
 const FRESH_MS = 60_000;
 
+const AI_SCREENS = ['/assistant', '/offline-ai'];
+
 interface AppStatus {
   settings: AppSettings;
   /** Unread notifications, for the bell. */
   unread: number;
-  /** False for a screen an admin has switched off. */
+  /** False for a screen an admin has switched off, and for the AI when the person may not use it. */
   isOpen: (route: string) => boolean;
 }
 
@@ -37,6 +40,7 @@ export function AppStatusProvider({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() || '/';
   const { supabase, user } = useSession();
   const userId = user?.id;
+  const canUseAssistant = useCanUseAssistant();
   const [settings, setSettings] = useState(DEFAULT_SETTINGS);
   const [unread, setUnread] = useState(0);
   const settingsAt = useRef(0);
@@ -96,9 +100,12 @@ export function AppStatusProvider({ children }: { children: React.ReactNode }) {
     () => ({
       settings,
       unread,
-      isOpen: (route: string) => isScreenOpen(route.replace(/\?.*$/, ''), settings.feature_flags),
+      isOpen: (route: string) => {
+        const path = route.replace(/\?.*$/, '');
+        return (canUseAssistant || !AI_SCREENS.includes(path)) && isScreenOpen(path, settings.feature_flags);
+      },
     }),
-    [settings, unread]
+    [settings, unread, canUseAssistant]
   );
   return <AppStatusContext.Provider value={value}>{children}</AppStatusContext.Provider>;
 }
