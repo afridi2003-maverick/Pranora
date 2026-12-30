@@ -2,8 +2,12 @@
 const FAST = 'gemini-3.5-flash-lite';
 const BACKUP = 'gemini-3.8-flash';
 const BACKUP_AFTER = 6_000;
-/** For both together, so that the page never waits longer than this. */
+/** For all tries together, so that the page never waits longer than this. */
 const TIME_LIMIT = 30_000;
+/** A busy model can also hang, so one try may not use up all the time. */
+const TRY_LIMIT = 14_000;
+/** Waits before the second and third try, in milliseconds. */
+const RETRY_WAITS = [1_000, 2_500];
 
 export interface GeminiQuestion {
   system: string;
@@ -20,10 +24,11 @@ export type GeminiResult = { answer: unknown } | { failure: string };
 
 /** Holds only the model, the status and Google's error type: never the message or the key. */
 class GeminiFailure extends Error {
-  readonly keyRefused: boolean;
-  constructor(reason: string, keyRefused = false) {
+  /** "busy" can pass in a moment, "key" fails for every model, "answer" would fail the same way again. */
+  readonly kind: 'busy' | 'key' | 'answer';
+  constructor(reason: string, kind: 'busy' | 'key' | 'answer') {
     super(reason);
-    this.keyRefused = keyRefused;
+    this.kind = kind;
   }
 }
 
@@ -31,19 +36,16 @@ class GeminiFailure extends Error {
 export async function askGemini(question: GeminiQuestion, apiKey: string): Promise<GeminiResult> {
   const finished = new AbortController();
   const signal = AbortSignal.any([finished.signal, AbortSignal.timeout(TIME_LIMIT)]);
-  let timer: ReturnType<typeof setTimeout> | undefined;
-
-  const fast = callModel(FAST, requestBody(question, true), apiKey, signal);
-  const slow = new Promise<void>((resolve) => {
-    timer = setTimeout(resolve, BACKUP_AFTER);
+  let startBackup = () => {};
+  const backupNeeded = new Promise<void>((resolve) => {
+    startBackup = resolve;
   });
-  const backup = Promise.race([slow, fast.then(() => slow)]).then(
-    () => callModel(BACKUP, requestBody(question, false), apiKey, signal),
-    (failure: GeminiFailure) => {
-      // A refused key is refused for every model
-      if (failure.keyRefused) throw failure;
-      return callModel(BACKUP, requestBody(question, false), apiKey, signal);
-    }
+  const timer = setTimeout(startBackup, BACKUP_AFTER);
+
+  const fast = callWithRetries(FAST, requestBody(question, true), apiKey, signal, startBackup);
+  // A refused key ends the race at once: it is refused for every model
+  const backup = Promise.race([backupNeeded, fast.then(() => backupNeeded)]).then(() =>
+    callWithRetries(BACKUP, requestBody(question, false), apiKey, signal)
   );
 
   try {
@@ -94,6 +96,29 @@ function requestBody(question: GeminiQuestion, enforceSchema: boolean): string {
   });
 }
 
+/** Tries again while Google is busy. `onFailure` runs after each failure except a refused key. */
+async function callWithRetries(
+  model: string,
+  body: string,
+  apiKey: string,
+  signal: AbortSignal,
+  onFailure?: () => void
+): Promise<unknown> {
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      return await callModel(model, body, apiKey, signal);
+    } catch (error) {
+      const failure = error as GeminiFailure;
+      if (failure.kind !== 'key') onFailure?.();
+      const wait = RETRY_WAITS[attempt];
+      if (failure.kind !== 'busy' || wait === undefined || signal.aborted) throw failure;
+      // Up to a third longer, so that many people do not try again at the same moment
+      await new Promise((resolve) => setTimeout(resolve, wait * (1 + Math.random() / 3)));
+      if (signal.aborted) throw failure;
+    }
+  }
+}
+
 async function callModel(
   model: string,
   body: string,
@@ -108,17 +133,19 @@ async function callModel(
         // In a header, so that the key never lands in a logged address
         headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
         body,
-        signal,
+        signal: AbortSignal.any([signal, AbortSignal.timeout(TRY_LIMIT)]),
       }
     );
     if (!response.ok) {
       const type = (await response.json().catch(() => null))?.error?.status ?? '';
-      const keyRefused = response.status === 401 || response.status === 403;
-      throw new GeminiFailure(`${model} ${response.status} ${type}`.trim(), keyRefused);
+      const { status } = response;
+      const isBusy = status === 408 || status === 429 || status >= 500;
+      const kind = status === 401 || status === 403 ? 'key' : isBusy ? 'busy' : 'answer';
+      throw new GeminiFailure(`${model} ${status} ${type}`.trim(), kind);
     }
     const candidate = (await response.json())?.candidates?.[0];
     if (candidate?.finishReason !== 'STOP') {
-      throw new GeminiFailure(`${model} ${candidate?.finishReason ?? 'blocked'}`);
+      throw new GeminiFailure(`${model} ${candidate?.finishReason ?? 'blocked'}`, 'answer');
     }
     const parts: { text?: string; thought?: boolean }[] = candidate.content?.parts ?? [];
     return JSON.parse(
@@ -129,6 +156,8 @@ async function callModel(
     );
   } catch (error) {
     if (error instanceof GeminiFailure) throw error;
-    throw new GeminiFailure(`${model} ${error instanceof Error ? error.name : 'unknown'}`);
+    const name = error instanceof Error ? error.name : 'unknown';
+    // Everything but broken JSON is a timeout or a lost connection
+    throw new GeminiFailure(`${model} ${name}`, name === 'SyntaxError' ? 'answer' : 'busy');
   }
 }
