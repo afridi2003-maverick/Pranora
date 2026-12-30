@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { canUseAssistant, getDashboardAccess } from '../../../packages/api/src/auth/dashboards.ts';
 import { DEFAULT_FEATURE_FLAGS, readSetting, type FeatureFlags } from './appSettings.ts';
 
 /** The admin's AI switch. When it cannot be read the AI stays off, because every answer costs money. */
@@ -28,4 +29,18 @@ export async function isAccountActive(supabaseAdmin: SupabaseClient, userId: str
     return false;
   }
   return data?.account_status === 'active' && !data.is_blocked;
+}
+
+/** False for pet shop owners. When the roles cannot be read the answer is no, like above. */
+export async function isAssistantForPerson(supabaseAdmin: SupabaseClient, userId: string): Promise<boolean> {
+  const [roles, businesses] = await Promise.all([
+    supabaseAdmin.from('user_roles').select('role, status').eq('user_id', userId),
+    supabaseAdmin.from('providers').select('type').eq('owner_user_id', userId),
+  ]);
+  const error = roles.error ?? businesses.error;
+  if (error) {
+    console.error('[assistant] could not read the roles', error.message);
+    return false;
+  }
+  return canUseAssistant(getDashboardAccess(roles.data ?? [], (businesses.data ?? []).map((row) => row.type)));
 }
