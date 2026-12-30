@@ -1,12 +1,10 @@
 import { useLocale } from '@pranora/i18n';
 import {
-  AlertCircle,
   Bell,
   CalendarCheck,
   ClipboardList,
   Clock,
   FileText,
-  Flag,
   Heart,
   HeartHandshake,
   History,
@@ -17,7 +15,6 @@ import {
   Package,
   Pencil,
   PawPrint,
-  RotateCcw,
   Settings,
   ShieldCheck,
   ShoppingBag,
@@ -25,6 +22,7 @@ import {
   Smartphone,
   Stethoscope,
   Syringe,
+  TrendingUp,
   User,
   UserPlus,
   Users,
@@ -94,15 +92,19 @@ const FIND_SERVICES: Group = [
 const [OVERVIEW, ...OWN_PAGES] = CONSUMER;
 const CONSUMER_MENU: Group[] = [OVERVIEW!, FIND_SERVICES, ...OWN_PAGES];
 
-const ADMIN_WORK: Group[] = [
+/** The same for admins and super admins. Refunds, orders, reports and content open from the admin overview. */
+const DAILY_WORK: Group[] = [
   [
     'queues',
     [
       ['admin/rescue-queue', 'dash-admin:nav.rescue-queue', Siren],
       ['admin/verifications', 'dash-admin:nav.verifications', ShieldCheck],
-      ['admin/moderation', 'dash-admin:nav.moderation', Flag],
-      ['admin/orders', 'dash-admin:nav.orders', Package],
-      ['admin/refunds', 'dash-admin:nav.refunds', RotateCcw],
+    ],
+  ],
+  [
+    'accounts',
+    [
+      ['admin/accounts', 'dash-admin:super.nav.accounts', TrendingUp],
       ['admin/payouts', 'dash-admin:nav.payouts', Wallet],
     ],
   ],
@@ -110,7 +112,6 @@ const ADMIN_WORK: Group[] = [
     'manage',
     [
       ['admin/users', 'dash-admin:nav.users', Users],
-      ['admin/content', 'dash-admin:nav.content', FileText],
       ['admin/articles', 'dash-admin:nav.articles', ClipboardList],
       ['admin/announcements', 'dash-admin:nav.announcements', Megaphone],
       ['admin/voice-trial', 'dash-admin:nav.voice-trial', Mic],
@@ -120,20 +121,13 @@ const ADMIN_WORK: Group[] = [
 
 const ADMIN: Group[] = [
   [null, [['admin', 'dash-core:overview', LayoutDashboard, true]]],
-  ...ADMIN_WORK,
+  ...DAILY_WORK,
   ['history', [['admin/audit', 'dash-admin:nav.audit', History]]],
 ];
 
-/** Everything an admin has as well, so a super admin works from one menu. */
 const SUPER_ADMIN: Group[] = [
-  [
-    null,
-    [
-      ['superadmin', 'dash-core:overview', LayoutDashboard, true],
-      ['admin', 'dash-admin:super.nav.work', AlertCircle, true],
-    ],
-  ],
-  ...ADMIN_WORK,
+  [null, [['superadmin', 'dash-core:overview', LayoutDashboard, true]]],
+  ...DAILY_WORK,
   [
     'platform',
     [

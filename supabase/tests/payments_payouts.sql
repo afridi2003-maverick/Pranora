@@ -26,7 +26,7 @@ select pg_temp.act_as('11111111-0004-0000-0000-000000000001');
 select ok(
   (select (s->>'grossEarnings')::numeric = 1000 and (s->>'platformCommission')::numeric = 100 and (s->>'availableBalance')::numeric = 900
    from public.get_provider_earnings_summary('22222222-0004-0000-0000-000000000001') s),
-  'get_provider_earnings_summary calculates 10% fee and 90% net available balance');
+  'get_provider_earnings_summary adds up what the ledger recorded');
 select throws_ok(
   $$ select public.request_provider_payout('22222222-0004-0000-0000-000000000001', 200.00, 'bkash', '{"accountNumber": "01700000000"}') $$,
   'Minimum withdrawal amount is 500 BDT', 'withdrawal under 500 BDT is rejected');

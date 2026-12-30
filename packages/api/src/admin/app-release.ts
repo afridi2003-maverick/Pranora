@@ -24,12 +24,36 @@ export const DEFAULT_APP_RELEASE_CONFIG: AppReleaseConfig = {
   android_url: null,
   ios_url: null,
   apk_url: null,
-  release_note_en:
-    'Pranora mobile app for iOS and Android is currently in active development.',
+  // The same words as common:getApp.apkText, which the website shows until a note is written
+  release_note_en: 'Download the Android app here for free. It is about 107 MB, so Wi-Fi is best.',
   release_note_bn:
-    'প্রাণোরার অ্যান্ড্রয়েড ও আইওএস মোবাইল অ্যাপ বর্তমানে নির্মাণাধীন ও বিটা পরীক্ষায় রয়েছে।',
+    'অ্যান্ড্রয়েড অ্যাপটি এখান থেকে ফ্রি নামান। সাইজ প্রায় ১০৭ MB, তাই Wi-Fi ব্যবহার করলে ভালো।',
   updated_at: '2026-12-21T00:00:00Z',
 };
+
+/** What the database and older versions filled in by themselves. Nobody wrote these. */
+const UNWRITTEN_NOTES = [
+  'Pranora mobile app update.',
+  'প্রাণোরা মোবাইল অ্যাপ আপডেট।',
+  'Pranora mobile app for iOS and Android is currently in active beta testing.',
+  'Pranora mobile app for iOS and Android is currently in active development.',
+  'প্রাণোরার অ্যান্ড্রয়েড ও আইওএস মোবাইল অ্যাপ বর্তমানে বিটা পরীক্ষায় রয়েছে।',
+  'প্রাণোরার অ্যান্ড্রয়েড ও আইওএস মোবাইল অ্যাপ বর্তমানে নির্মাণাধীন ও বিটা পরীক্ষায় রয়েছে।',
+];
+
+type NoteKey = 'release_note_en' | 'release_note_bn';
+
+/** The saved note, or the website's own text while nobody has written one. */
+export function savedNote(note: string | null | undefined, key: NoteKey): string {
+  const text = note?.trim();
+  return !text || UNWRITTEN_NOTES.includes(text) ? DEFAULT_APP_RELEASE_CONFIG[key] : text;
+}
+
+/** The note a super admin wrote, or null when it is still the website's own text. */
+export function writtenNote(config: AppReleaseConfig, key: NoteKey): string | null {
+  const text = savedNote(config[key], key);
+  return text === DEFAULT_APP_RELEASE_CONFIG[key] ? null : text;
+}
 
 /** The APK offered until a super admin saves a link. Expo deletes the file on that day. */
 const BUILT_IN_APK = {
@@ -65,8 +89,8 @@ export async function loadAppReleaseConfig(
     android_url: data.android_url ?? null,
     ios_url: data.ios_url ?? null,
     apk_url: data.apk_url ?? null,
-    release_note_en: data.release_note_en ?? DEFAULT_APP_RELEASE_CONFIG.release_note_en,
-    release_note_bn: data.release_note_bn ?? DEFAULT_APP_RELEASE_CONFIG.release_note_bn,
+    release_note_en: savedNote(data.release_note_en, 'release_note_en'),
+    release_note_bn: savedNote(data.release_note_bn, 'release_note_bn'),
     updated_at: data.updated_at ?? DEFAULT_APP_RELEASE_CONFIG.updated_at,
   };
 }
@@ -130,14 +154,8 @@ export async function updateAppReleaseConfig(
     android_url: data?.android_url ?? null,
     ios_url: data?.ios_url ?? null,
     apk_url: data?.apk_url ?? null,
-    release_note_en:
-      data?.release_note_en ??
-      parsed.release_note_en ??
-      DEFAULT_APP_RELEASE_CONFIG.release_note_en,
-    release_note_bn:
-      data?.release_note_bn ??
-      parsed.release_note_bn ??
-      DEFAULT_APP_RELEASE_CONFIG.release_note_bn,
+    release_note_en: savedNote(data?.release_note_en ?? parsed.release_note_en, 'release_note_en'),
+    release_note_bn: savedNote(data?.release_note_bn ?? parsed.release_note_bn, 'release_note_bn'),
     updated_at: data?.updated_at ?? new Date().toISOString(),
   };
 }
