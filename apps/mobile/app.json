@@ -50,6 +50,7 @@
     },
     "plugins": [
       "expo-router",
+      "./plugins/withPhoneArchitectures",
       "@config-plugins/react-native-webrtc",
       "expo-image-picker",
       [
