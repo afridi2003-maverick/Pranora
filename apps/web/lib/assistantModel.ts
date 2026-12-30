@@ -3,7 +3,7 @@ import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod';
 import { z } from 'zod/v4';
 import { hideContactDetails, listServiceAnswers } from '@pranora/api';
 import type { AssistantRequest } from '@pranora/validation';
-import { EMERGENCY_SIGNS, NEVER_RULES } from './assistantRules';
+import { describePet, EMERGENCY_SIGNS, NEVER_RULES } from './assistantRules';
 import { askGemini } from './geminiModel';
 
 const services = listServiceAnswers();
@@ -76,12 +76,6 @@ const geminiKey = () => process.env.GEMINI_API_KEY?.trim();
 
 export function isAssistantReady(): boolean {
   return Boolean(claudeKey() || geminiKey());
-}
-
-function describePet(pet: AssistantRequest['pet']): string {
-  if (!pet) return 'The owner has not shared details of a pet.';
-  const age = pet.ageMonths == null ? 'age unknown' : `${pet.ageMonths} months old`;
-  return `The owner shared their pet's details: ${pet.species}, ${age}. Ignore them if the question or photo is about another animal.`;
 }
 
 /** Why there is no answer: an error type, never the message. */

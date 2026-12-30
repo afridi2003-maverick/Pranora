@@ -2,8 +2,11 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { canUseAssistant, getDashboardAccess } from '../../../packages/api/src/auth/dashboards.ts';
 import { DEFAULT_FEATURE_FLAGS, readSetting, type FeatureFlags } from './appSettings.ts';
 
-/** The admin's AI switch. When it cannot be read the AI stays off, because every answer costs money. */
-export async function isAssistantSwitchedOn(supabaseAdmin: SupabaseClient): Promise<boolean> {
+/**
+ * The admin's switches for the AI chat and its voice call; no chat means no call either.
+ * When they cannot be read both stay off, because every answer costs money.
+ */
+export async function readAssistantSwitches(supabaseAdmin: SupabaseClient): Promise<{ chat: boolean; call: boolean }> {
   const { data, error } = await supabaseAdmin
     .from('app_settings')
     .select('value')
@@ -11,10 +14,15 @@ export async function isAssistantSwitchedOn(supabaseAdmin: SupabaseClient): Prom
     .maybeSingle();
   if (error) {
     console.error('[assistant] could not read the AI switch', error.message);
-    return false;
+    return { chat: false, call: false };
   }
-  const flags = (data && readSetting('feature_flags', data.value)) as FeatureFlags | null;
-  return (flags ?? DEFAULT_FEATURE_FLAGS).ai_vet;
+  const saved = (data && readSetting('feature_flags', data.value)) as FeatureFlags | null;
+  const flags = saved ?? DEFAULT_FEATURE_FLAGS;
+  return { chat: flags.ai_vet, call: flags.ai_vet && flags.ai_call };
+}
+
+export async function isAssistantSwitchedOn(supabaseAdmin: SupabaseClient): Promise<boolean> {
+  return (await readAssistantSwitches(supabaseAdmin)).chat;
 }
 
 /** False for blocked and suspended accounts, whose session can still be running. */

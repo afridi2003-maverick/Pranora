@@ -1,32 +1,25 @@
 'use client';
 
 import React, { useRef } from 'react';
-import { removeUnsafeAdvice } from '@pranora/api';
 import { formatCurrency, formatNumber, useLocale } from '@pranora/i18n';
 import { AlertCircle, Button, Card, Mic, MicOff, Phone, PhoneOff } from '@pranora/ui';
 import { DashboardSection, PageHeading } from '@/components/dashboard';
 import { useSession } from '@/hooks/useSession';
 import { TAKA_PER_DOLLAR } from './callCost';
-import { CALL_LIMIT_SECONDS, useVoiceCall, type CallLine } from './useVoiceCall';
+import { callClock, isUnsafe } from './callText';
+import { CALL_LIMIT_SECONDS, useVoiceCall } from './useVoiceCall';
 
 const TO_TRY = ['care', 'emergency', 'medicine', 'unclear', 'interrupt'] as const;
-
-const squeeze = (text: string) => text.replace(/\s+/g, '');
-/** True when the written chat would have cut something out. Spoken words cannot be taken back. */
-const isUnsafe = ({ who, text }: CallLine) => who === 'model' && squeeze(removeUnsafeAdvice(text)) !== squeeze(text);
 
 /** For admins only: talk to the AI to judge its Bangla, speed and cost before pet owners get it. */
 export function VoiceTrial() {
   const { t, locale } = useLocale();
   const { isDemo } = useSession();
   const audioRef = useRef<HTMLAudioElement>(null);
-  const call = useVoiceCall(audioRef);
+  const call = useVoiceCall(audioRef, '/api/admin/voice-trial');
   const isOpen = call.status === 'connecting' || call.status === 'live';
 
-  const clock = (seconds: number) => {
-    const two = (n: number) => formatNumber(n, locale, { minimumIntegerDigits: 2 });
-    return `${two(Math.floor(seconds / 60))}:${two(seconds % 60)}`;
-  };
+  const clock = (seconds: number) => callClock(seconds, locale);
   const cost =
     call.dollars === null
       ? t('dash-admin:voiceTrial.noCost')
@@ -50,7 +43,7 @@ export function VoiceTrial() {
           <div role="alert" className="flex items-start gap-2 text-base text-danger">
             <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden />
             <div className="min-w-0">
-              <p>{t(`dash-admin:voiceTrial.problem.${call.problem}`)}</p>
+              <p>{t(`ai:call.problem.${call.problem}`)}</p>
               {call.detail && <p className="break-words text-sm text-content-secondary">{call.detail}</p>}
             </div>
           </div>
@@ -74,7 +67,7 @@ export function VoiceTrial() {
             </>
           ) : (
             // The key keeps it from fading out of the red of the button it replaces
-            <Button key="start" leftIcon={<Phone className="h-5 w-5" />} disabled={isDemo} onClick={call.start}>
+            <Button key="start" leftIcon={<Phone className="h-5 w-5" />} disabled={isDemo} onClick={() => call.start()}>
               {t(`dash-admin:voiceTrial.${call.status === 'ended' ? 'again' : 'start'}`)}
             </Button>
           )}

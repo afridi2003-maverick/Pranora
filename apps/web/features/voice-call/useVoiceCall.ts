@@ -50,7 +50,7 @@ function addressesFound(peer: RTCPeerConnection): Promise<void> {
 }
 
 /** One voice call at a time between this browser and the AI. */
-export function useVoiceCall(audioRef: React.RefObject<HTMLAudioElement>) {
+export function useVoiceCall(audioRef: React.RefObject<HTMLAudioElement>, url: string) {
   const { authFetch } = useSession();
   const [status, setStatus] = useState<CallStatus>('idle');
   const [problem, setProblem] = useState<CallProblem | null>(null);
@@ -90,7 +90,8 @@ export function useVoiceCall(audioRef: React.RefObject<HTMLAudioElement>) {
     return () => clearInterval(timer);
   }, [status, end]);
 
-  const start = async () => {
+  /** `details` go to the server with the call. */
+  const start = async (details: object = {}) => {
     if (closeRef.current) return;
     setStatus('connecting');
     setProblem(null);
@@ -161,7 +162,7 @@ export function useVoiceCall(audioRef: React.RefObject<HTMLAudioElement>) {
         try {
           onEvent(JSON.parse(typeof data === 'string' ? data : new TextDecoder().decode(data)));
         } catch {
-          console.error('[voice trial] unreadable event');
+          console.error('[voice call] unreadable event');
         }
       });
 
@@ -170,9 +171,9 @@ export function useVoiceCall(audioRef: React.RefObject<HTMLAudioElement>) {
       await peer.setLocalDescription(await peer.createOffer());
       await addressesFound(peer);
       if (isClosed) return;
-      const res = await authFetch('/api/admin/voice-trial', {
+      const res = await authFetch(url, {
         method: 'POST',
-        body: JSON.stringify({ offer: peer.localDescription?.sdp }),
+        body: JSON.stringify({ ...details, offer: peer.localDescription?.sdp }),
       });
       const body = await res.json().catch(() => ({}));
       if (isClosed) return;
@@ -183,7 +184,7 @@ export function useVoiceCall(audioRef: React.RefObject<HTMLAudioElement>) {
     } catch (error) {
       if (isClosed) return;
       if (error instanceof CallFailure) setDetail(error.detail);
-      else if (!(error instanceof CallMediaError)) console.error('[voice trial]', error);
+      else if (!(error instanceof CallMediaError)) console.error('[voice call]', error);
       if (error instanceof CallMediaError) end(error.key);
       else end(error instanceof CallFailure ? error.problem : 'failed');
     }

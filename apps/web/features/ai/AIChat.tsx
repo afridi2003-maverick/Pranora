@@ -8,6 +8,7 @@ import {
   Check,
   LayoutGrid,
   Mic,
+  Phone,
   Plus,
   Scissors,
   Send,
@@ -21,11 +22,19 @@ import {
   type LucideIcon,
 } from '@pranora/ui';
 import type { PetRow, AIMessageRow, AIConversationRow, AssistantAnswer } from '@pranora/api';
-import { generateAssistantReply, getNearbyClinics, buildPetContextInfo, formatVoiceDuration } from '@pranora/api';
+import {
+  buildPetContextInfo,
+  evaluateUserMessageGuardrails,
+  formatVoiceDuration,
+  generateAssistantReply,
+  getNearbyClinics,
+  removeUnsafeAdvice,
+} from '@pranora/api';
 import { AssistantAvatar, ChatMessage, splitReply } from './ChatMessage';
 import { ThinkingBubble } from './ThinkingBubble';
 import { useSpeaker } from './useSpeaker';
 import { readPhoto } from '../provider/readPhoto';
+import { VoiceCallPanel, type CallLine } from '../voice-call';
 import { useSession } from '../../hooks/useSession';
 import { useToast } from '../../components/ToastProvider';
 import { getCurrentCoords, DHAKA_CENTER } from '../../lib/geolocation';
@@ -94,6 +103,8 @@ export function AIChat({
   const [isTyping, setIsTyping] = useState(false);
   // Photos and AI answers need a signed-in person and an API key on the server
   const [aiReady, setAiReady] = useState(false);
+  const [canCall, setCanCall] = useState(false);
+  const [isCalling, setIsCalling] = useState(false);
   const [photo, setPhoto] = useState<string | null>(null);
   const lastPhotoRef = useRef<string | null>(null);
   const photoInputRef = useRef<HTMLInputElement>(null);
@@ -117,7 +128,11 @@ export function AIChat({
     let current = true;
     fetch('/api/assistant')
       .then((res) => res.json())
-      .then((body) => current && setAiReady(body.ready === true))
+      .then((body) => {
+        if (!current) return;
+        setAiReady(body.ready === true);
+        setCanCall(body.canCall === true);
+      })
       .catch(() => {}); // the built-in answers still work
     return () => {
       current = false;
@@ -320,6 +335,30 @@ export function AIChat({
     if (message.is_voice) speakText(splitReply(message.content).body, message.id);
   };
 
+  const openCall = () => {
+    speaker.stop(); // or the microphone hears the answer
+    setIsCalling(true);
+  };
+
+  /** Adds what was said to the chat, so that the written answers know it too. */
+  const closeCall = (lines: CallLine[]) => {
+    setIsCalling(false);
+    const said = lines
+      .map(({ who, text }) =>
+        who === 'user'
+          ? newMessage({ role: 'user', content: text.trim().slice(0, 1500), is_voice: true })
+          : newMessage({ role: 'assistant', content: removeUnsafeAdvice(text) })
+      )
+      .filter((message) => message.content);
+    setMessages((prev) => [...prev, ...said]);
+    // An emergency also gets the written steps and the nearest clinics
+    const language = locale === 'en' ? 'en' : 'bn';
+    const urgent = lines.find((l) => l.who === 'user' && evaluateUserMessageGuardrails(l.text, language).emergency);
+    if (urgent) {
+      addAnswer(newMessage({ role: 'assistant', ...generateAssistantReply(urgent.text, language, null, null, isLive) }));
+    }
+  };
+
   /** Asks the AI on our server. Null means it could not answer. */
   const askServer = async (text: string, newPhoto: string | null): Promise<AssistantAnswer | null> => {
     if (newPhoto) lastPhotoRef.current = newPhoto;
@@ -470,10 +509,23 @@ export function AIChat({
           <h1 className="text-lg font-bold leading-tight text-content-primary">{t('ai:pageTitle')}</h1>
           <p className="text-sm text-content-secondary">{t('ai:disclaimer')}</p>
         </div>
+        {canCall && !isCalling && (
+          <button
+            type="button"
+            onClick={openCall}
+            disabled={isTyping || isRecording}
+            aria-label={t('ai:call.open')}
+            title={t('ai:call.open')}
+            className={HEADER_BUTTON}
+          >
+            <Phone className="h-5 w-5 text-accent" aria-hidden="true" />
+            <span className="sr-only sm:not-sr-only">{t('ai:call.open')}</span>
+          </button>
+        )}
         <button
           type="button"
           onClick={() => void handleSendMessage(t('ai:promptHandoff'))}
-          disabled={isTyping}
+          disabled={isTyping || isCalling}
           aria-label={t('ai:quickHandoffBtn')}
           title={t('ai:quickHandoffBtn')}
           className={HEADER_BUTTON}
@@ -481,7 +533,7 @@ export function AIChat({
           <Stethoscope className="h-5 w-5 text-accent" aria-hidden="true" />
           <span className="sr-only sm:not-sr-only">{t('ai:quickHandoffBtn')}</span>
         </button>
-        {!isNewChat && (
+        {!isNewChat && !isCalling && (
           <button
             type="button"
             onClick={startNewChat}
@@ -530,8 +582,16 @@ export function AIChat({
         </div>
       )}
 
+      {isCalling && (
+        <VoiceCallPanel
+          pet={sharePetContext && selectedPet ? buildPetContextInfo(selectedPet) : null}
+          onClose={closeCall}
+        />
+      )}
+
       {/* Messages */}
       <div
+        hidden={isCalling}
         ref={feedRef}
         tabIndex={0}
         role="log"
@@ -599,7 +659,7 @@ export function AIChat({
       </div>
 
       {/* Input. The round button sends when there is text, and listens when there is none. */}
-      <div className="border-t border-stroke-subtle p-3 sm:px-6 sm:py-4">
+      <div hidden={isCalling} className="border-t border-stroke-subtle p-3 sm:px-6 sm:py-4">
         <input
           ref={photoInputRef}
           type="file"

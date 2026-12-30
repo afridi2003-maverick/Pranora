@@ -12,6 +12,8 @@ export const DEFAULT_MAINTENANCE: MaintenanceSetting = {
 
 export const DEFAULT_FEATURE_FLAGS = {
   ai_vet: true,
+  // Off until the AI account is paid: every minute costs money
+  ai_call: false,
   shop: true,
   adoption: true,
   rescue: true,

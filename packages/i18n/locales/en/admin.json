@@ -248,6 +248,7 @@
   "settings": {
     "feature": {
       "ai_vet": "AI assistant",
+      "ai_call": "AI voice call (costs money per minute)",
       "shop": "Shop",
       "adoption": "Adoption",
       "rescue": "Rescue",

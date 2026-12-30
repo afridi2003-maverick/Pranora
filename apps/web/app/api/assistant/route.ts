@@ -8,7 +8,7 @@ import {
 } from '@pranora/api';
 import { AssistantRequestSchema } from '@pranora/validation';
 import { badRequest, getSupabaseAdminClient, readJsonObject, requireAuth } from '../../../lib/adminAuth';
-import { isAccountActive, isAssistantForPerson, isAssistantSwitchedOn } from '../../../lib/assistantAccess';
+import { isAccountActive, isAssistantForPerson, isAssistantSwitchedOn, readAssistantSwitches } from '../../../lib/assistantAccess';
 import { askAssistant, isAssistantReady } from '../../../lib/assistantModel';
 import { takeRequestSlot } from '../../../lib/rateLimit';
 
@@ -18,10 +18,13 @@ export const maxDuration = 60;
 
 const DAY = 86_400;
 
-/** Tells the chat whether photos and AI answers are switched on. */
+/** Tells the chat whether AI answers with photos, and voice calls, are switched on. */
 export async function GET() {
-  const ready = isAssistantReady() && (await isAssistantSwitchedOn(getSupabaseAdminClient()).catch(() => false));
-  return NextResponse.json({ ready }, { headers: { 'Cache-Control': 'no-store' } });
+  const off = { chat: false, call: false };
+  const isOn = isAssistantReady() ? await readAssistantSwitches(getSupabaseAdminClient()).catch(() => off) : off;
+  // Only Google's AI can talk
+  const canCall = isOn.call && Boolean(process.env.GEMINI_API_KEY?.trim());
+  return NextResponse.json({ ready: isOn.chat, canCall }, { headers: { 'Cache-Control': 'no-store' } });
 }
 
 export async function POST(req: NextRequest) {
