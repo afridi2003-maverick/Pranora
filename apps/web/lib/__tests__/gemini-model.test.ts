@@ -60,8 +60,35 @@ describe('Gemini answers for the assistant', () => {
     for (const [status, body] of replies) {
       const fetchMock = answerWith(status, body);
       assert.equal(await askGemini(question, 'test-key'), null);
+      assert.equal(fetchMock.mock.callCount(), 1);
       fetchMock.mock.restore();
     }
     assert.ok(!JSON.stringify(log.mock.calls.map((c) => c.arguments)).includes('test-key'));
+  });
+
+  test('asks the second model when the first is busy, over its limit or too slow', async () => {
+    mock.method(console, 'error', () => {});
+    const good = {
+      candidates: [{ finishReason: 'STOP', content: { parts: [{ text: '{"a":1}' }] } }],
+    };
+    for (const failure of [503, 429, 'timeout'] as const) {
+      const urls: string[] = [];
+      const fetchMock = mock.method(globalThis, 'fetch', async (url: unknown) => {
+        urls.push(String(url));
+        if (urls.length > 1) return new Response(JSON.stringify(good));
+        if (failure === 'timeout') throw new DOMException('slow', 'TimeoutError');
+        return new Response('{}', { status: failure });
+      });
+      assert.deepEqual(await askGemini(question, 'test-key'), { a: 1 });
+      assert.equal(new Set(urls).size, 2);
+      fetchMock.mock.restore();
+    }
+  });
+
+  test('gives up after the second model', async () => {
+    mock.method(console, 'error', () => {});
+    const fetchMock = answerWith(503, {});
+    assert.equal(await askGemini(question, 'test-key'), null);
+    assert.equal(fetchMock.mock.callCount(), 2);
   });
 });
