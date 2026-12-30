@@ -3,6 +3,7 @@ import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod';
 import { z } from 'zod/v4';
 import { hideContactDetails, listServiceAnswers } from '@pranora/api';
 import type { AssistantRequest } from '@pranora/validation';
+import { askGemini } from './geminiModel';
 
 const services = listServiceAnswers();
 
@@ -75,8 +76,11 @@ Fill "assessment" for any question or photo about symptoms or the condition of a
 These facts are all you know about the app. Do not invent prices, times, phone numbers or features. Put matching ids in "topics" so that the app shows links. For booking a vet, set "showClinics" to true and say that they can choose a clinic below.
 ${services.map((s) => `- ${s.id}: ${s.en.replace(/\s+/g, ' ')}`).join('\n')}`;
 
+const claudeKey = () => process.env.ANTHROPIC_API_KEY?.trim();
+const geminiKey = () => process.env.GEMINI_API_KEY?.trim();
+
 export function isAssistantReady(): boolean {
-  return Boolean(process.env.ANTHROPIC_API_KEY?.trim());
+  return Boolean(claudeKey() || geminiKey());
 }
 
 function describePet(pet: AssistantRequest['pet']): string {
@@ -85,21 +89,38 @@ function describePet(pet: AssistantRequest['pet']): string {
   return `The owner shared their pet's details: ${pet.species}, ${age}. Ignore them if the question or photo is about another animal.`;
 }
 
-/** Asks Claude. Returns null when there is no usable answer; the reason is logged without the message. */
+/**
+ * Asks Claude, or Gemini when only that key is set. Returns null when there is no usable answer;
+ * the reason is logged without the message.
+ */
 export async function askAssistant(request: AssistantRequest): Promise<ModelReply | null> {
-  const content: Anthropic.Beta.BetaContentBlockParam[] = [];
-  if (request.photo) {
-    content.push({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: request.photo } });
-  }
   const photoNote = !request.photo
     ? ''
     : request.photoIsNew
       ? ' A photo is attached.'
       : ' The attached photo was sent earlier in this chat. Use it only if the message is about it.';
-  content.push(
-    { type: 'text', text: `App language: ${request.locale}. ${describePet(request.pet)}${photoNote}` },
-    { type: 'text', text: `Message from the person:\n${hideContactDetails(request.text)}` }
-  );
+  const texts = [
+    `App language: ${request.locale}. ${describePet(request.pet)}${photoNote}`,
+    `Message from the person:\n${hideContactDetails(request.text)}`,
+  ];
+  const history = request.history.map((m) => ({ role: m.role, text: hideContactDetails(m.text) }));
+
+  const gemini = geminiKey();
+  if (!claudeKey() && gemini) {
+    const answer = await askGemini(
+      { system: SYSTEM, history, texts, photo: request.photo, schema: z.toJSONSchema(ReplySchema) },
+      gemini
+    );
+    if (answer === null) return null;
+    const checked = ReplySchema.safeParse(answer);
+    if (!checked.success) console.error('[assistant] the answer had the wrong shape');
+    return checked.success ? checked.data : null;
+  }
+
+  const content: Anthropic.Beta.BetaContentBlockParam[] = texts.map((text) => ({ type: 'text', text }));
+  if (request.photo) {
+    content.unshift({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: request.photo } });
+  }
 
   try {
     const response = await new Anthropic({ maxRetries: 1 }).beta.messages.parse(
@@ -111,7 +132,7 @@ export async function askAssistant(request: AssistantRequest): Promise<ModelRepl
         fallbacks: 'default',
         system: [{ type: 'text', text: SYSTEM, cache_control: { type: 'ephemeral' } }],
         messages: [
-          ...request.history.map((m) => ({ role: m.role, content: hideContactDetails(m.text) })),
+          ...history.map((m) => ({ role: m.role, content: m.text })),
           { role: 'user' as const, content },
         ],
         output_config: { effort: request.photo ? 'medium' : 'low', format: betaZodOutputFormat(ReplySchema) },

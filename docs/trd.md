@@ -236,7 +236,7 @@ The MVP is cash only (PAY-1, cash at clinic). Online payment — bKash, Nagad, R
 ## 11. AI Assistant & Calls (P1)
 
 ### 11.1 AI assistant (chat & voice)
-- Clients never call the LLM directly. The route `POST /api/assistant` (signed-in people only, with limits per person and per day) sends the message, an optional photo and (only if `share_pet_context`) the pet's species and age to Claude — never phone numbers, addresses or owner names. The browser removes the location from a photo. Pranora stores neither messages nor photos. Without `ANTHROPIC_API_KEY`, in demo mode or when Claude fails, the built-in rules answer instead.
+- Clients never call the LLM directly. The route `POST /api/assistant` (signed-in people only, with limits per person and per day) sends the message, an optional photo and (only if `share_pet_context`) the pet's species and age to Claude, or to Google Gemini when only `GEMINI_API_KEY` is set — never phone numbers, addresses or owner names. The browser removes the location from a photo. Pranora stores neither messages nor photos. Without a key, in demo mode or when the AI fails, the built-in rules answer instead.
 - Guardrails (system prompt + server-side checks, tested with a fixed bn/en eval set before release):
   - Possible causes only, never a confirmed diagnosis. No recommended medicines, doses or prescriptions. `removeUnsafeAdvice` in `packages/api/src/ai/assessment.ts` removes such sentences from every model answer.
   - Emergency-sign classifier (breathing trouble, seizures, bleeding, poisoning, trauma …) runs before the LLM; if triggered it returns a fixed bilingual "এখনই ভেটের কাছে যান" message + emergency map link, and sets `emergency_flag`.
@@ -327,6 +327,7 @@ SSLCOMMERZ_STORE_ID=
 SSLCOMMERZ_STORE_PASSWORD=
 SMS_API_KEY=
 ANTHROPIC_API_KEY=                # AI assistant; web server only
+GEMINI_API_KEY=                   # AI assistant without a Claude key; web server only
 TURN_URLS=                        # Relay for calls, optional; web server only
 TURN_USERNAME=
 TURN_CREDENTIAL=
