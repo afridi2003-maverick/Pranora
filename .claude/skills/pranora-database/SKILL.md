@@ -36,6 +36,7 @@ grep -rn "on public.products" supabase/migrations     # policies; look for a lat
 
 - Every table has RLS. Policy names read `"products: provider manage own"`.
 - `security definer` functions need `set search_path = public`, a check on `auth.uid()`, and `revoke all ... from public, anon`. Then grant to `authenticated`.
+- Functions that use PostGIS (`st_*`, `geography`) need `set search_path = public, extensions`, because the extension is to move to `extensions`. Do not write `public.` before its names.
 - Write the check so a signed-out caller fails: `if v_uid is null then raise`. `if not (owner = auth.uid())` is NULL for them and lets them through.
 - Role checks: `has_role('vet')`, `is_admin()`, `is_superadmin()`. Use `can_treat_pet(pet_id)` for a vet and a patient.
 - Prices, totals, stock, payment status and earnings are worked out in SQL, never taken from the caller.
