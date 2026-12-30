@@ -35,7 +35,8 @@ describe('Gemini answers for the assistant', () => {
         },
       ],
     });
-    assert.deepEqual(await askGemini(question, 'test-key'), { reply: 'ok' });
+    assert.deepEqual(await askGemini(question, 'test-key'), { answer: { reply: 'ok' } });
+    assert.equal(fetchMock.mock.callCount(), 1);
 
     const [url, init] = fetchMock.mock.calls[0]!.arguments as unknown as [string, RequestInit];
     assert.ok(!url.includes('test-key'));
@@ -49,46 +50,80 @@ describe('Gemini answers for the assistant', () => {
     assert.deepEqual(sent.generationConfig.responseJsonSchema, { type: 'object' });
   });
 
-  test('gives no answer when the key is refused, the reply is blocked or the text is not JSON', async () => {
+  test('stops at a refused key and names the reason without the key', async () => {
     const log = mock.method(console, 'error', () => {});
-    const replies: [number, unknown][] = [
-      [403, { error: { message: 'test-key refused' } }],
+    const fetchMock = answerWith(403, {
+      error: { status: 'PERMISSION_DENIED', message: 'test-key refused' },
+    });
+    const result = await askGemini(question, 'test-key');
+    assert.deepEqual(result, { failure: 'gemini-3.5-flash-lite 403 PERMISSION_DENIED' });
+    assert.equal(fetchMock.mock.callCount(), 1);
+    assert.ok(!JSON.stringify(log.mock.calls.map((c) => c.arguments)).includes('test-key'));
+  });
+
+  const good = {
+    candidates: [{ finishReason: 'STOP', content: { parts: [{ text: '{"a":1}' }] } }],
+  };
+
+  test('asks the second model when the first gives no usable answer', async () => {
+    const failures: [number, unknown][] = [
+      [400, { error: { status: 'INVALID_ARGUMENT' } }],
+      [429, {}],
+      [503, {}],
       [200, { promptFeedback: { blockReason: 'SAFETY' } }],
       [200, { candidates: [{ finishReason: 'MAX_TOKENS', content: { parts: [{ text: '{' }] } }] }],
       [200, { candidates: [{ finishReason: 'STOP', content: { parts: [{ text: 'no json' }] } }] }],
     ];
-    for (const [status, body] of replies) {
-      const fetchMock = answerWith(status, body);
-      assert.equal(await askGemini(question, 'test-key'), null);
-      assert.equal(fetchMock.mock.callCount(), 1);
+    for (const [status, body] of failures) {
+      const sent: { url: string; body: string }[] = [];
+      const fetchMock = mock.method(
+        globalThis,
+        'fetch',
+        async (url: unknown, init?: RequestInit) => {
+          sent.push({ url: String(url), body: String(init?.body) });
+          return sent.length > 1
+            ? new Response(JSON.stringify(good))
+            : new Response(JSON.stringify(body), { status });
+        }
+      );
+      assert.deepEqual(await askGemini(question, 'test-key'), { answer: { a: 1 } });
+      assert.equal(new Set(sent.map((s) => s.url)).size, 2);
+      // The second request does not depend on Google accepting the schema
+      assert.equal(JSON.parse(sent[1]!.body).generationConfig.responseJsonSchema, undefined);
       fetchMock.mock.restore();
     }
-    assert.ok(!JSON.stringify(log.mock.calls.map((c) => c.arguments)).includes('test-key'));
   });
 
-  test('asks the second model when the first is busy, over its limit or too slow', async () => {
-    mock.method(console, 'error', () => {});
-    const good = {
-      candidates: [{ finishReason: 'STOP', content: { parts: [{ text: '{"a":1}' }] } }],
-    };
-    for (const failure of [503, 429, 'timeout'] as const) {
-      const urls: string[] = [];
-      const fetchMock = mock.method(globalThis, 'fetch', async (url: unknown) => {
-        urls.push(String(url));
-        if (urls.length > 1) return new Response(JSON.stringify(good));
-        if (failure === 'timeout') throw new DOMException('slow', 'TimeoutError');
-        return new Response('{}', { status: failure });
+  test('does not wait for a slow first model, and stops it once there is an answer', async () => {
+    mock.timers.enable({ apis: ['setTimeout'] });
+    let firstStopped = false;
+    let calls = 0;
+    mock.method(globalThis, 'fetch', (_url: unknown, init?: RequestInit) => {
+      calls += 1;
+      if (calls > 1) return Promise.resolve(new Response(JSON.stringify(good)));
+      return new Promise((_resolve, reject) => {
+        init!.signal!.addEventListener('abort', () => {
+          firstStopped = true;
+          reject(new DOMException('stopped', 'AbortError'));
+        });
       });
-      assert.deepEqual(await askGemini(question, 'test-key'), { a: 1 });
-      assert.equal(new Set(urls).size, 2);
-      fetchMock.mock.restore();
-    }
+    });
+    const result = askGemini(question, 'test-key');
+    assert.equal(calls, 1);
+    mock.timers.tick(6_000);
+    assert.deepEqual(await result, { answer: { a: 1 } });
+    assert.equal(calls, 2);
+    assert.ok(firstStopped);
+    mock.timers.reset();
   });
 
-  test('gives up after the second model', async () => {
+  test('names both reasons when both models fail', async () => {
     mock.method(console, 'error', () => {});
-    const fetchMock = answerWith(503, {});
-    assert.equal(await askGemini(question, 'test-key'), null);
+    const fetchMock = answerWith(429, { error: { status: 'RESOURCE_EXHAUSTED' } });
+    assert.deepEqual(await askGemini(question, 'test-key'), {
+      failure:
+        'gemini-3.5-flash-lite 429 RESOURCE_EXHAUSTED; gemini-3.8-flash 429 RESOURCE_EXHAUSTED',
+    });
     assert.equal(fetchMock.mock.callCount(), 2);
   });
 });

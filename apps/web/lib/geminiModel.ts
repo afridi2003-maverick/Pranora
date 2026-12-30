@@ -1,11 +1,9 @@
-/**
- * Tried in this order. The lighter model steps in when the first is busy, over its limit or too
- * slow. Together they stay under the 60 seconds the route may take.
- */
-const MODELS = [
-  { id: 'gemini-3.8-flash', timeout: 25_000 },
-  { id: 'gemini-3.5-flash-lite', timeout: 25_000 },
-];
+/** The quick model answers first. The larger one joins when it fails or is slow. */
+const FAST = 'gemini-3.5-flash-lite';
+const BACKUP = 'gemini-3.8-flash';
+const BACKUP_AFTER = 6_000;
+/** For both together, so that the page never waits longer than this. */
+const TIME_LIMIT = 30_000;
 
 export interface GeminiQuestion {
   system: string;
@@ -18,11 +16,60 @@ export interface GeminiQuestion {
   schema: Record<string, unknown>;
 }
 
-/** Asks Google Gemini. Returns the parsed JSON, or null; the reason is logged without the message. */
-export async function askGemini(question: GeminiQuestion, apiKey: string): Promise<unknown> {
+export type GeminiResult = { answer: unknown } | { failure: string };
+
+/** Holds only the model, the status and Google's error type: never the message or the key. */
+class GeminiFailure extends Error {
+  readonly keyRefused: boolean;
+  constructor(reason: string, keyRefused = false) {
+    super(reason);
+    this.keyRefused = keyRefused;
+  }
+}
+
+/** Asks Google Gemini and returns the first usable JSON answer, or the reasons why there is none. */
+export async function askGemini(question: GeminiQuestion, apiKey: string): Promise<GeminiResult> {
+  const finished = new AbortController();
+  const signal = AbortSignal.any([finished.signal, AbortSignal.timeout(TIME_LIMIT)]);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+
+  const fast = callModel(FAST, requestBody(question, true), apiKey, signal);
+  const slow = new Promise<void>((resolve) => {
+    timer = setTimeout(resolve, BACKUP_AFTER);
+  });
+  const backup = Promise.race([slow, fast.then(() => slow)]).then(
+    () => callModel(BACKUP, requestBody(question, false), apiKey, signal),
+    (failure: GeminiFailure) => {
+      // A refused key is refused for every model
+      if (failure.keyRefused) throw failure;
+      return callModel(BACKUP, requestBody(question, false), apiKey, signal);
+    }
+  );
+
+  try {
+    return { answer: await Promise.any([fast, backup]) };
+  } catch (error) {
+    const reasons = (error as AggregateError).errors.map((e: Error) => e.message);
+    const failure = [...new Set(reasons)].join('; ');
+    console.error('[assistant] Gemini gave no answer:', failure);
+    return { failure };
+  } finally {
+    clearTimeout(timer);
+    finished.abort();
+  }
+}
+
+/**
+ * Google can refuse a schema as too complex. The backup therefore gets it as text; the caller
+ * checks the shape of every answer anyway.
+ */
+function requestBody(question: GeminiQuestion, enforceSchema: boolean): string {
   const { $schema: _unsupported, ...schema } = question.schema;
-  const body = {
-    systemInstruction: { parts: [{ text: question.system }] },
+  const system = enforceSchema
+    ? question.system
+    : `${question.system}\n\n# Output\nReturn one JSON object that follows this JSON Schema:\n${JSON.stringify(schema)}`;
+  return JSON.stringify({
+    systemInstruction: { parts: [{ text: system }] },
     contents: [
       ...question.history.map((m) => ({
         role: m.role === 'assistant' ? 'model' : 'user',
@@ -41,44 +88,37 @@ export async function askGemini(question: GeminiQuestion, apiKey: string): Promi
     generationConfig: {
       maxOutputTokens: 8000,
       responseMimeType: 'application/json',
-      responseJsonSchema: schema,
-      thinkingConfig: { thinkingLevel: question.photo ? 'medium' : 'low' },
+      ...(enforceSchema && { responseJsonSchema: schema }),
+      thinkingConfig: { thinkingLevel: 'low' },
     },
-  };
-
-  for (const model of MODELS) {
-    const result = await callModel(model, JSON.stringify(body), apiKey);
-    if (result !== 'try next') return result;
-  }
-  return null;
+  });
 }
 
 async function callModel(
-  model: (typeof MODELS)[number],
+  model: string,
   body: string,
-  apiKey: string
+  apiKey: string,
+  signal: AbortSignal
 ): Promise<unknown> {
   try {
     const response = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${model.id}:generateContent`,
+      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
       {
         method: 'POST',
         // In a header, so that the key never lands in a logged address
         headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
         body,
-        signal: AbortSignal.timeout(model.timeout),
+        signal,
       }
     );
     if (!response.ok) {
-      const reason = (await response.json().catch(() => null))?.error?.status;
-      console.error('[assistant] Gemini error', model.id, response.status, reason ?? '');
-      // A refused key or a wrong request fails the same way on every model
-      return [408, 429].includes(response.status) || response.status >= 500 ? 'try next' : null;
+      const type = (await response.json().catch(() => null))?.error?.status ?? '';
+      const keyRefused = response.status === 401 || response.status === 403;
+      throw new GeminiFailure(`${model} ${response.status} ${type}`.trim(), keyRefused);
     }
     const candidate = (await response.json())?.candidates?.[0];
     if (candidate?.finishReason !== 'STOP') {
-      console.error('[assistant] no usable answer', candidate?.finishReason ?? 'blocked');
-      return null;
+      throw new GeminiFailure(`${model} ${candidate?.finishReason ?? 'blocked'}`);
     }
     const parts: { text?: string; thought?: boolean }[] = candidate.content?.parts ?? [];
     return JSON.parse(
@@ -88,9 +128,7 @@ async function callModel(
         .join('')
     );
   } catch (error) {
-    const name = error instanceof Error ? error.name : 'unknown';
-    console.error('[assistant] request failed', model.id, name);
-    // Broken JSON is an answer too; only a timeout or a lost connection is worth another try
-    return name === 'SyntaxError' ? null : 'try next';
+    if (error instanceof GeminiFailure) throw error;
+    throw new GeminiFailure(`${model} ${error instanceof Error ? error.name : 'unknown'}`);
   }
 }
