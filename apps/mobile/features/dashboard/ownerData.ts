@@ -1,4 +1,4 @@
-import type { TypedSupabaseClient } from '@pranora/api';
+import type { BookingType, TypedSupabaseClient } from '@pranora/api';
 import type {
   AdoptionApplicationStatus,
   AnimalReportKind,
@@ -14,7 +14,7 @@ import { toDhakaDate } from '../../lib/booking';
  * other people's, and only for the columns shown.
  */
 
-export const ROWS = 3;
+export const ROWS = 5;
 
 interface Names {
   name_en: string | null;
@@ -24,12 +24,15 @@ interface Names {
 export interface BookingItem {
   id: string;
   code: string;
+  type: BookingType;
   status: BookingStatus;
   starts_at: string | null;
   price: number | null;
   payment_method: string;
   payment_status: string;
-  location: Names | null;
+  location: (Names & { cancel_cutoff_hours: number | null }) | null;
+  provider_service: { service: Names | null } | null;
+  pet: { name: string } | null;
 }
 
 /** Open bookings from today on, soonest first. Requests without a time come last. */
@@ -41,8 +44,10 @@ export async function loadBookings(
   const { data, error } = await client
     .from('bookings' as never)
     .select(
-      `id, code, status, starts_at, price, payment_method, payment_status,
-       location:provider_locations(name_en, name_bn)`
+      `id, code, type, status, starts_at, price, payment_method, payment_status,
+       location:provider_locations(name_en, name_bn, cancel_cutoff_hours),
+       provider_service:provider_services(service:services(name_en, name_bn)),
+       pet:pets(name)`
     )
     .eq('owner_id', userId)
     .in('status', ['pending', 'confirmed', 'in_progress'])
@@ -91,12 +96,14 @@ export async function loadVaccines(
 
 export const isOverdue = (vaccine: VaccineItem) => vaccine.due_date < toDhakaDate(Date.now());
 
-/** Cash is paid at the visit, so only bookings meant to be paid online are waiting for money. */
-const isWaitingForPayment = (booking: BookingItem) =>
+export const canBePaid = (booking: BookingItem) =>
   ['pending', 'confirmed'].includes(booking.status) &&
   booking.payment_status !== 'paid' &&
-  Number(booking.price) > 0 &&
-  booking.payment_method !== 'cash';
+  Number(booking.price) > 0;
+
+/** Cash is paid at the visit, so only bookings meant to be paid online are waiting for money. */
+const isWaitingForPayment = (booking: BookingItem) =>
+  canBePaid(booking) && booking.payment_method !== 'cash';
 
 /** What cannot wait: today's visits, late vaccines and unfinished payments. */
 export function findAttention(bookings: BookingItem[], vaccines: VaccineItem[]) {

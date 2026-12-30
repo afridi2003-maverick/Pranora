@@ -24,12 +24,20 @@ describe('App download on the landing page', () => {
   });
   after(() => browser?.close());
 
-  async function openHome(config: object, width: number, path = '/en') {
+  async function openHome(config: object, width: number, phone?: string) {
     const page = await openPage(browser, '/en/terms', {}, width);
+    // The built-in APK has a last day
+    await page.clock.setFixedTime(new Date('2027-01-01T00:00:00Z'));
+    if (phone) {
+      await page.addInitScript(
+        (agent) => Object.defineProperty(navigator, 'userAgent', { get: () => agent }),
+        phone
+      );
+    }
     await page.route(`${SUPABASE_URL}/rest/v1/app_release_config*`, (route) =>
       route.fulfill({ headers: { 'access-control-allow-origin': '*' }, json: config })
     );
-    await page.goto(path);
+    await page.goto('/en');
     return page;
   }
 
@@ -54,6 +62,28 @@ describe('App download on the landing page', () => {
       }
       await page.context().close();
     }
+  });
+
+  test('before any link is saved, Android gets the built-in APK and no website button', async () => {
+    const page = await openHome({ ...release, status: 'in_progress', apk_url: null }, 360, 'Linux; Android 14');
+    const card = page.locator('section[aria-labelledby="get-app-title"]');
+    const link = card.getByRole('link', { name: 'Download the APK' });
+    await link.waitFor();
+    assert.match((await link.getAttribute('href')) ?? '', /^https:\/\/expo\.dev\/artifacts\/eas\/.+\.apk$/);
+    assert.equal(await card.getByRole('button', { name: /Install on this/ }).count(), 0);
+    if (process.env.SHOTS) {
+      await card.scrollIntoViewIfNeeded();
+      await page.screenshot({ path: `${process.env.SHOTS}/get-app-android.png` });
+    }
+    await page.context().close();
+  });
+
+  test('an iPhone gets the website button instead of the APK', async () => {
+    const page = await openHome({ ...release, apk_url: null }, 360, 'iPhone');
+    const card = page.locator('section[aria-labelledby="get-app-title"]');
+    await card.getByRole('button', { name: 'Install on this phone' }).waitFor();
+    assert.equal(await card.getByRole('link', { name: 'Download the APK' }).count(), 0);
+    await page.context().close();
   });
 
   test('an unpublished APK is not offered', async () => {

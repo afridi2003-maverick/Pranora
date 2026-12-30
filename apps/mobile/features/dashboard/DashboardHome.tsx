@@ -4,12 +4,13 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useRouter } from 'expo-router';
 import { pickDashboard, type DashboardKey } from '@pranora/api';
 import { useLocale } from '@pranora/i18n';
+import { PickField } from '../../components/PickField';
 import { useDashboardAccess } from '../../hooks/useDashboardAccess';
 import { useSession } from '../../hooks/useSession';
-import RescuerAssignmentsScreen from '../../app/rescue/assignments';
 import { OfflineAiLink } from '../ai/OfflineAiLink';
-import { Btn, Card, Choices, Loading, Page, Txt } from '../payments/kit';
-import { ProviderDashboardScreen } from '../provider';
+import { Btn, Card, Loading, Page, Txt } from '../payments/kit';
+import { DoctorVisitsScreen, ProviderDashboardScreen } from '../provider';
+import { RescuerHome } from '../rescue';
 import { ShelterDashboardScreen } from '../shelter';
 import { AdminHome } from './AdminHome';
 import { OwnerHome } from './OwnerHome';
@@ -19,11 +20,11 @@ import { SuperAdminHome } from './SuperAdminHome';
 const SCREENS: Record<DashboardKey, React.ComponentType> = {
   superadmin: SuperAdminHome,
   admin: AdminHome,
-  doctor: ProviderDashboardScreen,
+  doctor: DoctorVisitsScreen,
   provider: ProviderDashboardScreen,
   vendor: ShopHome,
   shelter: ShelterDashboardScreen,
-  rescuer: RescuerAssignmentsScreen,
+  rescuer: RescuerHome,
   consumer: OwnerHome,
 };
 
@@ -91,12 +92,13 @@ export function DashboardHome() {
       {(access.allowed.length > 1 || access.pending.length > 0) && (
         <View style={{ padding: 12, gap: 8 }}>
           {access.allowed.length > 1 && (
-            <Choices
+            <PickField
+              label={t('dash-core:switcher.label')}
+              value={open}
               options={access.allowed.map((key) => ({
                 id: key,
                 label: t(`dash-core:roles.${key}`),
               }))}
-              value={open}
               onChange={select}
             />
           )}

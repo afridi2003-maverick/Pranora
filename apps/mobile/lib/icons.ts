@@ -15,6 +15,7 @@ export { default as ChevronRight } from 'lucide-react-native/dist/esm/icons/chev
 export { default as CircleAlert } from 'lucide-react-native/dist/esm/icons/circle-alert.mjs';
 export { default as CircleUserRound } from 'lucide-react-native/dist/esm/icons/circle-user-round.mjs';
 export { default as ClipboardList } from 'lucide-react-native/dist/esm/icons/clipboard-list.mjs';
+export { default as CircleCheck } from 'lucide-react-native/dist/esm/icons/circle-check.mjs';
 export { default as Clock } from 'lucide-react-native/dist/esm/icons/clock.mjs';
 export { default as Download } from 'lucide-react-native/dist/esm/icons/download.mjs';
 export { default as Eye } from 'lucide-react-native/dist/esm/icons/eye.mjs';
@@ -61,6 +62,7 @@ export { default as Stethoscope } from 'lucide-react-native/dist/esm/icons/steth
 export { default as Sun } from 'lucide-react-native/dist/esm/icons/sun.mjs';
 export { default as SwitchCamera } from 'lucide-react-native/dist/esm/icons/switch-camera.mjs';
 export { default as Syringe } from 'lucide-react-native/dist/esm/icons/syringe.mjs';
+export { default as TrendingUp } from 'lucide-react-native/dist/esm/icons/trending-up.mjs';
 export { default as TriangleAlert } from 'lucide-react-native/dist/esm/icons/triangle-alert.mjs';
 export { default as User } from 'lucide-react-native/dist/esm/icons/user.mjs';
 export { default as UserPlus } from 'lucide-react-native/dist/esm/icons/user-plus.mjs';

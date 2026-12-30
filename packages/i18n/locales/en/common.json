@@ -178,6 +178,7 @@
     "googlePlay": "Get it on Google Play",
     "appStore": "Download on the App Store",
     "apk": "Download the APK",
+    "apkText": "Download the Android app here for free. It is about 107 MB, so Wi-Fi is best.",
     "apkHelp": "For Android phones only. If your phone asks, allow your browser to install apps.",
     "manage": "Manage app downloads",
     "ios1": "Open this page in Safari and tap the Share button.",

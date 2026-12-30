@@ -9,9 +9,12 @@ import {
   type TypedSupabaseClient,
 } from '@pranora/api';
 import { pickLocale, useLocale } from '@pranora/i18n';
+import { BusinessPicker } from '../../components/BusinessPicker';
+import { EmptyCard, RecordCard } from '../../components/dashboard';
 import { LoadGate } from '../../components/LoadGate';
 import { useLiveData } from '../../hooks/useLiveData';
 import { useSession } from '../../hooks/useSession';
+import { readBusinessChoice } from '../../lib/businessChoice';
 import { AuthField } from '../auth/AuthForm';
 import { Btn, Card, Dialog, Notice, Page, Txt } from '../payments/kit';
 import { NoClinicNotice } from './NoClinicNotice';
@@ -23,11 +26,19 @@ interface Team {
 
 /** The owner chooses which doctors work at their clinic. */
 export function ClinicDoctorsScreen() {
+  return (
+    <BusinessPicker kind="clinic">
+      <ClinicDoctors />
+    </BusinessPicker>
+  );
+}
+
+function ClinicDoctors() {
   const { t, locale } = useLocale();
   const { supabase } = useSession();
   const [team, state] = useLiveData<Team | null>(
     async (client) => {
-      const clinic = await getMyClinic(client);
+      const clinic = await getMyClinic(client, await readBusinessChoice('clinic'));
       if (!clinic) return null;
       const locationId = clinic.location.id;
       return { locationId, doctors: await listClinicDoctors(client, locationId) };
@@ -43,6 +54,9 @@ export function ClinicDoctorsScreen() {
   const text = (key: string, params?: Record<string, string>) => t(`dash-work:doctor.team.${key}`, params);
   const nameOf = (doctor: ClinicDoctor) =>
     pickLocale({ name_bn: doctor.nameBn, name_en: doctor.nameEn }, 'name', locale);
+
+  const aboutOf = (doctor: ClinicDoctor) =>
+    [doctor.bvcRegNo ?? text('noNumber'), doctor.specialization].filter(Boolean).join(' · ');
 
   const find = async () => {
     if (!supabase || !team) return;
@@ -78,9 +92,7 @@ export function ClinicDoctorsScreen() {
       <Txt size={16} bold>
         {nameOf(doctor)}
       </Txt>
-      <Txt tone="textSecondary">
-        {[doctor.bvcRegNo ?? text('noNumber'), doctor.specialization].filter(Boolean).join(' · ')}
-      </Txt>
+      <Txt tone="textSecondary">{aboutOf(doctor)}</Txt>
     </>
   );
 
@@ -93,15 +105,23 @@ export function ClinicDoctorsScreen() {
         ) : (
           <>
             {team.doctors.length === 0 && (
-              <Card>
-                <Txt>{text('empty')}</Txt>
-              </Card>
+              <EmptyCard title={text('empty')} />
             )}
             {team.doctors.map((doctor) => (
-              <Card key={doctor.id}>
-                {details(doctor)}
-                <Btn kind="secondary" label={text('remove')} disabled={busy} onPress={() => setLeaving(doctor)} />
-              </Card>
+              <RecordCard
+                key={doctor.id}
+                title={nameOf(doctor)}
+                actions={
+                  <Btn
+                    kind="secondary"
+                    label={text('remove')}
+                    disabled={busy}
+                    onPress={() => setLeaving(doctor)}
+                  />
+                }
+              >
+                <Txt tone="textSecondary">{aboutOf(doctor)}</Txt>
+              </RecordCard>
             ))}
             <Card>
               <Txt size={16} bold>

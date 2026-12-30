@@ -70,6 +70,7 @@ export const SCREEN_TITLES: Record<string, { bn: string; en: string }> = {
   'provider/visits': { bn: 'আমার রোগী ও ভিজিট', en: 'My Visits' },
   'provider/schedule': { bn: 'সময়সূচি', en: 'Schedule' },
   'reminders': { bn: 'রিমাইন্ডার', en: 'Reminders' },
+  'rescue/availability': { bn: 'কখন ও কোথায় সাহায্য করবেন', en: 'Availability' },
   'rescue/assignments': { bn: 'উদ্ধারের দায়িত্ব', en: 'Rescue Assignments' },
   'rescue/cases/[id]': { bn: 'উদ্ধার কেস', en: 'Rescue Case' },
   'rescue/lost-found': { bn: 'হারানো ও প্রাপ্তি', en: 'Lost & Found' },

@@ -19,9 +19,12 @@ import {
   wrongOpeningDay,
   type OpeningPeriod,
 } from '@pranora/validation';
+import { BusinessPicker } from '../../components/BusinessPicker';
+import { EmptyCard } from '../../components/dashboard';
 import { LoadGate } from '../../components/LoadGate';
 import { SwitchRow } from '../../components/SwitchRow';
 import { useLiveData, type LiveState } from '../../hooks/useLiveData';
+import { readBusinessChoice } from '../../lib/businessChoice';
 import { AuthField } from '../auth/AuthForm';
 import { Btn, Card, Choices, Notice, Page, Txt } from '../payments/kit';
 import { NoClinicNotice } from './NoClinicNotice';
@@ -47,10 +50,18 @@ const toNumber = (text: string) => (text.trim() ? Number(toAsciiDigits(text.trim
 
 /** The owner's own clinic page: contact, opening hours, services and prices. */
 export function ClinicSetupScreen() {
+  return (
+    <BusinessPicker kind="clinic">
+      <ClinicSetup />
+    </BusinessPicker>
+  );
+}
+
+function ClinicSetup() {
   const { t } = useLocale();
   const [data, state] = useLiveData<Setup | null>(
     async (client) => {
-      const clinic = await getMyClinic(client);
+      const clinic = await getMyClinic(client, await readBusinessChoice('clinic'));
       if (!clinic) return null;
       const { location, provider } = clinic;
       const [periods, services, catalogue] = await Promise.all([
@@ -244,7 +255,9 @@ function ServicesCard({ data, save }: CardProps) {
       <Txt size={16} bold>
         {t('dash-work:clinicSetup.services')}
       </Txt>
-      {data.services.length === 0 && <Txt>{t('dash-work:clinicSetup.noServices')}</Txt>}
+      {data.services.length === 0 && (
+        <EmptyCard title={t('dash-work:clinicSetup.noServices')} />
+      )}
       {data.services.map((service) => (
         <Card key={service.serviceId}>
           <Txt size={15} bold>

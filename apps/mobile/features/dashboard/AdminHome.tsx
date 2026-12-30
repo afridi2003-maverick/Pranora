@@ -1,76 +1,76 @@
 import React from 'react';
-import { formatNumber, useLocale } from '@pranora/i18n';
+import { useLocale } from '@pranora/i18n';
+import { StatGrid, type IconTone } from '../../components/dashboard';
 import { LoadGate } from '../../components/LoadGate';
-import { AppSection } from '../../components/ui';
+import { AppSection, type AppIconName } from '../../components/ui';
 import { useLiveData } from '../../hooks/useLiveData';
 import { webApi } from '../../lib/web-api';
 import { ADMIN } from '../layout/account-menu';
-import { Card, Page, Row } from '../payments/kit';
+import { Page } from '../payments/kit';
 import { AdminTiles } from './AdminTiles';
 
 type AdminStats = Partial<Record<string, number | null>>;
 
-/** Work waiting for an admin, and the page where it is done. */
-const QUEUES: Record<string, string> = {
-  '/admin/rescue-queue': 'urgentRescues',
-  '/admin/verifications': 'pendingVerifications',
-  '/admin/moderation': 'openReports',
-  '/admin/refunds': 'refundRequests',
-  '/admin/payouts': 'pendingPayouts',
-};
-const WORK = ADMIN.filter(({ route }) => QUEUES[route]);
-const OTHER = ADMIN.filter(({ route }) => !QUEUES[route]);
+/** Work waiting for an admin. Each count matches the list its card opens. */
+const QUEUES: { key: string; icon: AppIconName; page: string; tone: IconTone }[] = [
+  { key: 'urgentRescues', icon: 'emergency', page: 'rescue-queue', tone: 'danger' },
+  { key: 'pendingVerifications', icon: 'shield', page: 'verifications', tone: 'warning' },
+  { key: 'openReports', icon: 'flag', page: 'moderation', tone: 'warning' },
+  { key: 'refundRequests', icon: 'undo', page: 'refunds', tone: 'warning' },
+  { key: 'pendingPayouts', icon: 'wallet', page: 'payouts', tone: 'warning' },
+];
 
-const TOTALS = [
-  'totalUsers',
-  'newUsersToday',
-  'newUsersWeek',
-  'activeUsers',
-  'totalPets',
-  'totalBookings',
-  'totalOrders',
-  'openRescues',
-  'adoptionListings',
-] as const;
+/** A total without a page has no list to open. */
+const TOTALS: { key: string; icon: AppIconName; page?: string }[] = [
+  { key: 'totalUsers', icon: 'users', page: 'users' },
+  { key: 'newUsersToday', icon: 'user-plus', page: 'users' },
+  { key: 'newUsersWeek', icon: 'user-plus', page: 'users' },
+  { key: 'activeUsers', icon: 'trending', page: 'users' },
+  { key: 'totalPets', icon: 'paw' },
+  { key: 'totalBookings', icon: 'calendar-check' },
+  { key: 'totalOrders', icon: 'package', page: 'orders' },
+  { key: 'openRescues', icon: 'rescue', page: 'content?tab=rescue' },
+  { key: 'adoptionListings', icon: 'heart', page: 'content?tab=adoption' },
+];
 
-/** The admin's Home: the waiting work with its counts, the other pages, then the totals. */
+/** The admin's Home: the waiting work, the totals, then every admin page. */
 export function AdminHome() {
-  const { t, locale } = useLocale();
+  const { t } = useLocale();
   const [stats, state] = useLiveData<AdminStats>((client) => webApi(client, '/api/admin/stats'), {
     empty: {},
     sample: {},
   });
-  const badges = Object.fromEntries(
-    Object.entries(QUEUES).map(([route, key]) => {
-      const count = stats[key];
-      return [route, count ? formatNumber(count, locale) : undefined];
-    })
-  );
 
   return (
     <Page title={t('dash-admin:title')} subtitle={t('dash-admin:subtitle')}>
-      <AppSection title={t('dash-admin:queues.title')}>
-        <AdminTiles pages={WORK} tone="amber" badges={badges} />
-      </AppSection>
+      <LoadGate state={state}>
+        <AppSection title={t('dash-admin:queues.title')}>
+          <StatGrid
+            stats={QUEUES.map(({ key, icon, page, tone }) => ({
+              key,
+              icon,
+              label: t(`dash-admin:queues.${key}`),
+              value: stats[key] ?? null,
+              route: `/admin/${page}`,
+              tone: stats[key] ? tone : 'default',
+            }))}
+          />
+        </AppSection>
+        <AppSection title={t('dash-admin:totals.title')}>
+          <StatGrid
+            stats={TOTALS.map(({ key, icon, page }) => ({
+              key,
+              icon,
+              label: t(`dash-admin:totals.${key}`),
+              value: stats[key] ?? null,
+              route: page && `/admin/${page}`,
+            }))}
+          />
+        </AppSection>
+      </LoadGate>
+      {/* Outside the numbers, so the pages open also when those fail */}
       <AppSection title={t('dash-core:menu.manage')}>
-        <AdminTiles pages={OTHER} />
-      </AppSection>
-      <AppSection title={t('dash-admin:totals.title')}>
-        <LoadGate state={state}>
-          <Card>
-            {TOTALS.map((key) => {
-              const count = stats[key];
-              return (
-                <Row
-                  key={key}
-                  label={t(`dash-admin:totals.${key}`)}
-                  // A number that could not be counted must not look like zero
-                  value={count == null ? '—' : formatNumber(count, locale)}
-                />
-              );
-            })}
-          </Card>
-        </LoadGate>
+        <AdminTiles pages={ADMIN} />
       </AppSection>
     </Page>
   );
