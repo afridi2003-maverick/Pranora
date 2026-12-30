@@ -31,7 +31,7 @@ describe('Who may use the AI assistant', () => {
     assert.equal(await isAccountActive(answering(null, { message: 'down' }), 'u1'), false);
   });
 
-  test('a pet shop owner gets no answers, and neither does anyone whose roles cannot be read', async () => {
+  test('doctors and pet shop owners get no answers, and neither does anyone whose roles cannot be read', async () => {
     const ask = (roles: string[], types: string[], error: { message: string } | null = null) => {
       const rows: Record<string, unknown[]> = {
         user_roles: roles.map((role) => ({ role, status: 'verified' })),
@@ -41,7 +41,9 @@ describe('Who may use the AI assistant', () => {
       return isAssistantForPerson({ from } as unknown as Parameters<typeof isAssistantForPerson>[0], 'u1');
     };
     assert.equal(await ask([], []), true);
-    assert.equal(await ask(['provider'], ['vet_clinic']), true);
+    assert.equal(await ask(['provider'], ['groomer']), true);
+    assert.equal(await ask(['vet'], []), false);
+    assert.equal(await ask(['provider'], ['vet_clinic']), false);
     assert.equal(await ask(['provider'], ['pet_shop']), false);
     assert.equal(await ask([], [], { message: 'down' }), false);
   });

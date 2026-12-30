@@ -31,7 +31,7 @@ export async function isAccountActive(supabaseAdmin: SupabaseClient, userId: str
   return data?.account_status === 'active' && !data.is_blocked;
 }
 
-/** False for pet shop owners. When the roles cannot be read the answer is no, like above. */
+/** False for doctors and pet shop owners. When the roles cannot be read the answer is no, like above. */
 export async function isAssistantForPerson(supabaseAdmin: SupabaseClient, userId: string): Promise<boolean> {
   const [roles, businesses] = await Promise.all([
     supabaseAdmin.from('user_roles').select('role, status').eq('user_id', userId),
