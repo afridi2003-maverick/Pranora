@@ -2,6 +2,7 @@
  * Sample data for the admin and super admin demos. It lives in this browser tab only: a demo has no
  * access token, so nothing here can reach the server or the database.
  */
+import type { Sale } from '../features/admin-accounts';
 import {
   MOCK_ARTICLES,
   MOCK_SHOP_PRODUCTS,
@@ -277,8 +278,8 @@ function createState(bn: boolean) {
     provider_id: 'demo-clinic-1',
     provider_name: tx('ডেমো পেট ক্লিনিক', 'Demo Pet Clinic'),
     amount,
-    commission_deducted: amount * 0.1,
-    net_amount: amount * 0.9,
+    commission_deducted: 0,
+    net_amount: amount,
     currency: 'BDT',
     status,
     payout_method: 'bkash',
@@ -463,6 +464,86 @@ function overview(state: DemoState) {
   };
 }
 
+/** Finished work of the two sample businesses. Their totals are added up from these lines. */
+function demoSales(accountId: string): Sale[] {
+  const isShop = accountId === 'demo-shop-1';
+  const amounts = isShop ? [12000, 9000, 10000] : [800, 1200, 1000, 600, 900];
+  const products = [
+    ['ক্যাট ফুড', 'Cat food'],
+    ['ডগ ফুড', 'Dog food'],
+    ['ক্যাট লিটার', 'Cat litter'],
+  ];
+  return amounts.map((amount, n) => {
+    // The last two visits of the clinic were paid in cash; a shop's cash orders are not listed
+    const online = n < 3 ? amount : 0;
+    const kind = isShop ? 'order' : n === 2 ? 'consultation' : 'booking';
+    const [name_bn, name_en] = products[n % products.length]!;
+    return {
+      id: `${accountId}-sale-${n + 1}`,
+      kind,
+      code: kind === 'consultation' ? null : `DEMO-${isShop ? 'ORD' : 'BK'}-${n + 1}`,
+      customer: 'Demo customer',
+      happened_at: ago(24 * (n + 1)),
+      service_bn: kind === 'booking' ? 'চেম্বারে দেখানো' : null,
+      service_en: kind === 'booking' ? 'Clinic visit' : null,
+      items: isShop
+        ? [{ name_bn: name_bn!, name_en: name_en!, quantity: 2, unit_price: (amount - 60) / 2 }]
+        : [],
+      delivery_fee: isShop ? 60 : null,
+      order_total: isShop ? amount : null,
+      amount,
+      online,
+      cash: amount - online,
+      fee: amount * 0.05,
+    };
+  });
+}
+
+function accounts(params: URLSearchParams) {
+  const kind = params.get('kind');
+  const rows = [
+    {
+      id: 'demo-shop-1',
+      name_bn: 'ডেমো পেট শপ',
+      name_en: 'Demo Pet Shop',
+      type: 'pet_shop',
+      paid_out: 15000,
+    },
+    {
+      id: 'demo-clinic-1',
+      name_bn: 'ডেমো পেট ক্লিনিক',
+      name_en: 'Demo Pet Clinic',
+      type: 'vet_clinic',
+      paid_out: 1000,
+    },
+  ]
+    .filter(({ type }) => kind === 'all' || (type === 'pet_shop') === (kind === 'shop'))
+    .map((row) => {
+      const add = (key: 'amount' | 'online' | 'cash' | 'fee') =>
+        demoSales(row.id).reduce((total, sale) => total + sale[key], 0);
+      const online = add('online');
+      const fee = add('fee');
+      return {
+        ...row,
+        sold: add('amount'),
+        online,
+        cash: add('cash'),
+        fee,
+        balance: online - fee - row.paid_out,
+      };
+    });
+  const sum = (key: 'sold' | 'fee' | 'balance') =>
+    rows.reduce((total, row) => total + row[key], 0);
+  return {
+    total: rows.length,
+    sold: sum('sold'),
+    fee: sum('fee'),
+    balance: sum('balance'),
+    receivable: 0,
+    accounts: rows,
+  };
+}
+
 /** What the admin pages send. Each address uses only some of it. */
 interface DemoBody extends Partial<DemoUser> {
   orderId?: string;
@@ -587,6 +668,12 @@ function answer(url: URL, method: string, body: DemoBody): unknown {
   if (area === 'admin' && page === 'announcements') return { recipients: state.users.length };
 
   if (area === 'superadmin' && page === 'overview') return overview(state);
+
+  if (area === 'superadmin' && page === 'accounts') {
+    if (!id) return accounts(params);
+    const sales = demoSales(id);
+    return { sales: pageOf(sales, params), total: sales.length };
+  }
 
   if (area === 'superadmin' && page === 'admins') {
     if (method !== 'GET') changeAdmin(state, body);

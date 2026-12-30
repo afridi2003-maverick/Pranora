@@ -60,11 +60,46 @@
     "title": "Super admin dashboard",
     "subtitle": "The whole platform, its admins and its settings.",
     "nav": {
+      "accounts": "Shop and clinic accounts",
       "admins": "Admins",
       "settings": "Platform settings",
       "app-release": "App release",
       "audit": "Audit log",
       "work": "Work waiting"
+    },
+    "accounts": {
+      "title": "Shop and clinic accounts",
+      "subtitle": "Shops' online sales and clinics' fees, the platform's commission, and what is still owed.",
+      "kind": "Whose accounts",
+      "kinds": {
+        "all": "All",
+        "shop": "Shops",
+        "clinic": "Clinics"
+      },
+      "sold": "Total fees",
+      "cash": "Received in cash",
+      "online": "Received online",
+      "fee": "Platform commission",
+      "paid_out": "Paid out",
+      "balance": "Still owed",
+      "note": "Only finished work is counted. A shop's commission is on its online sales, and its cash sales are not shown here. A clinic's commission is on its whole fee, cash included.",
+      "empty": "No accounts yet",
+      "emptyText": "A shop or clinic appears here once it is verified.",
+      "sum": "{{online}} came online. After {{fee}} commission and {{paid}} paid out, {{balance}} is still owed.",
+      "noSales": "No order or appointment is finished yet.",
+      "guest": "Guest customer",
+      "delivery": "Delivery",
+      "saleKinds": {
+        "order": "Order",
+        "booking": "Appointment",
+        "consultation": "Online consultation"
+      },
+      "unnamed": "No name given",
+      "income": "Shop online sales and clinic fees",
+      "receivable": "Owed to us",
+      "details": "Details",
+      "sumOwing": "{{online}} came online. The {{fee}} commission and {{paid}} paid out are more than that, so {{balance}} is owed to us.",
+      "partOnline": "An order of {{total}}, of which {{online}} came online."
     },
     "overview": {
       "money": "Money",
