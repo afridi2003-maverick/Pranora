@@ -130,6 +130,7 @@
     "maintenanceTitle": "We will be back soon",
     "featureTitle": "Not available right now",
     "featureText": "This part of Pranora is switched off at the moment. Please check back later.",
+    "notForShops": "Shop accounts do not have the AI assistant.",
     "home": "Go to the home page",
     "emergency": "Emergency help"
   },

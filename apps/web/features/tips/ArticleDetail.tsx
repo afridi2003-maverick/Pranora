@@ -6,6 +6,7 @@ import { useParams } from 'next/navigation';
 import { formatNumber, useLocale } from '@pranora/i18n';
 import { Link2, Clock, Stethoscope, Hospital, MapIcon, Bot, BookOpen } from '@pranora/ui';
 import type { Article } from '@pranora/api';
+import { useCanUseAssistant } from '../../hooks/useDashboardAccess';
 
 export interface ArticleDetailProps {
   article: Article;
@@ -17,6 +18,7 @@ export function ArticleDetail({
   relatedArticles = [],
 }: ArticleDetailProps) {
   const { t, isBangla } = useLocale();
+  const hasAssistant = useCanUseAssistant();
   const params = useParams();
   const localeParam = (params?.locale as string) ?? 'bn';
 
@@ -185,12 +187,14 @@ export function ArticleDetail({
           >
             <MapIcon className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {t('tips:consultVetBtn')}
           </Link>
-          <Link
-            href={`/${localeParam}/assistant`}
-            className="px-4 py-2.5 rounded-xl bg-app-card border border-stroke-medium text-accent font-bold text-xs sm:text-sm hover:bg-app-tinted transition"
-          >
-            <Bot className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {isBangla ? 'এআই সহকারী' : 'AI Assistant'}
-          </Link>
+          {hasAssistant && (
+            <Link
+              href={`/${localeParam}/assistant`}
+              className="px-4 py-2.5 rounded-xl bg-app-card border border-stroke-medium text-accent font-bold text-xs sm:text-sm hover:bg-app-tinted transition"
+            >
+              <Bot className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {isBangla ? 'এআই সহকারী' : 'AI Assistant'}
+            </Link>
+          )}
         </div>
       </div>
 

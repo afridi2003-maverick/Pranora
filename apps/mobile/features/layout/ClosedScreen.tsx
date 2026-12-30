@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLocale } from '@pranora/i18n';
 import { AppButton, AppStateView } from '../../components/ui';
 import { useAppStatus } from '../../hooks/useAppStatus';
+import { useCanUseAssistant } from '../../hooks/useDashboardAccess';
 import { useOpenEmergency } from '../../hooks/useOpenRoute';
 import { useSession } from '../../hooks/useSession';
 import { isAlwaysOpen } from '../../lib/appSettings';
@@ -20,6 +21,8 @@ export function ClosedScreen() {
   const { isAuthenticated, isLoading, roles, rolesStatus } = useSession();
   const { settings, isOpen } = useAppStatus();
   const openEmergency = useOpenEmergency();
+  const canUseAssistant = useCanUseAssistant();
+  const isAi = pathname === '/assistant' || pathname === '/offline-ai';
 
   const isAdmin = roles.some(
     (r) => r.status === 'verified' && ['admin', 'superadmin'].includes(r.role)
@@ -47,7 +50,8 @@ export function ClosedScreen() {
         icon={enabled ? 'settings' : 'lock'}
         title={t(enabled ? 'common:closed.maintenanceTitle' : 'common:closed.featureTitle')}
         description={
-          (enabled && (isBangla ? message_bn : message_en)) || t('common:closed.featureText')
+          (enabled && (isBangla ? message_bn : message_en)) ||
+          t(isAi && !canUseAssistant ? 'common:closed.notForShops' : 'common:closed.featureText')
         }
         actionTitle={enabled ? undefined : t('common:closed.home')}
         onAction={() => router.navigate('/')}

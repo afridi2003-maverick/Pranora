@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, mock, test } from 'node:test';
-import { isAccountActive, isAssistantSwitchedOn } from '../assistantAccess.ts';
+import { isAccountActive, isAssistantForPerson, isAssistantSwitchedOn } from '../assistantAccess.ts';
 
 /** A database that gives one answer to every question. */
 function answering(data: unknown, error: { message: string } | null = null) {
@@ -29,5 +29,20 @@ describe('Who may use the AI assistant', () => {
     assert.equal(await isActive({ account_status: 'blocked', is_blocked: false }), false);
     assert.equal(await isActive(null), false);
     assert.equal(await isAccountActive(answering(null, { message: 'down' }), 'u1'), false);
+  });
+
+  test('a pet shop owner gets no answers, and neither does anyone whose roles cannot be read', async () => {
+    const ask = (roles: string[], types: string[], error: { message: string } | null = null) => {
+      const rows: Record<string, unknown[]> = {
+        user_roles: roles.map((role) => ({ role, status: 'verified' })),
+        providers: types.map((type) => ({ type })),
+      };
+      const from = (table: string) => ({ select: () => ({ eq: async () => ({ data: rows[table], error }) }) });
+      return isAssistantForPerson({ from } as unknown as Parameters<typeof isAssistantForPerson>[0], 'u1');
+    };
+    assert.equal(await ask([], []), true);
+    assert.equal(await ask(['provider'], ['vet_clinic']), true);
+    assert.equal(await ask(['provider'], ['pet_shop']), false);
+    assert.equal(await ask([], [], { message: 'down' }), false);
   });
 });

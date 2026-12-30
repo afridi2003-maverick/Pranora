@@ -147,11 +147,13 @@ export function AccountTab() {
               />
             }
           />
-          <AppMenuRow
-            title={SCREEN_TITLES['offline-ai']![locale]}
-            icon="download"
-            onPress={go('/offline-ai')}
-          />
+          {isOpen('/offline-ai') && (
+            <AppMenuRow
+              title={SCREEN_TITLES['offline-ai']![locale]}
+              icon="download"
+              onPress={go('/offline-ai')}
+            />
+          )}
         </AppMenuGroup>
       </AppSection>
 
