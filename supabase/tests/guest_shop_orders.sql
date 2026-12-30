@@ -83,6 +83,17 @@ select lives_ok($$ select public.cancel_shop_order((select id from guest_order),
 select is((select stock from public.products where id = 'af200000-0000-0000-0000-000000000002'), 25, 'which returns the stock');
 select throws_ok($$ update public.orders set status = 'confirmed' where status = 'placed' $$, 'The advance has not been paid yet', 'the shop cannot confirm before the advance');
 
+-- ---------- While online payment is off, the web server drops the advance ----------
+create temporary table cash_order as
+  select id from public.orders where phone = '+8801722222222' and owner_id is null;
+grant select on cash_order to service_role;
+select pg_temp.act_as('service_role');
+select lives_ok($$ update public.orders set advance_amount = 0 where id = (select id from cash_order) $$, 'the server drops the advance');
+select pg_temp.act_as('authenticated', 'af000000-0000-0000-0000-000000000002');
+select is((select count(*)::int from public.notifications where data ->> 'type' = 'order_to_approve'), 1, 'the shop is asked to approve it at once');
+select lives_ok($$ select public.approve_shop_order((select id from cash_order)) $$, 'and approves it');
+select is((select status::text from public.orders where id = (select id from cash_order)), 'confirmed', 'the order is confirmed');
+
 reset role;
 select throws_ok($$ update public.orders set payment_method = 'card' where owner_id is null $$, '23514', null, 'a guest order is always cash');
 
