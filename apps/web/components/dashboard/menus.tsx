@@ -103,7 +103,6 @@ const USERS: Item = ['admin/users', 'dash-admin:nav.users', Users];
 const PUBLISHING: Item[] = [
   ['admin/articles', 'dash-admin:nav.articles', ClipboardList],
   ['admin/announcements', 'dash-admin:nav.announcements', Megaphone],
-  ['admin/voice-trial', 'dash-admin:nav.voice-trial', Mic],
 ];
 
 const ADMIN: Group[] = [
@@ -118,11 +117,19 @@ const ADMIN: Group[] = [
       PAYOUTS,
     ],
   ],
-  ['manage', [USERS, ['admin/content', 'dash-admin:nav.content', FileText], ...PUBLISHING]],
+  [
+    'manage',
+    [
+      USERS,
+      ['admin/content', 'dash-admin:nav.content', FileText],
+      ...PUBLISHING,
+      ['admin/voice-trial', 'dash-admin:nav.voice-trial', Mic],
+    ],
+  ],
   ['history', [['admin/audit', 'dash-admin:nav.audit', History]]],
 ];
 
-/** Part of an admin's work as well. Orders, refunds, moderation and content are left to the admins. */
+/** Part of an admin's work as well. Orders, refunds, moderation, content and the voice trial are left to the admins. */
 const SUPER_ADMIN: Group[] = [
   [null, [['superadmin', 'dash-core:overview', LayoutDashboard, true]]],
   ['queues', REVIEW_QUEUES],

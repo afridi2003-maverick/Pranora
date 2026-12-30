@@ -93,7 +93,7 @@ describe('Accounts of the super admin', () => {
     const links = await menuLinks(page);
     assert.ok(links.includes('/en/superadmin/accounts'));
     assert.ok(links.includes('/en/admin/payouts'));
-    for (const page of ['', '/orders', '/refunds', '/moderation', '/content']) {
+    for (const page of ['', '/orders', '/refunds', '/moderation', '/content', '/voice-trial']) {
       assert.ok(!links.includes(`/en/admin${page}`), `/admin${page} left the menu`);
     }
     await page.getByRole('button', { name: 'Clinics' }).click();
@@ -108,7 +108,7 @@ describe('Accounts of the super admin', () => {
     const page = await openAs(browser, 'admin', '/en/admin');
     await page.locator('nav a[href="/en/admin/orders"]').first().waitFor({ state: 'attached' });
     const links = await menuLinks(page);
-    for (const page of ['', '/refunds', '/moderation', '/content', '/payouts']) {
+    for (const page of ['', '/refunds', '/moderation', '/content', '/payouts', '/voice-trial']) {
       assert.ok(links.includes(`/en/admin${page}`), `/admin${page} stays`);
     }
     assert.ok(!links.includes('/en/superadmin/accounts'));
