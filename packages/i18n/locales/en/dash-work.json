@@ -565,7 +565,7 @@
   },
   "payouts": {
     "title": "Earnings and payouts",
-    "text": "See your online earnings and withdraw them.",
+    "text": "See your online earnings and withdraw them. For clinics, the platform fee on cash visits is also taken from here.",
     "gross": "Total earned",
     "fee": "Platform fee ({{rate}}%)",
     "paidOut": "Already withdrawn",

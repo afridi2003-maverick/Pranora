@@ -385,12 +385,12 @@ function createState(bn: boolean) {
   const earnings: ProviderEarningsSummary = {
     providerId: PROVIDER_ID,
     grossEarnings: 45000,
-    platformCommission: 4500,
-    netEarnings: 40500,
+    platformCommission: 2250,
+    netEarnings: 42750,
     paidOut: 25000,
     pendingPayout: 5000,
-    availableBalance: 10500,
-    commissionRate: 0.1,
+    availableBalance: 12750,
+    commissionRate: 0.05,
     currency: 'BDT',
   };
   const payout = (
