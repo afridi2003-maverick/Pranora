@@ -12,10 +12,13 @@ import {
   type AvailabilityException,
   type ScheduleRule,
 } from '@pranora/api';
+import { BusinessPicker } from '../../components/BusinessPicker';
+import { EmptyCard } from '../../components/dashboard';
 import { LoadGate } from '../../components/LoadGate';
 import { useLiveData, type LiveState } from '../../hooks/useLiveData';
 import { useSession } from '../../hooks/useSession';
 import { toDhakaDate } from '../../lib/booking';
+import { readBusinessChoice } from '../../lib/businessChoice';
 import { AuthField } from '../auth/AuthForm';
 import { Btn, Card, Choices, Notice, Page, Txt } from '../payments/kit';
 import { NoClinicNotice } from './NoClinicNotice';
@@ -56,12 +59,20 @@ const toWhole = (text: string) => (text.trim() ? Number(toAsciiDigits(text.trim(
 const shown = (value: number | null | undefined) => (value == null || Number.isNaN(value) ? '' : String(value));
 
 export function VetScheduleScreen() {
+  return (
+    <BusinessPicker kind="clinic">
+      <VetSchedule />
+    </BusinessPicker>
+  );
+}
+
+function VetSchedule() {
   const { t, locale } = useLocale();
   const { user } = useSession();
   const [tab, setTab] = useState<'weekly' | 'holidays'>('weekly');
   const [{ locationId, vetId, rules: savedRules, exceptions }, state] = useLiveData<ScheduleData>(
     async (client) => {
-      const clinic = await getMyClinic(client);
+      const clinic = await getMyClinic(client, await readBusinessChoice('clinic'));
       const employed = clinic ? null : await getDoctorWorkplace(client, user!.id);
       const place = clinic?.location.id ?? employed?.locationId;
       if (!place) return NO_SCHEDULE;
@@ -262,7 +273,7 @@ export function VetScheduleScreen() {
                     onPress={() => void addHoliday()}
                   />
                 </Card>
-                {exceptions.length === 0 && <Txt tone="textSecondary">{text('noHolidays')}</Txt>}
+                {exceptions.length === 0 && <EmptyCard title={text('noHolidays')} />}
                 {exceptions.map((day) => (
                   <Card key={day.id ?? day.date}>
                     <Txt bold>{formatDate(day.date, locale)}</Txt>

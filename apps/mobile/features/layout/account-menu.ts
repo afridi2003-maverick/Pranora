@@ -52,20 +52,21 @@ const OWNER: MenuGroup[] = [
 
 const doctorLink = (name: string) => `dash-work:doctor.links.${name}`;
 
-const CLINIC: MenuItem[] = [
+export const CLINIC: MenuItem[] = [
   { route: '/provider/dashboard', icon: 'clinic', label: doctorLink('clinic') },
   { route: '/provider/bookings', icon: 'clipboard', label: doctorLink('bookings') },
+  { route: '/provider/online', icon: 'video', label: doctorLink('online') },
   { route: '/provider/schedule', icon: 'calendar', label: doctorLink('schedule') },
   { route: '/provider/prescription', icon: 'file', label: doctorLink('prescription') },
   { route: '/provider/clinic', icon: 'pencil', label: doctorLink('clinicSetup') },
   { route: '/provider/doctors', icon: 'users', label: doctorLink('doctors') },
 ];
-const PROFILE: MenuItem = {
+export const PROFILE: MenuItem = {
   route: '/provider/profile',
   icon: 'user',
   label: doctorLink('profile'),
 };
-const PAYOUTS: MenuItem = {
+export const PAYOUTS: MenuItem = {
   route: '/provider/payouts',
   icon: 'wallet',
   label: doctorLink('payouts'),
@@ -144,8 +145,7 @@ export function accountMenu({
         icon: 'package',
         label: 'dash-work:vendor.links.products',
       },
-      // Already listed for a person who also has a clinic
-      ...(has('doctor', 'provider') ? [] : [PAYOUTS]),
+      { ...PAYOUTS, route: '/provider/payouts?kind=shop' },
       { route: '/shop', icon: 'shop', label: 'dash-work:vendor.links.shop' },
     ]);
   }
@@ -159,6 +159,12 @@ export function accountMenu({
   if (has('rescuer')) {
     add('rescuer', [
       { route: '/rescue/assignments', icon: 'rescue', label: 'dash-work:rescuer.links.cases' },
+      {
+        route: '/rescue/availability',
+        icon: 'clock',
+        label: 'dash-work:rescuer.links.availability',
+      },
+      { route: '/rescue/report', icon: 'plus', label: 'dash-work:rescuer.links.report' },
     ]);
   }
 

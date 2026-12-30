@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useLocalSearchParams } from 'expo-router';
 import { View } from '../../features/theme/primitives';
 import {
   getMyBusiness,
@@ -10,19 +11,22 @@ import {
 } from '@pranora/api';
 import { formatCurrency, formatDate, formatNumber, toAsciiDigits, useLocale } from '@pranora/i18n';
 import { requestPayoutSchema } from '@pranora/validation';
+import { BusinessPicker } from '../../components/BusinessPicker';
+import { EmptyCard, RecordCard, StatGrid } from '../../components/dashboard';
 import { LoadGate } from '../../components/LoadGate';
+import { Pager } from '../../components/Pager';
+import { AppSection } from '../../components/ui';
 import { AuthField } from '../../features/auth/AuthForm';
-import { Btn, Card, Choices, Dialog, Notice, Page, Row, StatusTag, Txt } from '../../features/payments/kit';
+import { Btn, Choices, Dialog, Notice, Page, StatusTag, Txt } from '../../features/payments/kit';
 import { NoClinicNotice } from '../../features/provider';
 import { useLiveData } from '../../hooks/useLiveData';
+import { readBusinessChoice, type BusinessKind } from '../../lib/businessChoice';
 
 const MIN_AMOUNT = 500;
-const METHODS = [
-  { id: 'bkash', label: 'bKash' },
-  { id: 'nagad', label: 'Nagad' },
-  { id: 'bank_transfer', label: 'Bank' },
-] as const;
-type Method = (typeof METHODS)[number]['id'];
+const PAGE_SIZE = 20;
+const FILTERS = ['all', 'pending', 'processing', 'completed', 'rejected'] as const;
+const METHODS = ['bkash', 'nagad', 'bank_transfer'] as const;
+type Method = (typeof METHODS)[number];
 
 interface PayoutData {
   summary: ProviderEarningsSummary | null;
@@ -32,11 +36,23 @@ const NO_DATA: PayoutData = { summary: null, payouts: [] };
 
 const EMPTY = { amount: '', accountNumber: '', bankName: '', branchName: '', notes: '' };
 
+/** What a clinic or, with `?kind=shop`, a shop earned online, and its withdrawals. */
 export default function ProviderPayoutsScreen() {
-  const { t, isBangla, locale } = useLocale();
+  const kind = useLocalSearchParams().kind === 'shop' ? 'shop' : 'clinic';
+  return (
+    <BusinessPicker kind={kind}>
+      <Payouts kind={kind} />
+    </BusinessPicker>
+  );
+}
+
+function Payouts({ kind }: { kind: BusinessKind }) {
+  const { t, locale } = useLocale();
+  const text = (key: string, params?: Record<string, string>) =>
+    t(`dash-work:payouts.${key}`, params);
   const [{ summary, payouts }, state] = useLiveData<PayoutData>(
     async (client) => {
-      const business = await getMyBusiness(client, 'clinic');
+      const business = await getMyBusiness(client, kind, await readBusinessChoice(kind));
       if (!business) return NO_DATA;
       const [earnings, list] = await Promise.all([
         getProviderEarnings(client, business.id),
@@ -46,6 +62,9 @@ export default function ProviderPayoutsScreen() {
     },
     { empty: NO_DATA, sample: NO_DATA }
   );
+  const [filter, setFilter] = useState<(typeof FILTERS)[number]>('all');
+  const [page, setPage] = useState(0);
+  const matching = payouts.filter((payout) => filter === 'all' || payout.status === filter);
   const [open, setOpen] = useState(false);
   const [method, setMethod] = useState<Method>('bkash');
   const [form, setForm] = useState(EMPTY);
@@ -78,10 +97,14 @@ export default function ProviderPayoutsScreen() {
       notes: form.notes.trim() || undefined,
     });
     if (!request.success || request.data.amount > summary.availableBalance) {
-      const badAmount = request.success || request.error.issues.some((issue) => issue.path[0] === 'amount');
+      const badAmount =
+        request.success || request.error.issues.some((issue) => issue.path[0] === 'amount');
       setFormError(
         badAmount
-          ? t('dash-work:payouts.badAmount', { min: money(MIN_AMOUNT), max: money(summary.availableBalance) })
+          ? t('dash-work:payouts.badAmount', {
+              min: money(MIN_AMOUNT),
+              max: money(summary.availableBalance),
+            })
           : t('dash-work:payouts.needAccount')
       );
       return;
@@ -93,7 +116,9 @@ export default function ProviderPayoutsScreen() {
 
     setSubmitting(true);
     // The database checks the balance again
-    const { error } = await state.save(async (client) => void (await requestProviderPayout(client, request.data)));
+    const { error } = await state.save(
+      async (client) => void (await requestProviderPayout(client, request.data))
+    );
     setSubmitting(false);
     if (error) {
       setFormError(error);
@@ -105,87 +130,132 @@ export default function ProviderPayoutsScreen() {
   };
 
   return (
-    <Page
-      title={`💼 ${isBangla ? 'উপার্জন ও পে-আউট' : 'Earnings & Payouts'}`}
-      subtitle={
-        isBangla
-          ? 'সেবার আয় দেখুন এবং বিকাশ, নগদ বা ব্যাংক অ্যাকাউন্টে উইথড্র করুন।'
-          : 'Track service revenue and withdraw to bKash, Nagad, or your bank account.'
-      }
-    >
+    <Page title={text('title')} subtitle={text('text')}>
       <Notice text={notice} />
       <LoadGate state={state}>
-      {!summary && <NoClinicNotice />}
-      {summary && (
-        <Card>
-          <Row label={isBangla ? 'মোট আয়' : 'Gross Revenue'} value={money(summary.grossEarnings)} />
-          <Row label={t('dash-work:payouts.fee', { rate: formatNumber(Math.round(summary.commissionRate * 1000) / 10, locale) })} value={money(summary.platformCommission)} />
-          <Row label={isBangla ? 'উইথড্র সম্পন্ন' : 'Total Paid Out'} value={money(summary.paidOut)} />
-          <Row
-            strong
-            label={isBangla ? 'উত্তোলনযোগ্য ব্যালেন্স' : 'Available Balance'}
-            value={money(summary.availableBalance)}
-          />
-          <Btn
-            label={isBangla ? 'উইথড্র অনুরোধ করুন' : 'Request Payout'}
-            disabled={summary.availableBalance < MIN_AMOUNT}
-            onPress={() => {
-              setNotice(null);
-              setOpen(true);
-            }}
-          />
-        </Card>
-      )}
+        {!summary ? (
+          <NoClinicNotice />
+        ) : (
+          <>
+            <StatGrid
+              stats={[
+                {
+                  key: 'available',
+                  icon: 'wallet',
+                  wide: true,
+                  label: text('available'),
+                  value: money(summary.availableBalance),
+                },
+                { key: 'gross', label: text('gross'), value: money(summary.grossEarnings) },
+                { key: 'paidOut', label: text('paidOut'), value: money(summary.paidOut) },
+                {
+                  key: 'fee',
+                  wide: true,
+                  label: text('fee', {
+                    rate: formatNumber(Math.round(summary.commissionRate * 1000) / 10, locale),
+                  }),
+                  value: money(summary.platformCommission),
+                },
+              ]}
+            />
+            <Btn
+              label={text('request')}
+              disabled={summary.availableBalance < MIN_AMOUNT}
+              onPress={() => {
+                setNotice(null);
+                setOpen(true);
+              }}
+            />
+            {summary.availableBalance < MIN_AMOUNT && (
+              <Txt size={15} tone="textSecondary">
+                {text('minimum', { amount: money(MIN_AMOUNT) })}
+              </Txt>
+            )}
 
-      <Txt bold>{isBangla ? 'উইথড্র হিস্ট্রি' : 'Payout History'}</Txt>
-      {payouts.length === 0 && (
-        <Txt tone="textSecondary">{isBangla ? 'এখনো কোনো পে-আউট হিস্ট্রি নেই' : 'No payout history yet.'}</Txt>
-      )}
-      {payouts.map((payout) => (
-        <Card key={payout.id}>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-            <Txt size={16} bold>{money(payout.net_amount)}</Txt>
-            <StatusTag status={payout.status} label={t(`dash-work:payouts.status.${payout.status}`)} />
-          </View>
-          <Txt size={12} tone="textSecondary">
-            {[
-              t(`dash-work:payouts.methods.${payout.payout_method}`),
-              payout.account_details?.accountNumber,
-              formatDate(payout.created_at, locale),
-              payout.transaction_reference,
-            ]
-              .filter(Boolean)
-              .join(' • ')}
-          </Txt>
-        </Card>
-      ))}
+            <AppSection title={text('history')}>
+              <Choices
+                value={filter}
+                onChange={(value) => {
+                  setPage(0);
+                  setFilter(value);
+                }}
+                options={FILTERS.map((id) => ({
+                  id,
+                  label: text(id === 'all' ? 'all' : `status.${id}`),
+                }))}
+              />
+              {matching.length === 0 && <EmptyCard title={text('empty')} />}
+              {matching.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE).map((payout) => (
+                <RecordCard
+                  key={payout.id}
+                  title={`${money(payout.net_amount)} · ${text(`methods.${payout.payout_method}`)}`}
+                  chip={
+                    <StatusTag status={payout.status} label={text(`status.${payout.status}`)} />
+                  }
+                >
+                  <Txt tone="textSecondary">
+                    {[
+                      formatDate(payout.created_at, locale),
+                      payout.account_details?.accountNumber &&
+                        text('account', { number: payout.account_details.accountNumber }),
+                      payout.transaction_reference &&
+                        text('reference', { code: payout.transaction_reference }),
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </Txt>
+                </RecordCard>
+              ))}
+              <Pager
+                page={page}
+                hasMore={matching.length > (page + 1) * PAGE_SIZE}
+                onChange={setPage}
+              />
+            </AppSection>
+          </>
+        )}
       </LoadGate>
 
       {open && (
-        <Dialog title={isBangla ? 'নতুন উইথড্র অনুরোধ' : 'Request Withdrawal'} onClose={() => setOpen(false)}>
-          <AuthField label={isBangla ? 'টাকার পরিমাণ (BDT) *' : 'Amount (BDT) *'} keyboardType="numeric" {...field('amount')} />
-          <Choices options={METHODS} value={method} onChange={setMethod} />
+        <Dialog title={text('request')} onClose={() => setOpen(false)}>
+          <AuthField label={text('amount')} keyboardType="numeric" {...field('amount')} />
+          <Txt bold>{text('method')}</Txt>
+          <Choices
+            options={METHODS.map((id) => ({ id, label: text(`methods.${id}`) }))}
+            value={method}
+            onChange={setMethod}
+          />
           <AuthField
-            label={
-              method === 'bank_transfer'
-                ? isBangla ? 'ব্যাংক হিসাব নম্বর *' : 'Bank Account Number *'
-                : isBangla ? 'মোবাইল নম্বর *' : 'Wallet Phone Number *'
-            }
+            label={text(method === 'bank_transfer' ? 'bankAccount' : 'wallet')}
             keyboardType="number-pad"
             placeholder={method === 'bank_transfer' ? '1234567890' : '017XXXXXXXX'}
             {...field('accountNumber')}
           />
           {method === 'bank_transfer' && (
             <>
-              <AuthField label={isBangla ? 'ব্যাংকের নাম *' : 'Bank Name *'} {...field('bankName')} />
-              <AuthField label={isBangla ? 'শাখার নাম' : 'Branch Name'} {...field('branchName')} />
+              <AuthField label={text('bankName')} {...field('bankName')} />
+              <AuthField label={text('branch')} {...field('branchName')} />
             </>
           )}
-          <AuthField label={isBangla ? 'নোট (ঐচ্ছিক)' : 'Note (Optional)'} {...field('notes')} />
-          {formError && <Txt size={13} tone="dangerText">{formError}</Txt>}
+          <AuthField label={text('note')} {...field('notes')} />
+          {formError && (
+            <Txt size={13} tone="dangerText">
+              {formError}
+            </Txt>
+          )}
           <View style={{ flexDirection: 'row', gap: 8 }}>
-            <Btn flex kind="secondary" label={isBangla ? 'বাতিল' : 'Cancel'} onPress={() => setOpen(false)} />
-            <Btn flex disabled={submitting} label={isBangla ? 'নিশ্চিত করুন' : 'Confirm'} onPress={submit} />
+            <Btn
+              flex
+              kind="secondary"
+              label={t('dash-work:common.cancel')}
+              onPress={() => setOpen(false)}
+            />
+            <Btn
+              flex
+              disabled={submitting}
+              label={text(submitting ? 'sending' : 'send')}
+              onPress={submit}
+            />
           </View>
         </Dialog>
       )}

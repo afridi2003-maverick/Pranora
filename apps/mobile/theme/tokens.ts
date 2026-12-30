@@ -10,7 +10,7 @@ export const spacing = {
 export const radius = {
   sm: 8,
   md: 12,
-  card: 18,
+  card: 16,
   sheet: 24,
   pill: 999,
 } as const;
@@ -73,6 +73,10 @@ export interface ThemeColors {
   /** Behind the header, over the page. */
   glass: string;
   dangerText: string;
+  dangerLine: string;
+  /** Words on `warningSoft`. */
+  warningText: string;
+  warningLine: string;
   noticeText: string;
   noticeSoft: string;
 }
@@ -101,6 +105,9 @@ export const lightColors: ThemeColors = {
   overlay: 'rgba(16, 20, 15, 0.45)',
   glass: 'rgba(246, 247, 242, 0.96)',
   dangerText: '#B52F27',
+  dangerLine: 'rgba(163, 42, 34, 0.32)',
+  warningText: '#7A4E00',
+  warningLine: 'rgba(122, 78, 0, 0.32)',
   noticeText: '#78350F',
   noticeSoft: '#FFFBEB',
 };
@@ -129,6 +136,9 @@ export const darkColors: ThemeColors = {
   overlay: 'rgba(0, 0, 0, 0.65)',
   glass: 'rgba(16, 20, 15, 0.94)',
   dangerText: '#FF8B84',
+  dangerLine: 'rgba(255, 139, 132, 0.36)',
+  warningText: '#F2C46D',
+  warningLine: 'rgba(242, 196, 109, 0.36)',
   noticeText: '#FDE68A',
   noticeSoft: 'rgba(120, 53, 15, 0.35)',
 };

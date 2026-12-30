@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { View } from 'react-native';
+import { useRouter } from 'expo-router';
 import { formatCurrency, formatNumber, useLocale } from '@pranora/i18n';
 import {
   bookingErrorKey,
@@ -19,14 +20,17 @@ import {
   type Page as PageOf,
   type TypedSupabaseClient,
 } from '@pranora/api';
+import { BusinessPicker } from '../../components/BusinessPicker';
+import { EmptyCard, RecordCard } from '../../components/dashboard';
 import { LoadGate } from '../../components/LoadGate';
 import { useLiveData } from '../../hooks/useLiveData';
 import { useNow } from '../../hooks/useNow';
 import { formatVisitTime } from '../../lib/booking';
+import { readBusinessChoice } from '../../lib/businessChoice';
 import { SAMPLE_BOOKINGS } from '../../lib/samples';
 import { JoinCallButton } from '../calls/JoinCallButton';
 import { AuthField } from '../auth/AuthForm';
-import { Btn, Card, Choices, Dialog, Notice, Page, StatusTag, Txt } from '../payments/kit';
+import { Btn, Choices, Dialog, Notice, Page, Row, StatusTag, Txt } from '../payments/kit';
 import { NoClinicNotice } from './NoClinicNotice';
 
 const TABS = {
@@ -40,7 +44,14 @@ type Counts = Record<Tab, number>;
 
 const TAB_NAMES = Object.keys(TABS) as Tab[];
 const PAGE_SIZE = 20;
-const CAN_COLLECT: BookingStatus[] = ['pending', 'confirmed', 'in_progress', 'completed', 'no_show', 'expired'];
+const CAN_COLLECT: BookingStatus[] = [
+  'pending',
+  'confirmed',
+  'in_progress',
+  'completed',
+  'no_show',
+  'expired',
+];
 
 export const STATUS_KEY: Record<BookingStatus, string> = {
   pending: 'pending',
@@ -60,20 +71,34 @@ interface BookingsData extends PageOf<BookingDetails> {
 
 const countBy = (count: (tab: Tab) => number) =>
   Object.fromEntries(TAB_NAMES.map((name) => [name, count(name)])) as Counts;
-const NO_BOOKINGS: BookingsData = { hasClinic: true, items: [], hasMore: false, counts: countBy(() => 0) };
+const NO_BOOKINGS: BookingsData = {
+  hasClinic: true,
+  items: [],
+  hasMore: false,
+  counts: countBy(() => 0),
+};
 const samplesIn = (tab: Tab) =>
   SAMPLE_BOOKINGS.filter((b) => (TABS[tab] as BookingStatus[]).includes(b.status));
 
 type Asking = { kind: 'decline' | 'noShow' | 'cash'; booking: BookingDetails };
 
 export function ProviderBookingsScreen() {
+  return (
+    <BusinessPicker kind="clinic">
+      <ProviderBookings />
+    </BusinessPicker>
+  );
+}
+
+function ProviderBookings() {
   const { t, isBangla, locale } = useLocale();
+  const router = useRouter();
   const now = useNow();
   const [tab, setTab] = useState<Tab>('pending');
   const [page, setPage] = useState(0);
   const [{ hasClinic, items, hasMore, counts }, state] = useLiveData<BookingsData>(
     async (client) => {
-      const clinic = await getMyClinic(client);
+      const clinic = await getMyClinic(client, await readBusinessChoice('clinic'));
       if (!clinic) return { ...NO_BOOKINGS, hasClinic: false };
       const locationId = clinic.location.id;
       const [rows, ...totals] = await Promise.all([
@@ -86,7 +111,11 @@ export function ProviderBookingsScreen() {
         }),
         ...TAB_NAMES.map((name) => countProviderBookings(client, locationId, TABS[name])),
       ]);
-      return { hasClinic: true, ...toPage(rows, PAGE_SIZE), counts: countBy((name) => totals[TAB_NAMES.indexOf(name)]!) };
+      return {
+        hasClinic: true,
+        ...toPage(rows, PAGE_SIZE),
+        counts: countBy((name) => totals[TAB_NAMES.indexOf(name)]!),
+      };
     },
     {
       empty: NO_BOOKINGS,
@@ -103,6 +132,7 @@ export function ProviderBookingsScreen() {
   const [notice, setNotice] = useState<string | null>(null);
   const [asking, setAsking] = useState<Asking | null>(null);
   const [reason, setReason] = useState('');
+  const [receipt, setReceipt] = useState<BookingDetails | null>(null);
 
   // The last booking of a page can move to another tab
   useEffect(() => {
@@ -125,6 +155,7 @@ export function ProviderBookingsScreen() {
     setBusy(false);
     setAsking(null);
     setNotice(error ?? done);
+    return !error;
   };
 
   const price = (booking: BookingDetails) =>
@@ -134,19 +165,25 @@ export function ProviderBookingsScreen() {
     if (!asking) return;
     const { kind, booking } = asking;
     if (kind === 'decline') {
-      void change((c) => rejectBooking(c, booking.id, reason.trim()), t('dash-work:doctor.done.cancelled_by_provider'));
+      void change(
+        (c) => rejectBooking(c, booking.id, reason.trim()),
+        t('dash-work:doctor.done.cancelled_by_provider')
+      );
     } else if (kind === 'noShow') {
       void change((c) => markNoShow(c, booking.id), t('dash-work:doctor.done.no_show'));
     } else {
       void change(
         (c) => recordCashPayment(c, { bookingId: booking.id, amount: booking.price ?? undefined }),
         t('dash-work:doctor.bookings.cashDone')
-      );
+      ).then((saved) => saved && setReceipt(booking));
     }
   };
 
   return (
-    <Page title={t('dash-work:doctor.bookings.title')} subtitle={t('dash-work:doctor.bookings.text')}>
+    <Page
+      title={t('dash-work:doctor.bookings.title')}
+      subtitle={t('dash-work:doctor.bookings.text')}
+    >
       <Notice text={notice} />
       <Choices<Tab>
         value={tab}
@@ -168,103 +205,129 @@ export function ProviderBookingsScreen() {
           <NoClinicNotice />
         ) : (
           <>
-            {items.length === 0 && <Txt tone="textSecondary">{t(`booking:provider.empty.${tab}`)}</Txt>}
+            {items.length === 0 && <EmptyCard title={t(`booking:provider.empty.${tab}`)} />}
             {items.map((booking) => {
               const isPaid = booking.paymentStatus === 'paid';
               const service = (isBangla && booking.serviceNameBn) || booking.serviceNameEn;
               const code = t('dash-work:doctor.bookings.code', { code: booking.code });
               return (
-                <Card key={booking.id}>
-                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>
-                    <View style={{ flex: 1 }}>
-                      <Txt size={16} bold>{booking.petName || t('dash-work:doctor.unknownPet')}</Txt>
-                      <Txt size={13} tone="textSecondary">
-                        {[booking.ownerName, service, code].filter(Boolean).join(' · ')}
-                      </Txt>
-                    </View>
-                    <View>
-                      <StatusTag status={booking.status} label={t(`booking:status.${STATUS_KEY[booking.status]}`)} />
-                    </View>
-                  </View>
-                  <Txt>
+                <RecordCard
+                  key={booking.id}
+                  isCurrent={booking.status === 'in_progress'}
+                  title={booking.petName || t('dash-work:doctor.unknownPet')}
+                  chip={
+                    <StatusTag
+                      status={booking.status}
+                      label={t(`booking:status.${STATUS_KEY[booking.status]}`)}
+                    />
+                  }
+                  actions={
+                    <>
+                      {canJoinVisitCall(booking, now) && (
+                        <JoinCallButton kind="booking" id={booking.id} who={booking.petName} />
+                      )}
+                      {booking.status === 'pending' && (
+                        <>
+                          <Btn
+                            disabled={busy}
+                            label={t('booking:provider.actions.confirm')}
+                            onPress={() =>
+                              void change(
+                                (c) => confirmBooking(c, booking.id),
+                                t('dash-work:doctor.done.confirmed')
+                              )
+                            }
+                          />
+                          <Btn
+                            kind="secondary"
+                            disabled={busy}
+                            label={t('booking:provider.actions.decline')}
+                            onPress={() => ask('decline', booking)}
+                          />
+                        </>
+                      )}
+                      {booking.status === 'confirmed' && (
+                        <>
+                          <Btn
+                            disabled={busy}
+                            label={t('booking:provider.actions.startVisit')}
+                            onPress={() =>
+                              void change(
+                                (c) => startConsultation(c, booking.id),
+                                t('dash-work:doctor.done.in_progress')
+                              )
+                            }
+                          />
+                          <Btn
+                            kind="secondary"
+                            disabled={busy}
+                            label={t('booking:provider.actions.noShow')}
+                            onPress={() => ask('noShow', booking)}
+                          />
+                        </>
+                      )}
+                      {booking.status === 'in_progress' && (
+                        <Btn
+                          disabled={busy}
+                          label={t('booking:provider.actions.complete')}
+                          onPress={() =>
+                            void change(
+                              (c) => completeBooking(c, booking.id),
+                              t('dash-work:doctor.done.completed')
+                            )
+                          }
+                        />
+                      )}
+                      {!isPaid && CAN_COLLECT.includes(booking.status) && (
+                        <Btn
+                          kind="secondary"
+                          disabled={busy}
+                          label={t('booking:payment.collectCash')}
+                          onPress={() => ask('cash', booking)}
+                        />
+                      )}
+                      {!!booking.petId && ['in_progress', 'completed'].includes(booking.status) && (
+                        <Btn
+                          kind="secondary"
+                          label={t('health:prescription.write')}
+                          onPress={() =>
+                            router.push(`/provider/prescription?booking=${booking.id}` as never)
+                          }
+                        />
+                      )}
+                    </>
+                  }
+                >
+                  <Txt tone="textSecondary">
+                    {[booking.ownerName, service, code].filter(Boolean).join(' · ')}
+                  </Txt>
+                  <Txt size={15}>
                     {[
                       booking.serialNo != null &&
-                        t('dash-work:doctor.serial', { serial: formatNumber(booking.serialNo, locale) }),
-                      booking.startsAt ? formatVisitTime(booking.startsAt, locale) : t('dash-work:doctor.noTime'),
+                        t('dash-work:doctor.serial', {
+                          serial: formatNumber(booking.serialNo, locale),
+                        }),
+                      booking.startsAt
+                        ? formatVisitTime(booking.startsAt, locale)
+                        : t('dash-work:doctor.noTime'),
                     ]
                       .filter(Boolean)
                       .join(' · ')}
                   </Txt>
-                  <Txt>
+                  <Txt size={15}>
                     {[
                       price(booking),
                       t(`booking:payment.${booking.paymentMethod}`),
                       t(`booking:payment.${isPaid ? 'paid' : 'pending'}`),
                     ].join(' · ')}
                   </Txt>
-                  {!!booking.problemNote && <Txt tone="textSecondary">{booking.problemNote}</Txt>}
+                  {!!booking.problemNote && <Txt size={15}>{booking.problemNote}</Txt>}
                   {!!booking.cancelReason && (
                     <Txt tone="textSecondary">
                       {`${t('dash-work:doctor.bookings.reason')}: ${booking.cancelReason}`}
                     </Txt>
                   )}
-                  {canJoinVisitCall(booking, now) && (
-                    <JoinCallButton kind="booking" id={booking.id} who={booking.petName} />
-                  )}
-                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                    {booking.status === 'pending' && (
-                      <>
-                        <Btn
-                          disabled={busy}
-                          label={t('booking:provider.actions.confirm')}
-                          onPress={() =>
-                            void change((c) => confirmBooking(c, booking.id), t('dash-work:doctor.done.confirmed'))
-                          }
-                        />
-                        <Btn
-                          kind="secondary"
-                          disabled={busy}
-                          label={t('booking:provider.actions.decline')}
-                          onPress={() => ask('decline', booking)}
-                        />
-                      </>
-                    )}
-                    {booking.status === 'confirmed' && (
-                      <>
-                        <Btn
-                          disabled={busy}
-                          label={t('booking:provider.actions.startVisit')}
-                          onPress={() =>
-                            void change((c) => startConsultation(c, booking.id), t('dash-work:doctor.done.in_progress'))
-                          }
-                        />
-                        <Btn
-                          kind="secondary"
-                          disabled={busy}
-                          label={t('booking:provider.actions.noShow')}
-                          onPress={() => ask('noShow', booking)}
-                        />
-                      </>
-                    )}
-                    {booking.status === 'in_progress' && (
-                      <Btn
-                        disabled={busy}
-                        label={t('booking:provider.actions.complete')}
-                        onPress={() =>
-                          void change((c) => completeBooking(c, booking.id), t('dash-work:doctor.done.completed'))
-                        }
-                      />
-                    )}
-                    {!isPaid && CAN_COLLECT.includes(booking.status) && (
-                      <Btn
-                        kind="secondary"
-                        disabled={busy}
-                        label={t('booking:payment.collectCash')}
-                        onPress={() => ask('cash', booking)}
-                      />
-                    )}
-                  </View>
-                </Card>
+                </RecordCard>
               );
             })}
             {(page > 0 || hasMore) && (
@@ -292,7 +355,9 @@ export function ProviderBookingsScreen() {
       {asking && (
         <Dialog
           title={t(
-            asking.kind === 'cash' ? 'dash-work:doctor.bookings.cashTitle' : `dash-work:doctor.${asking.kind}.title`
+            asking.kind === 'cash'
+              ? 'dash-work:doctor.bookings.cashTitle'
+              : `dash-work:doctor.${asking.kind}.title`
           )}
           onClose={() => setAsking(null)}
         >
@@ -315,7 +380,13 @@ export function ProviderBookingsScreen() {
             </Txt>
           )}
           <View style={{ flexDirection: 'row', gap: 8 }}>
-            <Btn flex kind="secondary" disabled={busy} label={t('dash-work:common.cancel')} onPress={() => setAsking(null)} />
+            <Btn
+              flex
+              kind="secondary"
+              disabled={busy}
+              label={t('dash-work:common.cancel')}
+              onPress={() => setAsking(null)}
+            />
             <Btn
               flex
               kind={asking.kind === 'cash' ? 'primary' : 'danger'}
@@ -330,6 +401,17 @@ export function ProviderBookingsScreen() {
               onPress={confirmAsked}
             />
           </View>
+        </Dialog>
+      )}
+
+      {receipt && (
+        <Dialog title={t('booking:payment.receipt')} onClose={() => setReceipt(null)}>
+          <Txt tone="textSecondary">{t('booking:payment.receiptNotice')}</Txt>
+          <Row label={t('dash-work:doctor.bookings.number')} value={receipt.code} />
+          <Row label={t('booking:summary.pet')} value={receipt.petName || '—'} />
+          <Row label={t('booking:summary.price')} value={price(receipt)} />
+          <Row label={t('booking:payment.method')} value={t('booking:payment.cash')} />
+          <Btn label={t('dash-work:doctor.bookings.close')} onPress={() => setReceipt(null)} />
         </Dialog>
       )}
     </Page>

@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { View } from 'react-native';
-import { useRouter } from 'expo-router';
 import { formatCurrency, formatNumber, useLocale } from '@pranora/i18n';
 import {
   bookingErrorKey,
@@ -17,12 +16,16 @@ import {
   type ProviderDashboardStats,
   type SerialQueueItem,
 } from '@pranora/api';
+import { BusinessPicker } from '../../components/BusinessPicker';
+import { EmptyCard, RecordCard, StatGrid, type Stat } from '../../components/dashboard';
 import { LoadGate } from '../../components/LoadGate';
 import { useLiveData } from '../../hooks/useLiveData';
-import { useSession } from '../../hooks/useSession';
 import { formatVisitHour, toDhakaDate } from '../../lib/booking';
+import { readBusinessChoice } from '../../lib/businessChoice';
 import { SAMPLE_CLINIC_DAY } from '../../lib/samples';
-import { Btn, Card, Choices, Notice, Page, Row, StatusTag, Txt } from '../payments/kit';
+import { useTheme } from '../../theme/ThemeProvider';
+import { Btn, Card, Choices, Notice, Page, StatusTag, Txt } from '../payments/kit';
+import { ClinicTiles } from './ClinicTiles';
 import { NoClinicNotice } from './NoClinicNotice';
 import { STATUS_KEY } from './ProviderBookingsScreen';
 
@@ -37,27 +40,36 @@ const TABS = ['serials', 'schedule', 'info'] as const;
 type Tab = (typeof TABS)[number];
 
 type NextStatus = 'confirmed' | 'in_progress' | 'completed';
-const SAVE = { confirmed: confirmBooking, in_progress: startConsultation, completed: completeBooking };
+const SAVE = {
+  confirmed: confirmBooking,
+  in_progress: startConsultation,
+  completed: completeBooking,
+};
 const NEXT: Partial<Record<BookingStatus, { status: NextStatus; action: string }>> = {
   pending: { status: 'confirmed', action: 'confirm' },
   confirmed: { status: 'in_progress', action: 'start' },
   in_progress: { status: 'completed', action: 'complete' },
 };
-const LINKS = ['bookings', 'schedule', 'prescription', 'payouts', 'clinicSetup', 'doctors'] as const;
 
 /** Today at the clinic: the serial queue, the day's visits and what customers see about it. */
 export function ProviderDashboardScreen() {
+  return (
+    <BusinessPicker kind="clinic">
+      <ProviderDashboard />
+    </BusinessPicker>
+  );
+}
+
+function ProviderDashboard() {
   const { t, isBangla, locale } = useLocale();
-  const router = useRouter();
-  const { roles } = useSession();
-  const isVet = roles.some((r) => r.role === 'vet' && r.status === 'verified');
+  const { colors } = useTheme();
   const [tab, setTab] = useState<Tab>('serials');
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
 
   const [day, state] = useLiveData<ClinicDay | null>(
     async (client) => {
-      const clinic = await getMyClinic(client);
+      const clinic = await getMyClinic(client, await readBusinessChoice('clinic'));
       if (!clinic) return null;
       const locationId = clinic.location.id;
       const [stats, serials, bookings] = await Promise.all([
@@ -106,16 +118,16 @@ export function ProviderDashboardScreen() {
       );
     };
 
-    if (serials.length === 0) return <Txt tone="textSecondary">{t('dash-work:doctor.clinic.noSerials')}</Txt>;
+    if (serials.length === 0) return <EmptyCard title={t('dash-work:doctor.clinic.noSerials')} />;
     return (
       <>
-        <Card>
-          <Txt size={18} bold>
+        <Card style={{ backgroundColor: colors.accentSoft, borderColor: 'transparent' }}>
+          <Txt size={20} bold>
             {serving
               ? t('dash-work:doctor.nowServing', { serial: number(serving.serialNo) })
               : t('dash-work:doctor.clinic.nobody')}
           </Txt>
-          <Txt tone="textSecondary">{t('dash-work:doctor.waiting', { count: number(waiting.length) })}</Txt>
+          <Txt size={15}>{t('dash-work:doctor.waiting', { count: number(waiting.length) })}</Txt>
           {next ? (
             <Btn
               disabled={busy}
@@ -128,134 +140,134 @@ export function ProviderDashboardScreen() {
                 disabled={busy}
                 label={t('dash-work:doctor.actions.complete')}
                 onPress={() =>
-                  void run([{ id: serving.bookingId, status: 'completed' }], t('dash-work:doctor.done.completed'))
+                  void run(
+                    [{ id: serving.bookingId, status: 'completed' }],
+                    t('dash-work:doctor.done.completed')
+                  )
                 }
               />
             )
           )}
         </Card>
         {serials.map((serial) => (
-          <Card key={serial.bookingId}>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>
-              <View style={{ flex: 1 }}>
-                <Txt bold>{`${serialText(serial.serialNo)} · ${serial.patientName}`}</Txt>
-                <Txt size={13} tone="textSecondary">
-                  {`${t(`pets:species.${serial.species}`)} · ${serial.code}`}
-                </Txt>
-              </View>
-              <View>
-                <StatusTag status={serial.status} label={t(`dash-work:doctor.clinic.serialStatus.${serial.status}`)} />
-              </View>
-            </View>
-          </Card>
+          <RecordCard
+            key={serial.bookingId}
+            isCurrent={serial.status === 'serving'}
+            title={`${serialText(serial.serialNo)} · ${serial.patientName}`}
+            chip={
+              <StatusTag
+                status={serial.status}
+                label={t(`dash-work:doctor.clinic.serialStatus.${serial.status}`)}
+              />
+            }
+          >
+            <Txt tone="textSecondary">{`${t(`pets:species.${serial.species}`)} · ${serial.code}`}</Txt>
+          </RecordCard>
         ))}
       </>
     );
   };
 
   const renderVisits = ({ bookings }: ClinicDay) => {
-    if (bookings.length === 0) return <Txt tone="textSecondary">{t('dash-work:doctor.empty.today')}</Txt>;
+    if (bookings.length === 0) return <EmptyCard title={t('dash-work:doctor.empty.today')} />;
     return bookings.map((booking) => {
       const next = NEXT[booking.status];
       const service = (isBangla && booking.serviceNameBn) || booking.serviceNameEn;
       return (
-        <Card key={booking.id}>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>
-            <View style={{ flex: 1 }}>
-              <Txt bold>
-                {`${booking.startsAt ? formatVisitHour(booking.startsAt, locale) : t('dash-work:doctor.noTime')} · ${booking.petName || t('dash-work:doctor.unknownPet')}`}
-              </Txt>
-              <Txt size={13} tone="textSecondary">{[booking.ownerName, service].filter(Boolean).join(' · ')}</Txt>
-            </View>
-            <View>
-              <StatusTag status={booking.status} label={t(`booking:status.${STATUS_KEY[booking.status]}`)} />
-            </View>
-          </View>
-          {next && (
-            <Btn
-              kind="secondary"
-              disabled={busy}
-              label={t(`dash-work:doctor.actions.${next.action}`)}
-              onPress={() =>
-                void run([{ id: booking.id, status: next.status }], t(`dash-work:doctor.done.${next.status}`))
-              }
+        <RecordCard
+          key={booking.id}
+          isCurrent={booking.status === 'in_progress'}
+          title={booking.petName || t('dash-work:doctor.unknownPet')}
+          chip={
+            <StatusTag
+              status={booking.status}
+              label={t(`booking:status.${STATUS_KEY[booking.status]}`)}
             />
-          )}
-        </Card>
+          }
+          actions={
+            next && (
+              <Btn
+                disabled={busy}
+                label={t(`dash-work:doctor.actions.${next.action}`)}
+                onPress={() =>
+                  void run(
+                    [{ id: booking.id, status: next.status }],
+                    t(`dash-work:doctor.done.${next.status}`)
+                  )
+                }
+              />
+            )
+          }
+        >
+          <Txt tone="textSecondary">{[booking.ownerName, service].filter(Boolean).join(' · ')}</Txt>
+          <Txt size={15}>
+            {booking.startsAt
+              ? formatVisitHour(booking.startsAt, locale)
+              : t('dash-work:doctor.noTime')}
+          </Txt>
+        </RecordCard>
       );
     });
   };
 
   const renderInfo = ({ clinic: { provider, location } }: ClinicDay) => {
     const info = (key: string) => t(`dash-work:doctor.clinic.${key}`);
+    const facts = [
+      [info('name'), (isBangla && location.name_bn) || location.name_en],
+      [info('address'), (isBangla && location.address_bn) || location.address_en || '—'],
+      [info('phone'), location.phone ?? provider.phone ?? '—'],
+      [
+        info('verification'),
+        info(provider.verification === 'verified' ? 'verified' : 'unverified'),
+      ],
+      [info('emergency'), info(location.has_emergency ? 'available' : 'unavailable')],
+    ];
     return (
-      <Card>
-        <Row label={info('name')} value={(isBangla && location.name_bn) || location.name_en} />
-        <Row label={info('address')} value={(isBangla && location.address_bn) || location.address_en} />
-        <Row label={info('phone')} value={location.phone ?? provider.phone} />
-        <Row
-          label={info('verification')}
-          value={info(provider.verification === 'verified' ? 'verified' : 'unverified')}
-        />
-        <Row label={info('emergency')} value={info(location.has_emergency ? 'available' : 'unavailable')} />
+      <Card style={{ gap: 16 }}>
+        {facts.map(([label, value]) => (
+          <View key={label}>
+            <Txt tone="textSecondary">{label}</Txt>
+            <Txt size={16} bold>
+              {value}
+            </Txt>
+          </View>
+        ))}
       </Card>
     );
   };
 
+  const stat = (key: string, value: number | string | null): Stat => ({
+    key,
+    label: t(`dash-work:doctor.clinic.stats.${key}`),
+    value,
+    tone: key === 'pending' && value !== 0 ? 'warning' : 'default',
+  });
+  const serialNow = ({ serials }: ClinicDay) =>
+    serials.find((serial) => serial.status === 'serving')?.serialNo ?? null;
+
   const name = day && ((isBangla && day.clinic.location.name_bn) || day.clinic.location.name_en);
 
   return (
-    <Page title={t('dash-work:doctor.clinic.title')} subtitle={name || t('dash-work:doctor.clinic.text')}>
+    <Page
+      title={t('dash-work:doctor.clinic.title')}
+      subtitle={name || t('dash-work:doctor.clinic.text')}
+    >
       <Notice text={notice} />
-      {/* Outside the clinic part: a vet without a clinic also gives online consultations */}
-      <Btn
-        kind="secondary"
-        label={t('dash-work:doctor.links.online')}
-        onPress={() => router.navigate('/provider/online' as never)}
-      />
-      {isVet && (
-        <>
-          <Btn
-            kind="secondary"
-            label={t('dash-work:doctor.links.visits')}
-            onPress={() => router.navigate('/provider/visits' as never)}
-          />
-          <Btn
-            kind="secondary"
-            label={t('dash-work:doctor.links.profile')}
-            onPress={() => router.navigate('/provider/profile' as never)}
-          />
-        </>
-      )}
       <LoadGate state={state}>
         {!day ? (
           <NoClinicNotice />
         ) : (
           <>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-              {LINKS.map((link) => (
-                <Btn
-                  key={link}
-                  kind="secondary"
-                  label={t(`dash-work:doctor.links.${link}`)}
-                  onPress={() => router.navigate(`/provider/${link === 'clinicSetup' ? 'clinic' : link}` as never)}
-                />
-              ))}
-            </View>
-            <Card>
-              {(
-                [
-                  ['pending', number(day.stats.pendingRequestsCount)],
-                  ['serving', day.stats.currentServingSerial == null ? '—' : number(day.stats.currentServingSerial)],
-                  ['serials', number(day.stats.activeSerialsCount)],
-                  ['appointments', number(day.stats.todayAppointmentsCount)],
-                  ['completed', number(day.stats.completedTodayCount)],
-                  ['revenue', formatCurrency(day.stats.todayRevenue, locale)],
-                ] as const
-              ).map(([key, value]) => (
-                <Row key={key} label={t(`dash-work:doctor.clinic.stats.${key}`)} value={value} />
-              ))}
-            </Card>
+            <StatGrid
+              stats={[
+                stat('pending', day.stats.pendingRequestsCount),
+                stat('serving', serialNow(day)),
+                stat('serials', day.stats.activeSerialsCount),
+                stat('appointments', day.stats.todayAppointmentsCount),
+                stat('completed', day.stats.completedTodayCount),
+                stat('revenue', formatCurrency(day.stats.todayRevenue, locale)),
+              ]}
+            />
             <Choices<Tab>
               value={tab}
               onChange={setTab}
@@ -267,6 +279,8 @@ export function ProviderDashboardScreen() {
           </>
         )}
       </LoadGate>
+      {/* Outside the clinic part: a vet without a clinic also gives online consultations */}
+      <ClinicTiles without="/provider/dashboard" />
     </Page>
   );
 }

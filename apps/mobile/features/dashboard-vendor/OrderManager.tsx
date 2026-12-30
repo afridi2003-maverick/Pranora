@@ -19,13 +19,13 @@ import {
 import { formatCurrency, formatDateTime, formatNumber, useLocale } from '@pranora/i18n';
 import { OrderStatusSchema, type OrderStatus, type ShopOrder } from '@pranora/validation';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
+import { EmptyCard, IconTile, RecordCard } from '../../components/dashboard';
 import { LoadGate } from '../../components/LoadGate';
 import { Pager, useStepBack } from '../../components/Pager';
-import { PickField } from '../../components/PickField';
 import { ReasonDialog } from '../../components/ReasonDialog';
 import { useLiveData } from '../../hooks/useLiveData';
 import { webApi, WebApiError } from '../../lib/web-api';
-import { Btn, Card, Dialog, Notice, Row, StatusTag, Txt } from '../payments/kit';
+import { Btn, Choices, Dialog, Notice, Row, StatusTag, Txt } from '../payments/kit';
 
 const STATUSES = ['all', ...OrderStatusSchema.options] as const;
 
@@ -134,8 +134,7 @@ export function OrderManager({ shop, only, onChanged }: OrderManagerProps) {
     <View style={{ gap: 12 }}>
       <Notice text={notice} />
       {!only && (
-        <PickField
-          label={text('filter')}
+        <Choices
           value={status}
           onChange={(value) => {
             setPage(0);
@@ -151,15 +150,34 @@ export function OrderManager({ shop, only, onChanged }: OrderManagerProps) {
 
       <LoadGate state={state}>
         {items.length === 0 && (
-          <Card>
-            <Txt tone="textSecondary">
-              {t(only ? 'dash-work:vendor.overview.noNewOrders' : 'dash-work:vendor.orders.empty')}
-            </Txt>
-          </Card>
+          <EmptyCard
+            title={t(
+              only ? 'dash-work:vendor.overview.noNewOrders' : 'dash-work:vendor.orders.empty'
+            )}
+          />
         )}
         {items.map((order) => (
-          <Card key={order.id}>
-            <OrderHead order={order} />
+          <RecordCard
+            key={order.id}
+            lead={<IconTile name="package" />}
+            title={order.code}
+            chip={<OrderStatusTag order={order} />}
+            actions={
+              <>
+                {awaitsApproval(order) && (
+                  <Btn label={text('approve')} disabled={busy} onPress={ask('approve', order)} />
+                )}
+                <Btn
+                  kind="secondary"
+                  label={text('details')}
+                  onPress={() => {
+                    setNotice(null);
+                    setOpenId(order.id);
+                  }}
+                />
+              </>
+            }
+          >
             <Txt size={13} tone="textSecondary">
               {`${formatDateTime(order.created_at, locale)} · ${text('count', {
                 count: formatNumber(
@@ -174,25 +192,14 @@ export function OrderManager({ shop, only, onChanged }: OrderManagerProps) {
             <Txt size={18} bold>
               {money(order.total)}
             </Txt>
-            {awaitsApproval(order) && (
-              <Btn label={text('approve')} disabled={busy} onPress={ask('approve', order)} />
-            )}
-            <Btn
-              kind="secondary"
-              label={text('details')}
-              onPress={() => {
-                setNotice(null);
-                setOpenId(order.id);
-              }}
-            />
-          </Card>
+          </RecordCard>
         ))}
         <Pager page={page} hasMore={hasMore} onChange={setPage} />
       </LoadGate>
 
       {open && (
         <Dialog title={open.code} onClose={() => setOpenId(null)}>
-          <OrderHead order={open} hideCode />
+          <OrderStatusTag order={open} />
           <Txt bold>{text('customer')}</Txt>
           <Txt>{open.shipping_address}</Txt>
           {open.notes ? <Txt tone="textSecondary">{`${text('notes')}: ${open.notes}`}</Txt> : null}
@@ -305,20 +312,9 @@ export function OrderManager({ shop, only, onChanged }: OrderManagerProps) {
   );
 }
 
-function OrderHead({ order, hideCode = false }: { order: ShopOrder; hideCode?: boolean }) {
+function OrderStatusTag({ order }: { order: ShopOrder }) {
   const { t } = useLocale();
-  return (
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
-      {!hideCode && (
-        <View style={{ flexGrow: 1 }}>
-          <Txt size={16} bold>
-            {order.code}
-          </Txt>
-        </View>
-      )}
-      <StatusTag status={order.status} label={t(`dash-work:vendor.status.${order.status}`)} />
-    </View>
-  );
+  return <StatusTag status={order.status} label={t(`dash-work:vendor.status.${order.status}`)} />;
 }
 
 /** The steps this order allows now. The database checks them again. */

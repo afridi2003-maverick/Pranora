@@ -19,17 +19,22 @@ import {
   type TypedSupabaseClient,
 } from '@pranora/api';
 import { formatNumber, useLocale } from '@pranora/i18n';
+import { BusinessPicker } from '../../components/BusinessPicker';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
+import { EmptyCard, RecordCard, StatGrid } from '../../components/dashboard';
 import { LoadGate } from '../../components/LoadGate';
 import { Pager, useStepBack } from '../../components/Pager';
 import { ReasonDialog } from '../../components/ReasonDialog';
-import { AppSection } from '../../components/ui';
+import { AppSection, type AppIconName } from '../../components/ui';
 import { useLiveData } from '../../hooks/useLiveData';
 import { useNow } from '../../hooks/useNow';
 import { useSession } from '../../hooks/useSession';
-import { formatVisitTime, toDhakaDate } from '../../lib/booking';
+import { formatVisitDay, formatVisitHour, toDhakaDate } from '../../lib/booking';
+import { readBusinessChoice } from '../../lib/businessChoice';
 import { JoinCallButton } from '../calls/JoinCallButton';
-import { Btn, Card, Notice, Page, Row, StatusTag, Txt } from '../payments/kit';
+import { useTheme } from '../../theme/ThemeProvider';
+import { Btn, Notice, Page, StatusTag, Txt } from '../payments/kit';
+import { ClinicTiles } from './ClinicTiles';
 import { NoClinicNotice } from './NoClinicNotice';
 import { PatientDialog } from './PatientDialog';
 import { STATUS_KEY } from './ProviderBookingsScreen';
@@ -37,11 +42,29 @@ import { STATUS_KEY } from './ProviderBookingsScreen';
 const DAY_MS = 24 * 60 * 60_000;
 const COUNT_LIMIT = 100;
 const NO_VISITS = { items: [], hasMore: false };
+const TOTALS: { key: string; icon: AppIconName; route?: string }[] = [
+  { key: 'requests', icon: 'clipboard', route: '/provider/bookings' },
+  { key: 'today', icon: 'calendar-check' },
+  { key: 'done', icon: 'done' },
+  { key: 'online', icon: 'video', route: '/provider/online' },
+];
 
-/** The doctor's own visits, at their clinic or the one they work for: requests, then today. */
+/** The counts are already written in the person's language. */
+const hasSome = (count?: string) => count !== undefined && !['0', '০'].includes(count);
+
+/** The doctor's Home, at their clinic or the one they work for: totals, requests, then today. */
 export function DoctorVisitsScreen() {
+  return (
+    <BusinessPicker kind="clinic">
+      <DoctorVisits />
+    </BusinessPicker>
+  );
+}
+
+function DoctorVisits() {
   const { t } = useLocale();
   const { user } = useSession();
+  const router = useRouter();
   const text = (key: string) => t(`dash-work:doctor.${key}`);
   const [today] = useState(() => new Date(`${toDhakaDate(Date.now())}T00:00:00+06:00`));
   /** Goes up when a visit changes, so every list here loads again. */
@@ -49,7 +72,7 @@ export function DoctorVisitsScreen() {
   const [patientId, setPatientId] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [workplace, state] = useLiveData<DoctorWorkplace | null>(
-    (client) => getDoctorWorkplace(client, user!.id),
+    async (client) => getDoctorWorkplace(client, user!.id, await readBusinessChoice('clinic')),
     { empty: null, sample: null }
   );
   const day: DoctorVisitQuery = {
@@ -73,7 +96,11 @@ export function DoctorVisitsScreen() {
         ) : (
           <>
             <Totals workplace={workplace} today={today} day={day} version={version} />
-            <AppSection title={text('requests')}>
+            <AppSection
+              title={text('requests')}
+              actionTitle={t('dash-work:common.seeAll')}
+              onAction={() => router.navigate('/provider/bookings' as never)}
+            >
               <VisitList
                 {...shared}
                 workplace={workplace}
@@ -93,6 +120,7 @@ export function DoctorVisitsScreen() {
           </>
         )}
       </LoadGate>
+      <ClinicTiles />
       {patientId && <PatientDialog petId={patientId} onClose={() => setPatientId(null)} />}
     </Page>
   );
@@ -130,13 +158,19 @@ function Totals({
     { empty: [], sample: [], deps: [workplace, version, locale] }
   );
   return (
-    <LoadGate state={state}>
-      <Card>
-        {['requests', 'today', 'done', 'online'].map((key, index) => (
-          <Row key={key} label={t(`dash-work:doctor.totals.${key}`)} value={counts[index] ?? '—'} />
-        ))}
-      </Card>
-    </LoadGate>
+    <AppSection title={t('dash-work:doctor.totals.title')}>
+      <LoadGate state={state}>
+        <StatGrid
+          stats={TOTALS.map(({ key, ...look }, index) => ({
+            ...look,
+            key,
+            label: t(`dash-work:doctor.totals.${key}`),
+            value: counts[index] ?? null,
+            tone: key === 'requests' && hasSome(counts[index]) ? 'warning' : 'default',
+          }))}
+        />
+      </LoadGate>
+    </AppSection>
   );
 }
 
@@ -198,7 +232,7 @@ function VisitList({
   return (
     <LoadGate state={state}>
       {showQueue && serials.length > 0 && (
-        <Txt bold>
+        <QueueNote>
           {[
             serving?.serialNo != null &&
               text('nowServing', { serial: formatNumber(serving.serialNo, locale) }),
@@ -206,97 +240,95 @@ function VisitList({
           ]
             .filter(Boolean)
             .join(' · ')}
-        </Txt>
+        </QueueNote>
       )}
-      {items.length === 0 && <Txt tone="textSecondary">{emptyText}</Txt>}
+      {items.length === 0 && <EmptyCard title={emptyText} />}
       {items.map((visit) => {
         const { id, petId, status } = visit;
         const isCall = visit.type === 'online' && ['confirmed', 'in_progress'].includes(status);
         return (
-          <Card key={id}>
-            <Txt size={16} bold>
-              {visit.petName ?? text('unknownPet')}
-            </Txt>
-            <View style={{ flexDirection: 'row' }}>
-              <StatusTag status={status} label={t(`booking:status.${STATUS_KEY[status]}`)} />
-            </View>
-            <Txt>
+          <RecordCard
+            key={id}
+            isCurrent={status === 'in_progress'}
+            lead={<VisitTime startsAt={visit.startsAt} />}
+            title={visit.petName ?? text('unknownPet')}
+            chip={<StatusTag status={status} label={t(`booking:status.${STATUS_KEY[status]}`)} />}
+            actions={
+              <>
+                {status === 'pending' && (
+                  <>
+                    <Btn
+                      label={text('actions.confirm')}
+                      disabled={busy}
+                      onPress={() => void change('confirmed', (c) => confirmBooking(c, id))}
+                    />
+                    <Btn
+                      kind="secondary"
+                      label={text('actions.decline')}
+                      disabled={busy}
+                      onPress={() => setAsking({ kind: 'decline', id })}
+                    />
+                  </>
+                )}
+                {status === 'confirmed' && (
+                  <>
+                    <Btn
+                      label={text('actions.start')}
+                      disabled={busy}
+                      onPress={() => void change('in_progress', (c) => startConsultation(c, id))}
+                    />
+                    <Btn
+                      kind="secondary"
+                      label={text('actions.noShow')}
+                      disabled={busy}
+                      onPress={() => setAsking({ kind: 'noShow', id })}
+                    />
+                  </>
+                )}
+                {status === 'in_progress' && (
+                  <Btn
+                    label={text('actions.complete')}
+                    disabled={busy}
+                    onPress={() => void change('completed', (c) => completeBooking(c, id))}
+                  />
+                )}
+                {isCall && canJoinVisitCall(visit, now) && (
+                  <JoinCallButton kind="booking" id={id} who={visit.petName} />
+                )}
+                {petId && (
+                  <Btn
+                    kind="secondary"
+                    label={text('actions.patient')}
+                    onPress={() => onOpenPatient(petId)}
+                  />
+                )}
+                {workplace.vetId && petId && ['in_progress', 'completed'].includes(status) && (
+                  <Btn
+                    kind="secondary"
+                    label={text('actions.prescribe')}
+                    onPress={() => router.push(`/provider/prescription?booking=${id}` as never)}
+                  />
+                )}
+              </>
+            }
+          >
+            <Txt size={14} tone="textSecondary">
               {[
-                visit.startsAt ? formatVisitTime(visit.startsAt, locale) : text('noTime'),
                 visit.serialNo != null &&
                   text('serial', { serial: formatNumber(visit.serialNo, locale) }),
+                visit.ownerName,
+                (isBangla && visit.serviceNameBn) || visit.serviceNameEn || visit.serviceNameBn,
               ]
                 .filter(Boolean)
                 .join(' · ')}
             </Txt>
-            <Txt size={13} tone="textSecondary">
-              {[visit.ownerName, (isBangla && visit.serviceNameBn) || visit.serviceNameEn]
-                .filter(Boolean)
-                .join(' · ')}
-            </Txt>
-            {visit.problemNote ? <Txt>{visit.problemNote}</Txt> : null}
-            {isCall &&
-              (canJoinVisitCall(visit, now) ? (
-                <JoinCallButton kind="booking" id={id} who={visit.petName} />
-              ) : (
-                <Txt size={13} tone="textSecondary">
-                  {text('joinHint')}
-                </Txt>
-              ))}
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-              {status === 'pending' && (
-                <>
-                  <Btn
-                    label={text('actions.confirm')}
-                    disabled={busy}
-                    onPress={() => void change('confirmed', (c) => confirmBooking(c, id))}
-                  />
-                  <Btn
-                    kind="secondary"
-                    label={text('actions.decline')}
-                    disabled={busy}
-                    onPress={() => setAsking({ kind: 'decline', id })}
-                  />
-                </>
-              )}
-              {status === 'confirmed' && (
-                <>
-                  <Btn
-                    label={text('actions.start')}
-                    disabled={busy}
-                    onPress={() => void change('in_progress', (c) => startConsultation(c, id))}
-                  />
-                  <Btn
-                    kind="secondary"
-                    label={text('actions.noShow')}
-                    disabled={busy}
-                    onPress={() => setAsking({ kind: 'noShow', id })}
-                  />
-                </>
-              )}
-              {status === 'in_progress' && (
-                <Btn
-                  label={text('actions.complete')}
-                  disabled={busy}
-                  onPress={() => void change('completed', (c) => completeBooking(c, id))}
-                />
-              )}
-              {petId && (
-                <Btn
-                  kind="secondary"
-                  label={text('actions.patient')}
-                  onPress={() => onOpenPatient(petId)}
-                />
-              )}
-              {workplace.vetId && petId && ['in_progress', 'completed'].includes(status) && (
-                <Btn
-                  kind="secondary"
-                  label={text('actions.prescribe')}
-                  onPress={() => router.push(`/provider/prescription?booking=${id}` as never)}
-                />
-              )}
-            </View>
-          </Card>
+            {visit.problemNote ? <Txt size={15}>{visit.problemNote}</Txt> : null}
+            {isCall && !canJoinVisitCall(visit, now) && (
+              <Txt size={14} tone="textSecondary">
+                {text('joinHint')}
+              </Txt>
+            )}
+          </RecordCard>
         );
       })}
       <Pager page={page} hasMore={hasMore} onChange={setPage} />
@@ -329,5 +361,43 @@ function VisitList({
         />
       )}
     </LoadGate>
+  );
+}
+
+/** The hour in large with the day under it, at the start of a visit. */
+function VisitTime({ startsAt }: { startsAt: string | null }) {
+  const { t, locale } = useLocale();
+  const { colors, radius } = useTheme();
+  return (
+    <View
+      style={{
+        width: 88,
+        alignSelf: 'flex-start',
+        paddingHorizontal: 4,
+        paddingVertical: 8,
+        borderRadius: radius.md,
+        backgroundColor: colors.elevated,
+      }}
+    >
+      {startsAt && (
+        <Txt size={15} bold align="center">
+          {formatVisitHour(startsAt, locale)}
+        </Txt>
+      )}
+      <Txt size={13} tone="textSecondary" align="center">
+        {startsAt ? formatVisitDay(startsAt, locale) : t('dash-work:doctor.noTime')}
+      </Txt>
+    </View>
+  );
+}
+
+function QueueNote({ children }: { children: string }) {
+  const { colors, radius } = useTheme();
+  return (
+    <View style={{ padding: 16, borderRadius: radius.card, backgroundColor: colors.accentSoft }}>
+      <Txt size={15} bold>
+        {children}
+      </Txt>
+    </View>
   );
 }

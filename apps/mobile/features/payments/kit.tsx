@@ -13,6 +13,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { useLocale } from '@pranora/i18n';
+import { useTheme as useTokens } from '../../theme/ThemeProvider';
 import { useTheme } from '../theme/theme';
 
 /** Small building blocks shared by the payment, invoice, payout and refund screens. */
@@ -153,10 +154,13 @@ export function Choices<T extends string>({
             accessibilityState={{ selected: active }}
             style={[
               styles.choice,
-              { backgroundColor: active ? colors.button : colors.elevated, borderColor: colors.borderSubtle },
+              {
+                backgroundColor: active ? colors.tinted : colors.card,
+                borderColor: active ? colors.accent : colors.borderSubtle,
+              },
             ]}
           >
-            <Text style={[styles.choiceText, { color: active ? colors.buttonText : colors.text }]}>{label}</Text>
+            <Text style={[styles.choiceText, { color: active ? colors.accent : colors.text }]}>{label}</Text>
           </TouchableOpacity>
         );
       })}
@@ -212,14 +216,53 @@ const STATUS_BN: Record<string, string> = {
   refunded: 'রিফান্ডকৃত',
 };
 
-export function StatusTag({ status, label }: { status: string; label?: string }) {
+/** The same five looks as the status chips of the website. */
+export type StatusTone = 'pending' | 'confirmed' | 'completed' | 'neutral' | 'danger';
+
+const STATUS_TONE: Record<string, StatusTone> = {
+  pending: 'pending',
+  requested: 'pending',
+  processing: 'pending',
+  placed: 'pending',
+  submitted: 'pending',
+  under_review: 'pending',
+  waiting: 'pending',
+  confirmed: 'confirmed',
+  in_progress: 'confirmed',
+  serving: 'confirmed',
+  shipped: 'confirmed',
+  assigned: 'confirmed',
+  rescue_in_progress: 'confirmed',
+  approved: 'confirmed',
+  available: 'confirmed',
+  cancelled: 'neutral',
+  cancelled_by_owner: 'neutral',
+  cancelled_by_provider: 'neutral',
+  no_show: 'neutral',
+  expired: 'neutral',
+  returned: 'neutral',
+  withdrawn: 'neutral',
+  duplicate: 'neutral',
+  draft: 'neutral',
+  rejected: 'danger',
+};
+
+/** Where something stands. The tone follows from the status unless one is given. */
+export function StatusTag({ status, label, tone }: { status: string; label?: string; tone?: StatusTone }) {
   const { isBangla } = useLocale();
-  const { colors } = useTheme();
+  const { colors: c } = useTokens();
+  const look = {
+    pending: { bg: c.warningSoft, line: c.warningLine, text: c.warningText },
+    confirmed: { bg: c.accent, line: 'transparent', text: c.accentText },
+    completed: { bg: c.accentSoft, line: c.borderStrong, text: c.accent },
+    neutral: { bg: c.elevated, line: c.border, text: c.textMuted },
+    danger: { bg: c.emergencySoft, line: c.dangerLine, text: c.dangerText },
+  }[tone ?? STATUS_TONE[status] ?? 'completed'];
   return (
-    <View style={[styles.status, { backgroundColor: status === 'rejected' ? colors.dangerSoft : colors.tinted }]}>
-      <Txt size={11} bold tone={status === 'rejected' ? 'dangerText' : 'accent'}>
+    <View style={[styles.status, { backgroundColor: look.bg, borderColor: look.line }]}>
+      <Text style={[styles.statusText, { color: look.text }]}>
         {label ?? (isBangla ? STATUS_BN[status] ?? status : status.toUpperCase())}
-      </Txt>
+      </Text>
     </View>
   );
 }
@@ -227,9 +270,9 @@ export function StatusTag({ status, label }: { status: string; label?: string })
 const styles = StyleSheet.create({
   page: { padding: 16, paddingBottom: 48, gap: 16 },
   heading: { gap: 4 },
-  title: { fontSize: 20, lineHeight: 30, fontWeight: '700' },
-  small: { fontSize: 13, lineHeight: 20 },
-  card: { borderWidth: 1, borderRadius: 18, padding: 16, gap: 10 },
+  title: { fontSize: 24, lineHeight: 36, fontWeight: '700' },
+  small: { fontSize: 15, lineHeight: 23 },
+  card: { borderWidth: 1, borderRadius: 16, padding: 16, gap: 10 },
   row: { flexDirection: 'row', justifyContent: 'space-between', gap: 16 },
   button: {
     minHeight: 48,
@@ -241,11 +284,12 @@ const styles = StyleSheet.create({
   },
   buttonText: { fontSize: 15, lineHeight: 23, fontWeight: '600' },
   choices: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  choice: { minHeight: 44, justifyContent: 'center', borderWidth: 1, borderRadius: 999, paddingHorizontal: 14 },
-  choiceText: { fontSize: 13, lineHeight: 20, fontWeight: '600' },
+  choice: { minHeight: 48, justifyContent: 'center', borderWidth: 1, borderRadius: 999, paddingHorizontal: 16 },
+  choiceText: { fontSize: 15, lineHeight: 23, fontWeight: '600' },
   notice: { borderRadius: 12, padding: 12 },
   backdrop: { flex: 1, justifyContent: 'center', padding: 16, backgroundColor: 'rgba(0,0,0,0.6)' },
   dialog: { flexGrow: 0, borderWidth: 1, borderRadius: 20 },
   dialogContent: { padding: 20, gap: 14 },
-  status: { borderRadius: 999, paddingHorizontal: 10, paddingVertical: 2 },
+  status: { alignSelf: 'flex-start', borderWidth: 1, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 2 },
+  statusText: { fontSize: 12, lineHeight: 18, fontWeight: '600' },
 });

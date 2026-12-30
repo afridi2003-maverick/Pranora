@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Image, View } from 'react-native';
+import { Image, Text, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import {
   listShopProducts,
@@ -11,11 +11,13 @@ import {
 } from '@pranora/api';
 import { formatCurrency, formatNumber, useLocale } from '@pranora/i18n';
 import type { Product, ProductInput } from '@pranora/validation';
+import { EmptyCard, IconTile, RecordCard } from '../../components/dashboard';
 import { LoadGate } from '../../components/LoadGate';
 import { Pager, useStepBack } from '../../components/Pager';
 import { AppTextField } from '../../components/ui';
 import { useLiveData } from '../../hooks/useLiveData';
-import { Btn, Card, Choices, Notice, StatusTag, Txt } from '../payments/kit';
+import { useTheme } from '../../theme/ThemeProvider';
+import { Btn, Choices, Notice, StatusTag, Txt } from '../payments/kit';
 import { ProductForm } from './ProductForm';
 
 const FILTERS = ['all', 'onSale', 'hidden', 'lowStock'] as const;
@@ -31,6 +33,7 @@ interface ProductManagerProps {
 /** The shop's products: add, change, and put on or take off sale. */
 export function ProductManager({ shop, only, onChanged }: ProductManagerProps) {
   const { t, locale, isBangla } = useLocale();
+  const { colors } = useTheme();
   const text = (key: string, params?: Record<string, string>) =>
     t(`dash-work:vendor.products.${key}`, params);
   const inLink = useLocalSearchParams().show;
@@ -118,70 +121,77 @@ export function ProductManager({ shop, only, onChanged }: ProductManagerProps) {
 
       <LoadGate state={state}>
         {items.length === 0 && (
-          <Card>
-            <Txt tone="textSecondary">
-              {only ? t('dash-work:vendor.overview.noLowStock') : text('empty')}
-            </Txt>
-          </Card>
+          <EmptyCard title={only ? t('dash-work:vendor.overview.noLowStock') : text('empty')} />
         )}
         {items.map((product) => (
-          <Card key={product.id}>
-            <View style={{ flexDirection: 'row', gap: 12 }}>
-              {product.images[0] ? (
+          <RecordCard
+            key={product.id}
+            lead={
+              product.images[0] ? (
                 <Image
                   source={{ uri: product.images[0] }}
-                  style={{ width: 64, height: 64, borderRadius: 12 }}
+                  style={{ width: 80, height: 80, borderRadius: 12 }}
                 />
-              ) : null}
-              <View style={{ flex: 1, gap: 2 }}>
-                <Txt size={16} bold>
-                  {isBangla ? product.name_bn : product.name_en}
-                </Txt>
-                <Txt bold tone="accent">
-                  {formatCurrency(product.sale_price ?? product.price, locale)}
-                </Txt>
-                {product.sale_price != null && (
-                  <Txt size={13} tone="textSecondary">
-                    {`${t('dash-work:vendor.form.price')}: ${formatCurrency(product.price, locale)}`}
-                  </Txt>
+              ) : (
+                <IconTile name="package" />
+              )
+            }
+            title={isBangla ? product.name_bn : product.name_en}
+            chip={
+              <>
+                <StatusTag
+                  status=""
+                  tone={product.is_active ? 'confirmed' : 'neutral'}
+                  label={text(product.is_active ? 'onSale' : 'hidden')}
+                />
+                {product.is_active && product.stock <= LOW_STOCK_AT && (
+                  <StatusTag status="" tone="pending" label={text('low')} />
                 )}
-                <Txt size={13} tone="textSecondary">
-                  {`${t(`dash-work:vendor.category.${product.category}`)} · ${text('stock', {
-                    count: formatNumber(product.stock, locale),
-                  })}`}
-                </Txt>
-              </View>
-            </View>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-              <StatusTag
-                status={product.is_active ? 'verified' : 'draft'}
-                label={text(product.is_active ? 'onSale' : 'hidden')}
-              />
-              {product.is_active && product.stock <= LOW_STOCK_AT && (
-                <StatusTag status="rejected" label={text('low')} />
-              )}
-            </View>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-              <Btn
-                flex
-                kind="secondary"
-                label={text('edit')}
-                onPress={() => {
-                  setNotice(null);
-                  setEditing(product);
-                }}
-              />
-              {(product.is_active || shop.isVerified) && (
+              </>
+            }
+            actions={
+              <>
                 <Btn
                   flex
                   kind="secondary"
-                  label={text(product.is_active ? 'hide' : 'show')}
-                  disabled={busy}
-                  onPress={() => void toggle(product)}
+                  label={text('edit')}
+                  onPress={() => {
+                    setNotice(null);
+                    setEditing(product);
+                  }}
                 />
+                {(product.is_active || shop.isVerified) && (
+                  <Btn
+                    flex
+                    kind="secondary"
+                    label={text(product.is_active ? 'hide' : 'show')}
+                    disabled={busy}
+                    onPress={() => void toggle(product)}
+                  />
+                )}
+              </>
+            }
+          >
+            <Text style={{ fontSize: 16, lineHeight: 24, fontWeight: '600', color: colors.text }}>
+              {formatCurrency(product.sale_price ?? product.price, locale)}
+              {product.sale_price != null && (
+                <Text
+                  accessibilityLabel={`${t('dash-work:vendor.form.price')}: ${formatCurrency(product.price, locale)}`}
+                  style={{ fontSize: 14, fontWeight: '400', color: colors.textMuted }}
+                >
+                  {'  '}
+                  <Text style={{ textDecorationLine: 'line-through' }}>
+                    {formatCurrency(product.price, locale)}
+                  </Text>
+                </Text>
               )}
-            </View>
-          </Card>
+            </Text>
+            <Txt tone="textSecondary">
+              {`${t(`dash-work:vendor.category.${product.category}`)} · ${text('stock', {
+                count: formatNumber(product.stock, locale),
+              })}`}
+            </Txt>
+          </RecordCard>
         ))}
         <Pager page={page} hasMore={hasMore} onChange={setPage} />
       </LoadGate>
