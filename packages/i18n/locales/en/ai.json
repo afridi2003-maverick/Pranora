@@ -155,5 +155,42 @@
     }
   },
   "offlineLabel": "Answered by the offline AI",
-  "thinkingOffline": "The offline AI is thinking. This can take a minute or more…"
+  "thinkingOffline": "The offline AI is thinking. This can take a minute or more…",
+  "call": {
+    "open": "Talk to the AI",
+    "title": "Voice call with the AI",
+    "status": {
+      "idle": "Ready to call",
+      "connecting": "Connecting…",
+      "live": "On the call. Speak now.",
+      "ended": "Call ended"
+    },
+    "before": {
+      "notVet": "You are talking to an AI, not a vet. In an emergency, go to a vet at once.",
+      "google": "Your voice goes to Google. Do not say names, phone numbers or other private details.",
+      "limits": "A call lasts up to 5 minutes, 3 calls a day."
+    },
+    "start": "Start call",
+    "again": "Call again",
+    "back": "Back to chat",
+    "end": "End call",
+    "mute": "Mute",
+    "unmute": "Unmute",
+    "who": {
+      "user": "You",
+      "model": "AI"
+    },
+    "unsafe": "The AI said something unsafe about medicine. Do not follow it. Give a medicine only when a vet tells you to.",
+    "problem": {
+      "denied": "The microphone is blocked. Allow it in your browser settings, then call again.",
+      "noDevice": "No microphone was found.",
+      "busy": "Another program is using the microphone. Close it, then call again.",
+      "unsupported": "This browser cannot make calls. Try Chrome.",
+      "limit": "Today's calls are used up. Try again tomorrow.",
+      "off": "The AI is switched off or not set up yet.",
+      "failed": "The AI did not answer. Try again in a moment.",
+      "lost": "The call was cut off. Call again.",
+      "sound": "The browser blocked the sound. End the call and start it again."
+    }
+  }
 }

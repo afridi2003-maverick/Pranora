@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import { afterEach, describe, mock, test } from 'node:test';
-import { costInDollars } from '../../features/voice-trial/callCost.ts';
-import { connectVoiceCall } from '../voiceTrial.ts';
+import { costInDollars } from '../../features/voice-call/callCost.ts';
+import { connectVoiceCall } from '../voiceCall.ts';
 
+const CALLER = { locale: 'bn' as const };
 const KEY = 'invented-key';
 
 /** Plays Google: one answer for each step, in order. */
@@ -24,7 +25,7 @@ describe('Voice call with the AI', () => {
       [200, { auth_token: 'auth_tokens/ab' }],
       [200, { answer_sdp: 'v=0 b' }]
     );
-    assert.deepEqual(await connectVoiceCall('v=0 a', KEY), { answer: 'v=0 b' });
+    assert.deepEqual(await connectVoiceCall('v=0 a', CALLER, KEY), { answer: 'v=0 b' });
 
     const sent = calls.mock.calls.map(({ arguments: [url, init] }) => ({
       url: String(url),
@@ -41,13 +42,32 @@ describe('Voice call with the AI', () => {
     assert.ok(sent.every(({ url }) => !url.includes(KEY)));
   });
 
+  test('speaks English to someone who reads the site in English, and knows a shared pet', async () => {
+    const calls = google([200, { id: 'a' }], [200, { auth_token: 'b' }], [200, { answer_sdp: 'v=0' }]);
+    await connectVoiceCall('v=0', { locale: 'en', pet: { species: 'cat', ageMonths: 5 } }, KEY);
+    const body = JSON.parse(String(calls.mock.calls[0]!.arguments[1]?.body));
+    assert.equal(body.generation_config.speech_config[0].language, 'en-US');
+    assert.match(body.system_instruction, /Speak plain English/);
+    assert.match(body.system_instruction, /cat, 5 months old/);
+  });
+
+  test('tries once more when Google is busy', async () => {
+    const busy: [number, unknown] = [503, { error: { status: 'UNAVAILABLE' } }];
+    google(busy, [200, { id: 'a' }], [200, { auth_token: 'b' }], [200, { answer_sdp: 'v=0 b' }]);
+    assert.deepEqual(await connectVoiceCall('v=0', CALLER, KEY), { answer: 'v=0 b' });
+    mock.restoreAll();
+    const calls = google(busy, busy);
+    assert.deepEqual(await connectVoiceCall('v=0', CALLER, KEY), { failure: 'create: 503 UNAVAILABLE' });
+    assert.equal(calls.mock.callCount(), 2);
+  });
+
   test('says which step failed and stops there', async () => {
     const busy = google([200, { id: 'v1_a' }], [503, { error: { status: 'UNAVAILABLE', message: 'secret' } }]);
-    assert.deepEqual(await connectVoiceCall('v=0', KEY), { failure: 'token: 503 UNAVAILABLE' });
+    assert.deepEqual(await connectVoiceCall('v=0', CALLER, KEY), { failure: 'token: 503 UNAVAILABLE' });
     assert.equal(busy.mock.callCount(), 2);
     mock.restoreAll();
     google([200, {}]);
-    assert.deepEqual(await connectVoiceCall('v=0', KEY), { failure: 'create: wrong shape' });
+    assert.deepEqual(await connectVoiceCall('v=0', CALLER, KEY), { failure: 'create: wrong shape' });
   });
 });
 

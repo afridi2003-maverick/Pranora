@@ -341,17 +341,6 @@
     "cost": "Cost of this call",
     "noCost": "Not reported yet",
     "costNote": "An estimate from Google's paid prices, with 1 dollar as {{rate}}.",
-    "problem": {
-      "denied": "The microphone is blocked. Allow it in your browser settings, then call again.",
-      "noDevice": "No microphone was found.",
-      "busy": "Another program is using the microphone. Close it, then call again.",
-      "unsupported": "This browser cannot make calls. Try Chrome.",
-      "limit": "Today's calls are used up. Try again tomorrow.",
-      "off": "The AI is switched off or not set up yet.",
-      "failed": "The AI did not answer. Try again in a moment.",
-      "lost": "The call was cut off. Call again.",
-      "sound": "The browser blocked the sound. End the call and start it again."
-    },
     "tryTitle": "What to try",
     "try": {
       "care": "Ask an everyday question, such as what to feed a kitten.",

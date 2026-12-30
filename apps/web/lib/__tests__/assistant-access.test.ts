@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, mock, test } from 'node:test';
-import { isAccountActive, isAssistantForPerson, isAssistantSwitchedOn } from '../assistantAccess.ts';
+import { isAccountActive, isAssistantForPerson, isAssistantSwitchedOn, readAssistantSwitches } from '../assistantAccess.ts';
 
 /** A database that gives one answer to every question. */
 function answering(data: unknown, error: { message: string } | null = null) {
@@ -15,6 +15,14 @@ describe('Who may use the AI assistant', () => {
     assert.equal(await isAssistantSwitchedOn(answering({ value: { ai_vet: false } })), false);
     assert.equal(await isAssistantSwitchedOn(answering({ value: { ai_vet: true } })), true);
     assert.equal(await isAssistantSwitchedOn(answering(null)), true);
+  });
+
+  test('voice calls start switched off, and never work without the chat', async () => {
+    const canCall = async (value: object) => (await readAssistantSwitches(answering({ value }))).call;
+    assert.equal(await canCall({}), false);
+    assert.equal(await canCall({ ai_call: true }), true);
+    assert.equal(await canCall({ ai_call: true, ai_vet: false }), false);
+    assert.equal((await readAssistantSwitches(answering({ value: { ai_call: true } }, { message: 'down' }))).call, false);
   });
 
   test('it stays off when the switch cannot be read, because answers cost money', async () => {

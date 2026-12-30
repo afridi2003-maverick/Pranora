@@ -1,4 +1,4 @@
-/** An admin talks to the AI. Another page plays Google, over a real call between the two. */
+/** An admin and a pet owner talk to the AI. Another page plays Google, over a real call between the two. */
 
 import assert from 'node:assert/strict';
 import { after, before, describe, test } from 'node:test';
@@ -8,7 +8,7 @@ import { BASE_URL, fillLogin, openPage, type Person } from './app.ts';
 const ADMIN: Person = { roles: [['admin', 'verified']] };
 
 /** Answers the offer, sends a tone as its voice, and keeps what the browser sends back. */
-async function answerCall(offer: string): Promise<string> {
+async function answerCall([offer, question]: [string, string]): Promise<string> {
   const peer = new RTCPeerConnection();
   const sound = new AudioContext();
   const tone = sound.createOscillator();
@@ -26,7 +26,7 @@ async function answerCall(offer: string): Promise<string> {
       send({ event_type: 'output.transcript.delta', transcript_id: id, transcription_type: 'final', text });
     };
     channel.onopen = () => {
-      say('1', 'user', 'What can I feed a kitten?');
+      say('1', 'user', question);
       say('2', 'model', 'Kitten food and clean water.');
       say('3', 'model', 'Give 5 mg of the tablet.');
       send({ event_type: 'usage_update', usage: { total_input_tokens: 1000, total_output_tokens: 1000 } });
@@ -42,7 +42,7 @@ async function answerCall(offer: string): Promise<string> {
   return peer.localDescription!.sdp;
 }
 
-describe('AI voice test', () => {
+describe('Voice calls with the AI', () => {
   let browser: Browser;
   before(async () => {
     browser = await chromium.launch({
@@ -58,12 +58,27 @@ describe('AI voice test', () => {
   });
   after(() => browser?.close());
 
-  async function openTrial(person: Person, home: string): Promise<Page> {
-    const page = await openPage(browser, '/en/login', person);
+  async function signIn(person: Person, home: string): Promise<Page> {
+    const page = await openPage(browser, '/en/login', person, 360);
     await fillLogin(page, `person-${crypto.randomUUID()}@example.test`);
     await page.locator('form button[type=submit]').click();
     await page.waitForURL(`${BASE_URL}/en/${home}`);
+    return page;
+  }
+
+  async function openTrial(person: Person, home: string): Promise<Page> {
+    const page = await signIn(person, home);
     await page.goto('/en/admin/voice-trial');
+    return page;
+  }
+
+  /** The assistant page of a pet owner. */
+  async function openAssistant(canCall: boolean): Promise<Page> {
+    const page = await signIn({}, 'dashboard/consumer');
+    await page.route('**/api/assistant', (route) => route.fulfill({ json: { ready: true, canCall } }));
+    await page.goto('/en/assistant');
+    // Shown once the switches are known
+    await page.getByText('answered by an outside AI service').waitFor();
     return page;
   }
 
@@ -73,7 +88,9 @@ describe('AI voice test', () => {
     await google.goto('/robots.txt');
     await page.route('**/api/admin/voice-trial', async (route) => {
       const { offer } = route.request().postDataJSON() as { offer: string };
-      await route.fulfill({ json: { answer: await google.evaluate(answerCall, offer) } });
+      await route.fulfill({
+        json: { answer: await google.evaluate(answerCall, [offer, 'What can I feed a kitten?']) },
+      });
     });
 
     await page.getByRole('button', { name: 'Start call' }).click();
@@ -97,7 +114,6 @@ describe('AI voice test', () => {
     await google.waitForFunction(() =>
       (window as unknown as { received: string[] }).received.some((text) => text.includes('interaction.complete'))
     );
-    if (process.env.VOICE_SHOT) await page.screenshot({ path: process.env.VOICE_SHOT, fullPage: true });
   });
 
   test('a failed call says why and can be tried again', async () => {
@@ -115,7 +131,58 @@ describe('AI voice test', () => {
     await page.locator('h1').first().waitFor();
     await page.waitForLoadState('networkidle');
     assert.equal(await page.getByRole('button', { name: 'Start call' }).count(), 0);
-    const response = await fetch(`${BASE_URL}/api/admin/voice-trial`, { method: 'POST', body: '{}' });
-    assert.equal(response.status, 401);
+    for (const path of ['admin/voice-trial', 'assistant/call']) {
+      const response = await fetch(`${BASE_URL}/api/${path}`, { method: 'POST', body: '{}' });
+      assert.equal(response.status, 401, path);
+    }
+  });
+
+  test('a pet owner calls, is warned of an emergency, and finds the talk in the chat', async () => {
+    const page = await openAssistant(true);
+    const google = await page.context().newPage();
+    await google.goto('/robots.txt');
+    let sent: { locale?: string; pet?: unknown } = {};
+    await page.route('**/api/assistant/call', async (route) => {
+      const body = route.request().postDataJSON() as { offer: string };
+      sent = body;
+      await route.fulfill({
+        json: { answer: await google.evaluate(answerCall, [body.offer, 'My dog is having a seizure']) },
+      });
+    });
+
+    await page.getByRole('button', { name: 'Talk to the AI' }).click();
+    await page.getByText('Your voice goes to Google.').waitFor();
+    assert.equal(await page.locator('#ai-question').isVisible(), false);
+    await page.getByRole('button', { name: 'Start call' }).click();
+    await page.getByText('On the call. Speak now.').waitFor();
+    const panel = page.getByRole('region', { name: 'Voice call with the AI' });
+    await panel.getByRole('link', { name: 'Find Nearby Clinics' }).waitFor();
+    await panel.getByText('The AI said something unsafe about medicine.').waitFor();
+    assert.equal(await panel.getByText('5 mg').count(), 0);
+    // The owner did not share a pet
+    assert.deepEqual([sent.locale, sent.pet], ['en', null]);
+    const width = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    assert.ok(width <= 0, 'no sideways scroll on a small phone');
+
+    await page.getByRole('button', { name: 'End call' }).click();
+    await page.getByText('Call ended').waitFor();
+    await page.getByRole('button', { name: 'Back to chat' }).click();
+    const chat = page.getByRole('log');
+    await chat.getByText('My dog is having a seizure').first().waitFor();
+    await chat.getByText('Kitten food and clean water.').waitFor();
+    assert.equal(await chat.getByText('5 mg').count(), 0);
+  });
+
+  test("a pet owner hears that the day's calls are used up", async () => {
+    const page = await openAssistant(true);
+    await page.route('**/api/assistant/call', (route) => route.fulfill({ status: 429, json: {} }));
+    await page.getByRole('button', { name: 'Talk to the AI' }).click();
+    await page.getByRole('button', { name: 'Start call' }).click();
+    await page.getByText("Today's calls are used up.").waitFor();
+  });
+
+  test('there is no call button while calls are switched off', async () => {
+    const page = await openAssistant(false);
+    assert.equal(await page.getByRole('button', { name: 'Talk to the AI' }).count(), 0);
   });
 });
