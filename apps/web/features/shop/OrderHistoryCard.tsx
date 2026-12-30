@@ -4,13 +4,13 @@ import React, { useState } from 'react';
 import { awaitsApproval, needsAdvance } from '@pranora/api';
 import { formatCurrency, formatDate, formatNumber, useLocale } from '@pranora/i18n';
 import { AlertTriangle, Button, Card, Modal, Package, Textarea } from '@pranora/ui';
-import type { OnlineMethod, ShopOrder } from '@pranora/validation';
+import type { OnlineMethod, TrackedOrder } from '@pranora/validation';
 import { AdvanceSummary } from './AdvanceSummary';
 import { OrderProgress } from './OrderProgress';
 import { WalletPicker } from './WalletPicker';
 
 interface OrderHistoryCardProps {
-  order: ShopOrder;
+  order: TrackedOrder;
   onCancelOrder?: (orderId: string, reason: string) => Promise<void>;
   /** Opens the payment page. Throws when it cannot. */
   onPayAdvance?: (orderId: string, method: OnlineMethod) => Promise<void>;

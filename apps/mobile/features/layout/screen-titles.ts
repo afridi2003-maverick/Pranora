@@ -89,6 +89,7 @@ export const SCREEN_TITLES: Record<string, { bn: string; en: string }> = {
   'shelter/rescue-queue': { bn: 'উদ্ধার তালিকা', en: 'Rescue Queue' },
   'shop/index': { bn: 'প্রাণোরা শপ', en: 'Pranora Shop' },
   'shop/orders': { bn: 'আমার অর্ডার', en: 'My Orders' },
+  'shop/track': { bn: 'অর্ডার ট্র্যাক করুন', en: 'Track Order' },
   'sitting/index': { bn: 'সিটিং ও ওয়াকিং', en: 'Sitting & Walking' },
   'terms': { bn: 'ব্যবহারের শর্তাবলী', en: 'Terms of Service' },
   'tips/index': { bn: 'যত্ন ও পরামর্শ', en: 'Care Tips' },

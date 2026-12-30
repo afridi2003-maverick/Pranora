@@ -114,6 +114,16 @@ export const CreateShopOrderSchema = z.object({
 });
 export type CreateShopOrderInput = z.infer<typeof CreateShopOrderSchema>;
 
+/** Where an order without an account gets its receipt. Not verified. */
+export const GuestEmailSchema = z.string().trim().toLowerCase().email().max(254);
+
+/** What finds an order without signing in: its number and the mobile number it was placed with. */
+export const TrackOrderSchema = z.object({
+  code: z.string().trim().toUpperCase().regex(/^PR-ORD-[A-Z0-9-]{4,30}$/),
+  phone: z.string().trim().regex(/^(\+?88)?01[3-9]\d{8}$/),
+});
+export type TrackOrderInput = z.infer<typeof TrackOrderSchema>;
+
 export const CancelShopOrderSchema = z.object({
   order_id: z.string().uuid('Valid order ID required'),
   reason: z.string().min(3, 'Cancellation reason is required').max(300),
@@ -156,3 +166,24 @@ export const ShopOrderSchema = z.object({
   items: z.array(OrderItemSchema).optional(),
 });
 export type ShopOrder = z.infer<typeof ShopOrderSchema>;
+
+/** What anyone with the order number and mobile number may see: no name, address, phone or email. */
+export type TrackedOrder = Pick<
+  ShopOrder,
+  | 'id'
+  | 'code'
+  | 'status'
+  | 'delivery_fee'
+  | 'total'
+  | 'payment_method'
+  | 'payment_status'
+  | 'advance_amount'
+  | 'advance_paid_at'
+  | 'created_at'
+> & {
+  items?: Array<
+    Pick<OrderItem, 'id' | 'quantity' | 'unit_price'> & {
+      product?: Pick<Product, 'name_bn' | 'name_en'> | null;
+    }
+  >;
+};

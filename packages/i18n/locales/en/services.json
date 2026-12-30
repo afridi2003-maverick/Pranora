@@ -271,17 +271,12 @@
     },
     "hero": {
       "title": "Food, medicine and care for your animals in one shop",
-      "text": "Sign up once, place your order, and see where it is until it reaches you.",
-      "signup": "Sign up to shop",
+      "text": "Order without an account, and see where your order is until it reaches you.",
       "track": "Track my orders",
       "delivery": "Home delivery in Dhaka and nationwide",
       "genuine": "Products from verified shops",
       "payment": "Cash on delivery and online payment",
       "categories": "Choose a kind of product"
-    },
-    "signup": {
-      "title": "Sign up for Pranora Shop",
-      "text": "Give your details once. You can then order to this address and track every order. We will send a code to your email."
     },
     "track": {
       "label": "Order progress",
@@ -289,11 +284,30 @@
       "placed": "Order placed",
       "confirmed": "Approved by the shop",
       "shipped": "On the way",
-      "delivered": "Delivered"
+      "delivered": "Delivered",
+      "title": "Track your order",
+      "text": "Enter the order number and the mobile number you ordered with. You do not need to sign in.",
+      "code": "Order number",
+      "find": "Show my order",
+      "needed": "Enter the order number and a valid mobile number",
+      "notFound": "No order matches this order number and mobile number. Check both and try again.",
+      "tooMany": "Too many attempts. Please wait a while and try again.",
+      "failed": "The order cannot be shown right now. Please try again."
     },
     "yourName": "Your name",
     "nameNeeded": "Enter your name",
-    "browseFree": "You can look around without an account. Sign up once to order.",
-    "openShop": "Go to the shop"
+    "browseFree": "You do not need an account to shop.",
+    "openShop": "Go to the shop",
+    "guest": {
+      "email": "Email",
+      "emailWhy": "The receipt is sent here when the shop approves your order.",
+      "emailNeeded": "Enter a valid email address",
+      "keepCode": "Write down the order number. With it and your mobile number you can track the order.",
+      "invalid": "Some order details are not right. Check the number, email and address, then try again.",
+      "tooManyItems": "You can buy at most 10 of one product in an order.",
+      "tooManyOrders": "There are many orders from this number or connection already. Try again later.",
+      "unavailable": "We cannot take orders right now. Please try again later.",
+      "failed": "We could not confirm your order. Press again; the same order is never placed twice."
+    }
   }
 }

@@ -12,12 +12,25 @@ export type PayTarget =
   | { bookingId: string }
   | { orderId: string }
   | { consultationId: string }
-  /** Only the advance of a shop order. An older order without an account also needs its reference. */
+  /** Only the advance of a shop order. Without an account the reference made at checkout is needed. */
   | { orderId: string; advance: true; clientRef?: string };
 
 const GUEST_ORDER_KEY = 'pranora-guest-order';
 
-/** The reference of an order placed without an account, from when the shop still took those. */
+/**
+ * Keeps the latest order without an account, so its buyer can try again after cancelling at the
+ * gateway. Not in sessionStorage, which useSession empties for everyone who is signed out. The
+ * reference can only be used to pay for the order.
+ */
+export function rememberGuestOrder(orderId: string, clientRef: string) {
+  try {
+    localStorage.setItem(GUEST_ORDER_KEY, JSON.stringify({ orderId, clientRef }));
+  } catch {
+    // Storage can be off; paying again is then not offered
+  }
+}
+
+/** The reference of the latest order without an account, when it is this one. */
 export function guestOrderRef(orderId: string): string | null {
   try {
     const saved = JSON.parse(localStorage.getItem(GUEST_ORDER_KEY) ?? 'null');

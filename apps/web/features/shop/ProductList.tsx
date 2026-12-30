@@ -1,26 +1,24 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import React, { useState } from 'react';
 import type { ShopName } from '@pranora/api';
 import { formatCurrency, formatNumber, pickLocale, useLocale } from '@pranora/i18n';
-import { Button, Modal, Search, ShoppingBag } from '@pranora/ui';
-import { EmptyState, FilterTabs } from '../../components/dashboard';
+import { Button, Input, Modal, Search, Select, ShoppingBag } from '@pranora/ui';
+import { EmptyState } from '../../components/dashboard';
 import { SHOP_ANIMALS, type Product, type ShopAnimal } from '@pranora/validation';
 import { ProductCard } from './ProductCard';
 import { ProductDetails } from './ProductDetails';
 import { CartDrawer } from './CartDrawer';
 import { CheckoutModal } from './CheckoutModal';
 import type { CartItem, CreateShopOrderInput, ProductCategory } from '@pranora/validation';
-import { useSession } from '../../hooks/useSession';
-import { saveCart, takeCart } from '../../lib/shopCart';
 
 interface ProductListProps {
   products: Product[];
   shops: ShopName[];
   /** Example products: marked as such, and without a buy button. */
   areSamples?: boolean;
-  onPlaceOrder?: (orderInput: CreateShopOrderInput) => Promise<{
+  /** The email address is given when nobody is signed in. */
+  onPlaceOrder?: (orderInput: CreateShopOrderInput, guestEmail?: string) => Promise<{
     order_id: string;
     order_code: string;
     total: number;
@@ -36,8 +34,6 @@ interface ProductListProps {
 
 export function ProductList({ products, shops, areSamples = false, onPlaceOrder, focusProviderId, focusShopName, category, onCategoryChange }: ProductListProps) {
   const { isBangla, locale, t } = useLocale();
-  const router = useRouter();
-  const { isAuthenticated, needsSignIn } = useSession();
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedSpecies, setSelectedSpecies] = useState<'all' | ShopAnimal>('all');
@@ -67,19 +63,6 @@ export function ProductList({ products, shops, areSamples = false, onPlaceOrder,
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
   const [_lastOrderCode, setLastOrderCode] = useState<string | null>(null);
-
-  // Back from signing up: the same cart, straight to the checkout
-  useEffect(() => {
-    if (!isAuthenticated) return;
-    const kept = takeCart();
-    const items = products.flatMap((product) => {
-      const quantity = Math.min(kept?.[product.id] ?? 0, product.stock);
-      return quantity > 0 ? [{ product, quantity }] : [];
-    });
-    if (items.length === 0) return;
-    setCartItems(items);
-    setIsCheckoutOpen(true);
-  }, [isAuthenticated, products]);
 
   // Filter products
   const filteredProducts = sourceProducts.filter((p) => {
@@ -150,9 +133,9 @@ export function ProductList({ products, shops, areSamples = false, onPlaceOrder,
     return acc + price * it.quantity;
   }, 0);
 
-  const handleConfirmOrder = async (orderInput: CreateShopOrderInput) => {
+  const handleConfirmOrder = async (orderInput: CreateShopOrderInput, guestEmail?: string) => {
     if (onPlaceOrder) {
-      return await onPlaceOrder(orderInput);
+      return await onPlaceOrder(orderInput, guestEmail);
     }
     // Fallback demo order
     return {
@@ -196,44 +179,37 @@ export function ProductList({ products, shops, areSamples = false, onPlaceOrder,
         </div>
       )}
 
-      {/* Search and Filters Bar */}
-      <div className="bg-app-card border border-stroke-subtle rounded-2xl p-4 shadow-sm flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        {/* Search input */}
-        <div className="relative w-full md:w-80">
-          <span className="absolute left-3 top-1/2 -translate-y-1/2 text-content-secondary">
-            <Search className="h-4 w-4" aria-hidden="true" />
-          </span>
-          <input
+      {/* Search, and the two filters side by side */}
+      <div className="grid grid-cols-2 items-end gap-3 rounded-2xl border border-stroke-subtle bg-app-card p-4 shadow-sm md:grid-cols-4">
+        <div className="col-span-2">
+          <Input
             type="search"
-            aria-label={isBangla ? 'পণ্য খুঁজুন' : 'Search products'}
+            label={isBangla ? 'পণ্য খুঁজুন' : 'Search products'}
+            leftIcon={<Search className="h-4 w-4" aria-hidden="true" />}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder={isBangla ? 'খাবার, ওষুধ বা খেলনা খুঁজুন...' : 'Search feed, medicine, supplies...'}
-            className="w-full min-h-[48px] pl-9 pr-3 py-2 text-base bg-app-elevated border border-stroke-subtle rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary text-content-primary"
           />
         </div>
-
-        {/* Species selector buttons */}
-        <FilterTabs
+        <Select
           label={t('services:shop.animal')}
           options={[
             { value: 'all', label: t('services:shop.allAnimals') },
             ...SHOP_ANIMALS.map((animal) => ({ value: animal, label: t(`pets:species.${animal}`) })),
           ]}
           value={selectedSpecies}
-          onChange={setSelectedSpecies}
+          onChange={(e) => setSelectedSpecies(e.target.value as 'all' | ShopAnimal)}
+        />
+        <Select
+          label={isBangla ? 'পণ্যের ধরন' : 'Category'}
+          options={categories.map((cat) => ({
+            value: cat.id,
+            label: isBangla ? cat.labelBn : cat.labelEn,
+          }))}
+          value={category}
+          onChange={(e) => onCategoryChange(e.target.value as ProductCategory | 'all')}
         />
       </div>
-
-      <FilterTabs
-        label={isBangla ? 'পণ্যের ধরন' : 'Category'}
-        options={categories.map((cat) => ({
-          value: cat.id,
-          label: isBangla ? cat.labelBn : cat.labelEn,
-        }))}
-        value={category}
-        onChange={onCategoryChange}
-      />
 
       {/* Products Grid */}
       {filteredProducts.length === 0 ? (
@@ -308,11 +284,6 @@ export function ProductList({ products, shops, areSamples = false, onPlaceOrder,
         onRemoveItem={handleRemoveItem}
         onProceedToCheckout={() => {
           setIsCartOpen(false);
-          if (needsSignIn) {
-            saveCart(Object.fromEntries(cartItems.map((item) => [item.product.id, item.quantity])));
-            router.push(`/${locale}/shop/signup`);
-            return;
-          }
           setIsCheckoutOpen(true);
         }}
       />

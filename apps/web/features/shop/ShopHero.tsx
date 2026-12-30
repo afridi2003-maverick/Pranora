@@ -3,7 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { useLocale } from '@pranora/i18n';
-import { Bone, Droplets, Package, Pill, ShieldCheck, Tag, Truck, UserPlus, Volleyball, Wallet } from '@pranora/ui';
+import { Bone, Droplets, Package, Pill, ShieldCheck, Tag, Truck, Volleyball, Wallet } from '@pranora/ui';
 import type { ProductCategory } from '@pranora/validation';
 import { useSession } from '../../hooks/useSession';
 
@@ -40,17 +40,8 @@ export function ShopHero({ onChoose }: { onChoose: (category: ProductCategory) =
           </h1>
           <p className="max-w-prose text-base leading-relaxed text-content-secondary">{text('text')}</p>
           <div className="flex flex-wrap gap-3 pt-2">
-            {needsSignIn && (
-              <Link
-                href={`/${locale}/shop/signup`}
-                className={`${LINK} bg-btn-primary text-btn-primary-text hover:opacity-90`}
-              >
-                <UserPlus className="h-5 w-5" aria-hidden="true" />
-                {text('signup')}
-              </Link>
-            )}
             <Link
-              href={`/${locale}/shop/orders`}
+              href={`/${locale}/shop/${needsSignIn ? 'track' : 'orders'}`}
               className={`${LINK} border border-stroke-medium bg-app-elevated text-content-primary hover:bg-app-card`}
             >
               <Package className="h-5 w-5" aria-hidden="true" />

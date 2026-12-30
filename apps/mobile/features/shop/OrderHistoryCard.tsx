@@ -2,18 +2,20 @@ import React, { useState } from 'react';
 import { Alert, Text, View } from 'react-native';
 import { awaitsApproval, canCancelOrder, cashDue, needsAdvance } from '@pranora/api';
 import { formatCurrency, formatDate, formatNumber, pickLocale, useLocale } from '@pranora/i18n';
-import type { OnlineMethod, ShopOrder } from '@pranora/validation';
+import type { OnlineMethod, TrackedOrder } from '@pranora/validation';
 import { AppButton, AppCard } from '../../components/ui';
 import { useTheme } from '../../theme/ThemeProvider';
 import { AmountRow } from './common';
 import { WalletPicker } from './WalletPicker';
 
 interface OrderHistoryCardProps {
-  order: ShopOrder;
-  isCancelling: boolean;
-  onCancel: () => void;
-  isPaying: boolean;
-  onPayAdvance: (method: OnlineMethod) => void;
+  /** The address is left out when the order was found without signing in. */
+  order: TrackedOrder & { shipping_address?: string };
+  isCancelling?: boolean;
+  /** Without these the order can only be looked at. */
+  onCancel?: () => void;
+  isPaying?: boolean;
+  onPayAdvance?: (method: OnlineMethod) => void;
 }
 
 export function OrderHistoryCard({ order, isCancelling, onCancel, isPaying, onPayAdvance }: OrderHistoryCardProps) {
@@ -59,12 +61,12 @@ export function OrderHistoryCard({ order, isCancelling, onCancel, isPaying, onPa
         <>
           <AmountRow label={t('services:shop.advance.now')} amount={Number(order.advance_amount)} />
           <Text style={{ ...typography.body, color: colors.warning }}>{t('services:shop.advance.waiting')}</Text>
-          <WalletPicker value={wallet} onChange={setWallet} />
-          <AppButton
+          {onPayAdvance && <WalletPicker value={wallet} onChange={setWallet} />}
+          {onPayAdvance && <AppButton
             title={t('services:shop.advance.pay', { amount: formatCurrency(Number(order.advance_amount), locale) })}
             loading={isPaying}
             onPress={() => onPayAdvance(wallet)}
-          />
+          />}
         </>
       )}
       {awaitsApproval(order) && (
@@ -81,9 +83,9 @@ export function OrderHistoryCard({ order, isCancelling, onCancel, isPaying, onPa
       <Text style={muted}>
         {t(method)} · {t(`services:shop.payment.${order.payment_status}`)}
       </Text>
-      <Text style={muted}>{order.shipping_address}</Text>
+      {!!order.shipping_address && <Text style={muted}>{order.shipping_address}</Text>}
 
-      {canCancelOrder(order.status) && (
+      {onCancel && canCancelOrder(order.status) && (
         <AppButton title={t('services:shop.cancelOrder')} variant="outline" loading={isCancelling} onPress={askToCancel} />
       )}
     </AppCard>

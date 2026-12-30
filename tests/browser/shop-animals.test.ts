@@ -28,10 +28,31 @@ describe('Shop animals', () => {
     await cards.first().waitFor();
     assert.equal(await cards.count(), MOCK_SHOP_PRODUCTS.length);
     for (const animal of SHOP_ANIMALS) {
-      await page.getByRole('button', { name: en.species[animal], exact: true }).click();
+      await page.getByLabel('Animal', { exact: true }).selectOption({ label: en.species[animal] });
       const expected = MOCK_SHOP_PRODUCTS.filter((product) => product.species.includes(animal));
       assert.ok(expected.length > 0, animal);
       assert.equal(await cards.count(), expected.length, animal);
+    }
+    // Both filters together, side by side also on a phone
+    await page.getByLabel('Animal', { exact: true }).selectOption({ label: en.species.cat });
+    await page.getByLabel('Category', { exact: true }).selectOption({ label: 'Toys' });
+    const toys = MOCK_SHOP_PRODUCTS.filter((product) => product.species.includes('cat') && product.category === 'toys');
+    assert.equal(await cards.count(), toys.length);
+    const [animalBox, categoryBox] = await Promise.all(
+      ['Animal', 'Category'].map((name) => page.getByLabel(name, { exact: true }).boundingBox())
+    );
+    assert.equal(animalBox!.y, categoryBox!.y);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
+  });
+
+  test('the AI button is not in the shop or on the tracking page', async () => {
+    const page = await openPage(browser, '/en/terms', {}, 360);
+    const chat = page.locator('a.fixed[href="/en/assistant"]');
+    await chat.waitFor();
+    for (const path of ['/en/shop', '/en/shop/track']) {
+      await page.goto(path);
+      await page.locator('h1').waitFor();
+      assert.equal(await chat.count(), 0, path);
     }
   });
 
