@@ -13,6 +13,7 @@ import {
   HousePlus,
   LayoutDashboard,
   Megaphone,
+  Mic,
   Package,
   Pencil,
   PawPrint,
@@ -112,6 +113,7 @@ const ADMIN_WORK: Group[] = [
       ['admin/content', 'dash-admin:nav.content', FileText],
       ['admin/articles', 'dash-admin:nav.articles', ClipboardList],
       ['admin/announcements', 'dash-admin:nav.announcements', Megaphone],
+      ['admin/voice-trial', 'dash-admin:nav.voice-trial', Mic],
     ],
   ],
 ];
