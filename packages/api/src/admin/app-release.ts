@@ -31,6 +31,18 @@ export const DEFAULT_APP_RELEASE_CONFIG: AppReleaseConfig = {
   updated_at: '2026-12-21T00:00:00Z',
 };
 
+/** The APK offered until a super admin saves a link. Expo deletes the file on that day. */
+const BUILT_IN_APK = {
+  url: 'https://expo.dev/artifacts/eas/R6LJDLK7PiggZGLPpf_41h1e1q8twS1kFtvdjUnUhM8.apk',
+  until: '2027-01-12T20:04:50Z',
+};
+
+/** Only when no link was ever saved: a saved link that is not public stays hidden. */
+export function builtInApkUrl(config: AppReleaseConfig, now = new Date()): string | null {
+  if (config.android_url || config.ios_url || config.apk_url) return null;
+  return now < new Date(BUILT_IN_APK.until) ? BUILT_IN_APK.url : null;
+}
+
 /** For the settings form: a failed load throws, so defaults are never saved over real settings. */
 export async function loadAppReleaseConfig(
   client: TypedSupabaseClient | null | undefined

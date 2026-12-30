@@ -3,7 +3,11 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useLocale } from '@pranora/i18n';
-import { DEFAULT_APP_RELEASE_CONFIG, getAppReleaseConfig, type AppReleaseConfig } from '@pranora/api';
+import {
+  builtInApkUrl,
+  getAppReleaseConfig,
+  type AppReleaseConfig,
+} from '@pranora/api';
 import { ArrowUpRight, CheckCircle2, Download, Smartphone } from '@pranora/ui';
 import { useInstallApp } from '../hooks/useInstallApp';
 import { useSession } from '../hooks/useSession';
@@ -18,13 +22,16 @@ interface AppDownloadBannerProps {
   isSection?: boolean;
 }
 
-/** Store and APK links once a super admin publishes them. The website can be installed at any time. */
+/**
+ * The links a super admin publishes, or the built-in APK until then.
+ * Without a download for this device, the website itself can be installed.
+ */
 export function AppDownloadBanner({ isSection = false }: AppDownloadBannerProps) {
   const Heading = isSection ? 'h2' : 'h1';
   const { t, locale, isBangla } = useLocale();
   const { supabase, isConfigured, roles } = useSession();
   const { device, isInstalled, canAsk, install } = useInstallApp();
-  const [config, setConfig] = useState<AppReleaseConfig>(DEFAULT_APP_RELEASE_CONFIG);
+  const [config, setConfig] = useState<AppReleaseConfig | null>(null);
   const [showSteps, setShowSteps] = useState(false);
 
   const isSuperAdmin = roles.some((r) => r.role === 'superadmin' && r.status === 'verified');
@@ -33,7 +40,7 @@ export function AppDownloadBanner({ isSection = false }: AppDownloadBannerProps)
     let active = true;
     getAppReleaseConfig(isConfigured ? supabase : null)
       .then((res) => {
-        if (active && res) setConfig(res);
+        if (active) setConfig(res);
       })
       .catch((err) => console.error('Could not load app release info', err));
     return () => {
@@ -41,17 +48,18 @@ export function AppDownloadBanner({ isSection = false }: AppDownloadBannerProps)
     };
   }, [isConfigured, supabase]);
 
-  const downloads =
-    config.status === 'public'
-      ? [
-          { url: config.android_url, label: t('common:getApp.googlePlay') },
-          { url: config.ios_url, label: t('common:getApp.appStore') },
-          // An iPhone cannot open an APK
-          { url: device === 'ios' ? null : config.apk_url, label: t('common:getApp.apk') },
-        ].filter((d) => d.url)
-      : [];
+  const published = config?.status === 'public' ? config : null;
+  // An iPhone cannot open an APK
+  const apkUrl =
+    config && device !== 'ios' ? (published?.apk_url ?? builtInApkUrl(config)) : null;
+  const downloads = [
+    { url: published?.android_url, label: t('common:getApp.googlePlay') },
+    { url: published?.ios_url, label: t('common:getApp.appStore') },
+    { url: apkUrl, label: t('common:getApp.apk') },
+  ].filter((d) => d.url);
   const hasDownloads = downloads.length > 0;
-  const hasApk = downloads.some((d) => d.url === config.apk_url);
+  // Next to a real app, a button that only adds the website to the home screen misleads
+  const offersWebsite = !(device === 'android' && (apkUrl || published?.android_url));
 
   return (
     <section
@@ -68,9 +76,9 @@ export function AppDownloadBanner({ isSection = false }: AppDownloadBannerProps)
               {t('common:getApp.title')}
             </Heading>
             <p className="mt-2 text-base text-content-secondary">
-              {hasDownloads
-                ? `${config.version_label} · ${isBangla ? config.release_note_bn : config.release_note_en}`
-                : t('common:getApp.text')}
+              {published && hasDownloads
+                ? `${published.version_label} · ${isBangla ? published.release_note_bn : published.release_note_en}`
+                : t(apkUrl ? 'common:getApp.apkText' : 'common:getApp.text')}
             </p>
             {isSuperAdmin && (
               <Link
@@ -97,11 +105,11 @@ export function AppDownloadBanner({ isSection = false }: AppDownloadBannerProps)
               {label}
             </a>
           ))}
-          {hasApk && (
+          {apkUrl && (
             <p className="text-sm text-content-secondary">{t('common:getApp.apkHelp')}</p>
           )}
 
-          {isInstalled ? (
+          {!offersWebsite ? null : isInstalled ? (
             <p className="flex items-center gap-2 text-base font-medium text-accent" role="status">
               <CheckCircle2 className="h-5 w-5 shrink-0" aria-hidden="true" />
               {t('common:getApp.installed')}
