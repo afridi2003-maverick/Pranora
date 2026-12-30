@@ -1,4 +1,4 @@
--- The accounts page of the super admin, and the 5% fee behind it
+-- The accounts page of admins and super admins, and the 5% fee behind it
 
 begin;
 select plan(23);
@@ -52,10 +52,10 @@ $$;
 select pg_temp.act_as('', 'anon');
 select throws_ok($$ select public.get_platform_accounts() $$, '42501', null, 'a visitor cannot read the accounts');
 select pg_temp.act_as('11111111-0a0c-0000-0000-000000000001');
-select throws_ok($$ select public.get_platform_accounts() $$, '42501', 'only_superadmin', 'a shop owner cannot');
+select throws_ok($$ select public.get_platform_accounts() $$, '42501', 'only_admin', 'a shop owner cannot');
 select pg_temp.act_as('11111111-0a0c-0000-0000-000000000003');
-select throws_ok($$ select public.get_platform_accounts() $$, '42501', 'only_superadmin', 'an admin cannot');
-select throws_ok($$ select public.get_platform_account_sales('22222222-0a0c-0000-0000-000000000001') $$, '42501', 'only_superadmin', 'an admin cannot read the lines either');
+select lives_ok($$ select public.get_platform_accounts() $$, 'an admin reads the accounts');
+select lives_ok($$ select public.get_platform_account_sales('22222222-0a0c-0000-0000-000000000001') $$, 'and the lines behind them');
 
 select pg_temp.act_as('11111111-0a0c-0000-0000-000000000004');
 select is(
