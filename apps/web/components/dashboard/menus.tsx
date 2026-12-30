@@ -5,7 +5,6 @@ import {
   ClipboardList,
   Clock,
   FileText,
-  Flag,
   Heart,
   HeartHandshake,
   History,
@@ -16,7 +15,6 @@ import {
   Package,
   Pencil,
   PawPrint,
-  RotateCcw,
   Settings,
   ShieldCheck,
   ShoppingBag,
@@ -94,47 +92,42 @@ const FIND_SERVICES: Group = [
 const [OVERVIEW, ...OWN_PAGES] = CONSUMER;
 const CONSUMER_MENU: Group[] = [OVERVIEW!, FIND_SERVICES, ...OWN_PAGES];
 
-const REVIEW_QUEUES: Item[] = [
-  ['admin/rescue-queue', 'dash-admin:nav.rescue-queue', Siren],
-  ['admin/verifications', 'dash-admin:nav.verifications', ShieldCheck],
-];
-const PAYOUTS: Item = ['admin/payouts', 'dash-admin:nav.payouts', Wallet];
-const USERS: Item = ['admin/users', 'dash-admin:nav.users', Users];
-const PUBLISHING: Item[] = [
-  ['admin/articles', 'dash-admin:nav.articles', ClipboardList],
-  ['admin/announcements', 'dash-admin:nav.announcements', Megaphone],
-];
-
-const ADMIN: Group[] = [
-  [null, [['admin', 'dash-core:overview', LayoutDashboard, true]]],
+/** The same for admins and super admins. Refunds, orders, reports and content open from the admin overview. */
+const DAILY_WORK: Group[] = [
   [
     'queues',
     [
-      ...REVIEW_QUEUES,
-      ['admin/moderation', 'dash-admin:nav.moderation', Flag],
-      ['admin/orders', 'dash-admin:nav.orders', Package],
-      ['admin/refunds', 'dash-admin:nav.refunds', RotateCcw],
-      PAYOUTS,
+      ['admin/rescue-queue', 'dash-admin:nav.rescue-queue', Siren],
+      ['admin/verifications', 'dash-admin:nav.verifications', ShieldCheck],
+    ],
+  ],
+  [
+    'accounts',
+    [
+      ['admin/accounts', 'dash-admin:super.nav.accounts', TrendingUp],
+      ['admin/payouts', 'dash-admin:nav.payouts', Wallet],
     ],
   ],
   [
     'manage',
     [
-      USERS,
-      ['admin/content', 'dash-admin:nav.content', FileText],
-      ...PUBLISHING,
+      ['admin/users', 'dash-admin:nav.users', Users],
+      ['admin/articles', 'dash-admin:nav.articles', ClipboardList],
+      ['admin/announcements', 'dash-admin:nav.announcements', Megaphone],
       ['admin/voice-trial', 'dash-admin:nav.voice-trial', Mic],
     ],
   ],
+];
+
+const ADMIN: Group[] = [
+  [null, [['admin', 'dash-core:overview', LayoutDashboard, true]]],
+  ...DAILY_WORK,
   ['history', [['admin/audit', 'dash-admin:nav.audit', History]]],
 ];
 
-/** Part of an admin's work as well. Orders, refunds, moderation, content and the voice trial are left to the admins. */
 const SUPER_ADMIN: Group[] = [
   [null, [['superadmin', 'dash-core:overview', LayoutDashboard, true]]],
-  ['queues', REVIEW_QUEUES],
-  ['accounts', [['superadmin/accounts', 'dash-admin:super.nav.accounts', TrendingUp], PAYOUTS]],
-  ['manage', [USERS, ...PUBLISHING]],
+  ...DAILY_WORK,
   [
     'platform',
     [

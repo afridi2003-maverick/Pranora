@@ -4,12 +4,12 @@ import {
   badRequest,
   isUuid,
   readPaging,
-  requireSuperAdmin,
+  requireAdmin,
 } from '../../../../../lib/adminAuth';
 
 /** The orders, visits and consultations behind one shop's or clinic's total. */
 export async function GET(req: NextRequest, context: { params: Promise<{ id: string }> }) {
-  const ctx = await requireSuperAdmin(req);
+  const ctx = await requireAdmin(req);
   if (ctx instanceof NextResponse) return ctx;
 
   const { id } = await context.params;

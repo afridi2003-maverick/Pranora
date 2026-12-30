@@ -44,7 +44,7 @@ export default function SuperAdminAccountsPage() {
   const [page, setPage] = useState(1);
   const [openId, setOpenId] = useState<string | null>(null);
   const [data, state] = useAdminApi<Accounts | null>(
-    `/api/superadmin/accounts?kind=${kind}&page=${page}&pageSize=${PAGE_SIZE}`,
+    `/api/admin/accounts?kind=${kind}&page=${page}&pageSize=${PAGE_SIZE}`,
     null
   );
   const text = (key: string) => t(`dash-admin:super.accounts.${key}`);

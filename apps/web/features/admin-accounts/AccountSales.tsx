@@ -35,7 +35,7 @@ export function AccountSales({ accountId, showCash }: { accountId: string; showC
   const { t, locale } = useLocale();
   const [page, setPage] = useState(1);
   const [{ sales, total }, state] = useAdminApi<{ sales: Sale[]; total: number }>(
-    `/api/superadmin/accounts/${accountId}?page=${page}&pageSize=${PAGE_SIZE}`,
+    `/api/admin/accounts/${accountId}?page=${page}&pageSize=${PAGE_SIZE}`,
     { sales: [], total: 0 }
   );
   const text = (key: string) => t(`dash-admin:super.accounts.${key}`);

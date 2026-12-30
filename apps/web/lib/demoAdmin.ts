@@ -669,7 +669,7 @@ function answer(url: URL, method: string, body: DemoBody): unknown {
 
   if (area === 'superadmin' && page === 'overview') return overview(state);
 
-  if (area === 'superadmin' && page === 'accounts') {
+  if (area === 'admin' && page === 'accounts') {
     if (!id) return accounts(params);
     const sales = demoSales(id);
     return { sales: pageOf(sales, params), total: sales.length };

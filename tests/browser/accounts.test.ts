@@ -1,4 +1,4 @@
-/** The super admin's accounts page, and which pages stay with the admins. */
+/** The accounts page, and the menus of admins and super admins. */
 
 import assert from 'node:assert/strict';
 import { after, before, describe, test } from 'node:test';
@@ -50,14 +50,14 @@ const SALE = {
 
 async function openAs(browser: Browser, role: string, path: string, width = 1280): Promise<Page> {
   const page = await openPage(browser, `/en/login?next=${path}`, { roles: [[role, 'verified']] }, width);
-  await page.route('**/api/superadmin/accounts?*', (route) => {
+  await page.route('**/api/admin/accounts?*', (route) => {
     const kind = new URL(route.request().url()).searchParams.get('kind');
     const accounts = kind === 'clinic' ? [CLINIC] : kind === 'shop' ? [SHOP] : [SHOP, CLINIC];
     return route.fulfill({
       json: { total: accounts.length, sold: 2400, fee: 120, balance: 750, receivable: 70, accounts },
     });
   });
-  await page.route('**/api/superadmin/accounts/shop-1?*', (route) =>
+  await page.route('**/api/admin/accounts/shop-1?*', (route) =>
     route.fulfill({ json: { total: 1, sales: [SALE] } })
   );
   await fillLogin(page, `person-${crypto.randomUUID()}@example.test`);
@@ -69,7 +69,7 @@ async function openAs(browser: Browser, role: string, path: string, width = 1280
 const menuLinks = (page: Page) =>
   page.locator('nav a').evaluateAll((links) => links.map((a) => a.getAttribute('href')));
 
-describe('Accounts of the super admin', () => {
+describe('Accounts of shops and clinics', () => {
   let browser: Browser;
   before(async () => {
     browser = await chromium.launch({ channel: 'chrome' });
@@ -77,7 +77,7 @@ describe('Accounts of the super admin', () => {
   after(() => browser?.close());
 
   test('shows what a shop sold and is owed, and narrows to clinics', async () => {
-    const page = await openAs(browser, 'superadmin', '/en/superadmin/accounts');
+    const page = await openAs(browser, 'superadmin', '/en/admin/accounts');
     const row = page.getByRole('listitem').filter({ hasText: 'Test Shop' });
     await row.getByText('750').waitFor();
     assert.equal(await row.getByText('Received in cash').count(), 0, 'no cash for a shop');
@@ -91,9 +91,10 @@ describe('Accounts of the super admin', () => {
     await page.getByText('PR-ORD-1').waitFor({ state: 'detached' });
 
     const links = await menuLinks(page);
-    assert.ok(links.includes('/en/superadmin/accounts'));
+    assert.ok(links.includes('/en/admin/accounts'));
     assert.ok(links.includes('/en/admin/payouts'));
-    for (const page of ['', '/orders', '/refunds', '/moderation', '/content', '/voice-trial']) {
+    assert.ok(links.includes('/en/admin/voice-trial'));
+    for (const page of ['', '/orders', '/refunds', '/moderation', '/content']) {
       assert.ok(!links.includes(`/en/admin${page}`), `/admin${page} left the menu`);
     }
     await page.getByRole('button', { name: 'Clinics' }).click();
@@ -104,18 +105,27 @@ describe('Accounts of the super admin', () => {
     await clinic.getByText('Received in cash').waitFor();
   });
 
-  test('an admin keeps orders and refunds, and has no accounts page', async () => {
-    const page = await openAs(browser, 'admin', '/en/admin');
-    await page.locator('nav a[href="/en/admin/orders"]').first().waitFor({ state: 'attached' });
+  test('an admin has the same menu, without the platform settings', async () => {
+    const page = await openAs(browser, 'admin', '/en/admin/accounts');
+    await page.getByRole('listitem').filter({ hasText: 'Test Shop' }).getByText('750').waitFor();
     const links = await menuLinks(page);
-    for (const page of ['', '/refunds', '/moderation', '/content', '/payouts', '/voice-trial']) {
-      assert.ok(links.includes(`/en/admin${page}`), `/admin${page} stays`);
+    for (const page of ['', '/accounts', '/payouts', '/users', '/voice-trial']) {
+      assert.ok(links.includes(`/en/admin${page}`), `/admin${page} is in the menu`);
     }
-    assert.ok(!links.includes('/en/superadmin/accounts'));
+    for (const page of ['/orders', '/refunds', '/moderation', '/content']) {
+      assert.ok(!links.includes(`/en/admin${page}`), `/admin${page} left the menu`);
+    }
+    assert.ok(!links.some((link) => link?.startsWith('/en/superadmin')), 'no platform settings');
+    // They still open from the overview
+    await page.route('**/api/admin/stats', (route) => route.fulfill({ json: {} }));
+    await page.goto('/en/admin');
+    for (const name of ['orders', 'refunds', 'moderation']) {
+      await page.locator(`main a[href="/en/admin/${name}"]`).first().waitFor();
+    }
   });
 
   test('fits a small phone, details open', async () => {
-    const page = await openAs(browser, 'superadmin', '/en/superadmin/accounts', 360);
+    const page = await openAs(browser, 'superadmin', '/en/admin/accounts', 360);
     await page.getByRole('button', { name: 'Details' }).first().click();
     await page.getByText('PR-ORD-1').waitFor();
     const extra = await page.evaluate(
