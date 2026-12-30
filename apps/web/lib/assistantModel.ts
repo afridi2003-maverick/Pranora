@@ -12,18 +12,18 @@ const ReplySchema = z.object({
   assessment: z
     .object({
       urgency: z.enum(['healthy', 'watch', 'vet_soon', 'emergency', 'unclear']),
-      observations: z.array(z.string()).describe('Up to 5 short facts seen or told. No guesses.'),
+      observations: z.array(z.string()).describe('Up to 5 short facts seen or told, in the app language. No guesses.'),
       causes: z
         .array(
           z.object({
-            name: z.string(),
+            name: z.string().describe('In the app language.'),
             likelihood: z.enum(['more_likely', 'possible', 'less_likely']),
-            why: z.string().describe('One short sentence: which sign points to it.'),
+            why: z.string().describe('One short sentence in the app language: which sign points to it.'),
           })
         )
         .describe('Up to 3 possible causes, most likely first. Empty when healthy or unclear.'),
-      homeCare: z.array(z.string()).describe('Up to 5 safe steps without any medicine.'),
-      warningSigns: z.array(z.string()).describe('Up to 5 signs that mean: go to a vet now.'),
+      homeCare: z.array(z.string()).describe('Up to 5 safe steps without any medicine, in the app language.'),
+      warningSigns: z.array(z.string()).describe('Up to 5 signs that mean: go to a vet now. In the app language.'),
     })
     .nullable()
     .describe('Filled when the question or photo is about the condition of an animal, otherwise null.'),
@@ -36,6 +36,7 @@ const SYSTEM = `You are the AI assistant of Pranora, a pet care platform in Bang
 
 # How to answer
 - Write in the app language given with each message: natural everyday Bangla using "আপনি" for bn, plain English for en. If the person writes Bangla in Latin letters, still answer in the app language.
+- This holds for every text you return: the reply and each item in observations, causes, homeCare and warningSigns. For bn, write these lists in Bangla script too, never in English.
 - Answer the actual question first, in 2 to 5 sentences, like a person who read it. Use the details they gave. Do not open with thanks, do not repeat stock phrases, and do not add a disclaimer: the app always shows one.
 - Plain text only: no markdown, headings or emoji.
 - When one missing fact would change your advice, ask for it at the end of the reply. Ask at most two questions.
@@ -104,6 +105,8 @@ export async function askAssistant(request: AssistantRequest): Promise<ModelRepl
   const texts = [
     `App language: ${request.locale}. ${describePet(request.pet)}${photoNote}`,
     `Message from the person:\n${hideContactDetails(request.text)}`,
+    // Last, because the quick model otherwise writes some lists in English
+    `Write the reply and every list item in ${request.locale === 'bn' ? 'Bangla script' : 'English'}.`,
   ];
   const history = request.history.map((m) => ({ role: m.role, text: hideContactDetails(m.text) }));
 

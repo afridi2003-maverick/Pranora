@@ -33,8 +33,8 @@ export const DEFAULT_APP_RELEASE_CONFIG: AppReleaseConfig = {
 
 /** The APK offered until a super admin saves a link. Expo deletes the file on that day. */
 const BUILT_IN_APK = {
-  url: 'https://expo.dev/artifacts/eas/R6LJDLK7PiggZGLPpf_41h1e1q8twS1kFtvdjUnUhM8.apk',
-  until: '2027-01-12T20:04:50Z',
+  url: 'https://expo.dev/artifacts/eas/NCZxfnF_lFnLza0Zqw17SRr4Y8-pj3QaFUO9uluxa0w.apk',
+  until: '2027-01-13T16:03:42Z',
 };
 
 /** Only when no link was ever saved: a saved link that is not public stays hidden. */
