@@ -1,14 +1,18 @@
-/** A pet shop owner has no AI assistant: no links to it, and its page is closed. */
+/** Doctors and pet shop owners have no AI assistant: no links to it, and its page is closed. */
 
 import assert from 'node:assert/strict';
 import { after, before, describe, test } from 'node:test';
 import { chromium, type Browser, type Page } from 'playwright-core';
 import { BASE_URL, fillLogin, openPage, type Person } from './app.ts';
 
-const SHOP: Person = { roles: [['provider', 'verified']], businesses: ['pet_shop'] };
+const WITHOUT_AI: Array<[string, string, Person]> = [
+  ['a pet shop owner', 'vendor', { roles: [['provider', 'verified']], businesses: ['pet_shop'] }],
+  ['a doctor', 'doctor', { roles: [['vet', 'verified']] }],
+  ['a clinic owner', 'doctor', { roles: [['provider', 'verified']], businesses: ['vet_clinic'] }],
+];
 const PAGES = ['', 'dashboard/consumer', 'services', 'emergency', 'shop', 'notifications'];
 
-describe('AI assistant and pet shop owners', { concurrency: 2 }, () => {
+describe('Who has the AI assistant', { concurrency: 2 }, () => {
   let browser: Browser;
   before(async () => {
     browser = await chromium.launch({ channel: 'chrome' });
@@ -32,15 +36,16 @@ describe('AI assistant and pet shop owners', { concurrency: 2 }, () => {
     return page.locator('a[href$="/assistant"]').count();
   }
 
-  test('the owner of a pet shop sees no link to it and cannot open it', async () => {
-    const page = await signIn(SHOP, 'dashboard/vendor');
-    assert.equal(await page.locator('a[href$="/assistant"]').count(), 0);
-    for (const path of PAGES) assert.equal(await aiLinks(page, path), 0, `/en/${path}`);
-    await page.goto('/en/assistant');
-    await page.getByText('Shop accounts do not have the AI assistant.').waitFor();
-    assert.equal(await page.locator('textarea').count(), 0);
-    if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}-shop-ai.png` });
-  });
+  for (const [name, dashboard, person] of WITHOUT_AI) {
+    test(`${name} sees no link to it and cannot open it`, async () => {
+      const page = await signIn(person, `dashboard/${dashboard}`);
+      assert.equal(await page.locator('a[href$="/assistant"]').count(), 0);
+      for (const path of PAGES) assert.equal(await aiLinks(page, path), 0, `/en/${path}`);
+      await page.goto('/en/assistant');
+      await page.getByText('Doctor and shop accounts do not have the AI assistant.').waitFor();
+      assert.equal(await page.locator('textarea').count(), 0);
+    });
+  }
 
   test('a pet owner still has it', async () => {
     const page = await signIn({}, 'dashboard/consumer');
