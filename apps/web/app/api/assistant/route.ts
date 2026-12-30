@@ -50,8 +50,12 @@ export async function POST(req: NextRequest) {
   if (wait > 0) return badRequest('Too many questions. Please try again later.', 429);
 
   const answer = await askAssistant(request);
-  const reply = removeUnsafeAdvice(answer?.reply ?? '');
-  if (!answer || !reply) return badRequest('The AI service did not answer.', 502);
+  const reply = 'failure' in answer ? '' : removeUnsafeAdvice(answer.reply);
+  if ('failure' in answer || !reply) {
+    // The reason holds only error types, so that a fault can be found without the server log
+    const reason = 'failure' in answer ? answer.failure : 'unsafe advice removed';
+    return NextResponse.json({ error: 'The AI service did not answer.', reason }, { status: 502 });
+  }
 
   const assessment = answer.assessment && cleanAssessment(answer.assessment);
   // Written emergency signs count even if the model saw it more mildly

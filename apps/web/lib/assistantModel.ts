@@ -89,11 +89,13 @@ function describePet(pet: AssistantRequest['pet']): string {
   return `The owner shared their pet's details: ${pet.species}, ${age}. Ignore them if the question or photo is about another animal.`;
 }
 
-/**
- * Asks Claude, or Gemini when only that key is set. Returns null when there is no usable answer;
- * the reason is logged without the message.
- */
-export async function askAssistant(request: AssistantRequest): Promise<ModelReply | null> {
+/** Why there is no answer: an error type, never the message. */
+export interface NoReply {
+  failure: string;
+}
+
+/** Asks Claude, or Gemini when only that key is set. The reason for a failure is also logged. */
+export async function askAssistant(request: AssistantRequest): Promise<ModelReply | NoReply> {
   const photoNote = !request.photo
     ? ''
     : request.photoIsNew
@@ -107,14 +109,15 @@ export async function askAssistant(request: AssistantRequest): Promise<ModelRepl
 
   const gemini = geminiKey();
   if (!claudeKey() && gemini) {
-    const answer = await askGemini(
+    const result = await askGemini(
       { system: SYSTEM, history, texts, photo: request.photo, schema: z.toJSONSchema(ReplySchema) },
       gemini
     );
-    if (answer === null) return null;
-    const checked = ReplySchema.safeParse(answer);
-    if (!checked.success) console.error('[assistant] the answer had the wrong shape');
-    return checked.success ? checked.data : null;
+    if ('failure' in result) return result;
+    const checked = ReplySchema.safeParse(result.answer);
+    if (checked.success) return checked.data;
+    console.error('[assistant] the answer had the wrong shape');
+    return { failure: 'wrong shape' };
   }
 
   const content: Anthropic.Beta.BetaContentBlockParam[] = texts.map((text) => ({ type: 'text', text }));
@@ -141,7 +144,7 @@ export async function askAssistant(request: AssistantRequest): Promise<ModelRepl
     );
     if (response.stop_reason !== 'end_turn' || !response.parsed_output) {
       console.error('[assistant] no usable answer', response.stop_reason);
-      return null;
+      return { failure: `Claude ${response.stop_reason}` };
     }
     return response.parsed_output;
   } catch (error) {
@@ -149,6 +152,6 @@ export async function askAssistant(request: AssistantRequest): Promise<ModelRepl
     else if (error instanceof Anthropic.RateLimitError) console.error('[assistant] rate limit reached');
     else if (error instanceof Anthropic.APIError) console.error('[assistant] API error', error.status, error.name);
     else console.error('[assistant] request failed', error instanceof Error ? error.name : 'unknown');
-    return null;
+    return { failure: `Claude ${error instanceof Error ? error.name : 'unknown'}` };
   }
 }
