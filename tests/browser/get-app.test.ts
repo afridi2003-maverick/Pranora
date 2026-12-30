@@ -107,10 +107,23 @@ describe('App download on the landing page', () => {
   });
 
   test('an unpublished APK is not offered', async () => {
-    const page = await openHome({ ...release, status: 'in_progress' }, 360);
+    const page = await openHome({ ...release, status: 'in_progress' }, 360, 'Linux; Android 14');
     const card = page.locator('section[aria-labelledby="get-app-title"]');
-    await card.getByRole('button', { name: /Install on this/ }).waitFor();
+    await card.getByRole('button', { name: 'Install on this phone' }).waitFor();
     assert.equal(await card.getByRole('link', { name: 'Download the APK' }).count(), 0);
     await page.context().close();
+  });
+
+  test('a computer gets the APK, or is sent to the phone, but never an install button', async () => {
+    for (const status of ['public', 'in_progress']) {
+      const page = await openHome({ ...release, status }, 1280);
+      const card = page.locator('section[aria-labelledby="get-app-title"]');
+      await (status === 'public'
+        ? card.getByRole('link', { name: 'Download the APK' })
+        : card.getByText("open this page in the phone's browser")
+      ).waitFor();
+      assert.equal(await card.getByRole('button').count(), 0);
+      await page.context().close();
+    }
   });
 });

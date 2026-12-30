@@ -25,7 +25,7 @@ interface AppDownloadBannerProps {
 
 /**
  * The links a super admin publishes, or the built-in APK until then.
- * Without a download for this device, the website itself can be installed.
+ * On a phone without a download, the website itself can be put on the home screen.
  */
 export function AppDownloadBanner({ isSection = false }: AppDownloadBannerProps) {
   const Heading = isSection ? 'h2' : 'h1';
@@ -63,8 +63,9 @@ export function AppDownloadBanner({ isSection = false }: AppDownloadBannerProps)
   const note =
     (config && writtenNote(config, isBangla ? 'release_note_bn' : 'release_note_en')) ??
     t(apkUrl ? 'common:getApp.apkText' : 'common:getApp.text');
-  // Next to a real app, a button that only adds the website to the home screen misleads
-  const offersWebsite = !(device === 'android' && (apkUrl || published?.android_url));
+  // Only on phones. Next to a real app, a button that only adds the website to the home screen misleads
+  const offersWebsite =
+    device === 'ios' || (device === 'android' && !apkUrl && !published?.android_url);
 
   return (
     <section
@@ -112,6 +113,10 @@ export function AppDownloadBanner({ isSection = false }: AppDownloadBannerProps)
             <p className="text-sm text-content-secondary">{t('common:getApp.apkHelp')}</p>
           )}
 
+          {device === 'computer' && config && !hasDownloads && (
+            <p className="text-base text-content-secondary">{t('common:getApp.openOnPhone')}</p>
+          )}
+
           {!offersWebsite ? null : isInstalled ? (
             <p className="flex items-center gap-2 text-base font-medium text-accent" role="status">
               <CheckCircle2 className="h-5 w-5 shrink-0" aria-hidden="true" />
@@ -127,9 +132,9 @@ export function AppDownloadBanner({ isSection = false }: AppDownloadBannerProps)
                 className={`${hasDownloads ? SECOND_BUTTON : MAIN_BUTTON} w-full`}
               >
                 <Smartphone className="h-5 w-5" aria-hidden="true" />
-                {t(device === 'computer' ? 'common:getApp.installComputer' : 'common:getApp.install')}
+                {t('common:getApp.install')}
               </button>
-              {showSteps && !canAsk && device && (
+              {showSteps && !canAsk && (
                 <ol
                   id="get-app-steps"
                   className="list-decimal space-y-2 rounded-2xl bg-app-elevated py-4 pl-9 pr-4 text-base text-content-primary"
