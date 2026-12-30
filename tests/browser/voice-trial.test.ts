@@ -1,0 +1,121 @@
+/** An admin talks to the AI. Another page plays Google, over a real call between the two. */
+
+import assert from 'node:assert/strict';
+import { after, before, describe, test } from 'node:test';
+import { chromium, type Browser, type Page } from 'playwright-core';
+import { BASE_URL, fillLogin, openPage, type Person } from './app.ts';
+
+const ADMIN: Person = { roles: [['admin', 'verified']] };
+
+/** Answers the offer, sends a tone as its voice, and keeps what the browser sends back. */
+async function answerCall(offer: string): Promise<string> {
+  const peer = new RTCPeerConnection();
+  const sound = new AudioContext();
+  const tone = sound.createOscillator();
+  const voice = sound.createMediaStreamDestination();
+  tone.connect(voice);
+  tone.start();
+  const received: string[] = [];
+  Object.assign(window, { received, peer });
+  peer.ondatachannel = ({ channel }) => {
+    channel.onmessage = ({ data }) => received.push(data);
+    const send = (event: object) => channel.send(JSON.stringify(event));
+    const say = (id: string, source: string, text: string) => {
+      send({ event_type: 'output.transcript.start', transcript_id: id, source });
+      send({ event_type: 'output.transcript.delta', transcript_id: id, transcription_type: 'interim', text: 'half' });
+      send({ event_type: 'output.transcript.delta', transcript_id: id, transcription_type: 'final', text });
+    };
+    channel.onopen = () => {
+      say('1', 'user', 'What can I feed a kitten?');
+      say('2', 'model', 'Kitten food and clean water.');
+      say('3', 'model', 'Give 5 mg of the tablet.');
+      send({ event_type: 'usage_update', usage: { total_input_tokens: 1000, total_output_tokens: 1000 } });
+    };
+  };
+  await peer.setRemoteDescription({ type: 'offer', sdp: offer });
+  for (const track of voice.stream.getTracks()) peer.addTrack(track, voice.stream);
+  await peer.setLocalDescription(await peer.createAnswer());
+  await new Promise<void>((resolve) => {
+    if (peer.iceGatheringState === 'complete') resolve();
+    peer.onicegatheringstatechange = () => peer.iceGatheringState === 'complete' && resolve();
+  });
+  return peer.localDescription!.sdp;
+}
+
+describe('AI voice test', () => {
+  let browser: Browser;
+  before(async () => {
+    browser = await chromium.launch({
+      channel: 'chrome',
+      args: [
+        '--use-fake-device-for-media-stream',
+        '--use-fake-ui-for-media-stream',
+        '--autoplay-policy=no-user-gesture-required',
+        // Both sides are on this computer, where the made-up .local names may not resolve
+        '--disable-features=WebRtcHideLocalIpsWithMdns',
+      ],
+    });
+  });
+  after(() => browser?.close());
+
+  async function openTrial(person: Person, home: string): Promise<Page> {
+    const page = await openPage(browser, '/en/login', person);
+    await fillLogin(page, `person-${crypto.randomUUID()}@example.test`);
+    await page.locator('form button[type=submit]').click();
+    await page.waitForURL(`${BASE_URL}/en/${home}`);
+    await page.goto('/en/admin/voice-trial');
+    return page;
+  }
+
+  test('an admin calls, reads what was said, sees the cost and ends the call', async () => {
+    const page = await openTrial(ADMIN, 'admin');
+    const google = await page.context().newPage();
+    await google.goto('/robots.txt');
+    await page.route('**/api/admin/voice-trial', async (route) => {
+      const { offer } = route.request().postDataJSON() as { offer: string };
+      await route.fulfill({ json: { answer: await google.evaluate(answerCall, offer) } });
+    });
+
+    await page.getByRole('button', { name: 'Start call' }).click();
+    await page.getByText('On the call. Speak now.').waitFor();
+    await page.getByText('What can I feed a kitten?').waitFor();
+    await page.getByText('Kitten food and clean water.').waitFor();
+    await page.getByText('৳1.83').waitFor();
+    assert.equal(await page.getByText('half').count(), 0);
+    // Only the answer with a dose is marked
+    assert.equal(await page.getByText('Our chat would have removed part of this answer.').count(), 1);
+    // The AI's voice really arrives
+    await page.waitForFunction(() => (document.querySelector('audio')?.currentTime ?? 0) > 0.3);
+
+    const width = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    assert.ok(width <= 0, 'no sideways scroll on a phone');
+
+    await page.getByRole('button', { name: 'Mute' }).click();
+    await page.getByRole('button', { name: 'Unmute' }).waitFor();
+    await page.getByRole('button', { name: 'End call' }).click();
+    await page.getByText('Call ended').waitFor();
+    await google.waitForFunction(() =>
+      (window as unknown as { received: string[] }).received.some((text) => text.includes('interaction.complete'))
+    );
+    if (process.env.VOICE_SHOT) await page.screenshot({ path: process.env.VOICE_SHOT, fullPage: true });
+  });
+
+  test('a failed call says why and can be tried again', async () => {
+    const page = await openTrial(ADMIN, 'admin');
+    await page.route('**/api/admin/voice-trial', (route) =>
+      route.fulfill({ status: 502, json: { reason: 'create: 503 UNAVAILABLE' } })
+    );
+    await page.getByRole('button', { name: 'Start call' }).click();
+    await page.getByText('create: 503 UNAVAILABLE').waitFor();
+    await page.getByRole('button', { name: 'Call again' }).waitFor();
+  });
+
+  test('a pet owner cannot open it, and the server refuses a visitor', async () => {
+    const page = await openTrial({}, 'dashboard/consumer');
+    await page.locator('h1').first().waitFor();
+    await page.waitForLoadState('networkidle');
+    assert.equal(await page.getByRole('button', { name: 'Start call' }).count(), 0);
+    const response = await fetch(`${BASE_URL}/api/admin/voice-trial`, { method: 'POST', body: '{}' });
+    assert.equal(response.status, 401);
+  });
+});
