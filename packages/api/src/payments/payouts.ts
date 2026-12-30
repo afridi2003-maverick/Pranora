@@ -3,6 +3,10 @@
 
 import type { TypedSupabaseClient } from '../client';
 import type { PayoutMethod, PayoutStatus } from '@pranora/validation';
+import { DOCTOR_PROVIDER_TYPES } from '../provider/doctorRules';
+
+/** Who gets the money: doctors and clinics, or shop owners. */
+export type PayoutKind = 'all' | 'clinic' | 'shop';
 
 export interface ProviderEarningsSummary {
   providerId: string;
@@ -183,27 +187,38 @@ export async function listProviderPayouts(
 }
 
 /**
- * List all pending payouts across providers for Administrator processing queue.
+ * List payouts across providers for the admins. `due` is every request whose money was not sent yet.
  */
 export async function listAdminPayoutQueue(
   client: TypedSupabaseClient | null,
-  options: { status?: PayoutStatus | 'all'; limit?: number; offset?: number } = {}
+  options: {
+    status?: PayoutStatus | 'all' | 'due';
+    kind?: PayoutKind;
+    limit?: number;
+    offset?: number;
+  } = {}
 ): Promise<ProviderPayoutItem[]> {
-  const { status = 'all', limit = 50, offset = 0 } = options;
+  const { status = 'all', kind = 'all', limit = 50, offset = 0 } = options;
 
   if (client) {
     let query = (client as any)
       .from('provider_payouts')
       .select(`
         *,
-        providers:provider_id ( name_en, name_bn )
+        providers!inner ( name_en, name_bn, type )
       `)
       .order('created_at', { ascending: false })
       .order('id')
       .range(offset, offset + limit - 1);
 
-    if (status !== 'all') {
+    if (status === 'due') {
+      query = query.in('status', ['pending', 'processing']);
+    } else if (status !== 'all') {
       query = query.eq('status', status);
+    }
+
+    if (kind !== 'all') {
+      query = query.in('providers.type', kind === 'shop' ? ['pet_shop'] : DOCTOR_PROVIDER_TYPES);
     }
 
     const { data, error } = await query;

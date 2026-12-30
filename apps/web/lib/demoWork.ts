@@ -25,9 +25,7 @@ import {
   type PrescribingVet,
   type PrescriptionVisit,
   type ProviderDashboardStats,
-  type ProviderEarningsSummary,
   type ProviderLocationRow,
-  type ProviderPayoutItem,
   type ProviderRow,
   type RescueAssignmentRow,
   type RescueAssignmentWithReport,
@@ -381,47 +379,6 @@ function createState(bn: boolean) {
     },
   ];
 
-  // ── Earnings ──
-  const earnings: ProviderEarningsSummary = {
-    providerId: PROVIDER_ID,
-    grossEarnings: 45000,
-    platformCommission: 2250,
-    netEarnings: 42750,
-    paidOut: 25000,
-    pendingPayout: 5000,
-    availableBalance: 12750,
-    commissionRate: 0.05,
-    currency: 'BDT',
-  };
-  const payout = (
-    n: number,
-    amount: number,
-    hours: number,
-    rest: Partial<ProviderPayoutItem>
-  ): ProviderPayoutItem => ({
-    id: `demo-payout-${n}`,
-    provider_id: PROVIDER_ID,
-    amount,
-    commission_deducted: 0,
-    net_amount: amount,
-    currency: 'BDT',
-    status: 'completed',
-    payout_method: 'bkash',
-    account_details: { accountNumber: phone(2) },
-    transaction_reference: null,
-    processed_at: null,
-    notes: null,
-    created_at: ago(hours),
-    ...rest,
-  });
-  const payouts = [
-    payout(1, 5000, 20, { status: 'pending' }),
-    payout(2, 25000, 24 * 8, {
-      transaction_reference: 'DEMO-0002',
-      processed_at: ago(24 * 7),
-    }),
-  ];
-
   // ── Pet shop ──
   const shop: MyShop = {
     id: MOCK_SHOP_PRODUCTS[0]!.provider_id,
@@ -636,8 +593,6 @@ function createState(bn: boolean) {
     rules,
     exceptions,
     records,
-    earnings,
-    payouts,
     shop,
     products,
     orders,
@@ -811,30 +766,6 @@ export function demoClinicDay(): {
             : 'waiting',
     })),
   };
-}
-
-// ── Earnings ──
-
-export function requestDemoPayout(
-  amount: number,
-  method: ProviderPayoutItem['payout_method'],
-  accountNumber: string
-): void {
-  const { earnings, payouts } = demoWork();
-  earnings.availableBalance -= amount;
-  earnings.pendingPayout += amount;
-  payouts.unshift({
-    ...payouts[0]!,
-    id: `demo-payout-${Date.now()}`,
-    amount,
-    net_amount: amount,
-    status: 'pending',
-    payout_method: method,
-    account_details: { accountNumber },
-    transaction_reference: null,
-    processed_at: null,
-    created_at: new Date().toISOString(),
-  });
 }
 
 // ── Pet shop ──

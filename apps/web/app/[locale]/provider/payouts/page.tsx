@@ -34,7 +34,7 @@ import { NoClinicNotice } from '../../../../features/provider/NoClinicNotice';
 import { PagerButtons } from '../../../../features/provider/PagerButtons';
 import { MIN_PAYOUT, PayoutForm } from '../../../../features/provider/PayoutForm';
 import { readBusinessChoice } from '../../../../lib/businessChoice';
-import { demoWork, requestDemoPayout } from '../../../../lib/demoWork';
+import { demoEarnings, requestDemoPayout } from '../../../../lib/demoAdmin';
 
 const STATUS_CHIP: Record<string, 'pending' | 'confirmed' | 'completed' | 'neutral'> = {
   pending: 'pending',
@@ -55,13 +55,12 @@ export default function ProviderPayoutsPage() {
   const { supabase, isLive } = useSession();
   const { showToast } = useToast();
   // The doctor and shop menus both open this page, each for its own business
-  const role = useWorkRole();
+  const kind = useWorkRole() === 'vendor' ? 'shop' : 'clinic';
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>('all');
   const [page, setPage] = useState(0);
   const [isRequesting, setIsRequesting] = useState(false);
   const [{ summary, payouts }, , loadState] = useLiveData<PayoutData>(
     async (client) => {
-      const kind = role === 'vendor' ? 'shop' : 'clinic';
       const business = await getMyBusiness(client, kind, readBusinessChoice(kind));
       if (!business) return { summary: null, payouts: [] };
       const [summary, payouts] = await Promise.all([
@@ -75,11 +74,8 @@ export default function ProviderPayoutsPage() {
     },
     {
       empty: { summary: null, payouts: [] },
-      sample: () => {
-        const { earnings, payouts } = demoWork();
-        return { summary: { ...earnings }, payouts: [...payouts] };
-      },
-      deps: [role],
+      sample: () => demoEarnings(kind),
+      deps: [kind],
     }
   );
   const matching = payouts.filter((payout) => filter === 'all' || payout.status === filter);
@@ -91,7 +87,7 @@ export default function ProviderPayoutsPage() {
         providerId: summary!.providerId,
       });
     } else {
-      requestDemoPayout(request.amount, request.method, request.accountDetails.accountNumber);
+      requestDemoPayout(kind, request.amount, request.method, request.accountDetails.accountNumber);
     }
     showToast({ type: 'success', message: t('dash-work:payouts.sent') });
     setIsRequesting(false);
@@ -127,6 +123,13 @@ export default function ProviderPayoutsPage() {
                   value={formatCurrency(summary.paidOut, locale)}
                 />
               </div>
+              {summary.pendingPayout > 0 && (
+                <p className="text-base text-content-primary">
+                  {t('dash-work:payouts.waiting', {
+                    amount: formatCurrency(summary.pendingPayout, locale),
+                  })}
+                </p>
+              )}
               <div className="flex flex-wrap items-center gap-3">
                 <Button
                   onClick={() => setIsRequesting(true)}
