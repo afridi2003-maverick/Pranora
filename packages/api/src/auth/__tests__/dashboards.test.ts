@@ -65,14 +65,18 @@ test('dashboards: the last choice is used only while it is still allowed', () =>
   assert.equal(pickDashboard(access, 'nonsense'), 'doctor');
 });
 
-test('only a pet shop owner has no AI assistant', () => {
+test('only doctors and pet shop owners have no AI assistant', () => {
   const canUse = (roles: Parameters<typeof getDashboardAccess>[0], types: string[] = []) =>
     canUseAssistant(getDashboardAccess(roles, types));
   assert.equal(canUse([]), true);
-  assert.equal(canUse([role('vet')]), true);
+  assert.equal(canUse([role('rescuer')]), true);
+  assert.equal(canUse([role('vet', 'pending')]), true);
+  assert.equal(canUse([role('vet')]), false);
+  for (const type of ['vet_clinic', 'pet_hospital', 'govt_vet_hospital', 'freelance_vet'])
+    assert.equal(canUse([role('provider')], [type]), false, type);
   assert.equal(canUse([role('provider')], ['groomer']), true);
   assert.equal(canUse([role('provider', 'pending')], ['pet_shop']), true);
   assert.equal(canUse([role('provider')], ['pet_shop']), false);
-  assert.equal(canUse([role('vet'), role('provider')], ['pet_shop', 'vet_clinic']), false);
+  assert.equal(canUse([role('vet'), role('admin')]), true);
   assert.equal(canUse([role('provider'), role('admin')], ['pet_shop']), true);
 });

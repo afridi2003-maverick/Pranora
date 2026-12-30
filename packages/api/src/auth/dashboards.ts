@@ -79,9 +79,9 @@ export function canOpenDashboard(access: DashboardAccess, role: DashboardKey): b
   return access.allowed.includes(role);
 }
 
-/** Pet shop owners have no AI assistant, whatever else they do. Admins see everything. */
+/** Doctors, clinics and pet shop owners have no AI assistant. Admins see everything. */
 export function canUseAssistant({ allowed }: Pick<DashboardAccess, 'allowed'>): boolean {
-  return allowed.includes('admin') || !allowed.includes('vendor');
+  return allowed.includes('admin') || !(allowed.includes('doctor') || allowed.includes('vendor'));
 }
 
 /** New clinics and shelters may look around and set things up while their papers are checked. */
