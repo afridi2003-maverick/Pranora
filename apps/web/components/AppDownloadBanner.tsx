@@ -6,6 +6,7 @@ import { useLocale } from '@pranora/i18n';
 import {
   builtInApkUrl,
   getAppReleaseConfig,
+  writtenNote,
   type AppReleaseConfig,
 } from '@pranora/api';
 import { ArrowUpRight, CheckCircle2, Download, Smartphone } from '@pranora/ui';
@@ -58,6 +59,10 @@ export function AppDownloadBanner({ isSection = false }: AppDownloadBannerProps)
     { url: apkUrl, label: t('common:getApp.apk') },
   ].filter((d) => d.url);
   const hasDownloads = downloads.length > 0;
+  // The super admin's own words come first; until then, what fits this device
+  const note =
+    (config && writtenNote(config, isBangla ? 'release_note_bn' : 'release_note_en')) ??
+    t(apkUrl ? 'common:getApp.apkText' : 'common:getApp.text');
   // Next to a real app, a button that only adds the website to the home screen misleads
   const offersWebsite = !(device === 'android' && (apkUrl || published?.android_url));
 
@@ -76,9 +81,7 @@ export function AppDownloadBanner({ isSection = false }: AppDownloadBannerProps)
               {t('common:getApp.title')}
             </Heading>
             <p className="mt-2 text-base text-content-secondary">
-              {published && hasDownloads
-                ? `${published.version_label} · ${isBangla ? published.release_note_bn : published.release_note_en}`
-                : t(apkUrl ? 'common:getApp.apkText' : 'common:getApp.text')}
+              {published && hasDownloads ? `${published.version_label} · ${note}` : note}
             </p>
             {isSuperAdmin && (
               <Link
