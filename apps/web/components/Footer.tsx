@@ -5,11 +5,13 @@ import Link from 'next/link';
 import { useLocale } from '@pranora/i18n';
 import { BiText } from './BiText';
 import { ArrowUpRight, MapPin, Phone, Mail, PawPrint } from '@pranora/ui';
+import { useCanUseAssistant } from '../hooks/useDashboardAccess';
 import { useSession } from '../hooks/useSession';
 
 export function Footer() {
   const { locale } = useLocale();
   const { isAuthenticated } = useSession();
+  const hasAssistant = useCanUseAssistant();
 
   const columns = [
     {
@@ -27,7 +29,9 @@ export function Footer() {
       titleEn: 'Services',
       links: [
         { href: `/${locale}/clinics`, labelBn: 'ভেট ক্লিনিক', labelEn: 'Vet Clinics' },
-        { href: `/${locale}/assistant`, labelBn: 'AI ভেট সহায়ক', labelEn: 'AI Vet Assistant' },
+        ...(hasAssistant
+          ? [{ href: `/${locale}/assistant`, labelBn: 'AI ভেট সহায়ক', labelEn: 'AI Vet Assistant' }]
+          : []),
         { href: `/${locale}/vaccination`, labelBn: 'টিকা ও চিকিৎসা', labelEn: 'Vaccines & Health' },
         { href: `/${locale}/shop`, labelBn: 'প্রাণোরা শপ', labelEn: 'Pranora Shop' },
       ],

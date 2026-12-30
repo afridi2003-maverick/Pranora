@@ -5,6 +5,7 @@ import type { DashboardKey } from '@pranora/api';
 export {
   canOpenDashboard,
   canOpenWorkPage,
+  canUseAssistant,
   getDashboardAccess,
   pickDashboard,
   pickWorkRole,

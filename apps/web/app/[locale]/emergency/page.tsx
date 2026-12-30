@@ -4,9 +4,11 @@ import React from 'react';
 import Link from 'next/link';
 import { Siren, ClipboardList, Phone, MapIcon, Bot } from '@pranora/ui';
 import { useLocale } from '@pranora/i18n';
+import { useCanUseAssistant } from '../../../hooks/useDashboardAccess';
 
 export default function EmergencyPage() {
   const { locale, isBangla } = useLocale();
+  const hasAssistant = useCanUseAssistant();
 
   return (
     <div className="min-h-screen bg-danger-soft text-content-primary">
@@ -84,12 +86,14 @@ export default function EmergencyPage() {
             <MapIcon className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {isBangla ? 'জরুরি ক্লিনিক ম্যাপ দেখুন' : 'View Emergency Clinic Map'}
           </Link>
 
-          <Link
-            href={`/${locale}/assistant`}
-            className="flex-1 flex items-center justify-center gap-2 py-4 bg-app-card hover:bg-app-elevated border border-stroke-medium text-content-primary font-semibold text-sm rounded-xl transition text-center"
-          >
-            <Bot className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {isBangla ? 'এআই সহকারীর সাথে কথা বলুন' : 'Talk to AI Assistant'}
-          </Link>
+          {hasAssistant && (
+            <Link
+              href={`/${locale}/assistant`}
+              className="flex-1 flex items-center justify-center gap-2 py-4 bg-app-card hover:bg-app-elevated border border-stroke-medium text-content-primary font-semibold text-sm rounded-xl transition text-center"
+            >
+              <Bot className="inline-block h-[1em] w-[1em] align-[-0.125em]" aria-hidden="true" /> {isBangla ? 'এআই সহকারীর সাথে কথা বলুন' : 'Talk to AI Assistant'}
+            </Link>
+          )}
         </div>
       </main>
     </div>

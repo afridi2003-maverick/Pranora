@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   DEFAULT_FEATURE_FLAGS,
   DEFAULT_MAINTENANCE,
@@ -8,6 +8,7 @@ import {
   type FeatureFlags,
   type MaintenanceSetting,
 } from '../lib/appSettings';
+import { useCanUseAssistant } from './useDashboardAccess';
 
 export interface AppSettings {
   maintenance_mode: MaintenanceSetting;
@@ -43,9 +44,13 @@ export function isPageOpen(path: string, flags: FeatureFlags): boolean {
   return !feature || flags[feature];
 }
 
-/** The admin's maintenance and feature switches, read again whenever `refreshKey` changes. */
+/**
+ * The admin's maintenance and feature switches, read again whenever `refreshKey` changes.
+ * The AI is also off for people who may not use it.
+ */
 export function useAppSettings(refreshKey: string): AppSettings {
   const [settings, setSettings] = useState(DEFAULTS);
+  const canUseAssistant = useCanUseAssistant();
 
   useEffect(() => {
     let active = true;
@@ -58,5 +63,11 @@ export function useAppSettings(refreshKey: string): AppSettings {
     };
   }, [refreshKey]);
 
-  return settings;
+  return useMemo(
+    () =>
+      canUseAssistant
+        ? settings
+        : { ...settings, feature_flags: { ...settings.feature_flags, ai_vet: false } },
+    [settings, canUseAssistant]
+  );
 }

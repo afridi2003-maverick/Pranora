@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useLocale } from '@pranora/i18n';
 import { AlertCircle, HeartHandshake, ShoppingBag, Sparkles, Stethoscope } from '@pranora/ui';
 import { DashboardSection, IconTile } from '../../components/dashboard';
+import { useCanUseAssistant } from '../../hooks/useDashboardAccess';
 
 const ACTIONS = [
   { key: 'vet', page: 'clinics', Icon: Stethoscope },
@@ -16,10 +17,11 @@ const ACTIONS = [
 
 export function QuickActions() {
   const { t, locale } = useLocale();
+  const hasAssistant = useCanUseAssistant();
   return (
     <DashboardSection title={t('dash-consumer:quick.title')}>
       <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
-        {ACTIONS.map(({ key, page, Icon }) => (
+        {ACTIONS.filter(({ key }) => key !== 'assistant' || hasAssistant).map(({ key, page, Icon }) => (
           <li key={key} className={key === 'emergency' ? 'col-span-2 sm:col-span-1' : undefined}>
             <Link
               href={`/${locale}/${page}`}

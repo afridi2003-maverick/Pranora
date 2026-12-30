@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo } from 'react';
-import { getDashboardAccess, type DashboardAccess } from '../lib/dashboardRoles';
+import { canUseAssistant, getDashboardAccess, type DashboardAccess } from '../lib/dashboardRoles';
 import { useSession } from './useSession';
 
 export type DashboardAccessStatus = 'loading' | 'signedOut' | 'error' | 'ready';
@@ -12,4 +12,9 @@ export function useDashboardAccess(): { status: DashboardAccessStatus; access: D
   const access = useMemo(() => getDashboardAccess(roles, providerTypes), [roles, providerTypes]);
   const status = isLoading ? 'loading' : isAuthenticated ? rolesStatus : 'signedOut';
   return { status, access };
+}
+
+/** False for pet shop owners, so links to the AI can be left out. The server refuses them too. */
+export function useCanUseAssistant(): boolean {
+  return canUseAssistant(useDashboardAccess().access);
 }

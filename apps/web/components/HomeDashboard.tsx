@@ -12,6 +12,7 @@ import { ScrollStatement } from './ScrollStatement';
 import { AeoFaqSection } from './AeoFaqSection';
 import { HomeShopSlider } from './HomeShopSlider';
 import { Footer } from './Footer';
+import { useCanUseAssistant } from '../hooks/useDashboardAccess';
 import { useSession } from '../hooks/useSession';
 import { EmergencyInfo } from './VisitorAccess';
 
@@ -43,6 +44,7 @@ const HERO_MEDIA = {
 export function HomeDashboard() {
   const { t, locale, isBangla } = useLocale();
   const { isAuthenticated, profile, user } = useSession();
+  const hasAssistant = useCanUseAssistant();
 
   return (
     <div className="w-full">
@@ -106,44 +108,46 @@ export function HomeDashboard() {
             {/* Bottom Row: Left Glass AI Vet Card + Right Paragraph & Pill CTAs */}
             <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 lg:gap-10">
               {/* Bottom Left: Small Glass AI Vet Card */}
-              <Link
-                href={`/${locale}/assistant`}
-                className="group w-full sm:w-[272px] rounded-[16px] bg-black/40 hover:bg-black/55 backdrop-blur-xl border border-white/15 p-3 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
-              >
-                <div className="relative h-28 w-full rounded-[12px] overflow-hidden mb-3 bg-app-elevated">
-                  <Image
-                    src={HERO_MEDIA.aiVetCard.src}
-                    alt={isBangla ? HERO_MEDIA.aiVetCard.altBn : HERO_MEDIA.aiVetCard.altEn}
-                    width={HERO_MEDIA.aiVetCard.width}
-                    height={HERO_MEDIA.aiVetCard.height}
-                    loading="eager"
-                    sizes="272px"
-                    className="w-full h-full object-cover img-hover-zoom"
-                  />
-                  <div
-                    aria-hidden="true"
-                    className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent"
-                  />
-                  <span className="absolute top-2.5 left-2.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-black/50 backdrop-blur-md border border-white/15 text-[11px] font-medium text-white">
-                    <Sparkles className="w-3 h-3 text-green-300" aria-hidden="true" />
-                    <span><BiText bn="২৪/৭ সহায়ক" en="24/7 Assistant" /></span>
-                  </span>
-                </div>
-
-                <div className="flex items-center justify-between gap-2 px-1">
-                  <div>
-                    <p className="text-sm font-semibold text-white">
-                      <BiText block bn="AI ভেট সহায়ক" en="AI Vet Assistant" />
-                    </p>
-                    <p className="text-xs text-white/70">
-                      <BiText block bn="তাৎক্ষণিক প্রাথমিক পরামর্শ" en="Instant primary care guidance" />
-                    </p>
+              {hasAssistant && (
+                <Link
+                  href={`/${locale}/assistant`}
+                  className="group w-full sm:w-[272px] rounded-[16px] bg-black/40 hover:bg-black/55 backdrop-blur-xl border border-white/15 p-3 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                >
+                  <div className="relative h-28 w-full rounded-[12px] overflow-hidden mb-3 bg-app-elevated">
+                    <Image
+                      src={HERO_MEDIA.aiVetCard.src}
+                      alt={isBangla ? HERO_MEDIA.aiVetCard.altBn : HERO_MEDIA.aiVetCard.altEn}
+                      width={HERO_MEDIA.aiVetCard.width}
+                      height={HERO_MEDIA.aiVetCard.height}
+                      loading="eager"
+                      sizes="272px"
+                      className="w-full h-full object-cover img-hover-zoom"
+                    />
+                    <div
+                      aria-hidden="true"
+                      className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent"
+                    />
+                    <span className="absolute top-2.5 left-2.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-black/50 backdrop-blur-md border border-white/15 text-[11px] font-medium text-white">
+                      <Sparkles className="w-3 h-3 text-green-300" aria-hidden="true" />
+                      <span><BiText bn="২৪/৭ সহায়ক" en="24/7 Assistant" /></span>
+                    </span>
                   </div>
-                  <span className="w-8 h-8 rounded-full bg-white/10 border border-white/15 flex items-center justify-center text-white shrink-0">
-                    <ArrowUpRight className="w-4 h-4 arrow-nudge" aria-hidden="true" />
-                  </span>
-                </div>
-              </Link>
+
+                  <div className="flex items-center justify-between gap-2 px-1">
+                    <div>
+                      <p className="text-sm font-semibold text-white">
+                        <BiText block bn="AI ভেট সহায়ক" en="AI Vet Assistant" />
+                      </p>
+                      <p className="text-xs text-white/70">
+                        <BiText block bn="তাৎক্ষণিক প্রাথমিক পরামর্শ" en="Instant primary care guidance" />
+                      </p>
+                    </div>
+                    <span className="w-8 h-8 rounded-full bg-white/10 border border-white/15 flex items-center justify-center text-white shrink-0">
+                      <ArrowUpRight className="w-4 h-4 arrow-nudge" aria-hidden="true" />
+                    </span>
+                  </div>
+                </Link>
+              )}
 
               {/* Bottom Right: Hero Paragraph + White Pill + Ghost Pill */}
               <div className="max-w-md space-y-5 lg:text-left">

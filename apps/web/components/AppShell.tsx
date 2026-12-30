@@ -32,10 +32,11 @@ import {
 } from './dashboard';
 import { AddPhoneCard } from '../features/auth/AddPhoneCard';
 import { useActiveSection } from '../hooks/useActiveSection';
+import { useDashboardAccess } from '../hooks/useDashboardAccess';
 import { useSession } from '../hooks/useSession';
 import { featureForPath, useAppSettings } from '../hooks/useAppSettings';
 import { loginHref } from '../lib/auth-redirect';
-import { rolesForWorkPage } from '../lib/dashboardRoles';
+import { canUseAssistant, rolesForWorkPage } from '../lib/dashboardRoles';
 
 /** Home page sections with a button in the phone bottom bar */
 const BAR_SECTIONS = ['all-services'] as const;
@@ -94,6 +95,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() || '/';
   const router = useRouter();
   const { isLoading, isAuthenticated, isAdmin, signOut } = useSession();
+  const { status: accessStatus, access } = useDashboardAccess();
   const settings = useAppSettings(pathname);
   const path = pathname.replace(/^\/(bn|en)(?=\/|$)/, '').replace(/\/$/, '') || '/';
   const workRole = useWorkRoleFor(path);
@@ -139,7 +141,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       return (
         <ClosedNotice
           title={t('common:closed.featureTitle')}
-          text={t('common:closed.featureText')}
+          text={t(
+            feature === 'ai_vet' && !canUseAssistant(access)
+              ? 'common:closed.notForShops'
+              : 'common:closed.featureText'
+          )}
           homeHref={`/${locale}`}
         />
       );
@@ -147,7 +153,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }
 
   if (requiresAuth) {
-    if (isLoading) {
+    // Whether the AI is open depends on the person's roles
+    if (isLoading || (feature === 'ai_vet' && accessStatus === 'loading')) {
       return (
         <div
           lang={locale}
@@ -312,7 +319,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     </>
   );
   const pageRoles = rolesForWorkPage(path);
-  const hasChat = isAdmin || settings.feature_flags.ai_vet;
+  const hasChat = accessStatus !== 'loading' && (isAdmin || settings.feature_flags.ai_vet);
 
   const handleNavChange = (id: string) => {
     if (id.startsWith('wait-')) return;
