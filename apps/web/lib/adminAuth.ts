@@ -178,6 +178,7 @@ export async function requireSuperAdmin(
 
 /** Reasons the database gives when it refuses an admin change, safe to show to the caller. */
 const REFUSALS: Record<string, number> = {
+  only_admin: 403,
   only_superadmin: 403,
   cannot_change_self: 400,
   last_superadmin: 409,

@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { useLocale } from '@pranora/i18n';
-import { Button, Card, Input } from '@pranora/ui';
+import { Button, Card, Input, Textarea } from '@pranora/ui';
 import {
   DEFAULT_APP_RELEASE_CONFIG,
   loadAppReleaseConfig,
@@ -194,13 +194,18 @@ export function AdminAppReleaseCard() {
             />
           </div>
 
+          <p className="text-sm text-content-secondary">{t('dash-admin:super.release.noteHelp')}</p>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <Input
+            <Textarea
+              rows={3}
+              maxLength={300}
               label={isBangla ? 'রিলিজ নোট (ইংরেজি)' : 'Release Note (English)'}
               value={releaseNoteEn}
               onChange={(e) => setReleaseNoteEn(e.target.value)}
             />
-            <Input
+            <Textarea
+              rows={3}
+              maxLength={300}
               label={isBangla ? 'রিলিজ নোট (বাংলা)' : 'Release Note (Bangla)'}
               value={releaseNoteBn}
               onChange={(e) => setReleaseNoteBn(e.target.value)}

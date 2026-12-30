@@ -155,7 +155,7 @@ select lives_ok($$ select public.verify_and_complete_payment('AC-PAY-1', 'V1', '
 select is((select status::text || '/' || payment_status::text from public.bookings where id = 'ac400000-0000-0000-0000-000000000009'), 'confirmed/paid', 'the paid booking is confirmed');
 select is((select count(*)::int from public.provider_earnings_ledger where booking_id = 'ac400000-0000-0000-0000-000000000009'), 0, 'nothing is earned before the visit');
 update public.bookings set status = 'completed' where id = 'ac400000-0000-0000-0000-000000000009';
-select is((select net_amount from public.provider_earnings_ledger where booking_id = 'ac400000-0000-0000-0000-000000000009'), 900.00, 'the provider earns 90% after the visit');
+select is((select net_amount from public.provider_earnings_ledger where booking_id = 'ac400000-0000-0000-0000-000000000009'), 950.00, 'the provider earns 95% after the visit');
 
 insert into public.email_verifications (id, user_id, email, purpose, code_hash, token_hash, expires_at)
   values ('ac500000-0000-0000-0000-000000000001', 'ac000000-0000-0000-0000-000000000001', 'ac@test.local', 'account_email',

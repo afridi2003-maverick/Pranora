@@ -174,7 +174,6 @@
     "title": "Pranora on your phone",
     "text": "Add Pranora to your home screen and open it like any other app. It is free, takes almost no space and needs internet.",
     "install": "Install on this phone",
-    "installComputer": "Install on this computer",
     "installed": "Pranora is installed on this device.",
     "googlePlay": "Get it on Google Play",
     "appStore": "Download on the App Store",
@@ -188,8 +187,6 @@
     "android1": "Open this page in Chrome and tap the ⋮ menu at the top.",
     "android2": "Choose \"Install app\" or \"Add to Home screen\".",
     "android3": "Tap \"Install\". Pranora is now on your home screen.",
-    "computer1": "Open this page in Chrome or Edge.",
-    "computer2": "Click the install icon at the right end of the address bar.",
-    "computer3": "For your phone, open this same page in the phone's browser."
+    "openOnPhone": "To get it on your phone, open this page in the phone's browser."
   }
 }
