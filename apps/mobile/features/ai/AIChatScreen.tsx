@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useRef } from 'react';
+import React, { useCallback, useEffect, useState, useRef } from 'react';
 import { Alert, Platform, Switch, Linking, type FlatList as FlatListInstance } from 'react-native';
 import {
   View,
@@ -10,19 +10,31 @@ import {
   ActivityIndicator,
   KeyboardAvoidingView,
 } from '../theme/primitives';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import * as Location from 'expo-location';
 import { useLocale } from '@pranora/i18n';
 import type { PetRow, AIMessageRow, AIConversationRow, EmergencyClinicPreview, ProposedBookingData, HandoffData, AssistantLink } from '@pranora/api';
-import { generateAssistantReply, getNearbyClinics, buildPetContextInfo, generateVoiceWaveform, formatVoiceDuration, getRandomVoiceSample, retrieve } from '@pranora/api';
+import { evaluateUserMessageGuardrails, generateAssistantReply, getNearbyClinics, buildPetContextInfo, removeUnsafeAdvice, generateVoiceWaveform, formatVoiceDuration, getRandomVoiceSample, retrieve } from '@pranora/api';
 import { PetPicker } from '../pets/PetPicker';
 import { useOfflineAi } from '../../hooks/useOfflineAi';
 import { useOpenRoute } from '../../hooks/useOpenRoute';
 import { useSession } from '../../hooks/useSession';
+import { isCallSupported } from '../../lib/activeCall';
 import { askOnlineAi } from '../../lib/assistant-api';
+import { isVoiceCallOn } from '../../lib/voiceCall-api';
+import type { CallLine } from '../voice-call/useVoiceCall';
+import type { VoiceCallPanel } from '../voice-call/VoiceCallPanel';
 import { askOfflineAi } from '../../lib/offlineAi';
+import { AppButton } from '../../components/ui';
+import { Phone } from '../../lib/icons';
+import { useTheme } from '../../theme/ThemeProvider';
 import { AssessmentCard } from './AssessmentCard';
 import { supabase } from '../../lib/supabase';
+
+// Loaded only where the call library exists: without it, importing the panel stops the whole app
+const CallPanel: typeof VoiceCallPanel | null = isCallSupported
+  ? require('../voice-call/VoiceCallPanel').VoiceCallPanel
+  : null;
 
 /** Used when the phone's position is not available. */
 const DHAKA_CENTER = { lat: 23.8103, lng: 90.4125 };
@@ -56,6 +68,7 @@ export function AIChatScreen({
 }: AIChatScreenProps) {
   const router = useRouter();
   const openRoute = useOpenRoute();
+  const { colors } = useTheme();
   const { t, locale, isBangla } = useLocale();
 
   const [selectedPet, setSelectedPet] = useState<PetRow | null>(initialSelectedPet ?? pets[0] ?? null);
@@ -93,6 +106,20 @@ export function AIChatScreen({
   const [playingMessageId, setPlayingMessageId] = useState<string | null>(null);
   const recordingTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const flatListRef = useRef<FlatListInstance>(null);
+  const [canCall, setCanCall] = useState(false);
+  const [isCalling, setIsCalling] = useState(false);
+
+  // Asked again on every visit, because the switch can change while the app stays open
+  useFocusEffect(
+    useCallback(() => {
+      if (!isLive || !isAuthenticated || !CallPanel) return setCanCall(false);
+      let current = true;
+      void isVoiceCallOn().then((isOn) => current && setCanCall(isOn));
+      return () => {
+        current = false;
+      };
+    }, [isAuthenticated])
+  );
 
   useEffect(() => {
     return () => {
@@ -284,6 +311,49 @@ export function AIChatScreen({
     setTimeout(() => {
       flatListRef.current?.scrollToEnd({ animated: true });
     }, 150);
+  };
+
+  /** Adds what was said to the chat, so that the written answers know it too. */
+  const closeCall = (lines: CallLine[]) => {
+    setIsCalling(false);
+    const said = lines
+      .map(({ who, text }, index): AIMessageRow => ({
+        id: `call-${Date.now()}-${index}`,
+        conversation_id: 'conv-active',
+        role: who === 'user' ? 'user' : 'assistant',
+        content: who === 'user' ? text.trim().slice(0, 1500) : removeUnsafeAdvice(text),
+        is_voice: false,
+        emergency_flag: false,
+        handoff_flag: false,
+        emergency_clinics: null,
+        proposed_booking: null,
+        handoff_data: null,
+        created_at: new Date().toISOString(),
+      }))
+      .filter((message) => message.content);
+    // An emergency also gets the written steps and the nearest clinics
+    const language = locale === 'en' ? 'en' : 'bn';
+    const urgent = lines.find((l) => l.who === 'user' && evaluateUserMessageGuardrails(l.text, language).emergency);
+    if (urgent) {
+      const { content, handoff_flag } = generateAssistantReply(urgent.text, language, null, null, isLive);
+      const advice: AIMessageRow = {
+        id: `ai-${Date.now()}`,
+        conversation_id: 'conv-active',
+        role: 'assistant',
+        content,
+        is_voice: false,
+        emergency_flag: true,
+        handoff_flag,
+        emergency_clinics: null,
+        proposed_booking: null,
+        handoff_data: null,
+        created_at: new Date().toISOString(),
+      };
+      said.push(advice);
+      void addClinics(advice);
+    }
+    setMessages((prev) => [...prev, ...said]);
+    setTimeout(() => flatListRef.current?.scrollToEnd({ animated: true }), 150);
   };
 
   const quickPrompts = [
@@ -537,7 +607,16 @@ export function AIChatScreen({
             </Text>
             {isLive && isAuthenticated && <Text className="text-xs text-gray-500">{t('ai:aiNotice')}</Text>}
           </View>
-          <View className="flex-row flex-wrap" style={{ gap: 8, marginTop: 8 }}>
+          {canCall && !isCalling && (
+            <AppButton
+              title={t('ai:call.open')}
+              leftIcon={<Phone size={20} color={colors.accentText} />}
+              disabled={isTyping}
+              onPress={() => setIsCalling(true)}
+              style={{ marginTop: 8 }}
+            />
+          )}
+          {!isCalling && <View className="flex-row flex-wrap" style={{ gap: 8, marginTop: 8 }}>
             <TouchableOpacity
               onPress={() => {
                 handleSendMessage(
@@ -590,9 +669,16 @@ export function AIChatScreen({
                 <Text className="text-xs font-semibold text-gray-600">⬇️ {t('ai:offline.title')}</Text>
               </TouchableOpacity>
             )}
-          </View>
+          </View>}
         </View>
 
+        {isCalling && CallPanel ? (
+          <CallPanel
+            pet={sharePetContext && selectedPet ? buildPetContextInfo(selectedPet) : null}
+            onClose={closeCall}
+          />
+        ) : (
+          <>
         {/* AI-3: Pet Context Selector & Explicit Consent Toggle */}
         <View className="bg-green-50/80 border-b border-green-200 px-4 py-2.5">
           {pets.length > 0 && (
@@ -928,6 +1014,8 @@ export function AIChatScreen({
             </View>
           )}
         </View>
+          </>
+        )}
       </KeyboardAvoidingView>
     </SafeAreaView>
   );

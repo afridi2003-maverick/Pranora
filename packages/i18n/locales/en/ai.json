@@ -181,6 +181,10 @@
       "model": "AI"
     },
     "unsafe": "The AI said something unsafe about medicine. Do not follow it. Give a medicine only when a vet tells you to.",
+    "app": {
+      "denied": "The microphone is not allowed. Allow it in your phone settings, then call again.",
+      "background": "The call ended because you left the app."
+    },
     "problem": {
       "denied": "The microphone is blocked. Allow it in your browser settings, then call again.",
       "noDevice": "No microphone was found.",
