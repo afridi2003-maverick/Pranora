@@ -167,8 +167,8 @@
     },
     "before": {
       "notVet": "You are talking to an AI, not a vet. In an emergency, go to a vet at once.",
-      "google": "Your voice goes to Google. Do not say names, phone numbers or other private details.",
-      "limits": "A call lasts up to 5 minutes, 3 calls a day."
+      "google": "Your voice goes to Google, which may use it to improve its products. Do not say names, phone numbers or other private details.",
+      "limits": "A call lasts up to 5 minutes, 1 call a day."
     },
     "start": "Start call",
     "again": "Call again",
@@ -188,9 +188,9 @@
       "unsupported": "This browser cannot make calls. Try Chrome.",
       "limit": "Today's calls are used up. Try again tomorrow.",
       "off": "The AI is switched off or not set up yet.",
-      "failed": "The AI did not answer. Try again in a moment.",
-      "lost": "The call was cut off. Call again.",
-      "sound": "The browser blocked the sound. End the call and start it again."
+      "failed": "The AI did not answer. Try again later.",
+      "lost": "The call was cut off.",
+      "sound": "The browser blocked the sound. Allow sound for this site in your browser settings."
     }
   }
 }

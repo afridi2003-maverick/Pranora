@@ -22,10 +22,10 @@ export async function POST(req: NextRequest) {
   const offer = readOffer((await readJsonObject(req))?.offer);
   if (!offer) return badRequest('Invalid call.');
 
-  // Every call costs money
+  // Google's free plan allows 20 requests a day. Pet owners have the other 15.
   const wait =
-    (await takeRequestSlot('voice-trial', ctx.adminUser.id, 20, DAY)) ||
-    (await takeRequestSlot('voice-trial-all', 'site', 40, DAY));
+    (await takeRequestSlot('voice-trial', ctx.adminUser.id, 5, DAY)) ||
+    (await takeRequestSlot('voice-trial-all', 'site', 5, DAY));
   if (wait > 0) return badRequest('Too many calls today.', 429);
 
   const call = await connectVoiceCall(offer, { locale: 'bn' }, key);

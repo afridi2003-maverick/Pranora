@@ -248,7 +248,7 @@
   "settings": {
     "feature": {
       "ai_vet": "AI assistant",
-      "ai_call": "AI voice call (costs money per minute)",
+      "ai_call": "AI voice call (costs money if Google billing is on)",
       "shop": "Shop",
       "adoption": "Adoption",
       "rescue": "Rescue",
