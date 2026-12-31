@@ -151,7 +151,7 @@ describe('Voice calls with the AI', () => {
     });
 
     await page.getByRole('button', { name: 'Talk to the AI' }).click();
-    await page.getByText('Your voice goes to Google.').waitFor();
+    await page.getByText('Google, which may use it to improve its products.').waitFor();
     assert.equal(await page.locator('#ai-question').isVisible(), false);
     await page.getByRole('button', { name: 'Start call' }).click();
     await page.getByText('On the call. Speak now.').waitFor();

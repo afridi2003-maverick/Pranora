@@ -33,14 +33,16 @@ export async function POST(req: NextRequest) {
   const caller = CallerSchema.safeParse(body);
   if (!offer || !caller.success) return badRequest('Invalid call.');
 
-  // Every call costs money, so there is a limit per person and one for the whole site
+  // Google's free plan allows 20 requests a day. The voice trial of the admins has the other 5.
   const wait =
-    (await takeRequestSlot('assistant-call', user, 3, DAY)) ||
-    (await takeRequestSlot('assistant-call-all', 'site', 60, DAY));
+    (await takeRequestSlot('assistant-call', user, 1, DAY)) ||
+    (await takeRequestSlot('assistant-call-all', 'site', 15, DAY));
   if (wait > 0) return badRequest('Too many calls today.', 429);
 
   const call = await connectVoiceCall(offer, caller.data, key);
   if ('failure' in call) {
+    // Google's own limit is reached
+    if (call.failure.includes(': 429')) return badRequest('Too many calls today.', 429);
     return NextResponse.json({ error: 'The AI service did not answer.', reason: call.failure }, { status: 502 });
   }
   return NextResponse.json(call, { headers: { 'Cache-Control': 'no-store' } });

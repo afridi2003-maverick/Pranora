@@ -365,7 +365,7 @@
     "end": "End call",
     "mute": "Mute",
     "unmute": "Unmute",
-    "privacy": "Your voice goes to Google. Do not say names, phone numbers or other private details.",
+    "privacy": "Your voice goes to Google, which may use it to improve its products. Do not say names, phone numbers or other private details.",
     "demo": "A demo account cannot call. Sign in as a real admin.",
     "transcript": "What was said",
     "noWords": "The words appear here when someone speaks.",
