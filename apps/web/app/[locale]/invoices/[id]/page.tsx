@@ -223,7 +223,7 @@ export default function InvoicePage() {
                 : 'Thank you for choosing Pranora. This is a computer generated invoice and requires no physical signature.'}
             </p>
             <p className="text-[10px] mt-0.5 text-content-secondary">
-              {isBangla ? 'সহায়তা:' : 'Support:'} support@pranora.com.bd | {isBangla ? 'হেল্পলাইন:' : 'Helpline:'} +880 9612-PRANORA
+              {isBangla ? 'সহায়তা:' : 'Support:'} support@pranora.com.bd | {isBangla ? 'হেল্পলাইন:' : 'Helpline:'} +880 9612-772667
             </p>
           </div>
         </Card>
