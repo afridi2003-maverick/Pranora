@@ -148,6 +148,30 @@ describe('Header', { concurrency: 3 }, () => {
     assert.equal(await overflow(page), false);
   });
 
+  test('Emergency Help at the foot of the home page leads a visitor to the first aid', async () => {
+    const page = await openPage(browser, '/en', {}, 360);
+    await page.locator('footer').getByRole('link', { name: 'Emergency Help' }).click();
+    await page.waitForURL('**/en#emergency-info');
+    await page.waitForFunction(() => {
+      const top = document.querySelector('#emergency-info')!.getBoundingClientRect().top;
+      return top >= 0 && top < window.innerHeight / 2;
+    });
+  });
+
+  test('the footer gives a visitor only links that open without an account', async () => {
+    const page = await openPage(browser, '/en', {}, 360);
+    const links = page.locator('footer ul a');
+    assert.deepEqual(await links.evaluateAll((all) => all.map((link) => link.getAttribute('href'))), [
+      '/en',
+      '/en/get-app',
+      '/en#all-services',
+      '/en/shop',
+      '/en#emergency-info',
+      '/en#faq',
+    ]);
+    assert.equal(await overflow(page), false);
+  });
+
   test('admin pages stay without them', async () => {
     const page = await openDashboard(browser, 'en', 'admin', { roles: [['admin', 'verified']] }, 1280);
     assert.deepEqual(await visibleLinks(page), []);
