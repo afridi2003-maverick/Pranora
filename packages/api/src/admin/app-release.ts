@@ -57,8 +57,8 @@ export function writtenNote(config: AppReleaseConfig, key: NoteKey): string | nu
 
 /** The APK offered until a super admin saves a link. Expo deletes the file on that day. */
 const BUILT_IN_APK = {
-  url: 'https://expo.dev/artifacts/eas/NCZxfnF_lFnLza0Zqw17SRr4Y8-pj3QaFUO9uluxa0w.apk',
-  until: '2027-01-13T16:03:42Z',
+  url: 'https://expo.dev/artifacts/eas/a1sgcCOW4fm8n-WEzdQ3TtfklIYZTc-PWEBVDagllYQ.apk',
+  until: '2027-01-14T13:52:52Z',
 };
 
 /** Only when no link was ever saved: a saved link that is not public stays hidden. */
