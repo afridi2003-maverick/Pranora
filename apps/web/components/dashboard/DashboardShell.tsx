@@ -7,14 +7,7 @@ import { useLocale } from '@pranora/i18n';
 import { AlertCircle, Menu, type LucideIcon } from '@pranora/ui';
 import { AddPhoneCard } from '../../features/auth/AddPhoneCard';
 import { useSession } from '../../hooks/useSession';
-import { useDashboardAccess } from '../../hooks/useDashboardAccess';
-import {
-  dashboardHref,
-  saveDashboardChoice,
-  switchableDashboards,
-  type DashboardKey,
-  type DashboardRole,
-} from '../../lib/dashboardRoles';
+import type { DashboardRole } from '../../lib/dashboardRoles';
 import { DashboardSwitcher } from './DashboardSwitcher';
 import { PageIconContext } from './PageHeading';
 import { ROLE_ICONS } from './roleIcons';
@@ -26,8 +19,6 @@ export interface DashboardNavItem {
   icon?: LucideIcon;
   /** Highlight only on this exact address, not on the pages below it. */
   exact?: boolean;
-  /** Set on a link to another dashboard, which is then remembered as the last one used. */
-  dashboard?: DashboardKey;
 }
 
 export interface DashboardNavGroup {
@@ -61,9 +52,8 @@ export function DashboardShell({
   pageHasMain = false,
   children,
 }: DashboardShellProps) {
-  const { t, locale } = useLocale();
-  const { isDemo, user } = useSession();
-  const { access } = useDashboardAccess();
+  const { t } = useLocale();
+  const { isDemo } = useSession();
   const pathname = (usePathname() || '/').replace(/\/$/, '');
   const searchParams = useSearchParams();
   const [open, setOpen] = useState(false);
@@ -94,24 +84,7 @@ export function DashboardShell({
   }, [open]);
 
   const links = navItems.filter((entry): entry is DashboardNavItem => !isGroup(entry));
-  const others = switchableDashboards(access).filter((key) => key !== role);
-  const groups: DashboardNavGroup[] = [
-    ...(links.length ? [{ items: links }] : (navItems as DashboardNavGroup[])),
-    ...(others.length
-      ? [
-          {
-            label: t('dash-core:groups.switch'),
-            items: others.map((key) => ({
-              href: dashboardHref(locale, key),
-              label: t(`dash-core:roles.${key}`),
-              icon: ROLE_ICONS[key],
-              exact: true,
-              dashboard: key,
-            })),
-          },
-        ]
-      : []),
-  ];
+  const groups = links.length ? [{ items: links }] : (navItems as DashboardNavGroup[]);
   const isActive = (item: DashboardNavItem) => {
     const [address = '', query] = item.href.split('?');
     if (pathname !== address && (item.exact || !pathname.startsWith(`${address}/`))) return false;
@@ -136,7 +109,7 @@ export function DashboardShell({
         ref={menuRef}
         className="relative z-20 mb-5 flex gap-3 lg:sticky lg:top-20 lg:mb-0 lg:block lg:max-h-[calc(100vh-6rem)] lg:w-64 lg:shrink-0 lg:space-y-3 lg:self-start lg:overflow-y-auto"
       >
-        <DashboardSwitcher current={role} showSingle />
+        <DashboardSwitcher current={role} />
         <nav
           aria-label={hideTitle ? title : t('dash-core:navLabel')}
           className="min-w-0 flex-1 lg:flex-none"
@@ -178,10 +151,7 @@ export function DashboardShell({
                         <Link
                           href={item.href}
                           aria-current={active ? 'page' : undefined}
-                          onClick={() => {
-                            setOpen(false);
-                            if (item.dashboard && user) saveDashboardChoice(user.id, item.dashboard);
-                          }}
+                          onClick={() => setOpen(false)}
                           className={`flex min-h-[48px] items-center gap-3 rounded-xl px-3 text-base transition-colors lg:min-h-[44px] ${
                             active
                               ? 'bg-app-tinted font-semibold text-accent'
