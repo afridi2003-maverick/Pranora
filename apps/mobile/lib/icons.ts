@@ -71,5 +71,6 @@ export { default as Video } from 'lucide-react-native/dist/esm/icons/video.mjs';
 export { default as VideoOff } from 'lucide-react-native/dist/esm/icons/video-off.mjs';
 export { default as Volume2 } from 'lucide-react-native/dist/esm/icons/volume-2.mjs';
 export { default as Wallet } from 'lucide-react-native/dist/esm/icons/wallet.mjs';
+export { default as Trash2 } from 'lucide-react-native/dist/esm/icons/trash-2.mjs';
 export { default as X } from 'lucide-react-native/dist/esm/icons/x.mjs';
 export type { LucideIcon } from 'lucide-react-native';

@@ -16,6 +16,8 @@ export interface GeminiQuestion {
   texts: string[];
   /** Base64 JPEG. */
   photo?: string | null;
+  /** Base64 M4A. */
+  sound?: string | null;
   /** JSON Schema the answer must follow. */
   schema: Record<string, unknown>;
 }
@@ -82,6 +84,9 @@ function requestBody(question: GeminiQuestion, enforceSchema: boolean): string {
         parts: [
           ...(question.photo
             ? [{ inlineData: { mimeType: 'image/jpeg', data: question.photo } }]
+            : []),
+          ...(question.sound
+            ? [{ inlineData: { mimeType: 'audio/m4a', data: question.sound } }]
             : []),
           ...question.texts.map((text) => ({ text })),
         ],

@@ -18,13 +18,14 @@ export const maxDuration = 60;
 
 const DAY = 86_400;
 
-/** Tells the chat whether AI answers with photos, and voice calls, are switched on. */
+/** Tells the chat whether AI answers with photos, voice calls and spoken questions are switched on. */
 export async function GET() {
   const off = { chat: false, call: false };
   const isOn = isAssistantReady() ? await readAssistantSwitches(getSupabaseAdminClient()).catch(() => off) : off;
-  // Only Google's AI can talk
-  const canCall = isOn.call && Boolean(process.env.GEMINI_API_KEY?.trim());
-  return NextResponse.json({ ready: isOn.chat, canCall }, { headers: { 'Cache-Control': 'no-store' } });
+  // Only Google's AI can hear and talk
+  const hasGoogle = Boolean(process.env.GEMINI_API_KEY?.trim());
+  const body = { ready: isOn.chat, canCall: isOn.call && hasGoogle, canListen: isOn.chat && hasGoogle };
+  return NextResponse.json(body, { headers: { 'Cache-Control': 'no-store' } });
 }
 
 export async function POST(req: NextRequest) {
