@@ -102,6 +102,19 @@ describe('Unread notifications', { concurrency: 2 }, () => {
     assert.equal(sideways, false);
   });
 
+  for (const [name, home, person] of people) {
+    test(`${name} can report a rescue from their dashboard`, async () => {
+      const page = await signIn(1, person, home);
+      // The menu, or the links above the dashboards that have none
+      await page.locator('a[href="/en/rescue/report"]:visible', { hasText: 'Report a rescue' }).first().click();
+      await page.waitForURL(`${BASE_URL}/en/rescue/report`);
+      await page.locator('form').first().waitFor();
+      if (home !== 'shelter/dashboard') await page.locator(`nav a[href="/en/${home}"]`).first().waitFor();
+      assert.equal(await page.locator('main').count(), 1);
+      assert.equal(await page.locator('h1').count(), 1);
+    });
+  }
+
   test('a doctor and an admin keep their own menu on the notifications page', async () => {
     for (const [, home, person] of [people[1]!, people[5]!]) {
       const page = await signIn(1, person, home);

@@ -42,6 +42,15 @@ export function useIsOwnerFrame(path: string): boolean {
   return canOpenDashboard(access, 'consumer') && pickDashboard(access, choice) === 'consumer';
 }
 
+/** Whether an admin working as one opened the report page, which then keeps the admin menu. */
+export function useIsAdminFrame(path: string): boolean {
+  const { user } = useSession();
+  const { status, access } = useDashboardAccess();
+  if (path !== '/rescue/report' || status !== 'ready' || !user) return false;
+  const current = pickDashboard(access, readDashboardChoice(user.id));
+  return current === 'admin' || current === 'superadmin';
+}
+
 /** Keeps the consumer menu beside every page it links to. Visitors get the page without it. */
 export function ConsumerFrame({
   pageHasMain,
@@ -96,7 +105,7 @@ export function MemberFrame({ path, children }: { path: string; children: React.
   return <main className="mx-auto max-w-5xl space-y-6 px-4 py-6">{children}</main>;
 }
 
-function AdminFrame({ children }: { children: React.ReactNode }) {
+export function AdminFrame({ children }: { children: React.ReactNode }) {
   const { t } = useLocale();
   const { role, menu } = useAdminMenu();
   return (
