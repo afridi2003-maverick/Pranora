@@ -10,7 +10,7 @@ import {
   APPLY_PATH,
   canOpenDashboard,
   canOpenWorkPage,
-  dashboardHref,
+  ROLES_PATH,
   type DashboardKey,
   type DashboardRole,
 } from '../../lib/dashboardRoles';
@@ -45,6 +45,15 @@ export function WorkPageGate({
   const { access } = useDashboardAccess();
   return (
     <Gate roles={roles} canOpen={canOpenWorkPage(access, roles)}>
+      {children}
+    </Gate>
+  );
+}
+
+/** For everyone who is signed in, whatever their role. */
+export function SignedInGate({ children }: { children: React.ReactNode }) {
+  return (
+    <Gate roles={['consumer']} canOpen>
       {children}
     </Gate>
   );
@@ -89,19 +98,22 @@ function Gate({
   const state = pending ? 'pending' : rejected ? 'rejected' : 'noRole';
   const role = pending ?? rejected ?? roles[0]!;
   const roleName = t(`dash-core:roles.${role}`);
-  const applyPath = state === 'noRole' ? APPLY_PATH[role] : undefined;
+  const hasDashboard = access.allowed.length > 0;
+  const applyPath = state === 'noRole' ? APPLY_PATH[role] : hasDashboard ? undefined : ROLES_PATH;
   return (
     <Message
       title={t(`dash-core:gate.${state}Title`)}
       text={t(`dash-core:gate.${state}Text`, { role: roleName })}
     >
       <div className="flex flex-wrap justify-center gap-3">
-        <Link href={dashboardHref(locale, 'consumer')} className={linkClass}>
-          {t('dash-core:gate.openConsumer')}
-        </Link>
+        {hasDashboard && (
+          <Link href={`/${locale}/dashboard`} className={linkClass}>
+            {t('dash-core:gate.openConsumer')}
+          </Link>
+        )}
         {applyPath && (
           <Link href={`/${locale}${applyPath}`} className={linkClass}>
-            {t('dash-core:gate.requestRole')}
+            {t(`dash-core:gate.${state === 'noRole' ? 'requestRole' : 'myRoles'}`)}
           </Link>
         )}
       </div>

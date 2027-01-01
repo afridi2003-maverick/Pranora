@@ -1,29 +1,40 @@
-export type { AppReleaseStatus, UpdateAppReleaseInput } from '@pranora/validation';
-export { AppReleaseStatusSchema, appReleaseConfigSchema } from '@pranora/validation';
+export type { AppStore, UpdateAppReleaseInput } from '@pranora/validation';
+export { APP_STORES, appReleaseConfigSchema } from '@pranora/validation';
 
-import { appReleaseConfigSchema } from '@pranora/validation';
-import type { AppReleaseStatus, UpdateAppReleaseInput } from '@pranora/validation';
+import { APP_STORES, appReleaseConfigSchema } from '@pranora/validation';
+import type { AppStore, UpdateAppReleaseInput } from '@pranora/validation';
 import type { TypedSupabaseClient } from '../client';
 
 export interface AppReleaseConfig {
   id: 'default';
-  status: AppReleaseStatus;
   version_label: string;
   android_url: string | null;
   ios_url: string | null;
   apk_url: string | null;
+  /** Shown on the landing page. A link that is off stays saved. */
+  android_on: boolean;
+  ios_on: boolean;
+  apk_on: boolean;
   release_note_en: string;
   release_note_bn: string;
   updated_at: string;
 }
 
+/** The current APK. Expo deletes the file on that day, and then it is no longer offered. */
+export const CURRENT_APK = {
+  url: 'https://expo.dev/artifacts/eas/a1sgcCOW4fm8n-WEzdQ3TtfklIYZTc-PWEBVDagllYQ.apk',
+  until: '2027-01-14T13:52:52Z',
+};
+
 export const DEFAULT_APP_RELEASE_CONFIG: AppReleaseConfig = {
   id: 'default',
-  status: 'in_progress',
   version_label: 'v1.0.0-beta',
   android_url: null,
   ios_url: null,
-  apk_url: null,
+  apk_url: CURRENT_APK.url,
+  android_on: false,
+  ios_on: false,
+  apk_on: true,
   // The same words as common:getApp.apkText, which the website shows until a note is written
   release_note_en: 'Download the Android app here for free. It is about 107 MB, so Wi-Fi is best.',
   release_note_bn:
@@ -55,16 +66,43 @@ export function writtenNote(config: AppReleaseConfig, key: NoteKey): string | nu
   return text === DEFAULT_APP_RELEASE_CONFIG[key] ? null : text;
 }
 
-/** The APK offered until a super admin saves a link. Expo deletes the file on that day. */
-const BUILT_IN_APK = {
-  url: 'https://expo.dev/artifacts/eas/a1sgcCOW4fm8n-WEzdQ3TtfklIYZTc-PWEBVDagllYQ.apk',
-  until: '2027-01-14T13:52:52Z',
-};
+/** The links that are switched on and still work. */
+export function appDownloads(
+  config: AppReleaseConfig,
+  now = new Date()
+): Record<AppStore, string | null> {
+  const open = (store: AppStore) => {
+    const url = config[`${store}_on`] ? config[`${store}_url`] : null;
+    return url === CURRENT_APK.url && now >= new Date(CURRENT_APK.until) ? null : url;
+  };
+  return { android: open('android'), ios: open('ios'), apk: open('apk') };
+}
 
-/** Only when no link was ever saved: a saved link that is not public stays hidden. */
-export function builtInApkUrl(config: AppReleaseConfig, now = new Date()): string | null {
-  if (config.android_url || config.ios_url || config.apk_url) return null;
-  return now < new Date(BUILT_IN_APK.until) ? BUILT_IN_APK.url : null;
+/** One saved row. A database without the switches yet has only a status for all links together. */
+export function readAppRelease(row: Record<string, any>): AppReleaseConfig {
+  const links = {
+    android_url: row.android_url || null,
+    ios_url: row.ios_url || null,
+    apk_url: row.apk_url || null,
+  };
+  const hasSwitches = typeof row.apk_on === 'boolean';
+  const neverSaved = !hasSwitches && !links.android_url && !links.ios_url && !links.apk_url;
+  const isOn = (store: AppStore): boolean =>
+    hasSwitches
+      ? row[`${store}_on`] === true
+      : row.status === 'public' && links[`${store}_url`] !== null;
+  return {
+    id: 'default',
+    version_label: row.version_label ?? DEFAULT_APP_RELEASE_CONFIG.version_label,
+    ...links,
+    android_on: isOn('android'),
+    ios_on: isOn('ios'),
+    apk_on: isOn('apk'),
+    ...(neverSaved && { apk_url: CURRENT_APK.url, apk_on: true }),
+    release_note_en: savedNote(row.release_note_en, 'release_note_en'),
+    release_note_bn: savedNote(row.release_note_bn, 'release_note_bn'),
+    updated_at: row.updated_at ?? DEFAULT_APP_RELEASE_CONFIG.updated_at,
+  };
 }
 
 /** For the settings form: a failed load throws, so defaults are never saved over real settings. */
@@ -80,19 +118,7 @@ export async function loadAppReleaseConfig(
     .maybeSingle();
 
   if (error) throw new Error(`Failed to load app release config: ${error.message}`);
-  if (!data) return DEFAULT_APP_RELEASE_CONFIG;
-
-  return {
-    id: 'default',
-    status: data.status === 'public' ? 'public' : 'in_progress',
-    version_label: data.version_label ?? DEFAULT_APP_RELEASE_CONFIG.version_label,
-    android_url: data.android_url ?? null,
-    ios_url: data.ios_url ?? null,
-    apk_url: data.apk_url ?? null,
-    release_note_en: savedNote(data.release_note_en, 'release_note_en'),
-    release_note_bn: savedNote(data.release_note_bn, 'release_note_bn'),
-    updated_at: data.updated_at ?? DEFAULT_APP_RELEASE_CONFIG.updated_at,
-  };
+  return data ? readAppRelease(data) : DEFAULT_APP_RELEASE_CONFIG;
 }
 
 /** For visitors: shows the defaults when the settings cannot be read. */
@@ -112,21 +138,7 @@ export async function updateAppReleaseConfig(
 ): Promise<AppReleaseConfig> {
   const parsed = appReleaseConfigSchema.parse(input);
 
-  if (!client) {
-    return {
-      ...DEFAULT_APP_RELEASE_CONFIG,
-      status: parsed.status,
-      version_label: parsed.version_label,
-      android_url: parsed.android_url || null,
-      ios_url: parsed.ios_url || null,
-      apk_url: parsed.apk_url || null,
-      release_note_en:
-        parsed.release_note_en || DEFAULT_APP_RELEASE_CONFIG.release_note_en,
-      release_note_bn:
-        parsed.release_note_bn || DEFAULT_APP_RELEASE_CONFIG.release_note_bn,
-      updated_at: new Date().toISOString(),
-    };
-  }
+  if (!client) return readAppRelease({ ...parsed, updated_at: new Date().toISOString() });
 
   const { data, error } = await (
     client.rpc as unknown as (
@@ -134,28 +146,21 @@ export async function updateAppReleaseConfig(
       args: Record<string, unknown>
     ) => Promise<{ data: any; error: { message: string } | null }>
   )('update_app_release_config', {
-    p_status: parsed.status,
+    p_status: APP_STORES.some((store) => parsed[`${store}_on`]) ? 'public' : 'in_progress',
     p_version_label: parsed.version_label,
     p_android_url: parsed.android_url || null,
     p_ios_url: parsed.ios_url || null,
     p_apk_url: parsed.apk_url || null,
     p_release_note_en: parsed.release_note_en || null,
     p_release_note_bn: parsed.release_note_bn || null,
+    p_android_on: parsed.android_on,
+    p_ios_on: parsed.ios_on,
+    p_apk_on: parsed.apk_on,
   });
 
   if (error) {
     throw new Error(`Failed to update app release config: ${error.message}`);
   }
 
-  return {
-    id: 'default',
-    status: data?.status === 'public' ? 'public' : 'in_progress',
-    version_label: data?.version_label ?? parsed.version_label,
-    android_url: data?.android_url ?? null,
-    ios_url: data?.ios_url ?? null,
-    apk_url: data?.apk_url ?? null,
-    release_note_en: savedNote(data?.release_note_en ?? parsed.release_note_en, 'release_note_en'),
-    release_note_bn: savedNote(data?.release_note_bn ?? parsed.release_note_bn, 'release_note_bn'),
-    updated_at: data?.updated_at ?? new Date().toISOString(),
-  };
+  return readAppRelease(data ?? parsed);
 }

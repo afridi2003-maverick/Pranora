@@ -14,7 +14,6 @@ import {
   Megaphone,
   Mic,
   Package,
-  Pencil,
   PawPrint,
   Settings,
   ShieldCheck,
@@ -37,6 +36,18 @@ import type { DashboardNavGroup } from './DashboardShell';
 
 type Item = [path: string, labelKey: string, Icon: LucideIcon, exact?: boolean];
 type Group = [groupKey: string | null, items: Item[]];
+
+/** Pages of the person, whatever their role. They end every menu. */
+const EVERYONE: Group[] = [
+  [
+    'messages',
+    [
+      ['notifications', 'dash-consumer:links.notifications', Bell],
+      ['account', 'dash-consumer:links.account', User],
+    ],
+  ],
+  ['work', [['onboarding/roles', 'dash-core:requests.menuLabel', UserPlus]]],
+];
 
 const CONSUMER: Group[] = [
   [null, [['dashboard/consumer', 'dash-core:overview', LayoutDashboard, true]]],
@@ -65,14 +76,7 @@ const CONSUMER: Group[] = [
       ['rescue/status', 'dash-consumer:links.reports', HeartHandshake],
     ],
   ],
-  [
-    'messages',
-    [
-      ['notifications', 'dash-consumer:links.notifications', Bell],
-      ['account', 'dash-consumer:links.account', User],
-    ],
-  ],
-  ['work', [['onboarding/roles', 'dash-core:requests.title', UserPlus]]],
+  ...EVERYONE,
 ];
 
 /**
@@ -153,10 +157,9 @@ const WORK: Record<WorkRole, Group[]> = {
     ],
     ['patients', [['provider/prescription', 'dash-work:doctor.links.prescription', FileText]]],
     [
-      'clinic',
+      'practice',
       [
-        ['provider/clinic', 'dash-work:doctor.links.clinicSetup', Pencil],
-        ['dashboard/doctor/profile', 'dash-work:doctor.links.profile', User],
+        ['dashboard/doctor/profile', 'dash-work:doctor.details.title', Stethoscope],
         ['provider/payouts', 'dash-work:doctor.links.payouts', Wallet],
       ],
     ],
@@ -192,8 +195,13 @@ const WORK: Record<WorkRole, Group[]> = {
   ],
 };
 
-/** Pages other providers use too. The doctor's menu leaves them out but stays beside them. */
-const UNLISTED_DOCTOR_PAGES = ['provider/bookings', 'provider/dashboard', 'provider/doctors'];
+/** Pages the doctor's menu leaves out but stays beside: one other providers use too, and older addresses. */
+const UNLISTED_DOCTOR_PAGES = [
+  'provider/bookings',
+  'provider/dashboard',
+  'provider/clinic',
+  'provider/doctors',
+];
 
 /** The work dashboards whose menu has this page. Empty when it belongs to none of them. */
 export function workRolesForPage(path: string): WorkRole[] {
@@ -210,6 +218,13 @@ export function workRolesForPage(path: string): WorkRole[] {
 const CONSUMER_PAGES = new Set(
   CONSUMER.flatMap(([, items]) => items.map(([path]) => `/${path}`)).concat('/bookings/reminders')
 );
+
+const SHARED_PAGES = new Set(EVERYONE.flatMap(([, items]) => items.map(([path]) => `/${path}`)));
+
+/** Pages that open beside the menu of whichever dashboard the person uses. */
+export function isSharedPage(path: string): boolean {
+  return SHARED_PAGES.has(path);
+}
 
 export function isConsumerPage(path: string): boolean {
   return CONSUMER_PAGES.has(path.replace(/\/$/, ''));
@@ -250,12 +265,12 @@ export function useConsumerMenu(): DashboardNavGroup[] {
 }
 
 export function useWorkMenu(role: WorkRole): DashboardNavGroup[] {
-  return useMenu(WORK[role]);
+  return useMenu([...WORK[role], ...EVERYONE]);
 }
 
 /** The menu for the admin and super admin areas, and whose it is. */
 export function useAdminMenu(): { role: 'admin' | 'superadmin'; menu: DashboardNavGroup[] } {
   const { access } = useDashboardAccess();
   const isSuper = access.allowed.includes('superadmin');
-  return { role: isSuper ? 'superadmin' : 'admin', menu: useMenu(isSuper ? SUPER_ADMIN : ADMIN) };
+  return { role: isSuper ? 'superadmin' : 'admin', menu: useMenu([...(isSuper ? SUPER_ADMIN : ADMIN), ...EVERYONE]) };
 }

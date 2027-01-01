@@ -52,7 +52,7 @@ export function ClinicInfo({ workplace }: { workplace: DoctorWorkplace }) {
           </div>
           {workplace.ownedProviderId && (
             <Link
-              href={`/${locale}/provider/clinic`}
+              href={`/${locale}/dashboard/doctor/profile?section=clinic`}
               className="inline-flex min-h-[48px] items-center text-base font-semibold text-accent underline-offset-4 hover:underline"
             >
               {t('dash-work:doctor.offlinePage.edit')}

@@ -1260,7 +1260,7 @@ Toggles saved/favorite status of an adoption listing for the authenticated user.
 | `audit_logs` | Admins | Triggers and server only; update/delete revoked for every API role |
 | `app_settings` | Signed-in users | Super admins |
 | `app_config` | Signed-in users | Super admins |
-| `app_release_config` | Public | Super admins, through `update_app_release_config` |
+| `app_release_config` | Public. Google Play, App Store and APK each have a link and a switch (`*_on`) | Super admins, through `update_app_release_config` |
 | `notifications` | Own | Service role only |
 | `divisions`, `districts`, `upazilas`, `services`, `service_categories`, `breeds`, `vaccine_templates` | Public | Admins |
 

@@ -36,6 +36,7 @@ export default function SignUpPage() {
       subtitle={t('auth:signup.subtitle')}
       notice={next ? t('auth:login.needed') : undefined}
       next={next}
+      accountType={role}
       before={
         <div>
           <RoleChoices

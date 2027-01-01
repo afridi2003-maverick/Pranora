@@ -71,7 +71,7 @@ function createDemo(role: DemoRole) {
     updated_at: since,
   };
   const { role: extraRole, providerTypes } = DEMO_ROLES[role];
-  const held = extraRole ? (['owner', extraRole] as const) : (['owner'] as const);
+  const held = [extraRole ?? 'owner'] as const;
   const roles: UserRoleRecord[] = held.map((name) => ({
     user_id: id,
     role: name,

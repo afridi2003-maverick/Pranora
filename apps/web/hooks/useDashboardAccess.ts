@@ -6,14 +6,10 @@ import { useSession } from './useSession';
 
 export type DashboardAccessStatus = 'loading' | 'signedOut' | 'error' | 'ready';
 
-/** The dashboards the current user can open, and whether that is known yet. A doctor has no pet owner dashboard. */
+/** The dashboards the current user can open, and whether that is known yet. */
 export function useDashboardAccess(): { status: DashboardAccessStatus; access: DashboardAccess } {
   const { roles, providerTypes, rolesStatus, isLoading, isAuthenticated } = useSession();
-  const access = useMemo(() => {
-    const all = getDashboardAccess(roles, providerTypes);
-    if (!all.allowed.includes('doctor')) return all;
-    return { ...all, allowed: all.allowed.filter((key) => key !== 'consumer') };
-  }, [roles, providerTypes]);
+  const access = useMemo(() => getDashboardAccess(roles, providerTypes), [roles, providerTypes]);
   const status = isLoading ? 'loading' : isAuthenticated ? rolesStatus : 'signedOut';
   return { status, access };
 }

@@ -52,7 +52,7 @@ export default function MobileSignUpScreen() {
 
   const handleSubmit = async () => {
     setErrorMsg(null);
-    const parsed = signUpSchema.safeParse({ ...form, locale });
+    const parsed = signUpSchema.safeParse({ ...form, locale, accountType: role });
     if (!parsed.success) {
       const errors: Partial<Record<Field, string>> = {};
       for (const issue of parsed.error.issues) {
