@@ -73,9 +73,9 @@ describe('Voice calls with the AI', () => {
   }
 
   /** The assistant page of a pet owner. */
-  async function openAssistant(canCall: boolean): Promise<Page> {
+  async function openAssistant(canCall: boolean, canSave = true): Promise<Page> {
     const page = await signIn({}, 'dashboard/consumer');
-    await page.route('**/api/assistant', (route) => route.fulfill({ json: { ready: true, canCall } }));
+    await page.route('**/api/assistant', (route) => route.fulfill({ json: { ready: true, canCall, canSave } }));
     await page.goto('/en/assistant');
     // Shown once the switches are known
     await page.getByText('answered by an outside AI service').waitFor();
@@ -250,6 +250,28 @@ describe('Voice calls with the AI', () => {
     await page.getByRole('button', { name: 'Delete', exact: true }).click();
     await page.getByText('No chats are saved yet.').waitFor();
     assert.ok(isDeleted);
+  });
+
+  test('no chat is stored while saving is paused', async () => {
+    const page = await openAssistant(false, false);
+    let isStored = false;
+    await page.route(/rest\/v1\/ai_(conversations|messages)/, (route) => {
+      if (route.request().method() === 'POST') isStored = true;
+      return route.fulfill({ json: [] });
+    });
+    await page.route('**/api/assistant', (route) =>
+      route.fulfill({
+        json: { reply: 'Kitten food.', assessment: null, emergency: false, showClinics: false, links: [] },
+      })
+    );
+    await page.locator('#ai-question').fill('What can a kitten eat?');
+    await page.keyboard.press('Enter');
+    await page.getByText('Kitten food.').waitFor();
+    await page.waitForTimeout(300);
+    assert.equal(isStored, false);
+    await page.getByRole('button', { name: 'Past chats' }).click();
+    await page.getByText('New chats are not being saved for now.').waitFor();
+    assert.equal(await page.getByText('Only you can see them').count(), 0);
   });
 
   test('there is no call button while calls are switched off', async () => {

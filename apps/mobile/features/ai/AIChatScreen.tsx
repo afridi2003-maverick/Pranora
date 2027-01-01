@@ -21,7 +21,7 @@ import { useOpenRoute } from '../../hooks/useOpenRoute';
 import { useSession } from '../../hooks/useSession';
 import { isCallSupported } from '../../lib/activeCall';
 import { askOnlineAi } from '../../lib/assistant-api';
-import { readVoiceSwitches } from '../../lib/voiceCall-api';
+import { readAiSwitches } from '../../lib/voiceCall-api';
 import type { CallLine } from '../voice-call/useVoiceCall';
 import type { VoiceCallPanel } from '../voice-call/VoiceCallPanel';
 import { askOfflineAi } from '../../lib/offlineAi';
@@ -111,7 +111,8 @@ export function AIChatScreen({
   const [canListen, setCanListen] = useState(false);
   const [isCalling, setIsCalling] = useState(false);
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
-  const saver = useSavedChat(messages);
+  const [canSave, setCanSave] = useState(false);
+  const saver = useSavedChat(messages, canSave);
   /** The photo for the next question, by its address on the phone. */
   const [photo, setPhoto] = useState<string | null>(null);
   /** Goes along with later questions too, so that they can be about the same photo. */
@@ -123,13 +124,15 @@ export function AIChatScreen({
       if (!isLive || !isAuthenticated) {
         setCanCall(false);
         setCanListen(false);
+        setCanSave(false);
         return undefined;
       }
       let current = true;
-      void readVoiceSwitches().then((isOn) => {
+      void readAiSwitches().then((isOn) => {
         if (!current) return;
         setCanCall(isOn.canCall);
         setCanListen(isOn.canListen);
+        setCanSave(isOn.canSave);
       });
       return () => {
         current = false;
@@ -729,6 +732,7 @@ export function AIChatScreen({
 
         {isHistoryOpen && (
           <PastChats
+            canSave={canSave}
             onClose={() => setIsHistoryOpen(false)}
             onOpen={openChat}
             onDeleted={(id) => id === saver?.openChatId && startNewChat()}

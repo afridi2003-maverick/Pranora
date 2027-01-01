@@ -16,10 +16,12 @@ type Problem = 'failed' | 'deleteFailed';
 
 /** The person's saved chats: open one to go on with it, or delete it. */
 export function PastChats({
+  canSave,
   onClose,
   onOpen,
   onDeleted,
 }: {
+  canSave: boolean;
   onClose: () => void;
   onOpen: (id: string, messages: AIMessageRow[]) => void;
   onDeleted: (id: string) => void;
@@ -66,7 +68,12 @@ export function PastChats({
     }, 'deleteFailed');
 
   return (
-    <Modal isOpen onClose={onClose} title={t('ai:history.open')} description={t('ai:history.note')}>
+    <Modal
+      isOpen
+      onClose={onClose}
+      title={t('ai:history.open')}
+      description={t(canSave ? 'ai:history.note' : 'ai:history.paused')}
+    >
       {problem && (
         <div role="alert" className="mb-3 space-y-3">
           <p className="flex items-start gap-2 text-base text-danger">

@@ -109,7 +109,8 @@ export function AIChat({
   const [canCall, setCanCall] = useState(false);
   const [isCalling, setIsCalling] = useState(false);
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
-  const saver = useSavedChat(messages);
+  const [canSave, setCanSave] = useState(false);
+  const saver = useSavedChat(messages, canSave);
   const [photo, setPhoto] = useState<string | null>(null);
   const lastPhotoRef = useRef<string | null>(null);
   const photoInputRef = useRef<HTMLInputElement>(null);
@@ -137,6 +138,7 @@ export function AIChat({
         if (!current) return;
         setAiReady(body.ready === true);
         setCanCall(body.canCall === true);
+        setCanSave(body.canSave === true);
       })
       .catch(() => {}); // the built-in answers still work
     return () => {
@@ -578,6 +580,7 @@ export function AIChat({
 
       {isHistoryOpen && (
         <PastChats
+          canSave={canSave}
           onClose={() => setIsHistoryOpen(false)}
           onOpen={openChat}
           onDeleted={(id) => id === saver?.openChatId && startNewChat()}
