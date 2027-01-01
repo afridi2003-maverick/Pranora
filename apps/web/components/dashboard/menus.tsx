@@ -37,6 +37,9 @@ import type { DashboardNavGroup } from './DashboardShell';
 type Item = [path: string, labelKey: string, Icon: LucideIcon, exact?: boolean];
 type Group = [groupKey: string | null, items: Item[]];
 
+/** Anyone may find an animal that needs help, so every menu has this. */
+const REPORT_RESCUE: Item = ['rescue/report', 'dash-consumer:quick.rescue', Megaphone, true];
+
 /** Pages of the person, whatever their role. They end every menu. */
 const EVERYONE: Group[] = [
   [
@@ -90,7 +93,7 @@ const FIND_SERVICES: Group = [
     ['shop', 'dash-consumer:links.shop', ShoppingBag],
     ['adoption', 'dash-consumer:links.adopt', PawPrint],
     ['map?service=shelter', 'dash-consumer:links.shelters', HousePlus, true],
-    ['rescue/report', 'dash-consumer:links.rescue', Megaphone, true],
+    REPORT_RESCUE,
   ],
 ];
 
@@ -122,6 +125,7 @@ const DAILY_WORK: Group[] = [
       ['admin/voice-trial', 'dash-admin:nav.voice-trial', Mic],
     ],
   ],
+  ['rescueCommunity', [REPORT_RESCUE]],
 ];
 
 const ADMIN: Group[] = [
@@ -163,6 +167,7 @@ const WORK: Record<WorkRole, Group[]> = {
         ['provider/payouts', 'dash-work:doctor.links.payouts', Wallet],
       ],
     ],
+    ['rescueCommunity', [REPORT_RESCUE]],
   ],
   vendor: [
     [null, [['dashboard/vendor', 'dash-core:overview', LayoutDashboard, true]]],
@@ -175,6 +180,7 @@ const WORK: Record<WorkRole, Group[]> = {
       ],
     ],
     ['money', [['provider/payouts', 'dash-work:vendor.links.payouts', Wallet]]],
+    ['rescueCommunity', [REPORT_RESCUE]],
   ],
   rescuer: [
     [null, [['dashboard/rescuer', 'dash-core:overview', LayoutDashboard, true]]],
@@ -189,7 +195,7 @@ const WORK: Record<WorkRole, Group[]> = {
       'rescueCommunity',
       [
         ['rescue/lost-found', 'dash-work:rescuer.links.lostFound', HeartHandshake],
-        ['rescue/report', 'dash-work:rescuer.links.report', Megaphone],
+        REPORT_RESCUE,
       ],
     ],
   ],
