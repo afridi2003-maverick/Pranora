@@ -207,7 +207,9 @@
     "medicineMissing": "Enter the medicine name.",
     "dosageMissing": "Enter the dosage.",
     "fixRows": "Complete the marked medicine rows, or remove them.",
-    "locked": "This prescription is issued and can no longer be changed."
+    "locked": "This prescription is issued and can no longer be changed.",
+    "callOnly": "This prescription can be saved only during the call, after the patient has joined.",
+    "days": "{{n}} days"
   },
   "validation": {
     "date_required": "Choose a date.",

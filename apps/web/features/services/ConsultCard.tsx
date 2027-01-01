@@ -7,6 +7,7 @@ import { Button, Card, Chip, ConfirmModal } from '@pranora/ui';
 import {
   cancelOnlineConsultation,
   canCancelConsult,
+  consultStatusKey,
   canJoinVisitCall,
   type OnlineConsultation,
 } from '@pranora/api';
@@ -102,7 +103,7 @@ export function ConsultCard({ consult, payment, now, onCancelled }: ConsultCardP
         <Chip
           variant="status"
           statusType={CHIP[consult.status]}
-          label={t(`dash-work:doctor.consultStatus.${consult.status}`)}
+          label={t(`dash-work:doctor.consultStatus.${consultStatusKey(consult)}`)}
           className="shrink-0"
         />
       </div>

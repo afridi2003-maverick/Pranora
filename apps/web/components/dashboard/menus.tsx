@@ -8,6 +8,7 @@ import {
   Heart,
   HeartHandshake,
   History,
+  Hospital,
   HousePlus,
   LayoutDashboard,
   Megaphone,
@@ -149,8 +150,8 @@ const WORK: Record<WorkRole, Group[]> = {
     [
       'appointments',
       [
-        ['provider/bookings', 'dash-work:doctor.links.bookings', ClipboardList],
         ['dashboard/doctor/online', 'dash-work:doctor.links.online', Video],
+        ['dashboard/doctor/offline', 'dash-work:doctor.links.offline', Hospital],
         ['provider/schedule', 'dash-work:doctor.links.schedule', CalendarCheck],
       ],
     ],
@@ -194,15 +195,20 @@ const WORK: Record<WorkRole, Group[]> = {
   ],
 };
 
-/** Older addresses, which lead doctors to the same things in their dashboard. */
-const MOVED_PAGES = ['provider/dashboard', 'provider/clinic', 'provider/doctors'];
+/** Pages the doctor's menu leaves out but stays beside: one other providers use too, and older addresses. */
+const UNLISTED_DOCTOR_PAGES = [
+  'provider/bookings',
+  'provider/dashboard',
+  'provider/clinic',
+  'provider/doctors',
+];
 
 /** The work dashboards whose menu has this page. Empty when it belongs to none of them. */
 export function workRolesForPage(path: string): WorkRole[] {
   const page = path.replace(/^\/|\/$/g, '');
   // A case opens from the rescuer's list, so it keeps that menu
   if (page.startsWith('rescue/cases/')) return ['rescuer'];
-  if (MOVED_PAGES.includes(page)) return ['doctor'];
+  if (UNLISTED_DOCTOR_PAGES.includes(page)) return ['doctor'];
   return (Object.keys(WORK) as WorkRole[]).filter((role) =>
     WORK[role].some(([, items]) => items.some(([itemPath]) => itemPath === page))
   );

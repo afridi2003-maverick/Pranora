@@ -1,4 +1,5 @@
 export * from './scheduleRules.ts';
+export * from './onlineHours.ts';
 export {
   checkCancellationCutoff,
   CANCELLATION_REASONS,

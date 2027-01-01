@@ -16,8 +16,20 @@ import {
   signupRolePath,
   type DashboardKey,
 } from '../../packages/api/src/auth/dashboards.ts';
+import { hoursOverlap, visitTimes } from '../../packages/api/src/booking/scheduleRules.ts';
+import {
+  canJoinVisitCall,
+  canMarkConsultAbsent,
+  consultAcceptState,
+  consultPayment,
+  consultStatusKey,
+  isDoctorProviderType,
+  newestFirst,
+  pickBusiness,
+  receivedTotal,
+  toPage,
+} from '../../packages/api/src/provider/doctorRules.ts';
 import { accountMenu } from '../../apps/mobile/features/layout/account-menu.ts';
-import { canJoinVisitCall, consultAcceptState, isDoctorProviderType, pickBusiness, toPage } from '../../packages/api/src/provider/doctorRules.ts';
 import { requestRole } from '../../packages/api/src/auth/index.ts';
 import { withOfferPreviews } from '../../packages/api/src/rescue/offers.ts';
 import { isOpenCase, sortByUrgency } from '../../packages/api/src/rescue/rescuerRules.ts';
@@ -309,6 +321,43 @@ test('Sitter and trainer: a job starts on its day, not before, and an ended one 
   assert.deepStrictEqual(steps('in_progress'), ['completed']);
   assert.deepStrictEqual(steps('completed'), []);
   assert.deepStrictEqual(steps('cancelled'), []);
+});
+
+test('Doctor: online times follow the hours the doctor set, in Dhaka time', () => {
+  const hours = { startTime: '19:00', endTime: '20:10', slotMinutes: 20 };
+  // The last ten minutes are too short for a visit
+  assert.deepStrictEqual(visitTimes(hours, '2027-01-03'), [
+    '2027-01-03T13:00:00.000Z',
+    '2027-01-03T13:20:00.000Z',
+    '2027-01-03T13:40:00.000Z',
+  ]);
+  assert.deepStrictEqual(visitTimes({ ...hours, endTime: '19:10' }, '2027-01-03'), []);
+});
+
+test('Doctor: hours that touch do not clash, hours that cross do', () => {
+  const clinic = { startTime: '09:00', endTime: '18:00' };
+  assert.strictEqual(hoursOverlap(clinic, { startTime: '18:00', endTime: '20:00' }), false);
+  assert.strictEqual(hoursOverlap(clinic, { startTime: '17:30', endTime: '20:00' }), true);
+  assert.strictEqual(hoursOverlap(clinic, { startTime: '', endTime: '20:00' }), false);
+});
+
+test('Doctor: only money already received is counted, and the newest payment comes first', () => {
+  const consult = { id: 'c', petName: 'Moti', ownerName: 'Nadia', scheduledAt: '2027-01-02T13:00:00+00:00', feeBdt: 500 };
+  const owed = consultPayment({ ...consult, paymentStatus: 'pending' });
+  const paid = { ...consultPayment({ ...consult, paymentStatus: 'paid' }), at: '2027-01-02T20:00:00+06:00' };
+  assert.strictEqual(owed.isPaid, false);
+  assert.strictEqual(receivedTotal([owed, paid, { amount: 0.1, isPaid: true }, { amount: 0.2, isPaid: true }]), 500.3);
+  assert.deepStrictEqual(newestFirst([owed, paid]), [paid, owed]);
+});
+
+test('Doctor: a call nobody came to can be closed from 15 minutes after its time', () => {
+  const start = Date.parse('2027-01-02T13:00:00Z');
+  const consult = { status: 'confirmed', scheduledAt: new Date(start).toISOString() };
+  assert.strictEqual(canMarkConsultAbsent(consult, start + 14 * 60_000), false);
+  assert.strictEqual(canMarkConsultAbsent(consult, start + 15 * 60_000), true);
+  assert.strictEqual(canMarkConsultAbsent({ ...consult, status: 'in_call' }, start + 3_600_000), false);
+  assert.strictEqual(consultStatusKey({ status: 'cancelled', ownerAbsentAt: consult.scheduledAt }), 'absent');
+  assert.strictEqual(consultStatusKey({ status: 'cancelled' }), 'cancelled');
 });
 
 test('Sign up: the chosen account type is sent, and only known ones', () => {

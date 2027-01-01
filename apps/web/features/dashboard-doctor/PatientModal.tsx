@@ -1,13 +1,26 @@
 'use client';
 
 import React from 'react';
+import Link from 'next/link';
 import { formatNumber, formatPetAge, useLocale } from '@pranora/i18n';
 import { Modal } from '@pranora/ui';
 import { getDoctorPatient, type DoctorPatient } from '@pranora/api';
 import { LoadGate } from '../../components/LoadGate';
 import { useLiveData } from '../../hooks/useLiveData';
 import { useSession } from '../../hooks/useSession';
+import { formatDateTime } from '../../lib/booking';
 import { demoPatient } from '../../lib/demoWork';
+
+/** The appointment the patient was opened from. */
+export interface PatientVisit {
+  kind: 'online' | 'offline';
+  at: string | null;
+  ownerName: string | null;
+  ownerPhone?: string | null;
+  problem: string | null;
+  /** The prescription page for this visit, once one can be written. */
+  prescribeHref?: string;
+}
 
 /** Dates without a time, so they never shift by a day with the time zone. */
 const formatDay = (day: string, isBangla: boolean) =>
@@ -18,7 +31,13 @@ const formatDay = (day: string, isBangla: boolean) =>
     timeZone: 'UTC',
   });
 
-export function PatientModal({ petId, onClose }: { petId: string; onClose: () => void }) {
+interface PatientModalProps {
+  petId: string;
+  visit?: PatientVisit;
+  onClose: () => void;
+}
+
+export function PatientModal({ petId, visit, onClose }: PatientModalProps) {
   const { t, locale, isBangla } = useLocale();
   const { roles, isLive } = useSession();
   // The database hides medical history from anyone else, so say so instead of "no records".
@@ -36,6 +55,52 @@ export function PatientModal({ petId, onClose }: { petId: string; onClose: () =>
           <p className="text-content-primary">{t('dash-work:doctor.patient.notTreating')}</p>
         ) : (
           <div className="space-y-6">
+            {visit && (
+              <section className="space-y-3 rounded-xl bg-app-tinted p-4">
+                <h3 className="font-bold text-content-primary">
+                  {t(`dash-work:doctor.patient.${visit.kind}`)}
+                </h3>
+                <dl className="grid grid-cols-2 gap-4 text-base">
+                  <Fact
+                    label={t('dash-work:doctor.patient.time')}
+                    value={
+                      visit.at ? formatDateTime(visit.at, isBangla) : t('dash-work:doctor.noTime')
+                    }
+                  />
+                  <Fact
+                    label={t('dash-work:doctor.patient.owner')}
+                    value={visit.ownerName || '—'}
+                  />
+                  {visit.ownerPhone && (
+                    <Fact
+                      label={t('dash-work:doctor.patient.phone')}
+                      value={
+                        <a
+                          href={`tel:${visit.ownerPhone}`}
+                          className="inline-flex min-h-[48px] items-center text-accent underline-offset-4 hover:underline"
+                        >
+                          {visit.ownerPhone}
+                        </a>
+                      }
+                    />
+                  )}
+                  <div className="col-span-2">
+                    <Fact
+                      label={t('dash-work:doctor.patient.problem')}
+                      value={visit.problem || t('dash-work:doctor.patient.none')}
+                    />
+                  </div>
+                </dl>
+                {visit.prescribeHref && (
+                  <Link
+                    href={visit.prescribeHref}
+                    className="inline-flex min-h-[48px] items-center justify-center rounded-pill bg-btn-primary px-6 font-medium text-btn-primary-text hover:opacity-90"
+                  >
+                    {t('dash-work:doctor.actions.prescribe')}
+                  </Link>
+                )}
+              </section>
+            )}
             <dl className="grid grid-cols-2 gap-4 text-base">
               <Fact label={t('pets:fields.species')} value={t(`pets:species.${patient.species}`)} />
               <Fact label={t('pets:fields.gender')} value={t(`pets:gender.${patient.gender}`)} />
@@ -145,7 +210,7 @@ export function PatientModal({ petId, onClose }: { petId: string; onClose: () =>
   );
 }
 
-function Fact({ label, value }: { label: string; value: string }) {
+function Fact({ label, value }: { label: string; value: React.ReactNode }) {
   return (
     <div>
       <dt className="text-content-secondary">{label}</dt>

@@ -5,7 +5,7 @@ import {
   acceptConsultation,
   acceptErrorKey,
   consultAcceptState,
-  canJoinVisitCall,
+  consultStatusKey, canJoinVisitCall,
   getDoctorWorkplace,
   listDoctorOnlineConsults,
   type DoctorOnlineConsult,
@@ -74,7 +74,7 @@ export function OnlineConsultsScreen() {
                 <View>
                   <StatusTag
                     status={consult.status}
-                    label={t(`dash-work:doctor.consultStatus.${consult.status}`)}
+                    label={t(`dash-work:doctor.consultStatus.${consultStatusKey(consult)}`)}
                   />
                 </View>
               </View>

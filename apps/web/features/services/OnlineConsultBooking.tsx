@@ -1,16 +1,17 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
 import { formatNumber, useLocale } from '@pranora/i18n';
-import { Button, Card, Chip, Input } from '@pranora/ui';
+import { Button, Card, Chip } from '@pranora/ui';
 import {
   listOnlineConsultVets,
   createOnlineConsultation,
   getMyOnlineConsultations,
+  getOnlineSlots,
+  type OnlineSlot,
   type OnlineVetOption,
   type OnlineConsultation,
-  type OnlineConsultMode,
 } from '@pranora/api';
 import { useSession } from '../../hooks/useSession';
 import { useLiveData } from '../../hooks/useLiveData';
@@ -20,11 +21,10 @@ import { useOnlinePayment } from '../../hooks/useOnlinePayment';
 import { LoadGate } from '../../components/LoadGate';
 import { NoPetsNotice } from '../../components/NoPetsNotice';
 import { PetPicker } from '../pets/PetPicker';
+import { addDemoConsult, demoOnlineSlots, demoWork } from '../../lib/demoWork';
 import { ConsultCard } from './ConsultCard';
+import { ConsultTimePicker } from './ConsultTimePicker';
 import { DEMO_PETS } from './demoPets';
-
-/** A time for the date field, in Bangladesh time (UTC+6 all year). */
-const toField = (ms: number) => new Date(ms + 6 * 3_600_000).toISOString().slice(0, 16);
 
 export function OnlineConsultBooking() {
   const { t, locale } = useLocale();
@@ -34,11 +34,23 @@ export function OnlineConsultBooking() {
 
   const [vets, , vetsState] = useLiveData<OnlineVetOption[]>(listOnlineConsultVets, {
     empty: [],
-    sample: () => listOnlineConsultVets(null),
+    // The demo doctor is the first one, so the two demos show the same schedule and requests
+    sample: async () => {
+      const { vetProfile } = demoWork();
+      const [first, ...others] = await listOnlineConsultVets(null);
+      return [
+        {
+          ...first!,
+          nameEn: vetProfile.nameEn ?? first!.nameEn,
+          nameBn: vetProfile.nameBn ?? first!.nameBn,
+          feeBdt: vetProfile.consultationFee ?? first!.feeBdt,
+        },
+        ...others,
+      ];
+    },
     requireAuth: false,
   });
   const [selectedVetId, setSelectedVetId] = useState<string>('');
-  const [callMode, setCallMode] = useState<OnlineConsultMode>('video');
   const [chiefComplaint, setChiefComplaint] = useState('');
   const [consultations, setConsultations, historyState] = useLiveData<OnlineConsultation[]>(
     getMyOnlineConsultations,
@@ -46,14 +58,22 @@ export function OnlineConsultBooking() {
   );
   const payment = useOnlinePayment();
   const now = useNow();
-  const [when, setWhen] = useState('');
-  // The page is built ahead of time, so the clock is read only in the browser
-  useEffect(() => setWhen(toField(Date.now() + 30 * 60_000)), []);
+  const [when, setWhen] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [lastCreated, setLastCreated] = useState<OnlineConsultation | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const selectedVet = vets.find((v) => v.vetId === selectedVetId) ?? vets[0];
+  // Only the times the vet has opened for online visits
+  const [slots, , slotsState] = useLiveData<OnlineSlot[]>(
+    async (client) => (selectedVet ? getOnlineSlots(client, selectedVet.vetId) : []),
+    {
+      empty: [],
+      sample: () => demoOnlineSlots(),
+      deps: [selectedVet?.vetId],
+      requireAuth: false,
+    }
+  );
 
   const handleBook = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -74,9 +94,8 @@ export function OnlineConsultBooking() {
       );
       return;
     }
-    const scheduledAt = new Date(`${when}:00+06:00`);
-    if (!(scheduledAt.getTime() > Date.now())) {
-      setErrorMsg(t('booking:consult.badTime'));
+    if (!when || !(Date.parse(when) > Date.now())) {
+      setErrorMsg(t('booking:consult.chooseTime'));
       return;
     }
     setIsSubmitting(true);
@@ -87,9 +106,9 @@ export function OnlineConsultBooking() {
         {
           vetId: selectedVet.vetId,
           petId: selectedPet.id,
-          callMode,
+          callMode: 'video',
           chiefComplaint: chiefComplaint.trim(),
-          scheduledAt: scheduledAt.toISOString(),
+          scheduledAt: when,
           feeBdt: selectedVet.feeBdt,
         },
         {
@@ -97,14 +116,33 @@ export function OnlineConsultBooking() {
           petName: selectedPet.name,
         }
       );
+      if (!isLive) {
+        created.status = 'pending_payment';
+        addDemoConsult({
+          id: created.id,
+          petId: selectedPet.id,
+          petName: selectedPet.name,
+          species: selectedPet.species,
+          ownerName: isBangla ? 'ডেমো ব্যবহারকারী' : 'Demo user',
+          ownerPhone: '+8801700000000',
+          callMode: 'video',
+          complaint: created.chiefComplaint,
+          scheduledAt: when,
+          feeBdt: created.feeBdt,
+          paymentStatus: 'pending',
+          status: 'pending_payment',
+        });
+      }
       setLastCreated(created);
       setConsultations((prev) => [created, ...prev]);
       setChiefComplaint('');
-    } catch {
-      setErrorMsg(
-        t('common:load.actionFailed')
-      );
+    } catch (err) {
+      const isTaken = err instanceof Error && err.message.includes('consult_time_unavailable');
+      setErrorMsg(t(isTaken ? 'booking:errors.slotTaken' : 'common:load.actionFailed'));
     } finally {
+      // The chosen time is taken now, by this request or by someone else's
+      setWhen(null);
+      slotsState.reload();
       setIsSubmitting(false);
     }
   };
@@ -150,12 +188,16 @@ export function OnlineConsultBooking() {
           {vets.length === 0 && <p className="text-sm text-content-secondary">{t('booking:consult.noVets')}</p>}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
             {vets.map((vet) => {
-              const selected = vet.vetId === selectedVetId;
+              const selected = vet.vetId === selectedVet?.vetId;
               return (
                 <button
                   type="button"
                   key={vet.vetId}
-                  onClick={() => setSelectedVetId(vet.vetId)}
+                  aria-pressed={selected}
+                  onClick={() => {
+                    setSelectedVetId(vet.vetId);
+                    setWhen(null);
+                  }}
                   className={`text-left p-4 rounded-xl border transition ${
                     selected
                       ? 'border-stroke-active bg-app-tinted'
@@ -206,28 +248,6 @@ export function OnlineConsultBooking() {
             )}
           </LoadGate>
           <div className="space-y-2">
-            <p className="text-sm font-semibold text-content-primary">
-              {isBangla ? 'পরামর্শের মাধ্যম' : 'Consultation Mode'}
-            </p>
-            <div className="flex gap-2">
-              <Button
-                type="button"
-                variant={callMode === 'video' ? 'primary' : 'ghost'}
-                onClick={() => setCallMode('video')}
-              >
-                {isBangla ? 'ভিডিও কল' : 'Video Call'}
-              </Button>
-              <Button
-                type="button"
-                variant={callMode === 'audio' ? 'primary' : 'ghost'}
-                onClick={() => setCallMode('audio')}
-              >
-                {isBangla ? 'অডিও কল' : 'Audio Call'}
-              </Button>
-            </div>
-          </div>
-
-          <div className="space-y-2">
             <label htmlFor="consult-complaint" className="block text-sm font-semibold text-content-primary">
               {isBangla ? 'পোষ্যের লক্ষণ / মূল সমস্যা' : 'Pet Symptoms / Chief Complaint'}
             </label>
@@ -247,15 +267,9 @@ export function OnlineConsultBooking() {
             />
           </div>
 
-          <Input
-            type="datetime-local"
-            label={t('booking:consult.when')}
-            helperText={t('booking:consult.whenHint')}
-            required
-            min={when ? toField(now) : undefined}
-            value={when}
-            onChange={(e) => setWhen(e.target.value)}
-          />
+          <LoadGate state={slotsState}>
+            <ConsultTimePicker slots={slots} now={now} value={when} onChange={setWhen} />
+          </LoadGate>
 
           <div className="flex items-center justify-between pt-2">
             <p className="text-sm font-semibold text-content-primary">
@@ -267,7 +281,7 @@ export function OnlineConsultBooking() {
             <Button
               type="submit"
               variant="primary"
-              disabled={isSubmitting || chiefComplaint.trim().length < 5}
+              disabled={isSubmitting || !when || chiefComplaint.trim().length < 5}
             >
               {isSubmitting
                 ? isBangla

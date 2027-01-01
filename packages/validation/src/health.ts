@@ -80,6 +80,8 @@ export type AddPetDocumentInput = z.infer<typeof AddPetDocumentSchema>;
 export const digitalPrescriptionSchema = z.object({
   petId: z.string().uuid(),
   bookingId: z.string().uuid().optional().nullable(),
+  /** The online consultation whose call is on. */
+  consultationId: z.string().uuid().optional().nullable(),
   vetId: z.string().uuid(),
   visitDate: z.string().date('health:validation.invalid_date'),
   diagnosis: z.string().min(1, 'health:validation.diagnosis_required').max(500),

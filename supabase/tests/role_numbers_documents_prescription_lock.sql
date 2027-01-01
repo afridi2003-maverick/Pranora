@@ -27,8 +27,9 @@ insert into public.vets (id, user_id, full_name_en, bvc_reg_no)
   on conflict (user_id) do update set id = excluded.id, bvc_reg_no = excluded.bvc_reg_no;
 insert into public.pets (id, owner_id, name, species)
   values ('af200000-0000-0000-0000-000000000001', 'af000000-0000-0000-0000-000000000002', 'Tom', 'cat');
-insert into public.online_consultations (owner_user_id, pet_id, vet_id, status, chief_complaint, fee_bdt, scheduled_at)
-  values ('af000000-0000-0000-0000-000000000002', 'af200000-0000-0000-0000-000000000001', 'af100000-0000-0000-0000-000000000001', 'completed', 'x', 500, now());
+-- The call is on: medicines for an online patient can be issued only then
+insert into public.online_consultations (id, owner_user_id, pet_id, vet_id, status, chief_complaint, fee_bdt, scheduled_at)
+  values ('af400000-0000-0000-0000-000000000001', 'af000000-0000-0000-0000-000000000002', 'af200000-0000-0000-0000-000000000001', 'af100000-0000-0000-0000-000000000001', 'in_call', 'x', 500, now());
 
 create function pg_temp.act_as(p_user text) returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', p_user, 'role', 'authenticated')::text, true),
@@ -38,8 +39,8 @@ create function pg_temp.act_as(p_user text) returns void language sql as $$
 $$;
 
 create function pg_temp.add_record(p_id text) returns void language sql as $$
-  insert into public.medical_records (id, pet_id, vet_id, visit_date, diagnosis, created_by)
-  values (p_id::uuid, 'af200000-0000-0000-0000-000000000001', 'af100000-0000-0000-0000-000000000001', current_date, 'Fever', auth.uid());
+  insert into public.medical_records (id, pet_id, consultation_id, vet_id, visit_date, diagnosis, created_by)
+  values (p_id::uuid, 'af200000-0000-0000-0000-000000000001', 'af400000-0000-0000-0000-000000000001', 'af100000-0000-0000-0000-000000000001', current_date, 'Fever', auth.uid());
 $$;
 
 -- ---------- The vet ----------

@@ -6,9 +6,10 @@ import {
   cancelOnlineConsultation,
   createOnlineConsultation,
   getMyOnlineConsultations,
+  getOnlineSlots,
   listOnlineConsultVets,
   type OnlineConsultation,
-  type OnlineConsultMode,
+  type OnlineSlot,
   type OnlineVetOption,
 } from '@pranora/api';
 import { LoadGate } from '../../components/LoadGate';
@@ -21,11 +22,6 @@ import { useTheme } from '../../theme/ThemeProvider';
 import { ChoiceChip } from '../booking/ChoiceChip';
 import { Btn, Dialog, Notice, Txt } from '../payments/kit';
 import { ConsultCard } from './ConsultCard';
-
-const DAY = 86_400_000;
-const HALF_HOUR = 30 * 60_000;
-const DAYS_AHEAD = 14;
-const HALF_HOURS = Array.from({ length: 48 }, (_, i) => i * HALF_HOUR);
 
 /** Books an online consultation, and lists the ones already booked, which can be cancelled here. */
 export function OnlineConsultScreen() {
@@ -41,7 +37,6 @@ export function OnlineConsultScreen() {
   });
 
   const [vetId, setVetId] = useState('');
-  const [mode, setMode] = useState<OnlineConsultMode>('video');
   const [problem, setProblem] = useState('');
   const [chosenDay, setChosenDay] = useState<string | null>(null);
   const [chosenTime, setChosenTime] = useState<number | null>(null);
@@ -52,14 +47,16 @@ export function OnlineConsultScreen() {
   const [cancelling, setCancelling] = useState(false);
 
   const vet = vets.find((v) => v.vetId === vetId) ?? vets[0];
-  // Bangladesh time, whatever the phone is set to
-  const timesOn = (day: string) =>
-    HALF_HOURS.map((offset) => Date.parse(`${day}T00:00:00+06:00`) + offset).filter((time) => time > now);
-  const days = Array.from({ length: DAYS_AHEAD }, (_, i) => toDhakaDate(now + i * DAY)).filter(
-    (day) => timesOn(day).length > 0
+  // Only the times the vet has opened for online visits
+  const [slots, slotsState] = useLiveData<OnlineSlot[]>(
+    async (client) => (vet ? getOnlineSlots(client, vet.vetId) : []),
+    { empty: [], sample: [], deps: [vet?.vetId] }
   );
-  const day = chosenDay && days.includes(chosenDay) ? chosenDay : days[0]!;
-  const times = timesOn(day);
+  // Bangladesh time, whatever the phone is set to
+  const open = slots.filter((slot) => slot.isAvailable).map((slot) => Date.parse(slot.startsAt)).filter((at) => at > now);
+  const days = [...new Set(open.map((at) => toDhakaDate(at)))];
+  const day = chosenDay && days.includes(chosenDay) ? chosenDay : days[0];
+  const times = open.filter((at) => toDhakaDate(at) === day);
   const time = chosenTime !== null && times.includes(chosenTime) ? chosenTime : null;
 
   const book = async () => {
@@ -72,13 +69,15 @@ export function OnlineConsultScreen() {
       created = await createOnlineConsultation(client, {
         vetId: vet.vetId,
         petId: selectedPet.id,
-        callMode: mode,
+        callMode: 'video',
         chiefComplaint: problem.trim(),
         scheduledAt: new Date(time).toISOString(),
         feeBdt: vet.feeBdt,
       });
     });
     setBusy(false);
+    // The chosen time is taken now, by this request or by someone else's
+    void slotsState.refresh();
     if (result.error || !created) {
       setError(result.error ?? t('common:load.actionFailed'));
       return;
@@ -181,20 +180,10 @@ export function OnlineConsultScreen() {
             )}
           </LoadGate>
 
-          <Text style={label}>{t('services:onlineConsult.callMode')}</Text>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
-            {(['video', 'audio'] as const).map((id) => (
-              <ChoiceChip
-                key={id}
-                label={t(`services:onlineConsult.${id}`)}
-                isSelected={id === mode}
-                onPress={() => setMode(id)}
-              />
-            ))}
-          </View>
-
           <Text style={label}>{t('booking:consult.when')}</Text>
           <Text style={muted}>{t('booking:consult.whenHint')}</Text>
+          <LoadGate state={slotsState}>
+          {days.length === 0 && <Text style={muted}>{t('booking:consult.noTimes')}</Text>}
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing.sm }}>
             {days.map((id) => (
               <ChoiceChip
@@ -223,6 +212,7 @@ export function OnlineConsultScreen() {
               />
             ))}
           </ScrollView>
+          </LoadGate>
 
           <AppTextField
             label={t('services:onlineConsult.symptoms')}

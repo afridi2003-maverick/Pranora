@@ -15,7 +15,7 @@ import {
 import { IconTile } from './IconTile';
 import { ROLE_ICONS } from './roleIcons';
 
-/** Names the open dashboard. Someone with several roles can change it here. */
+/** Names the open dashboard. Someone with several roles can change it here, except from the doctor's. */
 export function DashboardSwitcher({
   current,
   showSingle = false,
@@ -32,7 +32,8 @@ export function DashboardSwitcher({
 
   const allowed = switchableDashboards(access);
   const options = allowed.includes(current) ? allowed : [current, ...allowed];
-  const canSwitch = status === 'ready' && user !== null && options.length > 1;
+  const canSwitch =
+    current !== 'doctor' && status === 'ready' && user !== null && options.length > 1;
 
   const handleChange = (event: React.ChangeEvent<HTMLSelectElement>) => {
     const next = options.find((key) => key === event.target.value);
