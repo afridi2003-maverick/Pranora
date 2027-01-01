@@ -3,7 +3,7 @@
 import React, { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useLocale } from '@pranora/i18n';
-import { DashboardLoading, RoleGate } from '@/components/dashboard';
+import { DashboardLoading, WorkPageGate } from '@/components/dashboard';
 import { useDashboardAccess } from '@/hooks/useDashboardAccess';
 import { useSession } from '@/hooks/useSession';
 import {
@@ -24,10 +24,10 @@ export default function DashboardPage() {
     router.replace(dashboardHref(locale, pickDashboard(access, readDashboardChoice(user.id))));
   }, [status, user, access, locale, router]);
 
-  // Everyone may open the consumer dashboard, so this only stops signed-out and failed sessions
+  // Everyone has at least one dashboard, so this only stops signed-out and failed sessions
   return (
-    <RoleGate role="consumer">
+    <WorkPageGate roles={access.allowed}>
       <DashboardLoading />
-    </RoleGate>
+    </WorkPageGate>
   );
 }

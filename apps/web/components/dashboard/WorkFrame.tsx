@@ -13,7 +13,7 @@ import {
 } from '../../lib/dashboardRoles';
 import { BusinessPicker } from './BusinessPicker';
 import { DashboardShell } from './DashboardShell';
-import { useWorkMenu, workRolesForPage } from './menus';
+import { isConsumerPage, useWorkMenu, workRolesForPage } from './menus';
 import { RoleGate } from './RoleGate';
 
 const WorkRoleContext = createContext<WorkRole | null>(null);
@@ -38,6 +38,8 @@ export function useWorkRoleFor(path: string): WorkRole | null {
 
   if (own) return own;
   if (status !== 'ready' || !userId) return null;
+  // Notifications and the account then keep the doctor's menu
+  if (isConsumerPage(path) && !canOpenDashboard(access, 'consumer')) return 'doctor';
   return pickWorkRole(workRolesForPage(path), access, readDashboardChoice(userId));
 }
 

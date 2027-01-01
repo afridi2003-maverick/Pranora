@@ -22,6 +22,7 @@ import { LanguageHeader } from './LanguageHeader';
 import type { SiteMenu } from './siteMenu';
 import {
   ConsumerFrame,
+  DashboardLoading,
   DashboardSwitcher,
   isConsumerPage,
   isDashboardPage,
@@ -37,7 +38,7 @@ import { useDashboardAccess } from '../hooks/useDashboardAccess';
 import { useSession } from '../hooks/useSession';
 import { featureForPath, useAppSettings } from '../hooks/useAppSettings';
 import { loginHref } from '../lib/auth-redirect';
-import { canUseAssistant, rolesForWorkPage } from '../lib/dashboardRoles';
+import { canUseAssistant, dashboardHref, rolesForWorkPage } from '../lib/dashboardRoles';
 
 /** Home page sections with a button in the phone bottom bar */
 const BAR_SECTIONS = ['all-services'] as const;
@@ -111,6 +112,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     // Only when the address changes: the language button updates both together
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pathname]);
+
+  // A doctor has only the doctor dashboard
+  const leavesOwnerHome = path === '/dashboard/consumer' && workRole === 'doctor';
+  useEffect(() => {
+    if (leavesOwnerHome) router.replace(dashboardHref(locale, 'doctor'));
+  }, [leavesOwnerHome, locale, router]);
 
   const isAuthPage = isPublicAuthPath(pathname);
   // Services need an account; home, sign-in and legal pages are open to everyone
@@ -321,12 +328,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <AddPhoneCard />
         </div>
       )}
-      {isConsumerPage(path) ? (
+      {leavesOwnerHome ? (
+        <DashboardLoading />
+      ) : isConsumerPage(path) && !workRole ? (
         <ConsumerFrame>{children}</ConsumerFrame>
       ) : isOwnerFrame ? (
         // WorkFrame gives the pages it can hold their main element, the others have their own
         <ConsumerFrame pageHasMain={!workRolesForPage(path).length}>{children}</ConsumerFrame>
-      ) : workRolesForPage(path).length ? (
+      ) : workRole || workRolesForPage(path).length ? (
         <WorkFrame path={path} role={workRole}>
           {children}
         </WorkFrame>
