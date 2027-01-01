@@ -59,11 +59,8 @@
   },
   "onlineConsult": {
     "title": "Online Vet Consultation",
-    "subtitle": "Book a paid audio or video consultation with a verified vet",
+    "subtitle": "Book a paid video consultation with a verified vet",
     "selectVet": "Choose an Online Vet",
-    "callMode": "Consultation Mode",
-    "video": "Video Call",
-    "audio": "Audio Call",
     "symptoms": "Pet Symptoms / Chief Complaint",
     "symptomsPlaceholder": "Describe symptoms, duration, and any recent changes...",
     "payAndBook": "Pay & Confirm Consultation",

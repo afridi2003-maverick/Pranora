@@ -189,7 +189,7 @@
     "awaitingPayment": "The call is confirmed when the vet accepts it, or when you pay the fee online.",
     "noVets": "No vets are offering online calls right now.",
     "when": "When should the call be?",
-    "whenHint": "Bangladesh time. The call opens 10 minutes early.",
+    "whenHint": "Only the times the vet is online, in Bangladesh time. The call opens 10 minutes early.",
     "badTime": "Choose a time from now on.",
     "payNow": "Pay {{amount}} and confirm",
     "history": "Call history",
@@ -207,7 +207,9 @@
     "cancelled": "The consultation is cancelled.",
     "refundAsked": "The consultation is cancelled. Your refund request was sent.",
     "cancelFailed": "The consultation could not be cancelled. Its time may have passed. Refresh and try again.",
-    "keep": "Keep it"
+    "keep": "Keep it",
+    "noTimes": "This vet has no open online times in the next two weeks. Please choose another vet.",
+    "chooseTime": "Choose one of the open times."
   },
   "online": {
     "payNow": "Pay online",

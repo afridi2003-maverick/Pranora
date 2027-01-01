@@ -10,7 +10,7 @@
   "roles": {
     "consumer": "Pet owner",
     "rescuer": "Rescuer",
-    "doctor": "Doctor and clinic",
+    "doctor": "Doctor",
     "vendor": "Pet shop",
     "admin": "Admin",
     "superadmin": "Super admin",
