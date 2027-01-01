@@ -4,15 +4,14 @@ import React, { useState } from 'react';
 import { useLocale } from '@pranora/i18n';
 import { FilterTabs, PageHeading } from '../../components/dashboard';
 import { useSession } from '../../hooks/useSession';
-import { ClinicDoctors } from './ClinicDoctors';
 import { ClinicSetup } from './ClinicSetup';
 import { DoctorProfile } from './DoctorProfile';
 
-const SECTIONS = { profile: DoctorProfile, clinic: ClinicSetup, doctors: ClinicDoctors };
+const SECTIONS = { profile: DoctorProfile, clinic: ClinicSetup };
 type Section = keyof typeof SECTIONS;
 const NAMES = Object.keys(SECTIONS) as Section[];
 
-/** Everything about the doctor in one place: their own details, their clinic and who works there. */
+/** Everything about the doctor in one place: their own details and their clinic. */
 export function DoctorDetails() {
   const { t } = useLocale();
   const { roles } = useSession();
