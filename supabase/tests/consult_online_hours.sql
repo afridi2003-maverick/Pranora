@@ -72,6 +72,7 @@ select throws_ok($$ select pg_temp.book('19:00') $$, 'consult_time_unavailable',
 
 -- ---------- Declining frees the time ----------
 reset role;
+update public.online_consultations set payment_status = 'paid' where owner_user_id = 'c1000000-0000-0000-0000-000000000003';
 create temp table request as select id from public.online_consultations
   where owner_user_id = 'c1000000-0000-0000-0000-000000000003';
 grant select on request to authenticated;
@@ -97,8 +98,8 @@ select throws_ok($$ select pg_temp.book('19:20') $$, 'consult_time_unavailable',
 
 -- ---------- The vet sees who is asking, and only that vet ----------
 reset role;
-insert into public.online_consultations (owner_user_id, vet_id, pet_id, chief_complaint, fee_bdt, scheduled_at) values
-  ('c1000000-0000-0000-0000-000000000003', 'c1100000-0000-0000-0000-000000000001', 'c1300000-0000-0000-0000-000000000003', 'Weak', 500, pg_temp.at('19:40'));
+insert into public.online_consultations (owner_user_id, vet_id, pet_id, chief_complaint, fee_bdt, scheduled_at, payment_status) values
+  ('c1000000-0000-0000-0000-000000000003', 'c1100000-0000-0000-0000-000000000001', 'c1300000-0000-0000-0000-000000000003', 'Weak', 500, pg_temp.at('19:40'), 'paid');
 select pg_temp.act_as('c1000000-0000-0000-0000-000000000001');
 select ok(public.can_treat_pet('c1300000-0000-0000-0000-000000000003'), 'the vet sees the patient of a waiting request');
 select ok(public.can_contact_person('c1000000-0000-0000-0000-000000000003'), 'and its owner');

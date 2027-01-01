@@ -17,8 +17,7 @@
       "text": "Change your own details and those of your clinic here. Pet owners see them when they book.",
       "sections": "Which details",
       "profile": "Doctor",
-      "clinic": "Clinic",
-      "doctors": "Doctors at the clinic"
+      "clinic": "Clinic"
     },
     "title": "Doctor dashboard",
     "links": {
@@ -32,7 +31,8 @@
       "profile": "My profile",
       "doctors": "Clinic doctors",
       "visits": "My visits and patients",
-      "offline": "Offline appointments"
+      "offline": "Offline appointments",
+      "patients": "Patient history"
     },
     "profile": {
       "title": "My doctor profile",
@@ -140,12 +140,13 @@
       "problem": "Problem"
     },
     "consultStatus": {
-      "pending_payment": "Not confirmed yet",
+      "pending_payment": "Waiting for the vet",
       "confirmed": "Confirmed",
       "in_call": "In call",
       "completed": "Completed",
       "cancelled": "Cancelled",
-      "absent": "Did not join"
+      "absent": "Did not join",
+      "unpaid": "Advance not paid"
     },
     "help": "Your whole day at a glance: requests, patients, hours and payments.",
     "totals": {
@@ -157,7 +158,7 @@
       "income": "Received today"
     },
     "done": {
-      "confirmed": "Appointment confirmed",
+      "confirmed": "Appointment confirmed.",
       "in_progress": "Visit started",
       "completed": "Visit completed",
       "cancelled_by_provider": "Request declined",
@@ -165,7 +166,7 @@
     },
     "onlinePage": {
       "title": "Online appointments",
-      "text": "Accept a request and it moves to your appointments. Write the prescription during the video call. Afterwards both are kept in the patient history.",
+      "text": "A request comes here once the owner has paid the fee in advance. Accept it and it moves to your appointments, and the owner gets an email. Write the prescription during the video call. Afterwards both are kept in the patient history.",
       "filter": "What to show",
       "consults": "Consultation bookings",
       "noConsults": "Online consultations are for verified vets.",
@@ -288,26 +289,20 @@
     },
     "accept": {
       "action": "Accept",
-      "hint": "If you accept, the owner pays the {{amount}} fee directly to you.",
-      "done": "Consultation accepted",
+      "hint": "The owner paid {{amount}} in advance. If you accept, it shows in “Earnings and payouts”, and you can withdraw it after the visit.",
+      "late": "Its time has passed. If you decline, a refund request for {{amount}} is sent for the owner.",
+      "done": "Consultation accepted.",
       "feeOwed": "Collect the {{amount}} fee from the owner.",
-      "paying": "The owner is paying online. If the payment is not finished by {{time}}, you can accept the request.",
       "errors": {
         "consult_not_waiting": "This request is no longer waiting.",
         "consult_time_passed": "The time of this consultation has passed.",
-        "consult_payment_started": "The owner is paying online. It is confirmed on its own once the payment is done. If it is not finished, you can accept after half an hour.",
+        "consult_not_paid": "The owner has not paid the advance yet.",
         "failed": "Could not accept it. Please try again."
       }
     },
     "onlineRequests": "Online requests",
     "offlineRequests": "Offline requests",
     "todayOnline": "Today's online consultations",
-    "tabs": {
-      "requests": "Requests",
-      "today": "Today",
-      "upcoming": "Coming up",
-      "done": "Finished"
-    },
     "hours": {
       "offline": "At the clinic today",
       "online": "Online today",
@@ -316,16 +311,15 @@
     },
     "offlinePage": {
       "title": "Offline appointments",
-      "text": "Your clinic, and the patients who want to come there.",
+      "text": "Accept a request and it moves to your appointments, and the owner is emailed the clinic address. Finished visits are kept in the patient history.",
       "filter": "What to show",
       "edit": "Change clinic details",
       "noAddress": "No address added yet.",
       "noPhone": "No phone number added yet.",
       "empty": {
         "requests": "No offline requests are waiting for an answer.",
-        "today": "No patients are coming today.",
-        "upcoming": "No offline appointments coming up.",
-        "done": "No finished visits yet."
+        "appointments": "No accepted offline appointments.",
+        "history": "Patients appear here once their visit is finished."
       }
     },
     "payments": {
@@ -338,7 +332,7 @@
       "collectText": "{{amount}} received in cash from {{owner}}. This cannot be undone."
     },
     "declineOnline": {
-      "text": "The pet owner will be told, and someone else can book this time.",
+      "text": "The pet owner will be told, a refund request for their advance is sent, and someone else can book this time.",
       "done": "Request declined"
     },
     "absent": {
@@ -363,6 +357,25 @@
       "finishNoRx": "No prescription has been issued. It cannot be written after the consultation is finished.",
       "saved": "The prescription is kept in the patient history.",
       "title": "Prescription"
+    },
+    "acceptEmail": {
+      "sent": "The owner was emailed the clinic address.",
+      "already": "It was accepted before.",
+      "demo": "With a real account the owner is emailed the clinic address. The demo sends no email.",
+      "no_address": "The owner has no email address, so please phone them.",
+      "off": "Email is not set up, so please phone the owner.",
+      "failed": "The email could not be sent, so please phone the owner."
+    },
+    "atClinic": "Clinic: {{clinic}}",
+    "homeVisitFrom": "Home visit · {{clinic}}",
+    "patientsPage": {
+      "text": "The patients you have seen. Prescriptions from online visits are kept here.",
+      "online": "Online",
+      "offline": "Offline"
+    },
+    "acceptOnlineEmail": {
+      "sent": "The owner was emailed the time and the link to join.",
+      "demo": "With a real account the owner is emailed the time and the link to join. The demo sends no email."
     }
   },
   "vendor": {
@@ -698,7 +711,8 @@
     },
     "all": "All",
     "filter": "Which payouts to show",
-    "needBank": "Enter the bank name."
+    "needBank": "Enter the bank name.",
+    "held": "{{amount}} is held from accepted online visits. You can withdraw it when those visits are finished."
   },
   "clinicSetup": {
     "title": "Clinic details",

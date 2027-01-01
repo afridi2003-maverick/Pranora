@@ -16,6 +16,8 @@ export interface ProviderEarningsSummary {
   paidOut: number;
   pendingPayout: number;
   availableBalance: number;
+  /** Paid in advance for accepted online visits. It can be withdrawn once they are finished. */
+  heldEarnings?: number;
   commissionRate: number;
   currency: string;
 }

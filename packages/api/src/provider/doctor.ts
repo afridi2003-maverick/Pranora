@@ -109,6 +109,9 @@ export interface DoctorVisit {
   startsAt: string | null;
   serialNo: number | null;
   problemNote: string | null;
+  /** The clinic the patient comes to. */
+  clinicNameEn?: string | null;
+  clinicNameBn?: string | null;
 }
 
 export interface DoctorVisitQuery {
@@ -132,6 +135,7 @@ export async function listDoctorVisits(
   let query = (client as any).from('bookings').select(
     `id, code, pet_id, type, status, starts_at, serial_no, problem_note,
        pet:pets(name), owner:people(full_name, phone),
+       location:provider_locations(name_en, name_bn),
        provider_service:provider_services(service:services(name_en, name_bn))`
   );
 
@@ -171,6 +175,8 @@ export async function listDoctorVisits(
       startsAt: row.starts_at,
       serialNo: row.serial_no,
       problemNote: row.problem_note,
+      clinicNameEn: row.location?.name_en ?? row.location?.name_bn ?? null,
+      clinicNameBn: row.location?.name_bn ?? row.location?.name_en ?? null,
     })),
     pageSize
   );
@@ -262,8 +268,6 @@ export interface DoctorOnlineConsult {
   scheduledAt: string;
   feeBdt: number;
   paymentStatus: 'pending' | 'paid' | 'refunded';
-  /** The owner is paying online, and the vet cannot accept before this. */
-  onlinePaymentUntil?: string | null;
   status: 'pending_payment' | 'confirmed' | 'in_call' | 'completed' | 'cancelled';
   /** Set when the vet closed it because the owner never joined. */
   ownerAbsentAt?: string | null;
@@ -290,7 +294,7 @@ export interface DoctorConsultQuery {
 const issuedOnly = (records?: MedicalRecordRow[]) =>
   (records ?? []).filter((record) => record.prescriptions?.length);
 
-/** Online consultations booked with this vet. */
+/** Online consultations booked with this vet. One whose fee is not paid yet is not among them. */
 export async function listDoctorOnlineConsults(
   client: TypedSupabaseClient,
   vetId: string,
@@ -310,7 +314,7 @@ export async function listDoctorOnlineConsults(
     .from('online_consultations')
     .select(
       `id, pet_id, owner_user_id, call_mode, chief_complaint, scheduled_at, fee_bdt,
-       payment_status, online_payment_until, status, owner_absent_at, pet:pets(name),
+       payment_status, status, owner_absent_at, pet:pets(name),
        records:medical_records(*, prescriptions(*))`
     )
     .eq('vet_id', vetId);
@@ -318,6 +322,7 @@ export async function listDoctorOnlineConsults(
   if (statuses && withAbsent) {
     query = query.or(`status.in.(${statuses.join(',')}),owner_absent_at.not.is.null`);
   } else if (statuses) query = query.in('status', statuses);
+  query = query.or('status.neq.pending_payment,payment_status.eq.paid,fee_bdt.eq.0');
   if (from) query = query.gte('scheduled_at', from);
   if (to) query = query.lt('scheduled_at', to);
   const { data, error } = await query
@@ -341,24 +346,12 @@ export async function listDoctorOnlineConsults(
       scheduledAt: row.scheduled_at,
       feeBdt: row.fee_bdt,
       paymentStatus: row.payment_status,
-      onlinePaymentUntil: row.online_payment_until,
       status: row.status,
       ownerAbsentAt: row.owner_absent_at,
       prescriptions: issuedOnly(row.records),
     })),
     pageSize
   );
-}
-
-/** The vet takes the consultation. The owner pays the fee directly to the vet. */
-export async function acceptConsultation(
-  client: TypedSupabaseClient,
-  consultationId: string
-): Promise<void> {
-  const { error } = await (client as any).rpc('accept_consultation', {
-    p_consultation_id: consultationId,
-  });
-  if (error) throw error;
 }
 
 /** The vet turns a request down, and its time is free again. */
@@ -464,7 +457,7 @@ export async function listDoctorPayments(
   return toPage(newestFirst([...visits, ...consults]).slice(page * pageSize), pageSize);
 }
 
-const ACCEPT_ERRORS = ['consult_not_waiting', 'consult_time_passed', 'consult_payment_started'];
+const ACCEPT_ERRORS = ['consult_not_waiting', 'consult_time_passed', 'consult_not_paid'];
 
 /** The text in dash-work:doctor.accept.errors for a failed accept. */
 export function acceptErrorKey(err: unknown): string {
