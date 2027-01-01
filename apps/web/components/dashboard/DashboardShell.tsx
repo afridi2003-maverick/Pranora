@@ -7,10 +7,18 @@ import { useLocale } from '@pranora/i18n';
 import { AlertCircle, Menu, type LucideIcon } from '@pranora/ui';
 import { AddPhoneCard } from '../../features/auth/AddPhoneCard';
 import { useSession } from '../../hooks/useSession';
-import type { DashboardRole } from '../../lib/dashboardRoles';
+import { useDashboardAccess } from '../../hooks/useDashboardAccess';
+import {
+  dashboardHref,
+  saveDashboardChoice,
+  switchableDashboards,
+  type DashboardKey,
+  type DashboardRole,
+} from '../../lib/dashboardRoles';
 import { DashboardSwitcher } from './DashboardSwitcher';
 import { PageIconContext } from './PageHeading';
 import { ROLE_ICONS } from './roleIcons';
+import { UnreadNotice } from './UnreadNotice';
 
 export interface DashboardNavItem {
   href: string;
@@ -18,6 +26,8 @@ export interface DashboardNavItem {
   icon?: LucideIcon;
   /** Highlight only on this exact address, not on the pages below it. */
   exact?: boolean;
+  /** Set on a link to another dashboard, which is then remembered as the last one used. */
+  dashboard?: DashboardKey;
 }
 
 export interface DashboardNavGroup {
@@ -51,8 +61,9 @@ export function DashboardShell({
   pageHasMain = false,
   children,
 }: DashboardShellProps) {
-  const { t } = useLocale();
-  const { isDemo } = useSession();
+  const { t, locale } = useLocale();
+  const { isDemo, user } = useSession();
+  const { access } = useDashboardAccess();
   const pathname = (usePathname() || '/').replace(/\/$/, '');
   const searchParams = useSearchParams();
   const [open, setOpen] = useState(false);
@@ -83,7 +94,24 @@ export function DashboardShell({
   }, [open]);
 
   const links = navItems.filter((entry): entry is DashboardNavItem => !isGroup(entry));
-  const groups = links.length ? [{ items: links }] : (navItems as DashboardNavGroup[]);
+  const others = switchableDashboards(access).filter((key) => key !== role);
+  const groups: DashboardNavGroup[] = [
+    ...(links.length ? [{ items: links }] : (navItems as DashboardNavGroup[])),
+    ...(others.length
+      ? [
+          {
+            label: t('dash-core:groups.switch'),
+            items: others.map((key) => ({
+              href: dashboardHref(locale, key),
+              label: t(`dash-core:roles.${key}`),
+              icon: ROLE_ICONS[key],
+              exact: true,
+              dashboard: key,
+            })),
+          },
+        ]
+      : []),
+  ];
   const isActive = (item: DashboardNavItem) => {
     const [address = '', query] = item.href.split('?');
     if (pathname !== address && (item.exact || !pathname.startsWith(`${address}/`))) return false;
@@ -150,7 +178,10 @@ export function DashboardShell({
                         <Link
                           href={item.href}
                           aria-current={active ? 'page' : undefined}
-                          onClick={() => setOpen(false)}
+                          onClick={() => {
+                            setOpen(false);
+                            if (item.dashboard && user) saveDashboardChoice(user.id, item.dashboard);
+                          }}
                           className={`flex min-h-[48px] items-center gap-3 rounded-xl px-3 text-base transition-colors lg:min-h-[44px] ${
                             active
                               ? 'bg-app-tinted font-semibold text-accent'
@@ -185,6 +216,7 @@ export function DashboardShell({
           <h1 className="text-2xl font-bold text-content-primary sm:text-3xl">{title}</h1>
         )}
         {role !== 'admin' && role !== 'superadmin' && <AddPhoneCard />}
+        {current !== undefined && current === items[0] && <UnreadNotice />}
         <PageIconContext.Provider value={pageIcon}>
           {pageHasMain ? (
             // Takes back the margins of this frame, because the page has its own. A page as tall as

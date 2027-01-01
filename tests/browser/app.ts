@@ -10,6 +10,7 @@ export const PASSWORD = 'test-only-1';
 export const USER_ID = '00000000-0000-4000-8000-000000000004';
 
 export interface Person {
+  /** A pet owner when left out. */
   roles?: Array<[role: string, status: 'verified' | 'pending' | 'rejected']>;
   /** The kinds of business they own. */
   businesses?: string[];
@@ -71,7 +72,7 @@ function answerAs(person: Person) {
       await new Promise((resolve) => setTimeout(resolve, person.rolesDelay));
     }
     const tables: Record<string, object[]> = {
-      '/rest/v1/user_roles': (person.roles ?? []).map(([role, status]) => ({
+      '/rest/v1/user_roles': (person.roles ?? [['owner', 'verified'] as const]).map(([role, status]) => ({
         user_id: USER_ID,
         role,
         status,

@@ -62,6 +62,20 @@ export function RoleRequests() {
     setAsking({ role, title, again });
   };
   const askRescuer = () => openRequest('rescuer', t('dash-core:requests.confirmTitle'));
+  const becomeOwner = async () => {
+    if (!user || isSending) return;
+    setIsSending(true);
+    try {
+      const result = await requestRole(supabase, user.id, 'owner');
+      // Already added, for example in another tab
+      if (!result.success && result.code !== '23505') throw new Error(result.error);
+      await refreshSession();
+    } catch {
+      showToast({ type: 'emergency', message: t('dash-core:requests.ownerFailed') });
+    } finally {
+      setIsSending(false);
+    }
+  };
   const askVet = () => openRequest('vet', t('dash-core:roles.doctor'));
 
   useEffect(() => {
@@ -157,7 +171,12 @@ export function RoleRequests() {
       <PageHeading title={t('dash-core:requests.title')} text={t(chosen.length > 0 ? 'dash-core:requests.chosenText' : 'dash-core:requests.text')} />
 
       <ul className="space-y-3">
-        {[...chosen, ...ROLES.filter((role) => !chosen.includes(role))].map((role) => {
+        {[
+          ...chosen,
+          ...ROLES.filter((role) => !chosen.includes(role)),
+          // The roles of a demo cannot be changed
+          ...(isLive ? (['consumer'] as const) : []),
+        ].map((role) => {
           const state = stateOf(role);
           const roleName = t(`dash-core:roles.${role}`);
           const again = state === 'rejected' ? rejectedRole(role) : undefined;
@@ -198,7 +217,16 @@ export function RoleRequests() {
                   {t('dash-core:requests.again')}
                 </Button>
               )}
-              {state === 'none' && (
+              {state === 'none' && role === 'consumer' && (
+                <Button
+                  variant="secondary"
+                  isLoading={isSending}
+                  onClick={() => void becomeOwner()}
+                >
+                  {t('dash-core:requests.becomeOwner')}
+                </Button>
+              )}
+              {state === 'none' && role !== 'consumer' && (
                 <div className="flex flex-wrap gap-2">
                   {(role === 'rescuer' || role === 'doctor') && (
                     <Button

@@ -27,11 +27,13 @@ export interface DoctorPageContext {
 interface DoctorPageProps {
   title: string;
   text: string;
+  /** Set when the page around it brings the h1. */
+  hideHeading?: boolean;
   children: (context: DoctorPageContext) => React.ReactNode;
 }
 
 /** Finds the doctor's workplace, and shows a patient or a call opened from the lists inside. */
-export function DoctorPage({ title, text, children }: DoctorPageProps) {
+export function DoctorPage({ title, text, hideHeading = false, children }: DoctorPageProps) {
   const { user } = useSession();
   const [version, setVersion] = useState(0);
   const [patientId, setPatientId] = useState<string | null>(null);
@@ -50,7 +52,7 @@ export function DoctorPage({ title, text, children }: DoctorPageProps) {
 
   return (
     <>
-      <PageHeading title={title} text={text} />
+      {!hideHeading && <PageHeading title={title} text={text} />}
       <LoadGate state={loadState}>
         {workplace ? (
           children({

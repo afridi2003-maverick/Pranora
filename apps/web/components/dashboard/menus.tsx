@@ -13,7 +13,6 @@ import {
   Megaphone,
   Mic,
   Package,
-  Pencil,
   PawPrint,
   Settings,
   ShieldCheck,
@@ -36,6 +35,18 @@ import type { DashboardNavGroup } from './DashboardShell';
 
 type Item = [path: string, labelKey: string, Icon: LucideIcon, exact?: boolean];
 type Group = [groupKey: string | null, items: Item[]];
+
+/** Pages of the person, whatever their role. They end every menu. */
+const EVERYONE: Group[] = [
+  [
+    'messages',
+    [
+      ['notifications', 'dash-consumer:links.notifications', Bell],
+      ['account', 'dash-consumer:links.account', User],
+    ],
+  ],
+  ['work', [['onboarding/roles', 'dash-core:requests.menuLabel', UserPlus]]],
+];
 
 const CONSUMER: Group[] = [
   [null, [['dashboard/consumer', 'dash-core:overview', LayoutDashboard, true]]],
@@ -64,14 +75,7 @@ const CONSUMER: Group[] = [
       ['rescue/status', 'dash-consumer:links.reports', HeartHandshake],
     ],
   ],
-  [
-    'messages',
-    [
-      ['notifications', 'dash-consumer:links.notifications', Bell],
-      ['account', 'dash-consumer:links.account', User],
-    ],
-  ],
-  ['work', [['onboarding/roles', 'dash-core:requests.title', UserPlus]]],
+  ...EVERYONE,
 ];
 
 /**
@@ -152,12 +156,9 @@ const WORK: Record<WorkRole, Group[]> = {
     ],
     ['patients', [['provider/prescription', 'dash-work:doctor.links.prescription', FileText]]],
     [
-      'clinic',
+      'practice',
       [
-        ['provider/dashboard', 'dash-work:doctor.links.clinic', Stethoscope],
-        ['provider/clinic', 'dash-work:doctor.links.clinicSetup', Pencil],
-        ['provider/doctors', 'dash-work:doctor.links.doctors', Users],
-        ['dashboard/doctor/profile', 'dash-work:doctor.links.profile', User],
+        ['dashboard/doctor/profile', 'dash-work:doctor.details.title', Stethoscope],
         ['provider/payouts', 'dash-work:doctor.links.payouts', Wallet],
       ],
     ],
@@ -193,11 +194,15 @@ const WORK: Record<WorkRole, Group[]> = {
   ],
 };
 
+/** Older addresses, which lead doctors to the same things in their dashboard. */
+const MOVED_PAGES = ['provider/dashboard', 'provider/clinic', 'provider/doctors'];
+
 /** The work dashboards whose menu has this page. Empty when it belongs to none of them. */
 export function workRolesForPage(path: string): WorkRole[] {
   const page = path.replace(/^\/|\/$/g, '');
   // A case opens from the rescuer's list, so it keeps that menu
   if (page.startsWith('rescue/cases/')) return ['rescuer'];
+  if (MOVED_PAGES.includes(page)) return ['doctor'];
   return (Object.keys(WORK) as WorkRole[]).filter((role) =>
     WORK[role].some(([, items]) => items.some(([itemPath]) => itemPath === page))
   );
@@ -207,6 +212,13 @@ export function workRolesForPage(path: string): WorkRole[] {
 const CONSUMER_PAGES = new Set(
   CONSUMER.flatMap(([, items]) => items.map(([path]) => `/${path}`)).concat('/bookings/reminders')
 );
+
+const SHARED_PAGES = new Set(EVERYONE.flatMap(([, items]) => items.map(([path]) => `/${path}`)));
+
+/** Pages that open beside the menu of whichever dashboard the person uses. */
+export function isSharedPage(path: string): boolean {
+  return SHARED_PAGES.has(path);
+}
 
 export function isConsumerPage(path: string): boolean {
   return CONSUMER_PAGES.has(path.replace(/\/$/, ''));
@@ -247,12 +259,12 @@ export function useConsumerMenu(): DashboardNavGroup[] {
 }
 
 export function useWorkMenu(role: WorkRole): DashboardNavGroup[] {
-  return useMenu(WORK[role]);
+  return useMenu([...WORK[role], ...EVERYONE]);
 }
 
 /** The menu for the admin and super admin areas, and whose it is. */
 export function useAdminMenu(): { role: 'admin' | 'superadmin'; menu: DashboardNavGroup[] } {
   const { access } = useDashboardAccess();
   const isSuper = access.allowed.includes('superadmin');
-  return { role: isSuper ? 'superadmin' : 'admin', menu: useMenu(isSuper ? SUPER_ADMIN : ADMIN) };
+  return { role: isSuper ? 'superadmin' : 'admin', menu: useMenu([...(isSuper ? SUPER_ADMIN : ADMIN), ...EVERYONE]) };
 }

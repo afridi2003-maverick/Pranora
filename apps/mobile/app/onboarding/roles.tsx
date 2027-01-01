@@ -111,6 +111,22 @@ export default function MobileRolesScreen() {
     );
   }
 
+  /** A pet owner needs no approval. */
+  const becomeOwner = async () => {
+    if (!user || sending) return;
+    setNotice(null);
+    setSending(true);
+    try {
+      const result = supabase ? await requestRole(supabase, user.id, 'owner') : null;
+      if (!result?.success && result?.code !== '23505') throw new Error(result?.error);
+      await reloadRoles();
+    } catch {
+      setNotice(text('ownerFailed'));
+    } finally {
+      setSending(false);
+    }
+  };
+
   const renderRole = (key: ListedRole) => {
     const state = stateOf(key);
     // Only a rejected request can be sent again. A suspended role is for the admins to restore.
@@ -152,6 +168,26 @@ export default function MobileRolesScreen() {
     <Page title={text('title')} subtitle={text(chosen.length > 0 ? 'chosenText' : 'text')}>
       <Notice text={notice} />
       {[...chosen, ...ROLES.filter((key) => !chosen.includes(key))].map(renderRole)}
+      <Card>
+        <Txt size={16} bold>
+          {t('dash-core:roles.consumer')}
+        </Txt>
+        {stateOf('consumer') !== 'none' && (
+          <StatusTag
+            status={TAG[stateOf('consumer') as keyof typeof TAG]}
+            label={text(`state.${stateOf('consumer')}`)}
+          />
+        )}
+        <Txt tone="textSecondary">{text('about.consumer')}</Txt>
+        {stateOf('consumer') === 'none' && (
+          <Btn
+            kind="secondary"
+            label={text('becomeOwner')}
+            disabled={sending}
+            onPress={() => void becomeOwner()}
+          />
+        )}
+      </Card>
       {asking && (
         <Dialog
           title={

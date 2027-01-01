@@ -4,8 +4,11 @@ import { canOpenDashboard, canUseAssistant, getDashboardAccess, pickDashboard } 
 
 const role = (name: string, status = 'verified') => ({ role: name, status });
 
-test('dashboards: every signed-in user can open the consumer dashboard', () => {
-  assert.deepEqual(getDashboardAccess([], []).allowed, ['consumer']);
+test('dashboards: only a pet owner can open the consumer dashboard', () => {
+  assert.deepEqual(getDashboardAccess([], []).allowed, []);
+  assert.deepEqual(getDashboardAccess([role('vet')], []).allowed, ['doctor']);
+  assert.deepEqual(getDashboardAccess([role('admin')], []).allowed, ['admin']);
+  assert.deepEqual(getDashboardAccess([role('owner'), role('vet')], []).allowed, ['doctor', 'consumer']);
   assert.deepEqual(getDashboardAccess([role('owner')], []).allowed, ['consumer']);
 });
 
@@ -32,7 +35,7 @@ test('dashboards: the business type decides where a provider goes', () => {
   assert.equal(open([]), 'provider');
   assert.deepEqual(
     getDashboardAccess([role('provider')], ['pet_shop', 'vet_clinic', 'vet_clinic']).allowed,
-    ['doctor', 'vendor', 'consumer']
+    ['doctor', 'vendor']
   );
 });
 
@@ -41,7 +44,7 @@ test('dashboards: only verified roles give access', () => {
     [role('admin', 'pending'), role('vet', 'rejected'), role('rescuer', 'suspended')],
     []
   );
-  assert.deepEqual(access.allowed, ['consumer']);
+  assert.deepEqual(access.allowed, []);
   assert.deepEqual(access.pending, ['admin']);
   assert.deepEqual(access.rejected, ['doctor', 'rescuer']);
   assert.equal(canOpenDashboard(access, 'admin'), false);
@@ -49,7 +52,7 @@ test('dashboards: only verified roles give access', () => {
 
 test('dashboards: a pending second request does not hide access already given', () => {
   const access = getDashboardAccess([role('vet'), role('provider', 'pending')], ['vet_clinic']);
-  assert.deepEqual(access.allowed, ['doctor', 'consumer']);
+  assert.deepEqual(access.allowed, ['doctor']);
   assert.deepEqual(access.pending, []);
 });
 

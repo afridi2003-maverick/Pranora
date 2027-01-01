@@ -23,6 +23,7 @@ import {
 import { useSession } from '../../../hooks/useSession';
 import { useToast } from '../../../components/ToastProvider';
 import { useLiveData } from '../../../hooks/useLiveData';
+import { useUnreadNotifications } from '../../../hooks/useUnreadNotifications';
 import { LoadGate } from '../../../components/LoadGate';
 import { PushSettingsCard } from '../../../features/notifications';
 import {
@@ -97,11 +98,13 @@ export default function NotificationsPage() {
     (client) => listNotifications(client, user!.id, { limit: 50 }),
     { empty: [], sample: MOCK_NOTIFICATIONS }
   );
+  const { adjust, reload: reloadUnread } = useUnreadNotifications();
   const [filter, setFilter] = useState<'all' | 'unread'>('all');
 
   const filteredItems = items.filter((item) => (filter === 'unread' ? !item.isRead : true));
 
-  const unreadCount = items.filter((item) => !item.isRead).length;
+  const countUnread = (list: NotificationItem[]) => list.filter((item) => !item.isRead).length;
+  const unreadCount = countUnread(items);
 
   /** Updates the list at once, and puts it back if the server refuses. */
   const change = async (
@@ -110,12 +113,15 @@ export default function NotificationsPage() {
   ) => {
     const before = items;
     setItems(update);
+    adjust(countUnread(update(before)) - countUnread(before));
     if (!isLive) return;
     try {
       await save();
     } catch {
       setItems(before);
       showToast({ type: 'emergency', message: t('common:load.actionFailed') });
+    } finally {
+      reloadUnread();
     }
   };
 

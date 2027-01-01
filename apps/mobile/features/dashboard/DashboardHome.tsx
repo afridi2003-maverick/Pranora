@@ -57,6 +57,11 @@ export function DashboardHome() {
     };
   }, [storageKey]);
 
+  const retry = () => {
+    setRetrying(true);
+    void reloadRoles().finally(() => setRetrying(false));
+  };
+
   if (status === 'error') {
     return (
       <Page>
@@ -68,10 +73,7 @@ export function DashboardHome() {
           <Btn
             label={t('common:load.retry')}
             disabled={retrying}
-            onPress={() => {
-              setRetrying(true);
-              void reloadRoles().finally(() => setRetrying(false));
-            }}
+            onPress={retry}
           />
         </Card>
         <OfflineAiLink />
@@ -79,6 +81,34 @@ export function DashboardHome() {
     );
   }
   if (status === 'loading' || !choiceRead) return <Loading />;
+
+  const toRoles = () => router.push('/onboarding/roles' as never);
+  const waiting = access.pending.map((key) => (
+    <Card key={key}>
+      <Txt bold>{t('dash-core:gate.pendingTitle')}</Txt>
+      <Txt size={13} tone="textSecondary">
+        {t('dash-core:gate.pendingText', { role: t(`dash-core:roles.${key}`) })}
+      </Txt>
+      <Btn kind="secondary" label={t('auth:welcome.seeRequest')} onPress={toRoles} />
+    </Card>
+  ));
+
+  // A new account that chose to work here has no dashboard until an admin approves it
+  if (access.allowed.length === 0) {
+    return (
+      <Page title={t('dash-core:requests.title')} subtitle={t('dash-core:requests.chosenText')}>
+        {waiting}
+        {waiting.length === 0 && <Btn label={t('dash-core:gate.myRoles')} onPress={toRoles} />}
+        <Btn
+          kind="secondary"
+          label={t('dash-core:gate.checkAgain')}
+          disabled={retrying}
+          onPress={retry}
+        />
+        <OfflineAiLink />
+      </Page>
+    );
+  }
 
   const open = pickDashboard(access, choice);
   const Screen = SCREENS[open];
@@ -102,19 +132,7 @@ export function DashboardHome() {
               onChange={select}
             />
           )}
-          {access.pending.map((key) => (
-            <Card key={key}>
-              <Txt bold>{t('dash-core:gate.pendingTitle')}</Txt>
-              <Txt size={13} tone="textSecondary">
-                {t('dash-core:gate.pendingText', { role: t(`dash-core:roles.${key}`) })}
-              </Txt>
-              <Btn
-                kind="secondary"
-                label={t('auth:welcome.seeRequest')}
-                onPress={() => router.push('/onboarding/roles' as never)}
-              />
-            </Card>
-          ))}
+          {waiting}
         </View>
       )}
       <View style={{ flex: 1 }}>

@@ -27,6 +27,8 @@ export const signUpSchema = z
     password: passwordSchema,
     confirmPassword: z.string().min(1, { message: 'Please confirm your password' }),
     locale: z.enum(['bn', 'en']).default('bn'),
+    /** Only a 'consumer' becomes a pet owner. Left out, the account is one too. */
+    accountType: z.enum(['consumer', 'doctor', 'rescuer', 'vendor', 'provider', 'shelter']).optional(),
   })
   .refine((data) => data.password === data.confirmPassword, {
     message: 'Passwords do not match',

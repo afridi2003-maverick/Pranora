@@ -52,7 +52,7 @@ export interface ClinicSetupData {
 const toNumber = (text: string) => (text.trim() ? Number(toAsciiDigits(text.trim())) : null);
 
 /** The owner's own clinic page: contact, opening hours, services and prices. */
-export function ClinicSetup() {
+export function ClinicSetup({ inDetails = false }: { inDetails?: boolean }) {
   const { t } = useLocale();
   const [data, , loadState] = useLiveData<ClinicSetupData | null>(
     async (client) => {
@@ -84,10 +84,12 @@ export function ClinicSetup() {
 
   return (
     <>
-      <PageHeading
-        title={t('dash-work:clinicSetup.title')}
-        text={t('dash-work:clinicSetup.text')}
-      />
+      {!inDetails && (
+        <PageHeading
+          title={t('dash-work:clinicSetup.title')}
+          text={t('dash-work:clinicSetup.text')}
+        />
+      )}
       <LoadGate state={loadState}>
         {data ? (
           <div className="space-y-6">

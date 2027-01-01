@@ -1,4 +1,7 @@
 {
+  "waitingOne": "You have 1 new notification",
+  "waiting": "You have {{count}} new notifications",
+  "see": "See",
   "pageTitle": "Notifications",
   "empty": "No new notifications",
   "markAllRead": "Mark all as read",

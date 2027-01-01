@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { useLocale } from '@pranora/i18n';
 import { Button, Input, Mail, Phone, User } from '@pranora/ui';
-import { createAuthApi, type AuthApiResponse } from '@pranora/api';
+import { createAuthApi, type AccountType, type AuthApiResponse } from '@pranora/api';
 import { signUpSchema } from '@pranora/validation';
 import { useFocusFirstError } from '../../hooks/useFocusFirstError';
 import { loginHref } from '../../lib/auth-redirect';
@@ -20,12 +20,13 @@ interface SignUpFormProps {
   notice?: string;
   /** Where to go after signing in instead. */
   next?: string;
+  accountType: AccountType;
   /** Asked before the name. */
   before?: React.ReactNode;
 }
 
 /** Opens an account with an emailed code. The page around it moves on once the person is signed in. */
-export function SignUpForm({ title, subtitle, notice, next, before }: SignUpFormProps) {
+export function SignUpForm({ title, subtitle, notice, next, accountType, before }: SignUpFormProps) {
   const { locale, isBangla, t } = useLocale();
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
@@ -92,6 +93,7 @@ export function SignUpForm({ title, subtitle, notice, next, before }: SignUpForm
       password,
       confirmPassword,
       locale: isBangla ? 'bn' : 'en',
+      accountType,
     });
 
     if (!parsed.success) {
