@@ -74,20 +74,29 @@ export function receivedTotal(payments: Pick<DoctorPayment, 'amount' | 'isPaid'>
 const JOIN_BEFORE_MS = 10 * 60_000;
 const JOIN_AFTER_MS = 60 * 60_000;
 
+interface ConsultFee {
+  status: string;
+  paymentStatus: string;
+  feeBdt: number;
+}
+
+/** The owner asked for a time but has not paid the fee, so the vet does not see the request yet. */
+export function needsConsultAdvance(consult: ConsultFee): boolean {
+  return (
+    consult.status === 'pending_payment' && consult.paymentStatus === 'pending' && consult.feeBdt > 0
+  );
+}
+
 /**
- * Whether the vet can accept a request, as accept_consultation decides it. Until half an hour after
- * its time, but not while the owner is paying online: 'paying' means it opens at onlinePaymentUntil,
- * unless the money arrives first.
+ * What the vet can answer to a paid request, as accept_consultation decides it. Half an hour after
+ * its time it is 'late': it can only be declined, which sends the fee back.
  */
 export function consultAcceptState(
-  consult: { status: string; scheduledAt: string; onlinePaymentUntil?: string | null },
+  consult: ConsultFee & { scheduledAt: string },
   now: number = Date.now()
-): 'open' | 'paying' | 'closed' {
-  const lastMoment = new Date(consult.scheduledAt).getTime() + 30 * 60_000;
-  if (consult.status !== 'pending_payment' || now > lastMoment) return 'closed';
-  const heldUntil = consult.onlinePaymentUntil ? new Date(consult.onlinePaymentUntil).getTime() : 0;
-  if (heldUntil <= now) return 'open';
-  return heldUntil <= lastMoment ? 'paying' : 'closed';
+): 'open' | 'late' | 'closed' {
+  if (consult.status !== 'pending_payment' || needsConsultAdvance(consult)) return 'closed';
+  return now > new Date(consult.scheduledAt).getTime() + 30 * 60_000 ? 'late' : 'open';
 }
 
 /** The vet waits 15 minutes before closing a call nobody came to, as mark_consult_owner_absent decides it. */
@@ -101,8 +110,9 @@ export function canMarkConsultAbsent(
 }
 
 /** The text in dash-work:doctor.consultStatus. A missed call is stored as cancelled. */
-export function consultStatusKey(consult: { status: string; ownerAbsentAt?: string | null }): string {
-  return consult.ownerAbsentAt ? 'absent' : consult.status;
+export function consultStatusKey(consult: ConsultFee & { ownerAbsentAt?: string | null }): string {
+  if (consult.ownerAbsentAt) return 'absent';
+  return needsConsultAdvance(consult) ? 'unpaid' : consult.status;
 }
 
 /** A call opens 10 minutes before the visit and closes an hour after it was due to start. */
