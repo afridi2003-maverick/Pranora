@@ -1,4 +1,4 @@
-import type { DoctorVisit } from './doctor';
+import type { DoctorOnlineConsult, DoctorPayment, DoctorVisit } from './doctor';
 
 export const DOCTOR_PROVIDER_TYPES = ['vet_clinic', 'pet_hospital', 'govt_vet_hospital', 'freelance_vet'];
 
@@ -43,6 +43,34 @@ export function toPage<T>(rows: T[], pageSize: number): Page<T> {
   return { items: rows.slice(0, pageSize), hasMore: rows.length > pageSize };
 }
 
+/** A finished consultation as a payment. Without an online payment the owner pays the vet directly. */
+export function consultPayment(
+  consult: Pick<DoctorOnlineConsult, 'id' | 'petName' | 'ownerName' | 'scheduledAt' | 'feeBdt' | 'paymentStatus'>
+): DoctorPayment {
+  return {
+    id: consult.id,
+    kind: 'online',
+    petName: consult.petName,
+    ownerName: consult.ownerName ?? null,
+    at: consult.scheduledAt,
+    amount: consult.feeBdt,
+    isPaid: consult.paymentStatus === 'paid',
+  };
+}
+
+/** Two sources write the same moment differently, so compare the moments and not the text. */
+export function newestFirst(payments: DoctorPayment[]): DoctorPayment[] {
+  const time = (p: DoctorPayment) => (p.at ? Date.parse(p.at) : 0);
+  return [...payments].sort((a, b) => time(b) - time(a));
+}
+
+/** The money already received. Added up in paisa, so it stays exact. */
+export function receivedTotal(payments: Pick<DoctorPayment, 'amount' | 'isPaid'>[]): number {
+  return (
+    payments.reduce((sum, p) => sum + (p.isPaid ? Math.round(p.amount * 100) : 0), 0) / 100
+  );
+}
+
 const JOIN_BEFORE_MS = 10 * 60_000;
 const JOIN_AFTER_MS = 60 * 60_000;
 
@@ -60,6 +88,21 @@ export function consultAcceptState(
   const heldUntil = consult.onlinePaymentUntil ? new Date(consult.onlinePaymentUntil).getTime() : 0;
   if (heldUntil <= now) return 'open';
   return heldUntil <= lastMoment ? 'paying' : 'closed';
+}
+
+/** The vet waits 15 minutes before closing a call nobody came to, as mark_consult_owner_absent decides it. */
+export function canMarkConsultAbsent(
+  consult: { status: string; scheduledAt: string },
+  now: number = Date.now()
+): boolean {
+  return (
+    consult.status === 'confirmed' && now >= new Date(consult.scheduledAt).getTime() + 15 * 60_000
+  );
+}
+
+/** The text in dash-work:doctor.consultStatus. A missed call is stored as cancelled. */
+export function consultStatusKey(consult: { status: string; ownerAbsentAt?: string | null }): string {
+  return consult.ownerAbsentAt ? 'absent' : consult.status;
 }
 
 /** A call opens 10 minutes before the visit and closes an hour after it was due to start. */

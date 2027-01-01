@@ -1,4 +1,5 @@
 export * from './prescriptionRules.ts';
+import { listDoctorOnlineConsults } from '../provider/doctor';
 import type { TypedSupabaseClient } from '../client';
 import type { SpeciesType } from '@pranora/types';
 import { digitalPrescriptionSchema, type DigitalPrescriptionInput } from '@pranora/validation';
@@ -68,6 +69,8 @@ export interface MedicalRecordRow {
   id: string;
   pet_id: string;
   booking_id: string | null;
+  /** The online consultation during whose call it was written. */
+  consultation_id?: string | null;
   rescue_case_id: string | null;
   vet_id: string;
   visit_date: string;
@@ -417,6 +420,7 @@ export async function createDigitalPrescription(
     .insert({
       pet_id: rx.petId,
       booking_id: rx.bookingId || null,
+      consultation_id: rx.consultationId || null,
       vet_id: rx.vetId,
       visit_date: rx.visitDate,
       diagnosis: rx.diagnosis,
@@ -427,8 +431,12 @@ export async function createDigitalPrescription(
     .select('*')
     .single();
 
+  // The database takes the prescription of an online consultation only during its call
+  const reason = (error: { code?: string; message: string }) =>
+    rx.consultationId && error.code === '42501' ? 'health:prescription.callOnly' : error.message;
+
   if (recordError || !record) {
-    return { data: null, error: recordError?.message || 'Failed to create medical record' };
+    return { data: null, error: recordError ? reason(recordError) : 'Failed to create medical record' };
   }
 
   const typedRecord = record as unknown as MedicalRecordRow;
@@ -448,14 +456,18 @@ export async function createDigitalPrescription(
   if (presError) {
     // A record without its medicines would look like a finished prescription.
     await client.from('medical_records' as never).delete().eq('id', typedRecord.id);
-    return { data: null, error: presError.message };
+    return { data: null, error: reason(presError) };
   }
 
   return { data: typedRecord };
 }
 
 export interface PrescriptionVisit {
+  /** The booking, or the online consultation when isConsult is set. */
   bookingId: string;
+  isConsult?: boolean;
+  /** Prescriptions already written in this call. */
+  issued?: MedicalRecordRow[];
   bookingCode: string;
   petId: string;
   petName: string;
@@ -473,10 +485,17 @@ export interface PrescribingVet {
   bvcRegNo: string | null;
 }
 
-/** The signed-in vet and the visits they can prescribe for; vet is null for anyone else. */
+/** Consultations have no code of their own, so a prescription shows the start of their id. */
+export const consultCode = (id: string) => `ONL-${id.slice(0, 8).toUpperCase()}`;
+
+/**
+ * The signed-in vet and the visits they can prescribe for; vet is null for anyone else.
+ * An online consultation is listed while its call is on. With a consultationId, only that one is.
+ */
 export async function getPrescribingContext(
   client: TypedSupabaseClient,
-  userId: string
+  userId: string,
+  consultationId?: string
 ): Promise<{ vet: PrescribingVet | null; visits: PrescriptionVisit[] }> {
   const { data: vet, error: vetError } = await (client as any)
     .from('vets')
@@ -487,7 +506,8 @@ export async function getPrescribingContext(
   if (vetError) throw vetError;
   if (!vet) return { vet: null, visits: [] };
 
-  const { data, error } = await (client as any)
+  const [{ data, error }, consults] = await Promise.all([
+    consultationId ? { data: [], error: null } : (client as any)
     .from('bookings')
     .select(
       'id, code, pet:pets(id, name, species), owner:people(full_name), location:provider_locations(name_en, name_bn, phone)'
@@ -496,8 +516,20 @@ export async function getPrescribingContext(
     .in('status', ['confirmed', 'in_progress', 'completed'])
     .not('pet_id', 'is', null)
     .order('starts_at', { ascending: false, nullsFirst: false })
-    .limit(50);
+    .limit(50),
+    listDoctorOnlineConsults(client, vet.id, {
+      statuses: consultationId ? ['confirmed', 'in_call'] : ['in_call'],
+      id: consultationId,
+      pageSize: 50,
+    }),
+  ]);
   if (error) throw error;
+  const petIds = consults.items.flatMap((c) => c.petId ?? []);
+  const { data: consultPets, error: petsError } = petIds.length
+    ? await (client as any).from('pets').select('id, name, species').in('id', petIds)
+    : { data: [], error: null };
+  if (petsError) throw petsError;
+  const petById = new Map<string, any>((consultPets ?? []).map((pet: any) => [pet.id, pet]));
 
   return {
     vet: {
@@ -507,7 +539,24 @@ export async function getPrescribingContext(
       degrees: vet.degrees,
       bvcRegNo: vet.bvc_reg_no,
     },
-    visits: (data ?? [])
+    visits: [
+      ...consults.items.flatMap((c) => {
+        const pet = petById.get(c.petId ?? '');
+        if (!pet) return [];
+        return {
+          bookingId: c.id,
+          isConsult: true,
+          issued: c.prescriptions,
+          bookingCode: consultCode(c.id),
+          petId: pet.id,
+          petName: pet.name,
+          species: pet.species,
+          ownerName: c.ownerName ?? '',
+          clinicName: '',
+          clinicPhone: '',
+        };
+      }),
+      ...(data ?? [])
       .filter((b: any) => b.pet)
       .map((b: any) => ({
         bookingId: b.id,
@@ -519,6 +568,7 @@ export async function getPrescribingContext(
         clinicName: b.location?.name_en ?? b.location?.name_bn ?? '',
         clinicPhone: b.location?.phone ?? '',
       })),
+    ],
   };
 }
 
