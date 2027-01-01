@@ -15,6 +15,7 @@ import { useLiveData } from '../../hooks/useLiveData';
 import { useSession } from '../../hooks/useSession';
 import { answerDemoOffer, demoOffers } from '../../lib/demoWork';
 import { CaseSummary } from './CaseSummary';
+import { OfferDetails } from './OfferDetails';
 
 const REASONS = ['far', 'busy', 'transport', 'unavailable', 'other'] as const;
 
@@ -65,11 +66,7 @@ export function OfferList({ version, onChanged }: { version: number; onChanged: 
                 <li key={assignment.id}>
                   <Card className="flex h-full flex-col gap-3 !p-4">
                     <CaseSummary report={report} />
-                    {report.description && (
-                      <p className="text-base text-content-primary break-words">
-                        {report.description}
-                      </p>
-                    )}
+                    <OfferDetails report={report} />
                     <div className="mt-auto flex flex-wrap gap-2 pt-1">
                       <Button disabled={busy} onClick={() => answer(assignment.id, true)}>
                         {t('dash-work:rescuer.offers.accept')}

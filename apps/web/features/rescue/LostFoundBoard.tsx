@@ -6,7 +6,8 @@ import { Input, Button } from '@pranora/ui';
 import type { LostFoundBoardItem } from '@pranora/api';
 import type { SpeciesType } from '@pranora/types';
 import { LostFoundCard } from './LostFoundCard';
-import { EmptyState, FilterTabs } from '../../components/dashboard';
+import { EmptyState } from '../../components/dashboard';
+import { SelectField } from '../provider/SelectField';
 import { ReportSightingModal } from './ReportSightingModal';
 
 interface LostFoundBoardProps {
@@ -65,51 +66,37 @@ export function LostFoundBoard({
 
   return (
     <div className="space-y-6">
-      {/* Controls & Filter Bar */}
-      <div className="bg-app-card border border-stroke-subtle p-4 rounded-2xl shadow-sm space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <FilterTabs
-            label={isBangla ? 'রিপোর্টের ধরন' : 'Report type'}
-            options={[
-              {
-                value: 'all',
-                label: `${isBangla ? 'সকল রিপোর্ট' : 'All Reports'} (${formatNumber(items.length, locale)})`,
-              },
-              { value: 'lost', label: isBangla ? 'হারানো প্রাণী' : 'Lost' },
-              { value: 'found', label: isBangla ? 'পাওয়া গেছে' : 'Found' },
-            ]}
-            value={kindFilter}
-            onChange={setKindFilter}
+      {/* One row on a computer; on a phone the two lists share a row above the search */}
+      <div className="grid grid-cols-2 items-end gap-3 rounded-2xl border border-stroke-subtle bg-app-card p-4 lg:grid-cols-[1fr_1fr_2fr_auto]">
+        <SelectField
+          label={isBangla ? 'রিপোর্টের ধরন' : 'Report type'}
+          options={[
+            { value: 'all', label: isBangla ? 'সকল রিপোর্ট' : 'All reports' },
+            { value: 'lost', label: isBangla ? 'হারানো প্রাণী' : 'Lost' },
+            { value: 'found', label: isBangla ? 'পাওয়া গেছে' : 'Found' },
+          ]}
+          value={kindFilter}
+          onChange={setKindFilter}
+        />
+        <SelectField
+          label={isBangla ? 'প্রাণী' : 'Species'}
+          options={SPECIES_OPTIONS.map((sp) => ({ value: sp.id, label: isBangla ? sp.bn : sp.en }))}
+          value={speciesFilter}
+          onChange={setSpeciesFilter}
+        />
+        <div className="col-span-2 lg:col-span-1">
+          <Input
+            label={isBangla ? 'এলাকা বা বিবরণ দিয়ে খুঁজুন' : 'Search by area or description'}
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
           />
-          <p className="text-sm text-content-secondary">
-            {isBangla ? 'মোট ফলাফল: ' : 'Showing: '}
-            <span className="font-bold text-content-primary">
-              {formatNumber(filteredItems.length, locale)}
-            </span>
-          </p>
         </div>
-
-        {/* Species & Search */}
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          <FilterTabs
-            label={isBangla ? 'প্রাণী' : 'Species'}
-            options={SPECIES_OPTIONS.map((sp) => ({
-              value: sp.id,
-              label: isBangla ? sp.bn : sp.en,
-            }))}
-            value={speciesFilter}
-            onChange={setSpeciesFilter}
-          />
-
-          <div className="w-full sm:w-64">
-            <Input
-              aria-label={isBangla ? 'এলাকা বা বিবরণ দিয়ে খুঁজুন' : 'Search by area or description'}
-              placeholder={isBangla ? 'এলাকা বা বিবরণ দিয়ে খুঁজুন...' : 'Search by area or description...'}
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
-          </div>
-        </div>
+        <p role="status" className="col-span-2 text-sm text-content-secondary lg:col-span-1 lg:flex lg:min-h-[48px] lg:items-center lg:gap-1">
+          {isBangla ? 'মোট ফলাফল: ' : 'Showing: '}
+          <span className="font-bold text-content-primary">
+            {formatNumber(filteredItems.length, locale)}
+          </span>
+        </p>
       </div>
 
       {/* Grid of Cards */}
