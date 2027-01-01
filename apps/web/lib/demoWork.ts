@@ -3,24 +3,34 @@
  * has no access token, so nothing here can reach the server or the database.
  */
 import {
+  consultCode,
+  consultPayment,
   LOW_STOCK_AT,
   MOCK_SHOP_PRODUCTS,
   isOpenCase,
+  newestFirst,
   sortByUrgency,
+  visitTimes,
   type ActiveRescueCase,
   type AnimalReportRow,
   type AvailabilityException,
+  type AvailableSlotsResponse,
   type BookingDetails,
   type ClinicDoctor,
   type DigitalPrescriptionInput,
+  type DoctorConsultQuery,
   type DoctorOnlineConsult,
   type DoctorPatient,
+  type DoctorPayment,
+  type DoctorPaymentQuery,
   type DoctorVisit,
   type DoctorVisitQuery,
   type DoctorWorkplace,
   type MedicalRecordRow,
   type MyShop,
   type MyVetProfile,
+  type OnlineHours,
+  type OnlineSlot,
   type Page,
   type PrescribingVet,
   type PrescriptionVisit,
@@ -56,6 +66,7 @@ const at = (days: number, time: string) =>
   ).toISOString();
 
 export type DemoBooking = BookingDetails & DoctorVisit & { species: SpeciesType };
+export type DemoConsult = DoctorOnlineConsult & { species: SpeciesType };
 
 interface DemoCase {
   /** The same as the case's id, so a row can be changed by it. */
@@ -90,6 +101,7 @@ function createState(bn: boolean) {
     ownerId: `demo-owner-${n}`,
     ownerName,
     petId: `demo-pet-${n}`,
+    ownerPhone: phone(n),
     petName,
     species,
     locationId: LOCATION_ID,
@@ -174,45 +186,63 @@ function createState(bn: boolean) {
       serviceNameBn: 'দাঁতের পরীক্ষা',
       price: 700,
     }),
-    booking(7, bilu, new Date(Date.now() + 5 * 60_000).toISOString(), {
-      type: 'online',
-      serviceNameEn: 'Video visit',
-      serviceNameBn: 'ভিডিও ভিজিট',
-      paymentMethod: 'bkash',
-      paymentStatus: 'paid',
-      price: 400,
-    }),
     booking(8, mimi, at(-3, '12:00'), {
       status: 'completed',
       paymentStatus: 'paid',
     }),
   ];
 
-  const consults: DoctorOnlineConsult[] = [
+  const consults: DemoConsult[] = [
     {
       id: 'demo-consult-0',
-      petName: tx('মতি', 'Moti'),
+      petId: 'demo-pet-4',
+      petName: moti[0],
+      species: moti[1],
+      ownerName: moti[2],
+      ownerPhone: phone(4),
       callMode: 'video',
       complaint: tx('কান চুলকাচ্ছে', 'Itchy ears'),
       scheduledAt: new Date(Date.now() + 5 * 60_000).toISOString(),
       feeBdt: 500,
-      paymentStatus: 'pending',
+      paymentStatus: 'paid',
+      status: 'confirmed',
+    },
+    {
+      id: 'demo-consult-3',
+      petId: 'demo-pet-13',
+      petName: tx('টমি', 'Tommy'),
+      species: 'dog',
+      ownerName: tx('সাদিয়া রহমান', 'Sadia Rahman'),
+      ownerPhone: phone(10),
+      callMode: 'video',
+      complaint: tx('পা খুঁড়িয়ে হাঁটছে', 'Limping a little'),
+      scheduledAt: new Date(Date.now() - 40 * 60_000).toISOString(),
+      feeBdt: 500,
+      paymentStatus: 'paid',
       status: 'confirmed',
     },
     {
       id: 'demo-consult-1',
+      petId: 'demo-pet-11',
       petName: tx('সোনা', 'Sona'),
+      species: 'dog',
+      ownerName: tx('ইমরান কবির', 'Imran Kabir'),
+      ownerPhone: phone(8),
       callMode: 'video',
       complaint: tx('গতকাল থেকে খাচ্ছে না', 'Not eating since yesterday'),
-      scheduledAt: at(1, '18:00'),
+      scheduledAt: at(1, '19:20'),
       feeBdt: 500,
-      paymentStatus: 'pending',
+      paymentStatus: 'paid',
       status: 'pending_payment',
     },
     {
       id: 'demo-consult-2',
+      petId: 'demo-pet-12',
       petName: tx('পুষি', 'Pushi'),
-      callMode: 'audio',
+      species: 'cat',
+      ownerName: tx('শারমিন সুলতানা', 'Sharmin Sultana'),
+      ownerPhone: phone(9),
+      callMode: 'video',
       complaint: tx('টিকার পর একটু দুর্বল', 'A little weak after a vaccine'),
       scheduledAt: at(-2, '19:00'),
       feeBdt: 500,
@@ -349,6 +379,14 @@ function createState(bn: boolean) {
     isActive: weekday !== 5,
   }));
 
+  const onlineHours: OnlineHours[] = [0, 1, 2, 3, 4, 5, 6].map((weekday) => ({
+    weekday,
+    startTime: '19:00',
+    endTime: '21:00',
+    slotMinutes: 20,
+    isActive: weekday !== 5,
+  }));
+
   const exceptions: AvailabilityException[] = [
     {
       id: 'demo-holiday-1',
@@ -375,7 +413,45 @@ function createState(bn: boolean) {
       created_by: 'demo-doctor-pranora',
       created_at: ago(24 * 40),
       vet: { id: VET_ID, name_en: vet.nameEn, name_bn: vet.nameBn },
-      prescriptions: [],
+      prescriptions: [
+        {
+          id: 'demo-record-1-0',
+          medical_record_id: 'demo-record-1',
+          medicine: tx('ওআরএস (পশুর জন্য)', 'Oral rehydration salts (veterinary)'),
+          dosage: tx('১ প্যাকেট', '1 sachet'),
+          frequency: '1-0-1',
+          duration_days: 3,
+          instructions: tx('পরিষ্কার পানিতে মিশিয়ে', 'Mixed in clean water'),
+        },
+      ],
+    },
+    {
+      id: 'demo-record-2',
+      pet_id: 'demo-pet-12',
+      booking_id: null,
+      consultation_id: 'demo-consult-2',
+      rescue_case_id: null,
+      vet_id: VET_ID,
+      visit_date: at(-2, '19:00').slice(0, 10),
+      findings: null,
+      diagnosis: tx('টিকার পর হালকা দুর্বলতা', 'Mild weakness after a vaccine'),
+      treatment: null,
+      notes: tx('দুই দিন বিশ্রামে রাখুন', 'Two days of rest'),
+      attachments: [],
+      created_by: 'demo-doctor-pranora',
+      created_at: ago(24 * 2),
+      vet: { id: VET_ID, name_en: vet.nameEn, name_bn: vet.nameBn },
+      prescriptions: [
+        {
+          id: 'demo-record-2-0',
+          medical_record_id: 'demo-record-2',
+          medicine: tx('ভিটামিন সিরাপ (পশুর জন্য)', 'Vitamin syrup (veterinary)'),
+          dosage: tx('২ মিলি', '2 ml'),
+          frequency: '1-0-0',
+          duration_days: 5,
+          instructions: tx('খাবারের পর', 'After food'),
+        },
+      ],
     },
   ];
 
@@ -591,6 +667,7 @@ function createState(bn: boolean) {
     setup,
     clinic,
     rules,
+    onlineHours,
     exceptions,
     records,
     shop,
@@ -605,10 +682,42 @@ type DemoWork = ReturnType<typeof createState>;
 
 const states: { bn?: DemoWork; en?: DemoWork } = {};
 
-/** Changes stay until the page is reloaded, also after opening another page. */
+/** What the demo pet owner and the demo doctor share. Signing out of one reloads the page. */
+const SHARED = ['bookings', 'consults', 'rules', 'onlineHours', 'exceptions', 'records'] as const;
+/** The samples lie around the present moment, so older changes are dropped. */
+const SHARED_FOR = 2 * HOUR;
+const sharedKey = (locale: string) => `pranora-demo-work-3-${locale}`;
+
+function readShared(locale: string): Partial<DemoWork> {
+  try {
+    const saved = JSON.parse(window.localStorage.getItem(sharedKey(locale)) ?? 'null');
+    return saved && Date.now() - saved.startedAt < SHARED_FOR ? saved : {};
+  } catch {
+    return {};
+  }
+}
+
+/**
+ * Changes stay after opening another page. Those of the doctor demo also stay after a reload, so a
+ * request sent by the demo pet owner is there when the demo doctor signs in.
+ */
 export function demoWork(): DemoWork {
   const locale = window.location.pathname.startsWith('/en') ? 'en' : 'bn';
-  return (states[locale] ??= createState(locale === 'bn'));
+  const existing = states[locale];
+  if (existing) return existing;
+  const saved = readShared(locale);
+  const startedAt = (saved as { startedAt?: number }).startedAt ?? Date.now();
+  const state: DemoWork = { ...createState(locale === 'bn'), ...saved };
+  states[locale] = state;
+  window.addEventListener('pagehide', () => {
+    try {
+      const shared = Object.fromEntries(SHARED.map((name) => [name, state[name]]));
+      window.localStorage.setItem(sharedKey(locale), JSON.stringify({ ...shared, startedAt }));
+    } catch {
+      // Private browsing can refuse storage; the demo then starts over
+    }
+  });
+  return state;
 }
 
 function pageOf<T>(rows: T[], page = 0, pageSize = 20): Page<T> {
@@ -626,18 +735,25 @@ export function demoVisits({
   types,
   from,
   to,
+  latestFirst,
   page,
   pageSize,
 }: DoctorVisitQuery): Page<DoctorVisit> {
-  const rows = demoWork()
-    .bookings.filter(
+  const { bookings, clinic } = demoWork();
+  const rows = bookings
+    .filter(
       (row) =>
         (!statuses || statuses.includes(row.status)) &&
         (!types || types.includes(row.type)) &&
         (!from || (row.startsAt ?? '') >= from) &&
         (!to || (row.startsAt ?? '') < to)
     )
-    .sort((a, b) => (a.startsAt ?? '').localeCompare(b.startsAt ?? ''));
+    .sort((a, b) => (a.startsAt ?? '').localeCompare(b.startsAt ?? '') * (latestFirst ? -1 : 1))
+    .map((row) => ({
+      ...row,
+      clinicNameEn: clinic.location.name_en,
+      clinicNameBn: clinic.location.name_bn,
+    }));
   return pageOf(rows, page, pageSize);
 }
 
@@ -645,13 +761,169 @@ export function changeDemoBooking(id: string, change: Partial<DemoBooking>): voi
   updateDemoRow(demoWork().bookings, id, change);
 }
 
-export function acceptDemoConsult(id: string): void {
-  updateDemoRow(demoWork().consults, id, { status: 'confirmed' });
+export function changeDemoConsult(id: string, change: Partial<DemoConsult>): void {
+  updateDemoRow(demoWork().consults, id, change);
+}
+
+const consultRecords = (consultationId: string) =>
+  demoWork().records.filter((record) => record.consultation_id === consultationId);
+
+export function demoConsults({
+  statuses,
+  withAbsent,
+  from,
+  to,
+  soonestFirst,
+  page,
+  pageSize,
+}: DoctorConsultQuery): Page<DoctorOnlineConsult> {
+  const rows = demoWork()
+    .consults.filter(
+      (row) =>
+        (!statuses ||
+          statuses.includes(row.status) ||
+          Boolean(withAbsent && row.ownerAbsentAt)) &&
+        (!from || row.scheduledAt >= from) &&
+        (!to || row.scheduledAt < to)
+    )
+    .sort((a, b) => a.scheduledAt.localeCompare(b.scheduledAt) * (soonestFirst ? 1 : -1))
+    .map((row) => ({ ...row, prescriptions: consultRecords(row.id) }));
+  return pageOf(rows, page, pageSize);
+}
+
+export function demoPayments({
+  from,
+  to,
+  page,
+  pageSize,
+}: DoctorPaymentQuery = {}): Page<DoctorPayment> {
+  const { bookings, consults } = demoWork();
+  const visits = bookings
+    .filter((row) => row.status === 'completed')
+    .map((row): DoctorPayment => ({
+      id: row.id,
+      kind: row.type === 'online' ? 'online' : 'offline',
+      petName: row.petName,
+      ownerName: row.ownerName,
+      at: row.startsAt,
+      amount: row.price ?? 0,
+      isPaid: row.paymentStatus === 'paid',
+    }));
+  const online = consults.filter((row) => row.status === 'completed').map(consultPayment);
+  const rows = newestFirst([...visits, ...online]).filter(
+    (row) => (!from || (row.at ?? '') >= from) && (!to || (row.at ?? '') < to)
+  );
+  return pageOf(rows, page, pageSize);
+}
+
+const isDemoHoliday = (date: string) =>
+  demoWork().exceptions.some((day) => day.isClosed && day.date === date);
+const weekdayOf = (date: string) => new Date(`${date}T00:00:00Z`).getUTCDay();
+
+/** The same times the database would offer for a visit at the clinic. */
+export function demoClinicSlots(date: string): AvailableSlotsResponse {
+  const { rules, bookings } = demoWork();
+  const rule = rules.find((day) => day.weekday === weekdayOf(date) && day.isActive);
+  const isClosed = !rule || isDemoHoliday(date);
+  const response: AvailableSlotsResponse = {
+    mode: rule?.mode ?? 'slot',
+    date,
+    locationId: LOCATION_ID,
+    isClosed,
+  };
+  if (isClosed) return response;
+  const booked = bookings.filter((row) => ['pending', 'confirmed'].includes(row.status));
+
+  if (rule.mode === 'serial') {
+    const moment = (time: string) => new Date(`${date}T${time.slice(0, 5)}:00+06:00`).toISOString();
+    const taken = booked
+      .filter((row) => row.startsAt && toDhakaDate(new Date(row.startsAt)) === date)
+      .map((row) => row.serialNo);
+    const isOver = Date.parse(moment(rule.endTime)) <= Date.now();
+    const serials = Array.from({ length: rule.maxSerials ?? 40 }, (_, i) => ({
+      serialNo: i + 1,
+      sessionStart: moment(rule.startTime),
+      sessionEnd: moment(rule.endTime),
+      isAvailable: !isOver && !taken.includes(i + 1),
+    }));
+    const next = serials.find((serial) => serial.isAvailable)?.serialNo ?? null;
+    return { ...response, serials, nextAvailableSerial: next };
+  }
+
+  return {
+    ...response,
+    slots: visitTimes(rule, date).map((startsAt) => {
+      const used = booked.filter((row) => row.startsAt === startsAt).length;
+      const remainingCapacity = Math.max(0, rule.capacity - used);
+      return {
+        startsAt,
+        endsAt: new Date(Date.parse(startsAt) + rule.slotMinutes * 60_000).toISOString(),
+        isAvailable: remainingCapacity > 0 && Date.parse(startsAt) > Date.now(),
+        capacity: rule.capacity,
+        remainingCapacity,
+      };
+    }),
+  };
+}
+
+/** The same online times the database would offer for the coming days. */
+export function demoOnlineSlots(days = 14): OnlineSlot[] {
+  const { onlineHours, consults } = demoWork();
+  return Array.from({ length: days }, (_, i) =>
+    toDhakaDate(new Date(Date.now() + i * 24 * HOUR))
+  ).flatMap((date) => {
+    const hours = onlineHours.find((day) => day.weekday === weekdayOf(date) && day.isActive);
+    if (!hours || isDemoHoliday(date)) return [];
+    return visitTimes(hours, date).map((startsAt) => ({
+      startsAt,
+      isAvailable:
+        Date.parse(startsAt) > Date.now() &&
+        !consults.some((row) => row.scheduledAt === startsAt && row.status !== 'cancelled'),
+    }));
+  });
+}
+
+/** Advance fees of the online visits: finished during the demo, and accepted but not finished. */
+export function demoConsultEarnings(): { finished: number; held: number } {
+  const total = (statuses: DemoConsult['status'][]) =>
+    demoWork()
+      .consults.filter(
+        (row) =>
+          row.paymentStatus === 'paid' &&
+          statuses.includes(row.status) &&
+          // Already in the sample sales of the clinic
+          row.id !== 'demo-consult-2'
+      )
+      .reduce((sum, row) => sum + row.feeBdt, 0);
+  return { finished: total(['completed']), held: total(['confirmed', 'in_call']) };
+}
+
+/** A request a demo pet owner sends, so the demo doctor finds it on their dashboard. */
+export function addDemoConsult(consult: DemoConsult): void {
+  demoWork().consults.unshift(consult);
+}
+
+export function addDemoBooking(
+  input: Pick<DemoBooking, 'id' | 'code' | 'petName' | 'type' | 'startsAt'> & Partial<DemoBooking>
+): void {
+  const { bookings, bn } = demoWork();
+  bookings.push({
+    ...bookings[0]!,
+    petId: null,
+    ownerName: bn ? 'ডেমো ব্যবহারকারী' : 'Demo user',
+    ownerPhone: phone(0),
+    status: 'pending',
+    serialNo: null,
+    problemNote: null,
+    paymentStatus: 'pending',
+    createdAt: new Date().toISOString(),
+    ...input,
+  });
 }
 
 export function demoPatient(petId: string): DoctorPatient | null {
-  const { bookings, records } = demoWork();
-  const visit = bookings.find((row) => row.petId === petId);
+  const { bookings, consults, records } = demoWork();
+  const visit = [...bookings, ...consults].find((row) => row.petId === petId);
   if (!visit) return null;
   return {
     id: petId,
@@ -662,29 +934,56 @@ export function demoPatient(petId: string): DoctorPatient | null {
     weightKg: visit.species === 'dog' ? 14.5 : 4.2,
     allergies: null,
     records: records.filter((record) => record.pet_id === petId),
-    vaccinations: [],
+    vaccinations: [
+      {
+        id: `demo-vaccine-${petId}`,
+        pet_id: petId,
+        name: 'Rabies',
+        given_date: '2026-03-12',
+        due_date: '2027-03-12',
+      } as DoctorPatient['vaccinations'][number],
+    ],
   };
 }
 
-export function demoPrescribing(): {
+/** The same visits the database would offer: an online one only during its call. */
+export function demoPrescribing(consultationId?: string): {
   vet: PrescribingVet;
   visits: PrescriptionVisit[];
 } {
-  const { bookings, vet, clinic, bn } = demoWork();
+  const { bookings, consults, vet, clinic, bn } = demoWork();
   return {
     vet,
-    visits: bookings
-      .filter((row) => ['confirmed', 'in_progress', 'completed'].includes(row.status))
-      .map((row) => ({
-        bookingId: row.id,
-        bookingCode: row.code,
-        petId: row.petId!,
-        petName: row.petName ?? '',
-        species: row.species,
-        ownerName: row.ownerName ?? '',
-        clinicName: (bn ? clinic.location.name_bn : null) ?? clinic.location.name_en,
-        clinicPhone: clinic.location.phone ?? '',
-      })),
+    visits: [
+      ...consults
+        .filter((row) => row.petId && row.id === consultationId)
+        .map((row) => ({
+          bookingId: row.id,
+          isConsult: true,
+          issued: consultRecords(row.id),
+          bookingCode: consultCode(row.id.replace('demo-', '')),
+          petId: row.petId!,
+          petName: row.petName ?? '',
+          species: row.species,
+          ownerName: row.ownerName ?? '',
+          clinicName: '',
+          clinicPhone: '',
+        })),
+      ...bookings
+        .filter(
+          (row) => row.petId && ['confirmed', 'in_progress', 'completed'].includes(row.status)
+        )
+        .map((row) => ({
+          bookingId: row.id,
+          bookingCode: row.code,
+          petId: row.petId!,
+          petName: row.petName ?? '',
+          species: row.species,
+          ownerName: row.ownerName ?? '',
+          clinicName: (bn ? clinic.location.name_bn : null) ?? clinic.location.name_en,
+          clinicPhone: clinic.location.phone ?? '',
+        })),
+    ],
   };
 }
 
@@ -696,6 +995,7 @@ export function addDemoPrescription(input: DigitalPrescriptionInput): void {
     id,
     pet_id: input.petId,
     booking_id: input.bookingId ?? null,
+    consultation_id: input.consultationId ?? null,
     rescue_case_id: null,
     vet_id: VET_ID,
     visit_date: input.visitDate ?? toDhakaDate(new Date()),

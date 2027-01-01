@@ -186,18 +186,17 @@
     "needVisit": "You can review this clinic after a completed visit booked here."
   },
   "consult": {
-    "awaitingPayment": "The call is confirmed when the vet accepts it, or when you pay the fee online.",
+    "awaitingPayment": "Pay {{amount}} in advance to send the request to the vet. After 30 minutes without payment, someone else can take this time.",
     "noVets": "No vets are offering online calls right now.",
     "when": "When should the call be?",
-    "whenHint": "Bangladesh time. The call opens 10 minutes early.",
+    "whenHint": "Only the times the vet is online, in Bangladesh time. The call opens 10 minutes early.",
     "badTime": "Choose a time from now on.",
-    "payNow": "Pay {{amount}} and confirm",
+    "payNow": "Pay {{amount}} in advance",
     "history": "Call history",
     "empty": "You have no online consultations yet.",
     "callName": "Consultation",
-    "awaitingVet": "Waiting for the vet's answer. Once accepted, you pay the {{amount}} fee directly to the vet.",
+    "awaitingVet": "{{amount}} paid in advance. Waiting for the vet's answer. If the vet declines, a refund request is sent on its own.",
     "payVet": "The {{amount}} fee is still to be paid. Pay it directly to the vet.",
-    "request": "Request consultation",
     "requested": "Request sent. We will tell you when the vet answers.",
     "fillAll": "Choose a pet and a time, and describe the problem in at least 5 characters.",
     "cancel": "Cancel consultation",
@@ -207,7 +206,15 @@
     "cancelled": "The consultation is cancelled.",
     "refundAsked": "The consultation is cancelled. Your refund request was sent.",
     "cancelFailed": "The consultation could not be cancelled. Its time may have passed. Refresh and try again.",
-    "keep": "Keep it"
+    "keep": "Keep it",
+    "noTimes": "This vet has no open online times in the next two weeks. Please choose another vet.",
+    "chooseTime": "Choose one of the open times.",
+    "noAnswer": "The vet did not answer. Cancel the consultation to request a refund of {{amount}}.",
+    "payAndRequest": "Pay {{amount}} and request",
+    "advanceHint": "The vet's fee is paid online now. If the vet declines, a refund request is sent.",
+    "advanceDemo": "With a real account the vet's fee is paid online here. The demo takes no money.",
+    "payOff": "Online payment is off right now, so online consultations cannot be requested.",
+    "savedPayFailed": "Your time is kept, but the payment page could not be opened. Pay the advance from the list below within 30 minutes."
   },
   "online": {
     "payNow": "Pay online",
@@ -256,5 +263,6 @@
     "keep": "Keep the booking",
     "rescheduleNote": "The clinic has to confirm the new time.",
     "remindersNote": "Sent once the clinic has confirmed the booking."
-  }
+  },
+  "comeTo": "Come to this clinic"
 }

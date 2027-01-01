@@ -35,8 +35,10 @@ const EMPTY_MEDICINE: PrescriptionItemInput = {
 export function DigitalPrescriptionForm() {
   const { t, isBangla } = useLocale();
   const { user } = useSession();
-  const requested = useSearchParams()?.get('booking') ?? '';
-  const [chosenId, setChosenId] = useState(requested);
+  const requested = useSearchParams();
+  const [chosenId, setChosenId] = useState(
+    requested?.get('booking') ?? requested?.get('consult') ?? ''
+  );
   const [{ vet, visits }, , loadState] = useLiveData<{
     vet: PrescribingVet | null;
     visits: PrescriptionVisit[];
@@ -90,9 +92,18 @@ interface PrescriptionEditorProps {
   patient: PrescriptionVisit;
   vet: PrescribingVet;
   isBangla: boolean;
+  /** Written beside a running call, where the page is not meant for printing. */
+  inCall?: boolean;
+  onIssued?: () => void;
 }
 
-function PrescriptionEditor({ patient, vet, isBangla }: PrescriptionEditorProps) {
+export function PrescriptionEditor({
+  patient,
+  vet,
+  isBangla,
+  inCall = false,
+  onIssued,
+}: PrescriptionEditorProps) {
   const { t: translate } = useLocale();
   const { supabase, isLive } = useSession();
   const { showToast } = useToast();
@@ -161,7 +172,8 @@ function PrescriptionEditor({ patient, vet, isBangla }: PrescriptionEditorProps)
 
   const draft: DigitalPrescriptionInput = {
     petId: patient.petId,
-    bookingId: patient.bookingId,
+    bookingId: patient.isConsult ? undefined : patient.bookingId,
+    consultationId: patient.isConsult ? patient.bookingId : undefined,
     vetId: vet.vetId,
     visitDate,
     diagnosis: diagnosis.trim(),
@@ -227,6 +239,7 @@ function PrescriptionEditor({ patient, vet, isBangla }: PrescriptionEditorProps)
         addDemoPrescription(payload);
       }
       setIssued(payload);
+      onIssued?.();
       showToast({ type: 'success', message: t.saveSuccess });
     } catch {
       setErrorMsg(translate('common:load.actionFailed'));
@@ -241,6 +254,7 @@ function PrescriptionEditor({ patient, vet, isBangla }: PrescriptionEditorProps)
         {issued ? (
           <p role="status" className="p-4 rounded-xl bg-app-tinted text-base text-content-primary">
             {translate('health:prescription.locked')}
+            {inCall && ` ${translate('dash-work:doctor.callPrescription.saved')}`}
           </p>
         ) : (
           <FilterTabs
@@ -254,12 +268,6 @@ function PrescriptionEditor({ patient, vet, isBangla }: PrescriptionEditorProps)
           />
         )}
       </div>
-
-      {errorMsg && (
-        <div role="alert" className="p-4 bg-danger-soft border border-danger-line rounded-xl text-danger text-base font-medium">
-          {errorMsg}
-        </div>
-      )}
 
       {/* ── MODE 1: EDIT FORM ── */}
       {!issued && viewMode === 'edit' && (
@@ -459,6 +467,12 @@ function PrescriptionEditor({ patient, vet, isBangla }: PrescriptionEditorProps)
             </div>
           </Card>
 
+          {/* Beside the button: on a long form a message at the top goes unseen */}
+          {errorMsg && (
+            <div role="alert" className="p-4 bg-danger-soft border border-danger-line rounded-xl text-danger text-base font-medium">
+              {errorMsg}
+            </div>
+          )}
           {/* Save Action */}
           <div className="flex justify-end pt-2">
             <Button
@@ -595,11 +609,13 @@ function PrescriptionEditor({ patient, vet, isBangla }: PrescriptionEditorProps)
           </div>
 
           {/* Print button (hidden during print) */}
-          <div className="flex justify-end pt-4 print:hidden">
-            <Button variant="primary" size="md" onClick={() => window.print()}>
-              {t.print}
-            </Button>
-          </div>
+          {!inCall && (
+            <div className="flex justify-end pt-4 print:hidden">
+              <Button variant="primary" size="md" onClick={() => window.print()}>
+                {t.print}
+              </Button>
+            </div>
+          )}
         </Card>
       )}
     </div>

@@ -6,7 +6,7 @@ export const metadata: Metadata = { robots: { index: false } };
 
 export default function CallRoomRoute() {
   return (
-    <main className="mx-auto min-h-screen max-w-4xl px-4 py-6 pb-28 sm:px-6">
+    <main className="mx-auto min-h-screen max-w-7xl px-4 py-6 pb-28 sm:px-6">
       <Suspense>
         <CallRoomPage />
       </Suspense>

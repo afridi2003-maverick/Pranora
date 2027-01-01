@@ -22,7 +22,10 @@ import { DoctorPage } from './DoctorPage';
 export function ClinicDoctors() {
   const { t } = useLocale();
   return (
-    <DoctorPage title={t('dash-work:doctor.team.title')} text={t('dash-work:doctor.team.text')}>
+    <DoctorPage
+      title={t('dash-work:doctor.team.title')}
+      text={t('dash-work:doctor.team.text')}
+    >
       {({ workplace }) =>
         workplace.ownedProviderId && workplace.locationId ? (
           <DoctorTeam locationId={workplace.locationId} />

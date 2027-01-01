@@ -4,7 +4,16 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { after, before, describe, test } from 'node:test';
 import { chromium, type Browser, type Page } from 'playwright-core';
-import { BASE_URL, PASSWORD, chooseRole, fillLogin, openPage, session, type Person } from './app.ts';
+import {
+  BASE_URL,
+  chooseRole,
+  fillLogin,
+  openPage,
+  PASSWORD,
+  type Person,
+  session,
+  USER_ID,
+} from './app.ts';
 
 const text = (locale: 'bn' | 'en', file: string) =>
   JSON.parse(
@@ -14,7 +23,7 @@ const text = (locale: 'bn' | 'en', file: string) =>
     )
   );
 const login = text('en', 'auth').login;
-const { gate, roles: roleNames } = text('en', 'dash-core');
+const { gate, requests, roles: roleNames, switcher } = text('en', 'dash-core');
 
 const HOME: Record<string, string> = {
   consumer: '/en/dashboard/consumer',
@@ -88,22 +97,111 @@ describe('Login', { concurrency: 4 }, () => {
     await assertLandsOn(page, HOME.rescuer!);
   });
 
-  const closed: Array<[string, Person, string]> = [
-    ['not held', {}, gate.noRoleTitle],
-    ['still being reviewed', { roles: [['vet', 'pending']] }, gate.pendingTitle],
-    ['refused by an admin', { roles: [['vet', 'rejected']] }, gate.rejectedTitle],
+  const everyDashboard: Array<[string, string, Person]> = [
+    ...Object.entries(HOME).map(([role, home]): [string, string, Person] => [
+      role,
+      home,
+      accounts[role]!,
+    ]),
+    ['admin', '/en/admin', { roles: [['admin', 'verified']] }],
+    ['superadmin', '/en/superadmin', { roles: [['superadmin', 'verified']] }],
   ];
-  for (const [state, person, title] of closed) {
+  for (const [role, home, person] of everyDashboard) {
+    test(`${role}: one role gives no way to switch, a second one does`, async () => {
+      const page = await openPage(browser, '/en/login', person, 1280);
+      await signIn(page);
+      await assertLandsOn(page, home);
+      await page
+        .getByText(roleNames[role as keyof typeof roleNames], { exact: true })
+        .first()
+        .waitFor();
+      assert.equal(await page.getByLabel(switcher.label).count(), 0);
+
+      const second: [string, 'verified'] = [role === 'consumer' ? 'rescuer' : 'owner', 'verified'];
+      const both = await openPage(
+        browser,
+        '/en/login',
+        { ...person, roles: [...(person.roles ?? [['owner', 'verified']]), second] },
+        1280
+      );
+      await signIn(both);
+      await both.waitForURL((url) => !url.pathname.includes('/login'));
+      await both.goto(home);
+      await assertLandsOn(both, home);
+      const other = role === 'consumer' ? 'rescuer' : 'consumer';
+      await both.getByLabel(switcher.label).selectOption(other);
+      await assertLandsOn(both, HOME[other]!);
+    });
+  }
+
+  test('a doctor who also keeps pets switches there and back', async () => {
+    const both: Person = { roles: [['vet', 'verified'], ['owner', 'verified']] };
+    const page = await openPage(browser, '/en/login', both);
+    await signIn(page);
+    await assertLandsOn(page, HOME.doctor!);
+    await page.getByLabel(switcher.label).selectOption('consumer');
+    await assertLandsOn(page, HOME.consumer!);
+    await page.getByLabel(switcher.label).selectOption('doctor');
+    await assertLandsOn(page, HOME.doctor!);
+  });
+
+  test('the box leads to the other dashboards, and the menu to another role', async () => {
+    const page = await openPage(browser, '/en/login', everyRole, 1280);
+    await signIn(page);
+    await assertLandsOn(page, HOME.doctor!);
+    const menu = page.locator('nav:has(a[href="/en/dashboard/doctor"])');
+    await menu.getByRole('link', { name: requests.menuLabel }).waitFor();
+    assert.equal(await menu.getByRole('link', { name: roleNames.rescuer }).count(), 0);
+    await page.getByLabel(switcher.label).selectOption('rescuer');
+    await assertLandsOn(page, HOME.rescuer!);
+    await page.goto('/en/dashboard');
+    await assertLandsOn(page, HOME.rescuer!);
+    await page.goto(HOME.shelter!);
+    await page.getByRole('link', { name: requests.menuLabel }).click();
+    await page.waitForURL(`${BASE_URL}/en/onboarding/roles`);
+  });
+
+  const ROLES_PAGE = '/en/onboarding/roles';
+  const closed: Array<[string, Person, string, string]> = [
+    ['still being reviewed', { roles: [['vet', 'pending']] }, gate.pendingTitle, ROLES_PAGE],
+    ['refused by an admin', { roles: [['vet', 'rejected']] }, gate.rejectedTitle, ROLES_PAGE],
+  ];
+  for (const [state, person, title, home] of closed) {
     test(`a role that is ${state} stays closed`, async () => {
       const page = await openPage(browser, '/en/login', person);
       await signIn(page);
-      await assertLandsOn(page, HOME.consumer!);
+      await assertLandsOn(page, home);
       await page.goto(HOME.doctor!);
       await page.getByRole('heading', { name: title }).waitFor();
       await page.goto('/en/dashboard');
-      await assertLandsOn(page, HOME.consumer!);
+      await assertLandsOn(page, home);
     });
   }
+
+  test('a doctor is no pet owner until they add that role themselves', async () => {
+    const person: Person = { roles: [['vet', 'verified']] };
+    const page = await openPage(browser, '/en/login', person);
+    await signIn(page);
+    await assertLandsOn(page, HOME.doctor!);
+    assert.equal(await page.getByRole('option', { name: roleNames.consumer }).count(), 0);
+
+    await page.goto(HOME.consumer!);
+    await assertLandsOn(page, HOME.doctor!);
+    assert.equal(await page.locator('main').count(), 1);
+    await page.goto(ROLES_PAGE);
+
+    let added: unknown;
+    await page.route('**/rest/v1/user_roles*', async (route) => {
+      if (route.request().method() !== 'POST') return route.fallback();
+      added = route.request().postDataJSON();
+      person.roles!.push(['owner', 'verified']);
+      await route.fulfill({ status: 201, headers: { 'access-control-allow-origin': '*' }, body: '' });
+    });
+    await page.getByRole('button', { name: requests.becomeOwner }).click();
+    await page.locator(`li:has(h2) a[href="${HOME.consumer}"]`).click();
+    await assertLandsOn(page, HOME.consumer!);
+    assert.deepEqual(added, { user_id: USER_ID, role: 'owner', status: 'verified' });
+  });
 
   test('a visitor returns to the page they came from, but not to another dashboard', async () => {
     for (const [next, path] of [
@@ -114,6 +212,31 @@ describe('Login', { concurrency: 4 }, () => {
       await signIn(page);
       await assertLandsOn(page, path);
     }
+  });
+
+  for (const [role, home] of Object.entries(HOME)) {
+    test(`${role}: the page of another role gives way to their own dashboard`, async () => {
+      for (const next of ['/en/admin', '/en/superadmin/app-release']) {
+        const page = await openPage(browser, `/en/login?next=${next}`, accounts[role]);
+        await signIn(page);
+        await assertLandsOn(page, home);
+        assert.equal(await page.getByText(gate.noRoleTitle).count(), 0);
+        await page.context().close();
+      }
+    });
+  }
+
+  test('after signing out, the next account does not get the page of the last one', async () => {
+    const page = await openPage(browser, '/en/login', accounts.vendor, 1280);
+    await signIn(page);
+    await assertLandsOn(page, HOME.vendor!);
+    await page.locator('header').getByRole('button', { name: /^(log ?out|sign out)$/i }).first().click();
+    await page.waitForURL((url) => ['/en', '/en/login'].includes(url.pathname));
+    await page.waitForTimeout(1500);
+    assert.equal(new URL(page.url()).searchParams.get('next'), null);
+    // A visitor who was never signed in still comes back to the page they asked for
+    await page.goto('/en/pets');
+    await page.waitForURL(`${BASE_URL}/en/login?next=%2Fen%2Fpets`);
   });
 
   test('a slow connection does not lose the page the visitor came from', async () => {
@@ -194,9 +317,11 @@ describe('Login', { concurrency: 4 }, () => {
       ['', '/en/pets'],
     ] as const) {
       const page = await openPage(browser, '/en/signup?next=/en/pets', { rolesDelay: 1000 });
-      await page.route('**/api/auth/signup', (route) =>
-        route.fulfill({ json: { success: true, otpRequired: true, phone: '+8801712345678' } })
-      );
+      let sent: { accountType?: string } = {};
+      await page.route('**/api/auth/signup', (route) => {
+        sent = route.request().postDataJSON() as typeof sent;
+        return route.fulfill({ json: { success: true, otpRequired: true, phone: '+8801712345678' } });
+      });
       await page.route('**/api/auth/verify-otp', (route) =>
         route.fulfill({ json: { success: true, session } })
       );
@@ -216,6 +341,7 @@ describe('Login', { concurrency: 4 }, () => {
       await page.locator('#otp-code').fill('12345678');
       await page.locator('form button[type=submit]').click();
       await page.waitForURL(BASE_URL + path);
+      assert.equal(sent.accountType, role || 'consumer');
       await page.waitForTimeout(1500);
       assert.equal(page.url(), BASE_URL + path);
     }

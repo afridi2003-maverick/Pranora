@@ -174,12 +174,17 @@
       "needsMigration": "Settings cannot be saved yet because the database is not up to date."
     },
     "release": {
+      "subtitle": "Switch on the downloads people see on the landing page.",
+      "links": "Download links",
+      "showAndroid": "Google Play",
+      "showIos": "App Store",
+      "showApk": "APK",
+      "on": "On: shown on the landing page",
+      "off": "Off: not shown on the landing page",
+      "needsLink": "Give a link before you switch this on.",
+      "apkUntil": "This APK file stays online until {{date}}. Give the link of a new APK before then.",
       "noteHelp": "The website shows exactly this text under “Pranora on your phone”.",
       "title": "App release",
-      "subtitle": "Set when the mobile app can be downloaded, and from where.",
-      "status": "Status",
-      "in_progress": "In progress",
-      "public": "Public",
       "version": "Version",
       "android": "Google Play link",
       "ios": "App Store link",
@@ -188,7 +193,6 @@
       "noteBn": "Release note (Bangla)",
       "save": "Save",
       "saved": "The app release details are saved.",
-      "needsLink": "Give at least one download link before you make it public.",
       "badLink": "Give a correct link that starts with https://."
     },
     "audit": {

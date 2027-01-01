@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useLocale } from '@pranora/i18n';
 import { BiText } from './BiText';
+import { UnreadBadge, useBellLabel } from './UnreadBadge';
 import { PawPrint, Bell, Sun, Moon, Menu, X, Siren, ArrowUpRight, Mail } from '@pranora/ui';
 import { useActiveSection } from '../hooks/useActiveSection';
 import { useSession } from '../hooks/useSession';
@@ -25,6 +26,8 @@ export function LanguageHeader({ menu }: { menu: SiteMenu }) {
   const [theme, setTheme] = useState<'light' | 'dark'>('dark');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+
+  const bellLabel = useBellLabel();
 
   const isHome = menu === 'landing';
   const activeSection = useActiveSection(LANDING_SECTIONS, isHome);
@@ -324,9 +327,9 @@ export function LanguageHeader({ menu }: { menu: SiteMenu }) {
             {isAuthenticated && !isHome && (
               <Link
                 href={`/${locale}/notifications`}
-                aria-label={isBangla ? 'নোটিফিকেশন' : 'Notifications'}
-                title={isBangla ? 'নোটিফিকেশন' : 'Notifications'}
-                className={`w-7 h-7 rounded-full inline-flex items-center justify-center transition-colors ${
+                aria-label={bellLabel}
+                title={bellLabel}
+                className={`relative w-7 h-7 rounded-full inline-flex items-center justify-center transition-colors ${
                   pathname.includes('/notifications')
                     ? 'bg-white text-green-ink'
                     : overHero
@@ -335,6 +338,7 @@ export function LanguageHeader({ menu }: { menu: SiteMenu }) {
                 }`}
               >
                 <Bell className="w-3.5 h-3.5" aria-hidden="true" />
+                <UnreadBadge />
               </Link>
             )}
           </div>
@@ -479,10 +483,11 @@ export function LanguageHeader({ menu }: { menu: SiteMenu }) {
               {isAuthenticated && !isHome && (
                 <Link
                   href={`/${locale}/notifications`}
-                  className="w-12 h-12 rounded-full border border-stroke-subtle bg-app-elevated inline-flex items-center justify-center text-content-primary"
-                  aria-label={isBangla ? 'নোটিফিকেশন' : 'Notifications'}
+                  className="relative w-12 h-12 rounded-full border border-stroke-subtle bg-app-elevated inline-flex items-center justify-center text-content-primary"
+                  aria-label={bellLabel}
                 >
-                  <Bell className="w-4 h-4" />
+                  <Bell className="w-4 h-4" aria-hidden="true" />
+                  <UnreadBadge />
                 </Link>
               )}
             </div>

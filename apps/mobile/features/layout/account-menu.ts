@@ -170,7 +170,7 @@ export function accountMenu({
 
   return [
     ...work,
-    ...OWNER,
+    ...(has('consumer') ? OWNER : []),
     {
       title: 'dash-core:groups.work',
       tone: 'amber',
@@ -178,7 +178,7 @@ export function accountMenu({
         ...(isWorker
           ? [{ route: '/sitting/jobs', icon: 'briefcase', label: 'sitting:jobs.link' } as const]
           : []),
-        { route: '/onboarding/roles', icon: 'user-plus', label: 'dash-core:requests.title' },
+        { route: '/onboarding/roles', icon: 'user-plus', label: 'dash-core:requests.menuLabel' },
       ],
     },
   ];

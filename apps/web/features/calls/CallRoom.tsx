@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
+import dynamic from 'next/dynamic';
 import { formatNumber, useLocale } from '@pranora/i18n';
 import {
   Button,
@@ -19,10 +20,16 @@ import {
 import { getCallInfo, type CallInfo, type CallTarget } from '@pranora/api';
 import { useToast } from '../../components/ToastProvider';
 import { LoadGate } from '../../components/LoadGate';
+import { changeDemoBooking, changeDemoConsult } from '../../lib/demoWork';
 import { useLiveData } from '../../hooks/useLiveData';
 import { useSession } from '../../hooks/useSession';
 import { formatDateTime } from '../../lib/booking';
 import { useCallRoom } from './useCallRoom';
+
+// Only the vet needs it
+const CallPrescription = dynamic(() =>
+  import('./CallPrescription').then((module) => module.CallPrescription)
+);
 
 interface CallRoomProps {
   target: CallTarget;
@@ -129,6 +136,13 @@ export function CallRoom({ target, onBack }: CallRoomProps) {
   const [canFlip, setCanFlip] = useState(false);
   const [askFinish, setAskFinish] = useState(false);
   const [finishing, setFinishing] = useState(false);
+  /** Stays true after leaving, so a dropped call does not lose a half-written prescription. */
+  const [wasLive, setWasLive] = useState(false);
+  const [hasPrescription, setHasPrescription] = useState(false);
+
+  useEffect(() => {
+    if (call.phase === 'live') setWasLive(true);
+  }, [call.phase]);
 
   const targetRef = useRef(target);
   targetRef.current = target;
@@ -196,6 +210,10 @@ export function CallRoom({ target, onBack }: CallRoomProps) {
     setFinishing(true);
     try {
       await call.finish();
+      if (!isLive) {
+        if ('consultationId' in target) changeDemoConsult(key, { status: 'completed' });
+        else changeDemoBooking(key, { status: 'completed' });
+      }
     } catch (err) {
       console.error('[call] finish', err);
       showToast({ type: 'warning', message: t('common:load.actionFailed') });
@@ -211,6 +229,8 @@ export function CallRoom({ target, onBack }: CallRoomProps) {
     (info?.role === 'vet' ? info.ownerName : vetName) || t('booking:consult.callName');
   const isVideo = info?.callType === 'video';
   const kind = t(isVideo ? 'calls:room.titleVideo' : 'calls:room.titleAudio');
+  const isWriting =
+    info?.role === 'vet' && wasLive && (call.phase !== 'finished' || hasPrescription);
   const PeerIcon = info?.role === 'vet' ? User : Stethoscope;
   const showRemoteVideo =
     call.link !== 'waiting' && call.peerMedia.camera && !!call.remoteStream && isVideo;
@@ -234,206 +254,223 @@ export function CallRoom({ target, onBack }: CallRoomProps) {
   return (
     <LoadGate state={loadState}>
       {!info ? (
-        <Card className="space-y-4 p-8 text-center">
+        <Card className="mx-auto max-w-4xl space-y-4 p-8 text-center">
           <h1 className="text-xl font-bold text-content-primary">{t('calls:room.notFound')}</h1>
           <Button variant="secondary" onClick={onBack}>
             {t('calls:room.back')}
           </Button>
         </Card>
       ) : (
-        <div className="space-y-4">
-          <div>
-            <h1 className="break-words text-2xl font-bold text-content-primary">
-              {t('calls:room.titleWith', { kind, name: peerName })}
-            </h1>
-            <p className="text-sm text-content-secondary">
-              {[
-                info.petName && t('calls:room.pet', { name: info.petName }),
-                info.scheduledAt &&
-                  t('calls:room.time', { time: formatDateTime(info.scheduledAt, isBangla) }),
+        <div className={isWriting ? 'grid items-start gap-6 lg:grid-cols-2' : 'mx-auto max-w-4xl'}>
+          <div className={`min-w-0 space-y-4 ${isWriting ? 'lg:sticky lg:top-24' : ''}`}>
+            <div>
+              <h1 className="break-words text-2xl font-bold text-content-primary">
+                {t('calls:room.titleWith', { kind, name: peerName })}
+              </h1>
+              <p className="text-sm text-content-secondary">
+                {[
+                  info.petName && t('calls:room.pet', { name: info.petName }),
+                  info.scheduledAt &&
+                    t('calls:room.time', { time: formatDateTime(info.scheduledAt, isBangla) }),
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </p>
+            </div>
+
+            {call.error && (
+              <p
+                role="alert"
+                className="rounded-xl border border-danger-line bg-danger-soft p-4 text-sm text-danger"
+              >
+                {t(`calls:room.error.${call.error}`)}
+              </p>
+            )}
+
+            {otherWaiting && (
+              <p
+                role="status"
+                className="rounded-xl border border-stroke-active bg-app-tinted p-4 font-semibold text-content-primary"
+              >
+                {t('calls:room.otherWaiting', { name: peerName })}
+              </p>
+            )}
+
+            <Card padding="none" className="overflow-hidden border-stroke-subtle">
+              {inCall ? (
+                <>
+                  <div className="relative flex h-[45vh] min-h-[260px] sm:h-[56vh] sm:min-h-[320px] items-center justify-center bg-app-elevated">
+                    {/* Always mounted: it also plays the other person's voice */}
+                    <StreamVideo
+                      stream={call.remoteStream}
+                      className={
+                        showRemoteVideo
+                          ? 'absolute inset-0 h-full w-full object-contain'
+                          : 'sr-only'
+                      }
+                    />
+                    {!showRemoteVideo && (
+                      <div className="space-y-3 p-6 text-center">
+                        <span className="mx-auto flex h-24 w-24 items-center justify-center rounded-full bg-app-tinted text-accent">
+                          <PeerIcon className="h-10 w-10" aria-hidden="true" />
+                        </span>
+                        <p className="text-lg font-semibold text-content-primary">{peerName}</p>
+                      </div>
+                    )}
+
+                    <div className="absolute inset-x-3 top-3 flex flex-wrap items-start gap-2 text-sm text-content-primary">
+                      <p role="status" className="rounded-2xl bg-app-card px-3 py-1.5">
+                        {linkText}
+                        {call.phase === 'live' && call.link === 'waiting' && !call.isDemo && (
+                          <span className="block text-content-secondary">
+                            {t('calls:room.waitingHint')}
+                          </span>
+                        )}
+                      </p>
+                      {call.connectedAt && (
+                        <p className="rounded-2xl bg-app-card px-3 py-1.5">
+                          <CallTimer since={call.connectedAt} />
+                        </p>
+                      )}
+                      {call.link === 'connected' && !call.peerMedia.mic && (
+                        <p className="rounded-2xl bg-app-card px-3 py-1.5">
+                          {t('calls:room.peerMuted', { name: peerName })}
+                        </p>
+                      )}
+                      {call.link === 'connected' && isVideo && !call.peerMedia.camera && (
+                        <p className="rounded-2xl bg-app-card px-3 py-1.5">
+                          {t('calls:room.peerCameraOff', { name: peerName })}
+                        </p>
+                      )}
+                      {call.phase === 'live' && isVideo && !call.hasCamera && (
+                        <p className="rounded-2xl bg-app-card px-3 py-1.5">
+                          {t('calls:room.noCamera')}
+                        </p>
+                      )}
+                    </div>
+
+                    {call.hasCamera && (
+                      <div className="absolute bottom-3 right-3 h-28 w-24 overflow-hidden rounded-xl border border-stroke-medium bg-app-card sm:h-32 sm:w-44">
+                        {call.camera ? (
+                          <StreamVideo
+                            stream={call.localStream}
+                            muted
+                            className={`h-full w-full object-cover ${call.facing === 'user' ? '-scale-x-100' : ''}`}
+                          />
+                        ) : (
+                          <span className="flex h-full items-center justify-center text-content-secondary">
+                            <VideoOff className="h-6 w-6" aria-hidden="true" />
+                          </span>
+                        )}
+                        <span className="absolute bottom-1 left-1 rounded-md bg-app-card px-1.5 text-xs text-content-primary">
+                          {t('calls:room.you')}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+
+                  <div
+                    role="group"
+                    aria-label={t('calls:room.controls')}
+                    className="flex flex-wrap items-start justify-center gap-2 p-4"
+                  >
+                    {call.phase === 'live' && (
+                      <>
+                        <RoundButton
+                          Icon={call.mic ? Mic : MicOff}
+                          label={t(call.mic ? 'calls:room.mute' : 'calls:room.unmute')}
+                          tone={call.mic ? 'plain' : 'off'}
+                          onClick={call.toggleMic}
+                        />
+                        {call.hasCamera && (
+                          <RoundButton
+                            Icon={call.camera ? Video : VideoOff}
+                            label={t(call.camera ? 'calls:room.cameraOff' : 'calls:room.cameraOn')}
+                            tone={call.camera ? 'plain' : 'off'}
+                            onClick={call.toggleCamera}
+                          />
+                        )}
+                        {canFlip && call.camera && (
+                          <RoundButton
+                            Icon={SwitchCamera}
+                            label={t('calls:room.flip')}
+                            onClick={() => {
+                              call
+                                .flipCamera()
+                                .catch(() =>
+                                  showToast({
+                                    type: 'warning',
+                                    message: t('calls:room.error.busy'),
+                                  })
+                                );
+                            }}
+                          />
+                        )}
+                      </>
+                    )}
+                    <RoundButton
+                      Icon={PhoneOff}
+                      label={t('calls:room.leave')}
+                      tone="leave"
+                      onClick={call.leave}
+                    />
+                  </div>
+                  {info.role === 'vet' && (call.connectedAt || call.isDemo) && (
+                    <div className="flex justify-center px-4 pb-4">
+                      <Button variant="secondary" onClick={() => setAskFinish(true)}>
+                        {t('calls:room.finish')}
+                      </Button>
+                    </div>
+                  )}
+                </>
+              ) : (
+                <div className="space-y-4 p-8 text-center">
+                  <span className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-app-tinted text-accent">
+                    {isVideo ? (
+                      <Video className="h-9 w-9" aria-hidden="true" />
+                    ) : (
+                      <Mic className="h-9 w-9" aria-hidden="true" />
+                    )}
+                  </span>
+                  <p role="status" className="text-base text-content-primary">
+                    {call.phase === 'ready' ? doorText : t(`calls:room.${call.phase}`)}
+                  </p>
+                  <div className="flex flex-wrap justify-center gap-2">
+                    {call.phase !== 'finished' && info.state === 'open' && (
+                      <Button size="lg" onClick={call.join}>
+                        {t(call.phase === 'ready' ? 'calls:room.join' : 'calls:room.joinAgain')}
+                      </Button>
+                    )}
+                    <Button size="lg" variant="ghost" onClick={onBack}>
+                      {t('calls:room.back')}
+                    </Button>
+                  </div>
+                </div>
+              )}
+            </Card>
+
+            <ConfirmModal
+              isOpen={askFinish}
+              onClose={() => setAskFinish(false)}
+              onConfirm={handleFinish}
+              title={t('calls:room.finishTitle')}
+              message={[
+                info.role === 'vet' &&
+                  !hasPrescription &&
+                  t('dash-work:doctor.callPrescription.finishNoRx'),
+                t('calls:room.finishText'),
               ]
                 .filter(Boolean)
-                .join(' · ')}
-            </p>
+                .join(' ')}
+              confirmLabel={t('calls:room.finish')}
+              cancelLabel={t('calls:room.keep')}
+              variant="primary"
+              loading={finishing}
+            />
           </div>
-
-          {call.error && (
-            <p
-              role="alert"
-              className="rounded-xl border border-danger-line bg-danger-soft p-4 text-sm text-danger"
-            >
-              {t(`calls:room.error.${call.error}`)}
-            </p>
+          {isWriting && (
+            <CallPrescription target={target} onIssued={() => setHasPrescription(true)} />
           )}
-
-          {otherWaiting && (
-            <p
-              role="status"
-              className="rounded-xl border border-stroke-active bg-app-tinted p-4 font-semibold text-content-primary"
-            >
-              {t('calls:room.otherWaiting', { name: peerName })}
-            </p>
-          )}
-
-          <Card padding="none" className="overflow-hidden border-stroke-subtle">
-            {inCall ? (
-              <>
-                <div className="relative flex h-[45vh] min-h-[260px] sm:h-[56vh] sm:min-h-[320px] items-center justify-center bg-app-elevated">
-                  {/* Always mounted: it also plays the other person's voice */}
-                  <StreamVideo
-                    stream={call.remoteStream}
-                    className={
-                      showRemoteVideo ? 'absolute inset-0 h-full w-full object-contain' : 'sr-only'
-                    }
-                  />
-                  {!showRemoteVideo && (
-                    <div className="space-y-3 p-6 text-center">
-                      <span className="mx-auto flex h-24 w-24 items-center justify-center rounded-full bg-app-tinted text-accent">
-                        <PeerIcon className="h-10 w-10" aria-hidden="true" />
-                      </span>
-                      <p className="text-lg font-semibold text-content-primary">{peerName}</p>
-                    </div>
-                  )}
-
-                  <div className="absolute inset-x-3 top-3 flex flex-wrap items-start gap-2 text-sm text-content-primary">
-                    <p role="status" className="rounded-2xl bg-app-card px-3 py-1.5">
-                      {linkText}
-                      {call.phase === 'live' && call.link === 'waiting' && !call.isDemo && (
-                        <span className="block text-content-secondary">
-                          {t('calls:room.waitingHint')}
-                        </span>
-                      )}
-                    </p>
-                    {call.connectedAt && (
-                      <p className="rounded-2xl bg-app-card px-3 py-1.5">
-                        <CallTimer since={call.connectedAt} />
-                      </p>
-                    )}
-                    {call.link === 'connected' && !call.peerMedia.mic && (
-                      <p className="rounded-2xl bg-app-card px-3 py-1.5">
-                        {t('calls:room.peerMuted', { name: peerName })}
-                      </p>
-                    )}
-                    {call.link === 'connected' && isVideo && !call.peerMedia.camera && (
-                      <p className="rounded-2xl bg-app-card px-3 py-1.5">
-                        {t('calls:room.peerCameraOff', { name: peerName })}
-                      </p>
-                    )}
-                    {call.phase === 'live' && isVideo && !call.hasCamera && (
-                      <p className="rounded-2xl bg-app-card px-3 py-1.5">
-                        {t('calls:room.noCamera')}
-                      </p>
-                    )}
-                  </div>
-
-                  {call.hasCamera && (
-                    <div className="absolute bottom-3 right-3 h-28 w-24 overflow-hidden rounded-xl border border-stroke-medium bg-app-card sm:h-32 sm:w-44">
-                      {call.camera ? (
-                        <StreamVideo
-                          stream={call.localStream}
-                          muted
-                          className={`h-full w-full object-cover ${call.facing === 'user' ? '-scale-x-100' : ''}`}
-                        />
-                      ) : (
-                        <span className="flex h-full items-center justify-center text-content-secondary">
-                          <VideoOff className="h-6 w-6" aria-hidden="true" />
-                        </span>
-                      )}
-                      <span className="absolute bottom-1 left-1 rounded-md bg-app-card px-1.5 text-xs text-content-primary">
-                        {t('calls:room.you')}
-                      </span>
-                    </div>
-                  )}
-                </div>
-
-                <div
-                  role="group"
-                  aria-label={t('calls:room.controls')}
-                  className="flex flex-wrap items-start justify-center gap-2 p-4"
-                >
-                  {call.phase === 'live' && (
-                    <>
-                      <RoundButton
-                        Icon={call.mic ? Mic : MicOff}
-                        label={t(call.mic ? 'calls:room.mute' : 'calls:room.unmute')}
-                        tone={call.mic ? 'plain' : 'off'}
-                        onClick={call.toggleMic}
-                      />
-                      {call.hasCamera && (
-                        <RoundButton
-                          Icon={call.camera ? Video : VideoOff}
-                          label={t(call.camera ? 'calls:room.cameraOff' : 'calls:room.cameraOn')}
-                          tone={call.camera ? 'plain' : 'off'}
-                          onClick={call.toggleCamera}
-                        />
-                      )}
-                      {canFlip && call.camera && (
-                        <RoundButton
-                          Icon={SwitchCamera}
-                          label={t('calls:room.flip')}
-                          onClick={() => {
-                            call
-                              .flipCamera()
-                              .catch(() =>
-                                showToast({ type: 'warning', message: t('calls:room.error.busy') })
-                              );
-                          }}
-                        />
-                      )}
-                    </>
-                  )}
-                  <RoundButton
-                    Icon={PhoneOff}
-                    label={t('calls:room.leave')}
-                    tone="leave"
-                    onClick={call.leave}
-                  />
-                </div>
-                {info.role === 'vet' && call.connectedAt && (
-                  <div className="flex justify-center px-4 pb-4">
-                    <Button variant="secondary" onClick={() => setAskFinish(true)}>
-                      {t('calls:room.finish')}
-                    </Button>
-                  </div>
-                )}
-              </>
-            ) : (
-              <div className="space-y-4 p-8 text-center">
-                <span className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-app-tinted text-accent">
-                  {isVideo ? (
-                    <Video className="h-9 w-9" aria-hidden="true" />
-                  ) : (
-                    <Mic className="h-9 w-9" aria-hidden="true" />
-                  )}
-                </span>
-                <p role="status" className="text-base text-content-primary">
-                  {call.phase === 'ready' ? doorText : t(`calls:room.${call.phase}`)}
-                </p>
-                <div className="flex flex-wrap justify-center gap-2">
-                  {call.phase !== 'finished' && info.state === 'open' && (
-                    <Button size="lg" onClick={call.join}>
-                      {t(call.phase === 'ready' ? 'calls:room.join' : 'calls:room.joinAgain')}
-                    </Button>
-                  )}
-                  <Button size="lg" variant="ghost" onClick={onBack}>
-                    {t('calls:room.back')}
-                  </Button>
-                </div>
-              </div>
-            )}
-          </Card>
-
-          <ConfirmModal
-            isOpen={askFinish}
-            onClose={() => setAskFinish(false)}
-            onConfirm={handleFinish}
-            title={t('calls:room.finishTitle')}
-            message={t('calls:room.finishText')}
-            confirmLabel={t('calls:room.finish')}
-            cancelLabel={t('calls:room.keep')}
-            variant="primary"
-            loading={finishing}
-          />
         </div>
       )}
     </LoadGate>

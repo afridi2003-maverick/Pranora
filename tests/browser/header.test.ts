@@ -99,7 +99,7 @@ describe('Header', { concurrency: 3 }, () => {
   });
 
   test('a doctor sees the services without the owner menu until they open that dashboard', async () => {
-    const doctor: Person = { roles: [['vet', 'verified']] };
+    const doctor: Person = { roles: [['vet', 'verified'], ['owner', 'verified']] };
     const page = await openDashboard(browser, 'en', 'dashboard/doctor', doctor, 1280);
     await page.goto('/en/clinics');
     await page.locator('h1').first().waitFor();
@@ -145,6 +145,30 @@ describe('Header', { concurrency: 3 }, () => {
     assert.deepEqual(await visibleLinks(page), []);
     await page.locator('header button[aria-expanded]').click();
     assert.deepEqual(await visibleLinks(page), ['/bn/dashboard']);
+    assert.equal(await overflow(page), false);
+  });
+
+  test('Emergency Help at the foot of the home page leads a visitor to the first aid', async () => {
+    const page = await openPage(browser, '/en', {}, 360);
+    await page.locator('footer').getByRole('link', { name: 'Emergency Help' }).click();
+    await page.waitForURL('**/en#emergency-info');
+    await page.waitForFunction(() => {
+      const top = document.querySelector('#emergency-info')!.getBoundingClientRect().top;
+      return top >= 0 && top < window.innerHeight / 2;
+    });
+  });
+
+  test('the footer gives a visitor only links that open without an account', async () => {
+    const page = await openPage(browser, '/en', {}, 360);
+    const links = page.locator('footer ul a');
+    assert.deepEqual(await links.evaluateAll((all) => all.map((link) => link.getAttribute('href'))), [
+      '/en',
+      '/en/get-app',
+      '/en#all-services',
+      '/en/shop',
+      '/en#emergency-info',
+      '/en#faq',
+    ]);
     assert.equal(await overflow(page), false);
   });
 

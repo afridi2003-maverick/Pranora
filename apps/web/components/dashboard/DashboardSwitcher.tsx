@@ -6,29 +6,24 @@ import { useLocale } from '@pranora/i18n';
 import { ChevronDown } from '@pranora/ui';
 import { useDashboardAccess } from '../../hooks/useDashboardAccess';
 import { useSession } from '../../hooks/useSession';
-import { dashboardHref, saveDashboardChoice, type DashboardKey } from '../../lib/dashboardRoles';
+import {
+  dashboardHref,
+  saveDashboardChoice,
+  switchableDashboards,
+  type DashboardKey,
+} from '../../lib/dashboardRoles';
 import { IconTile } from './IconTile';
 import { ROLE_ICONS } from './roleIcons';
 
-/** Names the open dashboard. Someone with several roles can change it here. */
-export function DashboardSwitcher({
-  current,
-  showSingle = false,
-}: {
-  current: DashboardKey;
-  /** Shows the name even when there is nothing to switch to. */
-  showSingle?: boolean;
-}) {
+/** Names the open dashboard, the same way on all of them. Only someone with several can change it here. */
+export function DashboardSwitcher({ current }: { current: DashboardKey }) {
   const { t, locale } = useLocale();
   const { user } = useSession();
   const { status, access } = useDashboardAccess();
   const router = useRouter();
   const id = useId();
 
-  // The super admin menu already contains the admin pages
-  const allowed = access.allowed.filter(
-    (key) => key !== 'admin' || !access.allowed.includes('superadmin')
-  );
+  const allowed = switchableDashboards(access);
   const options = allowed.includes(current) ? allowed : [current, ...allowed];
   const canSwitch = status === 'ready' && user !== null && options.length > 1;
 
@@ -49,7 +44,6 @@ export function DashboardSwitcher({
 
   // On a phone the menu button is enough when there is nothing to switch
   if (!canSwitch) {
-    if (!showSingle) return null;
     return (
       <div className={`hidden lg:flex ${box}`}>
         <IconTile Icon={ROLE_ICONS[current]} />

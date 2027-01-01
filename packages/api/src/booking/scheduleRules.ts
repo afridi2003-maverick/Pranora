@@ -27,3 +27,25 @@ export function dayProblem(rule: DayRule): ScheduleProblem | null {
   if (length < rule.slotMinutes) return 'tooShort';
   return wholeBetween(rule.capacity, 1, 10) ? null : 'badCapacity';
 }
+
+/** The start of every visit that fits in one open day, as ISO times. `date` is a day in Dhaka. */
+export function visitTimes(
+  rule: Pick<DayRule, 'startTime' | 'endTime' | 'slotMinutes'>,
+  date: string
+): string[] {
+  const start = minutes(rule.startTime);
+  const count = Math.floor((minutes(rule.endTime) - start) / rule.slotMinutes);
+  const midnight = Date.parse(`${date}T00:00:00+06:00`);
+  return Array.from({ length: Math.max(0, count) }, (_, i) =>
+    new Date(midnight + (start + i * rule.slotMinutes) * 60_000).toISOString()
+  );
+}
+
+/** Whether two sets of hours on the same weekday run into each other. */
+export function hoursOverlap(
+  a: Pick<DayRule, 'startTime' | 'endTime'>,
+  b: Pick<DayRule, 'startTime' | 'endTime'>
+): boolean {
+  if (!a.startTime || !a.endTime || !b.startTime || !b.endTime) return false;
+  return minutes(a.startTime) < minutes(b.endTime) && minutes(b.startTime) < minutes(a.endTime);
+}

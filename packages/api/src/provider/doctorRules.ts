@@ -1,4 +1,4 @@
-import type { DoctorVisit } from './doctor';
+import type { DoctorOnlineConsult, DoctorPayment, DoctorVisit } from './doctor';
 
 export const DOCTOR_PROVIDER_TYPES = ['vet_clinic', 'pet_hospital', 'govt_vet_hospital', 'freelance_vet'];
 
@@ -43,23 +43,76 @@ export function toPage<T>(rows: T[], pageSize: number): Page<T> {
   return { items: rows.slice(0, pageSize), hasMore: rows.length > pageSize };
 }
 
+/** A finished consultation as a payment. Without an online payment the owner pays the vet directly. */
+export function consultPayment(
+  consult: Pick<DoctorOnlineConsult, 'id' | 'petName' | 'ownerName' | 'scheduledAt' | 'feeBdt' | 'paymentStatus'>
+): DoctorPayment {
+  return {
+    id: consult.id,
+    kind: 'online',
+    petName: consult.petName,
+    ownerName: consult.ownerName ?? null,
+    at: consult.scheduledAt,
+    amount: consult.feeBdt,
+    isPaid: consult.paymentStatus === 'paid',
+  };
+}
+
+/** Two sources write the same moment differently, so compare the moments and not the text. */
+export function newestFirst(payments: DoctorPayment[]): DoctorPayment[] {
+  const time = (p: DoctorPayment) => (p.at ? Date.parse(p.at) : 0);
+  return [...payments].sort((a, b) => time(b) - time(a));
+}
+
+/** The money already received. Added up in paisa, so it stays exact. */
+export function receivedTotal(payments: Pick<DoctorPayment, 'amount' | 'isPaid'>[]): number {
+  return (
+    payments.reduce((sum, p) => sum + (p.isPaid ? Math.round(p.amount * 100) : 0), 0) / 100
+  );
+}
+
 const JOIN_BEFORE_MS = 10 * 60_000;
 const JOIN_AFTER_MS = 60 * 60_000;
 
+interface ConsultFee {
+  status: string;
+  paymentStatus: string;
+  feeBdt: number;
+}
+
+/** The owner asked for a time but has not paid the fee, so the vet does not see the request yet. */
+export function needsConsultAdvance(consult: ConsultFee): boolean {
+  return (
+    consult.status === 'pending_payment' && consult.paymentStatus === 'pending' && consult.feeBdt > 0
+  );
+}
+
 /**
- * Whether the vet can accept a request, as accept_consultation decides it. Until half an hour after
- * its time, but not while the owner is paying online: 'paying' means it opens at onlinePaymentUntil,
- * unless the money arrives first.
+ * What the vet can answer to a paid request, as accept_consultation decides it. Half an hour after
+ * its time it is 'late': it can only be declined, which sends the fee back.
  */
 export function consultAcceptState(
-  consult: { status: string; scheduledAt: string; onlinePaymentUntil?: string | null },
+  consult: ConsultFee & { scheduledAt: string },
   now: number = Date.now()
-): 'open' | 'paying' | 'closed' {
-  const lastMoment = new Date(consult.scheduledAt).getTime() + 30 * 60_000;
-  if (consult.status !== 'pending_payment' || now > lastMoment) return 'closed';
-  const heldUntil = consult.onlinePaymentUntil ? new Date(consult.onlinePaymentUntil).getTime() : 0;
-  if (heldUntil <= now) return 'open';
-  return heldUntil <= lastMoment ? 'paying' : 'closed';
+): 'open' | 'late' | 'closed' {
+  if (consult.status !== 'pending_payment' || needsConsultAdvance(consult)) return 'closed';
+  return now > new Date(consult.scheduledAt).getTime() + 30 * 60_000 ? 'late' : 'open';
+}
+
+/** The vet waits 15 minutes before closing a call nobody came to, as mark_consult_owner_absent decides it. */
+export function canMarkConsultAbsent(
+  consult: { status: string; scheduledAt: string },
+  now: number = Date.now()
+): boolean {
+  return (
+    consult.status === 'confirmed' && now >= new Date(consult.scheduledAt).getTime() + 15 * 60_000
+  );
+}
+
+/** The text in dash-work:doctor.consultStatus. A missed call is stored as cancelled. */
+export function consultStatusKey(consult: ConsultFee & { ownerAbsentAt?: string | null }): string {
+  if (consult.ownerAbsentAt) return 'absent';
+  return needsConsultAdvance(consult) ? 'unpaid' : consult.status;
 }
 
 /** A call opens 10 minutes before the visit and closes an hour after it was due to start. */

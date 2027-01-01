@@ -7,7 +7,9 @@ import { Button, Card, Chip, ConfirmModal } from '@pranora/ui';
 import {
   cancelOnlineConsultation,
   canCancelConsult,
+  consultStatusKey,
   canJoinVisitCall,
+  needsConsultAdvance,
   type OnlineConsultation,
 } from '@pranora/api';
 import { useToast } from '../../components/ToastProvider';
@@ -102,17 +104,20 @@ export function ConsultCard({ consult, payment, now, onCancelled }: ConsultCardP
         <Chip
           variant="status"
           statusType={CHIP[consult.status]}
-          label={t(`dash-work:doctor.consultStatus.${consult.status}`)}
+          label={t(`dash-work:doctor.consultStatus.${consultStatusKey(consult)}`)}
           className="shrink-0"
         />
       </div>
 
-      {consult.status === 'pending_payment' && isUpcoming && (
+      {consult.status === 'pending_payment' && !needsConsultAdvance(consult) && (
+        <p className="text-sm text-content-primary">
+          {t(`booking:consult.${isUpcoming ? 'awaitingVet' : 'noAnswer'}`, { amount: fee })}
+        </p>
+      )}
+      {needsConsultAdvance(consult) && isUpcoming && (
         <>
-          <p className="text-sm text-content-secondary">
-            {payment.available
-              ? t('booking:consult.awaitingPayment')
-              : t('booking:consult.awaitingVet', { amount: fee })}
+          <p className="text-sm text-content-primary">
+            {t(`booking:consult.${payment.isOff ? 'payOff' : 'awaitingPayment'}`, { amount: fee })}
           </p>
           {payment.available && (
             <Button disabled={opening} onClick={pay}>

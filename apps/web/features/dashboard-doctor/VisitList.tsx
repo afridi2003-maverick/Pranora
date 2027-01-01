@@ -30,6 +30,8 @@ import { formatDay, formatTime } from '../../lib/booking';
 import { changeDemoBooking, demoVisits } from '../../lib/demoWork';
 import { PagerButtons } from '../provider/PagerButtons';
 import { ReasonForm } from '../provider/ReasonForm';
+import type { PatientVisit } from './PatientModal';
+import { OFFLINE_TYPES } from './visitTypes';
 
 const STATUS_CHIP: Record<
   BookingStatus,
@@ -48,11 +50,13 @@ const STATUS_CHIP: Record<
 interface VisitListProps {
   workplace: DoctorWorkplace;
   query: DoctorVisitQuery;
-  emptyText: string;
+  emptyText?: string;
+  /** Names the list. Without an emptyText, an empty list is left out together with its heading. */
+  heading?: string;
   /** Goes up when a visit changes in another list, so this one loads again. */
   version: number;
   onChanged: () => void;
-  onOpenPatient: (petId: string) => void;
+  onOpenPatient: (petId: string, visit?: PatientVisit) => void;
   onJoinCall: (visit: DoctorVisit) => void;
   /** Shows which serial is being seen and how many are waiting. */
   showQueue?: boolean;
@@ -62,6 +66,7 @@ export function VisitList({
   workplace,
   query,
   emptyText,
+  heading,
   version,
   onChanged,
   onOpenPatient,
@@ -69,7 +74,7 @@ export function VisitList({
   showQueue = false,
 }: VisitListProps) {
   const { t, locale, isBangla } = useLocale();
-  const { supabase, isLive } = useSession();
+  const { supabase, isLive, authFetch } = useSession();
   const { showToast } = useToast();
   const [page, setPage] = useState(0);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -129,6 +134,32 @@ export function VisitList({
     }
   }
 
+  /** The server also emails the owner which clinic to come to. */
+  async function accept(visit: DoctorVisit) {
+    setBusyId(visit.id);
+    try {
+      let email = 'demo';
+      if (isLive) {
+        const res = await authFetch('/api/bookings/accept', {
+          method: 'POST',
+          body: JSON.stringify({ bookingId: visit.id }),
+        });
+        if (!res.ok) throw new Error(`Booking was not accepted: ${res.status}`);
+        ({ email } = (await res.json()) as { email: string });
+      } else changeDemoBooking(visit.id, { status: 'confirmed' });
+      showToast({
+        type: ['sent', 'already', 'demo'].includes(email) ? 'success' : 'warning',
+        message: `${t('dash-work:doctor.done.confirmed')} ${t(`dash-work:doctor.acceptEmail.${email}`)}`,
+      });
+      onChanged();
+    } catch {
+      showToast({ type: 'warning', message: t('booking:errors.updateFailed') });
+      loadState.reload();
+    } finally {
+      setBusyId(null);
+    }
+  }
+
   const serials = items.filter((v) => v.type === 'serial');
   const serving = serials.find((v) => v.status === 'in_progress');
   const waiting = serials.filter((v) => v.status === 'pending' || v.status === 'confirmed').length;
@@ -149,8 +180,11 @@ export function VisitList({
           </p>
         )}
 
+        {heading && items.length > 0 && (
+          <h2 className="text-lg font-bold text-content-primary">{heading}</h2>
+        )}
         {items.length === 0 ? (
-          <EmptyState title={emptyText} />
+          emptyText && <EmptyState title={emptyText} />
         ) : (
           <ul className="space-y-3">
             {items.map((visit) => {
@@ -161,8 +195,12 @@ export function VisitList({
                 visit.serviceNameBn;
               const { petId } = visit;
               const busy = busyId !== null;
+              // No prescriptions for visits in person
               const canPrescribe =
-                workplace.vetId && petId && ['in_progress', 'completed'].includes(visit.status);
+                visit.type === 'online' &&
+                workplace.vetId &&
+                petId &&
+                ['in_progress', 'completed'].includes(visit.status);
               const callOpen =
                 visit.type === 'online' && ['confirmed', 'in_progress'].includes(visit.status);
 
@@ -200,10 +238,12 @@ export function VisitList({
                             <Button
                               disabled={busy}
                               onClick={() =>
-                                change(visit, 'confirmed', (c) => confirmBooking(c, visit.id))
+                                OFFLINE_TYPES.includes(visit.type)
+                                  ? accept(visit)
+                                  : change(visit, 'confirmed', (c) => confirmBooking(c, visit.id))
                               }
                             >
-                              {t('dash-work:doctor.actions.confirm')}
+                              {t('dash-work:doctor.accept.action')}
                             </Button>
                             <Button
                               variant="secondary"
@@ -253,7 +293,21 @@ export function VisitList({
                           </Button>
                         )}
                         {petId && (
-                          <Button variant="ghost" onClick={() => onOpenPatient(petId)}>
+                          <Button
+                            variant="ghost"
+                            onClick={() =>
+                              onOpenPatient(petId, {
+                                kind: visit.type === 'online' ? 'online' : 'offline',
+                                at: visit.startsAt,
+                                ownerName: visit.ownerName,
+                                ownerPhone: visit.ownerPhone,
+                                problem: visit.problemNote,
+                                prescribeHref: canPrescribe
+                                  ? `/${locale}/provider/prescription?booking=${visit.id}`
+                                  : undefined,
+                              })
+                            }
+                          >
                             {t('dash-work:doctor.actions.patient')}
                           </Button>
                         )}
@@ -280,6 +334,14 @@ export function VisitList({
                         .filter(Boolean)
                         .join(' · ')}
                     </p>
+                    {visit.type !== 'online' && visit.clinicNameEn && (
+                      <p className="break-words text-sm text-content-secondary">
+                        {t(
+                          `dash-work:doctor.${visit.type === 'home_visit' ? 'homeVisitFrom' : 'atClinic'}`,
+                          { clinic: (isBangla ? visit.clinicNameBn : null) ?? visit.clinicNameEn }
+                        )}
+                      </p>
+                    )}
                     {visit.problemNote && (
                       <p className="break-words text-base text-content-primary">
                         {visit.problemNote}

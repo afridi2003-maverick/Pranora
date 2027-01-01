@@ -37,6 +37,8 @@ export interface OnlineConsultation {
   transactionId: string;
   scheduledAt: string;
   status: OnlineConsultStatus;
+  /** Set when the vet closed it because the owner never joined. */
+  ownerAbsentAt?: string | null;
   createdAt: string;
 }
 
@@ -207,6 +209,7 @@ export async function getMyOnlineConsultations(
       transactionId: row.transaction_id ?? '',
       scheduledAt: row.scheduled_at,
       status: row.status,
+      ownerAbsentAt: row.owner_absent_at,
       createdAt: row.created_at,
     }));
   }

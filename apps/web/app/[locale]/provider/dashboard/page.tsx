@@ -1,9 +1,14 @@
 'use client';
 
 import React from 'react';
+import { MovedForDoctors } from '@/features/dashboard-doctor';
 import { ProviderDashboard } from '@/features/provider';
 
-/** AppShell brings the main area, and the menu for doctors. */
+/** For providers who are no doctor or shop. AppShell brings the main area. */
 export default function ProviderDashboardPage() {
-  return <ProviderDashboard />;
+  return (
+    <MovedForDoctors to="dashboard/doctor">
+      <ProviderDashboard />
+    </MovedForDoctors>
+  );
 }

@@ -14,8 +14,23 @@ import {
   rolesForWorkPage,
   signinPath,
   signupRolePath,
+  type DashboardKey,
 } from '../../packages/api/src/auth/dashboards.ts';
-import { canJoinVisitCall, consultAcceptState, isDoctorProviderType, pickBusiness, toPage } from '../../packages/api/src/provider/doctorRules.ts';
+import { hoursOverlap, visitTimes } from '../../packages/api/src/booking/scheduleRules.ts';
+import {
+  canJoinVisitCall,
+  canMarkConsultAbsent,
+  consultAcceptState,
+  needsConsultAdvance,
+  consultPayment,
+  consultStatusKey,
+  isDoctorProviderType,
+  newestFirst,
+  pickBusiness,
+  receivedTotal,
+  toPage,
+} from '../../packages/api/src/provider/doctorRules.ts';
+import { accountMenu } from '../../apps/mobile/features/layout/account-menu.ts';
 import { requestRole } from '../../packages/api/src/auth/index.ts';
 import { withOfferPreviews } from '../../packages/api/src/rescue/offers.ts';
 import { isOpenCase, sortByUrgency } from '../../packages/api/src/rescue/rescuerRules.ts';
@@ -26,6 +41,7 @@ import {
   productSearchFilter,
 } from '../../packages/api/src/shop/vendorRules.ts';
 import { nextJobSteps } from '../../packages/api/src/services/jobs.ts';
+import { signUpSchema } from '../../packages/validation/src/auth.ts';
 import { ProductInputSchema } from '../../packages/validation/src/shop.ts';
 
 test('Roles chosen at sign up: several are kept, and unknown ones cannot be asked for', () => {
@@ -44,6 +60,7 @@ test('After sign in: the page the person came from, or their own dashboard', () 
   assert.strictEqual(signinPath('/bn/pets', home), '/bn/pets');
   assert.strictEqual(signinPath('/bn/dashboard/doctor', home), home);
   assert.strictEqual(signinPath('/bn/shelter/dashboard?x=1', '/'), '/');
+  assert.strictEqual(signinPath('/bn/notifications', home), home);
 });
 
 test('Someone with a clinic and a shop: each page uses its own business', () => {
@@ -83,34 +100,40 @@ test('Doctor: a call opens 10 minutes before the visit and closes an hour after'
   assert.strictEqual(canJoinVisitCall({ ...visit, startsAt: null }, start), false);
 });
 
-test('Doctor: a waiting consultation can be accepted until half an hour after its time', () => {
+test('Doctor: a paid request can be accepted until half an hour after its time', () => {
   const start = Date.parse('2026-12-24T10:00:00Z');
-  const consult = { status: 'pending_payment', scheduledAt: new Date(start).toISOString() };
+  const consult = {
+    status: 'pending_payment',
+    paymentStatus: 'paid',
+    feeBdt: 500,
+    scheduledAt: new Date(start).toISOString(),
+  };
   const minutes = (n: number) => start + n * 60_000;
 
   assert.strictEqual(consultAcceptState(consult, minutes(-600)), 'open');
   assert.strictEqual(consultAcceptState(consult, minutes(30)), 'open');
-  assert.strictEqual(consultAcceptState(consult, minutes(31)), 'closed');
+  assert.strictEqual(consultAcceptState(consult, minutes(31)), 'late');
   assert.strictEqual(consultAcceptState({ ...consult, status: 'confirmed' }, start), 'closed');
   assert.strictEqual(consultAcceptState({ ...consult, status: 'cancelled' }, start), 'closed');
 });
 
-test('Doctor: an online payment holds a consultation only until its time is over', () => {
-  const start = Date.parse('2026-12-24T10:00:00Z');
-  const minutes = (n: number) => start + n * 60_000;
-  const paying = (until: number) => ({
+test('Doctor: a request waits for the advance, unless the vet takes no fee', () => {
+  const consult = {
     status: 'pending_payment',
-    scheduledAt: new Date(start).toISOString(),
-    onlinePaymentUntil: new Date(minutes(until)).toISOString(),
-  });
+    paymentStatus: 'pending',
+    feeBdt: 500,
+    scheduledAt: '2026-12-24T10:00:00Z',
+  };
+  const before = Date.parse('2026-12-24T09:00:00Z');
 
-  assert.strictEqual(consultAcceptState(paying(-60), minutes(-61)), 'paying');
-  assert.strictEqual(consultAcceptState(paying(-60), minutes(-60)), 'open', 'an abandoned payment lets go');
-  assert.strictEqual(consultAcceptState({ ...paying(-60), onlinePaymentUntil: null }, minutes(-61)), 'open');
-  assert.strictEqual(consultAcceptState(paying(30), minutes(29)), 'paying');
-  // Started after the call time: the vet can never accept, so nothing is promised
-  assert.strictEqual(consultAcceptState(paying(31), minutes(10)), 'closed');
-  assert.strictEqual(consultAcceptState({ ...paying(-60), status: 'confirmed' }, minutes(-61)), 'closed');
+  assert.strictEqual(needsConsultAdvance(consult), true);
+  assert.strictEqual(consultAcceptState(consult, before), 'closed');
+  assert.strictEqual(consultStatusKey(consult), 'unpaid');
+  const free = { ...consult, feeBdt: 0 };
+  assert.strictEqual(consultAcceptState(free, before), 'open');
+  assert.strictEqual(consultStatusKey({ ...consult, paymentStatus: 'paid' }), 'pending_payment');
+  // Accepted before fees were paid in advance
+  assert.strictEqual(needsConsultAdvance({ ...consult, status: 'confirmed' }), false);
 });
 
 test('Doctor: only businesses run by doctors use the doctor dashboard', () => {
@@ -305,4 +328,65 @@ test('Sitter and trainer: a job starts on its day, not before, and an ended one 
   assert.deepStrictEqual(steps('in_progress'), ['completed']);
   assert.deepStrictEqual(steps('completed'), []);
   assert.deepStrictEqual(steps('cancelled'), []);
+});
+
+test('Doctor: online times follow the hours the doctor set, in Dhaka time', () => {
+  const hours = { startTime: '19:00', endTime: '20:10', slotMinutes: 20 };
+  // The last ten minutes are too short for a visit
+  assert.deepStrictEqual(visitTimes(hours, '2027-01-03'), [
+    '2027-01-03T13:00:00.000Z',
+    '2027-01-03T13:20:00.000Z',
+    '2027-01-03T13:40:00.000Z',
+  ]);
+  assert.deepStrictEqual(visitTimes({ ...hours, endTime: '19:10' }, '2027-01-03'), []);
+});
+
+test('Doctor: hours that touch do not clash, hours that cross do', () => {
+  const clinic = { startTime: '09:00', endTime: '18:00' };
+  assert.strictEqual(hoursOverlap(clinic, { startTime: '18:00', endTime: '20:00' }), false);
+  assert.strictEqual(hoursOverlap(clinic, { startTime: '17:30', endTime: '20:00' }), true);
+  assert.strictEqual(hoursOverlap(clinic, { startTime: '', endTime: '20:00' }), false);
+});
+
+test('Doctor: only money already received is counted, and the newest payment comes first', () => {
+  const consult = { id: 'c', petName: 'Moti', ownerName: 'Nadia', scheduledAt: '2027-01-02T13:00:00+00:00', feeBdt: 500 };
+  const owed = consultPayment({ ...consult, paymentStatus: 'pending' });
+  const paid = { ...consultPayment({ ...consult, paymentStatus: 'paid' }), at: '2027-01-02T20:00:00+06:00' };
+  assert.strictEqual(owed.isPaid, false);
+  assert.strictEqual(receivedTotal([owed, paid, { amount: 0.1, isPaid: true }, { amount: 0.2, isPaid: true }]), 500.3);
+  assert.deepStrictEqual(newestFirst([owed, paid]), [paid, owed]);
+});
+
+test('Doctor: a call nobody came to can be closed from 15 minutes after its time', () => {
+  const start = Date.parse('2027-01-02T13:00:00Z');
+  const consult = { status: 'confirmed', scheduledAt: new Date(start).toISOString() };
+  assert.strictEqual(canMarkConsultAbsent(consult, start + 14 * 60_000), false);
+  assert.strictEqual(canMarkConsultAbsent(consult, start + 15 * 60_000), true);
+  assert.strictEqual(canMarkConsultAbsent({ ...consult, status: 'in_call' }, start + 3_600_000), false);
+  assert.strictEqual(consultStatusKey({ status: 'cancelled', ownerAbsentAt: consult.scheduledAt }), 'absent');
+  assert.strictEqual(consultStatusKey({ status: 'cancelled' }), 'cancelled');
+});
+
+test('Sign up: the chosen account type is sent, and only known ones', () => {
+  const details = {
+    fullName: 'Test Person',
+    phone: '01712345678',
+    email: 'person@example.test',
+    password: 'test-only-1',
+    confirmPassword: 'test-only-1',
+  };
+  const read = (accountType?: string) => signUpSchema.safeParse({ ...details, accountType });
+  assert.strictEqual(read('doctor').data?.accountType, 'doctor');
+  assert.strictEqual(read().success, true);
+  assert.strictEqual(read('superadmin').success, false);
+});
+
+test('App menu: only pet owners have the pages of a pet owner', () => {
+  const routes = (allowed: DashboardKey[]) =>
+    accountMenu({ allowed, isVet: false, isWorker: false }).flatMap((group) => group.items.map((item) => item.route));
+  assert.ok(routes(['consumer']).includes('/pets'));
+  for (const allowed of [[], ['doctor'], ['admin']] as DashboardKey[][]) {
+    assert.ok(!routes(allowed).includes('/pets'), allowed.join());
+    assert.ok(routes(allowed).includes('/onboarding/roles'), allowed.join());
+  }
 });

@@ -446,6 +446,7 @@ create table medical_records (
   id uuid primary key default gen_random_uuid(),
   pet_id uuid not null references pets(id) on delete cascade,
   booking_id uuid references bookings(id),
+  consultation_id uuid references online_consultations(id) on delete set null, -- written during this online call
   rescue_case_id uuid,               -- FK to rescue_cases(id), added in §4.10; treatment during a rescue
   vet_id uuid not null references vets(id),
   visit_date date not null default current_date,
@@ -1037,7 +1038,11 @@ Pass a different `p_types` array to reuse it for groomers, pet shops, boarding a
 | `save_my_vet_profile(...)` | A verified vet edits their own degrees, fee, photo and online visits. The BVC number and an existing name stay with admins |
 | `get_my_service_jobs()` | A sitter's or trainer's own bookings. The owner's phone is included only while a job is accepted or running |
 | `update_service_job(kind, booking_id, status)` | The verified sitter or trainer of a booking: accept, decline, start (from its day on), finish. The owner is notified |
-| `cancel_online_consultation(consultation_id)` | Owner: unpaid any time, paid until the call time. A paid one also becomes a refund request |
+| `cancel_online_consultation(consultation_id)` | Owner: before the vet accepts any time, afterwards until the call time. A paid one also becomes a refund request |
+| `save_online_hours(hours)` | A verified vet replaces their own weekly online hours. A day that is not listed is closed |
+| `online_consult_slots(vet_id, from, days)` | A vet's online times and whether each is free. Empty on a day off. `create_online_consultation` accepts only a free one (`consult_time_unavailable`) |
+| `decline_consultation(consultation_id)` | The vet turns down a paid request, which frees its time. The fee becomes a refund request |
+| `mark_consult_owner_absent(consultation_id)` | The vet closes a confirmed call from 15 minutes after its time, if the owner never joined. It becomes `cancelled` with `owner_absent_at`. A paid fee becomes a refund request for an admin |
 | `protect_admin_roles()`, `protect_admin_accounts()` | Triggers on `user_roles` and `profiles` that refuse admin changes from anyone but a super admin, including the service key. See [superadmin-setup.md](superadmin-setup.md) |
 | `audit_admin_change()` | Trigger that logs the columns an admin changes on settings, payouts, refunds, content reports and account status |
 | `review_animal_report(report_id, accept, shelter_id)` | Reviewer (admin / verified shelter) accepts → creates `rescue_cases`, or rejects / marks duplicate |
@@ -1238,10 +1243,11 @@ Toggles saved/favorite status of an adoption listing for the authenticated user.
 | `rescuer_profiles` | Own row; admins (others only via `nearby_rescuers`) | Own row |
 | `pets`, `pet_weights`, `vaccinations`, `reminders` | Owner/custodian; vet with a booking for that pet; staff of the holding shelter | Owner; vet can add vaccinations for booked pets |
 | `pet_ownership_history` | Current owner; admins | Security-definer functions only |
-| `medical_records`, `prescriptions` | Owner of pet (incl. new owner after adoption); vet who created; verified vet treating the pet (`can_treat_pet`); admins | **Vets only** (with a booking for that pet or a rescue case on it) — owners cannot write. Once medicines are issued, the vet can no longer change or delete them or the record |
+| `medical_records`, `prescriptions` | Owner of pet (incl. new owner after adoption); vet who created; verified vet treating the pet (`can_treat_pet`); admins | **Vets only** (with a booking for that pet or a rescue case on it) — owners cannot write. Once medicines are issued, the vet can no longer change or delete them or the record. For an online consultation, medicines can be added only while its call is on (`in_call`) |
 | `products` | Everyone, when on sale in a verified shop; the shop's owner sees all of their own; admins | Shop owner; only a verified shop can put a product on sale. An ordered product can be hidden, not deleted |
 | `orders`, `order_items` | Customer; owner of that shop; admins | Placed with `create_shop_order`, or `create_guest_order_with_email` without an account (verified shops only), cancelled with `cancel_shop_order`. The shop moves the status one step at a time and may mark cash as paid, nothing else |
-| `online_consultations` | Pet owner; the vet it is booked with (own rows only) | Via RPCs. A paid online payment confirms one, or its vet with `accept_consultation`; the fee is then paid directly to the vet. `online_payment_until` (set by trigger, 30 minutes after a payment starts) keeps the vet from accepting while the owner pays. Money that arrives after the vet accepted becomes a refund request and the owner is told. The owner cancels with `cancel_online_consultation` |
+| `online_consultations` | Pet owner; the vet it is booked with (own rows only) | Via RPCs. The owner pays the fee in advance; only then is the vet told, and only then can `accept_consultation` confirm it (`consult_not_paid`). An unpaid request keeps its time for 30 minutes, or until `online_payment_until` (set by trigger, 30 minutes after a payment starts); then `create_online_consultation` may give the time to someone else. Money that arrives for a closed request becomes a refund request. `get_provider_earnings_summary` shows the fee of an accepted one as `heldEarnings`, and it can be withdrawn once the visit is completed. The owner cancels with `cancel_online_consultation` |
+| `online_consult_hours` | Everyone | The vet, through `save_online_hours` |
 | `pet_documents` | Owner of pet; vet with a booking for that pet | Owner |
 | `providers`, `provider_locations`, `location_hours`, `provider_services`, `vets` | Public if `verified`; owner always | Owner of provider; admins |
 | `provider_documents` | Owner; admins | Owner insert; admins update status |
@@ -1262,7 +1268,7 @@ Toggles saved/favorite status of an adoption listing for the authenticated user.
 | `audit_logs` | Admins | Triggers and server only; update/delete revoked for every API role |
 | `app_settings` | Signed-in users | Super admins |
 | `app_config` | Signed-in users | Super admins |
-| `app_release_config` | Public | Super admins, through `update_app_release_config` |
+| `app_release_config` | Public. Google Play, App Store and APK each have a link and a switch (`*_on`) | Super admins, through `update_app_release_config` |
 | `notifications` | Own | Service role only |
 | `divisions`, `districts`, `upazilas`, `services`, `service_categories`, `breeds`, `vaccine_templates` | Public | Admins |
 

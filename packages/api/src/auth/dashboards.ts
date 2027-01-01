@@ -14,7 +14,7 @@ export interface RoleRow {
 }
 
 export interface DashboardAccess {
-  /** Most important first; the first one opens by default. Always contains 'consumer'. */
+  /** Most important first; the first one opens by default. Empty while a new account waits for its role. */
   allowed: DashboardKey[];
   pending: DashboardKey[];
   rejected: DashboardKey[];
@@ -41,6 +41,8 @@ function dashboardForProviderType(type: string): DashboardKey {
 
 function dashboardsForRole(role: string, providerTypes: string[]): DashboardKey[] {
   switch (role) {
+    case 'owner':
+      return ['consumer'];
     case 'vet':
       return ['doctor'];
     case 'rescuer':
@@ -69,7 +71,7 @@ export function getDashboardAccess(roles: RoleRow[], providerTypes: string[]): D
   const verified = withStatus(['verified']);
   const notYet = (key: DashboardKey) => !verified.includes(key);
   return {
-    allowed: [...verified, 'consumer'],
+    allowed: verified,
     pending: withStatus(['draft', 'pending']).filter(notYet),
     rejected: withStatus(['rejected', 'suspended']).filter(notYet),
   };
@@ -124,7 +126,7 @@ export function rolesForWorkPage(path: string): DashboardKey[] | null {
   return WORK_PAGES[path] ?? null;
 }
 
-/** Work roles a person can choose at sign up, one at a time. Every account is also a pet owner. */
+/** Work roles a person can choose at sign up, one at a time. */
 export const SIGNUP_ROLES = ['doctor', 'rescuer', 'vendor', 'provider', 'shelter'] as const;
 export type SignupRole = (typeof SIGNUP_ROLES)[number];
 
@@ -134,10 +136,11 @@ export type AccountType = (typeof ACCOUNT_TYPES)[number];
 
 /**
  * Where to go after signing in: the page the visitor came from, or their own dashboard.
- * A dashboard address is not followed, because it may belong to another account's role.
+ * A dashboard address is not followed, because it may belong to another account's role. Neither is
+ * the notifications page: the dashboard says how many are waiting.
  */
 export function signinPath(next: string | null, dashboard: string): string {
-  return next && !/\/dashboard(\/|\?|$)/.test(next) ? next : dashboard;
+  return next && !/\/(dashboard|notifications)(\/|\?|$)/.test(next) ? next : dashboard;
 }
 
 /**

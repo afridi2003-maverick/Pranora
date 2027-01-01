@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import './globals.css';
 import { SessionProvider } from '../hooks/useSession';
+import { UnreadNotificationsProvider } from '../hooks/useUnreadNotifications';
 import { ToastProvider } from '../components/ToastProvider';
 import { APP_INTRO_SCRIPT } from '../lib/appIntroScript';
 
@@ -62,7 +63,9 @@ export default function RootLayout({
       </head>
       <body>
         <SessionProvider>
-          <ToastProvider>{children}</ToastProvider>
+          <UnreadNotificationsProvider>
+            <ToastProvider>{children}</ToastProvider>
+          </UnreadNotificationsProvider>
         </SessionProvider>
       </body>
     </html>

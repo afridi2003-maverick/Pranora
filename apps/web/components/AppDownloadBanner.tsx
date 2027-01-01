@@ -4,7 +4,7 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useLocale } from '@pranora/i18n';
 import {
-  builtInApkUrl,
+  appDownloads,
   getAppReleaseConfig,
   writtenNote,
   type AppReleaseConfig,
@@ -24,7 +24,7 @@ interface AppDownloadBannerProps {
 }
 
 /**
- * The links a super admin publishes, or the built-in APK until then.
+ * The downloads a super admin switched on. With all of them off, the landing page has no such card.
  * On a phone without a download, the website itself can be put on the home screen.
  */
 export function AppDownloadBanner({ isSection = false }: AppDownloadBannerProps) {
@@ -49,13 +49,12 @@ export function AppDownloadBanner({ isSection = false }: AppDownloadBannerProps)
     };
   }, [isConfigured, supabase]);
 
-  const published = config?.status === 'public' ? config : null;
+  const open = config && appDownloads(config);
   // An iPhone cannot open an APK
-  const apkUrl =
-    config && device !== 'ios' ? (published?.apk_url ?? builtInApkUrl(config)) : null;
+  const apkUrl = device === 'ios' ? null : open?.apk;
   const downloads = [
-    { url: published?.android_url, label: t('common:getApp.googlePlay') },
-    { url: published?.ios_url, label: t('common:getApp.appStore') },
+    { url: open?.android, label: t('common:getApp.googlePlay') },
+    { url: open?.ios, label: t('common:getApp.appStore') },
     { url: apkUrl, label: t('common:getApp.apk') },
   ].filter((d) => d.url);
   const hasDownloads = downloads.length > 0;
@@ -65,7 +64,9 @@ export function AppDownloadBanner({ isSection = false }: AppDownloadBannerProps)
     t(apkUrl ? 'common:getApp.apkText' : 'common:getApp.text');
   // Only on phones. Next to a real app, a button that only adds the website to the home screen misleads
   const offersWebsite =
-    device === 'ios' || (device === 'android' && !apkUrl && !published?.android_url);
+    device === 'ios' || (device === 'android' && !apkUrl && !open?.android);
+
+  if (isSection && open && !open.android && !open.ios && !open.apk) return null;
 
   return (
     <section
@@ -82,7 +83,7 @@ export function AppDownloadBanner({ isSection = false }: AppDownloadBannerProps)
               {t('common:getApp.title')}
             </Heading>
             <p className="mt-2 text-base text-content-secondary">
-              {published && hasDownloads ? `${published.version_label} · ${note}` : note}
+              {config && hasDownloads ? `${config.version_label} · ${note}` : note}
             </p>
             {isSuperAdmin && (
               <Link

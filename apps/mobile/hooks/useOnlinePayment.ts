@@ -5,8 +5,10 @@ import { webApi } from '../lib/web-api';
 import { useLiveData } from './useLiveData';
 import { useSession } from './useSession';
 
+export type PayTarget = { bookingId: string } | { consultationId: string };
+
 /**
- * Pays for a booking on the payment gateway's own page, opened in the browser. The website's
+ * Pays for a booking or an online consultation on the payment gateway's own page, opened in the browser. The website's
  * server starts it, takes the amount from the database and confirms the result.
  */
 export function useOnlinePayment(onReturn: () => void) {
@@ -31,14 +33,14 @@ export function useOnlinePayment(onReturn: () => void) {
 
   /** Throws when the payment could not be started. */
   const pay = useCallback(
-    async (bookingId: string) => {
+    async (target: PayTarget) => {
       if (!supabase) throw new Error('No server to pay through');
       const { gatewayUrl } = await webApi<{ gatewayUrl?: string }>(
         supabase,
         '/api/payments/session',
         {
           method: 'POST',
-          body: { bookingId, method: 'card', locale },
+          body: { ...target, method: 'card', locale },
         }
       );
       if (!gatewayUrl) throw new Error('Payment could not be started');
@@ -48,5 +50,10 @@ export function useOnlinePayment(onReturn: () => void) {
     [supabase, locale]
   );
 
-  return { available: available === true, pay };
+  return {
+    available: available === true,
+    /** The server has no gateway account. Not known yet counts as false. */
+    isOff: available === false,
+    pay,
+  };
 }

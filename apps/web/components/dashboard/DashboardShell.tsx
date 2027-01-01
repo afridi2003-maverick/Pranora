@@ -11,6 +11,7 @@ import type { DashboardRole } from '../../lib/dashboardRoles';
 import { DashboardSwitcher } from './DashboardSwitcher';
 import { PageIconContext } from './PageHeading';
 import { ROLE_ICONS } from './roleIcons';
+import { UnreadNotice } from './UnreadNotice';
 
 export interface DashboardNavItem {
   href: string;
@@ -108,7 +109,7 @@ export function DashboardShell({
         ref={menuRef}
         className="relative z-20 mb-5 flex gap-3 lg:sticky lg:top-20 lg:mb-0 lg:block lg:max-h-[calc(100vh-6rem)] lg:w-64 lg:shrink-0 lg:space-y-3 lg:self-start lg:overflow-y-auto"
       >
-        <DashboardSwitcher current={role} showSingle />
+        <DashboardSwitcher current={role} />
         <nav
           aria-label={hideTitle ? title : t('dash-core:navLabel')}
           className="min-w-0 flex-1 lg:flex-none"
@@ -185,6 +186,7 @@ export function DashboardShell({
           <h1 className="text-2xl font-bold text-content-primary sm:text-3xl">{title}</h1>
         )}
         {role !== 'admin' && role !== 'superadmin' && <AddPhoneCard />}
+        {current !== undefined && current === items[0] && <UnreadNotice />}
         <PageIconContext.Provider value={pageIcon}>
           {pageHasMain ? (
             // Takes back the margins of this frame, because the page has its own. A page as tall as

@@ -67,7 +67,7 @@ export async function POST(request: Request) {
   return handleAuth(
     request,
     signUpSchema,
-    async ({ fullName, phone, email, password, locale }) => {
+    async ({ fullName, phone, email, password, locale, accountType }) => {
       const wait = await takeRequestSlot('signup-ip', getClientIp(request) ?? 'unknown', 20, 3600);
       if (wait > 0) return fail(request, 'TOO_MANY_ATTEMPTS', locale, { retryAfter: wait });
       if (!(await signupsOpen())) return fail(request, 'SIGNUPS_CLOSED', locale);
@@ -79,7 +79,7 @@ export async function POST(request: Request) {
         const { phone_exists, email_exists } = (duplicates ?? {}) as { phone_exists?: boolean; email_exists?: boolean };
         if (phone_exists || email_exists) return fail(request, 'DUPLICATE_ACCOUNT', locale);
 
-        const { code, retryAfter } = await sendSignupCode({ email, password, fullName }, locale);
+        const { code, retryAfter } = await sendSignupCode({ email, password, fullName, accountType }, locale);
         // Signing up again too soon sends no new code, but the last one still works, so ask for it
         const lastCodeWorks = code === 'OTP_TOO_SOON' || code === 'TOO_MANY_ATTEMPTS';
         if (code && !lastCodeWorks) return fail(request, code, locale, { retryAfter });

@@ -10,7 +10,7 @@
   "roles": {
     "consumer": "Pet owner",
     "rescuer": "Rescuer",
-    "doctor": "Doctor and clinic",
+    "doctor": "Doctor",
     "vendor": "Pet shop",
     "admin": "Admin",
     "superadmin": "Super admin",
@@ -29,12 +29,15 @@
     "rejectedTitle": "Your request was not approved",
     "rejectedText": "Your \"{{role}}\" role is not active. Contact us if you think this is a mistake.",
     "openConsumer": "Open my dashboard",
+    "checkAgain": "Check again",
+    "myRoles": "See my roles",
     "requestRole": "Request a role"
   },
   "requests": {
+    "menuLabel": "Apply for another role",
     "title": "Work with Pranora",
     "text": "Apply to rescue animals, or register your clinic, shop or service.",
-    "chosenText": "Finish the roles you chose at sign up. Until an admin approves them, you can use Pranora as a pet owner.",
+    "chosenText": "Send the details of the work you chose at sign up. Your dashboard opens when an admin approves it. You can follow the check here.",
     "loading": "Loading your roles…",
     "state": {
       "verified": "Active",
@@ -42,12 +45,15 @@
       "rejected": "Not active"
     },
     "about": {
+      "consumer": "Keep your pets, their vaccines and appointments in one place. No approval needed.",
       "rescuer": "Go to injured animals near you and take care of rescue cases.",
       "doctor": "Manage appointments, prescriptions and online visits.",
       "vendor": "Sell pet food and supplies and manage orders.",
       "provider": "Offer grooming, boarding, training or other services.",
       "shelter": "Shelter rescued animals and find them a home."
     },
+    "becomeOwner": "Become a pet owner",
+    "ownerFailed": "That did not work. Please try again.",
     "pendingText": "Our team is checking your request. You will get a notification when it is decided.",
     "rejectedText": "This role is not active. Contact us if you think this is a mistake.",
     "open": "Open dashboard",
@@ -74,6 +80,7 @@
     "registerClinic": "Register a clinic"
   },
   "groups": {
+    "practice": "My details",
     "pets": "My animals",
     "orders": "Bookings and orders",
     "community": "Adoption and rescue",

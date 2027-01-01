@@ -44,7 +44,7 @@ export function OwnerBookingRow({ booking, now, payment }: OwnerBookingRowProps)
   const pay = async () => {
     setOpening(true);
     try {
-      await payment.pay(booking.id);
+      await payment.pay({ bookingId: booking.id });
     } catch {
       Alert.alert(t('booking:online.startFailed'));
     } finally {

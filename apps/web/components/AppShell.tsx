@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { isPublicPath } from '@pranora/api';
@@ -12,6 +12,7 @@ import {
   LayoutDashboard,
   LayoutGrid,
   LogOut,
+  Megaphone,
   Siren,
   Stethoscope,
   User,
@@ -19,12 +20,17 @@ import {
 } from '@pranora/ui';
 import { ChatButton, chatButtonSpace } from './ChatButton';
 import { LanguageHeader } from './LanguageHeader';
+import { UnreadBadge } from './UnreadBadge';
 import type { SiteMenu } from './siteMenu';
 import {
+  AdminFrame,
   ConsumerFrame,
   DashboardSwitcher,
   isConsumerPage,
   isDashboardPage,
+  MemberFrame,
+  UnreadNotice,
+  useIsAdminFrame,
   useIsOwnerFrame,
   useWorkRoleFor,
   WorkFrame,
@@ -37,7 +43,7 @@ import { useDashboardAccess } from '../hooks/useDashboardAccess';
 import { useSession } from '../hooks/useSession';
 import { featureForPath, useAppSettings } from '../hooks/useAppSettings';
 import { loginHref } from '../lib/auth-redirect';
-import { canUseAssistant, rolesForWorkPage } from '../lib/dashboardRoles';
+import { ROLES_PATH, canUseAssistant, rolesForWorkPage } from '../lib/dashboardRoles';
 
 /** Home page sections with a button in the phone bottom bar */
 const BAR_SECTIONS = ['all-services'] as const;
@@ -101,7 +107,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const path = pathname.replace(/^\/(bn|en)(?=\/|$)/, '').replace(/\/$/, '') || '/';
   const isOwnerFrame = useIsOwnerFrame(path);
   const heldWorkRole = useWorkRoleFor(path);
-  const workRole = isOwnerFrame ? null : heldWorkRole;
+  const isAdminFrame = useIsAdminFrame(path);
+  const workRole = isOwnerFrame || isAdminFrame ? null : heldWorkRole;
   const activeSection = useActiveSection(BAR_SECTIONS, path === '/');
 
   // The address decides the language, also after the browser's back and forward buttons
@@ -116,9 +123,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   // Services need an account; home, sign-in and legal pages are open to everyone
   const requiresAuth = !isPublicPath(pathname);
 
+  // After signing out, the page just left is not remembered: the next account may have another role
+  const wasSignedIn = useRef(false);
   useEffect(() => {
-    if (!isLoading && !isAuthenticated && requiresAuth) {
-      router.replace(loginHref(locale, pathname + window.location.search));
+    if (isLoading) return;
+    if (isAuthenticated) wasSignedIn.current = true;
+    else if (!requiresAuth) wasSignedIn.current = false;
+    else {
+      const next = wasSignedIn.current ? undefined : pathname + window.location.search;
+      router.replace(loginHref(locale, next));
     }
   }, [isLoading, isAuthenticated, requiresAuth, pathname, locale, router]);
 
@@ -200,7 +213,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const menu: SiteMenu =
     path === '/'
       ? 'landing'
-      : isOwnerFrame || isDashboardPage(path, workRole)
+      : isOwnerFrame || isAdminFrame || isDashboardPage(path, workRole)
         ? 'dashboard'
         : 'site';
 
@@ -210,6 +223,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     if (
       workRole ||
       isOwnerFrame ||
+      isAdminFrame ||
       isConsumerPage(path) ||
       /^\/(dashboard|admin|superadmin)(\/|$)/.test(path)
     ) {
@@ -282,7 +296,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     {
       id: 'notifications',
       label: t('dash-consumer:links.notifications'),
-      icon: <Bell className="h-6 w-6" aria-hidden="true" />,
+      icon: (
+        <span className="relative block">
+          <Bell className="h-6 w-6" aria-hidden="true" />
+          <UnreadBadge />
+        </span>
+      ),
     },
   ];
   const memberItems = [
@@ -318,11 +337,31 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <div className="empty:hidden sm:max-w-xs">
             <DashboardSwitcher current={standaloneDashboard} />
           </div>
+          {/* These two have no menu, where the others have these links */}
+          <div className="flex flex-wrap gap-x-6">
+            <Link
+              href={`/${locale}${ROLES_PATH}`}
+              className="inline-flex min-h-[48px] items-center gap-2 text-base font-semibold text-accent underline-offset-4 hover:underline"
+            >
+              <UserPlus className="h-5 w-5" aria-hidden="true" />
+              {t('dash-core:requests.menuLabel')}
+            </Link>
+            <Link
+              href={`/${locale}/rescue/report`}
+              className="inline-flex min-h-[48px] items-center gap-2 text-base font-semibold text-accent underline-offset-4 hover:underline"
+            >
+              <Megaphone className="h-5 w-5" aria-hidden="true" />
+              {t('dash-consumer:quick.rescue')}
+            </Link>
+          </div>
           <AddPhoneCard />
+          <UnreadNotice />
         </div>
       )}
       {isConsumerPage(path) ? (
-        <ConsumerFrame>{children}</ConsumerFrame>
+        <MemberFrame path={path}>{children}</MemberFrame>
+      ) : isAdminFrame ? (
+        <AdminFrame>{children}</AdminFrame>
       ) : isOwnerFrame ? (
         // WorkFrame gives the pages it can hold their main element, the others have their own
         <ConsumerFrame pageHasMain={!workRolesForPage(path).length}>{children}</ConsumerFrame>

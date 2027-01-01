@@ -11,7 +11,7 @@ import { readBusinessChoice } from '../../lib/businessChoice';
 import { demoWork } from '../../lib/demoWork';
 import { CallRoom } from '../calls';
 import { NoClinicNotice } from '../provider/NoClinicNotice';
-import { PatientModal } from './PatientModal';
+import { PatientModal, type PatientVisit } from './PatientModal';
 
 export interface DoctorPageContext {
   workplace: DoctorWorkplace;
@@ -20,21 +20,23 @@ export interface DoctorPageContext {
   /** Goes up when a visit changes, so every list on the page loads again. */
   version: number;
   onChanged: () => void;
-  onOpenPatient: (petId: string) => void;
+  onOpenPatient: (petId: string, visit?: PatientVisit) => void;
   onJoinCall: (visit: DoctorVisit) => void;
 }
 
 interface DoctorPageProps {
   title: string;
   text: string;
+  /** Set when the page around it brings the h1. */
+  hideHeading?: boolean;
   children: (context: DoctorPageContext) => React.ReactNode;
 }
 
 /** Finds the doctor's workplace, and shows a patient or a call opened from the lists inside. */
-export function DoctorPage({ title, text, children }: DoctorPageProps) {
+export function DoctorPage({ title, text, hideHeading = false, children }: DoctorPageProps) {
   const { user } = useSession();
   const [version, setVersion] = useState(0);
-  const [patientId, setPatientId] = useState<string | null>(null);
+  const [patient, setPatient] = useState<{ petId: string; visit?: PatientVisit } | null>(null);
   const [call, setCall] = useState<DoctorVisit | null>(null);
   const today = useMemo(() => new Date(`${toDhakaDate(new Date())}T00:00:00+06:00`), []);
   const handleChanged = useCallback(() => setVersion((n) => n + 1), []);
@@ -50,7 +52,7 @@ export function DoctorPage({ title, text, children }: DoctorPageProps) {
 
   return (
     <>
-      <PageHeading title={title} text={text} />
+      {!hideHeading && <PageHeading title={title} text={text} />}
       <LoadGate state={loadState}>
         {workplace ? (
           children({
@@ -58,14 +60,14 @@ export function DoctorPage({ title, text, children }: DoctorPageProps) {
             today,
             version,
             onChanged: handleChanged,
-            onOpenPatient: setPatientId,
+            onOpenPatient: (petId, visit) => setPatient({ petId, visit }),
             onJoinCall: setCall,
           })
         ) : (
           <NoClinicNotice />
         )}
       </LoadGate>
-      {patientId && <PatientModal petId={patientId} onClose={() => setPatientId(null)} />}
+      {patient && <PatientModal {...patient} onClose={() => setPatient(null)} />}
     </>
   );
 }

@@ -2,16 +2,24 @@
 
 import React, { useState } from 'react';
 import { useLocale } from '@pranora/i18n';
+import type { DoctorConsultQuery } from '@pranora/api';
 import { EmptyState, FilterTabs } from '../../components/dashboard';
 import { DoctorPage } from './DoctorPage';
 import { OnlineConsultList } from './OnlineConsultList';
 import { OnlineOffNotice } from './OnlineOffNotice';
-import { VisitList } from './VisitList';
 
-/** Video visits, and consultations booked online with this vet. */
+const TABS = ['requests', 'appointments', 'history'] as const;
+type Tab = (typeof TABS)[number];
+
+const CONSULTS: Record<Tab, DoctorConsultQuery> = {
+  requests: { statuses: ['pending_payment'], soonestFirst: true },
+  appointments: { statuses: ['confirmed', 'in_call'], soonestFirst: true },
+  history: { statuses: ['completed'], withAbsent: true },
+};
+/** A request moves to the appointments when the doctor accepts it, and to the history once it is finished or the owner did not come. */
 export function DoctorOnline() {
   const { t } = useLocale();
-  const [show, setShow] = useState<'visits' | 'consults'>('consults');
+  const [tab, setTab] = useState<Tab>('requests');
 
   return (
     <DoctorPage
@@ -22,27 +30,23 @@ export function DoctorOnline() {
         <>
           <FilterTabs
             label={t('dash-work:doctor.onlinePage.filter')}
-            value={show}
-            onChange={setShow}
-            options={(['consults', 'visits'] as const).map((value) => ({
+            value={tab}
+            onChange={setTab}
+            options={TABS.map((value) => ({
               value,
-              label: t(`dash-work:doctor.onlinePage.${value}`),
+              label: t(`dash-work:doctor.onlinePage.tabs.${value}`),
             }))}
           />
-          {show === 'visits' ? (
-            <VisitList
-              {...context}
-              query={{
-                statuses: ['confirmed', 'in_progress'],
-                types: ['online'],
-                from: context.today.toISOString(),
-              }}
-              emptyText={t('dash-work:doctor.empty.online')}
-            />
-          ) : context.workplace.vetId ? (
+          {context.workplace.vetId ? (
             <>
               <OnlineOffNotice />
-              <OnlineConsultList vetId={context.workplace.vetId} />
+              <OnlineConsultList
+                key={tab}
+                {...context}
+                vetId={context.workplace.vetId}
+                query={CONSULTS[tab]}
+                emptyText={t(`dash-work:doctor.onlinePage.empty.${tab}`)}
+              />
             </>
           ) : (
             <EmptyState title={t('dash-work:doctor.onlinePage.noConsults')} />

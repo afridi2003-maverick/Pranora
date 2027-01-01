@@ -1,6 +1,6 @@
 /** The web addresses of the dashboards. Who may open which one is decided in @pranora/api. */
 
-import type { DashboardKey } from '@pranora/api';
+import type { DashboardAccess, DashboardKey } from '@pranora/api';
 
 export {
   canOpenDashboard,
@@ -30,14 +30,23 @@ const PATHS: Record<DashboardKey, string> = {
   consumer: '/dashboard/consumer',
 };
 
+/** The roles a person holds or waits for, and the others they can add. */
+export const ROLES_PATH = '/onboarding/roles';
+
 /** Where someone without the role can apply for it. */
 export const APPLY_PATH: Partial<Record<DashboardKey, string>> = {
   doctor: '/provider/onboarding',
   vendor: '/provider/onboarding',
   provider: '/provider/onboarding',
   shelter: '/shelter/onboarding',
-  rescuer: '/onboarding/roles',
+  rescuer: ROLES_PATH,
+  consumer: ROLES_PATH,
 };
+
+/** The dashboards a person can change to. The super admin menu already contains the admin pages. */
+export function switchableDashboards({ allowed }: DashboardAccess): DashboardKey[] {
+  return allowed.filter((key) => key !== 'admin' || !allowed.includes('superadmin'));
+}
 
 export function dashboardHref(locale: string, key: DashboardKey): string {
   return `/${locale}${PATHS[key]}`;

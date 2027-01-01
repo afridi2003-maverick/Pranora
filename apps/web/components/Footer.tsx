@@ -5,45 +5,45 @@ import Link from 'next/link';
 import { useLocale } from '@pranora/i18n';
 import { BiText } from './BiText';
 import { ArrowUpRight, MapPin, Phone, Mail, PawPrint } from '@pranora/ui';
-import { useCanUseAssistant } from '../hooks/useDashboardAccess';
 import { useSession } from '../hooks/useSession';
 
 export function Footer() {
   const { locale } = useLocale();
   const { isAuthenticated } = useSession();
-  const hasAssistant = useCanUseAssistant();
-
+  // Most services need an account, so a visitor gets only links that open without one
   const columns = [
     {
-      titleBn: 'কোম্পানি',
-      titleEn: 'Company',
+      titleBn: 'প্রাণোরা',
+      titleEn: 'Pranora',
       links: [
         { href: `/${locale}`, labelBn: 'হোম', labelEn: 'Home' },
-        { href: `/${locale}/services`, labelBn: 'সেবাসমূহ', labelEn: 'Services' },
-        { href: `/${locale}/adoption`, labelBn: 'দত্তক পোর্টাল', labelEn: 'Adoption' },
-        { href: `/${locale}/rescue/report`, labelBn: 'উদ্ধার রিপোর্ট', labelEn: 'Rescue Report' },
+        { href: `/${locale}/get-app`, labelBn: 'মোবাইল অ্যাপ', labelEn: 'Mobile App' },
       ],
     },
     {
       titleBn: 'সেবা',
       titleEn: 'Services',
-      links: [
-        { href: `/${locale}/clinics`, labelBn: 'ভেট ক্লিনিক', labelEn: 'Vet Clinics' },
-        ...(hasAssistant
-          ? [{ href: `/${locale}/assistant`, labelBn: 'AI ভেট সহায়ক', labelEn: 'AI Vet Assistant' }]
-          : []),
-        { href: `/${locale}/vaccination`, labelBn: 'টিকা ও চিকিৎসা', labelEn: 'Vaccines & Health' },
-        { href: `/${locale}/shop`, labelBn: 'প্রাণোরা শপ', labelEn: 'Pranora Shop' },
-      ],
+      links: isAuthenticated
+        ? [
+            { href: `/${locale}/clinics`, labelBn: 'ভেট ক্লিনিক', labelEn: 'Vet Clinics' },
+            { href: `/${locale}/shop`, labelBn: 'প্রাণোরা শপ', labelEn: 'Pranora Shop' },
+            { href: `/${locale}/adoption`, labelBn: 'দত্তক', labelEn: 'Adoption' },
+            { href: `/${locale}/rescue/report`, labelBn: 'উদ্ধার রিপোর্ট', labelEn: 'Rescue Report' },
+          ]
+        : [
+            { href: `/${locale}#all-services`, labelBn: 'সব সেবা', labelEn: 'All Services' },
+            { href: `/${locale}/shop`, labelBn: 'প্রাণোরা শপ', labelEn: 'Pranora Shop' },
+          ],
     },
     {
-      titleBn: 'রিসোর্স',
-      titleEn: 'Resources',
+      titleBn: 'সহায়তা',
+      titleEn: 'Help',
       links: [
-        { href: `/${locale}/tips`, labelBn: 'যত্ন ও পরামর্শ', labelEn: 'Care Tips' },
-        { href: `/${locale}/emergency`, labelBn: 'জরুরি সেবা', labelEn: 'Emergency SOS' },
-        { href: `/${locale}/notifications`, labelBn: 'নোটিফিকেশন', labelEn: 'Notifications' },
-        { href: `/${locale}/get-app`, labelBn: 'মোবাইল অ্যাপ', labelEn: 'Mobile App' },
+        { href: `/${locale}#emergency-info`, labelBn: 'জরুরি তথ্য', labelEn: 'Emergency Info' },
+        { href: `/${locale}#faq`, labelBn: 'প্রশ্নোত্তর', labelEn: 'FAQ' },
+        ...(isAuthenticated
+          ? [{ href: `/${locale}/tips`, labelBn: 'যত্ন ও পরামর্শ', labelEn: 'Care Tips' }]
+          : []),
       ],
     },
   ];
@@ -84,7 +84,7 @@ export function Footer() {
               </Link>
 
               <Link
-                href={`/${locale}/emergency`}
+                href={`/${locale}#emergency-info`}
                 className="inline-flex items-center gap-2 px-5 py-3 rounded-full border border-emergency-600/40 bg-emergency-600/10 text-danger hover:bg-emergency-600/20 text-sm font-semibold transition-colors"
               >
                 <span><BiText bn="জরুরি সহায়তা" en="Emergency Help" /></span>
@@ -97,7 +97,7 @@ export function Footer() {
             <div className="space-y-1.5">
               <p className="inline-flex items-center gap-1.5 text-xs font-medium text-content-secondary">
                 <MapPin className="w-3.5 h-3.5 text-accent" aria-hidden="true" />
-                <span><BiText bn="অবস্থান" en="Location" /></span>
+                <span><BiText block bn="অবস্থান" en="Location" /></span>
               </p>
               <p className="text-sm font-medium text-content-primary">
                 <BiText block bn="ঢাকা, বাংলাদেশ" en="Dhaka, Bangladesh" />
@@ -107,15 +107,15 @@ export function Footer() {
             <div className="space-y-1.5">
               <p className="inline-flex items-center gap-1.5 text-xs font-medium text-content-secondary">
                 <Phone className="w-3.5 h-3.5 text-accent" aria-hidden="true" />
-                <span><BiText bn="হেল্পলাইন" en="Helpline" /></span>
+                <span><BiText block bn="হেল্পলাইন" en="Helpline" /></span>
               </p>
-              <p className="text-sm font-medium text-content-primary">+880 9612-PRANORA</p>
+              <p className="text-sm font-medium text-content-primary">+880 9612-772667</p>
             </div>
 
             <div className="space-y-1.5 sm:col-span-2">
               <p className="inline-flex items-center gap-1.5 text-xs font-medium text-content-secondary">
                 <Mail className="w-3.5 h-3.5 text-accent" aria-hidden="true" />
-                <span><BiText bn="ইমেইল" en="Email" /></span>
+                <span><BiText block bn="ইমেইল" en="Email" /></span>
               </p>
               <a
                 href="mailto:pranora9@gmail.com"
@@ -137,12 +137,12 @@ export function Footer() {
               <h3 className="text-xs font-semibold uppercase tracking-wider text-content-secondary">
                 <BiText block bn={col.titleBn} en={col.titleEn} />
               </h3>
-              <ul className="space-y-2.5">
+              <ul className="sm:space-y-2.5">
                 {col.links.map((item) => (
                   <li key={item.href}>
                     <Link
                       href={item.href}
-                      className="text-sm text-content-secondary hover:text-content-primary transition-colors"
+                      className="flex min-h-[48px] items-center text-sm text-content-secondary transition-colors hover:text-content-primary sm:min-h-0"
                     >
                       <BiText block bn={item.labelBn} en={item.labelEn} />
                     </Link>

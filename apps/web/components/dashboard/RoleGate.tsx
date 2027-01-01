@@ -1,7 +1,8 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useLocale } from '@pranora/i18n';
 import { Button } from '@pranora/ui';
 import { useDashboardAccess } from '../../hooks/useDashboardAccess';
@@ -10,7 +11,7 @@ import {
   APPLY_PATH,
   canOpenDashboard,
   canOpenWorkPage,
-  dashboardHref,
+  ROLES_PATH,
   type DashboardKey,
   type DashboardRole,
 } from '../../lib/dashboardRoles';
@@ -50,6 +51,15 @@ export function WorkPageGate({
   );
 }
 
+/** For everyone who is signed in, whatever their role. */
+export function SignedInGate({ children }: { children: React.ReactNode }) {
+  return (
+    <Gate roles={['consumer']} canOpen>
+      {children}
+    </Gate>
+  );
+}
+
 function Gate({
   roles,
   canOpen,
@@ -62,10 +72,20 @@ function Gate({
   const { t, locale } = useLocale();
   const { refreshSession } = useSession();
   const { status, access } = useDashboardAccess();
+  const router = useRouter();
+
+  const pending = roles.find((key) => access.pending.includes(key));
+  const rejected = roles.find((key) => access.rejected.includes(key));
+  const hasDashboard = access.allowed.length > 0;
+  // Someone with a dashboard of their own goes there instead of reading that this one is closed
+  const goesHome = status === 'ready' && !canOpen && !pending && !rejected && hasDashboard;
+  useEffect(() => {
+    if (goesHome) router.replace(`/${locale}/dashboard`);
+  }, [goesHome, router, locale]);
 
   if (status === 'ready' && canOpen) return <>{children}</>;
 
-  if (status === 'loading') return <DashboardLoading />;
+  if (status === 'loading' || goesHome) return <DashboardLoading />;
 
   if (status === 'signedOut') {
     return (
@@ -84,24 +104,24 @@ function Gate({
     );
   }
 
-  const pending = roles.find((key) => access.pending.includes(key));
-  const rejected = roles.find((key) => access.rejected.includes(key));
   const state = pending ? 'pending' : rejected ? 'rejected' : 'noRole';
   const role = pending ?? rejected ?? roles[0]!;
   const roleName = t(`dash-core:roles.${role}`);
-  const applyPath = state === 'noRole' ? APPLY_PATH[role] : undefined;
+  const applyPath = state === 'noRole' ? APPLY_PATH[role] : hasDashboard ? undefined : ROLES_PATH;
   return (
     <Message
       title={t(`dash-core:gate.${state}Title`)}
       text={t(`dash-core:gate.${state}Text`, { role: roleName })}
     >
       <div className="flex flex-wrap justify-center gap-3">
-        <Link href={dashboardHref(locale, 'consumer')} className={linkClass}>
-          {t('dash-core:gate.openConsumer')}
-        </Link>
+        {hasDashboard && (
+          <Link href={`/${locale}/dashboard`} className={linkClass}>
+            {t('dash-core:gate.openConsumer')}
+          </Link>
+        )}
         {applyPath && (
           <Link href={`/${locale}${applyPath}`} className={linkClass}>
-            {t('dash-core:gate.requestRole')}
+            {t(`dash-core:gate.${state === 'noRole' ? 'requestRole' : 'myRoles'}`)}
           </Link>
         )}
       </div>

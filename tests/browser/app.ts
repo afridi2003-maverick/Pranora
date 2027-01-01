@@ -10,6 +10,7 @@ export const PASSWORD = 'test-only-1';
 export const USER_ID = '00000000-0000-4000-8000-000000000004';
 
 export interface Person {
+  /** A pet owner when left out. */
   roles?: Array<[role: string, status: 'verified' | 'pending' | 'rejected']>;
   /** The kinds of business they own. */
   businesses?: string[];
@@ -71,7 +72,7 @@ function answerAs(person: Person) {
       await new Promise((resolve) => setTimeout(resolve, person.rolesDelay));
     }
     const tables: Record<string, object[]> = {
-      '/rest/v1/user_roles': (person.roles ?? []).map(([role, status]) => ({
+      '/rest/v1/user_roles': (person.roles ?? [['owner', 'verified'] as const]).map(([role, status]) => ({
         user_id: USER_ID,
         role,
         status,
@@ -118,6 +119,22 @@ export async function openPage(
   await context.route(`${SUPABASE_URL}/**`, answerAs(person));
   // Every page asks for these. They are in the database, which the server would keep trying to reach.
   await context.route(/\/api\/(settings|payments\/session)$/, (route) => route.fulfill({ status: 503, json: {} }));
+  // The server does not know the invented admins. Its 401 would sign them out halfway through a test.
+  await context.route(/\/api\/(super)?admin\//, async (route) => {
+    try {
+      const response = await route.fetch();
+      if (response.status() === 401) await route.fulfill({ status: 503, json: {} });
+      else await route.fulfill({ response });
+    } catch {
+      // The page was closed or left before the answer came
+      await route.abort().catch(() => {});
+    }
+  });
+  // Every visitor has an address of their own, or the tests together use up the sign-ins of one minute
+  const visitor = crypto.randomUUID();
+  await context.route('**/api/auth/rate-limit', (route) =>
+    route.continue({ headers: { ...route.request().headers(), 'x-real-ip': visitor } })
+  );
   const page = await context.newPage();
   page.setDefaultTimeout(10_000);
   await page.goto(address);

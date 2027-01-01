@@ -14,7 +14,7 @@ interface Row {
 
 const person = (n: number, roles: string[], types: string[] = [], status = 'verified'): Row => ({
   id: `00000000-0000-4000-8000-0000000001${String(n).padStart(2, '0')}`,
-  // Every account is a pet owner as well
+  // Many people with a work role are pet owners as well
   user_roles: [{ role: 'owner', status: 'verified' }, ...roles.map((role) => ({ role, status }))],
   providers: types.map((type) => ({ type })),
 });
@@ -154,15 +154,15 @@ describe('Announcements', () => {
 
     await open.click();
     await box('Everyone').click();
-    await box('Doctor and clinic').click();
+    await box('Doctor').click();
     assert.equal(await everyone.isChecked(), false);
     // A press anywhere else closes the list
     await page.getByRole('heading', { level: 1 }).click();
     assert.equal(await list.isVisible(), false);
-    assert.match(await open.innerText(), /Doctor and clinic/);
+    assert.match(await open.innerText(), /Doctor/);
     await page.getByRole('button', { name: 'Send to chosen roles' }).click();
     const dialog = page.getByRole('dialog');
-    await dialog.getByText('Send this now to: Doctor and clinic?').waitFor();
+    await dialog.getByText('Send this now to: Doctor?').waitFor();
     await dialog.getByRole('button', { name: 'Send to chosen roles' }).click();
     await page.getByText('Announcement sent to 3 users.').waitFor();
     assert.deepEqual(notified, ['vet', 'clinic', 'vetAndRescuer']);
