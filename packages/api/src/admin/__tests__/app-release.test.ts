@@ -2,19 +2,46 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readFileSync } from 'node:fs';
 import {
-  builtInApkUrl,
+  appDownloads,
+  CURRENT_APK,
   DEFAULT_APP_RELEASE_CONFIG,
+  readAppRelease,
   savedNote,
   writtenNote,
 } from '../app-release.ts';
+import { appReleaseConfigSchema } from '../../../../validation/src/app-release.ts';
 
 const early = new Date('2027-01-01T00:00:00Z');
 
-test('the built-in APK is offered only until a link is saved or the file is gone', () => {
-  assert.match(builtInApkUrl(DEFAULT_APP_RELEASE_CONFIG, early) ?? '', /\.apk$/);
-  const saved = { ...DEFAULT_APP_RELEASE_CONFIG, apk_url: 'https://example.test/a.apk' };
-  assert.equal(builtInApkUrl(saved, early), null);
-  assert.equal(builtInApkUrl(DEFAULT_APP_RELEASE_CONFIG, new Date('2027-01-15T00:00:00Z')), null);
+const links = { android_url: 'https://a.test/1', ios_url: 'https://a.test/2', apk_url: 'https://a.test/3' };
+
+test('each link is shown only while its own switch is on', () => {
+  const config = readAppRelease({ ...links, android_on: true, ios_on: false, apk_on: true });
+  assert.deepEqual(appDownloads(config, early), { android: links.android_url, ios: null, apk: links.apk_url });
+  assert.equal(config.ios_url, links.ios_url, 'a link that is off stays saved');
+});
+
+test('the current APK is not offered once its file is gone', () => {
+  assert.equal(appDownloads(DEFAULT_APP_RELEASE_CONFIG, early).apk, CURRENT_APK.url);
+  assert.equal(appDownloads(DEFAULT_APP_RELEASE_CONFIG, new Date('2027-01-15T00:00:00Z')).apk, null);
+});
+
+test('a database without the switches still works as before', () => {
+  assert.equal(appDownloads(readAppRelease({ status: 'public', ...links }), early).ios, links.ios_url);
+  assert.equal(appDownloads(readAppRelease({ status: 'in_progress', ...links }), early).apk, null);
+  assert.equal(appDownloads(readAppRelease({ status: 'in_progress' }), early).apk, CURRENT_APK.url);
+});
+
+test('a switch cannot be on without a correct link', () => {
+  const check = (change: object) => {
+    const off = { version_label: 'v1', android_on: false, ios_on: false, apk_on: false };
+    const result = appReleaseConfigSchema.safeParse({ ...off, ...change });
+    return result.success ? 'ok' : `${result.error.issues[0].path[0]} ${result.error.issues[0].message}`;
+  };
+  assert.equal(check({}), 'ok');
+  assert.equal(check({ ios_on: true, ios_url: null }), 'ios_url needs_link');
+  assert.equal(check({ apk_url: 'http://a.test/app.apk' }), 'apk_url bad_link');
+  assert.equal(check({ apk_on: true, apk_url: links.apk_url }), 'ok');
 });
 
 test('the form and the website show the same note', () => {
