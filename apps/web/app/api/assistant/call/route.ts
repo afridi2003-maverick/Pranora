@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { AssistantRequestSchema } from '@pranora/validation';
-import { badRequest, readJsonObject, requireAuth } from '../../../../lib/adminAuth';
-import { isAccountActive, isAssistantForPerson, readAssistantSwitches } from '../../../../lib/assistantAccess';
-import { takeRequestSlot } from '../../../../lib/rateLimit';
+import { badRequest, readJsonObject } from '../../../../lib/adminAuth';
+import { requireCaller } from '../../../../lib/callAccess';
+import { leaveCallLine, takeCallTurn } from '../../../../lib/callLine';
+import { giveSlotBack, takeRequestSlot } from '../../../../lib/rateLimit';
 import { connectVoiceCall, readOffer } from '../../../../lib/voiceCall';
 
 export const runtime = 'nodejs';
@@ -14,33 +15,36 @@ const CallerSchema = AssistantRequestSchema.pick({ locale: true, pet: true });
 
 /** Starts a voice call between a pet owner's browser and the AI. The call itself does not pass through here. */
 export async function POST(req: NextRequest) {
-  const auth = await requireAuth(req);
-  if (auth instanceof NextResponse) return auth;
-  const key = process.env.GEMINI_API_KEY?.trim();
-  if (!key) return badRequest('The AI service is not set up yet.', 503);
-
-  const user = auth.user.id;
-  const [isActive, isAllowed, isOn] = await Promise.all([
-    isAccountActive(auth.supabaseAdmin, user),
-    isAssistantForPerson(auth.supabaseAdmin, user),
-    readAssistantSwitches(auth.supabaseAdmin),
-  ]);
-  if (!isActive || !isAllowed) return badRequest('This account cannot use the assistant.', 403);
-  if (!isOn.call) return badRequest('Voice calls are switched off.', 503);
+  const caller = await requireCaller(req);
+  if (caller instanceof NextResponse) return caller;
+  const { user, key, supabaseAdmin } = caller;
 
   const body = await readJsonObject(req);
   const offer = readOffer(body?.offer);
-  const caller = CallerSchema.safeParse(body);
-  if (!offer || !caller.success) return badRequest('Invalid call.');
+  const details = CallerSchema.safeParse(body);
+  if (!offer || !details.success) return badRequest('Invalid call.');
+
+  const place = await takeCallTurn(supabaseAdmin, user, true).catch((error: Error) => {
+    console.error('[call line]', error.message);
+    return null;
+  });
+  if (place === null) return badRequest('The line did not answer.', 502);
+  if (place > 0) return badRequest('Other people are first in the line.', 409);
 
   // Google's free plan allows 20 requests a day. The voice trial of the admins has the other 5.
+  // A call that failed is given back, so the tries have their own limit.
   const wait =
+    (await takeRequestSlot('assistant-call-try', user, 3, DAY)) ||
     (await takeRequestSlot('assistant-call', user, 1, DAY)) ||
     (await takeRequestSlot('assistant-call-all', 'site', 15, DAY));
-  if (wait > 0) return badRequest('Too many calls today.', 429);
+  if (wait > 0) {
+    await leaveCallLine(supabaseAdmin, user);
+    return badRequest('Too many calls today.', 429);
+  }
 
-  const call = await connectVoiceCall(offer, caller.data, key);
+  const call = await connectVoiceCall(offer, details.data, key);
   if ('failure' in call) {
+    await Promise.all([leaveCallLine(supabaseAdmin, user), giveSlotBack('assistant-call', user)]);
     // Google's own limit is reached
     if (call.failure.includes(': 429')) return badRequest('Too many calls today.', 429);
     return NextResponse.json({ error: 'The AI service did not answer.', reason: call.failure }, { status: 502 });

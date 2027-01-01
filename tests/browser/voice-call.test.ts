@@ -131,7 +131,7 @@ describe('Voice calls with the AI', () => {
     await page.locator('h1').first().waitFor();
     await page.waitForLoadState('networkidle');
     assert.equal(await page.getByRole('button', { name: 'Start call' }).count(), 0);
-    for (const path of ['admin/voice-trial', 'assistant/call']) {
+    for (const path of ['admin/voice-trial', 'assistant/call', 'assistant/call/line', 'assistant/listen']) {
       const response = await fetch(`${BASE_URL}/api/${path}`, { method: 'POST', body: '{}' });
       assert.equal(response.status, 401, path);
     }
@@ -141,6 +141,13 @@ describe('Voice calls with the AI', () => {
     const page = await openAssistant(true);
     const google = await page.context().newPage();
     await google.goto('/robots.txt');
+    // Second in the line, then it is this person's turn
+    const places = [2, 0];
+    let hasLeft = false;
+    await page.route('**/api/assistant/call/line', (route) => {
+      if (route.request().method() === 'DELETE') hasLeft = true;
+      return route.fulfill({ json: { place: places.shift() ?? 0 } });
+    });
     let sent: { locale?: string; pet?: unknown } = {};
     await page.route('**/api/assistant/call', async (route) => {
       const body = route.request().postDataJSON() as { offer: string };
@@ -154,6 +161,9 @@ describe('Voice calls with the AI', () => {
     await page.getByText('Google, which may use it to improve its products.').waitFor();
     assert.equal(await page.locator('#ai-question').isVisible(), false);
     await page.getByRole('button', { name: 'Start call' }).click();
+    await page.getByText('Your number in the line: 2').waitFor();
+    await page.getByRole('button', { name: 'Leave the line' }).waitFor();
+    assert.deepEqual(sent, {}, 'no call before the turn');
     await page.getByText('On the call. Speak now.').waitFor();
     const panel = page.getByRole('region', { name: 'Voice call with the AI' });
     await panel.getByRole('link', { name: 'Find Nearby Clinics' }).waitFor();
@@ -166,6 +176,7 @@ describe('Voice calls with the AI', () => {
 
     await page.getByRole('button', { name: 'End call' }).click();
     await page.getByText('Call ended').waitFor();
+    assert.ok(hasLeft, 'the place goes to the next person');
     await page.getByRole('button', { name: 'Back to chat' }).click();
     const chat = page.getByRole('log');
     await chat.getByText('My dog is having a seizure').first().waitFor();
@@ -175,10 +186,70 @@ describe('Voice calls with the AI', () => {
 
   test("a pet owner hears that the day's calls are used up", async () => {
     const page = await openAssistant(true);
-    await page.route('**/api/assistant/call', (route) => route.fulfill({ status: 429, json: {} }));
+    await page.route('**/api/assistant/call/line', (route) => route.fulfill({ status: 429, json: {} }));
     await page.getByRole('button', { name: 'Talk to the AI' }).click();
     await page.getByRole('button', { name: 'Start call' }).click();
     await page.getByText("Today's calls are used up.").waitFor();
+  });
+
+  test('a past chat is kept, opened again and deleted', async () => {
+    const page = await openAssistant(false);
+    const stored: Array<{ role: string; content: string }> = [];
+    let isDeleted = false;
+    await page.route('**/rest/v1/ai_messages*', (route) => {
+      if (route.request().method() === 'POST') {
+        stored.push(...route.request().postDataJSON());
+        return route.fulfill({ status: 201, body: '' });
+      }
+      const row = { conversation_id: 'c1', is_voice: false, emergency_flag: false, created_at: '2026-12-31T10:00:00Z' };
+      return route.fulfill({
+        json: [
+          { ...row, id: 'm2', role: 'assistant', content: 'Boiled rice is fine.' },
+          { ...row, id: 'm1', role: 'user', content: 'Can my dog eat rice?' },
+        ],
+      });
+    });
+    await page.route('**/rest/v1/ai_conversations*', (route) => {
+      const method = route.request().method();
+      if (method === 'POST') return route.fulfill({ status: 201, json: { id: 'c2' } });
+      if (method === 'DELETE') {
+        isDeleted = true;
+        return route.fulfill({ json: [{ id: 'c1' }] });
+      }
+      return route.fulfill({
+        json: [{ id: 'c1', created_at: '2026-12-31T10:00:00Z', ai_messages: [{ content: 'Can my dog eat rice?' }] }],
+      });
+    });
+    await page.route('**/api/assistant', (route) =>
+      route.fulfill({
+        json: { reply: 'Kitten food.', assessment: null, emergency: false, showClinics: false, links: [] },
+      })
+    );
+
+    await page.locator('#ai-question').fill('What can a kitten eat?');
+    await page.keyboard.press('Enter');
+    await page.getByText('Kitten food.').waitFor();
+    await page.waitForTimeout(300);
+    assert.deepEqual(stored.map((m) => [m.role, m.content]), [
+      ['user', 'What can a kitten eat?'],
+      ['assistant', 'Kitten food.'],
+    ]);
+
+    await page.getByRole('button', { name: 'Past chats' }).click();
+    await page.getByRole('button', { name: /^Can my dog eat rice/ }).click();
+    const chat = page.getByRole('log');
+    await chat.getByText('Boiled rice is fine.').waitFor();
+    assert.equal(await chat.getByText('Kitten food.').count(), 0);
+    assert.equal(stored.length, 2, 'an opened chat is not stored again');
+    const width = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    assert.ok(width <= 0, 'no sideways scroll on a small phone');
+
+    await page.getByRole('button', { name: 'Past chats' }).click();
+    await page.getByRole('button', { name: /^Delete chat/ }).click();
+    assert.equal(isDeleted, false, 'asked first');
+    await page.getByRole('button', { name: 'Delete', exact: true }).click();
+    await page.getByText('No chats are saved yet.').waitFor();
+    assert.ok(isDeleted);
   });
 
   test('there is no call button while calls are switched off', async () => {

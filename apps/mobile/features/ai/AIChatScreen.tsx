@@ -1,5 +1,5 @@
-import React, { useCallback, useEffect, useState, useRef } from 'react';
-import { Alert, Platform, Switch, Linking, type FlatList as FlatListInstance } from 'react-native';
+import React, { useCallback, useState, useRef } from 'react';
+import { Alert, Image, Platform, Switch, Linking, type FlatList as FlatListInstance } from 'react-native';
 import {
   View,
   Text,
@@ -14,21 +14,25 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import * as Location from 'expo-location';
 import { useLocale } from '@pranora/i18n';
 import type { PetRow, AIMessageRow, AIConversationRow, EmergencyClinicPreview, ProposedBookingData, HandoffData, AssistantLink } from '@pranora/api';
-import { evaluateUserMessageGuardrails, generateAssistantReply, getNearbyClinics, buildPetContextInfo, removeUnsafeAdvice, generateVoiceWaveform, formatVoiceDuration, getRandomVoiceSample, retrieve } from '@pranora/api';
+import { evaluateUserMessageGuardrails, generateAssistantReply, getNearbyClinics, buildPetContextInfo, removeUnsafeAdvice, generateVoiceWaveform, formatVoiceDuration, retrieve } from '@pranora/api';
 import { PetPicker } from '../pets/PetPicker';
 import { useOfflineAi } from '../../hooks/useOfflineAi';
 import { useOpenRoute } from '../../hooks/useOpenRoute';
 import { useSession } from '../../hooks/useSession';
 import { isCallSupported } from '../../lib/activeCall';
 import { askOnlineAi } from '../../lib/assistant-api';
-import { isVoiceCallOn } from '../../lib/voiceCall-api';
+import { readVoiceSwitches } from '../../lib/voiceCall-api';
 import type { CallLine } from '../voice-call/useVoiceCall';
 import type { VoiceCallPanel } from '../voice-call/VoiceCallPanel';
 import { askOfflineAi } from '../../lib/offlineAi';
 import { AppButton } from '../../components/ui';
-import { Phone } from '../../lib/icons';
+import { Camera, History, Mic, Phone, X } from '../../lib/icons';
+import { photosToSend, pickPhotos, type PhotoSource } from '../../lib/photos';
 import { useTheme } from '../../theme/ThemeProvider';
 import { AssessmentCard } from './AssessmentCard';
+import { PastChats } from './PastChats';
+import { useSavedChat } from './useSavedChat';
+import { useSpokenQuestion } from './useSpokenQuestion';
 import { supabase } from '../../lib/supabase';
 
 // Loaded only where the call library exists: without it, importing the panel stops the whole app
@@ -101,68 +105,48 @@ export function AIChatScreen({
   const chatNumber = useRef(0);
   const { isAuthenticated } = useSession();
   const { activeModel } = useOfflineAi();
-  const [isRecording, setIsRecording] = useState(false);
-  const [recordingSeconds, setRecordingSeconds] = useState(0);
   const [playingMessageId, setPlayingMessageId] = useState<string | null>(null);
-  const recordingTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const flatListRef = useRef<FlatListInstance>(null);
   const [canCall, setCanCall] = useState(false);
+  const [canListen, setCanListen] = useState(false);
   const [isCalling, setIsCalling] = useState(false);
+  const [isHistoryOpen, setIsHistoryOpen] = useState(false);
+  const saver = useSavedChat(messages);
+  /** The photo for the next question, by its address on the phone. */
+  const [photo, setPhoto] = useState<string | null>(null);
+  /** Goes along with later questions too, so that they can be about the same photo. */
+  const lastPhoto = useRef<string | null>(null);
 
   // Asked again on every visit, because the switch can change while the app stays open
   useFocusEffect(
     useCallback(() => {
-      if (!isLive || !isAuthenticated || !CallPanel) return setCanCall(false);
+      if (!isLive || !isAuthenticated) {
+        setCanCall(false);
+        setCanListen(false);
+        return undefined;
+      }
       let current = true;
-      void isVoiceCallOn().then((isOn) => current && setCanCall(isOn));
+      void readVoiceSwitches().then((isOn) => {
+        if (!current) return;
+        setCanCall(isOn.canCall);
+        setCanListen(isOn.canListen);
+      });
       return () => {
         current = false;
       };
     }, [isAuthenticated])
   );
 
-  useEffect(() => {
-    return () => {
-      if (recordingTimerRef.current) {
-        clearInterval(recordingTimerRef.current);
-        recordingTimerRef.current = null;
-      }
-    };
-  }, []);
-
   const handleSelectPet = (pet: PetRow) => {
     setSelectedPet(pet);
     if (propOnSelectPet) propOnSelectPet(pet);
   };
 
-  const handleStartRecording = () => {
-    // The app has no speech recognition yet. Sending a sample question for a real user would be wrong.
-    if (isLive) {
-      Alert.alert(t('ai:voiceNotSupported'));
-      return;
-    }
-    if (recordingTimerRef.current) {
-      clearInterval(recordingTimerRef.current);
-    }
-    setIsRecording(true);
-    setRecordingSeconds(0);
-    recordingTimerRef.current = setInterval(() => {
-      setRecordingSeconds((prev) => prev + 1);
-    }, 1000);
-  };
-
-  const handleStopRecording = () => {
-    if (!isRecording) return;
-    if (recordingTimerRef.current) {
-      clearInterval(recordingTimerRef.current);
-      recordingTimerRef.current = null;
-    }
-    setIsRecording(false);
-
-    // AI-6: Transcribe simulated voice query or random prompt
-    const sampleVoicePrompt = getRandomVoiceSample(locale === 'en' ? 'en' : 'bn');
-    handleSendMessage(sampleVoicePrompt, true);
-  };
+  // Added to what is already typed, so that the person can read and change it before sending
+  const mic = useSpokenQuestion(
+    (text) => setInputContent((old) => `${old} ${text}`.trim().slice(0, 1500)),
+    (problem) => Alert.alert(t(`ai:mic.${problem}`))
+  );
 
   /** Shows the advice at once, then adds real clinics when they arrive. */
   const addClinics = async (message: AIMessageRow) => {
@@ -201,8 +185,21 @@ export function AIChatScreen({
     }
   };
 
+  const choosePhoto = async (source: PhotoSource) => {
+    const { photos, problem } = await pickPhotos(source, 1);
+    if (problem) Alert.alert(t(problem === 'denied' ? 'common:photo.denied' : 'ai:photoUnreadable'));
+    else if (photos[0]) setPhoto(photos[0]);
+  };
+  const askForPhoto = () =>
+    Alert.alert(t('ai:photoAdd'), t('ai:photoNotice'), [
+      { text: t('common:actions.cancel'), style: 'cancel' },
+      { text: t('common:photo.choose'), onPress: () => void choosePhoto('library') },
+      { text: t('common:photo.take'), onPress: () => void choosePhoto('camera') },
+    ]);
+
   const handleSendMessage = async (textToSend?: string, isVoice: boolean = false) => {
-    const rawText = (textToSend ?? inputContent).trim();
+    const sentPhoto = photo;
+    const rawText = (textToSend ?? inputContent).trim() || (sentPhoto ? t('ai:photoQuestion') : '');
     if (!rawText || isTyping) return;
     const text = rawText.slice(0, 1500);
 
@@ -217,11 +214,13 @@ export function AIChatScreen({
       emergency_clinics: null,
       proposed_booking: null,
       handoff_data: null,
+      photo: sentPhoto,
       created_at: new Date().toISOString(),
     };
 
     setMessages((prev) => [...prev, userMessage]);
     setInputContent('');
+    setPhoto(null);
     setIsTyping(true);
 
     setTimeout(() => {
@@ -244,7 +243,22 @@ export function AIChatScreen({
     let isOffline = false;
 
     try {
-      if (!builtIn.emergency_flag && !builtIn.proposed_booking) {
+      // With a photo, the emergency steps come first and what the photo shows follows
+      const isUrgentPhoto = Boolean(sentPhoto && builtIn.emergency_flag);
+      if (isUrgentPhoto) {
+        const steps: AIMessageRow = {
+          ...userMessage,
+          ...builtIn,
+          id: `ai-steps-${Date.now()}`,
+          role: 'assistant',
+          photo: null,
+          created_at: new Date().toISOString(),
+        };
+        setMessages((prev) => [...prev, steps]);
+        void addClinics(steps);
+      }
+      if (sentPhoto || (!builtIn.emergency_flag && !builtIn.proposed_booking)) {
+        if (sentPhoto) lastPhoto.current = sentPhoto;
         const history = messages
           .filter((m) => !/^(msg-)?welcome/.test(m.id) && m.content)
           .slice(-8)
@@ -252,17 +266,29 @@ export function AIChatScreen({
         while (history[0]?.role === 'assistant') history.shift();
 
         const online =
-          supabase && isAuthenticated ? await askOnlineAi(supabase, { text, locale: lang, pet, history }) : null;
+          supabase && isAuthenticated
+            ? await askOnlineAi(supabase, {
+                text,
+                locale: lang,
+                pet,
+                history,
+                photo: lastPhoto.current ? (photosToSend([lastPhoto.current])[0]?.split(',')[1] ?? null) : null,
+                photoIsNew: sentPhoto !== null,
+              })
+            : null;
         if (online) {
           const showClinics = online.showClinics && !online.emergency;
           answer = {
             content: online.reply,
             assessment: online.assessment,
             links: online.links,
-            emergency_flag: online.emergency,
+            emergency_flag: online.emergency && !isUrgentPhoto,
             handoff_flag: showClinics,
             handoff_data: showClinics ? { reason: 'uncertain', clinics: [] } : null,
           };
+        } else if (sentPhoto) {
+          // The model on the phone and the built-in answers cannot see it
+          answer = { content: t('ai:photoFailed') };
         } else if (activeModel && !builtIn.handoff_flag && !builtIn.links?.length) {
           // Questions about medicine, a vet or the app keep their checked built-in answers
           setIsOfflineThinking(true);
@@ -280,7 +306,8 @@ export function AIChatScreen({
         }
       }
     } catch {
-      // The built-in answer is shown instead
+      // The built-in answer is shown instead, but it knows nothing about a photo
+      if (sentPhoto) answer = { content: t('ai:photoFailed') };
     }
     if (chatNumber.current !== chat) return;
 
@@ -311,6 +338,42 @@ export function AIChatScreen({
     setTimeout(() => {
       flatListRef.current?.scrollToEnd({ animated: true });
     }, 150);
+  };
+
+  /** Leaves the open chat, so that a late answer or an old photo does not reach the next one. */
+  const leaveChat = () => {
+    chatNumber.current += 1;
+    setIsTyping(false);
+    setIsOfflineThinking(false);
+    setPhoto(null);
+    lastPhoto.current = null;
+  };
+
+  const startNewChat = () => {
+    leaveChat();
+    saver?.startNew();
+    setMessages([
+      {
+        id: `welcome-${Date.now()}`,
+        conversation_id: 'conv-active',
+        role: 'assistant',
+        content: t('ai:greeting'),
+        is_voice: false,
+        emergency_flag: false,
+        handoff_flag: false,
+        emergency_clinics: null,
+        proposed_booking: null,
+        handoff_data: null,
+        created_at: new Date().toISOString(),
+      },
+    ]);
+  };
+
+  const openChat = (id: string, past: AIMessageRow[]) => {
+    leaveChat();
+    saver?.open(id, past);
+    setMessages(past);
+    setIsHistoryOpen(false);
   };
 
   /** Adds what was said to the chat, so that the written answers know it too. */
@@ -607,7 +670,7 @@ export function AIChatScreen({
             </Text>
             {isLive && isAuthenticated && <Text className="text-xs text-gray-500">{t('ai:aiNotice')}</Text>}
           </View>
-          {canCall && !isCalling && (
+          {canCall && CallPanel && !isCalling && (
             <AppButton
               title={t('ai:call.open')}
               leftIcon={<Phone size={20} color={colors.accentText} />}
@@ -633,32 +696,24 @@ export function AIChatScreen({
             </TouchableOpacity>
 
             <TouchableOpacity
-              onPress={() => {
-                chatNumber.current += 1;
-                setIsTyping(false);
-                setIsOfflineThinking(false);
-                setMessages([
-                  {
-                    id: `welcome-${Date.now()}`,
-                    conversation_id: 'conv-active',
-                    role: 'assistant',
-                    content: t('ai:greeting'),
-                    is_voice: false,
-                    emergency_flag: false,
-                    handoff_flag: false,
-                    emergency_clinics: null,
-                    proposed_booking: null,
-                    handoff_data: null,
-                    created_at: new Date().toISOString(),
-                  },
-                ]);
-              }}
+              onPress={startNewChat}
               className="px-2.5 py-1.5 bg-gray-100 rounded-lg"
             >
               <Text className="text-xs font-semibold text-gray-600">
                 🔄 {isBangla ? 'নতুন' : 'New'}
               </Text>
             </TouchableOpacity>
+
+            {saver && (
+              <TouchableOpacity
+                onPress={() => setIsHistoryOpen(true)}
+                accessibilityRole="button"
+                className="px-2.5 py-1.5 bg-gray-100 rounded-lg flex-row items-center gap-1"
+              >
+                <History size={14} color={colors.textMuted} />
+                <Text className="text-xs font-semibold text-gray-600">{t('ai:history.open')}</Text>
+              </TouchableOpacity>
+            )}
 
             {isAuthenticated && (
               <TouchableOpacity
@@ -671,6 +726,14 @@ export function AIChatScreen({
             )}
           </View>}
         </View>
+
+        {isHistoryOpen && (
+          <PastChats
+            onClose={() => setIsHistoryOpen(false)}
+            onOpen={openChat}
+            onDeleted={(id) => id === saver?.openChatId && startNewChat()}
+          />
+        )}
 
         {isCalling && CallPanel ? (
           <CallPanel
@@ -809,6 +872,14 @@ export function AIChatScreen({
                     </View>
                   )}
 
+                  {item.photo && (
+                    <Image
+                      source={{ uri: item.photo }}
+                      accessibilityLabel={t('ai:photoSent')}
+                      style={{ width: 200, height: 200, borderRadius: 12, marginBottom: 8 }}
+                    />
+                  )}
+
                   <Text
                     className={`text-sm leading-5 ${
                       isUser
@@ -913,7 +984,13 @@ export function AIChatScreen({
                 <View className="bg-white border border-gray-200 rounded-2xl px-4 py-2.5 rounded-tl-none flex-row items-center">
                   <ActivityIndicator size="small" color="#16a34a" />
                   <Text className="text-xs text-gray-500 ml-2">
-                    {t(isOfflineThinking ? 'ai:thinkingOffline' : 'ai:thinking')}
+                    {t(
+                      isOfflineThinking
+                        ? 'ai:thinkingOffline'
+                        : [...messages].reverse().find((m) => m.role === 'user')?.photo
+                          ? 'ai:thinkingPhoto'
+                          : 'ai:thinking'
+                    )}
                   </Text>
                 </View>
               </View>
@@ -945,34 +1022,50 @@ export function AIChatScreen({
           />
         </View>
 
-        {/* Bottom Input Area with Push-to-Talk Mic (≥ 56px) (§8.11, AI-6) */}
+        {/* Question box, photo and microphone (§8.11, AI-6) */}
         <View className="bg-white border-t border-gray-200 px-3 py-2">
-          {isRecording ? (
-            <View className="flex-row items-center justify-between bg-red-50 border border-red-300 rounded-2xl px-4 py-2">
-              <View className="flex-row items-center gap-2 flex-1">
-                <View className="w-3 h-3 rounded-full bg-red-600 animate-pulse" />
-                <View className="flex-1">
-                  <Text className="text-xs font-bold text-red-800">
-                    {t('ai:voiceRecording')}
-                  </Text>
-                  <Text className="text-[11px] text-red-600 font-mono">
-                    00:0{recordingSeconds} • {t('ai:voiceReleaseToSend')}
-                  </Text>
-                </View>
-              </View>
-
-              {/* Hold-to-Talk Mic Button ≥ 56 px */}
+          {photo && (
+            <View className="flex-row items-center gap-2 mb-2">
+              <Image
+                source={{ uri: photo }}
+                accessibilityLabel={t('ai:photoChosen')}
+                style={{ width: 56, height: 56, borderRadius: 12 }}
+              />
+              <Text className="flex-1 text-xs text-gray-600">{t('ai:photoNotice')}</Text>
               <TouchableOpacity
-                onPressIn={handleStartRecording}
-                onPressOut={handleStopRecording}
-                className="w-14 h-14 rounded-full bg-red-600 items-center justify-center shadow-lg border-2 border-red-400"
-                activeOpacity={0.9}
+                onPress={() => setPhoto(null)}
+                accessibilityRole="button"
+                accessibilityLabel={t('ai:photoRemove')}
+                className="w-12 h-12 items-center justify-center"
               >
-                <Text className="text-2xl">🎙️</Text>
+                <X size={20} color={colors.text} />
               </TouchableOpacity>
+            </View>
+          )}
+          {mic.status !== 'idle' ? (
+            <View className="flex-row items-center gap-3 bg-red-50 border border-red-300 rounded-2xl px-4 py-2">
+              {mic.status === 'writing' && <ActivityIndicator size="small" color={colors.accent} />}
+              <Text accessibilityLiveRegion="polite" className="flex-1 text-sm font-semibold text-red-800">
+                {t(mic.status === 'writing' ? 'ai:mic.writing' : 'ai:mic.recording')}
+                {mic.status === 'recording' && `  ${formatVoiceDuration(mic.seconds)}`}
+              </Text>
+              {mic.status === 'recording' && (
+                <AppButton title={t('ai:mic.stop')} variant="danger" onPress={() => void mic.stop()} />
+              )}
             </View>
           ) : (
             <View className="flex-row items-center gap-2">
+              {isLive && isAuthenticated && (
+                <TouchableOpacity
+                  onPress={askForPhoto}
+                  disabled={isTyping}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('ai:photoAdd')}
+                  className="w-12 h-12 items-center justify-center"
+                >
+                  <Camera size={24} color={colors.accent} />
+                </TouchableOpacity>
+              )}
               <TextInput
                 value={inputContent}
                 onChangeText={setInputContent}
@@ -984,33 +1077,31 @@ export function AIChatScreen({
                 onSubmitEditing={() => handleSendMessage()}
               />
 
-              {inputContent.trim().length > 0 ? (
+              {inputContent.trim().length > 0 || photo ? (
                 <TouchableOpacity
                   onPress={() => handleSendMessage()}
                   disabled={isTyping}
                   className="w-12 h-12 rounded-xl bg-primary items-center justify-center"
                   activeOpacity={0.8}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('ai:send')}
                 >
                   <Text className="text-white text-base font-bold">➤</Text>
                 </TouchableOpacity>
               ) : null}
 
-              {/* Hold-to-Talk Push-to-Speak Mic Button (≥ 56px) */}
-              <TouchableOpacity
-                onPressIn={handleStartRecording}
-                onPressOut={handleStopRecording}
-                onPress={() => {
-                  // Fallback for short tap, only with sample data: never send a made-up question for a real user
-                  if (isLive) return;
-                  const voiceSample = getRandomVoiceSample(locale === 'en' ? 'en' : 'bn');
-                  handleSendMessage(voiceSample, true);
-                }}
-                className="w-14 h-14 rounded-full bg-primary/10 border-2 border-primary items-center justify-center"
-                activeOpacity={0.8}
-                accessibilityLabel={t('ai:voiceHoldToSpeak')}
-              >
-                <Text className="text-2xl">🎙️</Text>
-              </TouchableOpacity>
+              {canListen && !inputContent.trim() && !photo && (
+                <TouchableOpacity
+                  onPress={() => void mic.start()}
+                  disabled={isTyping}
+                  className="w-14 h-14 rounded-full bg-primary/10 border-2 border-primary items-center justify-center"
+                  activeOpacity={0.8}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('ai:mic.listen')}
+                >
+                  <Mic size={24} color={colors.accent} />
+                </TouchableOpacity>
+              )}
             </View>
           )}
         </View>

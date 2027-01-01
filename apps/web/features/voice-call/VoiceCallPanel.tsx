@@ -3,7 +3,7 @@
 import React, { useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { evaluateUserMessageGuardrails, removeUnsafeAdvice, type PetContextInfo } from '@pranora/api';
-import { useLocale } from '@pranora/i18n';
+import { formatNumber, useLocale } from '@pranora/i18n';
 import { AlertCircle, Button, Mic, MicOff, Phone, PhoneOff, Siren } from '@pranora/ui';
 import { callClock, isUnsafe } from './callText';
 import { CALL_LIMIT_SECONDS, useVoiceCall, type CallLine } from './useVoiceCall';
@@ -22,8 +22,9 @@ export function VoiceCallPanel({
   const audioRef = useRef<HTMLAudioElement>(null);
   const endRef = useRef<HTMLDivElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
-  const call = useVoiceCall(audioRef, '/api/assistant/call');
-  const isOpen = call.status === 'connecting' || call.status === 'live';
+  const call = useVoiceCall(audioRef, '/api/assistant/call', '/api/assistant/call/line');
+  const isWaiting = call.status === 'waiting';
+  const isOpen = isWaiting || call.status === 'connecting' || call.status === 'live';
   const lines = call.lines.filter((line) => line.text.trim());
   const isEmergency = lines.some(
     (line) => line.who === 'user' && evaluateUserMessageGuardrails(line.text, language).emergency
@@ -64,8 +65,11 @@ export function VoiceCallPanel({
           </p>
         </div>
         <p role="status" className="text-base font-semibold text-content-primary">
-          {t(`ai:call.status.${call.status}`)}
+          {isWaiting && call.place > 0
+            ? t('ai:call.line.place', { place: formatNumber(call.place, locale) })
+            : t(`ai:call.status.${call.status}`)}
         </p>
+        {isWaiting && <p className="text-base text-content-secondary">{t('ai:call.line.stay')}</p>}
 
         {isEmergency && (
           <div role="alert" className="space-y-3 rounded-2xl bg-danger-soft p-4">
@@ -90,7 +94,7 @@ export function VoiceCallPanel({
 
         {call.status === 'idle' ? (
           <ul className="list-disc space-y-2 pl-5 text-base text-content-secondary">
-            {(['notVet', 'google', 'limits'] as const).map((key) => (
+            {(['notVet', 'google', 'limits', 'line'] as const).map((key) => (
               <li key={key}>{t(`ai:call.before.${key}`)}</li>
             ))}
           </ul>
@@ -122,7 +126,7 @@ export function VoiceCallPanel({
               leftIcon={<PhoneOff className="h-5 w-5" aria-hidden="true" />}
               onClick={() => call.end()}
             >
-              {t('ai:call.end')}
+              {t(isWaiting ? 'ai:call.line.leave' : 'ai:call.end')}
             </Button>
             <Button
               key="mute"

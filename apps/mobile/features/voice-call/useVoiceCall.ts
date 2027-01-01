@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState } from 'react-native';
+import { AppState, Vibration } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import type { MediaStream } from 'react-native-webrtc';
@@ -13,15 +13,18 @@ import {
   PHONE,
   type MediaErrorKey,
 } from '../../lib/callMedia';
-import { requestVoiceCall, type CallDetails } from '../../lib/voiceCall-api';
+import { askForTurn, leaveLine, requestVoiceCall, type CallDetails } from '../../lib/voiceCall-api';
 
 export const CALL_LIMIT_SECONDS = 300;
 /** Without a working network the call library waits for ever and reports nothing. */
 const CONNECT_LIMIT_MS = 20_000;
+/** How often to ask for the turn. The server forgets a person after 30 seconds without a question. */
+const ASK_EVERY_MS = 5_000;
 const AWAKE = 'pranora-voice-call';
 
-export type CallStatus = 'idle' | 'connecting' | 'live' | 'ended';
-export type CallProblem = MediaErrorKey | 'limit' | 'off' | 'failed' | 'lost' | 'background';
+export type CallStatus = 'idle' | 'waiting' | 'connecting' | 'live' | 'ended';
+export type CallProblem =
+  MediaErrorKey | 'limit' | 'off' | 'failed' | 'lost' | 'background' | 'leftLine';
 
 export interface CallLine {
   id: string;
@@ -86,6 +89,8 @@ export function useVoiceCall() {
   const [problem, setProblem] = useState<CallProblem | null>(null);
   const [lines, setLines] = useState<CallLine[]>([]);
   const [seconds, setSeconds] = useState(0);
+  /** The person's number in the line, 1 for the next one. */
+  const [place, setPlace] = useState(0);
   const [isMuted, setIsMuted] = useState(false);
   const [isSpeaker, setIsSpeaker] = useState(true);
   /** Closes everything the current call has open. */
@@ -102,6 +107,16 @@ export function useVoiceCall() {
 
   // Another screen on top, going back or signing out must turn the microphone off
   useFocusEffect(useCallback(() => () => end(), [end]));
+
+  // In the background the app cannot ask for the turn, so the place would be lost without a word
+  useEffect(() => {
+    if (status !== 'waiting') return undefined;
+    const listener = AppState.addEventListener(
+      'change',
+      (state) => state === 'background' && end('leftLine')
+    );
+    return () => listener.remove();
+  }, [status, end]);
 
   useEffect(() => {
     if (status !== 'live') return undefined;
@@ -126,7 +141,8 @@ export function useVoiceCall() {
 
   const start = async (details: CallDetails) => {
     if (closeRef.current || !supabase) return;
-    setStatus('connecting');
+    setStatus('waiting');
+    setPlace(0);
     setProblem(null);
     setLines([]);
     setSeconds(0);
@@ -141,6 +157,7 @@ export function useVoiceCall() {
     } = { isClosed: false };
     closeRef.current = () => {
       call.isClosed = true;
+      void leaveLine(supabase);
       if (call.stream) closeCallMedia(call.stream);
       streamRef.current = null;
       call.stopAudio?.();
@@ -174,13 +191,37 @@ export function useVoiceCall() {
       }
     };
 
+    /** Returns when it is this person's turn, or when the call was given up. */
+    const waitForTurn = async () => {
+      let misses = 0;
+      let hasWaited = false;
+      while (!call.isClosed) {
+        const answer = await askForTurn(supabase);
+        // The question may have arrived after the goodbye
+        if (call.isClosed) return void leaveLine(supabase);
+        if ('problem' in answer) return end(answer.problem);
+        if (answer.place === 0) {
+          if (hasWaited) Vibration.vibrate(400);
+          return setStatus('connecting');
+        }
+        if (answer.place !== null) {
+          misses = 0;
+          hasWaited = true;
+          setPlace(answer.place);
+        } else if (++misses === 3) return end('failed');
+        await new Promise((resolve) => setTimeout(resolve, ASK_EVERY_MS));
+      }
+    };
+
     try {
+      void activateKeepAwakeAsync(AWAKE).catch(() => undefined);
+      await waitForTurn();
+      if (call.isClosed) return;
       const stream = await openCallMedia(false);
       if (call.isClosed) return closeCallMedia(stream);
       call.stream = stream;
       streamRef.current = stream;
       setActiveCall(async () => end());
-      void activateKeepAwakeAsync(AWAKE).catch(() => undefined);
       // Through the speaker, so that the words on the screen can be read during the call
       call.stopAudio = startCallAudio(true, setIsSpeaker);
 
@@ -211,7 +252,7 @@ export function useVoiceCall() {
       await addressesFound(peer);
       if (call.isClosed) return;
       const reply = await requestVoiceCall(supabase, peer.localDescription?.sdp ?? '', details);
-      if (call.isClosed) return;
+      if (call.isClosed) return void leaveLine(supabase);
       if ('problem' in reply) return end(reply.problem);
       await peer.setRemoteDescription({ type: 'answer', sdp: reply.answer });
       setTimeout(() => {
@@ -236,6 +277,7 @@ export function useVoiceCall() {
 
   return {
     status,
+    place,
     problem,
     lines,
     seconds,
