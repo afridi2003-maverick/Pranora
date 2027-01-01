@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { AUDIT_ACTIONS, AUDIT_TABLES, hidePersonalData } from '../../../../lib/adminAudit';
-import { isUuid, readPaging, requireSuperAdmin, serverError } from '../../../../lib/adminAuth';
+import { isUuid, readPaging, requireAdmin, serverError } from '../../../../lib/adminAuth';
 import { ADMIN_ROLES } from '../../../../lib/adminRoles';
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -12,8 +12,9 @@ function dhakaMidnight(day: string | null, addDays = 0): string | null {
   return Number.isNaN(time) ? null : new Date(time + addDays * 86_400_000).toISOString();
 }
 
+/** For admins too. Personal data is taken out of the entries. */
 export async function GET(req: NextRequest) {
-  const ctx = await requireSuperAdmin(req);
+  const ctx = await requireAdmin(req);
   if (ctx instanceof NextResponse) return ctx;
 
   const params = new URL(req.url).searchParams;

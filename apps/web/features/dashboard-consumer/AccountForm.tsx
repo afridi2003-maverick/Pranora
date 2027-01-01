@@ -12,7 +12,6 @@ import { useFocusFirstError } from '../../hooks/useFocusFirstError';
 import { useLiveData } from '../../hooks/useLiveData';
 import { useSession } from '../../hooks/useSession';
 import { districtOptions } from '../../lib/districts';
-import { CheckField } from '../provider/CheckField';
 import { PhotoField } from '../provider/PhotoField';
 import { SelectField } from '../provider/SelectField';
 
@@ -42,7 +41,6 @@ function Form({ saved }: { saved: ProfileRow }) {
   const [name, setName] = useState(saved.full_name ?? '');
   const [phone, setPhone] = useState(saved.phone ?? '');
   const [district, setDistrict] = useState(String(saved.district_id ?? ''));
-  const [sms, setSms] = useState(saved.sms_opt_in ?? false);
   const [photos, setPhotos] = useState(saved.avatar_url ? [saved.avatar_url] : []);
   const [invalid, setInvalid] = useState<string[]>([]);
   const formRef = useFocusFirstError<HTMLFormElement>(invalid);
@@ -60,7 +58,8 @@ function Form({ saved }: { saved: ProfileRow }) {
       // An account without a number may stay without one, but a number is not removed here
       phone: !typedPhone && !saved.phone ? null : typedPhone,
       district_id: district ? Number(district) : null,
-      sms_opt_in: sms,
+      // There is no switch for SMS here, so nobody is left with messages they cannot stop
+      sms_opt_in: false,
       avatar_url: photos[0] ?? null,
     });
     setInvalid(result.success ? [] : result.error.issues.map((issue) => String(issue.path[0])));
@@ -126,7 +125,6 @@ function Form({ saved }: { saved: ProfileRow }) {
         {invalid.includes('avatar_url') && (
           <p className="text-base text-danger">{errorFor('avatar_url')}</p>
         )}
-        <CheckField label={t('dash-consumer:account.sms')} checked={sms} onChange={setSms} />
         {problem && (
           <p role="alert" className="text-base text-danger">
             {problem}

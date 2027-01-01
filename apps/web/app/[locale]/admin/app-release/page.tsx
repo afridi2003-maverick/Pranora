@@ -1,7 +1,5 @@
-import { redirect } from 'next/navigation';
+import { AppRelease } from '@/features/admin-platform';
 
-/** Moved to the super admin area; keeps old links working. */
-export default async function MovedAppReleasePage({ params }: { params: Promise<{ locale: string }> }) {
-  const { locale } = await params;
-  redirect(`/${locale}/superadmin/app-release`);
+export default function AdminAppReleasePage() {
+  return <AppRelease />;
 }

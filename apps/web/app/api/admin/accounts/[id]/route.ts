@@ -7,7 +7,7 @@ import {
   requireAdmin,
 } from '../../../../../lib/adminAuth';
 
-/** The orders, visits and consultations behind one shop's or clinic's total. */
+/** The orders, visits and consultations behind one shop's or doctor's total. */
 export async function GET(req: NextRequest, context: { params: Promise<{ id: string }> }) {
   const ctx = await requireAdmin(req);
   if (ctx instanceof NextResponse) return ctx;

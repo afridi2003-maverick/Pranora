@@ -1,6 +1,5 @@
 import { useLocale } from '@pranora/i18n';
 import {
-  Bell,
   CalendarCheck,
   ClipboardList,
   Clock,
@@ -43,13 +42,12 @@ const REPORT_RESCUE: Item = ['rescue/report', 'dash-consumer:quick.rescue', Mega
 /** Pages of the person, whatever their role. They end every menu. */
 const EVERYONE: Group[] = [
   [
-    'messages',
+    'account',
     [
-      ['notifications', 'dash-consumer:links.notifications', Bell],
       ['account', 'dash-consumer:links.account', User],
+      ['onboarding/roles', 'dash-core:requests.menuLabel', UserPlus],
     ],
   ],
-  ['work', [['onboarding/roles', 'dash-core:requests.menuLabel', UserPlus]]],
 ];
 
 const CONSUMER: Group[] = [
@@ -100,7 +98,7 @@ const FIND_SERVICES: Group = [
 const [OVERVIEW, ...OWN_PAGES] = CONSUMER;
 const CONSUMER_MENU: Group[] = [OVERVIEW!, FIND_SERVICES, ...OWN_PAGES];
 
-/** The same for admins and super admins. Refunds, orders, reports and content open from the admin overview. */
+/** The same for admins and super admins. An admin has no platform settings and cannot make admins. */
 const DAILY_WORK: Group[] = [
   [
     'queues',
@@ -131,7 +129,13 @@ const DAILY_WORK: Group[] = [
 const ADMIN: Group[] = [
   [null, [['admin', 'dash-core:overview', LayoutDashboard, true]]],
   ...DAILY_WORK,
-  ['history', [['admin/audit', 'dash-admin:nav.audit', History]]],
+  [
+    'platform',
+    [
+      ['admin/app-release', 'dash-admin:super.nav.app-release', Smartphone],
+      ['admin/audit', 'dash-admin:super.nav.audit', History],
+    ],
+  ],
 ];
 
 const SUPER_ADMIN: Group[] = [
@@ -222,10 +226,13 @@ export function workRolesForPage(path: string): WorkRole[] {
 
 /** Pages that open beside the consumer menu, without the language in front. */
 const CONSUMER_PAGES = new Set(
-  CONSUMER.flatMap(([, items]) => items.map(([path]) => `/${path}`)).concat('/bookings/reminders')
+  CONSUMER.flatMap(([, items]) => items.map(([path]) => `/${path}`)).concat('/bookings/reminders', '/notifications')
 );
 
-const SHARED_PAGES = new Set(EVERYONE.flatMap(([, items]) => items.map(([path]) => `/${path}`)));
+// The bell in the header opens the notifications, so no menu lists them
+const SHARED_PAGES = new Set(
+  EVERYONE.flatMap(([, items]) => items.map(([path]) => `/${path}`)).concat('/notifications')
+);
 
 /** Pages that open beside the menu of whichever dashboard the person uses. */
 export function isSharedPage(path: string): boolean {

@@ -48,7 +48,7 @@ select throws_ok($$select public.change_admin_role(pg_temp.u(1), 'superadmin', '
 select throws_ok($$select public.set_admin_account_status(pg_temp.u(4), 'suspended', 'because I want to')$$,
   '42501', 'only_superadmin', 'customer cannot suspend an admin');
 select throws_ok($$select public.get_superadmin_overview()$$,
-  '42501', 'only_superadmin', 'customer cannot read the overview');
+  '42501', 'only_admin', 'customer cannot read the overview');
 select is((select count(*)::int from public.audit_logs), 0, 'customer cannot read the audit log');
 select is((select count(*)::int from public.user_roles where role in ('admin', 'superadmin')), 0,
   'customer cannot see who the admins are');
@@ -72,8 +72,7 @@ select throws_ok($$update public.user_roles set role = 'superadmin' where user_i
   '42501', null, 'admin cannot turn a request into superadmin');
 select throws_ok($$select public.change_admin_role(pg_temp.u(1), 'admin', 'grant', 'They work with us now')$$,
   '42501', 'only_superadmin', 'admin cannot use change_admin_role');
-select throws_ok($$select public.get_superadmin_overview()$$,
-  '42501', 'only_superadmin', 'admin cannot read the super admin overview');
+select lives_ok($$select public.get_superadmin_overview()$$, 'admin reads the platform overview');
 
 delete from public.user_roles where user_id in (pg_temp.u(3), pg_temp.u(4)) and role in ('admin', 'superadmin');
 update public.user_roles set status = 'suspended' where user_id = pg_temp.u(3) and role = 'admin';
@@ -91,8 +90,7 @@ select is((select (value ->> 'enabled')::boolean from public.app_settings where 
   'admin cannot change platform settings');
 select throws_ok($$insert into public.app_settings (key, value) values ('sneaky', '{}')$$,
   '42501', null, 'admin cannot add platform settings');
-select throws_ok($$select public.update_app_release_config('in_progress', 'v9')$$,
-  '42501', 'only_superadmin', 'admin cannot change the app release');
+select lives_ok($$select public.update_app_release_config('in_progress', 'v9')$$, 'admin changes the app release');
 
 select lives_ok($$update public.user_roles set status = 'verified' where user_id = pg_temp.u(1) and role = 'rescuer'$$,
   'admin can still verify an ordinary role');

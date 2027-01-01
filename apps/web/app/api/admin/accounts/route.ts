@@ -1,5 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { adminChangeError, badRequest, readPaging, requireAdmin } from '../../../../lib/adminAuth';
+import { isDoctorAccount, listAccountDoctors } from '@pranora/api';
+import {
+  adminChangeError,
+  badRequest,
+  readPaging,
+  requireAdmin,
+  serverError,
+} from '../../../../lib/adminAuth';
+import type { Accounts } from '../../../../features/admin-accounts/types';
 
 const KINDS = ['all', 'shop', 'clinic'];
 
@@ -19,5 +27,29 @@ export async function GET(req: NextRequest) {
     p_offset: from,
   });
   if (error) return adminChangeError('platform accounts', error);
-  return NextResponse.json(data);
+
+  // A doctor's fees are kept under the business they registered; the admins know the doctor
+  const result = data as Accounts;
+  const doctorAccounts = result.accounts.filter(({ type }) => isDoctorAccount(type));
+  if (doctorAccounts.length === 0) return NextResponse.json(result);
+  try {
+    const { data: owners, error: ownersError } = await ctx.supabaseAdmin
+      .from('providers')
+      .select('id, owner_user_id')
+      .in('id', doctorAccounts.map(({ id }) => id));
+    if (ownersError) throw ownersError;
+    const ownerOf = new Map(owners.map((row) => [row.id, row.owner_user_id]));
+    const doctors = await listAccountDoctors(ctx.supabaseAdmin, [...ownerOf.values()]);
+    return NextResponse.json({
+      ...result,
+      accounts: result.accounts.map((account) => {
+        const doctor = doctors.get(ownerOf.get(account.id) ?? '');
+        return doctor && (doctor.full_name_bn || doctor.full_name_en)
+          ? { ...account, name_bn: doctor.full_name_bn, name_en: doctor.full_name_en }
+          : account;
+      }),
+    });
+  } catch (cause) {
+    return serverError('doctors of the accounts', cause);
+  }
 }

@@ -5,6 +5,7 @@ import {
   badRequest,
   isUuid,
   readJsonObject,
+  requireAdmin,
   requireSuperAdmin,
   serverError,
   type AdminAuthContext,
@@ -14,8 +15,9 @@ import { buildAdminAddedEmail } from '../../../../lib/authEmailText';
 import { takeRequestSlot } from '../../../../lib/rateLimit';
 import { readSmtpConfigFromEnv, sendMailViaSmtp } from '../../../../lib/smtp';
 
+/** Admins read the names for the audit log. Only a super admin changes anything here. */
 export async function GET(req: NextRequest) {
-  const ctx = await requireSuperAdmin(req);
+  const ctx = await requireAdmin(req);
   if (ctx instanceof NextResponse) return ctx;
 
   const { data, error } = await ctx.supabaseAdmin

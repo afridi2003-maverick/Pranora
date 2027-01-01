@@ -178,6 +178,22 @@ describe('Login', { concurrency: 4 }, () => {
     });
   }
 
+  test('service provider and shelter are offered to nobody, only shown to who has them', async () => {
+    const cards = async (person: Person) => {
+      const page = await openPage(browser, '/en/login', person);
+      await signIn(page);
+      await page.waitForURL((url) => !url.pathname.includes('login'));
+      await page.goto(ROLES_PAGE);
+      await page.getByRole('heading', { level: 2, name: roleNames.rescuer }).waitFor();
+      return page.locator('main li h2').allInnerTexts();
+    };
+    const doctor = await cards({ roles: [['vet', 'verified']] });
+    assert.ok(doctor.includes(roleNames.vendor));
+    assert.ok(!doctor.includes(roleNames.provider) && !doctor.includes(roleNames.shelter));
+    const shelter = await cards({ roles: [['shelter', 'verified']] });
+    assert.ok(shelter.includes(roleNames.shelter) && !shelter.includes(roleNames.provider));
+  });
+
   test('a doctor is no pet owner until they add that role themselves', async () => {
     const person: Person = { roles: [['vet', 'verified']] };
     const page = await openPage(browser, '/en/login', person);

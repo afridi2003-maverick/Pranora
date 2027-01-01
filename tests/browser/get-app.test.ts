@@ -126,8 +126,8 @@ describe('App download on the landing page', () => {
     await page.context().close();
   });
 
-  test('a super admin switches each download on and off, with the link kept', async () => {
-    const page = await openPage(browser, '/en/staff-login', { roles: [['superadmin', 'verified']] }, 360);
+  for (const role of ['admin', 'superadmin']) test(`${role} switches each download on and off, with the link kept`, async () => {
+    const page = await openPage(browser, '/en/staff-login', { roles: [[role, 'verified']] }, 360);
     const saved: Record<string, unknown>[] = [];
     const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
     await page.route(`${SUPABASE_URL}/rest/v1/app_release_config*`, (route) => route.fulfill({ headers, json: release }));
@@ -139,7 +139,7 @@ describe('App download on the landing page', () => {
     await page.locator('input[type=password]').fill(PASSWORD);
     await page.locator('form button[type=submit]').click();
     await page.waitForURL((url) => !url.pathname.includes('staff-login'));
-    await page.goto('/en/superadmin/app-release');
+    await page.goto(`/en/${role}/app-release`);
     const apk = page.getByRole('switch', { name: 'APK' });
     await apk.waitFor();
     assert.equal(await apk.getAttribute('aria-checked'), 'true');

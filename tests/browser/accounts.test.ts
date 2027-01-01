@@ -21,7 +21,7 @@ const SHOP = {
 const CLINIC = {
   ...SHOP,
   id: 'clinic-1',
-  name_en: 'Test Clinic',
+  name_en: 'Dr. Test',
   type: 'vet_clinic',
   sold: 1400,
   online: 0,
@@ -69,14 +69,14 @@ async function openAs(browser: Browser, role: string, path: string, width = 1280
 const menuLinks = (page: Page) =>
   page.locator('nav a').evaluateAll((links) => links.map((a) => a.getAttribute('href')));
 
-describe('Accounts of shops and clinics', () => {
+describe('Accounts of shops and doctors', () => {
   let browser: Browser;
   before(async () => {
     browser = await chromium.launch({ channel: 'chrome' });
   });
   after(() => browser?.close());
 
-  test('shows what a shop sold and is owed, and narrows to clinics', async () => {
+  test('shows what a shop sold and is owed, and narrows to doctors', async () => {
     const page = await openAs(browser, 'superadmin', '/en/admin/accounts');
     const row = page.getByRole('listitem').filter({ hasText: 'Test Shop' });
     await row.getByText('750').waitFor();
@@ -97,31 +97,27 @@ describe('Accounts of shops and clinics', () => {
     for (const page of ['', '/orders', '/refunds', '/moderation', '/content']) {
       assert.ok(!links.includes(`/en/admin${page}`), `/admin${page} left the menu`);
     }
-    await page.getByRole('button', { name: 'Clinics' }).click();
+    await page.getByRole('button', { name: 'Doctors' }).click();
     await page.getByText('Test Shop').waitFor({ state: 'detached' });
-    // Only cash came in, so the clinic owes the commission
-    const clinic = page.getByRole('listitem').filter({ hasText: 'Test Clinic' });
-    await clinic.getByText('Owed to us').waitFor();
-    await clinic.getByText('Received in cash').waitFor();
+    // Only cash came in, so the doctor owes the commission
+    const doctor = page.getByRole('listitem').filter({ hasText: 'Dr. Test' });
+    await doctor.getByText('Owed to us').waitFor();
+    await doctor.getByText('Received in cash').waitFor();
+    await doctor.getByText('Doctor', { exact: true }).waitFor();
+    assert.equal(await page.locator('main').getByText(/clinic/i).count(), 0);
   });
 
   test('an admin has the same menu, without the platform settings', async () => {
     const page = await openAs(browser, 'admin', '/en/admin/accounts');
     await page.getByRole('listitem').filter({ hasText: 'Test Shop' }).getByText('750').waitFor();
     const links = await menuLinks(page);
-    for (const page of ['', '/accounts', '/payouts', '/users', '/voice-trial']) {
+    for (const page of ['', '/accounts', '/payouts', '/users', '/voice-trial', '/app-release', '/audit']) {
       assert.ok(links.includes(`/en/admin${page}`), `/admin${page} is in the menu`);
     }
     for (const page of ['/orders', '/refunds', '/moderation', '/content']) {
       assert.ok(!links.includes(`/en/admin${page}`), `/admin${page} left the menu`);
     }
-    assert.ok(!links.some((link) => link?.startsWith('/en/superadmin')), 'no platform settings');
-    // They still open from the overview
-    await page.route('**/api/admin/stats', (route) => route.fulfill({ json: {} }));
-    await page.goto('/en/admin');
-    for (const name of ['orders', 'refunds', 'moderation']) {
-      await page.locator(`main a[href="/en/admin/${name}"]`).first().waitFor();
-    }
+    assert.ok(!links.some((link) => link?.startsWith('/en/superadmin')), 'no platform settings, no admins');
   });
 
   test('fits a small phone, details open', async () => {

@@ -25,6 +25,9 @@ interface SettingsResponse {
   needsMigration: boolean;
 }
 
+/** The switches shown here. The others keep their saved value, and saving leaves them as they are. */
+const SHOWN: FeatureFlag[] = ['ai_vet', 'ai_call'];
+
 const EMPTY: SettingsResponse = { settings: [], needsMigration: false };
 const boxClass = 'h-6 w-6 shrink-0 cursor-pointer accent-green-600';
 const rowClass =
@@ -100,7 +103,7 @@ export default function PlatformSettingsPage() {
         <DashboardSection title={text('features')}>
           <div className="max-w-2xl space-y-3 rounded-2xl border border-stroke-subtle bg-app-card p-5">
             <div className="divide-y divide-stroke-subtle">
-              {(Object.keys(features) as FeatureFlag[]).map((key) => (
+              {SHOWN.map((key) => (
                 <label key={key} className={rowClass}>
                   {t(`admin:settings.feature.${key}`)}
                   <input

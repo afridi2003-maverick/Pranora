@@ -59,8 +59,9 @@
   "super": {
     "title": "Super admin dashboard",
     "subtitle": "The whole platform, its admins and its settings.",
+    "adminSubtitle": "The whole platform at a glance.",
     "nav": {
-      "accounts": "Shop and clinic accounts",
+      "accounts": "Shop and doctor accounts",
       "admins": "Admins",
       "settings": "Platform settings",
       "app-release": "App release",
@@ -68,13 +69,13 @@
       "work": "Work waiting"
     },
     "accounts": {
-      "title": "Shop and clinic accounts",
-      "subtitle": "Shops' online sales and clinics' fees, the platform's commission, and what is still owed.",
+      "title": "Shop and doctor accounts",
+      "subtitle": "Shops' online sales and doctors' fees, the platform's commission, and what is still owed.",
       "kind": "Whose accounts",
       "kinds": {
         "all": "All",
         "shop": "Shops",
-        "clinic": "Clinics"
+        "clinic": "Doctors"
       },
       "sold": "Total fees",
       "cash": "Received in cash",
@@ -82,9 +83,9 @@
       "fee": "Platform commission",
       "paid_out": "Paid out",
       "balance": "Still owed",
-      "note": "Only finished work is counted. A shop's commission is on its online sales, and its cash sales are not shown here. A clinic's commission is on its whole fee, cash included.",
+      "note": "Only finished work is counted. A shop's commission is on its online sales, and its cash sales are not shown here. A doctor's commission is on their whole fee, cash included.",
       "empty": "No accounts yet",
-      "emptyText": "A shop or clinic appears here once it is verified.",
+      "emptyText": "A shop or doctor appears here once it is verified.",
       "sum": "{{online}} came online. After {{fee}} commission and {{paid}} paid out, {{balance}} is still owed.",
       "noSales": "No order or appointment is finished yet.",
       "guest": "Guest customer",
@@ -95,7 +96,7 @@
         "consultation": "Online consultation"
       },
       "unnamed": "No name given",
-      "income": "Shop online sales and clinic fees",
+      "income": "Shop online sales and doctor fees",
       "receivable": "Owed to us",
       "details": "Details",
       "sumOwing": "{{online}} came online. The {{fee}} commission and {{paid}} paid out are more than that, so {{balance}} is owed to us.",
