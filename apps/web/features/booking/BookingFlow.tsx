@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { formatNumber, useLocale } from '@pranora/i18n';
 import {
@@ -42,6 +42,7 @@ import { PetPicker } from '../pets/PetPicker';
 import { useSession } from '../../hooks/useSession';
 import { useOnlinePayment, type OnlineMethod } from '../../hooks/useOnlinePayment';
 import { formatTime, toDhakaDate, upcomingDays } from '../../lib/booking';
+import { addDemoBooking, demoClinicSlots } from '../../lib/demoWork';
 import { SignInNotice } from '../../components/SignInNotice';
 
 export interface BookingFlowProps {
@@ -178,35 +179,6 @@ export function BookingFlow({
     };
   }, [selectedLocationId, initialServiceId, supabase, isLive, isAuthenticated, isSessionLoading]);
 
-  // Demo mode only
-  const simulateSlotsFallback = useCallback((dateStr: string) => {
-    const isSerialMode = initialBookingType === 'serial';
-    setScheduleMode(isSerialMode ? 'serial' : 'slot');
-
-    if (isSerialMode) {
-      const generatedSerials: AvailableSerial[] = Array.from({ length: 15 }, (_, i) => ({
-        serialNo: i + 1,
-        sessionStart: `${dateStr}T11:00:00Z`,
-        sessionEnd: `${dateStr}T14:00:00Z`,
-        isAvailable: i !== 2 && i !== 4,
-      }));
-      setSerials(generatedSerials);
-      setSelectedSerialNo(1);
-    } else {
-      const hourSlots = ['09:00', '09:30', '10:00', '10:30', '11:00', '11:30', '14:00', '14:30', '15:00', '15:30', '16:00', '16:30'];
-      const generatedSlots: AvailableSlot[] = hourSlots.map((time, idx) => ({
-        startsAt: `${dateStr}T${time}:00Z`,
-        endsAt: `${dateStr}T${time}:00Z`,
-        isAvailable: idx !== 1 && idx !== 5,
-        capacity: 1,
-        remainingCapacity: idx !== 1 && idx !== 5 ? 1 : 0,
-      }));
-      setSlots(generatedSlots);
-      const firstAvailable = generatedSlots.find((s) => s.isAvailable);
-      if (firstAvailable) setSelectedSlot(firstAvailable);
-    }
-  }, [initialBookingType]);
-
   // ── 5. Fetch Availability Slots / Serials when date/location changes ──
   useEffect(() => {
     let isMounted = true;
@@ -219,15 +191,13 @@ export function BookingFlow({
       setSelectedSerialNo(null);
 
       try {
-        if (!isLive) {
-          simulateSlotsFallback(selectedDate);
-          return;
-        }
-        const response = await getAvailableSlots(supabase, {
-          locationId: selectedLocationId,
-          vetId: selectedVetId || undefined,
-          date: selectedDate,
-        });
+        const response = isLive
+          ? await getAvailableSlots(supabase, {
+              locationId: selectedLocationId,
+              vetId: selectedVetId || undefined,
+              date: selectedDate,
+            })
+          : demoClinicSlots(selectedDate);
 
         if (isMounted && response) {
           setIsClinicClosed(Boolean(response.isClosed));
@@ -262,7 +232,6 @@ export function BookingFlow({
     isLive,
     isSessionLoading,
     slotsAttempt,
-    simulateSlotsFallback,
   ]);
 
   // Selected Service Detail
@@ -357,6 +326,15 @@ export function BookingFlow({
           serialNo: scheduleMode === 'serial' ? selectedSerialNo : null,
           startsAt: payload.startsAt,
         };
+        addDemoBooking({
+          id: result.bookingId,
+          code: result.code,
+          petName: selectedPet?.name ?? null,
+          type: payload.type,
+          startsAt: payload.startsAt ?? null,
+          serialNo: payload.serialNo ?? null,
+          problemNote: payload.problemNote ?? null,
+        });
       }
 
       setBookingResult(result);
