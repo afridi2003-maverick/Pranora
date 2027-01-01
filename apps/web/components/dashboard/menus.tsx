@@ -155,7 +155,7 @@ const WORK: Record<WorkRole, Group[]> = {
         ['provider/schedule', 'dash-work:doctor.links.schedule', CalendarCheck],
       ],
     ],
-    ['patients', [['provider/prescription', 'dash-work:doctor.links.prescription', FileText]]],
+    ['patients', [['dashboard/doctor/patients', 'dash-work:doctor.links.patients', History]]],
     [
       'practice',
       [
@@ -195,9 +195,10 @@ const WORK: Record<WorkRole, Group[]> = {
   ],
 };
 
-/** Pages the doctor's menu leaves out but stays beside: one other providers use too, and older addresses. */
+/** Pages the doctor's menu leaves out but stays beside: what a booking opens, what other providers use too, and older addresses. */
 const UNLISTED_DOCTOR_PAGES = [
   'provider/bookings',
+  'provider/prescription',
   'provider/dashboard',
   'provider/clinic',
   'provider/doctors',
@@ -265,7 +266,9 @@ export function useConsumerMenu(): DashboardNavGroup[] {
 }
 
 export function useWorkMenu(role: WorkRole): DashboardNavGroup[] {
-  return useMenu([...WORK[role], ...EVERYONE]);
+  // Doctors open their notifications from the bell in the header
+  const shared = role === 'doctor' ? EVERYONE.filter(([key]) => key !== 'messages') : EVERYONE;
+  return useMenu([...WORK[role], ...shared]);
 }
 
 /** The menu for the admin and super admin areas, and whose it is. */
