@@ -135,8 +135,6 @@ describe('App download on the landing page', () => {
       if (route.request().method() === 'POST') saved.push(route.request().postDataJSON());
       return route.fulfill({ headers, json: release });
     });
-    // A refused request would sign the invented admin out
-    await page.route(/\/api\/(super)?admin\//, (route) => route.fulfill({ status: 503, json: {} }));
     await page.locator('input[type=email]').fill(session.user.email);
     await page.locator('input[type=password]').fill(PASSWORD);
     await page.locator('form button[type=submit]').click();

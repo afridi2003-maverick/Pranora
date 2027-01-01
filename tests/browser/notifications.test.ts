@@ -48,8 +48,6 @@ describe('Unread notifications', { concurrency: 2 }, () => {
         json: rows,
       });
     });
-    // The server does not know this person and would sign them out
-    await page.route(/\/api\/(super)?admin\//, (route) => route.fulfill({ status: 503, json: {} }));
     await fillLogin(page, `person-${crypto.randomUUID()}@example.test`);
     await page.locator('form button[type=submit]').click();
     await page.waitForURL(`${BASE_URL}/${locale}/${home}`);
