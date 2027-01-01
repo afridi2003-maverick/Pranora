@@ -30,6 +30,7 @@ import { formatDay, formatTime } from '../../lib/booking';
 import { changeDemoBooking, demoVisits } from '../../lib/demoWork';
 import { PagerButtons } from '../provider/PagerButtons';
 import { ReasonForm } from '../provider/ReasonForm';
+import type { PatientVisit } from './PatientModal';
 
 const STATUS_CHIP: Record<
   BookingStatus,
@@ -48,11 +49,13 @@ const STATUS_CHIP: Record<
 interface VisitListProps {
   workplace: DoctorWorkplace;
   query: DoctorVisitQuery;
-  emptyText: string;
+  emptyText?: string;
+  /** Names the list. Without an emptyText, an empty list is left out together with its heading. */
+  heading?: string;
   /** Goes up when a visit changes in another list, so this one loads again. */
   version: number;
   onChanged: () => void;
-  onOpenPatient: (petId: string) => void;
+  onOpenPatient: (petId: string, visit?: PatientVisit) => void;
   onJoinCall: (visit: DoctorVisit) => void;
   /** Shows which serial is being seen and how many are waiting. */
   showQueue?: boolean;
@@ -62,6 +65,7 @@ export function VisitList({
   workplace,
   query,
   emptyText,
+  heading,
   version,
   onChanged,
   onOpenPatient,
@@ -149,8 +153,11 @@ export function VisitList({
           </p>
         )}
 
+        {heading && items.length > 0 && (
+          <h2 className="text-lg font-bold text-content-primary">{heading}</h2>
+        )}
         {items.length === 0 ? (
-          <EmptyState title={emptyText} />
+          emptyText && <EmptyState title={emptyText} />
         ) : (
           <ul className="space-y-3">
             {items.map((visit) => {
@@ -253,7 +260,21 @@ export function VisitList({
                           </Button>
                         )}
                         {petId && (
-                          <Button variant="ghost" onClick={() => onOpenPatient(petId)}>
+                          <Button
+                            variant="ghost"
+                            onClick={() =>
+                              onOpenPatient(petId, {
+                                kind: visit.type === 'online' ? 'online' : 'offline',
+                                at: visit.startsAt,
+                                ownerName: visit.ownerName,
+                                ownerPhone: visit.ownerPhone,
+                                problem: visit.problemNote,
+                                prescribeHref: canPrescribe
+                                  ? `/${locale}/provider/prescription?booking=${visit.id}`
+                                  : undefined,
+                              })
+                            }
+                          >
                             {t('dash-work:doctor.actions.patient')}
                           </Button>
                         )}
