@@ -154,15 +154,15 @@ describe('Announcements', () => {
 
     await open.click();
     await box('Everyone').click();
-    await box('Doctor and clinic').click();
+    await box('Doctor').click();
     assert.equal(await everyone.isChecked(), false);
     // A press anywhere else closes the list
     await page.getByRole('heading', { level: 1 }).click();
     assert.equal(await list.isVisible(), false);
-    assert.match(await open.innerText(), /Doctor and clinic/);
+    assert.match(await open.innerText(), /Doctor/);
     await page.getByRole('button', { name: 'Send to chosen roles' }).click();
     const dialog = page.getByRole('dialog');
-    await dialog.getByText('Send this now to: Doctor and clinic?').waitFor();
+    await dialog.getByText('Send this now to: Doctor?').waitFor();
     await dialog.getByRole('button', { name: 'Send to chosen roles' }).click();
     await page.getByText('Announcement sent to 3 users.').waitFor();
     assert.deepEqual(notified, ['vet', 'clinic', 'vetAndRescuer']);

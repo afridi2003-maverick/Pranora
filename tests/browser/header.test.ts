@@ -98,7 +98,7 @@ describe('Header', { concurrency: 3 }, () => {
     assert.equal(await page.locator('nav a[href="/en/services"]').count(), 0);
   });
 
-  test('a doctor sees the services without the owner menu until they open that dashboard', async () => {
+  test('a doctor has only the doctor dashboard, and its menu beside notifications', async () => {
     const doctor: Person = { roles: [['vet', 'verified']] };
     const page = await openDashboard(browser, 'en', 'dashboard/doctor', doctor, 1280);
     await page.goto('/en/clinics');
@@ -107,9 +107,13 @@ describe('Header', { concurrency: 3 }, () => {
     assert.equal(await page.locator('nav a[href="/en/vaccination"]').count(), 0);
 
     await page.goto('/en/dashboard/consumer');
-    await page.locator('nav a[href="/en/clinics"]').click();
-    await page.locator('nav a[aria-current=page][href="/en/clinics"]').waitFor();
-    assert.deepEqual(await visibleLinks(page), []);
+    await page.waitForURL(`${BASE_URL}/en/dashboard/doctor`);
+    assert.equal(await page.getByLabel('Switch dashboard').count(), 0);
+
+    await page.goto('/en/notifications');
+    await page.locator('nav a[href="/en/dashboard/doctor/online"]').waitFor();
+    assert.equal(await page.locator('nav a[href="/en/vaccination"]').count(), 0);
+    assert.equal(await page.locator('main').count(), 1);
   });
 
   test('the pages beside a dashboard have none either', async () => {

@@ -49,7 +49,10 @@ async function answer(page: Page, path: string, json: unknown): Promise<unknown[
 describe('Online consultations', () => {
   let browser: Browser;
   before(async () => {
-    browser = await chromium.launch({ channel: 'chrome' });
+    browser = await chromium.launch({
+      channel: 'chrome',
+      args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'],
+    });
   });
   after(() => browser?.close());
 
@@ -82,6 +85,99 @@ describe('Online consultations', () => {
     assert.deepEqual(accepted, [{ p_consultation_id: id(3) }]);
   });
 
+  test('a request moves from requested to appointments to the patient history', async () => {
+    const page = await signedIn({ roles: [['vet', 'verified']] });
+    await answer(page, 'vets', [{ id: id(9) }]);
+    const asked: string[] = [];
+    page.on('request', (request) => {
+      const url = new URL(request.url());
+      if (url.pathname.endsWith('/online_consultations'))
+        asked.push(url.searchParams.get('status') ?? url.searchParams.get('or') ?? '');
+    });
+    await answer(page, 'online_consultations', []);
+    await page.goto('/en/dashboard/doctor/online');
+    await page.getByText('No online requests are waiting for an answer.').waitFor();
+    for (const [tab, empty, statuses] of [
+      ['View appointments', 'No accepted online appointments.', /confirmed.*in_call/],
+      ['Patient history', 'Patients appear here once their visit is finished.', /^\(status\.in\.\(completed\),owner_absent_at\.not\.is\.null\)$/],
+    ] as const) {
+      await page.getByRole('button', { name: tab }).click();
+      await page.getByText(empty).waitFor();
+      assert.match(asked.at(-1)!, statuses);
+    }
+  });
+
+  test('the vet closes a call the owner never joined, but not before 15 minutes', async () => {
+    const page = await signedIn({ roles: [['vet', 'verified']] });
+    await answer(page, 'vets', [{ id: id(9) }]);
+    await answer(page, 'online_consultations', [
+      consult(1, { status: 'confirmed', scheduled_at: inMinutes(-20) }),
+      consult(2, { status: 'confirmed', scheduled_at: inMinutes(-5) }),
+    ]);
+    const closed = await answer(page, 'rpc/mark_consult_owner_absent', false);
+    await page.goto('/en/dashboard/doctor/online');
+    await page.getByRole('button', { name: 'View appointments' }).click();
+    const card = (n: number) => page.getByRole('listitem').filter({ hasText: `Problem ${n}` });
+    await card(1).getByRole('button', { name: 'Patient did not come' }).click();
+    assert.equal(await card(2).getByRole('button', { name: 'Patient did not come' }).count(), 0);
+    await page.getByRole('dialog').getByRole('button', { name: 'Patient did not come' }).click();
+    await page.getByText('Closed. The owner did not join.').waitFor();
+    assert.deepEqual(closed, [{ p_consultation_id: id(1) }]);
+  });
+
+  test('the vet writes the prescription in the call, and it is saved with that consultation', async () => {
+    const page = await signedIn({ roles: [['vet', 'verified']] });
+    const pet = { id: id(7), name: 'Moti', species: 'dog' };
+    await answer(page, 'vets', [{ id: id(9), full_name_en: 'Dr One' }]);
+    await answer(page, 'pets', [pet]);
+    await answer(page, 'online_consultations', [consult(1, { status: 'in_call', pet_id: pet.id, pet })]);
+    const call = { role: 'vet', callType: 'video', scheduledAt: inMinutes(0), ownerName: 'Rina', petName: 'Moti', state: 'open' };
+    await answer(page, 'rpc/get_call_info', call);
+    await answer(page, 'rpc/join_call', { ...call, sessionId: id(8) });
+    await answer(page, 'rpc/touch_call', null);
+    await answer(page, 'rpc/leave_call', null);
+    const records = await answer(page, 'medical_records', { id: id(6), pet_id: pet.id });
+    const medicines = await answer(page, 'prescriptions', null);
+    await page.route('**/api/calls/ice', (route) => route.fulfill({ json: { iceServers: [] } }));
+    // The line to the other person is not part of this test
+    await page.routeWebSocket(/realtime/, () => {});
+
+    await page.goto(`/en/calls/room?consult=${id(1)}`);
+    await page.getByRole('button', { name: 'Join call' }).click();
+    await page.getByRole('heading', { name: 'Prescription for Moti' }).waitFor();
+    await page.getByLabel('Diagnosis').fill('Upset stomach');
+    await page.getByLabel('Medicine Name').fill('ORS');
+    await page.getByLabel('Dosage').fill('1 sachet');
+    await page.getByRole('button', { name: 'Issue Prescription' }).click();
+    await page.getByText('can no longer be changed').waitFor();
+    const [record] = records as { consultation_id: string; booking_id: null; pet_id: string }[];
+    assert.equal(record!.consultation_id, id(1));
+    assert.equal(record!.booking_id, null);
+    assert.equal(record!.pet_id, pet.id);
+    assert.equal((medicines[0] as { medicine: string }[])[0]!.medicine, 'ORS');
+  });
+
+  test('the patient history shows the prescription, and no way to write one later', async () => {
+    const page = await signedIn({ roles: [['vet', 'verified']] });
+    await answer(page, 'vets', [{ id: id(9) }]);
+    const record = { id: id(6), diagnosis: 'Upset stomach', findings: null, notes: null };
+    await answer(page, 'online_consultations', [
+      consult(1, {
+        status: 'completed',
+        pet_id: id(7),
+        records: [{ ...record, prescriptions: [{ id: id(5), medicine: 'ORS', dosage: '1 sachet', duration_days: 3 }] }],
+      }),
+      consult(2, { status: 'completed', pet_id: id(7), records: [{ ...record, prescriptions: [] }] }),
+    ]);
+    await page.goto('/en/dashboard/doctor/online');
+    await page.getByRole('button', { name: 'Patient history' }).click();
+    const card = (n: number) => page.getByRole('listitem').filter({ hasText: `Problem ${n}` });
+    await card(1).getByText('ORS · 1 sachet · 3 days').waitFor();
+    await card(1).getByText('Pet 1', { exact: true }).waitFor();
+    await card(2).getByText('No prescription was written in this call.').waitFor();
+    assert.equal(await page.locator('main').getByRole('link', { name: /Write prescription/ }).count(), 0);
+  });
+
   test('a vet that owners cannot find is told how to turn it on', async () => {
     const page = await signedIn({ roles: [['vet', 'verified']] });
     await answer(page, 'online_consultations', []);
@@ -94,7 +190,7 @@ describe('Online consultations', () => {
 
     await answer(page, 'vets', [{ id: id(9), online_consult: true, consultation_fee: 500 }]);
     await page.reload();
-    await page.getByText('Nobody has booked an online consultation with you yet.').waitFor();
+    await page.getByText('No online requests are waiting for an answer.').waitFor();
     assert.equal(await turnOn.count(), 0);
   });
 
