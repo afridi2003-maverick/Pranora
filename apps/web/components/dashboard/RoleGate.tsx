@@ -1,7 +1,8 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useLocale } from '@pranora/i18n';
 import { Button } from '@pranora/ui';
 import { useDashboardAccess } from '../../hooks/useDashboardAccess';
@@ -71,10 +72,20 @@ function Gate({
   const { t, locale } = useLocale();
   const { refreshSession } = useSession();
   const { status, access } = useDashboardAccess();
+  const router = useRouter();
+
+  const pending = roles.find((key) => access.pending.includes(key));
+  const rejected = roles.find((key) => access.rejected.includes(key));
+  const hasDashboard = access.allowed.length > 0;
+  // Someone with a dashboard of their own goes there instead of reading that this one is closed
+  const goesHome = status === 'ready' && !canOpen && !pending && !rejected && hasDashboard;
+  useEffect(() => {
+    if (goesHome) router.replace(`/${locale}/dashboard`);
+  }, [goesHome, router, locale]);
 
   if (status === 'ready' && canOpen) return <>{children}</>;
 
-  if (status === 'loading') return <DashboardLoading />;
+  if (status === 'loading' || goesHome) return <DashboardLoading />;
 
   if (status === 'signedOut') {
     return (
@@ -93,12 +104,9 @@ function Gate({
     );
   }
 
-  const pending = roles.find((key) => access.pending.includes(key));
-  const rejected = roles.find((key) => access.rejected.includes(key));
   const state = pending ? 'pending' : rejected ? 'rejected' : 'noRole';
   const role = pending ?? rejected ?? roles[0]!;
   const roleName = t(`dash-core:roles.${role}`);
-  const hasDashboard = access.allowed.length > 0;
   const applyPath = state === 'noRole' ? APPLY_PATH[role] : hasDashboard ? undefined : ROLES_PATH;
   return (
     <Message
