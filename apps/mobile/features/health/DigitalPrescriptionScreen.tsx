@@ -112,7 +112,8 @@ function PrescriptionEditor({ patient, vet, save, onBack, canGoBack }: Prescript
 
   const draft: DigitalPrescriptionInput = {
     petId: patient.petId,
-    bookingId: patient.bookingId,
+    bookingId: patient.isConsult ? undefined : patient.bookingId,
+    consultationId: patient.isConsult ? patient.bookingId : undefined,
     vetId: vet.vetId,
     visitDate: toAsciiDigits(visitDate.trim()),
     diagnosis: diagnosis.trim(),

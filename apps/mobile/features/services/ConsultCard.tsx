@@ -1,7 +1,7 @@
 import React from 'react';
 import { Text, View } from 'react-native';
 import { formatCurrency, useLocale } from '@pranora/i18n';
-import { canCancelConsult, canJoinVisitCall, type OnlineConsultation } from '@pranora/api';
+import { canCancelConsult, consultStatusKey, canJoinVisitCall, type OnlineConsultation } from '@pranora/api';
 import { AppCard } from '../../components/ui';
 import { formatVisitTime } from '../../lib/booking';
 import { useTheme } from '../../theme/ThemeProvider';
@@ -32,7 +32,7 @@ export function ConsultCard({ consult, now, onCancel }: ConsultCardProps) {
     <AppCard style={{ gap: spacing.sm }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: spacing.md }}>
         <Text style={{ ...body, flex: 1, fontWeight: '700' }}>{vetName || t('booking:consult.callName')}</Text>
-        <StatusTag status={consult.status} label={t(`dash-work:doctor.consultStatus.${consult.status}`)} />
+        <StatusTag status={consult.status} label={t(`dash-work:doctor.consultStatus.${consultStatusKey(consult)}`)} />
       </View>
       <Text style={body}>{formatVisitTime(consult.scheduledAt, locale)}</Text>
       <Text style={muted}>
