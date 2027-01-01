@@ -114,7 +114,6 @@ describe('Login', { concurrency: 4 }, () => {
 
   const ROLES_PAGE = '/en/onboarding/roles';
   const closed: Array<[string, Person, string, string]> = [
-    ['not held', {}, gate.noRoleTitle, HOME.consumer!],
     ['still being reviewed', { roles: [['vet', 'pending']] }, gate.pendingTitle, ROLES_PAGE],
     ['refused by an admin', { roles: [['vet', 'rejected']] }, gate.rejectedTitle, ROLES_PAGE],
   ];
@@ -138,10 +137,9 @@ describe('Login', { concurrency: 4 }, () => {
     assert.equal(await page.getByRole('option', { name: roleNames.consumer }).count(), 0);
 
     await page.goto(HOME.consumer!);
-    await page.getByRole('heading', { name: gate.noRoleTitle }).waitFor();
+    await assertLandsOn(page, HOME.doctor!);
     assert.equal(await page.locator('main').count(), 1);
-    await page.getByRole('link', { name: gate.requestRole }).click();
-    await page.waitForURL(BASE_URL + ROLES_PAGE);
+    await page.goto(ROLES_PAGE);
 
     let added: unknown;
     await page.route('**/rest/v1/user_roles*', async (route) => {
@@ -165,6 +163,31 @@ describe('Login', { concurrency: 4 }, () => {
       await signIn(page);
       await assertLandsOn(page, path);
     }
+  });
+
+  for (const [role, home] of Object.entries(HOME)) {
+    test(`${role}: the page of another role gives way to their own dashboard`, async () => {
+      for (const next of ['/en/admin', '/en/superadmin/app-release']) {
+        const page = await openPage(browser, `/en/login?next=${next}`, accounts[role]);
+        await signIn(page);
+        await assertLandsOn(page, home);
+        assert.equal(await page.getByText(gate.noRoleTitle).count(), 0);
+        await page.context().close();
+      }
+    });
+  }
+
+  test('after signing out, the next account does not get the page of the last one', async () => {
+    const page = await openPage(browser, '/en/login', accounts.vendor, 1280);
+    await signIn(page);
+    await assertLandsOn(page, HOME.vendor!);
+    await page.locator('header').getByRole('button', { name: /^(log ?out|sign out)$/i }).first().click();
+    await page.waitForURL((url) => ['/en', '/en/login'].includes(url.pathname));
+    await page.waitForTimeout(1500);
+    assert.equal(new URL(page.url()).searchParams.get('next'), null);
+    // A visitor who was never signed in still comes back to the page they asked for
+    await page.goto('/en/pets');
+    await page.waitForURL(`${BASE_URL}/en/login?next=%2Fen%2Fpets`);
   });
 
   test('a slow connection does not lose the page the visitor came from', async () => {

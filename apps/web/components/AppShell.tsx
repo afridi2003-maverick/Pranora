@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { isPublicPath } from '@pranora/api';
@@ -119,9 +119,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   // Services need an account; home, sign-in and legal pages are open to everyone
   const requiresAuth = !isPublicPath(pathname);
 
+  // After signing out, the page just left is not remembered: the next account may have another role
+  const wasSignedIn = useRef(false);
   useEffect(() => {
-    if (!isLoading && !isAuthenticated && requiresAuth) {
-      router.replace(loginHref(locale, pathname + window.location.search));
+    if (isLoading) return;
+    if (isAuthenticated) wasSignedIn.current = true;
+    else if (!requiresAuth) wasSignedIn.current = false;
+    else {
+      const next = wasSignedIn.current ? undefined : pathname + window.location.search;
+      router.replace(loginHref(locale, next));
     }
   }, [isLoading, isAuthenticated, requiresAuth, pathname, locale, router]);
 
