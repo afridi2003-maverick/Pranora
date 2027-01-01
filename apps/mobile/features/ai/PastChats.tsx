@@ -15,10 +15,12 @@ import { useTheme } from '../../theme/ThemeProvider';
 
 /** The person's saved chats: open one to go on with it, or delete it. */
 export function PastChats({
+  canSave,
   onClose,
   onOpen,
   onDeleted,
 }: {
+  canSave: boolean;
   onClose: () => void;
   onOpen: (id: string, messages: AIMessageRow[]) => void;
   onDeleted: (id: string) => void;
@@ -77,7 +79,7 @@ export function PastChats({
   return (
     <AppBottomSheet visible onClose={onClose} title={t('ai:history.open')}>
       <View style={{ gap: spacing.md, padding: spacing.lg }}>
-        <Text style={muted}>{t('ai:history.note')}</Text>
+        <Text style={muted}>{t(canSave ? 'ai:history.note' : 'ai:history.paused')}</Text>
         {problem && (
           <Text accessibilityRole="alert" style={{ ...typography.body, color: colors.dangerText }}>
             {t(`ai:history.${problem}`)}

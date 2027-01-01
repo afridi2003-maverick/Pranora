@@ -87,6 +87,7 @@
   "history": {
     "open": "Past chats",
     "note": "Chats are kept in your account, without the photos. Only you can see them, and you can delete any chat.",
+    "paused": "New chats are not being saved for now. You can still open and delete your saved chats.",
     "empty": "No chats are saved yet.",
     "failed": "Your chats could not be loaded. Please try again.",
     "delete": "Delete chat",

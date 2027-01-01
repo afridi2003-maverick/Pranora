@@ -12,14 +12,22 @@ export type CallAnswer = { answer: string } | { problem: 'limit' | 'off' | 'fail
 /** The person's number in the line, or 0 when it is their turn. Null when the server did not answer. */
 export type LineAnswer = { place: number | null } | { problem: 'limit' | 'off' };
 
-/** Whether pet owners may call the AI, and ask by speaking, now. The server decides again each time. */
-export async function readVoiceSwitches(): Promise<{ canCall: boolean; canListen: boolean }> {
+/** Whether pet owners may call the AI, ask by speaking and have their chats saved now. The server decides again each time. */
+export async function readAiSwitches(): Promise<{
+  canCall: boolean;
+  canListen: boolean;
+  canSave: boolean;
+}> {
   try {
     const response = await fetch(`${apiBaseUrl()}/api/assistant`);
     const body = (response.ok ? await response.json() : {}) as Record<string, unknown>;
-    return { canCall: body.canCall === true, canListen: body.canListen === true };
+    return {
+      canCall: body.canCall === true,
+      canListen: body.canListen === true,
+      canSave: body.canSave === true,
+    };
   } catch {
-    return { canCall: false, canListen: false };
+    return { canCall: false, canListen: false, canSave: false };
   }
 }
 
