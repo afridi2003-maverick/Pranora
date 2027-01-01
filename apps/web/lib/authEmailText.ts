@@ -118,6 +118,122 @@ export function buildPayoutSentEmail(payout: PayoutSent) {
   };
 }
 
+/** A time in Bangladesh, in both languages. */
+const visitTime = (at: string | null) =>
+  at
+    ? ['bn-BD', 'en-GB']
+        .map((language) =>
+          new Date(at).toLocaleString(language, {
+            weekday: 'long',
+            day: 'numeric',
+            month: 'long',
+            year: 'numeric',
+            hour: 'numeric',
+            minute: '2-digit',
+            hour12: true,
+            timeZone: 'Asia/Dhaka',
+          })
+        )
+        .join(' / ')
+    : '';
+
+/** An accepted appointment: what happens next, then its facts. Facts we do not know are left out. */
+function acceptedEmail(
+  subject: string,
+  intro: string,
+  facts: Array<[label: string, value: string]>,
+  note: string,
+  link?: { url: string; label: string }
+) {
+  const known = facts.filter(([, value]) => value);
+  return {
+    subject,
+    html: layout(
+      'প্রাণোরা / Pranora',
+      `<p>${intro}</p>
+  <table style="width: 100%; border-collapse: collapse;">${known
+    .map(
+      ([label, value]) =>
+        `<tr><td style="padding: 8px 12px 8px 0; border-bottom: 1px solid #d9e5dc; vertical-align: top; color: #526056;">${label}</td><td style="padding: 8px 0; border-bottom: 1px solid #d9e5dc; font-weight: bold;">${escapeHtml(value)}</td></tr>`
+    )
+    .join('')}</table>${
+    link
+      ? `
+  <p style="text-align: center; margin: 24px 0;"><a href="${escapeHtml(link.url)}" style="display: inline-block; background: #2f6b45; color: #ffffff; text-decoration: none; font-weight: bold; padding: 12px 24px; border-radius: 8px;">${link.label}</a></p>`
+      : ''
+  }`,
+      note
+    ),
+    text: [
+      intro,
+      '',
+      ...known.map(([label, value]) => `${label}: ${value}`),
+      ...(link ? ['', `${link.label}: ${link.url}`] : []),
+      '',
+      note,
+    ].join('\n'),
+  };
+}
+
+export interface BookingAccepted {
+  code: string;
+  /** The vet goes to the owner. Otherwise the owner comes to the clinic. */
+  isHomeVisit: boolean;
+  startsAt: string | null;
+  serialNo: number | null;
+  pet: string;
+  doctor: string;
+  clinic: string;
+  address: string;
+  phone: string;
+}
+
+/** Sent to the pet owner once the doctor accepts a visit in person. */
+export function buildBookingAcceptedEmail(booking: BookingAccepted) {
+  return acceptedEmail(
+    `প্রাণোরা: অ্যাপয়েন্টমেন্ট গ্রহণ করা হয়েছে / Appointment accepted (${booking.code})`,
+    booking.isHomeVisit
+      ? 'ডাক্তার আপনার অ্যাপয়েন্টমেন্ট গ্রহণ করেছেন। তিনি আপনার বাসায় আসবেন। / The doctor accepted your appointment and will come to your home.'
+      : 'ডাক্তার আপনার অ্যাপয়েন্টমেন্ট গ্রহণ করেছেন। নিচের ক্লিনিকে আসুন। / The doctor accepted your appointment. Please come to the clinic below.',
+    [
+      ['ক্লিনিক / Clinic', booking.clinic],
+      ['ঠিকানা / Address', booking.isHomeVisit ? '' : booking.address],
+      ['ফোন / Phone', booking.phone],
+      ['ডাক্তার / Doctor', booking.doctor],
+      ['সময় / Time', visitTime(booking.startsAt)],
+      ['সিরিয়াল / Serial', booking.serialNo == null ? '' : String(booking.serialNo)],
+      ['পোষা প্রাণী / Pet', booking.pet],
+      ['বুকিং নম্বর / Booking number', booking.code],
+    ],
+    'আসতে না পারলে প্রাণোরার “আমার বুকিং” থেকে সময় বদলান বা বাতিল করুন। / If you cannot make it, change or cancel the time under “My Bookings” in Pranora.'
+  );
+}
+
+export interface ConsultAccepted {
+  scheduledAt: string;
+  pet: string;
+  doctor: string;
+  fee: number;
+  /** The page where the owner joins the call. */
+  url: string;
+}
+
+/** Sent to the pet owner once the vet accepts an online consultation. */
+export function buildConsultAcceptedEmail(consult: ConsultAccepted) {
+  return acceptedEmail(
+    'প্রাণোরা: অনলাইন অ্যাপয়েন্টমেন্ট গ্রহণ করা হয়েছে / Online appointment accepted',
+    'ডাক্তার আপনার অনলাইন অ্যাপয়েন্টমেন্ট গ্রহণ করেছেন। সময়মতো ভিডিও কলে যোগ দিন। / The doctor accepted your online appointment. Please join the video call on time.',
+    [
+      ['সময় / Time', visitTime(consult.scheduledAt)],
+      ['ডাক্তার / Doctor', consult.doctor],
+      ['পোষা প্রাণী / Pet', consult.pet],
+      ['ফি, অগ্রিম দেওয়া হয়েছে / Fee, paid in advance', taka(consult.fee)],
+    ],
+    'নির্ধারিত সময়ের ১০ মিনিট আগে কল খুলবে। আসতে না পারলে একই পাতা থেকে বাতিল করুন। / The call opens 10 minutes before its time. If you cannot make it, cancel on the same page.',
+    { url: consult.url, label: 'অ্যাপয়েন্টমেন্ট খুলুন / Open the appointment' }
+  );
+}
+
 /** In both languages, since we do not know which one the new admin reads. Never holds the password. */
 export function buildAdminAddedEmail(role: 'admin' | 'superadmin', isNewAccount: boolean, url: string) {
   const isSuper = role === 'superadmin';
