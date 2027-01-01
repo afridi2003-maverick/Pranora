@@ -23,7 +23,7 @@ const text = (locale: 'bn' | 'en', file: string) =>
     )
   );
 const login = text('en', 'auth').login;
-const { gate, requests, roles: roleNames } = text('en', 'dash-core');
+const { gate, requests, roles: roleNames, switcher } = text('en', 'dash-core');
 
 const HOME: Record<string, string> = {
   consumer: '/en/dashboard/consumer',
@@ -97,13 +97,62 @@ describe('Login', { concurrency: 4 }, () => {
     await assertLandsOn(page, HOME.rescuer!);
   });
 
-  test('the menu leads to the other dashboards and to another role', async () => {
+  const everyDashboard: Array<[string, string, Person]> = [
+    ...Object.entries(HOME).map(([role, home]): [string, string, Person] => [
+      role,
+      home,
+      accounts[role]!,
+    ]),
+    ['admin', '/en/admin', { roles: [['admin', 'verified']] }],
+    ['superadmin', '/en/superadmin', { roles: [['superadmin', 'verified']] }],
+  ];
+  for (const [role, home, person] of everyDashboard) {
+    test(`${role}: one role gives no way to switch, a second one does`, async () => {
+      const page = await openPage(browser, '/en/login', person, 1280);
+      await signIn(page);
+      await assertLandsOn(page, home);
+      await page
+        .getByText(roleNames[role as keyof typeof roleNames], { exact: true })
+        .first()
+        .waitFor();
+      assert.equal(await page.getByLabel(switcher.label).count(), 0);
+
+      const second: [string, 'verified'] = [role === 'consumer' ? 'rescuer' : 'owner', 'verified'];
+      const both = await openPage(
+        browser,
+        '/en/login',
+        { ...person, roles: [...(person.roles ?? [['owner', 'verified']]), second] },
+        1280
+      );
+      await signIn(both);
+      await both.waitForURL((url) => !url.pathname.includes('/login'));
+      await both.goto(home);
+      await assertLandsOn(both, home);
+      const other = role === 'consumer' ? 'rescuer' : 'consumer';
+      await both.getByLabel(switcher.label).selectOption(other);
+      await assertLandsOn(both, HOME[other]!);
+    });
+  }
+
+  test('a doctor who also keeps pets switches there and back', async () => {
+    const both: Person = { roles: [['vet', 'verified'], ['owner', 'verified']] };
+    const page = await openPage(browser, '/en/login', both);
+    await signIn(page);
+    await assertLandsOn(page, HOME.doctor!);
+    await page.getByLabel(switcher.label).selectOption('consumer');
+    await assertLandsOn(page, HOME.consumer!);
+    await page.getByLabel(switcher.label).selectOption('doctor');
+    await assertLandsOn(page, HOME.doctor!);
+  });
+
+  test('the box leads to the other dashboards, and the menu to another role', async () => {
     const page = await openPage(browser, '/en/login', everyRole, 1280);
     await signIn(page);
     await assertLandsOn(page, HOME.doctor!);
     const menu = page.locator('nav:has(a[href="/en/dashboard/doctor"])');
     await menu.getByRole('link', { name: requests.menuLabel }).waitFor();
-    await menu.getByRole('link', { name: roleNames.rescuer }).click();
+    assert.equal(await menu.getByRole('link', { name: roleNames.rescuer }).count(), 0);
+    await page.getByLabel(switcher.label).selectOption('rescuer');
     await assertLandsOn(page, HOME.rescuer!);
     await page.goto('/en/dashboard');
     await assertLandsOn(page, HOME.rescuer!);
