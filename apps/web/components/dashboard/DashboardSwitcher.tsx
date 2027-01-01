@@ -6,7 +6,12 @@ import { useLocale } from '@pranora/i18n';
 import { ChevronDown } from '@pranora/ui';
 import { useDashboardAccess } from '../../hooks/useDashboardAccess';
 import { useSession } from '../../hooks/useSession';
-import { dashboardHref, saveDashboardChoice, type DashboardKey } from '../../lib/dashboardRoles';
+import {
+  dashboardHref,
+  saveDashboardChoice,
+  switchableDashboards,
+  type DashboardKey,
+} from '../../lib/dashboardRoles';
 import { IconTile } from './IconTile';
 import { ROLE_ICONS } from './roleIcons';
 
@@ -25,10 +30,7 @@ export function DashboardSwitcher({
   const router = useRouter();
   const id = useId();
 
-  // The super admin menu already contains the admin pages
-  const allowed = access.allowed.filter(
-    (key) => key !== 'admin' || !access.allowed.includes('superadmin')
-  );
+  const allowed = switchableDashboards(access);
   const options = allowed.includes(current) ? allowed : [current, ...allowed];
   const canSwitch = status === 'ready' && user !== null && options.length > 1;
 

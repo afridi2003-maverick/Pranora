@@ -14,7 +14,9 @@ import {
   rolesForWorkPage,
   signinPath,
   signupRolePath,
+  type DashboardKey,
 } from '../../packages/api/src/auth/dashboards.ts';
+import { accountMenu } from '../../apps/mobile/features/layout/account-menu.ts';
 import { canJoinVisitCall, consultAcceptState, isDoctorProviderType, pickBusiness, toPage } from '../../packages/api/src/provider/doctorRules.ts';
 import { requestRole } from '../../packages/api/src/auth/index.ts';
 import { withOfferPreviews } from '../../packages/api/src/rescue/offers.ts';
@@ -26,6 +28,7 @@ import {
   productSearchFilter,
 } from '../../packages/api/src/shop/vendorRules.ts';
 import { nextJobSteps } from '../../packages/api/src/services/jobs.ts';
+import { signUpSchema } from '../../packages/validation/src/auth.ts';
 import { ProductInputSchema } from '../../packages/validation/src/shop.ts';
 
 test('Roles chosen at sign up: several are kept, and unknown ones cannot be asked for', () => {
@@ -44,6 +47,7 @@ test('After sign in: the page the person came from, or their own dashboard', () 
   assert.strictEqual(signinPath('/bn/pets', home), '/bn/pets');
   assert.strictEqual(signinPath('/bn/dashboard/doctor', home), home);
   assert.strictEqual(signinPath('/bn/shelter/dashboard?x=1', '/'), '/');
+  assert.strictEqual(signinPath('/bn/notifications', home), home);
 });
 
 test('Someone with a clinic and a shop: each page uses its own business', () => {
@@ -305,4 +309,28 @@ test('Sitter and trainer: a job starts on its day, not before, and an ended one 
   assert.deepStrictEqual(steps('in_progress'), ['completed']);
   assert.deepStrictEqual(steps('completed'), []);
   assert.deepStrictEqual(steps('cancelled'), []);
+});
+
+test('Sign up: the chosen account type is sent, and only known ones', () => {
+  const details = {
+    fullName: 'Test Person',
+    phone: '01712345678',
+    email: 'person@example.test',
+    password: 'test-only-1',
+    confirmPassword: 'test-only-1',
+  };
+  const read = (accountType?: string) => signUpSchema.safeParse({ ...details, accountType });
+  assert.strictEqual(read('doctor').data?.accountType, 'doctor');
+  assert.strictEqual(read().success, true);
+  assert.strictEqual(read('superadmin').success, false);
+});
+
+test('App menu: only pet owners have the pages of a pet owner', () => {
+  const routes = (allowed: DashboardKey[]) =>
+    accountMenu({ allowed, isVet: false, isWorker: false }).flatMap((group) => group.items.map((item) => item.route));
+  assert.ok(routes(['consumer']).includes('/pets'));
+  for (const allowed of [[], ['doctor'], ['admin']] as DashboardKey[][]) {
+    assert.ok(!routes(allowed).includes('/pets'), allowed.join());
+    assert.ok(routes(allowed).includes('/onboarding/roles'), allowed.join());
+  }
 });

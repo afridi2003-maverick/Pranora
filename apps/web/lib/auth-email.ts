@@ -24,7 +24,7 @@ async function emailWait(scope: string, email: string): Promise<number> {
 
 /** Creates the unverified account if needed and emails its code. */
 export async function sendSignupCode(
-  input: { email: string; password: string; fullName?: string },
+  input: { email: string; password: string; fullName?: string; accountType?: string },
   lang: Lang
 ): Promise<{ code?: AuthApiCode; retryAfter?: number }> {
   const mail = mailer();
@@ -37,7 +37,14 @@ export async function sendSignupCode(
     type: 'signup',
     email: input.email,
     password: input.password,
-    options: { data: { ...(input.fullName && { full_name: input.fullName }), locale: lang } },
+    options: {
+      data: {
+        ...(input.fullName && { full_name: input.fullName }),
+        // The database makes a pet owner only of someone who chose to be one. It gives no other role.
+        ...(input.accountType && { account_type: input.accountType }),
+        locale: lang,
+      },
+    },
   });
   if (error) {
     const code = supabaseErrorCode(error);

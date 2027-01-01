@@ -19,10 +19,14 @@ import { demoWork } from '../../lib/demoWork';
 import { DoctorPage } from './DoctorPage';
 
 /** The owner chooses which doctors work at their clinic. */
-export function ClinicDoctors() {
+export function ClinicDoctors({ inDetails = false }: { inDetails?: boolean }) {
   const { t } = useLocale();
   return (
-    <DoctorPage title={t('dash-work:doctor.team.title')} text={t('dash-work:doctor.team.text')}>
+    <DoctorPage
+      title={t('dash-work:doctor.team.title')}
+      text={t('dash-work:doctor.team.text')}
+      hideHeading={inDetails}
+    >
       {({ workplace }) =>
         workplace.ownedProviderId && workplace.locationId ? (
           <DoctorTeam locationId={workplace.locationId} />

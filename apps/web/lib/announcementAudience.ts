@@ -21,8 +21,7 @@ export function readAudience(value: unknown): AudienceRole[] | null {
 }
 
 /**
- * Every account is a pet owner too, so "pet owner" means someone without a work role. Otherwise
- * that choice would reach everybody.
+ * Many accounts with a work role are pet owners too, so "pet owner" means someone without one.
  */
 export function isInAudience(
   audience: readonly AudienceRole[],

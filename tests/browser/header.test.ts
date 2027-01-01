@@ -99,7 +99,7 @@ describe('Header', { concurrency: 3 }, () => {
   });
 
   test('a doctor sees the services without the owner menu until they open that dashboard', async () => {
-    const doctor: Person = { roles: [['vet', 'verified']] };
+    const doctor: Person = { roles: [['vet', 'verified'], ['owner', 'verified']] };
     const page = await openDashboard(browser, 'en', 'dashboard/doctor', doctor, 1280);
     await page.goto('/en/clinics');
     await page.locator('h1').first().waitFor();

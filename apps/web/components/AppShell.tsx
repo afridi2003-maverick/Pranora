@@ -19,12 +19,15 @@ import {
 } from '@pranora/ui';
 import { ChatButton, chatButtonSpace } from './ChatButton';
 import { LanguageHeader } from './LanguageHeader';
+import { UnreadBadge } from './UnreadBadge';
 import type { SiteMenu } from './siteMenu';
 import {
   ConsumerFrame,
   DashboardSwitcher,
   isConsumerPage,
   isDashboardPage,
+  MemberFrame,
+  UnreadNotice,
   useIsOwnerFrame,
   useWorkRoleFor,
   WorkFrame,
@@ -37,7 +40,7 @@ import { useDashboardAccess } from '../hooks/useDashboardAccess';
 import { useSession } from '../hooks/useSession';
 import { featureForPath, useAppSettings } from '../hooks/useAppSettings';
 import { loginHref } from '../lib/auth-redirect';
-import { canUseAssistant, rolesForWorkPage } from '../lib/dashboardRoles';
+import { ROLES_PATH, canUseAssistant, rolesForWorkPage } from '../lib/dashboardRoles';
 
 /** Home page sections with a button in the phone bottom bar */
 const BAR_SECTIONS = ['all-services'] as const;
@@ -282,7 +285,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     {
       id: 'notifications',
       label: t('dash-consumer:links.notifications'),
-      icon: <Bell className="h-6 w-6" aria-hidden="true" />,
+      icon: (
+        <span className="relative block">
+          <Bell className="h-6 w-6" aria-hidden="true" />
+          <UnreadBadge />
+        </span>
+      ),
     },
   ];
   const memberItems = [
@@ -318,11 +326,20 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <div className="empty:hidden sm:max-w-xs">
             <DashboardSwitcher current={standaloneDashboard} />
           </div>
+          {/* These two have no menu, where the others have this link */}
+          <Link
+            href={`/${locale}${ROLES_PATH}`}
+            className="inline-flex min-h-[48px] items-center gap-2 text-base font-semibold text-accent underline-offset-4 hover:underline"
+          >
+            <UserPlus className="h-5 w-5" aria-hidden="true" />
+            {t('dash-core:requests.menuLabel')}
+          </Link>
           <AddPhoneCard />
+          <UnreadNotice />
         </div>
       )}
       {isConsumerPage(path) ? (
-        <ConsumerFrame>{children}</ConsumerFrame>
+        <MemberFrame path={path}>{children}</MemberFrame>
       ) : isOwnerFrame ? (
         // WorkFrame gives the pages it can hold their main element, the others have their own
         <ConsumerFrame pageHasMain={!workRolesForPage(path).length}>{children}</ConsumerFrame>

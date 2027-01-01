@@ -11,7 +11,7 @@ import { demoWork } from '../../lib/demoWork';
 import { DoctorProfileForm } from './DoctorProfileForm';
 
 /** What pet owners see about this doctor. */
-export function DoctorProfile() {
+export function DoctorProfile({ inDetails = false }: { inDetails?: boolean }) {
   const { t } = useLocale();
   const { user } = useSession();
   const [profile, , loadState] = useLiveData<MyVetProfile | null>(
@@ -21,10 +21,12 @@ export function DoctorProfile() {
 
   return (
     <>
-      <PageHeading
-        title={t('dash-work:doctor.profile.title')}
-        text={t('dash-work:doctor.profile.text')}
-      />
+      {!inDetails && (
+        <PageHeading
+          title={t('dash-work:doctor.profile.title')}
+          text={t('dash-work:doctor.profile.text')}
+        />
+      )}
       <LoadGate state={loadState}>
         {profile ? (
           <DoctorProfileForm profile={profile} onSaved={loadState.reload} />

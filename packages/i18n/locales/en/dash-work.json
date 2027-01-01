@@ -12,6 +12,14 @@
     "business": "Business"
   },
   "doctor": {
+    "details": {
+      "title": "Doctor and clinic details",
+      "text": "Change your own details and those of your clinic here. Pet owners see them when they book.",
+      "sections": "Which details",
+      "profile": "Doctor",
+      "clinic": "Clinic",
+      "doctors": "Doctors at the clinic"
+    },
     "title": "Doctor dashboard",
     "links": {
       "clinicSetup": "Clinic details",
