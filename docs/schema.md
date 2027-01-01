@@ -841,7 +841,14 @@ create table ai_messages (
   proposed_booking jsonb,            -- AI-4: shown to the user; a booking is created only after an explicit "হ্যাঁ"
   created_at timestamptz not null default now()
 );
--- ai_messages older than 90 days are deleted by pg_cron
+-- Kept until the person deletes the chat. Photos, clinics and bookings are not stored
+
+create table ai_call_line (           -- who is in an AI voice call (5 places) or waiting for one
+  user_id uuid primary key references profiles(id) on delete cascade,
+  joined_at timestamptz not null default clock_timestamp(),
+  held_until timestamptz not null,    -- the place is lost after this
+  is_calling boolean not null default false
+);
 
 create table call_sessions (
   id uuid primary key default gen_random_uuid(),
@@ -1249,7 +1256,8 @@ Toggles saved/favorite status of an adoption listing for the authenticated user.
 | `adoption_favorites` | Own | Own |
 | `content_reports` | Reporter (own); admins | Any logged-in user inserts; admins update |
 | `articles` | Public | Admins |
-| `ai_conversations`, `ai_messages` | Own | Own (not used yet: the chat is not stored) |
+| `ai_conversations`, `ai_messages` | Own, not admins | Own |
+| `ai_call_line` | Server only | Only through `take_ai_call_turn` and `leave_ai_call_line`, by the server |
 | `call_sessions` | Caller and callee; admins | Only through `join_call`, `touch_call` and `leave_call`. `owner_seen_at` and `vet_seen_at` say who is in the room, `waiting_notice_at` when the other was last told; recording consent only by each participant for their own flag |
 | `audit_logs` | Admins | Triggers and server only; update/delete revoked for every API role |
 | `app_settings` | Signed-in users | Super admins |
