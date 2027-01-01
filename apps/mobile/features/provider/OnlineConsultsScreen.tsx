@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { View } from 'react-native';
 import { formatCurrency, useLocale } from '@pranora/i18n';
 import {
-  acceptConsultation,
   acceptErrorKey,
   consultAcceptState,
   consultStatusKey, canJoinVisitCall,
@@ -16,8 +15,9 @@ import { AppButton } from '../../components/ui';
 import { useLiveData } from '../../hooks/useLiveData';
 import { useNow } from '../../hooks/useNow';
 import { useSession } from '../../hooks/useSession';
-import { formatVisitHour, formatVisitTime } from '../../lib/booking';
+import { formatVisitTime } from '../../lib/booking';
 import { JoinCallButton } from '../calls/JoinCallButton';
+import { webApi } from '../../lib/web-api';
 import { Btn, Card, Notice, Page, StatusTag, Txt } from '../payments/kit';
 
 interface Consults extends PageOf<DoctorOnlineConsult> {
@@ -44,12 +44,22 @@ export function OnlineConsultsScreen() {
   const accept = async (consult: DoctorOnlineConsult) => {
     setBusyId(consult.id);
     setNotice(null);
+    let email = 'sent';
     const { error } = await state.save(
-      async (client) => void (await acceptConsultation(client, consult.id)),
+      async (client) => {
+        // The website's server also emails the owner when and where to join
+        ({ email } = await webApi<{ email: string }>(client, '/api/consultations/accept', {
+          method: 'POST',
+          body: { consultationId: consult.id },
+        }));
+      },
       (err) => t(`dash-work:doctor.accept.errors.${acceptErrorKey(err)}`)
     );
     setBusyId(null);
-    setNotice(error ?? t('dash-work:doctor.accept.done'));
+    const mail = `${email === 'sent' ? 'acceptOnlineEmail' : 'acceptEmail'}.${email}`;
+    setNotice(
+      error ?? `${t('dash-work:doctor.accept.done')} ${t(`dash-work:doctor.${mail}`)}`
+    );
   };
 
   return (
@@ -84,11 +94,6 @@ export function OnlineConsultsScreen() {
                 )}`}
               </Txt>
               <Txt tone="textSecondary">{consult.complaint}</Txt>
-              {consultAcceptState(consult, now) === 'paying' && consult.onlinePaymentUntil && (
-                <Txt tone="textSecondary">
-                  {t('dash-work:doctor.accept.paying', { time: formatVisitHour(consult.onlinePaymentUntil, locale) })}
-                </Txt>
-              )}
               {consultAcceptState(consult, now) === 'open' && (
                 <>
                   <Txt tone="textSecondary">{t('dash-work:doctor.accept.hint', { amount })}</Txt>

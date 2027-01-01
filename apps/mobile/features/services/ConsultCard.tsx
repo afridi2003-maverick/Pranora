@@ -1,7 +1,7 @@
 import React from 'react';
 import { Text, View } from 'react-native';
 import { formatCurrency, useLocale } from '@pranora/i18n';
-import { canCancelConsult, consultStatusKey, canJoinVisitCall, type OnlineConsultation } from '@pranora/api';
+import { canCancelConsult, consultStatusKey, canJoinVisitCall, needsConsultAdvance, type OnlineConsultation } from '@pranora/api';
 import { AppCard } from '../../components/ui';
 import { formatVisitTime } from '../../lib/booking';
 import { useTheme } from '../../theme/ThemeProvider';
@@ -11,11 +11,14 @@ import { Btn, StatusTag } from '../payments/kit';
 interface ConsultCardProps {
   consult: OnlineConsultation;
   now: number;
+  /** Opens the payment page. Left out while online payment is off. */
+  onPay?: () => void;
+  isPaying: boolean;
   onCancel: () => void;
 }
 
 /** One of the owner's consultations, with the next thing to do: wait for the vet, join, or cancel. */
-export function ConsultCard({ consult, now, onCancel }: ConsultCardProps) {
+export function ConsultCard({ consult, now, onPay, isPaying, onCancel }: ConsultCardProps) {
   const { t, locale, isBangla } = useLocale();
   const { colors, spacing, typography } = useTheme();
   const vetName = (!isBangla && consult.vetNameEn) || consult.vetName;
@@ -45,8 +48,25 @@ export function ConsultCard({ consult, now, onCancel }: ConsultCardProps) {
           .join(' · ')}
       </Text>
       <Text style={muted}>{consult.chiefComplaint}</Text>
-      {consult.status === 'pending_payment' && isUpcoming && (
-        <Text style={muted}>{t('booking:consult.awaitingVet', { amount: fee })}</Text>
+      {consult.status === 'pending_payment' && !needsConsultAdvance(consult) && (
+        <Text style={body}>
+          {t(`booking:consult.${isUpcoming ? 'awaitingVet' : 'noAnswer'}`, { amount: fee })}
+        </Text>
+      )}
+      {needsConsultAdvance(consult) && isUpcoming && (
+        <>
+          <Text style={body}>
+            {t(`booking:consult.${onPay ? 'awaitingPayment' : 'payOff'}`, { amount: fee })}
+          </Text>
+          {onPay && (
+            <Btn
+              kind="primary"
+              label={t('booking:consult.payNow', { amount: fee })}
+              disabled={isPaying}
+              onPress={onPay}
+            />
+          )}
+        </>
       )}
       {isConfirmed && consult.paymentStatus === 'pending' && (
         <Text style={body}>{t('booking:consult.payVet', { amount: fee })}</Text>

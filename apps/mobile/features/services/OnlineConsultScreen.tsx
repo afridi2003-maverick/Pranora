@@ -8,6 +8,7 @@ import {
   getMyOnlineConsultations,
   getOnlineSlots,
   listOnlineConsultVets,
+  needsConsultAdvance,
   type OnlineConsultation,
   type OnlineSlot,
   type OnlineVetOption,
@@ -17,6 +18,7 @@ import { AppButton, AppCard, AppScreen, AppTextField } from '../../components/ui
 import { useLiveData } from '../../hooks/useLiveData';
 import { useMyPets } from '../../hooks/useMyPets';
 import { useNow } from '../../hooks/useNow';
+import { useOnlinePayment } from '../../hooks/useOnlinePayment';
 import { formatVisitDay, formatVisitHour, toDhakaDate } from '../../lib/booking';
 import { useTheme } from '../../theme/ThemeProvider';
 import { ChoiceChip } from '../booking/ChoiceChip';
@@ -35,6 +37,8 @@ export function OnlineConsultScreen() {
     empty: [],
     sample: [],
   });
+
+  const payment = useOnlinePayment(consultsState.refresh);
 
   const [vetId, setVetId] = useState('');
   const [problem, setProblem] = useState('');
@@ -59,14 +63,25 @@ export function OnlineConsultScreen() {
   const times = open.filter((at) => toDhakaDate(at) === day);
   const time = chosenTime !== null && times.includes(chosenTime) ? chosenTime : null;
 
+  const pay = async (consult: OnlineConsultation, failed: string) => {
+    setBusy(true);
+    try {
+      await payment.pay({ consultationId: consult.id });
+    } catch {
+      setNotice(t(failed));
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const book = async () => {
     if (!vet || !selectedPet || time === null) return;
     setBusy(true);
     setError(null);
     setNotice(null);
-    let created: OnlineConsultation | null = null;
+    const made: OnlineConsultation[] = [];
     const result = await consultsState.save(async (client) => {
-      created = await createOnlineConsultation(client, {
+      const created = await createOnlineConsultation(client, {
         vetId: vet.vetId,
         petId: selectedPet.id,
         callMode: 'video',
@@ -74,17 +89,21 @@ export function OnlineConsultScreen() {
         scheduledAt: new Date(time).toISOString(),
         feeBdt: vet.feeBdt,
       });
+      made.push(created);
     });
     setBusy(false);
     // The chosen time is taken now, by this request or by someone else's
     void slotsState.refresh();
+    const [created] = made;
     if (result.error || !created) {
       setError(result.error ?? t('common:load.actionFailed'));
       return;
     }
-    setNotice(t('booking:consult.requested'));
     setProblem('');
     setChosenTime(null);
+    // The vet sees the request once the fee is paid
+    if (needsConsultAdvance(created)) await pay(created, 'booking:consult.savedPayFailed');
+    else setNotice(t('booking:consult.requested'));
   };
 
   const cancel = async (consult: OnlineConsultation) => {
@@ -228,10 +247,13 @@ export function OnlineConsultScreen() {
             </Text>
           )}
           {!ready && <Text style={muted}>{t('booking:consult.fillAll')}</Text>}
+          <Text style={muted}>
+            {t(`booking:consult.${payment.isOff ? 'payOff' : 'advanceHint'}`)}
+          </Text>
           <AppButton
-            title={t('booking:consult.request')}
+            title={t('booking:consult.payAndRequest', { amount: formatCurrency(vet?.feeBdt ?? 0, locale) })}
             loading={busy}
-            disabled={!ready}
+            disabled={!ready || payment.isOff}
             onPress={() => void book()}
           />
         </AppCard>
@@ -244,7 +266,16 @@ export function OnlineConsultScreen() {
       <LoadGate state={consultsState}>
         {consults.length === 0 && <Text style={muted}>{t('booking:consult.empty')}</Text>}
         {consults.map((consult) => (
-          <ConsultCard key={consult.id} consult={consult} now={now} onCancel={() => setAsking(consult)} />
+          <ConsultCard
+            key={consult.id}
+            consult={consult}
+            now={now}
+            onPay={
+              payment.available ? () => void pay(consult, 'booking:online.startFailed') : undefined
+            }
+            isPaying={busy}
+            onCancel={() => setAsking(consult)}
+          />
         ))}
       </LoadGate>
       <AppButton
