@@ -123,6 +123,13 @@ export default function ProviderPayoutsPage() {
                   value={formatCurrency(summary.paidOut, locale)}
                 />
               </div>
+              {(summary.heldEarnings ?? 0) > 0 && (
+                <p className="rounded-2xl border border-stroke-subtle bg-app-card p-4 text-base text-content-primary">
+                  {t('dash-work:payouts.held', {
+                    amount: formatCurrency(summary.heldEarnings!, locale),
+                  })}
+                </p>
+              )}
               {summary.pendingPayout > 0 && (
                 <p className="text-base text-content-primary">
                   {t('dash-work:payouts.waiting', {
