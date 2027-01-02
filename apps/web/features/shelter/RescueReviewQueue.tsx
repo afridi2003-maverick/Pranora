@@ -84,7 +84,7 @@ const MOCK_REVIEW_REPORTS: AnimalReportRow[] = [
   {
     id: 'rep-urg-4',
     reporter_id: 'usr-rep-104',
-    kind: 'lost',
+    kind: 'found',
     pet_id: null,
     species: 'dog',
     urgency: 'low',

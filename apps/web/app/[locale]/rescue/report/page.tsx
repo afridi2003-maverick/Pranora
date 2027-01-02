@@ -1,71 +1,15 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useLocale } from '@pranora/i18n';
 import { Button, Card, Check, Search, Siren } from '@pranora/ui';
 import { AnimalReportForm } from '../../../../features/rescue';
 import { useRescueAction } from '../../../../features/admin-rescue';
-import {
-  createAnimalReport,
-  listMyPets,
-  type CreateReportPayload,
-  type PetRow,
-} from '@pranora/api';
+import { createAnimalReport, type CreateReportPayload } from '@pranora/api';
 import { useSession } from '../../../../hooks/useSession';
 import { SignInNotice } from '../../../../components/SignInNotice';
 import { PageHeading, useWorkRole } from '../../../../components/dashboard';
-
-const MOCK_USER_PETS: PetRow[] = [
-  {
-    id: 'pet-001',
-    owner_id: 'user-current',
-    shelter_id: null,
-    rescue_case_id: null,
-    name: 'Milo (মাইলো)',
-    species: 'dog',
-    breed_id: 1,
-    breed_other: null,
-    gender: 'male',
-    date_of_birth: '2023-01-10',
-    birth_approx: false,
-    weight_kg: 14.5,
-    color: 'Brown & White',
-    photo_url: null,
-    microchip_no: '985141002345678',
-    is_neutered: true,
-    allergies: null,
-    notes: 'Microchipped, friendly',
-    public_qr_slug: 'milo-qr',
-    deleted_at: null,
-    created_at: new Date().toISOString(),
-    updated_at: new Date().toISOString(),
-  },
-  {
-    id: 'pet-002',
-    owner_id: 'user-current',
-    shelter_id: null,
-    rescue_case_id: null,
-    name: 'Luna (লুনা)',
-    species: 'cat',
-    breed_id: 4,
-    breed_other: null,
-    gender: 'female',
-    date_of_birth: '2023-08-15',
-    birth_approx: true,
-    weight_kg: 3.6,
-    color: 'White',
-    photo_url: null,
-    microchip_no: null,
-    is_neutered: false,
-    allergies: null,
-    notes: 'Indoor cat, ginger ears',
-    public_qr_slug: 'luna-qr',
-    deleted_at: null,
-    created_at: new Date().toISOString(),
-    updated_at: new Date().toISOString(),
-  },
-];
 
 export default function RescueReportPage() {
   const router = useRouter();
@@ -73,28 +17,8 @@ export default function RescueReportPage() {
   const { supabase, user, roles, isLive, isAuthenticated, isLoading } = useSession();
   const reviewReport = useRescueAction();
   const isInDashboard = useWorkRole() !== null;
-  const [pets, setPets] = useState<PetRow[]>([]);
   const [submittedReportId, setSubmittedReportId] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
-
-  useEffect(() => {
-    if (isLoading) return;
-    if (!isLive) {
-      setPets(MOCK_USER_PETS);
-      return;
-    }
-    if (!isAuthenticated) return;
-    let active = true;
-    async function loadPets() {
-      const res = await listMyPets(supabase);
-      if (!active || res.error || res.data.length === 0) return;
-      setPets(res.data);
-    }
-    void loadPets();
-    return () => {
-      active = false;
-    };
-  }, [isLive, isLoading, isAuthenticated, supabase]);
 
   const handleSubmit = async (
     payload: CreateReportPayload
@@ -200,7 +124,7 @@ export default function RescueReportPage() {
             <SignInNotice message={t('rescue:report.signIn')} className="mb-6" />
           )}
 
-          <AnimalReportForm userPets={pets} onSubmit={handleSubmit} isSubmitting={isSubmitting} />
+          <AnimalReportForm onSubmit={handleSubmit} isSubmitting={isSubmitting} />
         </div>
       )}
     </div>

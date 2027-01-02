@@ -9,9 +9,6 @@ import { BASE_URL, SUPABASE_URL, USER_ID, fillLogin, openPage, session } from '.
 const id = (n: number) => `cccccccc-0000-4000-8000-00000000000${n}`;
 const REPORT_ID = id(1);
 const CASE_ID = id(2);
-const RESCUER_ID = id(3);
-
-const RESCUE_CALLS = ['review_animal_report', 'nearby_rescuers', 'assign_rescuer', 'notify'];
 
 let role: string;
 /** Whether a free rescuer covers the place. */
@@ -32,14 +29,14 @@ const supabase = http.createServer(async (request, response) => {
   }
   if (pathname === '/rest/v1/user_roles') return send([{ role }]);
   if (pathname === '/rest/v1/profiles') return send([{ account_status: 'active', is_blocked: false }]);
-  if (pathname === '/rest/v1/animal_reports') return send({ lat: 23.8, lng: 90.4, species: 'dog' });
+  if (pathname === '/rest/v1/rescue_assignments') {
+    response.setHeader('content-range', `*/${isCovered ? 2 : 0}`);
+    return send([]);
+  }
   const name = pathname.replace('/rest/v1/rpc/', '');
-  if (!RESCUE_CALLS.includes(name)) return send({ message: 'not found' }, 404);
+  if (name !== 'review_animal_report') return send({ message: 'not found' }, 404);
   calls.push([name, JSON.parse(body || '{}')]);
-  if (name === 'review_animal_report') return send(JSON.parse(body).p_accept ? CASE_ID : null);
-  if (name === 'nearby_rescuers') return send(isCovered ? [{ rescuer_id: RESCUER_ID }] : []);
-  if (name === 'assign_rescuer') return send(id(4));
-  return send({ success: true });
+  return send(JSON.parse(body).p_accept ? CASE_ID : null);
 });
 
 const post = (body: object, token = session.access_token) =>
@@ -63,18 +60,16 @@ const report = {
   lat: 23.8,
   lng: 90.4,
 };
-const waitingOffer = {
-  status: 'offered',
-  decline_reason: null,
-  created_at: '2027-01-02T05:00:00Z',
-  responded_at: null,
-  rescuer: { full_name: 'Test Rescuer', phone: null },
-};
+const asked = (status: string, name: string) => ({
+  status,
+  responded_at: status === 'offered' ? null : '2027-01-02T06:00:00Z',
+  rescuer: { full_name: name, phone: null },
+});
 
 async function openAsAdmin(
   browser: Browser,
   path: string,
-  { width = 1280, offer = waitingOffer as object, caseStatus = 'assigned' } = {}
+  { width = 1280, offers = [asked('offered', 'First Rescuer'), asked('offered', 'Second Rescuer')] as object[], caseStatus = 'assigned' } = {}
 ): Promise<Page> {
   const page = await openPage(browser, `/en/login?next=${path}`, { roles: [['admin', 'verified']] }, width);
   const headers = {
@@ -91,7 +86,7 @@ async function openAsAdmin(
     route.fulfill({
       headers,
       json: isAccepted()
-        ? [{ id: CASE_ID, status: caseStatus, outcome: null, updated_at: report.created_at, report, offers: [offer] }]
+        ? [{ id: CASE_ID, status: caseStatus, outcome: null, updated_at: report.created_at, report, offers }]
         : [],
     })
   );
@@ -123,7 +118,7 @@ describe('Rescue queue of the admin', () => {
     calls = [];
   });
 
-  test('an accepted report goes to the nearest rescuer and can be followed', async () => {
+  test('an accepted report goes to the rescuers in the area and can be followed', async () => {
     const page = await openAsAdmin(browser, '/en/admin/rescue-queue');
     await page.getByText('Dog with a hurt leg').waitFor();
     await choose(page, 'Urgency', 'Low');
@@ -133,17 +128,15 @@ describe('Rescue queue of the admin', () => {
     await page.getByRole('button', { name: 'Accept', exact: true }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Accept' }).click();
     await page.getByText('No reports are waiting').waitFor();
-    assert.deepEqual(
-      calls.map(([name]) => name),
-      RESCUE_CALLS
-    );
-    assert.equal(calls[2]![1].p_rescuer_id, RESCUER_ID);
-    assert.ok(!JSON.stringify(calls[3]).includes('Mirpur'), 'the notice does not tell the place');
+    assert.equal(calls.length, 1, 'the database asks the rescuers itself');
 
     await page.getByRole('button', { name: 'Accepted', exact: true }).click();
     const item = page.getByRole('listitem').filter({ hasText: 'Dog with a hurt leg' });
     await item.getByText("Waiting for the rescuer's answer").waitFor();
-    await item.getByText('Test Rescuer').waitFor();
+    await item.getByText('Rescuers: 2').waitFor();
+    // Nobody has the case yet, and no admin chooses one
+    assert.equal(await item.getByText('First Rescuer').count(), 0);
+    assert.equal(await item.getByRole('button').count(), 0);
     assert.equal(await page.locator('h1').count(), 1);
     // An admin is not asked to confirm an email
     assert.equal(await page.locator('header a[href="/en/verify-email"]:visible').count(), 0);
@@ -151,16 +144,17 @@ describe('Rescue queue of the admin', () => {
     if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/accepted-1280.png` });
   });
 
-  test('a declined case tells why and asks for another rescuer, also on a small phone', async () => {
+  test('the rescuer who accepted is shown, also on a small phone', async () => {
     calls.push(['review_animal_report', {}]);
     const page = await openAsAdmin(browser, '/en/admin/rescue-queue', {
       width: 360,
-      caseStatus: 'under_review',
-      offer: { ...waitingOffer, status: 'declined', decline_reason: 'Too far.' },
+      caseStatus: 'rescue_in_progress',
+      offers: [asked('withdrawn', 'First Rescuer'), asked('accepted', 'Second Rescuer')],
     });
     await page.getByRole('button', { name: 'Accepted', exact: true }).click();
-    await page.getByText('Test Rescuer declined: Too far.').waitFor();
-    await page.getByRole('button', { name: 'Choose another rescuer' }).waitFor();
+    await page.getByText('Rescuer accepted, rescue in progress').last().waitFor();
+    await page.getByText('Second Rescuer').waitFor();
+    assert.equal(await page.getByText('First Rescuer').count(), 0);
     if (process.env.SHOTS) await page.waitForTimeout(1500);
     if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/accepted-360.png` });
     const sideways = await page.evaluate(
@@ -169,15 +163,12 @@ describe('Rescue queue of the admin', () => {
     assert.equal(sideways, false);
   });
 
-  test('the server accepts without a rescuer nearby, and lets an admin choose one', async () => {
+  test('the server tells whether anyone was asked, and lets nobody choose a rescuer', async () => {
+    assert.deepEqual(await (await post({ reportId: REPORT_ID, accept: true })).json(), { sent: true });
     isCovered = false;
     assert.deepEqual(await (await post({ reportId: REPORT_ID, accept: true })).json(), { sent: false });
-    assert.ok(!calls.some(([name]) => name === 'assign_rescuer'));
-    assert.deepEqual(await (await post({ caseId: CASE_ID, rescuerId: RESCUER_ID })).json(), { sent: true });
-
-    calls = [];
-    await post({ reportId: REPORT_ID, accept: false });
-    assert.deepEqual(calls.map(([name]) => name), ['review_animal_report'], 'nobody is sent');
+    assert.deepEqual(await (await post({ reportId: REPORT_ID, accept: false })).json(), { sent: false });
+    assert.equal((await post({ caseId: CASE_ID, rescuerId: id(3) })).status, 400);
   });
 
   test('only admins may decide', async () => {
@@ -197,7 +188,6 @@ describe('Rescue queue of the admin', () => {
     await page.locator('form button[type=submit]').click();
     await page.getByText('Report Submitted Successfully').waitFor();
     assert.deepEqual(calls[0], ['review_animal_report', { p_report_id: REPORT_ID, p_accept: true, p_shelter_id: null }]);
-    assert.ok(calls.some(([name]) => name === 'assign_rescuer'));
   });
 
   test('the timeline of a closed case ends with its closing', async () => {

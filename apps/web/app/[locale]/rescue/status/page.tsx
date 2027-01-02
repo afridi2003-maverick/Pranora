@@ -26,7 +26,7 @@ const MOCK_REPORTS: Record<string, MyReportStatusResponse> = {
   },
   'rep-demo-2': {
     reportId: 'rep-demo-2',
-    kind: 'lost',
+    kind: 'found',
     species: 'cat',
     status: 'rescue_in_progress',
     statusBn: 'উদ্ধার চলছে',

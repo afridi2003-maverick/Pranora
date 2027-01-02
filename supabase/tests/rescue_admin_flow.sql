@@ -1,4 +1,4 @@
--- From a report to a rescuer's list: an admin accepts, the nearest rescuer who fits is asked and answers.
+-- From a report to a rescuer's list: an admin accepts, who fits is asked and answers.
 begin;
 select plan(12);
 
@@ -53,10 +53,7 @@ select results_eq(
   $$values ('d1000000-0000-0000-0000-000000000003'::uuid)$$,
   'only the rescuer who is free, near enough and takes dogs fits'
 );
-select lives_ok(
-  $$select public.assign_rescuer(pg_temp.the_case(), 'd1000000-0000-0000-0000-000000000003')$$,
-  'the case is offered'
-);
+select isnt(pg_temp.the_offer(), null, 'the case is offered at once');
 
 -- ---------- The rescuer's list ----------
 select pg_temp.act_as(4);

@@ -125,12 +125,30 @@ describe('Unread notifications', { concurrency: 2 }, () => {
       await page.getByLabel('Report type').waitFor();
       assert.equal(await page.locator('h1').count(), 1);
 
+      assert.equal(await page.locator('h1').innerText(), 'Lost pet notices');
+      assert.equal(await menu.locator('a[href="/en/rescue/lost-found"]').first().innerText(), 'Lost pet notices');
+
       const isOwner = home === 'dashboard/consumer';
-      assert.equal(await page.locator('main').getByRole('button', { name: 'Report Lost/Found' }).count(), isOwner ? 1 : 0);
+      const report = menu.locator('a', { hasText: 'Report a lost pet' });
+      assert.equal(await report.count(), isOwner ? 1 : 0);
+      assert.equal(await page.locator('main').getByRole('link').filter({ hasText: /report/i }).count(), 0);
+      if (isOwner) {
+        await report.click();
+        await page.getByRole('button', { name: 'Post notice' }).waitFor();
+        assert.equal(await page.locator('h1').innerText(), 'Report a lost pet');
+        assert.deepEqual(await menu.locator('[aria-current=page]').allInnerTexts(), ['Report a lost pet']);
+        // It is no rescue: nothing asks for the kind or how urgent it is
+        assert.equal(await page.getByText('Urgency Level').count(), 0);
+      } else {
+        await page.goto('/en/rescue/lost-found/report');
+        await page.getByText('Only pet owners can report a lost pet.').waitFor();
+        assert.equal(await page.locator('main form').count(), 0);
+        // With the menu of their own dashboard
+        await menu.first().waitFor();
+      }
       await menu.locator('a[href="/en/rescue/report"]').first().click();
-      await page.getByRole('button', { name: 'Found Animal' }).waitFor();
-      assert.equal(await page.getByRole('button', { name: 'Lost Pet' }).count(), isOwner ? 1 : 0);
-      assert.equal(await page.getByText('Only pet owners can report a lost pet.').count(), isOwner ? 0 : 1);
+      await page.locator('button[aria-pressed=true]', { hasText: 'Injured Animal' }).waitFor();
+      assert.equal(await page.getByRole('button', { name: 'Lost Pet' }).count(), 0);
     });
   }
 

@@ -5,12 +5,15 @@ import { formatNumber, useLocale } from '@pranora/i18n';
 import { Input, Button } from '@pranora/ui';
 import type { LostFoundBoardItem } from '@pranora/api';
 import type { SpeciesType } from '@pranora/types';
+import { CloseNoticeModal } from './CloseNoticeModal';
 import { LostFoundCard } from './LostFoundCard';
 import { EmptyState } from '../../components/dashboard';
 import { SelectField } from '../provider/SelectField';
 import { ReportSightingModal } from './ReportSightingModal';
 
 interface LostFoundBoardProps {
+  /** Takes a notice down. Left out for people who may not. */
+  onRemove?: (reportId: string) => Promise<void>;
   initialItems: LostFoundBoardItem[];
   onSubmitSighting: (params: {
     reportId: string;
@@ -23,13 +26,15 @@ interface LostFoundBoardProps {
 export function LostFoundBoard({
   initialItems,
   onSubmitSighting,
+  onRemove,
 }: LostFoundBoardProps) {
-  const { isBangla, locale } = useLocale();
+  const { t, isBangla, locale } = useLocale();
 
-  const [items] = useState<LostFoundBoardItem[]>(initialItems);
+  const [items, setItems] = useState<LostFoundBoardItem[]>(initialItems);
   const [kindFilter, setKindFilter] = useState<'all' | 'lost' | 'found'>('all');
   const [speciesFilter, setSpeciesFilter] = useState<SpeciesType | 'all'>('all');
   const [search, setSearch] = useState('');
+  const [removing, setRemoving] = useState<LostFoundBoardItem | null>(null);
   const [selectedItem, setSelectedItem] = useState<LostFoundBoardItem | null>(null);
   const [isSightingModalOpen, setIsSightingModalOpen] = useState(false);
 
@@ -107,6 +112,7 @@ export function LostFoundBoard({
               key={item.id}
               item={item}
               onOpenSightingModal={handleOpenSighting}
+              onRemove={onRemove && setRemoving}
             />
           ))}
         </div>
@@ -131,6 +137,20 @@ export function LostFoundBoard({
               {isBangla ? 'সব ফিল্টার সাফ করুন' : 'Clear Filters'}
             </Button>
           }
+        />
+      )}
+
+      {removing && onRemove && (
+        <CloseNoticeModal
+          title={t('rescue:lost.removeTitle')}
+          text={t('rescue:lost.removeText')}
+          action={t('rescue:lost.remove')}
+          onCancel={() => setRemoving(null)}
+          onConfirm={async () => {
+            await onRemove(removing.id);
+            setItems((rows) => rows.filter((row) => row.id !== removing.id));
+            setRemoving(null);
+          }}
         />
       )}
 

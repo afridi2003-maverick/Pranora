@@ -146,6 +146,7 @@ export interface ReportItem {
   created_at: string;
 }
 
+/** Rescue reports. The notices of lost pets are on their own page. */
 export async function loadReports(
   client: TypedSupabaseClient,
   userId: string,
@@ -155,6 +156,7 @@ export async function loadReports(
     .from('animal_reports')
     .select('id, kind, species, status, created_at')
     .eq('reporter_id', userId)
+    .neq('kind', 'lost')
     .order('created_at', { ascending: false })
     .limit(limit);
   if (error) throw error;

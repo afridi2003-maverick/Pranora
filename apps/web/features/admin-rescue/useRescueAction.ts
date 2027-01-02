@@ -2,7 +2,7 @@
 
 import { useSession } from '../../hooks/useSession';
 
-type RescueAction = { reportId: string; accept: boolean } | { caseId: string; rescuerId: string };
+type RescueAction = { reportId: string; accept: boolean };
 
 /** Sends an admin's decision to the server, and tells whether a rescuer was asked. */
 export function useRescueAction(): (action: RescueAction) => Promise<{ sent: boolean }> {

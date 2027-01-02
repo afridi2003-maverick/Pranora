@@ -119,7 +119,9 @@ export async function getRescueReviewQueue(
     // An accepted report keeps its status until a rescuer is assigned, so a report
     // that already has a case must be left out or it would be accepted twice.
     .select('*, rescue_cases!rescue_cases_report_id_fkey(id)')
-    .is('rescue_cases', null);
+    .is('rescue_cases', null)
+    // A notice of a lost pet asks for no rescue
+    .neq('kind', 'lost');
 
   if (filter?.status && filter.status !== 'all') {
     query = query.eq('status', filter.status);

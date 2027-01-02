@@ -8,9 +8,11 @@ import type { LostFoundBoardItem } from '@pranora/api';
 interface LostFoundCardProps {
   item: LostFoundBoardItem;
   onOpenSightingModal: (item: LostFoundBoardItem) => void;
+  /** Only for admins, and only for a notice of a lost pet. */
+  onRemove?: (item: LostFoundBoardItem) => void;
 }
 
-export function LostFoundCard({ item, onOpenSightingModal }: LostFoundCardProps) {
+export function LostFoundCard({ item, onOpenSightingModal, onRemove }: LostFoundCardProps) {
   const { t, isBangla, locale } = useLocale();
 
   const isLost = item.kind === 'lost';
@@ -93,7 +95,7 @@ export function LostFoundCard({ item, onOpenSightingModal }: LostFoundCardProps)
       </div>
 
       {/* Action Footer */}
-      <div className="p-4 pt-0">
+      <div className="space-y-2 p-4 pt-0">
         <Button
           variant="secondary"
           size="sm"
@@ -103,6 +105,11 @@ export function LostFoundCard({ item, onOpenSightingModal }: LostFoundCardProps)
           <Eye className="h-4 w-4" aria-hidden="true" />
           <span>{isBangla ? 'আমি দেখেছি / সন্ধান দিন' : "I've Seen It / Report Sighting"}</span>
         </Button>
+        {onRemove && isLost && (
+          <Button variant="danger" size="sm" className="w-full" onClick={() => onRemove(item)}>
+            {t('rescue:lost.remove')}
+          </Button>
+        )}
       </div>
     </Card>
   );

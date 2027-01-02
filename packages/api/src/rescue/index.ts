@@ -185,6 +185,29 @@ export async function getMyReports(
   return (data ?? []) as unknown as AnimalReportRow[];
 }
 
+/** The notices of lost pets this person posted, newest first. */
+export async function listMyLostNotices(
+  client: TypedSupabaseClient,
+  reporterId: string
+): Promise<Pick<AnimalReportRow, 'id' | 'species' | 'created_at'>[]> {
+  const { data, error } = await client
+    .from('animal_reports')
+    .select('id, species, created_at')
+    .eq('reporter_id', reporterId)
+    .eq('kind', 'lost')
+    .not('status', 'in', '(closed,rejected,duplicate)')
+    .order('created_at', { ascending: false })
+    .limit(10);
+  if (error) throw error;
+  return (data ?? []) as unknown as Pick<AnimalReportRow, 'id' | 'species' | 'created_at'>[];
+}
+
+/** The owner found the pet, or an admin takes the notice down. */
+export async function closeLostNotice(client: TypedSupabaseClient, reportId: string): Promise<void> {
+  const { error } = await (client as any).rpc('close_lost_notice', { p_report_id: reportId });
+  if (error) throw error;
+}
+
 /** Fetch public lost & found reports */
 export async function getLostFoundBoard(
   client: TypedSupabaseClient,
@@ -509,6 +532,7 @@ export async function listUnreviewedUrgentReports(
     .from('animal_reports')
     .select('*')
     .eq('status', 'submitted')
+    .neq('kind', 'lost')
     .in('urgency', ['critical', 'high'])
     .order('urgency', { ascending: false })
     .order('created_at', { ascending: true });

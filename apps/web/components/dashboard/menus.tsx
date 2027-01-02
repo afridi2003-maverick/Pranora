@@ -14,6 +14,7 @@ import {
   Mic,
   Package,
   PawPrint,
+  Search,
   Settings,
   ShieldCheck,
   ShoppingBag,
@@ -40,7 +41,7 @@ type Group = [groupKey: string | null, items: Item[]];
 const REPORT_RESCUE: Item = ['rescue/report', 'dash-consumer:quick.rescue', Megaphone, true];
 
 /** Anyone may have seen a lost pet, so every menu has the notices too. */
-const LOST_FOUND: Item = ['rescue/lost-found', 'dash-work:rescuer.links.lostFound', HeartHandshake];
+const LOST_FOUND: Item = ['rescue/lost-found', 'dash-work:rescuer.lostFoundPage.title', HeartHandshake];
 
 /** Pages of the person, whatever their role. They end every menu. */
 const EVERYONE: Group[] = [
@@ -95,6 +96,8 @@ const FIND_SERVICES: Group = [
     ['adoption', 'dash-consumer:links.adopt', PawPrint],
     ['map?service=shelter', 'dash-consumer:links.shelters', HousePlus, true],
     LOST_FOUND,
+    // Only owners report a lost pet: see useCanReportLost
+    ['rescue/lost-found/report', 'dash-consumer:links.reportLost', Search],
     REPORT_RESCUE,
   ],
 ];
@@ -231,7 +234,11 @@ export function workRolesForPage(path: string): WorkRole[] {
 
 /** Pages that open beside the consumer menu, without the language in front. */
 const CONSUMER_PAGES = new Set(
-  CONSUMER.flatMap(([, items]) => items.map(([path]) => `/${path}`)).concat('/bookings/reminders', '/notifications')
+  CONSUMER.flatMap(([, items]) => items.map(([path]) => `/${path}`)).concat(
+    '/bookings/reminders',
+    '/notifications',
+    '/rescue/lost-found/report'
+  )
 );
 
 // The bell in the header opens the notifications, so no menu lists them

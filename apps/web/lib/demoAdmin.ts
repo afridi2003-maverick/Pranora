@@ -136,14 +136,12 @@ function createState(bn: boolean) {
       lat: 23.8,
       lng: 90.4,
     },
-    offer: {
-      status: answer,
-      decline_reason: answer === 'declined' ? tx('আজ শহরের বাইরে আছি।', 'I am out of town today.') : null,
-      created_at: ago(index + 2),
-      responded_at: answer === 'offered' ? null : ago(index + 1),
-      rescuer_name: users[2]!.full_name,
-      rescuer_phone: users[2]!.phone,
-    },
+    rescuer:
+      answer === 'accepted'
+        ? { name: users[2]!.full_name, phone: users[2]!.phone, accepted_at: ago(index + 1) }
+        : null,
+    waiting: answer === 'offered' ? 2 : 0,
+    declined: answer === 'declined' ? 1 : 0,
   }));
 
   const roleRequests: PendingRoleRequest[] = (
@@ -639,8 +637,6 @@ export function requestDemoPayout(
 interface DemoBody extends Partial<DemoUser> {
   reportId?: string;
   accept?: boolean;
-  caseId?: string;
-  rescuerId?: string;
   orderId?: string;
   user_id?: string;
   fullName?: string;
@@ -689,25 +685,15 @@ function answer(url: URL, method: string, body: DemoBody): unknown {
   }
 
   if (area === 'admin' && page === 'rescue') {
-    const rescuer = state.users[2]!;
-    const offer = {
-      status: 'offered' as const,
-      decline_reason: null,
-      created_at: new Date().toISOString(),
-      responded_at: null,
-      rescuer_name: rescuer.full_name,
-      rescuer_phone: rescuer.phone,
-    };
-    const change = { status: 'assigned' as const, offer, updated_at: offer.created_at };
-    if (body.caseId) {
-      updateDemoRow(state.acceptedRescues, body.caseId, change);
-      return { sent: true };
-    }
     const report = state.rescue.find((row) => row.id === body.reportId);
     updateDemoRow(state.rescue, body.reportId!, null);
     if (!report || !body.accept) return { sent: false };
     state.acceptedRescues.unshift({
-      ...change,
+      status: 'assigned',
+      rescuer: null,
+      waiting: 2,
+      declined: 0,
+      updated_at: new Date().toISOString(),
       id: `demo-case-${report.id}`,
       outcome: null,
       report: { ...report, lat: 23.8, lng: 90.4 },

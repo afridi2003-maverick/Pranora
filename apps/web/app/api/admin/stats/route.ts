@@ -52,14 +52,14 @@ export async function GET(req: NextRequest) {
     count('bookings'),
     count('orders'),
     count('animal_reports', (q) =>
-      q.in('status', ['submitted', 'under_review', 'assigned', 'rescue_in_progress'])
+      q.neq('kind', 'lost').in('status', ['submitted', 'under_review', 'assigned', 'rescue_in_progress'])
     ),
     count('user_roles', (q) => q.eq('status', 'pending').neq('role', 'owner').neq('role', 'admin')),
     count('provider_documents', (q) => q.in('status', ['pending', 'draft'])),
     count('providers', (q) => q.eq('verification', 'pending')),
     count('adoption_listings'),
     count('animal_reports', (q) =>
-      q.eq('status', 'submitted').in('urgency', ['critical', 'high'])
+      q.neq('kind', 'lost').eq('status', 'submitted').in('urgency', ['critical', 'high'])
     ),
     count('content_reports', (q) => q.eq('status', 'open')),
     count('payments', (q) => q.eq('refund_status', 'requested')),

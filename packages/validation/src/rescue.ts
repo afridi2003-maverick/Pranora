@@ -210,7 +210,4 @@ export const AlertNearbyLostFoundSchema = z.object({
 export type AlertNearbyLostFoundInput = z.infer<typeof AlertNearbyLostFoundSchema>;
 
 /** An admin's decision on a report, or the rescuer they choose for a case. */
-export const adminRescueSchema = z.union([
-  z.object({ reportId: z.string().uuid(), accept: z.boolean() }),
-  z.object({ caseId: z.string().uuid(), rescuerId: z.string().uuid() }),
-]);
+export const adminRescueSchema = z.object({ reportId: z.string().uuid(), accept: z.boolean() });

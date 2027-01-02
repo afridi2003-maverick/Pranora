@@ -28,7 +28,7 @@ const sampleSightings = (reportId: string): LostFoundSightingRow[] => [
 ];
 
 /** What others saw of the animal in this lost or found report. Only its reporter gets any rows. */
-export function ReportSightings({ reportId }: { reportId: string }) {
+export function ReportSightings({ reportId, title }: { reportId: string; title?: string }) {
   const { t, locale } = useLocale();
   const { supabase, isLive } = useSession();
   const [sightings, setSightings, loadState] = useLiveData<LostFoundSightingRow[]>(
@@ -52,7 +52,7 @@ export function ReportSightings({ reportId }: { reportId: string }) {
   }
 
   return (
-    <DashboardSection title={t('rescue:sightings.title')}>
+    <DashboardSection title={title ?? t('rescue:sightings.title')}>
       <LoadGate state={loadState}>
         {sightings.length === 0 ? (
           <EmptyState title={t('rescue:sightings.empty')} />
