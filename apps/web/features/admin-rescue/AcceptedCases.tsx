@@ -16,7 +16,7 @@ import { EmptyState } from '../../components/dashboard';
 import { LoadGate } from '../../components/LoadGate';
 import { useToast } from '../../components/ToastProvider';
 import { demoState } from '../../lib/demoAdmin';
-import { SelectField } from '../provider/SelectField';
+import { DropdownField } from '../../components/DropdownField';
 import { AssignRescuerModal, MOCK_VERIFIED_RESCUERS } from '../rescue';
 import { Fact, ReportSummary } from './ReportSummary';
 import { UrgencySelect, type UrgencyChoice } from './UrgencySelect';
@@ -80,7 +80,7 @@ export function AcceptedCases() {
     <>
       <div className="grid grid-cols-2 items-end gap-3 sm:grid-cols-[1fr_1fr_auto]">
         <UrgencySelect value={urgency} onChange={setUrgency} />
-        <SelectField
+        <DropdownField
           label={t('dash-admin:rescue.progress')}
           value={progress}
           onChange={setProgress}

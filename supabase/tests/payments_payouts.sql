@@ -3,7 +3,7 @@
 -- Owner: Afridi | Sprint: S8
 
 begin;
-select plan(27);
+select plan(29);
 
 -- 1 clinic owner, 2 stranger, 3 admin. Their profiles come from the trigger on auth.users
 insert into auth.users (id, email)
@@ -99,6 +99,10 @@ select is(pg_temp.balances(), '1000 900 0', 'the 900 is waiting and cannot be as
 
 select pg_temp.act_as('11111111-0004-0000-0000-000000000003');
 select is(pg_temp.owed(), 1900, 'the admin still owes all 1900');
+select lives_ok($$ select public.process_provider_payout(pg_temp.due(), 'processing') $$, 'the admin accepts the request');
+select is(
+  pg_temp.balances() || (select ' ' || status from public.provider_payouts where id = pg_temp.due()),
+  '1000 900 0 processing', 'an accepted request still holds the 900, and nothing is paid out yet');
 select lives_ok($$ select public.process_provider_payout(pg_temp.due(), 'completed', 'TRX-1') $$, 'the admin sends the 900');
 select is(pg_temp.owed() || ' ' || pg_temp.balances(), '1000 1000 0 900', 'the 900 is paid out and no longer owed');
 select throws_like(

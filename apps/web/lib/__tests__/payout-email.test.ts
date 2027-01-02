@@ -31,7 +31,7 @@ describe('Email about a payout', () => {
   test('goes to the owner of the business, with the amount and the transaction', async () => {
     const send = mock.fn(async (_smtp: object, _mail: { to: string; subject: string; text: string }) => {});
     const { admin, getUserById } = database(ROW, 'owner@example.test');
-    assert.equal(await sendPayoutEmail(admin, 'payout-1', { smtp, send }), 'sent');
+    assert.equal(await sendPayoutEmail(admin, 'payout-1', 'sent', { smtp, send }), 'sent');
     assert.equal(getUserById.mock.calls[0]!.arguments[0], 'owner-1');
     assert.equal(send.mock.callCount(), 1);
     const mail = send.mock.calls[0]!.arguments[1];
@@ -41,15 +41,26 @@ describe('Email about a payout', () => {
     }
   });
 
+  test('says that the request was accepted, and not yet that the money was sent', async () => {
+    const send = mock.fn(async (_smtp: object, _mail: { to: string; subject: string; text: string }) => {});
+    const { admin } = database({ ...ROW, transaction_reference: null }, 'owner@example.test');
+    assert.equal(await sendPayoutEmail(admin, 'payout-1', 'accepted', { smtp, send }), 'sent');
+    const mail = send.mock.calls[0]!.arguments[1];
+    assert.equal(mail.to, 'owner@example.test');
+    assert.match(mail.subject, /accepted/);
+    for (const part of ['৳12,500', 'Test Shop', 'bKash', '…1234']) assert.ok(mail.text.includes(part), part);
+    assert.doesNotMatch(mail.text, /has been sent|Transaction:/);
+  });
+
   test('never throws, and says why nothing was sent', async () => {
     mock.method(console, 'error', () => {});
     const send = mock.fn(async () => {
       throw new Error('mail server down');
     });
-    assert.equal(await sendPayoutEmail(database(ROW, null).admin, 'p', { smtp, send }), 'no_address');
+    assert.equal(await sendPayoutEmail(database(ROW, null).admin, 'p', 'sent', { smtp, send }), 'no_address');
     assert.equal(send.mock.callCount(), 0);
-    assert.equal(await sendPayoutEmail(database(ROW, 'a@example.test').admin, 'p', { smtp, send }), 'failed');
-    assert.equal(await sendPayoutEmail(database(null, null).admin, 'p', { smtp, send }), 'failed');
+    assert.equal(await sendPayoutEmail(database(ROW, 'a@example.test').admin, 'p', 'sent', { smtp, send }), 'failed');
+    assert.equal(await sendPayoutEmail(database(null, null).admin, 'p', 'sent', { smtp, send }), 'failed');
   });
 
   test('shows only the end of the account number, and no HTML from a name', () => {

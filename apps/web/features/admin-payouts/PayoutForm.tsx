@@ -1,87 +1,82 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useId, useState } from 'react';
 import { useLocale } from '@pranora/i18n';
 import { Button, Input, Textarea } from '@pranora/ui';
 
-export type PayoutAction = 'completed' | 'rejected';
+/** Accepted, the money was sent, or refused. */
+export type PayoutAction = 'processing' | 'completed' | 'rejected';
 
 interface PayoutFormProps {
-  processing: boolean;
+  action: PayoutAction;
+  isSaving: boolean;
   onCancel: () => void;
-  onAction: (action: PayoutAction, reference: string, adminNote: string) => void;
+  onSave: (reference: string, note: string) => void;
 }
 
 /** Starts empty for every payout, so one payout's reference is never saved on another. */
-export function PayoutForm({ processing, onCancel, onAction }: PayoutFormProps) {
-  const { t, isBangla } = useLocale();
+export function PayoutForm({ action, isSaving, onCancel, onSave }: PayoutFormProps) {
+  const { t } = useLocale();
+  const id = useId();
   const [reference, setReference] = useState('');
-  const [adminNote, setAdminNote] = useState('');
+  const [note, setNote] = useState('');
+  const needsReference = action === 'completed';
+  const label = { processing: 'accept', completed: 'record', rejected: 'reject' }[action];
 
   return (
-    <>
-      <div>
-        <label
-          htmlFor="payouts-1"
-          className="mb-1 block text-sm font-semibold text-content-primary"
-        >
-          {isBangla
-            ? 'ব্যাংক / বিকাশ লেনদেন রেফারেন্স *'
-            : 'Transaction Reference / Txn ID *'}
-        </label>
-        <Input
-          id="payouts-1"
-          value={reference}
-          onChange={(e) => setReference(e.target.value)}
-          placeholder="e.g. BK-TRN-998811 or BEFTN-12345"
-          className="w-full"
-        />
-      </div>
-
-      <div>
-        <label
-          htmlFor="payouts-2"
-          className="mb-1 block text-sm font-semibold text-content-primary"
-        >
-          {isBangla ? 'নোট' : 'Admin Note'}
-        </label>
-        <Textarea
-          id="payouts-2"
-          value={adminNote}
-          onChange={(e) => setAdminNote(e.target.value)}
-          placeholder="Disbursed via online portal..."
-          rows={2}
-          className="w-full"
-        />
-      </div>
-
-      <p className="text-sm text-content-secondary">{t('dash-admin:payouts.emailNote')}</p>
-
+    <form
+      className="space-y-4"
+      onSubmit={(event) => {
+        event.preventDefault();
+        onSave(reference.trim(), note.trim());
+      }}
+    >
+      {needsReference && (
+        <div>
+          <label htmlFor={`${id}-ref`} className="mb-1 block text-sm font-semibold text-content-primary">
+            {t('dash-admin:payouts.referenceLabel')}
+          </label>
+          <Input
+            id={`${id}-ref`}
+            value={reference}
+            maxLength={100}
+            onChange={(e) => setReference(e.target.value)}
+            className="w-full"
+          />
+        </div>
+      )}
+      {action !== 'processing' && (
+        <div>
+          <label htmlFor={`${id}-note`} className="mb-1 block text-sm font-semibold text-content-primary">
+            {t('dash-admin:payouts.note')}
+          </label>
+          <Textarea
+            id={`${id}-note`}
+            value={note}
+            maxLength={500}
+            onChange={(e) => setNote(e.target.value)}
+            rows={2}
+            className="w-full"
+          />
+        </div>
+      )}
+      {action !== 'rejected' && (
+        <p className="text-sm text-content-secondary">
+          {t(`dash-admin:payouts.${needsReference ? 'emailNote' : 'acceptNote'}`)}
+        </p>
+      )}
       <div className="flex flex-wrap justify-end gap-2 pt-2">
-        <Button variant="ghost" disabled={processing} onClick={onCancel}>
-          {isBangla ? 'বাতিল' : 'Cancel'}
+        <Button type="button" variant="ghost" disabled={isSaving} onClick={onCancel}>
+          {t('dash-admin:payouts.cancel')}
         </Button>
         <Button
-          variant="danger"
-          disabled={processing}
-          onClick={() => onAction('rejected', reference.trim(), adminNote.trim())}
+          type="submit"
+          variant={action === 'rejected' ? 'danger' : 'primary'}
+          disabled={isSaving || (needsReference && !reference.trim())}
         >
-          {isBangla ? 'প্রত্যাখ্যান' : 'Reject'}
-        </Button>
-        <Button
-          variant="primary"
-          disabled={processing || !reference.trim()}
-          onClick={() => onAction('completed', reference.trim(), adminNote.trim())}
-        >
-          {processing
-            ? isBangla
-              ? 'প্রসেসিং...'
-              : 'Processing...'
-            : isBangla
-              ? 'সম্পন্ন করুন'
-              : 'Mark completed'}
+          {t(`dash-admin:payouts.${isSaving ? 'saving' : label}`)}
         </Button>
       </div>
-    </>
+    </form>
   );
 }

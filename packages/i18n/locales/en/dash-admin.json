@@ -393,8 +393,6 @@
   },
   "payouts": {
     "total": "Total still to pay",
-    "asked": "Asked for {{amount}}",
-    "notAsked": "The owner has not asked for the money yet. The request will show here with the number to send it to.",
     "reference": "Transaction {{code}}",
     "kind": "Who to pay",
     "kinds": {
@@ -404,7 +402,7 @@
     },
     "due": "Due",
     "completed": "Completed",
-    "record": "Mark completed",
+    "record": "Money sent",
     "emptyDue": "No one is waiting for money.",
     "emptyCompleted": "No payout is completed yet.",
     "done": "Payout completed.",
@@ -414,7 +412,20 @@
     "tooMuch": "They are no longer owed this much. If you have not sent it yet, reject the request.",
     "changed": "This payout was already handled.",
     "failed": "That did not work. Try again.",
-    "emailNote": "Send the money first, then mark it completed. The doctor or shop owner gets an email."
+    "emailNote": "Send the money first, then enter the transaction number. The doctor or shop owner gets another email.",
+    "lists": "List",
+    "requests": "Withdraw requests",
+    "emptyRequests": "There are no withdraw requests now.",
+    "accept": "Accept",
+    "reject": "Reject",
+    "cancel": "Cancel",
+    "saving": "Saving...",
+    "referenceLabel": "Transaction number *",
+    "note": "Note (optional)",
+    "acceptNote": "The doctor or shop owner gets an email when you accept. Enter the transaction number here once you have sent the money.",
+    "accepted": "Request accepted.",
+    "acceptedEmailed": "Request accepted. The owner was emailed.",
+    "acceptedNotEmailed": "Request accepted, but the email was not sent. Tell the owner yourself."
   },
   "rescue": {
     "text": "Accept a report to send it to the nearest rescuer, then follow it under Accepted.",

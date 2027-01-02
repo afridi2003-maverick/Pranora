@@ -29,6 +29,7 @@ import {
   useWorkRole,
 } from '../../../../components/dashboard';
 import { LoadGate } from '../../../../components/LoadGate';
+import { PayoutSteps } from '../../../../components/PayoutSteps';
 import { useToast } from '../../../../components/ToastProvider';
 import { NoClinicNotice } from '../../../../features/provider/NoClinicNotice';
 import { PagerButtons } from '../../../../features/provider/PagerButtons';
@@ -173,34 +174,37 @@ export default function ProviderPayoutsPage() {
                 <ul className="space-y-3">
                   {matching.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE).map((payout) => (
                     <li key={payout.id}>
-                      <Card className="p-4 border-stroke-subtle flex items-start justify-between gap-3">
-                        <div className="min-w-0">
-                          <h3 className="text-base font-semibold text-content-primary">
-                            {formatCurrency(payout.net_amount, locale)} ·{' '}
-                            {t(`dash-work:payouts.methods.${payout.payout_method}`)}
-                          </h3>
-                          <p className="text-sm text-content-secondary break-words">
-                            {[
-                              formatDate(payout.created_at, locale),
-                              payout.account_details?.accountNumber &&
-                                t('dash-work:payouts.account', {
-                                  number: payout.account_details.accountNumber,
-                                }),
-                              payout.transaction_reference &&
-                                t('dash-work:payouts.reference', {
-                                  code: payout.transaction_reference,
-                                }),
-                            ]
-                              .filter(Boolean)
-                              .join(' · ')}
-                          </p>
+                      <Card className="space-y-4 border-stroke-subtle p-4">
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="min-w-0">
+                            <h3 className="text-base font-semibold text-content-primary">
+                              {formatCurrency(payout.net_amount, locale)} ·{' '}
+                              {t(`dash-work:payouts.methods.${payout.payout_method}`)}
+                            </h3>
+                            <p className="text-sm text-content-secondary break-words">
+                              {[
+                                formatDate(payout.created_at, locale),
+                                payout.account_details?.accountNumber &&
+                                  t('dash-work:payouts.account', {
+                                    number: payout.account_details.accountNumber,
+                                  }),
+                                payout.transaction_reference &&
+                                  t('dash-work:payouts.reference', {
+                                    code: payout.transaction_reference,
+                                  }),
+                              ]
+                                .filter(Boolean)
+                                .join(' · ')}
+                            </p>
+                          </div>
+                          <Chip
+                            variant="status"
+                            statusType={STATUS_CHIP[payout.status] ?? 'neutral'}
+                            label={t(`dash-work:payouts.status.${payout.status}`)}
+                            className="shrink-0"
+                          />
                         </div>
-                        <Chip
-                          variant="status"
-                          statusType={STATUS_CHIP[payout.status] ?? 'neutral'}
-                          label={t(`dash-work:payouts.status.${payout.status}`)}
-                          className="shrink-0"
-                        />
+                        <PayoutSteps payout={payout} />
                       </Card>
                     </li>
                   ))}
