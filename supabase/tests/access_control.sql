@@ -198,7 +198,7 @@ select is_empty($$
     and has_function_privilege('anon', p.oid, 'execute')
     and not exists (select 1 from pg_depend d where d.objid = p.oid and d.deptype = 'e')
     and p.proname not in ('is_admin', 'has_role', 'can_manage_location', 'can_manage_booking', 'available_slots',
-      'get_vet_schedule', 'is_location_open', 'nearby_clinics', 'confirm_email_verification',
+      'get_vet_schedule', 'online_consult_slots', 'is_location_open', 'nearby_clinics', 'confirm_email_verification',
       -- Used inside row rules; each one answers only about the caller
       'can_see_person', 'can_contact_person', 'can_manage_listing')
 $$, 'only public lookups are open to signed-out visitors');

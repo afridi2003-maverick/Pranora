@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import Link from 'next/link';
 import { readDhakaTime, useLocale } from '@pranora/i18n';
 import { Button, Card, Input, Lock, Textarea } from '@pranora/ui';
 import { DHAKA_DISTRICT_ID, districtOptions } from '../../lib/districts';
@@ -14,6 +15,7 @@ import {
 } from '@pranora/validation';
 import { DISTRICTS, type PetRow, type CreateReportPayload } from '@pranora/api';
 import type { SpeciesType } from '@pranora/types';
+import { useCanReportLost } from '../../hooks/useCanReportLost';
 import { useFocusFirstError } from '../../hooks/useFocusFirstError';
 import { KIND_ICONS } from './kindIcons';
 
@@ -57,7 +59,8 @@ export function AnimalReportForm({
   onCancel,
   isSubmitting = false,
 }: AnimalReportFormProps) {
-  const { t, isBangla } = useLocale();
+  const { t, isBangla, locale } = useLocale();
+  const canReportLost = useCanReportLost();
 
   const [kind, setKind] = useState<AnimalReportKind>('injured');
   const [urgency, setUrgency] = useState<UrgencyLevel>('medium');
@@ -154,7 +157,7 @@ export function AnimalReportForm({
           {isBangla ? 'কী ধরনের রিপোর্ট করতে চান?' : 'What kind of report is this?'}
         </label>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-          {KINDS.map((k) => {
+          {KINDS.filter((k) => canReportLost || k.id !== 'lost').map((k) => {
             const Icon = KIND_ICONS[k.id];
             return (
               <button
@@ -174,6 +177,17 @@ export function AnimalReportForm({
             );
           })}
         </div>
+        {!canReportLost && (
+          <p className="mt-2 text-sm text-content-secondary">
+            {t('rescue:report.ownersOnly')}{' '}
+            <Link
+              href={`/${locale}/onboarding/roles`}
+              className="font-semibold text-accent hover:underline"
+            >
+              {t('rescue:report.becomeOwner')}
+            </Link>
+          </p>
+        )}
       </div>
 
       {/* Urgency Level Selector */}

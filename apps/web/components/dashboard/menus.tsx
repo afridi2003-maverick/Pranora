@@ -39,6 +39,9 @@ type Group = [groupKey: string | null, items: Item[]];
 /** Anyone may find an animal that needs help, so every menu has this. */
 const REPORT_RESCUE: Item = ['rescue/report', 'dash-consumer:quick.rescue', Megaphone, true];
 
+/** Anyone may have seen a lost pet, so every menu has the notices too. */
+const LOST_FOUND: Item = ['rescue/lost-found', 'dash-work:rescuer.links.lostFound', HeartHandshake];
+
 /** Pages of the person, whatever their role. They end every menu. */
 const EVERYONE: Group[] = [
   [
@@ -91,6 +94,7 @@ const FIND_SERVICES: Group = [
     ['shop', 'dash-consumer:links.shop', ShoppingBag],
     ['adoption', 'dash-consumer:links.adopt', PawPrint],
     ['map?service=shelter', 'dash-consumer:links.shelters', HousePlus, true],
+    LOST_FOUND,
     REPORT_RESCUE,
   ],
 ];
@@ -123,7 +127,7 @@ const DAILY_WORK: Group[] = [
       ['admin/voice-trial', 'dash-admin:nav.voice-trial', Mic],
     ],
   ],
-  ['rescueCommunity', [REPORT_RESCUE]],
+  ['rescueCommunity', [LOST_FOUND, REPORT_RESCUE]],
 ];
 
 const ADMIN: Group[] = [
@@ -171,7 +175,7 @@ const WORK: Record<WorkRole, Group[]> = {
         ['provider/payouts', 'dash-work:doctor.links.payouts', Wallet],
       ],
     ],
-    ['rescueCommunity', [REPORT_RESCUE]],
+    ['rescueCommunity', [LOST_FOUND, REPORT_RESCUE]],
   ],
   vendor: [
     [null, [['dashboard/vendor', 'dash-core:overview', LayoutDashboard, true]]],
@@ -184,7 +188,7 @@ const WORK: Record<WorkRole, Group[]> = {
       ],
     ],
     ['money', [['provider/payouts', 'dash-work:vendor.links.payouts', Wallet]]],
-    ['rescueCommunity', [REPORT_RESCUE]],
+    ['rescueCommunity', [LOST_FOUND, REPORT_RESCUE]],
   ],
   rescuer: [
     [null, [['dashboard/rescuer', 'dash-core:overview', LayoutDashboard, true]]],
@@ -198,7 +202,7 @@ const WORK: Record<WorkRole, Group[]> = {
     [
       'rescueCommunity',
       [
-        ['rescue/lost-found', 'dash-work:rescuer.links.lostFound', HeartHandshake],
+        LOST_FOUND,
         REPORT_RESCUE,
       ],
     ],

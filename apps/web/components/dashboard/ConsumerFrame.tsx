@@ -42,11 +42,14 @@ export function useIsOwnerFrame(path: string): boolean {
   return canOpenDashboard(access, 'consumer') && pickDashboard(access, choice) === 'consumer';
 }
 
-/** Whether an admin working as one opened the report page, which then keeps the admin menu. */
+/** The pages outside the admin area that the admin menu links to. */
+const ADMIN_LINKS = ['/rescue/report', '/rescue/lost-found'];
+
+/** Whether an admin working as one opened such a page, which then keeps the admin menu. */
 export function useIsAdminFrame(path: string): boolean {
   const { user } = useSession();
   const { status, access } = useDashboardAccess();
-  if (path !== '/rescue/report' || status !== 'ready' || !user) return false;
+  if (!ADMIN_LINKS.includes(path) || status !== 'ready' || !user) return false;
   const current = pickDashboard(access, readDashboardChoice(user.id));
   return current === 'admin' || current === 'superadmin';
 }

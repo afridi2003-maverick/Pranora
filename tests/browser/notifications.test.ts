@@ -115,6 +115,25 @@ describe('Unread notifications', { concurrency: 2 }, () => {
     });
   }
 
+  for (const [name, home, person] of people.filter(([, home]) => home !== 'shelter/dashboard')) {
+    test(`${name} sees the lost pets, but only an owner reports one`, async () => {
+      const page = await signIn(0, person, home);
+      const menu = page.locator(`nav:has(a[href="/en/${home}"])`);
+      await menu.locator('a[href="/en/rescue/lost-found"]').first().click();
+      await page.waitForURL(`${BASE_URL}/en/rescue/lost-found`);
+      await menu.first().waitFor();
+      await page.getByLabel('Report type').waitFor();
+      assert.equal(await page.locator('h1').count(), 1);
+
+      const isOwner = home === 'dashboard/consumer';
+      assert.equal(await page.locator('main').getByRole('button', { name: 'Report Lost/Found' }).count(), isOwner ? 1 : 0);
+      await menu.locator('a[href="/en/rescue/report"]').first().click();
+      await page.getByRole('button', { name: 'Found Animal' }).waitFor();
+      assert.equal(await page.getByRole('button', { name: 'Lost Pet' }).count(), isOwner ? 1 : 0);
+      assert.equal(await page.getByText('Only pet owners can report a lost pet.').count(), isOwner ? 0 : 1);
+    });
+  }
+
   test('no dashboard menu lists the notifications, the bell in the header opens them', async () => {
     for (const [name, home, person] of people.filter(([, home]) => home !== 'shelter/dashboard')) {
       const page = await signIn(0, person, home);
