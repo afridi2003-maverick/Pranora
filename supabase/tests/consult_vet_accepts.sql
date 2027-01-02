@@ -17,15 +17,15 @@ insert into public.vets (id, user_id, full_name_en, bvc_reg_no, verification) va
   ('b1100000-0000-0000-0000-000000000001', 'b1000000-0000-0000-0000-000000000001', 'Dr One', 'BVC-ACC-1', 'verified'),
   ('b1100000-0000-0000-0000-000000000002', 'b1000000-0000-0000-0000-000000000002', 'Dr Two', 'BVC-ACC-2', 'verified');
 
--- 1 waits, 2 is long past, 3 has a payment on its way, 4 had a failed payment, 5 for the blocked vet
-insert into public.online_consultations (id, owner_user_id, vet_id, chief_complaint, fee_bdt, scheduled_at)
+-- 1 is paid, 2 is paid and long past, 3 has a payment on its way, 4 costs nothing, 5 for the blocked vet
+insert into public.online_consultations (id, owner_user_id, vet_id, chief_complaint, fee_bdt, scheduled_at, payment_status)
   select ('b1200000-0000-0000-0000-00000000000' || n)::uuid, 'b1000000-0000-0000-0000-000000000003',
-         'b1100000-0000-0000-0000-000000000001', 'Not eating', 500,
-         case when n = 2 then now() - interval '31 minutes' else now() + interval '5 minutes' end
+         'b1100000-0000-0000-0000-000000000001', 'Not eating', case when n = 4 then 0 else 500 end,
+         case when n = 2 then now() - interval '31 minutes' else now() + interval '5 minutes' end,
+         case when n in (1, 2, 5) then 'paid' else 'pending' end
   from generate_series(1, 5) n;
 insert into public.payments (consultation_id, user_id, amount, method, status, gateway, gateway_tran_id) values
-  ('b1200000-0000-0000-0000-000000000003', 'b1000000-0000-0000-0000-000000000003', 500, 'card', 'pending', 'sslcommerz', 'ACC-3'),
-  ('b1200000-0000-0000-0000-000000000004', 'b1000000-0000-0000-0000-000000000003', 500, 'card', 'failed', 'sslcommerz', 'ACC-4');
+  ('b1200000-0000-0000-0000-000000000003', 'b1000000-0000-0000-0000-000000000003', 500, 'card', 'pending', 'sslcommerz', 'ACC-3');
 
 create function pg_temp.act_as(p_user text) returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', p_user, 'role', 'authenticated')::text, true),
@@ -39,7 +39,7 @@ $$;
 
 select is((select count(*)::int from public.notifications
   where user_id = 'b1000000-0000-0000-0000-000000000001' and data ->> 'type' = 'consult_requested'),
-  5, 'the vet hears of each request');
+  4, 'the vet hears of the paid requests and the free one, not of the unpaid one');
 
 -- ---------- People who may not ----------
 select pg_temp.act_as('b1000000-0000-0000-0000-000000000002');
@@ -61,18 +61,18 @@ select pg_temp.act_as('b1000000-0000-0000-0000-000000000001');
 select lives_ok('select pg_temp.accept(1)', 'the vet accepts');
 select throws_ok('select pg_temp.accept(1)', 'consult_not_waiting', 'it cannot be accepted twice');
 select throws_ok('select pg_temp.accept(2)', 'consult_time_passed', 'a past one cannot be accepted');
-select throws_ok('select pg_temp.accept(3)', 'consult_payment_started', 'one that is being paid for cannot be accepted');
-select lives_ok('select pg_temp.accept(4)', 'a failed payment does not stand in the way');
+select throws_ok('select pg_temp.accept(3)', 'consult_not_paid', 'one that is not paid yet cannot be accepted');
+select lives_ok('select pg_temp.accept(4)', 'one without a fee needs no payment');
 
 reset role;
 select results_eq($$ select status, payment_status from public.online_consultations
-  where id = 'b1200000-0000-0000-0000-000000000001' $$, $$ values ('confirmed', 'pending') $$, 'confirmed, with the fee still owed');
+  where id = 'b1200000-0000-0000-0000-000000000001' $$, $$ values ('confirmed', 'paid') $$, 'confirmed, with the fee already paid');
 select is((select count(*)::int from public.notifications
   where user_id = 'b1000000-0000-0000-0000-000000000003'
     and data ->> 'consultationId' = 'b1200000-0000-0000-0000-000000000001'),
   1, 'the owner is told once');
 
--- ---------- Paying for it afterwards would only be sent back ----------
+-- ---------- Nothing more to pay ----------
 select pg_temp.act_as('b1000000-0000-0000-0000-000000000003');
 select throws_ok($$ select public.init_consult_online_payment('b1200000-0000-0000-0000-000000000001', 'card') $$,
   'This consultation cannot be paid for', 'an accepted one cannot be paid for online');

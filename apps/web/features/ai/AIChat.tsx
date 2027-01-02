@@ -6,6 +6,7 @@ import {
   CalendarCheck,
   Camera,
   Check,
+  History,
   LayoutGrid,
   Mic,
   Phone,
@@ -34,6 +35,8 @@ import { AssistantAvatar, ChatMessage, splitReply } from './ChatMessage';
 import { ThinkingBubble } from './ThinkingBubble';
 import { useSpeaker } from './useSpeaker';
 import { readPhoto } from '../provider/readPhoto';
+import { PastChats } from './PastChats';
+import { useSavedChat } from './useSavedChat';
 import { VoiceCallPanel, type CallLine } from '../voice-call';
 import { useSession } from '../../hooks/useSession';
 import { useToast } from '../../components/ToastProvider';
@@ -105,6 +108,9 @@ export function AIChat({
   const [aiReady, setAiReady] = useState(false);
   const [canCall, setCanCall] = useState(false);
   const [isCalling, setIsCalling] = useState(false);
+  const [isHistoryOpen, setIsHistoryOpen] = useState(false);
+  const [canSave, setCanSave] = useState(false);
+  const saver = useSavedChat(messages, canSave);
   const [photo, setPhoto] = useState<string | null>(null);
   const lastPhotoRef = useRef<string | null>(null);
   const photoInputRef = useRef<HTMLInputElement>(null);
@@ -132,6 +138,7 @@ export function AIChat({
         if (!current) return;
         setAiReady(body.ready === true);
         setCanCall(body.canCall === true);
+        setCanSave(body.canSave === true);
       })
       .catch(() => {}); // the built-in answers still work
     return () => {
@@ -464,12 +471,25 @@ export function AIChat({
     sendRef.current = handleSendMessage;
   });
 
-  const startNewChat = () => {
+  /** Leaves the open chat, so that a late answer or an old photo does not reach the next one. */
+  const leaveChat = () => {
     speaker.stop();
     chatNumberRef.current += 1;
     setIsTyping(false);
     setPhoto(null);
     lastPhotoRef.current = null;
+  };
+
+  const openChat = (id: string, past: AIMessageRow[]) => {
+    leaveChat();
+    saver?.open(id, past);
+    setMessages(past);
+    setIsHistoryOpen(false);
+  };
+
+  const startNewChat = () => {
+    leaveChat();
+    saver?.startNew();
     setMessages((prev) => [
       {
         ...prev[0]!,
@@ -533,6 +553,17 @@ export function AIChat({
           <Stethoscope className="h-5 w-5 text-accent" aria-hidden="true" />
           <span className="sr-only sm:not-sr-only">{t('ai:quickHandoffBtn')}</span>
         </button>
+        {saver && !isCalling && (
+          <button
+            type="button"
+            onClick={() => setIsHistoryOpen(true)}
+            aria-label={t('ai:history.open')}
+            title={t('ai:history.open')}
+            className={HEADER_BUTTON}
+          >
+            <History className="h-5 w-5" aria-hidden="true" />
+          </button>
+        )}
         {!isNewChat && !isCalling && (
           <button
             type="button"
@@ -546,6 +577,15 @@ export function AIChat({
           </button>
         )}
       </header>
+
+      {isHistoryOpen && (
+        <PastChats
+          canSave={canSave}
+          onClose={() => setIsHistoryOpen(false)}
+          onOpen={openChat}
+          onDeleted={(id) => id === saver?.openChatId && startNewChat()}
+        />
+      )}
 
       {/* AI-3: the pet's details are used only while this is on */}
       {pets.length > 0 && (

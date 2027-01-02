@@ -10,6 +10,7 @@ import { AssistantRequestSchema } from '@pranora/validation';
 import { badRequest, getSupabaseAdminClient, readJsonObject, requireAuth } from '../../../lib/adminAuth';
 import { isAccountActive, isAssistantForPerson, isAssistantSwitchedOn, readAssistantSwitches } from '../../../lib/assistantAccess';
 import { askAssistant, isAssistantReady } from '../../../lib/assistantModel';
+import { areChatsPrivate } from '../../../lib/chatPrivacy';
 import { takeRequestSlot } from '../../../lib/rateLimit';
 
 export const runtime = 'nodejs';
@@ -18,13 +19,18 @@ export const maxDuration = 60;
 
 const DAY = 86_400;
 
-/** Tells the chat whether AI answers with photos, and voice calls, are switched on. */
+/** Tells the chat whether AI answers with photos, voice calls and spoken questions are on, and chats are saved. */
 export async function GET() {
   const off = { chat: false, call: false };
-  const isOn = isAssistantReady() ? await readAssistantSwitches(getSupabaseAdminClient()).catch(() => off) : off;
-  // Only Google's AI can talk
-  const canCall = isOn.call && Boolean(process.env.GEMINI_API_KEY?.trim());
-  return NextResponse.json({ ready: isOn.chat, canCall }, { headers: { 'Cache-Control': 'no-store' } });
+  const readPrivacy = async () => areChatsPrivate(getSupabaseAdminClient());
+  const [isOn, canSave] = await Promise.all([
+    isAssistantReady() ? readAssistantSwitches(getSupabaseAdminClient()).catch(() => off) : off,
+    readPrivacy().catch(() => false),
+  ]);
+  // Only Google's AI can hear and talk
+  const hasGoogle = Boolean(process.env.GEMINI_API_KEY?.trim());
+  const body = { ready: isOn.chat, canCall: isOn.call && hasGoogle, canListen: isOn.chat && hasGoogle, canSave };
+  return NextResponse.json(body, { headers: { 'Cache-Control': 'no-store' } });
 }
 
 export async function POST(req: NextRequest) {

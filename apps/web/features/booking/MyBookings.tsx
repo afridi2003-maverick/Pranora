@@ -70,6 +70,11 @@ const MOCK_BOOKINGS: BookingDetails[] = [
     cancelReason: null,
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
+    clinicNameEn: 'Green Paw Clinic (demo)',
+    clinicNameBn: 'সবুজ থাবা ক্লিনিক (ডেমো)',
+    clinicAddressEn: 'Road 2, Mirpur 10, Dhaka',
+    clinicAddressBn: 'রোড ২, মিরপুর ১০, ঢাকা',
+    clinicPhone: '01700000000',
   },
   {
     id: 'mock-2',
@@ -387,6 +392,11 @@ export function MyBookings() {
                 )}
               </div>
 
+              {['confirmed', 'in_progress'].includes(booking.status) &&
+                (booking.type === 'slot' || booking.type === 'serial') && (
+                  <ClinicToVisit booking={booking} />
+                )}
+
               {booking.problemNote && (
                 <p className="text-sm text-content-secondary italic line-clamp-2">
                   {booking.problemNote}
@@ -642,5 +652,29 @@ export function MyBookings() {
         </Modal>
       )}
     </div>
+  );
+}
+
+/** Where to bring the animal, once the clinic has accepted the booking. */
+function ClinicToVisit({ booking }: { booking: BookingDetails }) {
+  const { t, isBangla } = useLocale();
+  const pick = (bn?: string | null, en?: string | null) => (isBangla ? bn || en : en || bn);
+  const name = pick(booking.clinicNameBn, booking.clinicNameEn);
+  const address = pick(booking.clinicAddressBn, booking.clinicAddressEn);
+  if (!name && !address) return null;
+  return (
+    <section className="space-y-1 break-words rounded-xl bg-app-tinted p-4 text-base text-content-primary">
+      <h3 className="font-bold">{t('booking:comeTo')}</h3>
+      {name && <p className="font-semibold">{name}</p>}
+      {address && <p>{address}</p>}
+      {booking.clinicPhone && (
+        <a
+          href={`tel:${booking.clinicPhone}`}
+          className="inline-flex min-h-[48px] items-center font-semibold text-accent underline-offset-4 hover:underline"
+        >
+          {booking.clinicPhone}
+        </a>
+      )}
+    </section>
   );
 }

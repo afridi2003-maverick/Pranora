@@ -27,3 +27,13 @@ export const AssistantRequestSchema = z.object({
     .default([]),
 });
 export type AssistantRequest = z.infer<typeof AssistantRequestSchema>;
+
+/** A spoken question: at most 30 seconds as M4A in base64. */
+export const SpokenQuestionSchema = z.object({
+  locale: z.enum(['bn', 'en']),
+  sound: z
+    .string()
+    .min(100)
+    .max(600_000)
+    .regex(/^[A-Za-z0-9+/]+={0,2}$/),
+});

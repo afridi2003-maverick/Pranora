@@ -21,7 +21,7 @@ function callClock(seconds: number, locale: Locale): string {
 }
 
 /** These name the browser on the website. */
-const APP_TEXT = ['denied', 'background'];
+const APP_TEXT = ['denied', 'background', 'leftLine'];
 
 /** A voice call with the AI, shown in place of the chat. What was said goes to the chat on closing. */
 export function VoiceCallPanel({
@@ -37,7 +37,8 @@ export function VoiceCallPanel({
   const scrollRef = useRef<ScrollView>(null);
   const call = useVoiceCall();
   const language = locale === 'en' ? 'en' : 'bn';
-  const isOpen = call.status === 'connecting' || call.status === 'live';
+  const isWaiting = call.status === 'waiting';
+  const isOpen = isWaiting || call.status === 'connecting' || call.status === 'live';
   const lines = call.lines.filter((line) => line.text.trim());
   const isEmergency = lines.some(
     (line) => line.who === 'user' && evaluateUserMessageGuardrails(line.text, language).emergency
@@ -112,8 +113,11 @@ export function VoiceCallPanel({
           </Text>
         </View>
         <Text accessibilityLiveRegion="polite" style={{ ...typography.h3, color: colors.text }}>
-          {t(`ai:call.status.${call.status}`)}
+          {isWaiting && call.place > 0
+            ? t('ai:call.line.place', { place: formatNumber(call.place, locale) })
+            : t(`ai:call.status.${call.status}`)}
         </Text>
+        {isWaiting && <Text style={body}>{t('ai:call.app.stay')}</Text>}
 
         {call.problem &&
           warning(
@@ -128,7 +132,7 @@ export function VoiceCallPanel({
         )}
 
         {call.status === 'idle'
-          ? (['notVet', 'google', 'limits'] as const).map((key) => (
+          ? (['notVet', 'google', 'limits', 'line'] as const).map((key) => (
               <Text key={key} style={body}>
                 • {t(`ai:call.before.${key}`)}
               </Text>
@@ -164,7 +168,7 @@ export function VoiceCallPanel({
             <AppButton
               key="end"
               variant="danger"
-              title={t('ai:call.end')}
+              title={t(isWaiting ? 'ai:call.line.leave' : 'ai:call.end')}
               leftIcon={<PhoneOff size={20} color="#FFFFFF" />}
               onPress={() => call.end()}
             />

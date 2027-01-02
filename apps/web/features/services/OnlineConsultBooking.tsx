@@ -2,13 +2,14 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { formatNumber, useLocale } from '@pranora/i18n';
+import { formatCurrency, formatNumber, useLocale } from '@pranora/i18n';
 import { Button, Card, Chip } from '@pranora/ui';
 import {
   listOnlineConsultVets,
   createOnlineConsultation,
   getMyOnlineConsultations,
   getOnlineSlots,
+  needsConsultAdvance,
   type OnlineSlot,
   type OnlineVetOption,
   type OnlineConsultation,
@@ -118,6 +119,7 @@ export function OnlineConsultBooking() {
       );
       if (!isLive) {
         created.status = 'pending_payment';
+        created.paymentStatus = 'paid';
         addDemoConsult({
           id: created.id,
           petId: selectedPet.id,
@@ -129,13 +131,19 @@ export function OnlineConsultBooking() {
           complaint: created.chiefComplaint,
           scheduledAt: when,
           feeBdt: created.feeBdt,
-          paymentStatus: 'pending',
+          paymentStatus: 'paid',
           status: 'pending_payment',
         });
       }
       setLastCreated(created);
       setConsultations((prev) => [created, ...prev]);
       setChiefComplaint('');
+      // The vet sees the request once this is paid. The card keeps a button for a second try.
+      if (needsConsultAdvance(created)) {
+        await payment
+          .pay({ consultationId: created.id }, 'card')
+          .catch(() => setErrorMsg(t('booking:consult.savedPayFailed')));
+      }
     } catch (err) {
       const isTaken = err instanceof Error && err.message.includes('consult_time_unavailable');
       setErrorMsg(t(isTaken ? 'booking:errors.slotTaken' : 'common:load.actionFailed'));
@@ -271,7 +279,10 @@ export function OnlineConsultBooking() {
             <ConsultTimePicker slots={slots} now={now} value={when} onChange={setWhen} />
           </LoadGate>
 
-          <div className="flex items-center justify-between pt-2">
+          <p className="text-sm text-content-secondary">
+            {t(`booking:consult.${payment.isOff ? 'payOff' : isLive ? 'advanceHint' : 'advanceDemo'}`)}
+          </p>
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
             <p className="text-sm font-semibold text-content-primary">
               {isBangla ? 'পরামর্শ ফি:' : 'Consultation Fee:'}{' '}
               <span className="text-accent">
@@ -281,15 +292,15 @@ export function OnlineConsultBooking() {
             <Button
               type="submit"
               variant="primary"
-              disabled={isSubmitting || !when || chiefComplaint.trim().length < 5}
+              disabled={isSubmitting || payment.isOff || !when || chiefComplaint.trim().length < 5}
             >
               {isSubmitting
                 ? isBangla
                   ? 'প্রক্রিয়াকরণ...'
                   : 'Processing...'
-                : isBangla
-                  ? 'পরামর্শের অনুরোধ করুন'
-                  : 'Request Consultation'}
+                : t('booking:consult.payAndRequest', {
+                    amount: formatCurrency(selectedVet?.feeBdt ?? 0, locale),
+                  })}
             </Button>
           </div>
         </Card>

@@ -23,7 +23,15 @@ test('each link is shown only while its own switch is on', () => {
 
 test('the current APK is not offered once its file is gone', () => {
   assert.equal(appDownloads(DEFAULT_APP_RELEASE_CONFIG, early).apk, CURRENT_APK.url);
-  assert.equal(appDownloads(DEFAULT_APP_RELEASE_CONFIG, new Date('2027-01-15T00:00:00Z')).apk, null);
+  assert.equal(appDownloads(DEFAULT_APP_RELEASE_CONFIG, new Date('2027-01-16T00:00:00Z')).apk, null);
+});
+
+test('a saved link to an earlier APK gives the current one, and its switch still counts', () => {
+  const earlier =
+    'https://expo.dev/artifacts/eas/a1sgcCOW4fm8n-WEzdQ3TtfklIYZTc-PWEBVDagllYQ.apk';
+  const saved = { ...links, apk_url: earlier, android_on: false, ios_on: false };
+  assert.equal(appDownloads(readAppRelease({ ...saved, apk_on: true }), early).apk, CURRENT_APK.url);
+  assert.equal(appDownloads(readAppRelease({ ...saved, apk_on: false }), early).apk, null);
 });
 
 test('a database without the switches still works as before', () => {

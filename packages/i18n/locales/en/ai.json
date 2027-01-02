@@ -84,6 +84,25 @@
   "bookHere": "See times",
   "aiLabel": "AI",
   "newChat": "New chat",
+  "history": {
+    "open": "Past chats",
+    "note": "Chats are kept in your account, without the photos. Only you can see them, and you can delete any chat.",
+    "paused": "New chats are not being saved for now. You can still open and delete your saved chats.",
+    "empty": "No chats are saved yet.",
+    "failed": "Your chats could not be loaded. Please try again.",
+    "delete": "Delete chat",
+    "confirm": "Delete this chat? It cannot be brought back.",
+    "deleteFailed": "The chat was not deleted. Please try again."
+  },
+  "mic": {
+    "listen": "Ask by speaking",
+    "recording": "Listening… Stop when you are done",
+    "stop": "Stop",
+    "writing": "Writing it down…",
+    "denied": "The microphone is not allowed. Allow it in your phone settings.",
+    "limit": "No more speaking for now. Try again in a while, or type your question.",
+    "failed": "That could not be understood. Say it again, or type your question."
+  },
   "startTitle": "How can I help?",
   "startHint": "Ask about vets, the shop, adoption, rescue or caring for your pet.",
   "petShare": "Use my pet's details in answers",
@@ -161,6 +180,7 @@
     "title": "Voice call with the AI",
     "status": {
       "idle": "Ready to call",
+      "waiting": "Checking the line…",
       "connecting": "Connecting…",
       "live": "On the call. Speak now.",
       "ended": "Call ended"
@@ -168,7 +188,13 @@
     "before": {
       "notVet": "You are talking to an AI, not a vet. In an emergency, go to a vet at once.",
       "google": "Your voice goes to Google, which may use it to improve its products. Do not say names, phone numbers or other private details.",
-      "limits": "A call lasts up to 5 minutes, 1 call a day."
+      "limits": "A call lasts up to 5 minutes, 1 call a day.",
+      "line": "5 people can talk at the same time. If all places are taken, you wait in a line."
+    },
+    "line": {
+      "place": "Your number in the line: {{place}}",
+      "stay": "Keep this page open. The call starts by itself when it is your turn, and the microphone turns on then.",
+      "leave": "Leave the line"
     },
     "start": "Start call",
     "again": "Call again",
@@ -183,7 +209,9 @@
     "unsafe": "The AI said something unsafe about medicine. Do not follow it. Give a medicine only when a vet tells you to.",
     "app": {
       "denied": "The microphone is not allowed. Allow it in your phone settings, then call again.",
-      "background": "The call ended because you left the app."
+      "background": "The call ended because you left the app.",
+      "leftLine": "You lost your place in the line because you left the app.",
+      "stay": "Keep this page open. When it is your turn the phone vibrates, the call starts by itself, and the microphone turns on."
     },
     "problem": {
       "denied": "The microphone is blocked. Allow it in your browser settings, then call again.",

@@ -27,6 +27,7 @@ import type { Article } from '@pranora/validation';
 import type { AdminRole } from './adminRoles';
 import { DEFAULT_FEATURE_FLAGS, DEFAULT_MAINTENANCE } from './appSettings';
 import { isInAudience, readAudience } from './announcementAudience';
+import { demoConsultEarnings } from './demoWork';
 
 const ago = (hours: number) => new Date(Date.now() - hours * 3_600_000).toISOString();
 const phone = (n: number) => `+880170000000${n}`;
@@ -553,15 +554,21 @@ export function demoEarnings(business: 'shop' | 'clinic') {
   const pendingPayout = payouts
     .filter((payout) => payout.status === 'pending')
     .reduce((total, payout) => total + payout.net_amount, 0);
+  const rate = 0.05;
+  const { finished, held } =
+    business === 'clinic' ? demoConsultEarnings() : { finished: 0, held: 0 };
+  const gross = account.online + finished;
+  const fee = account.fee + finished * rate;
   const summary: ProviderEarningsSummary = {
     providerId: account.id,
-    grossEarnings: account.online,
-    platformCommission: account.fee,
-    netEarnings: account.online - account.fee,
+    grossEarnings: gross,
+    platformCommission: fee,
+    netEarnings: gross - fee,
     paidOut: account.paid_out,
     pendingPayout,
-    availableBalance: account.balance - pendingPayout,
-    commissionRate: 0.05,
+    availableBalance: gross - fee - account.paid_out - pendingPayout,
+    heldEarnings: held * (1 - rate),
+    commissionRate: rate,
     currency: 'BDT',
   };
   return { summary, payouts };

@@ -7,7 +7,10 @@ import { costInDollars, type CallUsage } from './callCost';
 
 export const CALL_LIMIT_SECONDS = 300;
 
-export type CallStatus = 'idle' | 'connecting' | 'live' | 'ended';
+/** How often to ask for the turn. The server forgets a person after 30 seconds without a question. */
+const ASK_EVERY = 5_000;
+
+export type CallStatus = 'idle' | 'waiting' | 'connecting' | 'live' | 'ended';
 export type CallProblem =
   'denied' | 'noDevice' | 'busy' | 'unsupported' | 'limit' | 'off' | 'failed' | 'lost' | 'sound';
 
@@ -49,8 +52,11 @@ function addressesFound(peer: RTCPeerConnection): Promise<void> {
   });
 }
 
-/** One voice call at a time between this browser and the AI. */
-export function useVoiceCall(audioRef: React.RefObject<HTMLAudioElement>, url: string) {
+/**
+ * One voice call at a time between this browser and the AI. With `lineUrl`, the person first waits
+ * there for one of the places. The microphone stays off until then.
+ */
+export function useVoiceCall(audioRef: React.RefObject<HTMLAudioElement>, url: string, lineUrl?: string) {
   const { authFetch } = useSession();
   const [status, setStatus] = useState<CallStatus>('idle');
   const [problem, setProblem] = useState<CallProblem | null>(null);
@@ -58,6 +64,8 @@ export function useVoiceCall(audioRef: React.RefObject<HTMLAudioElement>, url: s
   const [lines, setLines] = useState<CallLine[]>([]);
   const [dollars, setDollars] = useState<number | null>(null);
   const [seconds, setSeconds] = useState(0);
+  /** The person's number in the line, 1 for the next one. */
+  const [place, setPlace] = useState(0);
   const [isMuted, setIsMuted] = useState(false);
   /** Closes everything the current call has open. */
   const closeRef = useRef<(() => void) | null>(null);
@@ -93,7 +101,8 @@ export function useVoiceCall(audioRef: React.RefObject<HTMLAudioElement>, url: s
   /** `details` go to the server with the call. */
   const start = async (details: object = {}) => {
     if (closeRef.current) return;
-    setStatus('connecting');
+    setStatus(lineUrl ? 'waiting' : 'connecting');
+    setPlace(0);
     setProblem(null);
     setDetail('');
     setLines([]);
@@ -105,8 +114,13 @@ export function useVoiceCall(audioRef: React.RefObject<HTMLAudioElement>, url: s
     let events: RTCDataChannel | null = null;
     let stream: MediaStream | null = null;
     let isClosed = false;
+    // The next person should not wait for nothing. Without this the place is lost after its time.
+    const leaveLine = () => {
+      if (lineUrl) void authFetch(lineUrl, { method: 'DELETE', keepalive: true }).catch(() => {});
+    };
     const close = () => {
       isClosed = true;
+      leaveLine();
       stream?.getTracks().forEach((track) => track.stop());
       streamRef.current = null;
       const connection = peer;
@@ -138,7 +152,27 @@ export function useVoiceCall(audioRef: React.RefObject<HTMLAudioElement>, url: s
       }
     };
 
+    /** Returns when it is this person's turn, or when the call was given up. */
+    const waitForTurn = async (address: string) => {
+      let misses = 0;
+      while (!isClosed) {
+        const res = await authFetch(address, { method: 'POST' }).catch(() => null);
+        const body = await res?.json().catch(() => null);
+        if (isClosed) return leaveLine(); // the question may have arrived after the goodbye
+        if (res?.status === 429) throw new CallFailure('limit');
+        if (res?.status === 503) throw new CallFailure('off');
+        if (res?.ok && body?.place === 0) return setStatus('connecting');
+        if (res?.ok) {
+          misses = 0;
+          setPlace(body?.place ?? 0);
+        } else if (++misses === 3) throw new CallFailure('failed', String(res?.status ?? ''));
+        await new Promise((resolve) => setTimeout(resolve, ASK_EVERY));
+      }
+    };
+
     try {
+      if (lineUrl) await waitForTurn(lineUrl);
+      if (isClosed) return;
       stream = await openCallMedia(false);
       if (isClosed) return stream.getTracks().forEach((track) => track.stop());
       streamRef.current = stream;
@@ -176,7 +210,7 @@ export function useVoiceCall(audioRef: React.RefObject<HTMLAudioElement>, url: s
         body: JSON.stringify({ ...details, offer: peer.localDescription?.sdp }),
       });
       const body = await res.json().catch(() => ({}));
-      if (isClosed) return;
+      if (isClosed) return leaveLine();
       if (res.status === 429) throw new CallFailure('limit');
       if (res.status === 503) throw new CallFailure('off');
       if (!res.ok || !body.answer) throw new CallFailure('failed', body.reason ?? String(res.status));
@@ -196,5 +230,5 @@ export function useVoiceCall(audioRef: React.RefObject<HTMLAudioElement>, url: s
     setIsMuted(muted);
   };
 
-  return { status, problem, detail, lines, dollars, seconds, isMuted, start, end, toggleMute };
+  return { status, place, problem, detail, lines, dollars, seconds, isMuted, start, end, toggleMute };
 }

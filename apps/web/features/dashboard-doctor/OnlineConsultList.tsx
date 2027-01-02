@@ -2,11 +2,10 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { formatCurrency, formatTime, useLocale } from '@pranora/i18n';
+import { formatCurrency, useLocale } from '@pranora/i18n';
 import { Button, Card, Chip, ConfirmModal } from '@pranora/ui';
 import {
   absentErrorKey,
-  acceptConsultation,
   acceptErrorKey,
   consultAcceptState,
   declineConsultation,
@@ -65,7 +64,7 @@ export function OnlineConsultList({
   onOpenPatient,
 }: OnlineConsultListProps) {
   const { t, locale, isBangla } = useLocale();
-  const { supabase, isLive } = useSession();
+  const { supabase, isLive, authFetch } = useSession();
   const { showToast } = useToast();
   const now = useNow();
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -85,11 +84,26 @@ export function OnlineConsultList({
   const answer = async (consult: DoctorOnlineConsult, accepted: boolean) => {
     setBusyId(consult.id);
     try {
-      if (isLive) await (accepted ? acceptConsultation : declineConsultation)(supabase, consult.id);
-      else changeDemoConsult(consult.id, { status: accepted ? 'confirmed' : 'cancelled' });
+      let email = 'demo';
+      if (!isLive) {
+        changeDemoConsult(consult.id, { status: accepted ? 'confirmed' : 'cancelled' });
+      } else if (!accepted) await declineConsultation(supabase, consult.id);
+      else {
+        // The server also emails the owner when and where to join
+        const res = await authFetch('/api/consultations/accept', {
+          method: 'POST',
+          body: JSON.stringify({ consultationId: consult.id }),
+        });
+        const reply = (await res.json()) as { email: string; error?: string };
+        if (!res.ok) throw new Error(reply.error);
+        ({ email } = reply);
+      }
+      const reached = email === 'sent' || email === 'demo';
       showToast({
-        type: 'success',
-        message: t(`dash-work:doctor.${accepted ? 'accept' : 'declineOnline'}.done`),
+        type: reached || !accepted ? 'success' : 'warning',
+        message: accepted
+          ? `${t('dash-work:doctor.accept.done')} ${t(`dash-work:doctor.${reached ? 'acceptOnlineEmail' : 'acceptEmail'}.${email}`)}`
+          : t('dash-work:doctor.declineOnline.done'),
       });
       onChanged();
     } catch (err) {
@@ -170,29 +184,25 @@ export function OnlineConsultList({
                   label={t(`dash-work:doctor.consultStatus.${consultStatusKey(consult)}`)}
                   className="shrink-0"
                 />
-                {consultAcceptState(consult, now) === 'paying' && consult.onlinePaymentUntil && (
-                  <p className="w-full text-sm text-content-secondary">
-                    {t('dash-work:doctor.accept.paying', {
-                      time: formatTime(consult.onlinePaymentUntil, locale),
-                    })}
-                  </p>
-                )}
-                {consultAcceptState(consult, now) === 'open' && (
+                {consultAcceptState(consult, now) !== 'closed' && (
                   <div className="w-full space-y-3">
                     <p className="text-sm text-content-secondary">
-                      {t('dash-work:doctor.accept.hint', {
-                        amount: formatCurrency(consult.feeBdt, locale),
-                      })}
+                      {t(
+                        `dash-work:doctor.accept.${consultAcceptState(consult, now) === 'open' ? 'hint' : 'late'}`,
+                        { amount: formatCurrency(consult.feeBdt, locale) }
+                      )}
                     </p>
                     <div className="flex flex-wrap gap-2">
-                      <Button
-                        className="min-h-[48px]"
-                        disabled={busyId !== null}
-                        onClick={() => answer(consult, true)}
-                      >
-                        {t('dash-work:doctor.accept.action')}
-                        <span className="sr-only">: {consult.petName}</span>
-                      </Button>
+                      {consultAcceptState(consult, now) === 'open' && (
+                        <Button
+                          className="min-h-[48px]"
+                          disabled={busyId !== null}
+                          onClick={() => answer(consult, true)}
+                        >
+                          {t('dash-work:doctor.accept.action')}
+                          <span className="sr-only">: {consult.petName}</span>
+                        </Button>
+                      )}
                       <Button
                         variant="secondary"
                         className="min-h-[48px]"

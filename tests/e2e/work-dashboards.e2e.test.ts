@@ -21,6 +21,7 @@ import {
   canJoinVisitCall,
   canMarkConsultAbsent,
   consultAcceptState,
+  needsConsultAdvance,
   consultPayment,
   consultStatusKey,
   isDoctorProviderType,
@@ -99,34 +100,40 @@ test('Doctor: a call opens 10 minutes before the visit and closes an hour after'
   assert.strictEqual(canJoinVisitCall({ ...visit, startsAt: null }, start), false);
 });
 
-test('Doctor: a waiting consultation can be accepted until half an hour after its time', () => {
+test('Doctor: a paid request can be accepted until half an hour after its time', () => {
   const start = Date.parse('2026-12-24T10:00:00Z');
-  const consult = { status: 'pending_payment', scheduledAt: new Date(start).toISOString() };
+  const consult = {
+    status: 'pending_payment',
+    paymentStatus: 'paid',
+    feeBdt: 500,
+    scheduledAt: new Date(start).toISOString(),
+  };
   const minutes = (n: number) => start + n * 60_000;
 
   assert.strictEqual(consultAcceptState(consult, minutes(-600)), 'open');
   assert.strictEqual(consultAcceptState(consult, minutes(30)), 'open');
-  assert.strictEqual(consultAcceptState(consult, minutes(31)), 'closed');
+  assert.strictEqual(consultAcceptState(consult, minutes(31)), 'late');
   assert.strictEqual(consultAcceptState({ ...consult, status: 'confirmed' }, start), 'closed');
   assert.strictEqual(consultAcceptState({ ...consult, status: 'cancelled' }, start), 'closed');
 });
 
-test('Doctor: an online payment holds a consultation only until its time is over', () => {
-  const start = Date.parse('2026-12-24T10:00:00Z');
-  const minutes = (n: number) => start + n * 60_000;
-  const paying = (until: number) => ({
+test('Doctor: a request waits for the advance, unless the vet takes no fee', () => {
+  const consult = {
     status: 'pending_payment',
-    scheduledAt: new Date(start).toISOString(),
-    onlinePaymentUntil: new Date(minutes(until)).toISOString(),
-  });
+    paymentStatus: 'pending',
+    feeBdt: 500,
+    scheduledAt: '2026-12-24T10:00:00Z',
+  };
+  const before = Date.parse('2026-12-24T09:00:00Z');
 
-  assert.strictEqual(consultAcceptState(paying(-60), minutes(-61)), 'paying');
-  assert.strictEqual(consultAcceptState(paying(-60), minutes(-60)), 'open', 'an abandoned payment lets go');
-  assert.strictEqual(consultAcceptState({ ...paying(-60), onlinePaymentUntil: null }, minutes(-61)), 'open');
-  assert.strictEqual(consultAcceptState(paying(30), minutes(29)), 'paying');
-  // Started after the call time: the vet can never accept, so nothing is promised
-  assert.strictEqual(consultAcceptState(paying(31), minutes(10)), 'closed');
-  assert.strictEqual(consultAcceptState({ ...paying(-60), status: 'confirmed' }, minutes(-61)), 'closed');
+  assert.strictEqual(needsConsultAdvance(consult), true);
+  assert.strictEqual(consultAcceptState(consult, before), 'closed');
+  assert.strictEqual(consultStatusKey(consult), 'unpaid');
+  const free = { ...consult, feeBdt: 0 };
+  assert.strictEqual(consultAcceptState(free, before), 'open');
+  assert.strictEqual(consultStatusKey({ ...consult, paymentStatus: 'paid' }), 'pending_payment');
+  // Accepted before fees were paid in advance
+  assert.strictEqual(needsConsultAdvance({ ...consult, status: 'confirmed' }), false);
 });
 
 test('Doctor: only businesses run by doctors use the doctor dashboard', () => {

@@ -31,6 +31,7 @@ import { useNow } from '../../hooks/useNow';
 import { useSession } from '../../hooks/useSession';
 import { formatVisitDay, formatVisitHour, toDhakaDate } from '../../lib/booking';
 import { readBusinessChoice } from '../../lib/businessChoice';
+import { webApi } from '../../lib/web-api';
 import { JoinCallButton } from '../calls/JoinCallButton';
 import { useTheme } from '../../theme/ThemeProvider';
 import { Btn, Notice, Page, StatusTag, Txt } from '../payments/kit';
@@ -211,7 +212,9 @@ function VisitList({
 
   const change = async (
     status: BookingStatus,
-    save: (client: TypedSupabaseClient) => Promise<unknown>
+    save: (client: TypedSupabaseClient) => Promise<unknown>,
+    /** Read after saving, and added to the message. */
+    more = () => ''
   ) => {
     setBusy(true);
     onNotice(null);
@@ -221,8 +224,24 @@ function VisitList({
     );
     setBusy(false);
     setAsking(null);
-    onNotice(error ?? text(`done.${status}`));
+    onNotice(error ?? `${text(`done.${status}`)} ${more()}`.trim());
     if (!error) onChanged();
+  };
+
+  /** The website's server accepts a visit in person, and emails the owner which clinic to come to. */
+  const accept = async (visit: DoctorVisit) => {
+    if (visit.type === 'online') return change('confirmed', (c) => confirmBooking(c, visit.id));
+    let email = 'already';
+    await change(
+      'confirmed',
+      async (client) => {
+        ({ email } = await webApi<{ email: string }>(client, '/api/bookings/accept', {
+          method: 'POST',
+          body: { bookingId: visit.id },
+        }));
+      },
+      () => text(`acceptEmail.${email}`)
+    );
   };
 
   const serials = items.filter((visit) => visit.type === 'serial');
@@ -260,7 +279,7 @@ function VisitList({
                     <Btn
                       label={text('actions.confirm')}
                       disabled={busy}
-                      onPress={() => void change('confirmed', (c) => confirmBooking(c, id))}
+                      onPress={() => void accept(visit)}
                     />
                     <Btn
                       kind="secondary"
@@ -302,7 +321,10 @@ function VisitList({
                     onPress={() => onOpenPatient(petId)}
                   />
                 )}
-                {workplace.vetId && petId && ['in_progress', 'completed'].includes(status) && (
+                {visit.type === 'online' &&
+                  workplace.vetId &&
+                  petId &&
+                  ['in_progress', 'completed'].includes(status) && (
                   <Btn
                     kind="secondary"
                     label={text('actions.prescribe')}

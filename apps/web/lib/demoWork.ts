@@ -204,7 +204,7 @@ function createState(bn: boolean) {
       complaint: tx('কান চুলকাচ্ছে', 'Itchy ears'),
       scheduledAt: new Date(Date.now() + 5 * 60_000).toISOString(),
       feeBdt: 500,
-      paymentStatus: 'pending',
+      paymentStatus: 'paid',
       status: 'confirmed',
     },
     {
@@ -218,7 +218,7 @@ function createState(bn: boolean) {
       complaint: tx('পা খুঁড়িয়ে হাঁটছে', 'Limping a little'),
       scheduledAt: new Date(Date.now() - 40 * 60_000).toISOString(),
       feeBdt: 500,
-      paymentStatus: 'pending',
+      paymentStatus: 'paid',
       status: 'confirmed',
     },
     {
@@ -232,7 +232,7 @@ function createState(bn: boolean) {
       complaint: tx('গতকাল থেকে খাচ্ছে না', 'Not eating since yesterday'),
       scheduledAt: at(1, '19:20'),
       feeBdt: 500,
-      paymentStatus: 'pending',
+      paymentStatus: 'paid',
       status: 'pending_payment',
     },
     {
@@ -686,7 +686,7 @@ const states: { bn?: DemoWork; en?: DemoWork } = {};
 const SHARED = ['bookings', 'consults', 'rules', 'onlineHours', 'exceptions', 'records'] as const;
 /** The samples lie around the present moment, so older changes are dropped. */
 const SHARED_FOR = 2 * HOUR;
-const sharedKey = (locale: string) => `pranora-demo-work-2-${locale}`;
+const sharedKey = (locale: string) => `pranora-demo-work-3-${locale}`;
 
 function readShared(locale: string): Partial<DemoWork> {
   try {
@@ -739,15 +739,21 @@ export function demoVisits({
   page,
   pageSize,
 }: DoctorVisitQuery): Page<DoctorVisit> {
-  const rows = demoWork()
-    .bookings.filter(
+  const { bookings, clinic } = demoWork();
+  const rows = bookings
+    .filter(
       (row) =>
         (!statuses || statuses.includes(row.status)) &&
         (!types || types.includes(row.type)) &&
         (!from || (row.startsAt ?? '') >= from) &&
         (!to || (row.startsAt ?? '') < to)
     )
-    .sort((a, b) => (a.startsAt ?? '').localeCompare(b.startsAt ?? '') * (latestFirst ? -1 : 1));
+    .sort((a, b) => (a.startsAt ?? '').localeCompare(b.startsAt ?? '') * (latestFirst ? -1 : 1))
+    .map((row) => ({
+      ...row,
+      clinicNameEn: clinic.location.name_en,
+      clinicNameBn: clinic.location.name_bn,
+    }));
   return pageOf(rows, page, pageSize);
 }
 
@@ -875,6 +881,21 @@ export function demoOnlineSlots(days = 14): OnlineSlot[] {
         !consults.some((row) => row.scheduledAt === startsAt && row.status !== 'cancelled'),
     }));
   });
+}
+
+/** Advance fees of the online visits: finished during the demo, and accepted but not finished. */
+export function demoConsultEarnings(): { finished: number; held: number } {
+  const total = (statuses: DemoConsult['status'][]) =>
+    demoWork()
+      .consults.filter(
+        (row) =>
+          row.paymentStatus === 'paid' &&
+          statuses.includes(row.status) &&
+          // Already in the sample sales of the clinic
+          row.id !== 'demo-consult-2'
+      )
+      .reduce((sum, row) => sum + row.feeBdt, 0);
+  return { finished: total(['completed']), held: total(['confirmed', 'in_call']) };
 }
 
 /** A request a demo pet owner sends, so the demo doctor finds it on their dashboard. */

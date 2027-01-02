@@ -19,26 +19,45 @@ describe('Doctor and clinic details', { concurrency: 2 }, () => {
     return page;
   }
 
-  test('one page holds the doctor, the clinic and its doctors', async () => {
+  test('one page holds the doctor and the clinic', async () => {
     const page = await openAsDoctor('dashboard/doctor');
     const menu = page.locator('nav:has(a[href="/en/dashboard/doctor"])');
     await menu.getByRole('link', { name: 'Doctor and clinic details' }).click();
     await page.getByLabel('Degrees').waitFor();
-    for (const path of ['provider/dashboard', 'provider/clinic', 'provider/doctors']) {
+    for (const path of [
+      'provider/dashboard',
+      'provider/clinic',
+      'provider/doctors',
+      'notifications',
+      'account',
+    ]) {
       assert.equal(await menu.locator(`a[href="/en/${path}"]`).count(), 0, path);
     }
     await page.getByRole('button', { name: 'Clinic', exact: true }).click();
     await page.getByRole('heading', { name: 'Opening hours' }).waitFor();
-    await page.getByRole('button', { name: 'Doctors at the clinic' }).click();
-    await page.getByRole('heading', { name: 'Add a doctor' }).waitFor();
+    assert.equal(await page.getByRole('button', { name: 'Doctors at the clinic' }).count(), 0);
     assert.equal(await page.locator('h1').count(), 1);
+  });
+
+  test('the menu has the patient history, with the prescriptions of online visits', async () => {
+    const page = await openAsDoctor('dashboard/doctor');
+    const menu = page.locator('nav:has(a[href="/en/dashboard/doctor"])');
+    assert.equal(await menu.locator('a[href="/en/provider/prescription"]').count(), 0);
+    await menu.getByRole('link', { name: 'Patient history' }).click();
+    await page.waitForURL(`${BASE_URL}/en/dashboard/doctor/patients`);
+    await page.getByRole('heading', { name: 'Prescription', exact: true }).first().waitFor();
+    assert.equal(await page.locator('h1').count(), 1);
+
+    await page.getByRole('button', { name: 'Offline', exact: true }).click();
+    await page.getByText('Clinic: Demo Pet Clinic').first().waitFor();
+    assert.equal(await page.getByRole('heading', { name: 'Prescription', exact: true }).count(), 0);
   });
 
   test('the old clinic pages lead there', async () => {
     for (const [from, to] of [
       ['provider/dashboard', 'dashboard/doctor'],
       ['provider/clinic', 'dashboard/doctor/profile?section=clinic'],
-      ['provider/doctors', 'dashboard/doctor/profile?section=doctors'],
+      ['provider/doctors', 'dashboard/doctor/profile?section=clinic'],
     ] as const) {
       const page = await openAsDoctor(from);
       await page.waitForURL(`${BASE_URL}/en/${to}`);
