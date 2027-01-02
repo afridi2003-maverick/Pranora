@@ -8,7 +8,7 @@ export type Account = {
   cash: number;
   fee: number;
   paid_out: number;
-  /** Below zero, the clinic owes us: the commission on its cash is more than what came online. */
+  /** Below zero, the doctor owes us: the commission on its cash is more than what came online. */
   balance: number;
 };
 

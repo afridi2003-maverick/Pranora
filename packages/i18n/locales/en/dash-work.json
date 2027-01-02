@@ -578,6 +578,28 @@
     "offers": {
       "title": "New cases for you",
       "empty": "No cases are waiting for your answer.",
+      "details": {
+        "happened": "What happened",
+        "urgency": "How urgent",
+        "district": "District",
+        "lastSeen": "Last seen",
+        "description": "Description",
+        "noDescription": "The reporter wrote no description.",
+        "photo": "Photo {{number}} of the animal",
+        "map": "See the rough area on a map",
+        "kinds": {
+          "injured": "The animal is hurt and may need treatment.",
+          "abandoned": "Someone left the animal behind. It needs a safe place.",
+          "lost": "The animal is lost and its owner is looking for it.",
+          "found": "The animal was found. Its owner has to be traced."
+        },
+        "urgencies": {
+          "critical": "Critical, someone has to go now.",
+          "high": "Urgent, go as soon as you can.",
+          "medium": "Medium, best to go today.",
+          "low": "Low, go when it suits you."
+        }
+      },
       "hint": "You see the exact place and phone number after you accept.",
       "accept": "Accept",
       "decline": "Decline",

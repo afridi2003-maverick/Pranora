@@ -14,7 +14,6 @@ import {
 import type {
   AdminOrder,
   AdminOrderView,
-  AuditLogEntry,
   ContentReportItem,
   PendingRoleRequest,
   ProviderEarningsSummary,
@@ -284,7 +283,7 @@ function createState(bn: boolean) {
     provider_name:
       business === 'shop'
         ? tx('ডেমো পেট শপ', 'Demo Pet Shop')
-        : tx('ডেমো পেট ক্লিনিক', 'Demo Pet Clinic'),
+        : tx('ডা. ডেমো', 'Dr. Demo'),
     amount,
     commission_deducted: 0,
     net_amount: amount,
@@ -404,13 +403,6 @@ export function demoAdminOrders(view: AdminOrderView, page: number): Page<AdminO
   return toPage(found.slice(page * 20).map((order) => ({ ...order })), 20);
 }
 
-export function demoAuditLogs(table: string, action: string): AuditLogEntry[] {
-  return demoState().audit.filter(
-    (log) =>
-      (table === 'all' || log.table_name === table) && (action === 'all' || log.action === action)
-  );
-}
-
 /** Changes one row of a sample queue, or removes it when there is nothing left to do. */
 export function updateDemoRow<T extends { id: string }>(
   rows: T[],
@@ -518,8 +510,8 @@ function accounts(state: DemoState, params: URLSearchParams) {
     },
     {
       id: 'demo-clinic-1',
-      name_bn: 'ডেমো পেট ক্লিনিক',
-      name_en: 'Demo Pet Clinic',
+      name_bn: 'ডা. ডেমো',
+      name_en: 'Dr. Demo',
       type: 'vet_clinic',
     },
   ]

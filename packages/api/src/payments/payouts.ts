@@ -188,6 +188,28 @@ export async function listProviderPayouts(
   ];
 }
 
+/** A doctor is paid through the business they registered, so an admin sees the doctor there. */
+export function isDoctorAccount(type: string): boolean {
+  return DOCTOR_PROVIDER_TYPES.includes(type);
+}
+
+type DoctorName = { user_id: string; full_name_bn: string | null; full_name_en: string | null };
+
+/** The doctors behind these accounts, by the account's owner. */
+export async function listAccountDoctors(
+  client: TypedSupabaseClient,
+  ownerIds: Array<string | null>
+): Promise<Map<string, DoctorName>> {
+  const ids = [...new Set(ownerIds.filter((id): id is string => !!id))];
+  if (ids.length === 0) return new Map();
+  const { data, error } = await (client as any)
+    .from('vets')
+    .select('user_id, full_name_bn, full_name_en')
+    .in('user_id', ids);
+  if (error) throw new Error(error.message);
+  return new Map((data as DoctorName[]).map((doctor) => [doctor.user_id, doctor]));
+}
+
 /**
  * List payouts across providers for the admins. `due` is every request whose money was not sent yet.
  */
@@ -207,7 +229,7 @@ export async function listAdminPayoutQueue(
       .from('provider_payouts')
       .select(`
         *,
-        providers!inner ( name_en, name_bn, type )
+        providers!inner ( name_en, name_bn, type, owner_user_id )
       `)
       .order('created_at', { ascending: false })
       .order('id')
@@ -226,10 +248,26 @@ export async function listAdminPayoutQueue(
     const { data, error } = await query;
     if (error) throw new Error(error.message);
 
-    return (data || []).map((row: any) => ({
-      ...row,
-      provider_name: row.providers?.name_bn || row.providers?.name_en || 'Clinic',
-    }));
+    const doctors = await listAccountDoctors(
+      client,
+      (data || []).map((row: any) =>
+        isDoctorAccount(row.providers?.type) ? row.providers.owner_user_id : null
+      )
+    );
+    return (data || []).map((row: any) => {
+      const doctor = isDoctorAccount(row.providers?.type)
+        ? doctors.get(row.providers.owner_user_id)
+        : undefined;
+      return {
+        ...row,
+        provider_name:
+          doctor?.full_name_bn ||
+          doctor?.full_name_en ||
+          row.providers?.name_bn ||
+          row.providers?.name_en ||
+          '',
+      };
+    });
   }
 
   return [

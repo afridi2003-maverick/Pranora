@@ -115,6 +115,47 @@ describe('Unread notifications', { concurrency: 2 }, () => {
     });
   }
 
+  test('no dashboard menu lists the notifications, the bell in the header opens them', async () => {
+    for (const [name, home, person] of people.filter(([, home]) => home !== 'shelter/dashboard')) {
+      const page = await signIn(0, person, home);
+      const menu = page.locator('nav:has(a[href="/en/onboarding/roles"])');
+      await menu.waitFor();
+      assert.equal(await menu.locator('a[href="/en/notifications"]').count(), 0, name);
+      await page.locator('header a[href="/en/notifications"]:visible').first().waitFor();
+    }
+  });
+
+  test('the account page has no switch for SMS', async () => {
+    const page = await signIn(0, people[1]![2], 'dashboard/doctor');
+    await page.goto('/en/account');
+    await page.getByLabel('Full name').waitFor();
+    assert.equal(await page.locator('main').getByText(/SMS/).count(), 0);
+    assert.equal(await page.locator('main').getByRole('checkbox').count(), 0);
+  });
+
+  test('a super admin switches only the AI, and the other switches keep their value', async () => {
+    const page = await signIn(0, people[6]![2], 'superadmin');
+    let saved: { value?: Record<string, boolean> } = {};
+    await page.route('**/api/superadmin/settings', (route) => {
+      if (route.request().method() === 'PATCH') {
+        saved = route.request().postDataJSON();
+        return route.fulfill({ json: { success: true } });
+      }
+      const value = { ai_vet: true, ai_call: false, shop: false, pet_taxi: false };
+      return route.fulfill({ json: { settings: [{ key: 'feature_flags', value }], needsMigration: false } });
+    });
+    await page.goto('/en/superadmin/settings');
+    await page.getByRole('button', { name: 'Save features' }).waitFor();
+    // Maintenance and the two for the AI
+    assert.equal(await page.getByRole('checkbox').count(), 3);
+    await page.getByRole('checkbox').nth(2).check();
+    await page.getByRole('button', { name: 'Save features' }).click();
+    await page.getByText('Settings saved').first().waitFor();
+    assert.equal(saved.value?.ai_call, true);
+    assert.equal(saved.value?.shop, false);
+    assert.equal(saved.value?.pet_taxi, false);
+  });
+
   test('a doctor and an admin keep their own menu on the notifications page', async () => {
     for (const [, home, person] of [people[1]!, people[5]!]) {
       const page = await signIn(1, person, home);

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { isDoctorAccount } from '@pranora/api';
 import { formatCurrency, pickLocale, useLocale } from '@pranora/i18n';
 import { ChevronDown, Clock, ShoppingBag, TrendingUp, Wallet } from '@pranora/ui';
 import { AdminPager } from '@/components/AdminPager';
@@ -13,7 +14,7 @@ const PAGE_SIZE = 20;
 const KINDS = ['all', 'shop', 'clinic'] as const;
 /** A shop's cash sales are its own, so only its online money is shown. */
 const SHOP_FIGURES = ['online', 'fee', 'paid_out'] as const;
-const CLINIC_FIGURES = ['sold', 'cash', 'online', 'fee', 'paid_out'] as const;
+const DOCTOR_FIGURES = ['sold', 'cash', 'online', 'fee', 'paid_out'] as const;
 
 export default function SuperAdminAccountsPage() {
   const { t, locale } = useLocale();
@@ -69,7 +70,11 @@ export default function SuperAdminAccountsPage() {
                           {pickLocale(account, 'name', locale) || text('unnamed')}
                         </h2>
                         <p className="text-sm text-content-secondary">
-                          {t(`provider:onboarding.types.${account.type}`)}
+                          {t(
+                            isDoctorAccount(account.type)
+                              ? 'dash-core:roles.doctor'
+                              : `provider:onboarding.types.${account.type}`
+                          )}
                         </p>
                       </div>
                       <p className="sm:text-right">
@@ -82,7 +87,7 @@ export default function SuperAdminAccountsPage() {
                       </p>
                     </div>
                     <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-stroke-subtle pt-3 sm:grid-cols-3 xl:grid-cols-5">
-                      {(account.type === 'pet_shop' ? SHOP_FIGURES : CLINIC_FIGURES).map((key) => (
+                      {(account.type === 'pet_shop' ? SHOP_FIGURES : DOCTOR_FIGURES).map((key) => (
                         <div key={key}>
                           <dt className="text-sm text-content-secondary">{text(key)}</dt>
                           <dd className="text-base font-semibold tabular-nums text-content-primary">

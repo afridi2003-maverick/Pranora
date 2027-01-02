@@ -178,7 +178,28 @@ describe('Adoption', () => {
     await page.goto('/en/rescue/lost-found');
     await page.getByText('Lost dog').waitFor();
     assert.equal(await page.getByText(/Last seen: Dec 20, 2026, 10:30/).count(), 2);
-    await page.getByRole('button', { name: 'Goats' }).click();
+    // The two lists and the search share one row, and fit a phone
+    const size = page.viewportSize()!;
+    await page.setViewportSize({ width: 1280, height: 900 });
+    const [type, species, search] = ['Report type', 'Species', 'Search by area or description'].map(
+      (label) => page.getByLabel(label, { exact: true })
+    );
+    const bottoms = await Promise.all(
+      [type!, species!, search!].map(async (field) => {
+        const box = (await field.boundingBox())!;
+        return Math.round(box.y + box.height);
+      })
+    );
+    assert.equal(new Set(bottoms).size, 1, `one row: ${bottoms}`);
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/lost-wide.png` });
+    await page.setViewportSize({ width: 360, height: 800 });
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth));
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/lost-360.png` });
+    await page.setViewportSize(size);
+    await type!.selectOption('found');
+    await page.getByText('No Reports Found').waitFor();
+    await type!.selectOption('lost');
+    await species!.selectOption('goat');
     await page.getByText('Lost dog').waitFor({ state: 'detached' });
 
     await page.getByRole('button', { name: /Seen It/ }).click();

@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import { formatCurrency, formatDate, pickLocale, useLocale } from '@pranora/i18n';
 import { Button, Modal, Wallet } from '@pranora/ui';
-import { listAdminPayoutQueue, type PayoutKind, type ProviderPayoutItem } from '@pranora/api';
+import { isDoctorAccount, listAdminPayoutQueue, type PayoutKind, type ProviderPayoutItem } from '@pranora/api';
 import { EmptyState, StatCard } from '../../components/dashboard';
 import { LoadGate } from '../../components/LoadGate';
 import { useToast } from '../../components/ToastProvider';
@@ -167,7 +167,11 @@ export function DuePayouts({ kind }: { kind: PayoutKind }) {
                       {pickLocale(account, 'name', locale) || t('dash-admin:super.accounts.unnamed')}
                     </h2>
                     <p className="text-sm text-content-secondary">
-                      {t(`provider:onboarding.types.${account.type}`)}
+                      {t(
+                        isDoctorAccount(account.type)
+                          ? 'dash-core:roles.doctor'
+                          : `provider:onboarding.types.${account.type}`
+                      )}
                     </p>
                   </div>
                   <p className="sm:text-right">

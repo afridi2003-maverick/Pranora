@@ -24,18 +24,16 @@ interface AppDownloadBannerProps {
 }
 
 /**
- * The downloads a super admin switched on. With all of them off, the landing page has no such card.
+ * The downloads an admin switched on. With all of them off, the landing page has no such card.
  * On a phone without a download, the website itself can be put on the home screen.
  */
 export function AppDownloadBanner({ isSection = false }: AppDownloadBannerProps) {
   const Heading = isSection ? 'h2' : 'h1';
   const { t, locale, isBangla } = useLocale();
-  const { supabase, isConfigured, roles } = useSession();
+  const { supabase, isConfigured, isAdmin } = useSession();
   const { device, isInstalled, canAsk, install } = useInstallApp();
   const [config, setConfig] = useState<AppReleaseConfig | null>(null);
   const [showSteps, setShowSteps] = useState(false);
-
-  const isSuperAdmin = roles.some((r) => r.role === 'superadmin' && r.status === 'verified');
 
   useEffect(() => {
     let active = true;
@@ -58,7 +56,7 @@ export function AppDownloadBanner({ isSection = false }: AppDownloadBannerProps)
     { url: apkUrl, label: t('common:getApp.apk') },
   ].filter((d) => d.url);
   const hasDownloads = downloads.length > 0;
-  // The super admin's own words come first; until then, what fits this device
+  // The admin's own words come first; until then, what fits this device
   const note =
     (config && writtenNote(config, isBangla ? 'release_note_bn' : 'release_note_en')) ??
     t(apkUrl ? 'common:getApp.apkText' : 'common:getApp.text');
@@ -85,9 +83,9 @@ export function AppDownloadBanner({ isSection = false }: AppDownloadBannerProps)
             <p className="mt-2 text-base text-content-secondary">
               {config && hasDownloads ? `${config.version_label} · ${note}` : note}
             </p>
-            {isSuperAdmin && (
+            {isAdmin && (
               <Link
-                href={`/${locale}/superadmin/app-release`}
+                href={`/${locale}/admin/app-release`}
                 className="mt-1 inline-flex min-h-[48px] items-center gap-1 text-sm font-semibold text-accent hover:underline"
               >
                 {t('common:getApp.manage')}

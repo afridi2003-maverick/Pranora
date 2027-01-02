@@ -18,6 +18,9 @@ const CHIP = { verified: 'completed', pending: 'pending', rejected: 'neutral' } 
 
 const ROLES = ['rescuer', 'doctor', 'vendor', 'provider', 'shelter'] as const;
 
+/** Shown only to people who hold or asked for one of these; nobody is invited to them here. */
+const NOT_OFFERED: readonly DashboardKey[] = ['provider', 'shelter'];
+
 type AskedRole = Extract<UserRole, 'rescuer' | 'vet' | 'shelter' | 'provider'>;
 
 const linkClass =
@@ -173,7 +176,10 @@ export function RoleRequests() {
       <ul className="space-y-3">
         {[
           ...chosen,
-          ...ROLES.filter((role) => !chosen.includes(role)),
+          ...ROLES.filter(
+            (role) =>
+              !chosen.includes(role) && (!NOT_OFFERED.includes(role) || stateOf(role) !== 'none')
+          ),
           // The roles of a demo cannot be changed
           ...(isLive ? (['consumer'] as const) : []),
         ].map((role) => {
