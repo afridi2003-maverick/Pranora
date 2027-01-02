@@ -1,22 +1,18 @@
 'use client';
 
-import React, { useCallback, useState } from 'react';
+import React from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useLocale } from '@pranora/i18n';
 import { ArrowRight, Button } from '@pranora/ui';
 import {
-  AssignRescuerModal,
   RescueCaseDetails,
   MOCK_POTENTIAL_DUPLICATES,
-  MOCK_VERIFIED_RESCUERS,
   MOCK_CASE_DETAILS,
   type RescueCaseFullDetails,
 } from '../../../../../features/rescue';
 import {
   addRescueCaseUpdate,
   closeRescueCase,
-  assignRescuer,
-  findNearbyRescuers,
   findPotentialDuplicateReports,
   getRescueCaseWithReport,
   mergeAnimalReports,
@@ -39,13 +35,12 @@ export default function RescueCasePage() {
   const { supabase, user, roles, isLive, isLoading } = useSession();
   const { showToast } = useToast();
 
-  // Shelters and admins send rescuers and merge reports; rescuers only work on their case.
+  // Shelters and admins merge reports; rescuers only work on their case.
   const canDispatch =
     (!isLive && !roles.some((r) => r.role === 'rescuer')) ||
     roles.some(
       (r) => ['shelter', 'admin', 'superadmin'].includes(r.role) && r.status === 'verified'
     );
-  const [isAssignOpen, setIsAssignOpen] = useState(false);
 
   const [data, , loadState] = useLiveData<{
     details: RescueCaseFullDetails;
@@ -87,24 +82,6 @@ export default function RescueCasePage() {
       return { success: false, error: t('common:load.actionFailed') };
     }
   };
-
-  const handleFindNearby = useCallback(
-    async (params: { lat: number; lng: number; radius_m?: number }) => {
-      if (!isLive) return MOCK_VERIFIED_RESCUERS;
-      const rescuers = await findNearbyRescuers(supabase, params);
-      return rescuers.map((r) => ({
-        id: r.rescuer_id,
-        name: r.display_name || 'Rescuer',
-        name_bn: r.display_name || 'উদ্ধারকারী',
-        active_cases_count: r.active_cases_count,
-        is_available: r.is_available,
-        distance_meters: r.distance_meters,
-        radius_km: Number(r.radius_km),
-        species: r.species,
-      }));
-    },
-    [isLive, supabase]
-  );
 
   const handleAddUpdate = async (payload: {
     case_id: string;
@@ -150,14 +127,6 @@ export default function RescueCasePage() {
           <EmptyState title={t('rescue:case.notFound')} />
         ) : (
           <>
-            {canDispatch &&
-              ['under_review', 'assigned'].includes(data.details.rescueCase.status) && (
-                <div className="mb-4 flex justify-end">
-                  <Button variant="primary" onClick={() => setIsAssignOpen(true)}>
-                    {t('rescue:case.assign')}
-                  </Button>
-                </div>
-              )}
             <RescueCaseDetails
               initialDetails={data.details}
               initialDuplicates={data.duplicates}
@@ -169,19 +138,6 @@ export default function RescueCasePage() {
                   t('rescue:case.merged')
                 )
               }
-            />
-            <AssignRescuerModal
-              isOpen={isAssignOpen}
-              onClose={() => setIsAssignOpen(false)}
-              caseId={caseId}
-              reportSpecies={data.details.report.species}
-              reportArea={data.details.report.area_text ?? undefined}
-              lat={data.details.report.lat ?? undefined}
-              lng={data.details.report.lng ?? undefined}
-              onAssign={(id, rescuerId) =>
-                save(() => assignRescuer(supabase, id, rescuerId), t('rescue:case.assigned'))
-              }
-              onFindNearby={handleFindNearby}
             />
           </>
         )}

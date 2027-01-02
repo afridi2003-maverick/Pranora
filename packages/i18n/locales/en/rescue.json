@@ -10,7 +10,7 @@
     "sentText": "Your report is saved and will be reviewed. You can follow its progress any time.",
     "notFound": "We could not find this report among yours.",
     "title": "Report an Animal",
-    "subtitle": "For injured, lost, found or abandoned animals",
+    "subtitle": "For injured, found or abandoned animals",
     "pinLabel": "Where is the animal?",
     "types": {
       "injured": "Injured",
@@ -118,5 +118,26 @@
     "shareText": "This person will get the phone number from your report.",
     "failed": "That did not work. Please try again.",
     "photo": "Photo {{number}} from this person"
+  },
+  "lost": {
+    "text": "Tell people about your lost pet. Everyone will see it in the lost pet notices.",
+    "where": "Where was it last seen?",
+    "phone": "Contact phone (confidential)",
+    "phoneHint": "The notice does not show this number.",
+    "describe": "Describe its colour, collar or any marks that identify it...",
+    "submit": "Post notice",
+    "sent": "Your notice is posted",
+    "sentText": "If someone sees your pet, you will find their message on this page.",
+    "see": "See lost pet notices",
+    "another": "Post another notice",
+    "mine": "My notices",
+    "item": "{{species}}, {{date}}",
+    "found": "I found my pet",
+    "foundTitle": "Close this notice?",
+    "foundText": "It leaves the lost pet notices.",
+    "remove": "Take down",
+    "removeTitle": "Take this notice down?",
+    "removeText": "Nobody will see it any more. Only do this for a wrong or false notice.",
+    "closed": "The notice was taken down."
   }
 }

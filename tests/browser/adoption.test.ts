@@ -160,6 +160,26 @@ describe('Adoption', () => {
     assert.equal(await promised.getByRole('button').count(), 0);
   });
 
+  test('an owner closes the notice of a pet that was found', async () => {
+    const page = await signedIn();
+    await answer(page, 'animal_reports', [{ id: id(1), species: 'dog', created_at: '2026-12-21T04:30:00Z' }]);
+    await answer(page, 'lost_found_sightings', []);
+    const closed: unknown[] = [];
+    await page.route(`${SUPABASE_URL}/rest/v1/rpc/close_lost_notice`, (route) => {
+      if (route.request().method() === 'POST') closed.push(route.request().postDataJSON());
+      return route.fulfill({
+        status: 200,
+        headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' },
+        json: null,
+      });
+    });
+    await page.goto('/en/rescue/lost-found/report');
+    await page.getByRole('button', { name: 'I found my pet' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'I found my pet' }).click();
+    await page.getByRole('heading', { name: 'My notices' }).waitFor({ state: 'detached' });
+    assert.deepEqual(closed, [{ p_report_id: id(1) }]);
+  });
+
   test('lost and found has every animal, the last seen time and a check of the message', async () => {
     const page = await signedIn();
     const row = (n: number, species: string) => ({

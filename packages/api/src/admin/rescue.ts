@@ -18,15 +18,11 @@ export interface AcceptedRescue {
   outcome: RescueOutcome | null;
   updated_at: string;
   report: UrgentRescueReportItem & { lat: number | null; lng: number | null };
-  /** The rescuer asked last, whatever they answered. */
-  offer: {
-    status: 'offered' | 'accepted' | 'declined' | 'withdrawn';
-    decline_reason: string | null;
-    created_at: string;
-    responded_at: string | null;
-    rescuer_name: string | null;
-    rescuer_phone: string | null;
-  } | null;
+  /** Who has the case. */
+  rescuer: { name: string | null; phone: string | null; accepted_at: string | null } | null;
+  /** How many were asked and have not answered. */
+  waiting: number;
+  declined: number;
 }
 
 function toReport({ profiles, cases: _cases, ...row }: any) {
@@ -38,7 +34,7 @@ function toReport({ profiles, cases: _cases, ...row }: any) {
   };
 }
 
-/** Reports nobody has decided on yet, most urgent first. */
+/** Reports nobody has decided on yet, most urgent first. A notice of a lost pet asks for no rescue. */
 export async function listWaitingRescueReports(
   client: TypedSupabaseClient
 ): Promise<UrgentRescueReportItem[]> {
@@ -46,6 +42,7 @@ export async function listWaitingRescueReports(
     .from('animal_reports')
     .select(`${REPORT}, ${REPORTER}, cases:rescue_cases(id)`)
     .in('status', ['submitted', 'under_review'])
+    .neq('kind', 'lost')
     .order('urgency', { ascending: false })
     .order('created_at')
     .limit(LIMIT);
@@ -62,26 +59,32 @@ export async function listAcceptedRescues(client: TypedSupabaseClient): Promise<
   const { data, error } = await (client as any)
     .from('rescue_cases')
     .select(
-      `id, status, outcome, updated_at,
+      `id, status, outcome, updated_at, assigned_rescuer_id,
        report:animal_reports!rescue_cases_report_id_fkey(${REPORT}, lat, lng, ${REPORTER}),
-       offers:rescue_assignments(status, decline_reason, created_at, responded_at,
+       offers:rescue_assignments(status, responded_at,
          rescuer:profiles!rescue_assignments_rescuer_id_fkey(full_name, phone))`
     )
     .order('updated_at', { ascending: false })
-    .order('created_at', { referencedTable: 'offers', ascending: false })
-    .limit(1, { referencedTable: 'offers' })
     .limit(LIMIT);
   if (error) throw error;
   return (data ?? []).flatMap(({ report, offers, ...row }: any) => {
-    if (!report) return [];
-    const { rescuer, ...offer } = offers?.[0] ?? {};
+    // Lost pets used to become cases too. They are notices now, unless a rescuer is already on it
+    if (!report || (report.kind === 'lost' && !row.assigned_rescuer_id)) return [];
+    const count = (status: string) => offers.filter((offer: any) => offer.status === status).length;
+    const taken = offers.find((offer: any) => offer.status === 'accepted');
     return [
       {
         ...row,
         report: toReport(report),
-        offer: offer.status
-          ? { ...offer, rescuer_name: rescuer?.full_name ?? null, rescuer_phone: rescuer?.phone ?? null }
+        rescuer: taken
+          ? {
+              name: taken.rescuer?.full_name ?? null,
+              phone: taken.rescuer?.phone ?? null,
+              accepted_at: taken.responded_at,
+            }
           : null,
+        waiting: count('offered'),
+        declined: count('declined'),
       },
     ];
   });

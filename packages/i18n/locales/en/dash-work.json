@@ -541,7 +541,6 @@
   "rescuer": {
     "title": "Rescuer dashboard",
     "links": {
-      "lostFound": "Lost and found",
       "report": "Report an animal",
       "cases": "My cases",
       "availability": "Availability"
@@ -685,10 +684,10 @@
     },
     "reportPage": {
       "title": "Report an animal",
-      "text": "Tell us about an injured, lost, found or abandoned animal."
+      "text": "Tell us about an injured, found or abandoned animal."
     },
     "lostFoundPage": {
-      "title": "Lost and found",
+      "title": "Lost pet notices",
       "text": "Places are shown to about 1 km, and phone numbers stay hidden."
     }
   },

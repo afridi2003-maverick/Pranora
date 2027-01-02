@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useState } from 'react';
-import Link from 'next/link';
 import { readDhakaTime, useLocale } from '@pranora/i18n';
 import { Button, Card, Input, Lock, Textarea } from '@pranora/ui';
 import { DHAKA_DISTRICT_ID, districtOptions } from '../../lib/districts';
@@ -15,11 +14,12 @@ import {
 } from '@pranora/validation';
 import { DISTRICTS, type PetRow, type CreateReportPayload } from '@pranora/api';
 import type { SpeciesType } from '@pranora/types';
-import { useCanReportLost } from '../../hooks/useCanReportLost';
 import { useFocusFirstError } from '../../hooks/useFocusFirstError';
 import { KIND_ICONS } from './kindIcons';
 
 interface AnimalReportFormProps {
+  /** A notice about the owner's own lost pet, not a request for a rescue. */
+  isLostPet?: boolean;
   userPets?: PetRow[];
   onSubmit: (payload: CreateReportPayload) => Promise<{ error?: string; reportId?: string }>;
   onCancel?: () => void;
@@ -28,7 +28,6 @@ interface AnimalReportFormProps {
 
 const KINDS: { id: AnimalReportKind; bn: string; en: string }[] = [
   { id: 'injured', bn: 'আহত প্রাণী', en: 'Injured Animal' },
-  { id: 'lost', bn: 'হারিয়ে যাওয়া পোষা প্রাণী', en: 'Lost Pet' },
   { id: 'found', bn: 'খুঁজে পাওয়া প্রাণী', en: 'Found Animal' },
   { id: 'abandoned', bn: 'পরিত্যক্ত প্রাণী', en: 'Abandoned Animal' },
 ];
@@ -54,15 +53,15 @@ const SPECIES_LIST: { id: SpeciesType; bn: string; en: string }[] = [
 const MAX_PHOTOS = 6;
 
 export function AnimalReportForm({
+  isLostPet = false,
   userPets = [],
   onSubmit,
   onCancel,
   isSubmitting = false,
 }: AnimalReportFormProps) {
-  const { t, isBangla, locale } = useLocale();
-  const canReportLost = useCanReportLost();
+  const { t, isBangla } = useLocale();
 
-  const [kind, setKind] = useState<AnimalReportKind>('injured');
+  const [kind, setKind] = useState<AnimalReportKind>(isLostPet ? 'lost' : 'injured');
   const [urgency, setUrgency] = useState<UrgencyLevel>('medium');
   const [species, setSpecies] = useState<SpeciesType>('dog');
   const [petId, setPetId] = useState<string>('');
@@ -151,71 +150,63 @@ export function AnimalReportForm({
         </div>
       )}
 
-      {/* Report Kind Selector */}
-      <div>
-        <label className="block text-sm font-semibold mb-2 text-content-primary">
-          {isBangla ? 'কী ধরনের রিপোর্ট করতে চান?' : 'What kind of report is this?'}
-        </label>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-          {KINDS.filter((k) => canReportLost || k.id !== 'lost').map((k) => {
-            const Icon = KIND_ICONS[k.id];
-            return (
-              <button
-                key={k.id}
-                type="button"
-                aria-pressed={kind === k.id}
-                onClick={() => setKind(k.id)}
-                className={`p-3 rounded-xl border text-center transition-all flex flex-col items-center gap-1 ${
-                  kind === k.id
-                    ? 'border-stroke-active bg-app-tinted text-accent font-bold ring-2 ring-stroke-focus'
-                    : 'border-stroke-subtle hover:bg-app-elevated text-content-primary'
-                }`}
-              >
-                <Icon className="h-6 w-6" aria-hidden="true" />
-                <span className="text-sm">{isBangla ? k.bn : k.en}</span>
-              </button>
-            );
-          })}
-        </div>
-        {!canReportLost && (
-          <p className="mt-2 text-sm text-content-secondary">
-            {t('rescue:report.ownersOnly')}{' '}
-            <Link
-              href={`/${locale}/onboarding/roles`}
-              className="font-semibold text-accent hover:underline"
-            >
-              {t('rescue:report.becomeOwner')}
-            </Link>
-          </p>
-        )}
-      </div>
+      {!isLostPet && (
+        <>
+          {/* Report Kind Selector */}
+          <div>
+            <label className="block text-sm font-semibold mb-2 text-content-primary">
+              {isBangla ? 'কী ধরনের রিপোর্ট করতে চান?' : 'What kind of report is this?'}
+            </label>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              {KINDS.map((k) => {
+                const Icon = KIND_ICONS[k.id];
+                return (
+                  <button
+                    key={k.id}
+                    type="button"
+                    aria-pressed={kind === k.id}
+                    onClick={() => setKind(k.id)}
+                    className={`p-3 rounded-xl border text-center transition-all flex flex-col items-center gap-1 ${
+                      kind === k.id
+                        ? 'border-stroke-active bg-app-tinted text-accent font-bold ring-2 ring-stroke-focus'
+                        : 'border-stroke-subtle hover:bg-app-elevated text-content-primary'
+                    }`}
+                  >
+                    <Icon className="h-6 w-6" aria-hidden="true" />
+                    <span className="text-sm">{isBangla ? k.bn : k.en}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
 
-      {/* Urgency Level Selector */}
-      <div>
-        <label className="block text-sm font-semibold mb-2 text-content-primary">
-          {isBangla ? 'জরুরিত্ব মাত্রা' : 'Urgency Level'}
-        </label>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-          {URGENCIES.map((u) => (
-            <button
-              key={u.id}
-              type="button"
-              aria-pressed={urgency === u.id}
-              onClick={() => setUrgency(u.id)}
-              className={`min-h-[48px] py-2 px-3 rounded-lg border text-sm font-semibold transition-all ${
-                urgency === u.id
-                  ? `${u.color} ring-2 ring-offset-1 ring-stroke-focus`
-                  : 'border-stroke-subtle bg-app-card text-content-primary hover:bg-app-elevated'
-              }`}
-            >
-              {isBangla ? u.bn : u.en}
-            </button>
-          ))}
-        </div>
-      </div>
+          {/* Urgency Level Selector */}
+          <div>
+            <label className="block text-sm font-semibold mb-2 text-content-primary">
+              {isBangla ? 'জরুরিত্ব মাত্রা' : 'Urgency Level'}
+            </label>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              {URGENCIES.map((u) => (
+                <button
+                  key={u.id}
+                  type="button"
+                  aria-pressed={urgency === u.id}
+                  onClick={() => setUrgency(u.id)}
+                  className={`min-h-[48px] py-2 px-3 rounded-lg border text-sm font-semibold transition-all ${
+                    urgency === u.id
+                      ? `${u.color} ring-2 ring-offset-1 ring-stroke-focus`
+                      : 'border-stroke-subtle bg-app-card text-content-primary hover:bg-app-elevated'
+                  }`}
+                >
+                  {isBangla ? u.bn : u.en}
+                </button>
+              ))}
+            </div>
+          </div>
+        </>
+      )}
 
-      {/* Lost Pet Profile Link (Only for Lost Reports) */}
-      {kind === 'lost' && userPets.length > 0 && (
+      {isLostPet && userPets.length > 0 && (
         <Card className="p-4 bg-app-tinted border-stroke-medium">
           <label className="block text-sm font-semibold mb-1 text-accent">
             {isBangla ? 'আপনার পোষা প্রাণী নির্বাচন করুন (ঐচ্ছিক)' : 'Select Your Pet Profile (Optional)'}
@@ -289,7 +280,7 @@ export function AnimalReportForm({
       {/* Location & Area Details */}
       <div className="space-y-3">
         <label className="block text-sm font-semibold text-content-primary">
-          {isBangla ? 'ঘটনার স্থান / এলাকা' : 'Incident Location'}
+          {isLostPet ? t('rescue:lost.where') : isBangla ? 'ঘটনার স্থান / এলাকা' : 'Incident Location'}
         </label>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
@@ -321,7 +312,7 @@ export function AnimalReportForm({
           </div>
         </div>
         <LocationPicker
-          label={t('rescue:report.pinLabel')}
+          label={t(isLostPet ? 'rescue:lost.where' : 'rescue:report.pinLabel')}
           value={place}
           center={DISTRICTS.find((d) => d.id === districtId) ?? DISTRICTS[0]!}
           onChange={setPlace}
@@ -349,10 +340,12 @@ export function AnimalReportForm({
       {/* Contact Phone (Never Public) */}
       <div>
         <label htmlFor="animal-report-form-5" className="block text-sm font-semibold mb-1 text-content-primary">
-          {isBangla ? 'জরুরি যোগাযোগের ফোন নম্বর (গোপনীয়)' : 'Emergency Contact Phone (Confidential)'}
+          {isLostPet ? t('rescue:lost.phone') : isBangla ? 'জরুরি যোগাযোগের ফোন নম্বর (গোপনীয়)' : 'Emergency Contact Phone (Confidential)'}
         </label>
         <p className="text-sm text-content-secondary mb-2">
-          {isBangla
+          {isLostPet
+            ? t('rescue:lost.phoneHint')
+            : isBangla
             ? 'এই নম্বরটি সর্বসাধারণের কাছে কখনো প্রকাশ করা হবে না; কেবল নিযুক্ত উদ্ধারকারী বা শেল্টার এটি দেখতে পারবে।'
             : 'This number is never public. It is shared only with verified responders.'}
         </p>
@@ -376,7 +369,9 @@ export function AnimalReportForm({
           rows={4}
           error={errors.description && t(errors.description)}
           placeholder={
-            isBangla
+            isLostPet
+              ? t('rescue:lost.describe')
+              : isBangla
               ? 'প্রাণীর শারীরিক অবস্থা, আঘাতের ধরন বা কোনো বিশেষ চিহ্ন লিখুন...'
               : "Describe the animal's condition, injury, color marks, or specific identifiers..."
           }
@@ -395,6 +390,7 @@ export function AnimalReportForm({
         <Button type="submit" variant="primary" disabled={isSubmitting || isReadingPhotos}>
           {isSubmitting
             ? isBangla ? 'জমা দেওয়া হচ্ছে...' : 'Submitting...'
+            : isLostPet ? t('rescue:lost.submit')
             : isBangla ? 'রিপোর্ট জমা দিন' : 'Submit Report'}
         </Button>
       </div>
