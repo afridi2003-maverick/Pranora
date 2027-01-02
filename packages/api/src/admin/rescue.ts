@@ -59,7 +59,7 @@ export async function listAcceptedRescues(client: TypedSupabaseClient): Promise<
   const { data, error } = await (client as any)
     .from('rescue_cases')
     .select(
-      `id, status, outcome, updated_at,
+      `id, status, outcome, updated_at, assigned_rescuer_id,
        report:animal_reports!rescue_cases_report_id_fkey(${REPORT}, lat, lng, ${REPORTER}),
        offers:rescue_assignments(status, responded_at,
          rescuer:profiles!rescue_assignments_rescuer_id_fkey(full_name, phone))`
@@ -68,7 +68,8 @@ export async function listAcceptedRescues(client: TypedSupabaseClient): Promise<
     .limit(LIMIT);
   if (error) throw error;
   return (data ?? []).flatMap(({ report, offers, ...row }: any) => {
-    if (!report) return [];
+    // Lost pets used to become cases too. They are notices now, unless a rescuer is already on it
+    if (!report || (report.kind === 'lost' && !row.assigned_rescuer_id)) return [];
     const count = (status: string) => offers.filter((offer: any) => offer.status === status).length;
     const taken = offers.find((offer: any) => offer.status === 'accepted');
     return [
