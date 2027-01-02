@@ -36,6 +36,8 @@ export interface ProviderPayoutItem {
   processed_at: string | null;
   notes: string | null;
   created_at: string;
+  /** The last change of the row. */
+  updated_at?: string;
   provider_name?: string | null;
 }
 

@@ -101,6 +101,11 @@ async function openAsAdmin(
   return page;
 }
 
+async function choose(page: Page, label: string, option: string): Promise<void> {
+  await page.getByRole('combobox', { name: label }).click();
+  await page.getByRole('option', { name: option, exact: true }).click();
+}
+
 describe('Rescue queue of the admin', () => {
   let browser: Browser;
   before(async () => {
@@ -121,9 +126,9 @@ describe('Rescue queue of the admin', () => {
   test('an accepted report goes to the nearest rescuer and can be followed', async () => {
     const page = await openAsAdmin(browser, '/en/admin/rescue-queue');
     await page.getByText('Dog with a hurt leg').waitFor();
-    await page.getByLabel('Urgency').selectOption('low');
+    await choose(page, 'Urgency', 'Low');
     await page.getByText('Nothing matches these choices').waitFor();
-    await page.getByLabel('Urgency').selectOption('all');
+    await choose(page, 'Urgency', 'All');
 
     await page.getByRole('button', { name: 'Accept', exact: true }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Accept' }).click();

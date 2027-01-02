@@ -188,5 +188,20 @@
     "android2": "Choose \"Install app\" or \"Add to Home screen\".",
     "android3": "Tap \"Install\". Pranora is now on your home screen.",
     "openOnPhone": "To get it on your phone, open this page in the phone's browser."
+  },
+  "payoutSteps": {
+    "label": "Steps of the withdrawal",
+    "asked": {
+      "done": "Requested",
+      "waiting": "Request"
+    },
+    "accepted": {
+      "done": "Accepted",
+      "waiting": "Waiting to be accepted"
+    },
+    "sent": {
+      "done": "Money sent",
+      "waiting": "Money not sent yet"
+    }
   }
 }

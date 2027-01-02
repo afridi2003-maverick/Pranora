@@ -11,6 +11,7 @@ import {
 } from '@pranora/api';
 import { EmptyState } from '../../components/dashboard';
 import { LoadGate } from '../../components/LoadGate';
+import { PayoutSteps } from '../../components/PayoutSteps';
 import { useLiveData } from '../../hooks/useLiveData';
 import { useStepBack } from '../../hooks/useStepBack';
 import { demoState } from '../../lib/demoAdmin';
@@ -61,35 +62,40 @@ export function CompletedPayouts({ kind }: { kind: PayoutKind }) {
           {items.map((item) => (
             <li
               key={item.id}
-              className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2 rounded-2xl border border-stroke-subtle bg-app-card p-4 shadow-1"
+              className="space-y-3 rounded-2xl border border-stroke-subtle bg-app-card p-4 shadow-1"
             >
-              <div className="min-w-0">
-                <h2 className="break-words text-base font-semibold text-content-primary">
-                  {item.provider_name}
-                </h2>
-                <p className="break-words text-sm text-content-secondary">
-                  {[
-                    t(`common:payMethod.${item.payout_method}`),
-                    item.account_details?.accountNumber,
-                    item.account_details?.bankName,
-                    formatDate(item.processed_at ?? item.created_at, locale),
-                  ]
-                    .filter(Boolean)
-                    .join(' · ')}
-                </p>
-                {item.notes && (
-                  <p className="break-words text-sm text-content-secondary">{item.notes}</p>
-                )}
-              </div>
-              <div className="min-w-0 sm:text-right">
-                <p className="text-xl font-bold tabular-nums text-content-primary">
-                  {formatCurrency(item.net_amount, locale)}
-                </p>
-                {item.transaction_reference && (
-                  <p className="break-all text-sm text-content-secondary">
-                    {t('dash-admin:payouts.reference', { code: item.transaction_reference })}
+              <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
+                <div className="min-w-0">
+                  <h2 className="break-words text-base font-semibold text-content-primary">
+                    {item.provider_name}
+                  </h2>
+                  <p className="break-words text-sm text-content-secondary">
+                    {[
+                      t(`common:payMethod.${item.payout_method}`),
+                      item.account_details?.accountNumber,
+                      item.account_details?.bankName,
+                      formatDate(item.processed_at ?? item.created_at, locale),
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
                   </p>
-                )}
+                  {item.notes && (
+                    <p className="break-words text-sm text-content-secondary">{item.notes}</p>
+                  )}
+                </div>
+                <div className="min-w-0 sm:text-right">
+                  <p className="text-xl font-bold tabular-nums text-content-primary">
+                    {formatCurrency(item.net_amount, locale)}
+                  </p>
+                  {item.transaction_reference && (
+                    <p className="break-all text-sm text-content-secondary">
+                      {t('dash-admin:payouts.reference', { code: item.transaction_reference })}
+                    </p>
+                  )}
+                </div>
+              </div>
+              <div className="border-t border-stroke-subtle pt-4">
+                <PayoutSteps payout={item} />
               </div>
             </li>
           ))}

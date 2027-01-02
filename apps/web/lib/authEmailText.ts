@@ -101,21 +101,44 @@ export interface PayoutSent {
   reference: string;
 }
 
-/** Sent to the doctor or shop owner once an admin has sent their money. Shows only the end of the account. */
-export function buildPayoutSentEmail(payout: PayoutSent) {
+/** Shows only the end of the account number. */
+function payoutEmail(subject: string, intro: string, payout: Omit<PayoutSent, 'reference'>, more: string[], note: string) {
+  const end = payout.accountNumber ? ` (…${payout.accountNumber.slice(-4)})` : '';
   const lines = [
-    `আপনার ${taka(payout.amount)} পাঠানো হয়েছে। / Your ${taka(payout.amount)} has been sent.`,
+    intro,
     `প্রতিষ্ঠান / Business: ${payout.business}`,
-    `মাধ্যম / Sent to: ${PAYOUT_METHODS[payout.method] ?? payout.method}${payout.accountNumber ? ` (…${payout.accountNumber.slice(-4)})` : ''}`,
-    `লেনদেন নম্বর / Transaction: ${payout.reference}`,
+    `মাধ্যম / Sent to: ${PAYOUT_METHODS[payout.method] ?? payout.method}${end}`,
+    ...more,
   ];
-  const note =
-    'টাকা না পেলে লেনদেন নম্বরটি নিয়ে প্রাণোরার সাথে যোগাযোগ করুন। / If the money has not arrived, contact Pranora with the transaction number.';
   return {
-    subject: `প্রাণোরা: ${taka(payout.amount)} পাঠানো হয়েছে / Payout sent`,
+    subject,
     html: layout('প্রাণোরা / Pranora', lines.map((line) => `<p>${escapeHtml(line)}</p>`).join('\n  '), note),
     text: [...lines, note].join('\n'),
   };
+}
+
+/** Sent to the doctor or shop owner when an admin accepts their request, before the money is sent. */
+export function buildPayoutAcceptedEmail(payout: Omit<PayoutSent, 'reference'>) {
+  const amount = taka(payout.amount);
+  return payoutEmail(
+    `প্রাণোরা: ${amount} তোলার অনুরোধ গৃহীত / Withdraw request accepted`,
+    `আপনার ${amount} তোলার অনুরোধ গ্রহণ করা হয়েছে। / Your request to withdraw ${amount} was accepted.`,
+    payout,
+    [],
+    'টাকা পাঠানো হলে লেনদেন নম্বরসহ আরেকটি ইমেইল পাবেন। / You will get another email with the transaction number once the money is sent.'
+  );
+}
+
+/** Sent to the doctor or shop owner once an admin has sent their money. */
+export function buildPayoutSentEmail(payout: PayoutSent) {
+  const amount = taka(payout.amount);
+  return payoutEmail(
+    `প্রাণোরা: ${amount} পাঠানো হয়েছে / Payout sent`,
+    `আপনার ${amount} পাঠানো হয়েছে। / Your ${amount} has been sent.`,
+    payout,
+    [`লেনদেন নম্বর / Transaction: ${payout.reference}`],
+    'টাকা না পেলে লেনদেন নম্বরটি নিয়ে প্রাণোরার সাথে যোগাযোগ করুন। / If the money has not arrived, contact Pranora with the transaction number.'
+  );
 }
 
 /** A time in Bangladesh, in both languages. */

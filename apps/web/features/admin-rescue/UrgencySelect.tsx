@@ -1,7 +1,7 @@
 import React from 'react';
 import { useLocale } from '@pranora/i18n';
 import type { UrgencyLevel } from '@pranora/types';
-import { SelectField } from '../provider/SelectField';
+import { DropdownField } from '../../components/DropdownField';
 
 export type UrgencyChoice = UrgencyLevel | 'all';
 const CHOICES: UrgencyChoice[] = ['all', 'critical', 'high', 'medium', 'low'];
@@ -15,7 +15,7 @@ export function UrgencySelect({
 }) {
   const { t } = useLocale();
   return (
-    <SelectField
+    <DropdownField
       label={t('dash-admin:rescue.urgency')}
       value={value}
       onChange={onChange}

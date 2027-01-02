@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { buildPayoutSentEmail } from './authEmailText.ts';
+import { buildPayoutAcceptedEmail, buildPayoutSentEmail } from './authEmailText.ts';
 import { readSmtpConfigFromEnv, sendMailViaSmtp } from './smtp.ts';
 
 /** `off`: this server has no email settings. `no_address`: the owner's account has no email. */
@@ -14,12 +14,13 @@ interface PayoutRow {
 }
 
 /**
- * Tells the doctor or shop owner that their money was sent. Never throws, because the payout stands
- * either way. Needs the service key: it reads the owner's account address.
+ * Tells the doctor or shop owner that their request was accepted, or that their money was sent. Never
+ * throws, because the payout stands either way. Needs the service key: it reads the owner's account address.
  */
 export async function sendPayoutEmail(
   admin: SupabaseClient,
   payoutId: string,
+  event: 'accepted' | 'sent',
   { smtp = readSmtpConfigFromEnv(), send = sendMailViaSmtp } = {}
 ): Promise<PayoutEmailResult> {
   if (!smtp) return 'off';
@@ -39,15 +40,17 @@ export async function sendPayoutEmail(
     const to = account.data.user.email;
     if (!to) return 'no_address';
 
+    const facts = {
+      business: [payout.provider.name_bn, payout.provider.name_en].filter(Boolean).join(' / '),
+      amount: Number(payout.net_amount),
+      method: payout.payout_method,
+      accountNumber: payout.account_details?.accountNumber ?? '',
+    };
     await send(smtp, {
       to,
-      ...buildPayoutSentEmail({
-        business: [payout.provider.name_bn, payout.provider.name_en].filter(Boolean).join(' / '),
-        amount: Number(payout.net_amount),
-        method: payout.payout_method,
-        accountNumber: payout.account_details?.accountNumber ?? '',
-        reference: payout.transaction_reference ?? '',
-      }),
+      ...(event === 'accepted'
+        ? buildPayoutAcceptedEmail(facts)
+        : buildPayoutSentEmail({ ...facts, reference: payout.transaction_reference ?? '' })),
     });
     return 'sent';
   } catch (err) {
