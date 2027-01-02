@@ -1,6 +1,8 @@
 {
   "pageTitle": "Rescue",
   "report": {
+    "ownersOnly": "Only pet owners can report a lost pet.",
+    "becomeOwner": "Join as a pet owner",
     "checkFields": "Some answers need another look. Check the ones marked in red.",
     "lastSeenHint": "Write it like 2026-12-25 18:30. Leave it empty if you do not know.",
     "lastSeenFuture": "The last seen time cannot be in the future.",

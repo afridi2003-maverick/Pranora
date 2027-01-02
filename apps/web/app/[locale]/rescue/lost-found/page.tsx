@@ -7,6 +7,7 @@ import { Button, Plus } from '@pranora/ui';
 import { LostFoundBoard, MOCK_LOST_FOUND_ITEMS } from '../../../../features/rescue';
 import { getLostFoundBoard, submitLostFoundSighting, type LostFoundBoardItem } from '@pranora/api';
 import { useSession } from '../../../../hooks/useSession';
+import { useCanReportLost } from '../../../../hooks/useCanReportLost';
 import { useLiveData } from '../../../../hooks/useLiveData';
 import { LoadGate } from '../../../../components/LoadGate';
 import { PageHeading, useWorkRole } from '../../../../components/dashboard';
@@ -15,6 +16,7 @@ export default function LostFoundBoardPage() {
   const { t, isBangla, locale } = useLocale();
   const { supabase, isLive, needsSignIn } = useSession();
   const isInDashboard = useWorkRole() !== null;
+  const canReportLost = useCanReportLost();
 
   const [items, , loadState] = useLiveData<LostFoundBoardItem[]>(
     (client) => getLostFoundBoard(client),
@@ -67,11 +69,13 @@ export default function LostFoundBoardPage() {
           }
         />
 
-        <Link href={`/${locale}/rescue/report`}>
-          <Button variant="primary" leftIcon={<Plus className="h-5 w-5" aria-hidden="true" />}>
-            {isBangla ? 'রিপোর্ট জমা দিন' : 'Report Lost/Found'}
-          </Button>
-        </Link>
+        {canReportLost && (
+          <Link href={`/${locale}/rescue/report`}>
+            <Button variant="primary" leftIcon={<Plus className="h-5 w-5" aria-hidden="true" />}>
+              {isBangla ? 'রিপোর্ট জমা দিন' : 'Report Lost/Found'}
+            </Button>
+          </Link>
+        )}
       </div>
 
       {/* Board Component */}
