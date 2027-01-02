@@ -5,6 +5,7 @@
 export * from './moderation';
 export * from './app-release';
 export * from './businesses';
+export * from './rescue';
 
 import type { TypedSupabaseClient } from '../client';
 import type {

@@ -21,6 +21,7 @@ import type {
   PendingBusiness,
   ProviderPendingDoc,
   RefundRequestItem,
+  AcceptedRescue,
   UrgentRescueReportItem,
 } from '@pranora/api';
 import type { Article } from '@pranora/validation';
@@ -106,6 +107,44 @@ function createState(bn: boolean) {
     upazila_id: null,
     status: 'submitted',
   })) as UrgentRescueReportItem[];
+
+  const acceptedRescues: AcceptedRescue[] = (
+    [
+      ['assigned', 'offered', 'rabbit', 'high', tx('পায়ে আঘাত পাওয়া খরগোশ।', 'Rabbit with a hurt leg.')],
+      [
+        'rescue_in_progress',
+        'accepted',
+        'dog',
+        'critical',
+        tx('ড্রেনে আটকে পড়া কুকুরছানা।', 'Puppy stuck in a drain.'),
+      ],
+      ['under_review', 'declined', 'cat', 'medium', tx('ছাদে আটকে পড়া বিড়াল।', 'Cat stuck on a roof.')],
+    ] as const
+  ).map(([status, answer, species, urgency, description], index) => ({
+    id: `demo-accepted-${index + 1}`,
+    status,
+    outcome: null,
+    updated_at: ago(index + 1),
+    report: {
+      ...rescue[0]!,
+      id: `demo-accepted-report-${index + 1}`,
+      species,
+      urgency,
+      description,
+      status,
+      created_at: ago(index + 4),
+      lat: 23.8,
+      lng: 90.4,
+    },
+    offer: {
+      status: answer,
+      decline_reason: answer === 'declined' ? tx('আজ শহরের বাইরে আছি।', 'I am out of town today.') : null,
+      created_at: ago(index + 2),
+      responded_at: answer === 'offered' ? null : ago(index + 1),
+      rescuer_name: users[2]!.full_name,
+      rescuer_phone: users[2]!.phone,
+    },
+  }));
 
   const roleRequests: PendingRoleRequest[] = (
     [
@@ -324,6 +363,7 @@ function createState(bn: boolean) {
   return {
     users,
     rescue,
+    acceptedRescues,
     verifications: { roleRequests, providerDocs, businesses },
     reports,
     refunds,
@@ -597,6 +637,10 @@ export function requestDemoPayout(
 
 /** What the admin pages send. Each address uses only some of it. */
 interface DemoBody extends Partial<DemoUser> {
+  reportId?: string;
+  accept?: boolean;
+  caseId?: string;
+  rescuerId?: string;
   orderId?: string;
   user_id?: string;
   fullName?: string;
@@ -642,6 +686,33 @@ function answer(url: URL, method: string, body: DemoBody): unknown {
   const audience = page === 'announcements' ? readAudience(body.roles) : null;
   if (audience) {
     return { recipients: state.users.filter((user) => isInAudience(audience, user.roles, [])).length };
+  }
+
+  if (area === 'admin' && page === 'rescue') {
+    const rescuer = state.users[2]!;
+    const offer = {
+      status: 'offered' as const,
+      decline_reason: null,
+      created_at: new Date().toISOString(),
+      responded_at: null,
+      rescuer_name: rescuer.full_name,
+      rescuer_phone: rescuer.phone,
+    };
+    const change = { status: 'assigned' as const, offer, updated_at: offer.created_at };
+    if (body.caseId) {
+      updateDemoRow(state.acceptedRescues, body.caseId, change);
+      return { sent: true };
+    }
+    const report = state.rescue.find((row) => row.id === body.reportId);
+    updateDemoRow(state.rescue, body.reportId!, null);
+    if (!report || !body.accept) return { sent: false };
+    state.acceptedRescues.unshift({
+      ...change,
+      id: `demo-case-${report.id}`,
+      outcome: null,
+      report: { ...report, lat: 23.8, lng: 90.4 },
+    });
+    return { sent: true };
   }
 
   if (area === 'admin' && page === 'users') {

@@ -22,12 +22,17 @@ export function LanguageHeader({ menu }: { menu: SiteMenu }) {
   // Compare pages without regard to the language in the address
   const pathname = (usePathname() || '/').replace(/^\/(bn|en)(?=\/|$)/, `/${locale}`);
   const router = useRouter();
-  const { isLoading, isAuthenticated, isDemo, user, profile, signOut } = useSession();
+  const { isLoading, isAuthenticated, isDemo, user, profile, roles, signOut } = useSession();
   const [theme, setTheme] = useState<'light' | 'dark'>('dark');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
 
   const bellLabel = useBellLabel();
+
+  // Admins do not need to confirm an email to do their work
+  const isAdmin = roles.some(
+    (r) => (r.role === 'admin' || r.role === 'superadmin') && r.status === 'verified'
+  );
 
   const isHome = menu === 'landing';
   const activeSection = useActiveSection(LANDING_SECTIONS, isHome);
@@ -374,7 +379,7 @@ export function LanguageHeader({ menu }: { menu: SiteMenu }) {
                   {isBangla ? 'ডেমো মোড' : 'Demo Mode'}
                 </span>
               )}
-              {!isDemo && !profile?.email_verified && (
+              {!isDemo && !isAdmin && !profile?.email_verified && (
                 <Link
                   href={`/${locale}/verify-email`}
                   className={`px-2.5 py-1 rounded-full text-[11px] font-semibold whitespace-nowrap transition-colors ${
