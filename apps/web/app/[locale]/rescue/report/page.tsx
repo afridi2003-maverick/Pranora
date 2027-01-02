@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useLocale } from '@pranora/i18n';
 import { Button, Card, Check, Search, Siren } from '@pranora/ui';
 import { AnimalReportForm } from '../../../../features/rescue';
+import { useRescueAction } from '../../../../features/admin-rescue';
 import {
   createAnimalReport,
   listMyPets,
@@ -69,7 +70,8 @@ const MOCK_USER_PETS: PetRow[] = [
 export default function RescueReportPage() {
   const router = useRouter();
   const { t, isBangla, locale } = useLocale();
-  const { supabase, user, isLive, isAuthenticated, isLoading } = useSession();
+  const { supabase, user, roles, isLive, isAuthenticated, isLoading } = useSession();
+  const reviewReport = useRescueAction();
   const isInDashboard = useWorkRole() !== null;
   const [pets, setPets] = useState<PetRow[]>([]);
   const [submittedReportId, setSubmittedReportId] = useState<string | null>(null);
@@ -103,6 +105,15 @@ export default function RescueReportPage() {
         // Never claim a report was sent when nobody received it
         if (!isAuthenticated || !user) return { error: t('rescue:report.signIn') };
         const created = await createAnimalReport(supabase, user.id, payload);
+        // An admin's own report needs no review. If this fails it is saved, and waits in the queue.
+        const isAdmin = roles.some(
+          (r) => (r.role === 'admin' || r.role === 'superadmin') && r.status === 'verified'
+        );
+        if (isAdmin) {
+          await reviewReport({ reportId: created.id, accept: true }).catch((err) =>
+            console.error('The report waits in the queue', err)
+          );
+        }
         setSubmittedReportId(created.id);
         return { reportId: created.id };
       }

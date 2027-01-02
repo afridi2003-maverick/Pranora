@@ -3,17 +3,28 @@
 import React, { useState } from 'react';
 import { useLocale } from '@pranora/i18n';
 import { CheckCircle2, Modal } from '@pranora/ui';
-import type { RescueCaseUpdateRow } from '@pranora/api';
 import { formatDateTime } from '../../lib/booking';
 import { CASE_STATUS_KEY } from './caseStatus';
+import type { RescueCaseFullDetails } from './caseDetailMockData';
+import { readNote, timelineEntries } from './timelineEntries';
 
-interface CaseUpdateTimelineProps {
-  updates: (RescueCaseUpdateRow & { author_name?: string; author_role?: string })[];
-}
+type CaseUpdateTimelineProps = Pick<RescueCaseFullDetails, 'rescueCase' | 'updates'>;
 
-export function CaseUpdateTimeline({ updates }: CaseUpdateTimelineProps) {
+export function CaseUpdateTimeline({ rescueCase, updates: saved }: CaseUpdateTimelineProps) {
   const { t, isBangla } = useLocale();
   const [selectedPhoto, setSelectedPhoto] = useState<string | null>(null);
+  const updates = timelineEntries({ rescueCase, updates: saved });
+
+  const noteOf = (update: (typeof updates)[number]): string => {
+    const { kind, text } = readNote(update);
+    if (kind === 'note') return text;
+    const ours =
+      kind === 'declined'
+        ? t('rescue:case.rescuerDeclined')
+        : rescueCase.outcome && t(`dash-work:rescuer.outcome.${rescueCase.outcome}`);
+    const own = text || (kind === 'closed' && rescueCase.outcome_note);
+    return [ours, own].filter(Boolean).join(': ');
+  };
 
   if (updates.length === 0) {
     return (
@@ -64,9 +75,9 @@ export function CaseUpdateTimeline({ updates }: CaseUpdateTimelineProps) {
                 </div>
               )}
 
-              {upd.note && (
+              {noteOf(upd) && (
                 <p className="text-base text-content-primary leading-relaxed whitespace-pre-line">
-                  {upd.note}
+                  {noteOf(upd)}
                 </p>
               )}
 
