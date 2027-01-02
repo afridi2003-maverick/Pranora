@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { formatNumber, useLocale } from '@pranora/i18n';
-import { Button, Card, Chip } from '@pranora/ui';
+import { ArrowUpRight, Button, Card, Chip } from '@pranora/ui';
 import type { RescueStatus, RescueOutcome } from '@pranora/types';
 import { formatDateTime } from '../../lib/booking';
 import { CASE_STATUS_KEY } from './caseStatus';
@@ -137,9 +137,7 @@ export function RescueCaseDetails({
         author_name: isBangla ? 'উদ্ধারকারী দল' : 'Rescue Team',
         author_role: 'rescuer',
         status: 'closed' as RescueStatus,
-        note: [t(`dash-work:rescuer.outcome.${payload.outcome}`), payload.note]
-          .filter(Boolean)
-          .join('. '),
+        note: payload.note ?? null,
         photos: [],
         created_at: closedTimestamp,
       };
@@ -168,7 +166,7 @@ export function RescueCaseDetails({
   return (
     <div className="space-y-6">
       {/* Urgent Report Alert & 15-min Escalation Window (RSC-6) */}
-      <UrgentReportAlertBanner report={report} />
+      {!isClosed && <UrgentReportAlertBanner report={report} />}
 
       {/* Potential Duplicate Reports Detection & Merge (RSC-8) */}
       <DuplicateReportsCard
@@ -294,10 +292,16 @@ export function RescueCaseDetails({
               <p className="text-base font-semibold text-content-primary">
                 {report.area_text || (isBangla ? 'এলাকা নির্ধারিত নয়' : 'Location unspecified')}
               </p>
-              {Boolean(report.location) && (
-                <p className="text-sm font-mono text-content-secondary mt-0.5">
-                  {isBangla ? 'সঠিক অবস্থান' : 'Exact place'}: {String(report.location)}
-                </p>
+              {report.lat != null && report.lng != null && (
+                <a
+                  href={`https://www.google.com/maps/search/?api=1&query=${report.lat},${report.lng}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-[48px] items-center gap-1 font-semibold text-accent hover:underline"
+                >
+                  {t('rescue:case.map')}
+                  <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                </a>
               )}
             </div>
 
@@ -348,7 +352,7 @@ export function RescueCaseDetails({
       )}
 
       {/* 4. Timeline */}
-      <CaseUpdateTimeline updates={updates} />
+      <CaseUpdateTimeline rescueCase={rescueCase} updates={updates} />
 
       {/* 5. Close Case Outcome Modal */}
       <CloseCaseOutcomeModal

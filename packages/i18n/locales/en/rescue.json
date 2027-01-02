@@ -60,6 +60,8 @@
     "assign": "Assign a rescuer",
     "assigned": "Rescuer assigned",
     "merged": "Reports merged",
+    "rescuerDeclined": "The rescuer declined",
+    "map": "See the exact place on the map",
     "open": "Open case"
   },
   "myReports": {
