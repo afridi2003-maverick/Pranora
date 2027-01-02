@@ -279,8 +279,11 @@ export function useConsumerMenu(): DashboardNavGroup[] {
 }
 
 export function useWorkMenu(role: WorkRole): DashboardNavGroup[] {
-  // Doctors open their notifications from the bell in the header
-  const shared = role === 'doctor' ? EVERYONE.filter(([key]) => key !== 'messages') : EVERYONE;
+  // A doctor's own details have their page already
+  const shared: Group[] =
+    role === 'doctor'
+      ? EVERYONE.map(([key, items]) => [key, items.filter(([path]) => path !== 'account')])
+      : EVERYONE;
   return useMenu([...WORK[role], ...shared]);
 }
 
