@@ -22,9 +22,14 @@ export interface AppReleaseConfig {
 
 /** The current APK. Expo deletes the file on that day, and then it is no longer offered. */
 export const CURRENT_APK = {
-  url: 'https://expo.dev/artifacts/eas/a1sgcCOW4fm8n-WEzdQ3TtfklIYZTc-PWEBVDagllYQ.apk',
-  until: '2027-01-14T13:52:52Z',
+  url: 'https://expo.dev/artifacts/eas/dgZL5RfTI-5yrZ6K5xWqYpIp_f4i3dZrP75YIGWbGjg.apk',
+  until: '2027-01-15T18:48:26Z',
 };
+
+/** APKs the website offered before. The database may still hold one; the current APK replaces it. */
+const EARLIER_APKS = [
+  'https://expo.dev/artifacts/eas/a1sgcCOW4fm8n-WEzdQ3TtfklIYZTc-PWEBVDagllYQ.apk',
+];
 
 export const DEFAULT_APP_RELEASE_CONFIG: AppReleaseConfig = {
   id: 'default',
@@ -83,7 +88,7 @@ export function readAppRelease(row: Record<string, any>): AppReleaseConfig {
   const links = {
     android_url: row.android_url || null,
     ios_url: row.ios_url || null,
-    apk_url: row.apk_url || null,
+    apk_url: EARLIER_APKS.includes(row.apk_url) ? CURRENT_APK.url : row.apk_url || null,
   };
   const hasSwitches = typeof row.apk_on === 'boolean';
   const neverSaved = !hasSwitches && !links.android_url && !links.ios_url && !links.apk_url;
